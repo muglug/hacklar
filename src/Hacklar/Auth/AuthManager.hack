@@ -74,6 +74,33 @@ final class AuthManager<<<__Enforceable>> reify TUser as nonnull>
             });
     }
 
+    public function withEloquentProviders<TFields>(
+        Executor $connection,
+        Hasher $hasher,
+        dict<string, EloquentUserProviderConfig<TFields, TUser>> $providers,
+        ?Dispatcher<SessionGuardEvent<TUser>> $events = null,
+    ): this {
+        foreach ($providers as $name => $_)
+            $this->providers[$name] = 'eloquent';
+        $previous = $this->providerDrivers['eloquent'] ?? null;
+        return $this->withSessionDriver(
+            new BrowserAuth($connection),
+            (TUser $model) ==> EloquentUserProvider::identifier($model),
+            $events,
+        )
+            ->provider('eloquent', $name ==> {
+                $config = $providers[$name] ?? null;
+                if ($config is nonnull)
+                    return
+                        new EloquentUserProvider($connection, $hasher, $config);
+                invariant(
+                    $previous is nonnull,
+                    'Missing Eloquent auth provider configuration',
+                );
+                return $previous($name);
+            });
+    }
+
     public function withSessionDriver(
         BrowserAuth $browser,
         (function(TUser): string) $principal,

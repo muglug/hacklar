@@ -437,6 +437,22 @@ class SoftDeleteRecord extends \Hacklar\Database\Eloquent\Model<SoftDeleteRecord
             ($db, $key) ==> (new static($db))->newQueryForRestoration($key)
                 ->useWritePdo()
                 ->first(),
+            async ($db, $keys) ==> {
+                $model = new static($db);
+                $rows = vec[];
+                foreach (\HH\Lib\Vec\chunk($keys, 250) as $batch) {
+                    foreach (
+                        await $model->newQueryForRestoration($batch)
+                            ->useWritePdo()
+                            ->get() as $row
+                    )
+                        $rows[] = $row;
+                }
+                return $rows;
+            },
+            (SoftDeleteRecord $model) ==> $model->getQueueableRelations(),
+            ($db, $models, $paths) ==>
+                self::loadQueueableRelations($db, $models, $paths),
         );
     }
 

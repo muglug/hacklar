@@ -2,11 +2,18 @@ namespace Hacklar\Http\Client;
 
 use namespace HH\Lib\{C, IO, Math, OS, Regex, Str, Vec};
 use type Hacklar\Contracts\Support\Arrayable;
-use type Hacklar\{HttpClientCookieJar, HttpDeadline};
+use type Hacklar\{HttpClientCookieJar, HttpDeadline, MiddlewareHttpClient};
 
 case type RetryTimes = int | vec<int>;
 case type RetryDelay = int | (function(int, \Exception): int);
 type RetryWhen = (function(?\Exception, PendingRequest, string): bool);
+type ClientRequestHandler = (function(Request): Awaitable<Response>);
+type ClientMiddleware = (function(
+    Request,
+    ClientRequestHandler,
+): Awaitable<Response>);
+type ClientRequestMapper = (function(Request): Request);
+type ClientResponseMapper = (function(Response): Response);
 case type MultipartContents = null
     | bool
     | int
@@ -41,9 +48,11 @@ final class PendingRequest {
     private ?string $pendingBody = null;
     private vec<MultipartPart> $pendingFiles = vec[];
     private ?HttpClientCookieJar $cookieJar = null;
+    private vec<ClientMiddleware> $middleware = vec[];
     public function __construct(
         private \Hacklar\HttpClient $client,
         private ?string $base = null,
+        private ?Factory $factory = null,
     ) {
         if ($base is nonnull) self::validateBaseUrl($base);
     }
@@ -64,6 +73,27 @@ final class PendingRequest {
         foreach ($headers as $name => $value)
             $this->defaults[Str\lowercase($name)] = $value;
         return $this;
+    }
+
+    public function withMiddleware(ClientMiddleware $middleware): this {
+        $this->middleware[] = $middleware;
+        return $this;
+    }
+
+    public function withRequestMiddleware(
+        ClientRequestMapper $middleware,
+    ): this {
+        return $this->withMiddleware(
+            MiddlewareHttpClient::mapRequest($middleware),
+        );
+    }
+
+    public function withResponseMiddleware(
+        ClientResponseMapper $middleware,
+    ): this {
+        return $this->withMiddleware(
+            MiddlewareHttpClient::mapResponse($middleware),
+        );
     }
     public function withToken(string $token): this {
         return $this->withHeaders(dict['Authorization' => 'Bearer '.$token]);
@@ -209,6 +239,7 @@ final class PendingRequest {
         $prepared = await $this->prepareBody($body, null, $deadline);
         list($reply, $response) = await $this->attempt(
             $method,
+            $url,
             $deadline,
             $client ==> \Hacklar\HttpStreams::open(
                 $client,
@@ -217,7 +248,8 @@ final class PendingRequest {
                 $this->headersFor($prepared, $url),
                 $prepared['contents'],
             ),
-            $response ==> $this->describeStream($response, $url),
+            ($response, $sentUrl) ==>
+                $this->describeStream($response, $sentUrl),
             (\Hacklar\StreamResponse $response) ==> $response['body']->close(),
         );
         if ($this->successOnly && !$response->successful()) {
@@ -249,6 +281,27 @@ final class PendingRequest {
         return $this->sendRequest($method, $path, $body, null);
     }
 
+    public function pool(
+        (function(Pool): void) $configure,
+        ?int $concurrency = 0,
+    ): Awaitable<PoolResults> {
+        return $this->groupFactory()->pool($configure, $concurrency);
+    }
+
+    public function batch((function(Batch): void) $configure): Batch {
+        return $this->groupFactory()->batch($configure);
+    }
+
+    private function groupFactory(): Factory {
+        $factory = $this->factory;
+        if ($factory is nonnull) return $factory;
+        $factory = new Factory($this->client);
+        $base = $this->base;
+        if ($base is nonnull)
+            $factory->globalOptions(shape('base_uri' => $base));
+        return $factory;
+    }
+
     private async function sendRequest(
         string $method,
         string $path,
@@ -259,19 +312,17 @@ final class PendingRequest {
         $url = $this->url($path);
         $deadline = $this->createDeadline();
         $prepared = await $this->prepareBody($body, $data, $deadline, $parts);
-        list($reply, $_description) = await $this->attempt(
+        list($_transport, $reply) = await $this->attempt(
             $method,
+            $url,
             $deadline,
-            async $client ==> $this->newResponse(
-                await $client->request(
-                    $method,
-                    $url,
-                    $this->headersFor($prepared, $url),
-                    $prepared['contents'],
-                ),
+            $client ==> $client->request(
+                $method,
                 $url,
+                $this->headersFor($prepared, $url),
+                $prepared['contents'],
             ),
-            (Response $response) ==> $response,
+            ($response, $sentUrl) ==> $this->newResponse($response, $sentUrl),
         );
         if ($this->successOnly && !$reply->successful())
             throw new RequestException($reply, $this->truncateExceptionsAt);
@@ -432,9 +483,10 @@ final class PendingRequest {
 
     private async function attempt<T>(
         string $method,
+        string $url,
         ?HttpDeadline $deadline,
         (function(\Hacklar\HttpClient): Awaitable<T>) $send,
-        (function(T): Response) $describe,
+        (function(T, string): Response) $describe,
         ?(function(T): void) $discard = null,
     ): Awaitable<(T, Response)> {
         $limit = Math\maxva(1, $this->attempts);
@@ -443,15 +495,19 @@ final class PendingRequest {
         if ($deadline is nonnull && $client is \Hacklar\DeadlineHttpClient)
             $client = $client->withDeadline($deadline);
         for ($attempt = 1; ; $attempt++) {
+            $middleware = $this->middleware === vec[]
+                ? null
+                : new MiddlewareHttpClient($client, $this->middleware);
             try {
                 $deadline?->remainingMilliseconds();
-                $reply = await $send($client);
+                $reply = await $send($middleware ?? $client);
             } catch (\Exception $failure) {
+                $sentMethod = $middleware?->sentRequest()?->method() ?? $method;
                 if (!self::delayFits(0, $deadline))
                     throw \Hacklar\HttpDeadline::timeout();
                 if (
                     $attempt >= $limit ||
-                    ($test is nonnull && !$test($failure, $this, $method))
+                    ($test is nonnull && !$test($failure, $this, $sentMethod))
                 )
                     throw $failure;
                 $delay = $this->delayFor($attempt, $failure);
@@ -464,10 +520,12 @@ final class PendingRequest {
                 throw \Hacklar\HttpDeadline::timeout();
             }
             try {
-                $response = $describe($reply);
+                $sent = $middleware?->sentRequest();
+                $response = $describe($reply, $sent?->url() ?? $url);
                 if ($response->successful()) return tuple($reply, $response);
                 $failure = $response->toException();
-                $shouldRetry = $test is null || $test($failure, $this, $method);
+                $shouldRetry = $test is null ||
+                    $test($failure, $this, $sent?->method() ?? $method);
                 if ($failure is null) return tuple($reply, $response);
                 if ($attempt < $limit && $shouldRetry) {
                     $delay = $this->delayFor($attempt, $failure);

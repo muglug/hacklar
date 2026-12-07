@@ -1,6 +1,6 @@
 namespace Hacklar\Http\Client;
 
-use namespace HH\Lib\{C, Str, Vec};
+use namespace HH\Lib\{C, Dict, Str, Vec};
 
 case type RequestHeaderValue = string | vec<string>;
 case type RequestData = dict<arraykey, mixed> | vec<mixed>;
@@ -12,10 +12,10 @@ final class Request {
     public function __construct(
         private string $method,
         private string $url,
-        dict<string, string> $headers,
+        private dict<string, string> $wireHeaders,
         private ?string $body,
     ) {
-        foreach ($headers as $name => $value) {
+        foreach ($wireHeaders as $name => $value) {
             $key = Str\lowercase($name);
             $this->headerValues[$key] =
                 Vec\concat($this->headerValues[$key] ?? vec[], vec[$value]);
@@ -59,6 +59,42 @@ final class Request {
 
     public function body(): string {
         return $this->body ?? '';
+    }
+
+    public function withHeader(string $name, string $value): this {
+        $headers = $this->headersWithout($name);
+        $headers[Str\lowercase($name)] = $value;
+        return new self($this->method, $this->url, $headers, $this->body);
+    }
+
+    public function withoutHeader(string $name): this {
+        return new self(
+            $this->method,
+            $this->url,
+            $this->headersWithout($name),
+            $this->body,
+        );
+    }
+
+    public function withBody(?string $body): this {
+        return new self(
+            $this->method,
+            $this->url,
+            $this->headersWithout('content-length'),
+            $body,
+        );
+    }
+
+    public function transfer(): (dict<string, string>, ?string) {
+        return tuple($this->wireHeaders, $this->body);
+    }
+
+    private function headersWithout(string $name): dict<string, string> {
+        $lower = Str\lowercase($name);
+        return Dict\filter_keys(
+            $this->wireHeaders,
+            $key ==> Str\lowercase($key) !== $lower,
+        );
     }
 
     private function mediaType(): string {

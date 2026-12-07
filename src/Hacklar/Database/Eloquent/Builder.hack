@@ -1538,15 +1538,54 @@ abstract class Builder<TFields, TModel> {
             await $builder->writeFields($builder->addUpdatedAtColumn($values));
     }
 
+    public async function compareAndUpdateColumn<T as \Hacklar\Scalar>(
+        MemberOf<TFields, \Hacklar\Column<T>> $column,
+        string $identifier,
+        string $expected,
+        T $replacement,
+    ): Awaitable<?dict<string, \Hacklar\Scalar>> {
+        $keys = static::PRIMARY_KEY;
+        invariant(
+            C\count($keys) === 1,
+            'A compare-and-swap requires a single primary key',
+        );
+        $name = $column->name();
+        invariant(
+            C\contains(static::UPDATE_FIELDS, $name) &&
+                !C\contains_key(static::ENCRYPTED, $name),
+            'A conditional update requires a writable unencrypted column',
+        );
+        $field = Sql::identifier($name);
+        $match = $this->db->dialect() === \Hacklar\Dialect::MYSQL
+            ? Sql::raw('BINARY ')->then($field)
+            : $field->then(Sql::raw(' COLLATE BINARY'));
+        $predicate = $match->then(Sql::raw(' = '))->then(Sql::value($expected));
+
+        $query = $this->whereRaw(
+            Sql::compare($keys[0], \Hacklar\Comparison::EQ, $identifier),
+        )
+            ->applyScopes();
+        $values = $query->addUpdatedAtColumn(
+            dict[$name => $column->write($replacement)],
+        );
+        return await $query->writeFields($values, $predicate) === 1
+            ? $values
+            : null;
+    }
+
     private async function writeFields(
         dict<string, \Hacklar\Scalar> $values,
+        ?Sql $expected = null,
     ): Awaitable<int> {
+        $predicate = $this->writePredicate();
+        if ($expected is nonnull)
+            $predicate = Sql::allOf(vec[$predicate, $expected]);
         $sql = \Hacklar\Sql::raw('UPDATE ')
             ->then(\Hacklar\Sql::identifier(static::TABLE))
             ->then(\Hacklar\Sql::raw(' SET '))
             ->then(\Hacklar\Writes::assignments($values))
             ->then(\Hacklar\Sql::raw(' WHERE '))
-            ->then($this->writePredicate());
+            ->then($predicate);
         $r = await $this->db->execute($sql);
         return $r['affected'];
     }

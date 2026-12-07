@@ -147,6 +147,10 @@ Framework and extension APIs use the `Hacklar` namespace. Framework source paths
 - HTTP client `asMultipart()` and `attach()` compose fields and caller-owned read handles through the normal verbs and `open()`. The same encoded bytes and boundary are used for each retry, and reading attachments counts against the total timeout. `open()` still streams the response.
 - HTTP client responses expose cookie snapshots. An explicit `withCookies()` jar applies domain, path, HTTPS, and expiry checks and persists updates across buffered responses, streamed headers, and retries.
 - The HTTP factory creates fresh pending requests with typed global options. URL fakes, response sequences, stray-request enforcement, and exchange assertions work with native buffered and streaming requests. Recording a live stream captures status and headers and leaves its body available to the caller.
+- The HTTP factory and pending requests support bounded pools and batches with named entries. Batch callbacks expose progress and failures and results keep definition order. Batches can run through the request's deferred callback collection.
+- Global and pending HTTP middleware wraps each transport attempt, including fake requests and pool entries. Response mappers can retain or replace a native stream. The middleware adapter closes unused handles.
+- Generated queued-model codecs restore loaded relation paths and batch collection key lookups on the primary while preserving existing key-only payloads.
+- Queue workers apply per-worker timeout, attempt, and backoff options when a job supplies no override. Cooperative timeouts emit `JobTimedOut` and honor a job's fail-on-timeout policy.
 - Typed route groups inherit prefixes, middleware, controllers, predicates and recursive metadata. Domain routes bind host parameters, take precedence over general routes, and generate signatures for the resolved host. Pending resources and fallbacks retain group attributes.
 - Deferrable providers can advertise typed event triggers through `when()`. Activation follows listener registration order within the application. Failed activation restores deferred provider bindings and dispatcher registrations, and can be retried.
 - Generated relationship labels support count, existence, min, max, sum, and average projections with typed constraints and aliases. SQL pagination keeps the parent rows and ordering. Attached models expose projected values through `getAggregate()` and array export, and reloads clear them. The existing row hydrators still handle ordinary reads.
@@ -166,6 +170,7 @@ Framework and extension APIs use the `Hacklar` namespace. Framework source paths
 - Typed inbound setters normalize column-label writes. A class cast bound to a scalar column tracks mutable object edits for dirty checks and whole-row saves, keeps unrelated edits pending across partial updates, and snapshots them when cloning. A differing direct edit to the public backing column takes precedence.
 - Named auth guard drivers and user providers can be registered on `AuthManager<TUser>`. Authentication middleware checks named guards in order and stores the selected guard on the request. Callback guards cache their resolution per request, and switching to a browser guard restores its cached CSRF value.
 - `AuthManager::database()` wires the built-in session driver to a typed database user provider. Credential lookup, session reload, and conditional password rehash run through the configured SQL connection.
+- `AuthManager::withEloquentProviders()` uses generated model queries for session authentication. It honors model scopes and a single persisted key, and upgrades passwords with a scoped conditional update that leaves unrelated dirty properties available.
 - Generated Eloquent models declare schema casts through `HasAttributes`. Model and instance overrides apply to serialization of public scalar properties, including JSON decoding, boolean conversion, decimal scale, and date formats.
 - Failed jobs expose typed lookup, counts, and retention for SQL, Redis, and SQS. Artisan accepts multiple retry IDs or a queue filter, emits `JobRetryRequested`, and provides age-based `queue:prune-failed`.
 - URL generators can format hosts and paths using route metadata, resolve missing route names, and use a dynamic key ring. Absolute signature verification checks the formatted authority with the matched route. Cloning a generator with a new key resolver preserves the original generator.
@@ -179,9 +184,9 @@ All seven CI jobs passed on the named guard and typed cast checkpoint at `640712
 
 The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca23712a`.
 
-- `laravel-parity.json` maps 253 core declarations and pins the upstream snapshot checksum.
-- `laravel-parity-upstream.json` records 370 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
-- `laravel-parity-baseline.json` records **13,650 unresolved structural findings**. The baseline covers Laravel's inherited console command and Symfony dependencies, forwarded builder differences, HTTP-client interfaces, and the typed routing, event, cast, and authentication contracts.
+- `laravel-parity.json` maps 258 core declarations and pins the upstream snapshot checksum.
+- `laravel-parity-upstream.json` records 375 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
+- `laravel-parity-baseline.json` records **13,746 unresolved structural findings**. The baseline covers Laravel's inherited console command and Symfony dependencies, forwarded builder differences, HTTP-client interfaces, and the typed routing, event, cast, and authentication contracts.
 - `--check` fails on new/changed findings, stale baseline entries, source correspondence errors and snapshot tampering. `--strict` currently fails because parity debt remains. Neither certifies behavioral parity.
 - `--report --class CLASS` accepts the Hacklar or PHP class name and includes both declarations and their source origins. External dependencies and unresolved dynamic behavior remain visible.
 - Grouped imports resolve aliases in inheritance, trait origins and signatures. Fully qualified references and quoted shape keys retain their meaning when an import uses the same name.
@@ -203,10 +208,10 @@ Type normalization recognizes some Hack container/async/callable idioms. It is d
 
 ## Next work
 
-1. Continue the remaining built-in casts and setter descriptors. Port the remaining one-of-many and relation APIs and bundled pagination themes. Complete Laravel’s model identifier, collection and relation restoration semantics.
-2. Continue HTTP client middleware, request groups, native stream and PSR access, and remaining `Fluent` accessors. Encryption still needs closure signing, framework aliases, and the remaining encrypted-cookie middleware APIs. Rate limiting still needs route middleware string configuration and remaining trait APIs. Sessions still need additional backend integrations.
-3. Extend console class discovery, command input and event controls. Port maintenance driver selection and early pre-rendered responses, the remaining container APIs, validation and FormRequest, the Eloquent auth provider and token driver, device-specific logout and Basic Auth. Continue routing with route-query binding types, remaining group attributes, and URL behavior for request base paths.
-4. Port the remaining queue transport, worker and bus contracts, including worker signals, timeout events, and the failed-job provider's generic `log()` entry point.
+1. Continue the remaining built-in casts and setter descriptors. Port the remaining one-of-many and relation APIs and bundled pagination themes. Review runtime-selected connections and custom collection types in model restoration.
+2. Continue HTTP client transfer events, PSR access, and remaining `Fluent` accessors. Encryption still needs closure signing, framework aliases, and the remaining encrypted-cookie middleware APIs. Rate limiting still needs route middleware string configuration and remaining trait APIs. Sessions still need additional backend integrations.
+3. Extend console class discovery, command input and event controls. Port maintenance driver selection and early pre-rendered responses, the remaining container APIs, validation and FormRequest, the token auth driver, device-specific logout and Basic Auth. Continue routing with route-query binding types, remaining group attributes, and URL behavior for request base paths.
+4. Port the remaining queue transport, worker and bus contracts, including worker signals and the failed-job provider's generic `log()` entry point.
 5. Review the other mapped services, contracts and fakes. The audit reports their missing methods and signatures. Keep non-Laravel functionality in the extension package.
 
 ## Checks and runtime
@@ -222,4 +227,4 @@ HHVM CI uses the v6 image pinned by digest in `ci/hhvm-image`. There are seven j
 
 ## Checkout state
 
-The HTTP factory, SQL auth provider, standard cast, and failed-job checkpoint started from a clean `main` at `469a065`. Review status before synchronizing.
+The HTTP request groups and middleware, queued-model restoration, worker timeouts, and Eloquent auth checkpoint started from a clean `main` at `8d8afb2`. Review status before synchronizing.

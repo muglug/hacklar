@@ -2,7 +2,7 @@ namespace Hacklar;
 
 use namespace HH\Lib\{C, Regex, SecureRandom, Str, Vec};
 use type Hacklar\Events\Dispatcher;
-use type Hacklar\Queue\WorkerEvent;
+use type Hacklar\Queue\{WorkerEvent, WorkerOptions};
 enum ImmediateQueue: string {
     SYNC = 'sync';
     DISCARD = 'discard';
@@ -97,6 +97,7 @@ type JobDecision = shape(
     'at' => ?int,
     'failure' => ?\Throwable,
     ?'backoff' => int,
+    ?'timeout_ms' => int,
 );
 type JobResume = shape('at' => int, 'suspended' => bool);
 
@@ -422,10 +423,15 @@ final class JobQueue {
         $this->typed[] = $job->name;
     }
 
-    private function policy(string $name, string $payload): \Hacklar\JobPolicy {
+    private function policy(
+        string $name,
+        string $payload,
+        ?WorkerOptions $worker = null,
+    ): \Hacklar\JobPolicy {
         $options = $this->policies[$name] ?? null;
         return new \Hacklar\JobPolicy(
             $options is null ? shape() : $options($payload),
+            $worker,
         );
     }
 
@@ -434,6 +440,7 @@ final class JobQueue {
         string $delivery,
         string $name,
         string $payload,
+        ?WorkerOptions $worker = null,
     ): Awaitable<(\Hacklar\JobPolicy, ?\Hacklar\GroupMember)> {
         $member = null;
         if ($name === self::GROUP_JOB)
@@ -442,6 +449,7 @@ final class JobQueue {
         $policy = $this->policy(
             $member['name'] ?? $name,
             $member['payload'] ?? $payload,
+            $worker,
         );
         return tuple($policy, $member);
     }
@@ -3574,8 +3582,9 @@ final class JobQueue {
         }
         $failure = null;
         $resume = null;
+        $timeout = $policy->timeoutMs ?? 60000;
         try {
-            $execution->begin($policy->timeoutMs ?? 60000);
+            $execution->begin($timeout);
             $last = !$policy->allows($next, $queuedAt, $now);
             $events?->start();
             if ($group)
@@ -3623,7 +3632,8 @@ final class JobQueue {
         $terminal = (!$driverJob && !$policy->allows($next, $queuedAt, $at)) ||
             $failure is \Hacklar\FailJob ||
             $failure is \Hacklar\InvalidJobPayload ||
-            $failure is \Hacklar\PermanentStepFailure;
+            $failure is \Hacklar\PermanentStepFailure ||
+            ($failure is JobTimeout && $policy->failOnTimeout);
         $limit = $policy->maxErrors;
         if (!$terminal && $limit is nonnull && $failure is nonnull) {
             $counter = new \Hacklar\Cache\Repository($this->db);
@@ -3640,8 +3650,8 @@ final class JobQueue {
             invariant($errors is int, 'Missing job exception counter');
             $terminal = $errors >= $limit;
         }
-        if ($terminal)
-            return shape(
+        if ($terminal) {
+            $decision = shape(
                 'disposition' => \Hacklar\JobDisposition::FAILED,
                 'at' => null,
                 'failure' => $failure ??
@@ -3649,12 +3659,15 @@ final class JobQueue {
                         'Release exceeded the job retry budget',
                     ),
             );
-        $decision = shape(
-            'disposition' => \Hacklar\JobDisposition::POSTPONED,
-            'at' => $at,
-            'failure' => $failure,
-        );
-        if ($backoff is nonnull) $decision['backoff'] = $backoff;
+        } else {
+            $decision = shape(
+                'disposition' => \Hacklar\JobDisposition::POSTPONED,
+                'at' => $at,
+                'failure' => $failure,
+            );
+            if ($backoff is nonnull) $decision['backoff'] = $backoff;
+        }
+        if ($failure is JobTimeout) $decision['timeout_ms'] = $timeout;
         return $decision;
     }
 
@@ -3746,7 +3759,7 @@ final class JobQueue {
         int $default,
     ): int {
         $timeout = $policy->timeoutMs;
-        return $timeout is null
+        return $timeout is null || $timeout === 0
             ? $default
             : \HH\Lib\Math\maxva(
                 $default,
@@ -3794,6 +3807,7 @@ final class JobQueue {
         ?JobDeliveryEvents $delivery,
     ): Awaitable<bool> {
         if ($this->immediate is nonnull) return false;
+        $worker = WorkerOptionsContext::current();
         if ($this->flows !== dict[]) {
             await $this->stageWorkflowWake();
             await $this->relayWorkflowDeliveries();
@@ -3829,6 +3843,7 @@ final class JobQueue {
                 $job['id'],
                 $job['name'],
                 $job['payload'],
+                $worker,
             );
             if ($member is null && $job['name'] === self::GROUP_JOB) {
                 $misrouted = await $this->groups()
@@ -3946,8 +3961,13 @@ final class JobQueue {
                 $name = ($row['name'] ?? null) as string;
                 $payload = ($row['payload'] ?? null) as string;
                 $id = ($row['id'] ?? null) as string;
-                list($policy, $member) =
-                    await $this->policyForDelivery($tx, $id, $name, $payload);
+                list($policy, $member) = await $this->policyForDelivery(
+                    $tx,
+                    $id,
+                    $name,
+                    $payload,
+                    $worker,
+                );
                 $now = \time();
                 $lease = $now + $this->reservation($policy, 60);
                 $queuedAt = \Hacklar\Value::integer($row['queued_at'] ?? $now);

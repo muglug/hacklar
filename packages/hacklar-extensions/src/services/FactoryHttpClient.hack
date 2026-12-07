@@ -26,11 +26,14 @@ final class FactoryHttpClient
         ?string $body,
     ): Awaitable<ClientResponse> {
         $request = new Request($method, $url, $headers, $body);
-        $fake = await $this->fake($request);
-        if ($fake is nonnull) return self::responseShape($fake);
         try {
-            $reply = await $this->client
-                ->request($method, $url, $headers, $body);
+            $fake = await ($this->resolve)($request);
+            if ($fake is nonnull) {
+                $reply = await $fake->bufferedTransfer();
+            } else {
+                $reply = await $this->client
+                    ->request($method, $url, $headers, $body);
+            }
         } catch (ConnectionException $failure) {
             ($this->record)($request, null);
             throw $failure;
@@ -46,34 +49,36 @@ final class FactoryHttpClient
         ?string $body,
     ): Awaitable<StreamResponse> {
         $request = new Request($method, $url, $headers, $body);
-        $fake = await $this->fake($request);
-        if ($fake is nonnull)
-            return shape(
-                'status' => $fake->status(),
-                'headers' => $fake->headers(),
-                'body' => new IO\MemoryHandle($fake->body()),
-            );
         try {
-            $reply = await HttpStreams::open(
-                $this->client,
-                $method,
-                $url,
-                $headers,
-                $body,
-            );
+            $fake = await ($this->resolve)($request);
+            if ($fake is nonnull) {
+                $description = $fake->transfer();
+                $reply = shape(
+                    'status' => $fake->status(),
+                    'headers' => $fake->headers(),
+                    'body' => $fake->streamHandle() ??
+                        new IO\MemoryHandle($fake->body()),
+                );
+            } else {
+                $reply = await HttpStreams::open(
+                    $this->client,
+                    $method,
+                    $url,
+                    $headers,
+                    $body,
+                );
+                $description = shape(
+                    'status' => $reply['status'],
+                    'headers' => $reply['headers'],
+                    'body' => '',
+                );
+            }
         } catch (ConnectionException $failure) {
             ($this->record)($request, null);
             throw $failure;
         }
         try {
-            ($this->record)($request, new Response(
-                shape(
-                    'status' => $reply['status'],
-                    'headers' => $reply['headers'],
-                    'body' => '',
-                ),
-                $url,
-            ));
+            ($this->record)($request, new Response($description, $url));
             return $reply;
         } catch (\Throwable $error) {
             $reply['body']->close();
@@ -81,29 +86,4 @@ final class FactoryHttpClient
         }
     }
 
-    private async function fake(Request $request): Awaitable<?Response> {
-        try {
-            $reply = await ($this->resolve)($request);
-        } catch (ConnectionException $failure) {
-            ($this->record)($request, null);
-            throw $failure;
-        }
-        if ($reply is nonnull)
-            ($this->record)(
-                $request,
-                new Response(self::responseShape($reply), $request->url()),
-            );
-        return $reply;
-    }
-
-    private static function responseShape(Response $response): ClientResponse {
-        return shape(
-            'status' => $response->status(),
-            'body' => $response->body(),
-            'headers' => $response->headers(),
-            'reason' => $response->reason(),
-            'protocol_version' => $response->getProtocolVersion(),
-            'handler_stats' => $response->handlerStats(),
-        );
-    }
 }

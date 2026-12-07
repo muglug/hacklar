@@ -198,6 +198,10 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
         return $this;
     }
 
+    public function getPersistenceKeyColumns(): vec<string> {
+        return static::INSTANCE_PRIMARY_KEY;
+    }
+
     public function getConnection(): \Hacklar\Executor {
         return $this->connection;
     }
@@ -411,6 +415,17 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
 
     protected function deletesPermanently(): bool {
         return true;
+    }
+
+    // Hydrate only fields returned by a successful scoped update.
+    public function syncStoredAttributes(
+        dict<string, \Hacklar\Scalar> $attributes,
+    ): void {
+        invariant($this->exists, 'Stored attributes require a persisted model');
+        foreach ($attributes as $name => $value)
+            $this->setRawAttribute($name, $value);
+        $this->syncWrittenChanges($attributes);
+        $this->syncPersistedAttributes($attributes, false);
     }
 
     public function deleteQuietly(): Awaitable<?bool> {

@@ -12,6 +12,7 @@ use type Hacklar\Queue\Events\{
     JobProcessing,
     JobReleased,
     JobReleasedAfterException,
+    JobTimedOut,
 };
 use type Hacklar\Queue\WorkerEvent;
 
@@ -163,6 +164,12 @@ final class JobDeliveryEvents {
         }
         if ($kind === JobDisposition::FAILED) {
             await $this->failed($failure);
+        }
+        $timeout = $decision['timeout_ms'] ?? null;
+        if ($timeout is nonnull) {
+            await $this->dispatch(
+                new JobTimedOut($this->connection, $job, $timeout / 1000.0),
+            );
         }
         await $this->exceptionOccurred($failure);
         if ($kind === JobDisposition::POSTPONED) {

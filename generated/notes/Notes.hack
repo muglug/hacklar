@@ -390,6 +390,22 @@ class Notes extends \Hacklar\Database\Eloquent\Model<NotesFields, NotesInsert, N
             ($db, $key) ==> (new static($db))->newQueryForRestoration($key)
                 ->useWritePdo()
                 ->first(),
+            async ($db, $keys) ==> {
+                $model = new static($db);
+                $rows = vec[];
+                foreach (\HH\Lib\Vec\chunk($keys, 250) as $batch) {
+                    foreach (
+                        await $model->newQueryForRestoration($batch)
+                            ->useWritePdo()
+                            ->get() as $row
+                    )
+                        $rows[] = $row;
+                }
+                return $rows;
+            },
+            (Notes $model) ==> $model->getQueueableRelations(),
+            ($db, $models, $paths) ==>
+                self::loadQueueableRelations($db, $models, $paths),
         );
     }
 
@@ -843,5 +859,26 @@ class Notes extends \Hacklar\Database\Eloquent\Model<NotesFields, NotesInsert, N
             Hacklar\Value::integer<>,
             tuple('linked_type', 'member'),
         );
+    }
+
+    <<__Override>>
+    protected function queueableRelation(
+        string $name,
+    ): ?Hacklar\NamedRelation<Notes> {
+        switch ($name) {
+            case 'subject':
+                return NotesRelations::subject;
+            case 'linkedPosts':
+                return NotesRelations::linkedPosts;
+            case 'linkedMembers':
+                return NotesRelations::linkedMembers;
+            default:
+                return null;
+        }
+    }
+
+    <<__Override>>
+    protected function queueableRelationModel(mixed $model): ?Notes {
+        return $model is Notes ? $model : null;
     }
 }

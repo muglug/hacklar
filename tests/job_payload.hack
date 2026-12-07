@@ -122,6 +122,15 @@ async function verify_job_payload(): Awaitable<void> {
         await expect_invalid_job_payload(async () ==> {
             await $many->hydrate($db, '{"id":1}');
         });
+        await expect_invalid_job_payload(async () ==> {
+            await $required->hydrate(
+                $db,
+                '{"id":1,"relations":["posts..author"]}',
+            );
+        });
+        await expect_invalid_job_payload(async () ==> {
+            await $many->hydrate($db, '{"ids":[1],"relations":[false]}');
+        });
         await model_payload_primary($db, $required);
         await model_payload_key_contract($db);
         echo "Typed model payloads and fresh hydration passed\n";
@@ -152,11 +161,15 @@ async function model_payload_primary(
         $db = new Hacklar\ReadWriteConnection($writer, $reader, false);
         $replicated = (await Models\Users::find($db, 1)) as nonnull;
         $restored = await $payload->hydrate($db, '1');
+        $collection = await Models\Users::jobModel()->many()
+            ->hydrate($db, '[1,3,1]');
         invariant(
             $replicated->getAttribute(#name) === 'Stale' &&
                 $restored->getAttribute(#name) === 'Fresh' &&
-                $restored->getConnection() === $db,
-            'Queued models restore from the primary with the supplied connection',
+                $restored->getConnection() === $db &&
+                Vec\map($collection, $user ==> $user->name) ===
+                    vec['Fresh', 'Other', 'Fresh'],
+            'Queued models and collections restore from the primary with the supplied connection',
         );
     } finally {
         await $reader->close();

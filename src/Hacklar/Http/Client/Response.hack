@@ -1,6 +1,6 @@
 namespace Hacklar\Http\Client;
 
-use namespace HH\Lib\{C, Str, Vec};
+use namespace HH\Lib\{C, IO, Str, Vec};
 use type Hacklar\Support\Fluent;
 use type Hacklar\HttpClientCookieJar;
 
@@ -19,6 +19,7 @@ final class Response {
     private mixed $decoded = null;
     private ?ExceptionTruncation $truncateExceptionsAt = null;
     private ?HttpClientCookieJar $cookieJar = null;
+    private ?IO\CloseableReadHandle $stream = null;
 
     public function __construct(
         private \Hacklar\ClientResponse $response,
@@ -40,6 +41,55 @@ final class Response {
 
     public function body(): string {
         return $this->response['body'];
+    }
+
+    public static function fromStream(
+        \Hacklar\StreamResponse $response,
+        string $requestUrl,
+    ): Response {
+        $reply = new self(
+            shape(
+                'status' => $response['status'],
+                'headers' => $response['headers'],
+                'body' => '',
+            ),
+            $requestUrl,
+        );
+        $reply->stream = $response['body'];
+        return $reply;
+    }
+
+    public function streamHandle(): ?IO\CloseableReadHandle {
+        return $this->stream;
+    }
+
+    public function withStream(IO\CloseableReadHandle $stream): this {
+        $copy = clone $this;
+        $copy->stream = $stream;
+        $copy->response['body'] = '';
+        $copy->decodingFlags = null;
+        $copy->decoded = null;
+        return $copy;
+    }
+
+    public function transfer(): \Hacklar\ClientResponse {
+        $reply = $this->response;
+        $reply['headers'] = $this->headers;
+        return $reply;
+    }
+
+    public async function bufferedTransfer(
+    ): Awaitable<\Hacklar\ClientResponse> {
+        $reply = $this->transfer();
+        $stream = $this->stream;
+        if ($stream is nonnull) {
+            try {
+                $reply['body'] = await $stream->readAllAsync();
+            } finally {
+                $stream->close();
+            }
+        }
+        return $reply;
     }
 
     public function status(): int {
@@ -73,6 +123,16 @@ final class Response {
 
     public function headers(): dict<string, vec<string>> {
         return $this->headers;
+    }
+
+    public function withHeader(string $name, RequestHeaderValue $value): this {
+        $copy = clone $this;
+        $key = Str\lowercase($name);
+        $canonical = $copy->headerNames[$key] ?? $name;
+        $copy->headerNames[$key] = $canonical;
+        $copy->headers[$canonical] = $value is string ? vec[$value] : $value;
+        if ($key === 'set-cookie') $copy->cookieJar = null;
+        return $copy;
     }
 
     public function cookies(): HttpClientCookieJar {

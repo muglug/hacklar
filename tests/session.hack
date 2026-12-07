@@ -2131,6 +2131,258 @@ async function database_auth_provider_contract(
     );
 }
 
+async function eloquent_auth_provider_contract(
+    Connection $db,
+): Awaitable<void> {
+    await $db->execute(Hacklar\Sql::raw(
+        'CREATE TEMPORARY TABLE users ('.
+        'id BIGINT PRIMARY KEY, name VARCHAR(120) NOT NULL, '.
+        'email VARCHAR(190) NOT NULL, bio TEXT, score INTEGER NOT NULL)',
+    ));
+    $oldHasher = new \Hacklar\Hashing\BcryptHasher(dict['rounds' => 4]);
+    $hasher = new \Hacklar\Hashing\BcryptHasher(dict['rounds' => 5]);
+    $oldHash = $oldHasher->make('fixture-password');
+    await Hacklar\Writes::insert($db, 'users', vec[
+        dict[
+            'id' => 141,
+            'name' => $oldHash,
+            'email' => 'member@example.test',
+            'bio' => 'stored',
+            'score' => 1,
+        ],
+        dict[
+            'id' => 142,
+            'name' => $oldHash,
+            'email' => 'member@example.test',
+            'bio' => 'in another tenant',
+            'score' => 2,
+        ],
+        dict[
+            'id' => 143,
+            'name' => $oldHash,
+            'email' => 'inactive@example.test',
+            'bio' => null,
+            'score' => 0,
+        ],
+        dict[
+            'id' => 144,
+            'name' => $oldHash,
+            'email' => 'rehash@example.test',
+            'bio' => 'original',
+            'score' => 1,
+        ],
+        dict[
+            'id' => 145,
+            'name' => $oldHash,
+            'email' => 'rollback@example.test',
+            'bio' => null,
+            'score' => 1,
+        ],
+    ]);
+
+    $config = shape(
+        'query' => (Hacklar\Executor $connection) ==>
+            \App\Models\Users::query($connection),
+        'password' => \App\Models\UsersFields::name,
+        'lookup' =>
+            vec[\App\Models\UsersFields::email, \App\Models\UsersFields::score],
+    );
+    $provider =
+        new \Hacklar\Auth\EloquentUserProvider($db, $oldHasher, $config);
+    $provider->setHasher($hasher)
+        ->withQuery($builder ==> {
+            $builder->where(#score, 1);
+        });
+    invariant(
+        $provider->getModel() === nameof \App\Models\Users &&
+            !$provider->createModel()->exists &&
+            $provider->getQueryCallback() is nonnull,
+        'Configured provider exposes its model and query callback',
+    );
+    $outside = await $provider->retrieveById('142');
+    invariant(
+        $provider->withQuery()->getQueryCallback() is null,
+        'The provider clears its query callback',
+    );
+    $unscoped = await $provider->retrieveById('142');
+    invariant(
+        $outside?->id is null && $unscoped?->id === 142,
+        'A query callback narrows ID lookup and can be cleared',
+    );
+
+    $credential = dict[
+        'email' => 'rehash@example.test',
+        'password' => 'fixture-password',
+    ];
+    $current = await $provider->retrieveByCredentials($credential);
+    $stale = await $provider->retrieveByCredentials($credential);
+    invariant(
+        $current is nonnull && $stale is nonnull,
+        'Independent hydrated users match their credentials',
+    );
+    $current->bio = 'unsaved local edit';
+    await $provider->rehashPasswordIfRequired($current, $credential, false);
+    $newHash = $current->name;
+    $row = await $provider->retrieveById('144');
+    invariant(
+        $newHash !== $oldHash &&
+            $row?->name === $newHash &&
+            $row?->bio === 'original' &&
+            $current->bio === 'unsaved local edit' &&
+            $current->isDirty('bio') &&
+            !$current->isDirty('name'),
+        'A password upgrade synchronizes only the stored fields and preserves dirty model properties',
+    );
+    await $current->save();
+    $row = await $provider->retrieveById('144');
+    invariant(
+        $row?->name === $newHash && $row?->bio === 'unsaved local edit',
+        'A subsequent whole-row save retains the upgraded password',
+    );
+    try {
+        await $provider->rehashPasswordIfRequired($stale, $credential, true);
+        invariant_violation('The compare-and-swap must reject the stale model');
+    } catch (Hacklar\HttpError $error) {
+        invariant(
+            $error->status === 401,
+            'The Eloquent provider rejects stale credentials',
+        );
+    }
+    $after = await $provider->retrieveById('144');
+    invariant(
+        $after?->name === $newHash,
+        'The stale credential cannot overwrite a newer password hash',
+    );
+
+    $rollback = await $provider->retrieveById('145') as nonnull;
+    try {
+        await $db->transaction(async $_ ==> {
+            await $provider->rehashPasswordIfRequired(
+                $rollback,
+                dict['password' => 'fixture-password'],
+                true,
+            );
+            invariant(
+                $rollback->name === $oldHash,
+                'An ambient rehash leaves the model unchanged until commit',
+            );
+            throw new \RuntimeException('rollback password upgrade');
+        });
+    } catch (\RuntimeException $error) {
+        invariant(
+            $error->getMessage() === 'rollback password upgrade',
+            'The fixture aborted its password write',
+        );
+    }
+    $rolledBack = await $provider->retrieveById('145');
+    invariant(
+        $rollback->name === $oldHash && $rolledBack?->name === $oldHash,
+        'Outer rollback preserves both the stored hash and the model snapshot',
+    );
+
+    $special = new \App\Models\Secrets($db);
+    $special->exists = true;
+    $special->setRawAttributes(dict['secret_key' => 'stored-non-id-key'], true);
+    $special->secret_key = 'unsaved-key-edit';
+    invariant(
+        \Hacklar\Auth\EloquentUserProvider::identifier($special) ===
+            'stored-non-id-key',
+        'A user identifier comes from the original persisted key instead of a mutable property',
+    );
+
+    $previousScopes = \App\Models\Users::getAllGlobalScopes();
+    \App\Models\Users::addGlobalScope('fixture-active-members', $query ==> {
+        $query->where(#score, 0, Hacklar\Comparison::GT);
+    });
+    try {
+        $events = new \Hacklar\Events\Dispatcher<
+            \Hacklar\Auth\SessionGuardEvent<\App\Models\Users>,
+        >();
+        $auth = (
+            new \Hacklar\Auth\AuthManager<\App\Models\Users>(
+                'members',
+                dict['members' => shape('driver' => 'session')],
+                dict[],
+                'accounts',
+            )
+        )->withEloquentProviders(
+            $db,
+            $hasher,
+            dict['accounts' => $config],
+            $events,
+        );
+        $auth = $auth->withEloquentProviders(
+            $db,
+            $hasher,
+            dict['other' => $config],
+            $events,
+        );
+        $guard = $auth->sessionGuard();
+        $invalid = await $guard->attempt(
+            new Request('POST', '/authenticate'),
+            dict[
+                'email' => 'inactive@example.test',
+                'password' => 'fixture-password',
+            ],
+        );
+        $ambiguous = await $guard->attempt(
+            new Request('POST', '/authenticate'),
+            dict[
+                'email' => 'member@example.test',
+                'password' => 'fixture-password',
+            ],
+        );
+        invariant(
+            $invalid is null && $ambiguous is null,
+            'Global scopes and ambiguity checks block invalid logins',
+        );
+
+        $login = await $guard->attempt(
+            new Request('POST', '/authenticate'),
+            dict[
+                'email' => 'member@example.test',
+                'score' => '1',
+                'password' => 'fixture-password',
+            ],
+            true,
+        );
+        invariant(
+            $login is nonnull,
+            'The built-in Eloquent session driver logs in the scoped generated user',
+        );
+        $cookies = session_response_cookies($login);
+        $request = new Request('GET', '/profile', '', dict[], $cookies);
+        $response = await $guard->authenticate(
+            $request,
+            async $authenticated ==> {
+                $user = $authenticated->user<\App\Models\Users>() as nonnull;
+                return Response::json(
+                    shape('id' => $user->id, 'email' => $user->email),
+                );
+            },
+        );
+        invariant(
+            Hacklar\Testing\Client::jsonObject($response) ===
+                dict['id' => 141, 'email' => 'member@example.test'] &&
+                isset($cookies[Hacklar\RememberLogin::COOKIE]),
+            'The browser session restores the generated model and preserves remember storage',
+        );
+
+        await $db->execute(
+            Hacklar\Sql::raw('UPDATE users SET score = 0 WHERE id = 141'),
+        );
+        $next = new Request('GET', '/profile', '', dict[], $cookies);
+        $blocked = await $guard->user($next);
+        invariant(
+            $blocked is null && $next->principal is null,
+            'Session restoration applies current Eloquent global scopes',
+        );
+        await $guard->logout($request);
+    } finally {
+        \App\Models\Users::setAllGlobalScopes($previousScopes);
+    }
+}
+
 async function in_memory_session_handlers(): Awaitable<void> {
     $clock = new Hacklar\Clock('UTC', 100);
     $array = new \Hacklar\Session\ArraySessionHandler($clock);
@@ -3129,6 +3381,7 @@ async function session_tests(): Awaitable<void> {
         await auth_manager_contract($db);
         await auth_lifecycle_events_contract($db);
         await database_auth_provider_contract($db);
+        await eloquent_auth_provider_contract($db);
         $store = new \Hacklar\Session\DatabaseSessionHandler($db);
         await sessions_contract($store);
         await session_data_contract($store);

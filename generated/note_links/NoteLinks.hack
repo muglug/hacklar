@@ -227,6 +227,35 @@ class NoteLinks extends \Hacklar\Database\Eloquent\Model<NoteLinksFields, NoteLi
             ->where(#linked_id, $linked_id);
     }
 
+    protected function newQueryForRestorationKeys(
+        vec<(int, string, int)> $keys,
+    ): NoteLinksQuery {
+        $query = $this->newQueryWithoutScopes();
+        if (\HH\Lib\C\is_empty($keys))
+            return $query->whereRaw(Hacklar\Sql::raw('1 = 0'));
+        $predicates = \HH\Lib\Vec\map(
+            $keys,
+            $key ==> Hacklar\Sql::allOf(vec[
+                Hacklar\Sql::compare(
+                    'note_id',
+                    Hacklar\Comparison::EQ,
+                    $key[0],
+                ),
+                Hacklar\Sql::compare(
+                    'linked_type',
+                    Hacklar\Comparison::EQ,
+                    $key[1],
+                ),
+                Hacklar\Sql::compare(
+                    'linked_id',
+                    Hacklar\Comparison::EQ,
+                    $key[2],
+                ),
+            ])->parens(),
+        );
+        return $query->whereRaw(Hacklar\Sql::anyOf($predicates));
+    }
+
     <<__NeedsConcrete>>
     public static async function create(
         Hacklar\Executor $db,
@@ -357,6 +386,22 @@ class NoteLinks extends \Hacklar\Database\Eloquent\Model<NoteLinksFields, NoteLi
                 ->newQueryForRestoration($key[0], $key[1], $key[2])
                 ->useWritePdo()
                 ->first(),
+            async ($db, $keys) ==> {
+                $model = new static($db);
+                $rows = vec[];
+                foreach (\HH\Lib\Vec\chunk($keys, 83) as $batch) {
+                    foreach (
+                        await $model->newQueryForRestorationKeys($batch)
+                            ->useWritePdo()
+                            ->get() as $row
+                    )
+                        $rows[] = $row;
+                }
+                return $rows;
+            },
+            (NoteLinks $model) ==> $model->getQueueableRelations(),
+            ($db, $models, $paths) ==>
+                self::loadQueueableRelations($db, $models, $paths),
         );
     }
 

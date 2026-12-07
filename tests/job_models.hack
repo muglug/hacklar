@@ -33,6 +33,15 @@ async function job_model_queue_tests(): Awaitable<void> {
                 'CREATE TEMPORARY TABLE users (id BIGINT PRIMARY KEY, name VARCHAR(160) NOT NULL, email VARCHAR(160) NOT NULL, bio TEXT, score INT NOT NULL DEFAULT 0)',
             ));
             await $db->execute(Hacklar\Sql::raw(
+                'CREATE TEMPORARY TABLE posts (id BIGINT PRIMARY KEY, user_id BIGINT NOT NULL, title VARCHAR(200) NOT NULL, rating DOUBLE, metadata JSON)',
+            ));
+            await $db->execute(Hacklar\Sql::raw(
+                'CREATE TEMPORARY TABLE notes (id BIGINT PRIMARY KEY, body VARCHAR(255) NOT NULL, subject_type VARCHAR(40), subject_id BIGINT)',
+            ));
+            await $db->execute(Hacklar\Sql::raw(
+                'CREATE TEMPORARY TABLE follows (follower_id BIGINT NOT NULL, followed_id BIGINT NOT NULL, PRIMARY KEY (follower_id, followed_id))',
+            ));
+            await $db->execute(Hacklar\Sql::raw(
                 'CREATE TEMPORARY TABLE lara_jobs (id CHAR(48) PRIMARY KEY, queue_name VARCHAR(100) NOT NULL, name VARCHAR(160) NOT NULL, payload TEXT NOT NULL, available BIGINT NOT NULL, attempts INTEGER NOT NULL, reserved INTEGER NOT NULL DEFAULT 0, queued_at BIGINT, failed_at BIGINT)',
             ));
         } else {
@@ -42,6 +51,7 @@ async function job_model_queue_tests(): Awaitable<void> {
             );
         }
         await typed_model_worker_contract($db);
+        await typed_model_relation_restoration($db);
         if (!$mysql) {
             await typed_job_missing_provider_contract(
                 $db,
@@ -220,6 +230,162 @@ async function typed_model_worker_contract(
     invariant(
         C\last($handled->value) === tuple(1, 'Updated after failure'),
         'Pushing to a synchronous queue reloads the model normally',
+    );
+}
+
+final class QueuedModelQueryProbe implements Hacklar\Executor {
+    public int $queries = 0;
+
+    public function __construct(private Hacklar\Executor $connection) {}
+
+    public function dialect(): Hacklar\Dialect {
+        return $this->connection->dialect();
+    }
+
+    public function execute(
+        Hacklar\Sql $query,
+    ): Awaitable<Hacklar\QueryResult> {
+        $this->queries++;
+        return $this->connection->execute($query);
+    }
+}
+
+async function typed_model_relation_restoration(
+    \Hacklar\Database\Connection $db,
+): Awaitable<void> {
+    $owner = await created_worker_user($db, 85201, 'Queued author');
+    $other = await created_worker_user($db, 85202, 'Second author');
+    $removed = await created_worker_user($db, 85203, 'Removed author');
+    $posts = Models\UsersRelations::posts;
+    $top = Models\UsersRelations::topPost;
+    $author = Models\PostsRelations::author;
+    $following = Models\UsersRelations::following;
+    $subject = Models\NotesRelations::subject;
+    $post = await Models\Posts::create($db, shape(
+        'id' => 85211,
+        'user_id' => $owner->id,
+        'title' => 'Queued title',
+    ));
+    await Models\Posts::insert($db, shape(
+        'id' => 85212,
+        'user_id' => $other->id,
+        'title' => 'Other post',
+    ));
+    $note = await Models\Notes::create($db, shape(
+        'id' => 85221,
+        'body' => 'Queue morph subject',
+        'subject_type' => 'post',
+        'subject_id' => $post->id,
+    ));
+
+    $owner->setRelation($following, vec[$owner]);
+    invariant(
+        $owner->getQueueableRelations() === vec['following'],
+        'Loaded relation identities stop following object cycles',
+    );
+    await $owner->unsetRelation($following)->load($posts->with($author), $top);
+    await $other->load($posts->with($author));
+
+    $factory = Models\Users::jobModel();
+    $job = new Hacklar\TypedJob('typed.models.relations', $factory->required());
+    $jobs = new Hacklar\JobQueue($db, null, null, null, 'restored_relations');
+    $observed = new Ref(false);
+    $jobs->manageTyped($job, async ($_attempt, $user) ==> {
+        $related = $user->getRelation($posts);
+        invariant(
+            $user->relationLoaded($top) &&
+                $user->getRelation($top) is null &&
+                C\count($related) === 1 &&
+                $related[0]->title === 'Fresh title' &&
+                $related[0]->getRelation($author)?->name === 'Fresh author',
+            'A delivered job receives fresh nested relations and loaded nulls',
+        );
+        $observed->value = true;
+    });
+    $id = await $job->push($jobs, $owner);
+    $stored = await $db->execute(
+        Hacklar\Sql::raw('SELECT payload FROM lara_jobs WHERE id = ')
+            ->then(Hacklar\Sql::value($id)),
+    );
+    invariant(
+        ($stored['rows'][0]['payload'] ?? null) ===
+            '{"id":85201,"relations":["posts","posts.author","topPost"]}' &&
+            $factory->required(false)->encode($owner) === '85201' &&
+            $factory->optional(false)->encode($owner) === '85201' &&
+            $factory->many(false)->encode(vec[$owner]) === '[85201]',
+        'Queued identifiers retain loaded paths while omitting model data',
+    );
+    await $owner->update(shape('name' => 'Fresh author'));
+    await $post->update(shape('title' => 'Fresh title'));
+    invariant(
+        await $jobs->workOne() && $observed->value,
+        'Deliver the queued model',
+    );
+
+    await $removed->setRelation($posts, $owner->getRelation($posts))->delete();
+    $collection = $factory->many();
+    $payload = $collection->encode(vec[$other, $removed, $owner, $other]);
+    invariant(
+        $payload ===
+            '{"ids":[85202,85203,85201,85202],"relations":["posts","posts.author"]}',
+        'A collection identifier carries only paths loaded on every model',
+    );
+    $probe = new QueuedModelQueryProbe($db);
+    $restored = await $collection->hydrate($probe, $payload);
+    invariant(
+        Vec\map($restored, $user ==> $user->id) === vec[85202, 85201, 85202] &&
+            !$restored[1]->relationLoaded($top) &&
+            $restored[1]->getRelation($posts)[0]->getRelation($author)
+                ?->name ===
+                'Fresh author' &&
+            $probe->queries === 3,
+        'Batched collections preserve order and duplicate survivors with nested encounters loaded once',
+    );
+    $probe->queries = 0;
+    $empty = await $collection->hydrate($probe, '[]');
+    invariant(
+        $empty === vec[] && $probe->queries === 0,
+        'Empty payloads skip querying',
+    );
+
+    await $note->load(
+        $subject->morphWith(
+            $target ==> $target is Models\NotesSubjectPost
+                ? $target->relatedModel()
+                : null,
+            $author,
+        ),
+    );
+    $morph = Models\Notes::jobModel()->optional();
+    $reference = $morph->encode($note);
+    $fresh = (await $morph->hydrate($db, $reference)) as nonnull;
+    $target = $fresh->getRelation($subject);
+    invariant(
+        $reference ===
+            '{"id":85221,"relations":["subject","subject.author"]}' &&
+            $target is Models\NotesSubjectPost &&
+            $target->relatedModel()->getRelation($author)?->name ===
+                'Fresh author',
+        'Polymorphic paths reload using the persisted discriminator',
+    );
+
+    await Models\Follows::insertMany($db, vec[
+        shape('follower_id' => $owner->id, 'followed_id' => $other->id),
+        shape('follower_id' => $other->id, 'followed_id' => $owner->id),
+    ]);
+    $first = await Models\Follows::findOrFail($db, $owner->id, $other->id);
+    $second = await Models\Follows::findOrFail($db, $other->id, $owner->id);
+    $combined = Models\Follows::jobModel()->many();
+    $probe->queries = 0;
+    $pairs = await $combined->hydrate(
+        $probe,
+        $combined->encode(vec[$second, $first, $second]),
+    );
+    invariant(
+        Vec\map($pairs, $pair ==> $pair->follower_id) ===
+            vec[85202, 85201, 85202] &&
+            $probe->queries === 1,
+        'Composite collection identifiers match exact pairs in one query',
     );
 }
 

@@ -404,6 +404,22 @@ class Posts extends \Hacklar\Database\Eloquent\Model<PostsFields, PostsInsert, P
             ($db, $key) ==> (new static($db))->newQueryForRestoration($key)
                 ->useWritePdo()
                 ->first(),
+            async ($db, $keys) ==> {
+                $model = new static($db);
+                $rows = vec[];
+                foreach (\HH\Lib\Vec\chunk($keys, 250) as $batch) {
+                    foreach (
+                        await $model->newQueryForRestoration($batch)
+                            ->useWritePdo()
+                            ->get() as $row
+                    )
+                        $rows[] = $row;
+                }
+                return $rows;
+            },
+            (Posts $model) ==> $model->getQueueableRelations(),
+            ($db, $models, $paths) ==>
+                self::loadQueueableRelations($db, $models, $paths),
         );
     }
 
@@ -759,5 +775,28 @@ class Posts extends \Hacklar\Database\Eloquent\Model<PostsFields, PostsInsert, P
             Hacklar\Value::integer<>,
             tuple('linked_type', 'post'),
         );
+    }
+
+    <<__Override>>
+    protected function queueableRelation(
+        string $name,
+    ): ?Hacklar\NamedRelation<Posts> {
+        switch ($name) {
+            case 'author':
+                return PostsRelations::author;
+            case 'authorFollower':
+                return PostsRelations::authorFollower;
+            case 'notes':
+                return PostsRelations::notes;
+            case 'linkedNotes':
+                return PostsRelations::linkedNotes;
+            default:
+                return null;
+        }
+    }
+
+    <<__Override>>
+    protected function queueableRelationModel(mixed $model): ?Posts {
+        return $model is Posts ? $model : null;
     }
 }

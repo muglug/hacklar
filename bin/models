@@ -331,8 +331,17 @@ def instance_api(cls, table, fields, columns, casts, pk, automatic, generated_ke
              f"    return $ids is vec<_> ? $query->whereIn(#{key}, $ids) : $query->where(#{key}, $ids);", "  }")
     else:
         predicates = "".join(f"->where(#{key}, ${key})" for key in pk)
+        tuple_type = "(" + ", ".join(columns[k] for k in pk) + ")"
+        comparisons = [f"      Hacklar\\Sql::compare('{key}', Hacklar\\Comparison::EQ, $key[{i}])," for i, key in enumerate(pk)]
         emit("", f"  public function newQueryForRestoration({args}): {cls}Query {{",
-             f"    return $this->newQueryWithoutScopes(){predicates};", "  }")
+             f"    return $this->newQueryWithoutScopes(){predicates};", "  }",
+             "", f"  protected function newQueryForRestorationKeys(vec<{tuple_type}> $keys): {cls}Query {{",
+             "    $query = $this->newQueryWithoutScopes();",
+             "    if (\\HH\\Lib\\C\\is_empty($keys)) return $query->whereRaw(Hacklar\\Sql::raw('1 = 0'));",
+             "    $predicates = \\HH\\Lib\\Vec\\map($keys, $key ==> Hacklar\\Sql::allOf(vec[",
+             *comparisons,
+             "    ])->parens());",
+             "    return $query->whereRaw(Hacklar\\Sql::anyOf($predicates));", "  }")
     if insert:
         emit("",
              "  <<__NeedsConcrete>>",
@@ -697,6 +706,7 @@ def render(path):
             key_from_model = f"$model->getAttribute(#{key})"
             decode_key = [f"      $value ==> $value as {job_key},"]
             arguments = "$key"
+            many_restoration = "newQueryForRestoration"
         else:
             job_key = "(" + ", ".join(columns[k] for k in pk) + ")"
             key_from_model = "tuple(" + ", ".join(f"$model->getAttribute(#{k})" for k in pk) + ")"
@@ -709,6 +719,7 @@ def render(path):
                 "      },",
             ]
             arguments = ", ".join(f"$key[{i}]" for i in range(len(pk)))
+            many_restoration = "newQueryForRestorationKeys"
         emit("",
              "  <<__NeedsConcrete>>",
              f"  public static function jobModel(): Hacklar\\JobModel<{cls}, {job_key}> {{",
@@ -717,6 +728,15 @@ def render(path):
              f"      ({cls} $model) ==> {key_from_model},",
              *decode_key,
              f"      ($db, $key) ==> (new static($db))->newQueryForRestoration({arguments})->useWritePdo()->first(),",
+             "      async ($db, $keys) ==> {",
+             "        $model = new static($db);",
+             "        $rows = vec[];",
+             f"        foreach (\\HH\\Lib\\Vec\\chunk($keys, {max(1, 250 // len(pk))}) as $batch) {{",
+             f"          foreach (await $model->{many_restoration}($batch)->useWritePdo()->get() as $row)",
+             "            $rows[] = $row;", "        }",
+             "        return $rows;", "      },",
+             f"      ({cls} $model) ==> $model->getQueueableRelations(),",
+             "      ($db, $models, $paths) ==> self::loadQueueableRelations($db, $models, $paths),",
              "    );", "  }")
         if encrypted and update:
             key_values = ", ".join(f"'{key}' => ${key}" for key in pk)
@@ -1087,6 +1107,16 @@ def render(path):
                          f"      $grouped = await (clone $query)->whereIn(#{foreign}, $batch)->numericStats(#{foreign}, $field);",
                          "      foreach ($batch as $key) $stats[$key] = $grouped[$key] ?? $stats[$key];",
                          "    }", "    return $stats;", "  }")
+    if relation_labels or morphs:
+        methods = [*morphs, *(label[0] for label in relation_labels)]
+        emit("", "  <<__Override>>",
+             f"  protected function queueableRelation(string $name): ?Hacklar\\NamedRelation<{cls}> {{",
+             "    switch ($name) {",
+             *(f"      case '{method}': return {cls}Relations::{method};" for method in methods),
+             "      default: return null;", "    }", "  }",
+             "", "  <<__Override>>",
+             f"  protected function queueableRelationModel(mixed $model): ?{cls} {{",
+             f"    return $model is {cls} ? $model : null;", "  }")
     emit("}", "")
     if relation_labels or morphs:
         lines = unit(cls + "Relations", "use namespace Hacklar;")

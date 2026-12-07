@@ -205,6 +205,30 @@ class Follows extends \Hacklar\Database\Eloquent\Model<FollowsFields, FollowsIns
             ->where(#followed_id, $followed_id);
     }
 
+    protected function newQueryForRestorationKeys(
+        vec<(int, int)> $keys,
+    ): FollowsQuery {
+        $query = $this->newQueryWithoutScopes();
+        if (\HH\Lib\C\is_empty($keys))
+            return $query->whereRaw(Hacklar\Sql::raw('1 = 0'));
+        $predicates = \HH\Lib\Vec\map(
+            $keys,
+            $key ==> Hacklar\Sql::allOf(vec[
+                Hacklar\Sql::compare(
+                    'follower_id',
+                    Hacklar\Comparison::EQ,
+                    $key[0],
+                ),
+                Hacklar\Sql::compare(
+                    'followed_id',
+                    Hacklar\Comparison::EQ,
+                    $key[1],
+                ),
+            ])->parens(),
+        );
+        return $query->whereRaw(Hacklar\Sql::anyOf($predicates));
+    }
+
     <<__NeedsConcrete>>
     public static async function create(
         Hacklar\Executor $db,
@@ -319,6 +343,22 @@ class Follows extends \Hacklar\Database\Eloquent\Model<FollowsFields, FollowsIns
                 ->newQueryForRestoration($key[0], $key[1])
                 ->useWritePdo()
                 ->first(),
+            async ($db, $keys) ==> {
+                $model = new static($db);
+                $rows = vec[];
+                foreach (\HH\Lib\Vec\chunk($keys, 125) as $batch) {
+                    foreach (
+                        await $model->newQueryForRestorationKeys($batch)
+                            ->useWritePdo()
+                            ->get() as $row
+                    )
+                        $rows[] = $row;
+                }
+                return $rows;
+            },
+            (Follows $model) ==> $model->getQueueableRelations(),
+            ($db, $models, $paths) ==>
+                self::loadQueueableRelations($db, $models, $paths),
         );
     }
 

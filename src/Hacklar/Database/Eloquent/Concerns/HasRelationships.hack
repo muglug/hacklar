@@ -1,7 +1,8 @@
 namespace Hacklar\Database\Eloquent\Concerns;
 
-use namespace HH\Lib\{C, Dict, Vec};
+use namespace HH\Lib\{C, Dict, Keyset, Str, Vec};
 use namespace Hacklar;
+use type Hacklar\Database\Eloquent\Model;
 
 trait HasRelationships<TModel> {
     private dict<string, shape(
@@ -14,6 +15,115 @@ trait HasRelationships<TModel> {
 
     public function getRelations(): dict<string, mixed> {
         return Dict\map($this->relations, $entry ==> $entry['value']);
+    }
+
+    protected function queueableRelation(
+        string $_name,
+    ): ?Hacklar\NamedRelation<TModel> {
+        return null;
+    }
+
+    protected function queueableRelationModel(mixed $_model): ?TModel {
+        return null;
+    }
+
+    public function getQueueableRelations(): vec<string> {
+        return vec($this->queueableRelationPaths(keyset[]));
+    }
+
+    private function queueableRelationPaths(
+        keyset<string> $ancestors,
+    ): keyset<string> {
+        $identity = \spl_object_hash($this) as string;
+        if (C\contains($ancestors, $identity)) return keyset[];
+        $ancestors[] = $identity;
+
+        $paths = keyset[];
+        foreach ($this->relations as $name => $entry) {
+            if ($this->queueableRelation($name) is null) continue;
+            $paths[] = $name;
+            $models = self::queueableRelationModels($entry['value']);
+            $first = C\first($models);
+            if (!($first is Model<_, _, _, _>)) continue;
+
+            $nested = $first->queueableRelationPaths($ancestors);
+            foreach (Vec\drop($models, 1) as $model) {
+                if (!($model is Model<_, _, _, _>)) continue;
+                $nested = Keyset\intersect(
+                    $nested,
+                    $model->queueableRelationPaths($ancestors),
+                );
+                if (C\is_empty($nested)) break;
+            }
+            foreach ($nested as $child)
+                $paths[] = $name.'.'.$child;
+        }
+        return $paths;
+    }
+
+    private static function queueableRelationModels(mixed $value): vec<mixed> {
+        if ($value is Hacklar\MorphTarget) $value = $value->relatedModel();
+        if ($value is vec<_>) return $value;
+        return $value is Model<_, _, _, _> ? vec[$value] : vec[];
+    }
+
+    // Each generated model resolves the names to its own typed relation labels.
+    protected static async function loadQueueableRelations(
+        Hacklar\Executor $db,
+        vec<mixed> $models,
+        vec<string> $paths,
+    ): Awaitable<void> {
+        if (C\is_empty($paths)) return;
+        $groups = dict[];
+        foreach ($models as $model) {
+            if (!($model is Model<_, _, _, _>)) continue;
+            $class = \get_class($model);
+            $groups[$class] ??= vec[];
+            $groups[$class][] = $model;
+        }
+        foreach ($groups as $group) {
+            $first = C\first($group);
+            if ($first is nonnull)
+                await $first->loadQueueableRelationsForType(
+                    $db,
+                    $group,
+                    $paths,
+                );
+        }
+    }
+
+    private async function loadQueueableRelationsForType(
+        Hacklar\Executor $db,
+        vec<mixed> $models,
+        vec<string> $paths,
+    ): Awaitable<void> {
+        $typed = Vec\filter_nulls(
+            Vec\map($models, $model ==> $this->queueableRelationModel($model)),
+        );
+        $branches = dict[];
+        foreach ($paths as $path) {
+            $parts = Str\split($path, '.', 2);
+            $name = $parts[0];
+            $branches[$name] ??= vec[];
+            if (C\contains_key($parts, 1)) $branches[$name][] = $parts[1];
+        }
+
+        $state = new Hacklar\EagerLoadState(true);
+        foreach ($branches as $name => $tails) {
+            $label = $this->queueableRelation($name);
+            if ($label is null) continue;
+            await $state->load($db, $label, $typed);
+            if (C\is_empty($tails)) continue;
+
+            $children = vec[];
+            foreach ($models as $model) {
+                if (!($model is Model<_, _, _, _>)) continue;
+                $related = $model->getRelations()[$name] ?? null;
+                foreach (self::queueableRelationModels($related) as $child)
+                    $children[] = $child;
+            }
+            await self::loadQueueableRelations($db, $children, $tails);
+        }
     }
 
     public function getRelation<TValue>(

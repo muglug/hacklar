@@ -616,6 +616,21 @@ $http->assertSent(($request, $reply) ==> $request->method() === 'POST' && $reply
 
 Use `fakeSequence()` to script retries and transport failures. `recorded()` exposes outgoing requests and their responses, including a null response for a connection failure. For a passed-through stream, recording captures status and headers and leaves the body available to the caller.
 
+`pool()` sends named and indexed requests concurrently. Pass a positive limit to cap in-flight requests. Results include responses and per-request exceptions. Use `as()` to name an entry and `using()` to configure its pending request. For example, a pool can request a summary and an audit log at the same time.
+
+```hack
+$responses = await $http->pool($pool ==> {
+    $pool->as('summary')->get('https://api.example.test/summary');
+    $pool->as('audit')->using($request ==> {
+        $request->withHeaders(dict['X-Detail' => 'full']);
+    })->get('https://api.example.test/audit');
+}, 2);
+```
+
+`batch()` builds a group for a later `await $batch->send()`. Use `before()`, `progress()`, `catch()`, `then()`, and `finally()` to observe its lifecycle. Batch results keep definition order. To run one at the end of a request, pass its deferred callback collection to `$batch->defer($request->deferred)`.
+
+Register outgoing middleware on a factory with `globalMiddleware()` or on one pending request with `withMiddleware()`. The callback receives the outgoing request and an asynchronous continuation. Use the request and response mapping methods for a single transformation, such as `$http->globalRequestMiddleware($request ==> $request->withHeader('X-Client', 'Hacklar'))`. Request mappings run before fake matching and recording. Response mappings can update headers while a live HSL body stays available to the caller.
+
 Use `asJson()` or `asForm()` with `post()`, `put()`, `patch()`, `delete()`, and `query()`. Use `acceptJson()` to request a JSON response and `contentType()` to set an explicit request content type. `withBody()` supplies buffered bytes for one send and reuses those bytes on each retry.
 
 Use `asMultipart()` for multipart form fields, or call `attach($name, $contents, $filename, $headers)` to add a file and select multipart encoding. The next request combines its form fields with the queued attachments and sets the request's `Content-Type` to match the generated boundary. An attachment can be a byte string or a caller-owned HSL read handle. Hacklar reads the remaining bytes once within the request's total timeout and buffers the encoded body for retries. `open()` also accepts queued attachments and streams the response.
@@ -692,6 +707,8 @@ Use `AuthManager<TUser>` for applications with multiple named guards. Register d
 
 `AuthManager::database()` configures a session guard with a database user provider and a typed `GenericUser`. Set the lookup columns, identifier, and password column for each provider. Use `sessionGuard()` for credential login and logout. Password upgrades use the injected hasher and update the stored hash only when it still matches the one verified at login.
 
+For generated model users, configure `AuthManager<TUser>::withEloquentProviders()` with a model query factory, typed lookup columns, and an unencrypted string password column. The provider uses the model's single persisted primary key and applies its scopes on the writer connection. Password upgrades use a scoped conditional update and preserve unrelated changes to the attached model.
+
 Attach a `Dispatcher<SessionGuardEvent<TUser>>` with `SessionGuard::setDispatcher()` to observe credential attempts, validation, rejection, authentication, login, and logout. Login and logout listeners see the final state after the outer database transaction commits. A restored remember cookie emits a remembered login, and a session read emits at most one authentication event for that request's session version.
 
 The CLI uses HSL request handles for stdin, stdout, and stderr. Register a command with `Console::interactive` to receive a `ConsoleIO`. Await `ask`, `choice`, or `confirm` for prompts. Use `select` and `multiSelect` for numbered menus with typed values, labels, and optional hints. Piped input and `-n` use prompt defaults. Commands that process piped data directly can await `readLine` until EOF. Use `line` or `out` for normal output and `error` for diagnostics. Use `progressEach` for collections, `progress` for manual updates, or `spin` for work with no known total. Piped output receives only the final progress message. `-q` suppresses normal output and `-v` through `-vvv` enable increasing verbosity. Tests can inject HSL memory handles.
@@ -720,7 +737,7 @@ Use `Testing\Client::fakeQueue` to capture dispatches from an HTTP test, or cons
 
 Set `tries`, `backoff`, `retry_for`, `max_errors`, and `timeout_ms` per job. `JobQueue::register` takes static options. `manage` can resolve options from the payload at delivery and passes a `JobAttempt` to its middleware and handler. Use `JobAttempt::check` or `pause` for cooperative deadlines. `ReleaseJob` schedules another attempt, `DeleteJob` acknowledges the delivery, and `FailJob` ends retries. An optional failure callback receives the terminal error. The job observer includes the attempt number, connection, and queue. Use `JobLocks::withoutOverlapping` with SQL or Redis to coordinate jobs sharing a key. Tests can use `JobQueue::attempt` to inspect the outcome of one handler invocation without publishing to a queue.
 
-For a job that needs a current model, build a `TypedJob` with a generated model's codec, such as `Users::jobModel()->required()`, and register its handler with `JobQueue::manageTyped`. `TypedJob::push`, `enqueue`, and `entry` store only the model's primary key, including composite keys. The worker restores an attached model from the primary connection before typed middleware and the handler run. Use `optional()` for a nullable field and `many()` for an ordered list that drops deleted models. Compose these in a `JobPayload` when the job also needs other input. A synchronous dispatch uses the caller's transaction when supplied. For handlers that accept row shapes, call `asRows($rowKey, $toRow)` on the codec before choosing `required()`, `optional()`, or `many()`.
+For a job that needs a current model, build a `TypedJob` with a generated model's codec, such as `Users::jobModel()->required()`, and register its handler with `JobQueue::manageTyped`. `TypedJob::push`, `enqueue`, and `entry` store primary keys, including composite keys, and the names of loaded relationships. The worker restores attached models from the primary before typed middleware and the handler run, then reloads saved relation paths through their generated labels. Pass `false` to the codec method to omit relations. Use `optional()` for a nullable field and `many()` for an ordered list that drops deleted models, loads roots in batches, and restores the relation paths shared by the original models. Compose these in a `JobPayload` when the job also needs other input. A synchronous dispatch uses the caller's transaction when supplied. For handlers that accept row shapes, call `asRows($rowKey, $toRow)` on the codec before choosing `required()`, `optional()`, or `many()`.
 
 Missing required models and invalid payloads fail permanently by default. Set `fail_when_missing_models` to `false` to acknowledge a delivery, stop a chain without calling its success or catch callback, or skip a batch member so the other members can finish. The typed failure hook needs a hydrated model. Database lookup errors follow the job's retry policy.
 
@@ -729,6 +746,8 @@ Each chain or batch member uses its own policy, including its retry budget, dela
 Use `JobQueue::dispatchSync` to run one attempt in the calling process and receive its error. Pass an open SQL transaction to make it available as `JobAttempt::$transaction`. The handler can read uncommitted rows through that transaction and its writes roll back with the caller.
 
 Use `queue:work --concurrency=4` for overlapping jobs and `--max-time=SECONDS` or `--max-jobs=N` to stop after in-flight work finishes. `--sleep=SECONDS` controls idle polling. Inspect exhausted deliveries with `queue:failed`, retry them with `queue:retry all`, or remove them with `queue:forget ID` and `queue:flush --hours=N`. Cloud failures are managed in the Cloud dashboard.
+
+`queue:work --timeout=SECONDS --tries=N --backoff=SECONDS,...` sets fallback policy for jobs on that worker. Per-job settings take precedence. A zero timeout disables the deadline and zero tries allows unlimited attempts unless the job sets a retry window. Deadlines are cooperative in HHVM. Use the attempt's `pause()` or `check()` during long work. A timed-out attempt emits `JobTimedOut` and follows its retry policy. Set `fail_on_timeout` in the job policy to record the timeout as a terminal failure.
 
 `queue:retry ID...` accepts multiple delivery IDs. Use `queue:retry --queue=NAME` to retry every failed delivery on that lane. `queue:prune-failed --hours=N` removes records older than the cutoff and defaults to 24 hours. These commands accept the same connection and queue filters. `JobQueue::failedJobs()` provides typed lookup, counts, and retention operations for the selected lane. Artisan emits `JobRetryRequested` with the failed record before requeueing it.
 

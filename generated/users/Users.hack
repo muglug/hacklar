@@ -403,6 +403,22 @@ class Users extends \Hacklar\Database\Eloquent\Model<UsersFields, UsersInsert, U
             ($db, $key) ==> (new static($db))->newQueryForRestoration($key)
                 ->useWritePdo()
                 ->first(),
+            async ($db, $keys) ==> {
+                $model = new static($db);
+                $rows = vec[];
+                foreach (\HH\Lib\Vec\chunk($keys, 250) as $batch) {
+                    foreach (
+                        await $model->newQueryForRestoration($batch)
+                            ->useWritePdo()
+                            ->get() as $row
+                    )
+                        $rows[] = $row;
+                }
+                return $rows;
+            },
+            (Users $model) ==> $model->getQueueableRelations(),
+            ($db, $models, $paths) ==>
+                self::loadQueueableRelations($db, $models, $paths),
         );
     }
 
@@ -891,5 +907,32 @@ class Users extends \Hacklar\Database\Eloquent\Model<UsersFields, UsersInsert, U
             Hacklar\Value::integer<>,
             tuple('linked_type', 'member'),
         );
+    }
+
+    <<__Override>>
+    protected function queueableRelation(
+        string $name,
+    ): ?Hacklar\NamedRelation<Users> {
+        switch ($name) {
+            case 'posts':
+                return UsersRelations::posts;
+            case 'topPost':
+                return UsersRelations::topPost;
+            case 'followingPosts':
+                return UsersRelations::followingPosts;
+            case 'following':
+                return UsersRelations::following;
+            case 'profileNote':
+                return UsersRelations::profileNote;
+            case 'linkedNotes':
+                return UsersRelations::linkedNotes;
+            default:
+                return null;
+        }
+    }
+
+    <<__Override>>
+    protected function queueableRelationModel(mixed $model): ?Users {
+        return $model is Users ? $model : null;
     }
 }

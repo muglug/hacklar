@@ -15,6 +15,7 @@ use type Hacklar\Queue\Events\{
     JobReleased,
     JobReleasedAfterException,
     JobRetryRequested,
+    JobTimedOut,
     Looping,
     WorkerIdle,
     WorkerQueuePaused,
@@ -22,7 +23,7 @@ use type Hacklar\Queue\Events\{
     WorkerStarting,
     WorkerStopping,
 };
-use type Hacklar\EventDecision;
+use type Hacklar\{EventDecision, JobTimeout, WorkerOptionsContext};
 
 type ProcessQueuedJob = (function(): Awaitable<bool>);
 case type MaintenanceStatus = bool | Awaitable<bool>;
@@ -43,7 +44,8 @@ case type WorkerEvent = WorkerStarting
     | JobAttempted
     | JobQueueing
     | JobQueued
-    | JobRetryRequested;
+    | JobRetryRequested
+    | JobTimedOut;
 
 final class Worker {
     const int EXIT_SUCCESS = 0;
@@ -73,6 +75,7 @@ final class Worker {
         ?float $startedAt = null,
     ): Awaitable<int> {
         $options = clone $options;
+        $options->validateAttemptDefaults();
         $sleepMillis = self::milliseconds($options->sleep);
         $restMillis = self::milliseconds($options->rest);
         invariant(
@@ -138,7 +141,7 @@ final class Worker {
                         $ready,
                         $slots,
                         $running,
-                        $options->once || $options->stopWhenEmpty,
+                        $options,
                     );
                     if ($completedAt is nonnull) {
                         $lastJobProcessedAt = $completedAt;
@@ -208,6 +211,18 @@ final class Worker {
                     break;
                 }
             }
+        } catch (JobTimeout $failure) {
+            // A fail-fast poll is already stopping, so report the reason before propagating.
+            await $this->stop(
+                self::EXIT_ERROR,
+                $options,
+                WorkerStopReason::TimedOut,
+                $connectionName,
+                $queue,
+                $count,
+                $lastJobProcessedAt,
+            );
+            throw $failure;
         } catch (\Hacklar\TaskCancelled $error) {
             if ($running()) throw $error;
             $reason = WorkerStopReason::Interrupted;
@@ -230,13 +245,15 @@ final class Worker {
         ?(function(): bool) $running = null,
         ?(function(int): Awaitable<void>) $pause = null,
     ): Awaitable<void> {
+        $options = clone $options;
+        $options->validateAttemptDefaults();
         $seconds = $options->sleep;
         $running ??= () ==> true;
         if (!$running()) return;
         if (await $this->allowsPolling($connectionName, $options)) {
             list($ready, $_paused) =
                 await $this->readyQueues($connectionName, $queues, keyset[]);
-            if (await self::processNext($ready, $running)) return;
+            if (await self::processNext($ready, $running, $options)) return;
         }
         if (!$running()) return;
         if ($pause is nonnull) await $pause(self::milliseconds($seconds));
@@ -388,17 +405,19 @@ final class Worker {
         vec<ProcessQueuedJob> $queues,
         int $slots,
         (function(): bool) $running,
-        bool $failFast,
+        WorkerOptions $options,
     ): Awaitable<(int, ?float)> {
         $tasks = dict[];
         for ($i = 0; $i < $slots; $i++) {
             $tasks[$i] = async () ==> {
                 try {
-                    return (await self::processNext($queues, $running))
+                    return (
+                        await self::processNext($queues, $running, $options)
+                    )
                         ? (float)\microtime(true)
                         : null;
                 } catch (\Exception $error) {
-                    if ($failFast) throw $error;
+                    if ($options->once || $options->stopWhenEmpty) throw $error;
                     \error_log($error->getMessage());
                     return null;
                 }
@@ -422,10 +441,12 @@ final class Worker {
     private static async function processNext(
         vec<ProcessQueuedJob> $queues,
         (function(): bool) $running,
+        WorkerOptions $options,
     ): Awaitable<bool> {
         foreach ($queues as $process) {
             if (!$running()) return false;
-            if (await $process()) return true;
+            if (await WorkerOptionsContext::work($options, $process))
+                return true;
         }
         return false;
     }

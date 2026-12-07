@@ -1,7 +1,12 @@
 namespace Hacklar\Http\Client;
 
 use namespace HH\Lib\{C, Str, Vec};
-use type Hacklar\{CurlClient, FactoryHttpClient, HttpClient};
+use type Hacklar\{
+    CurlClient,
+    FactoryHttpClient,
+    HttpClient,
+    MiddlewareHttpClient,
+};
 
 case type FakeResponseBody = null | string | vec<mixed> | dict<arraykey, mixed>;
 type FakeResponseHeaders = dict<string, RequestHeaderValue>;
@@ -28,6 +33,7 @@ case type GlobalHttpClientOptions = HttpClientOptions
 final class Factory {
     private HttpClient $client;
     private GlobalHttpClientOptions $options = shape();
+    private vec<ClientMiddleware> $middleware = vec[];
     private vec<HttpStubHandler> $stubs = vec[];
     private vec<ResponseSequence> $responseSequences = vec[];
     private bool $preventStrayRequests = false;
@@ -44,6 +50,31 @@ final class Factory {
         return $this;
     }
 
+    public function globalMiddleware(ClientMiddleware $middleware): this {
+        $this->middleware[] = $middleware;
+        return $this;
+    }
+
+    public function globalRequestMiddleware(
+        ClientRequestMapper $middleware,
+    ): this {
+        return $this->globalMiddleware(
+            MiddlewareHttpClient::mapRequest($middleware),
+        );
+    }
+
+    public function globalResponseMiddleware(
+        ClientResponseMapper $middleware,
+    ): this {
+        return $this->globalMiddleware(
+            MiddlewareHttpClient::mapResponse($middleware),
+        );
+    }
+
+    public function getGlobalMiddleware(): vec<ClientMiddleware> {
+        return $this->middleware;
+    }
+
     public function createPendingRequest(): PendingRequest {
         $stubs = $this->stubs;
         $prevent = $this->preventingStrayRequests();
@@ -57,7 +88,10 @@ final class Factory {
         );
         $options = $this->options;
         $options = $options is shape(...) ? $options : $options();
-        $request = new PendingRequest($client, $options['base_uri'] ?? null);
+        $request =
+            new PendingRequest($client, $options['base_uri'] ?? null, $this);
+        foreach ($this->getGlobalMiddleware() as $middleware)
+            $request->withMiddleware($middleware);
         $headers = $options['headers'] ?? null;
         if ($headers is nonnull) $request->withHeaders($headers);
         $timeout = $options['timeout_ms'] ?? null;
@@ -71,6 +105,41 @@ final class Factory {
 
     public function withHeaders(dict<string, string> $headers): PendingRequest {
         return $this->createPendingRequest()->withHeaders($headers);
+    }
+
+    public function withMiddleware(
+        ClientMiddleware $middleware,
+    ): PendingRequest {
+        return $this->createPendingRequest()->withMiddleware($middleware);
+    }
+
+    public function withRequestMiddleware(
+        ClientRequestMapper $middleware,
+    ): PendingRequest {
+        return
+            $this->createPendingRequest()->withRequestMiddleware($middleware);
+    }
+
+    public function withResponseMiddleware(
+        ClientResponseMapper $middleware,
+    ): PendingRequest {
+        return
+            $this->createPendingRequest()->withResponseMiddleware($middleware);
+    }
+
+    public async function pool(
+        (function(Pool): void) $configure,
+        ?int $concurrency = 0,
+    ): Awaitable<PoolResults> {
+        $pool = new Pool($this);
+        $configure($pool);
+        return await $pool->run($concurrency);
+    }
+
+    public function batch((function(Batch): void) $configure): Batch {
+        $batch = new Batch($this);
+        $configure($batch);
+        return $batch;
     }
 
     public function get(
@@ -110,6 +179,13 @@ final class Factory {
         mixed $data = vec[],
     ): Awaitable<Response> {
         return $this->createPendingRequest()->delete($url, $data);
+    }
+
+    public function query(
+        string $url,
+        mixed $data = vec[],
+    ): Awaitable<Response> {
+        return $this->createPendingRequest()->query($url, $data);
     }
 
     public function send(

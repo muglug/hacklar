@@ -914,7 +914,7 @@ function commands(
         ),
     );
     $console->options(
-        'queue:work [--once] [--stop-when-empty] [--stop-when-empty-for=SECONDS] [--max-jobs=N] [--concurrency=N] [--max-time=SECONDS] [--sleep=SECONDS] [--rest=SECONDS] [--memory=LIMIT] [--force] [--queue=NAME,...] [--connection=DRIVER]',
+        'queue:work [--once] [--stop-when-empty] [--stop-when-empty-for=SECONDS] [--max-jobs=N] [--concurrency=N] [--max-time=SECONDS] [--sleep=SECONDS] [--rest=SECONDS] [--memory=LIMIT] [--timeout=SECONDS] [--tries=N] [--backoff=SECONDS,...] [--force] [--queue=NAME,...] [--connection=DRIVER]',
         0,
         0,
         \HH\Lib\Dict\merge($queueOptions, dict[
@@ -927,6 +927,9 @@ function commands(
             'sleep' => Hacklar\OptionType::VALUE,
             'rest' => Hacklar\OptionType::VALUE,
             'memory' => Hacklar\OptionType::VALUE,
+            'timeout' => Hacklar\OptionType::VALUE,
+            'tries' => Hacklar\OptionType::VALUE,
+            'backoff' => Hacklar\OptionType::VALUE,
             'force' => Hacklar\OptionType::FLAG,
         ]),
         async $input ==> {
@@ -939,6 +942,24 @@ function commands(
             $duration = $input->integer('max-time', 0, 1, 2147483647);
             $sleep = $input->integer('sleep', -1, 0, 86400);
             $rest = $input->integer('rest', 0, 0, 86400);
+            $timeout = $input->integer('timeout', -1, 0, 2147483647);
+            $tries = $input->integer('tries', -1, 0, 2147483647);
+            $backoff = vec[];
+            $delayList = $input->option('backoff');
+            if ($delayList is nonnull) {
+                foreach (Str\split($delayList, ',') as $delay) {
+                    $seconds = (int)$delay;
+                    if (
+                        (string)$seconds !== $delay ||
+                        $seconds < 0 ||
+                        $seconds > 2147483647
+                    )
+                        throw new Hacklar\CommandUsageError(
+                            'Invalid --backoff value',
+                        );
+                    $backoff[] = $seconds;
+                }
+            }
             $memory = $input->option('memory');
             if (
                 $memory is nonnull &&
@@ -960,6 +981,9 @@ function commands(
                 $memory ?? 128,
                 $rest,
                 $input->flag('force'),
+                $timeout < 0 ? null : $timeout,
+                $tries < 0 ? null : $tries,
+                $backoff,
             );
             $startedAt = (float)\microtime(true);
             $sequence = $input->option('queue');

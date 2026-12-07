@@ -1018,6 +1018,26 @@
     "Illuminate\\Queue\\Console\\PruneFailedJobsCommand": {
       "hack": "src/Hacklar/Queue/Console/PruneFailedJobsCommand.hack",
       "php": "src/Illuminate/Queue/Console/PruneFailedJobsCommand.php"
+    },
+    "Illuminate\\Http\\Client\\Pool": {
+      "hack": "src/Hacklar/Http/Client/Pool.hack",
+      "php": "src/Illuminate/Http/Client/Pool.php"
+    },
+    "Illuminate\\Http\\Client\\Batch": {
+      "hack": "src/Hacklar/Http/Client/Batch.hack",
+      "php": "src/Illuminate/Http/Client/Batch.php"
+    },
+    "Illuminate\\Http\\Client\\BatchInProgressException": {
+      "hack": "src/Hacklar/Http/Client/BatchInProgressException.hack",
+      "php": "src/Illuminate/Http/Client/BatchInProgressException.php"
+    },
+    "Illuminate\\Queue\\Events\\JobTimedOut": {
+      "hack": "src/Hacklar/Queue/Events/JobTimedOut.hack",
+      "php": "src/Illuminate/Queue/Events/JobTimedOut.php"
+    },
+    "Illuminate\\Auth\\EloquentUserProvider": {
+      "hack": "src/Hacklar/Auth/EloquentUserProvider.hack",
+      "php": "src/Illuminate/Auth/EloquentUserProvider.php"
     }
   },
   "php_dependency_paths": {
@@ -1041,6 +1061,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "f844883b5cee1600de19d07a9b526cc2ed62f1bb7302cf75595d879d05b27fa7",
+  "upstream_snapshot_sha256": "d834e40518f55ecc3cec06b700335c571de347e2315b1518cc5846ed28a2ca56",
   "baseline": "laravel-parity-baseline.json"
 }

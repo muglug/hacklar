@@ -31,6 +31,10 @@
       "git_blob": "24fae41d4d5f710e732242ae358c40ea353da9c1",
       "sha256": "4f5a0b9422a836db166dc3465326de1ac833674b9b9f8881793a2464710b3040"
     },
+    "src/Illuminate/Auth/EloquentUserProvider.php": {
+      "git_blob": "1bb42edc6ce49c0949ff4e67d3c43001a857c97e",
+      "sha256": "6c7268a984f2a4de0290cd69e4ca1d43e76a874c88b96c591dcd3134d9e2fc2c"
+    },
     "src/Illuminate/Auth/Events/Attempting.php": {
       "git_blob": "567d7e6e9f66bfe4307af98a1a402e3d00f9f85a",
       "sha256": "2c12538aa8ee4d27d9f077c8cea346aa8f58661f6f1b896a4b7227cbf583ac53"
@@ -919,6 +923,14 @@
       "git_blob": "16797c219b187ad9aedb8a86b36628418dd08a2e",
       "sha256": "822b8b255f055d052b55b9a9d4991899824b5a2683d951a8a04a3b8166940314"
     },
+    "src/Illuminate/Http/Client/Batch.php": {
+      "git_blob": "a1a525f66a80f93fa8bec280d3a1bf29e8e565f6",
+      "sha256": "3a8f7a3b1e257bc6ef78b52f4be05fec314fade276ca0102198f33ca8f5b2ce1"
+    },
+    "src/Illuminate/Http/Client/BatchInProgressException.php": {
+      "git_blob": "7052b5f3769d74cf5a9da7a8803db30b6864efd3",
+      "sha256": "bd964d1a5f0c69d19fc10383ca6d6d91a07bd0a2648838ad03937879d4125ea9"
+    },
     "src/Illuminate/Http/Client/Concerns/DeterminesStatusCode.php": {
       "git_blob": "249739cb2331355f872b8120193787031b8924a3",
       "sha256": "781b634650265af3f517acd83d7098a493575b2e98a91ef108e86d6c370b7068"
@@ -938,6 +950,10 @@
     "src/Illuminate/Http/Client/PendingRequest.php": {
       "git_blob": "f51266d5fec31831e92e2358d618211e1102c07a",
       "sha256": "2e9119d425ddfc683ab4b23b4210623d12af3198b2fbe7ed34460c591b4abf9e"
+    },
+    "src/Illuminate/Http/Client/Pool.php": {
+      "git_blob": "3928cccc8bb7df68442a91c7221d01e6d3cf8a8f",
+      "sha256": "758510a30b7cef8f46987037dd2a6a3d8fb70d333bd7c9547bedc9a59595e05c"
     },
     "src/Illuminate/Http/Client/Request.php": {
       "git_blob": "cc30ffe50aae8052e894ef97f86d1636ab2e55c0",
@@ -1126,6 +1142,10 @@
     "src/Illuminate/Queue/Events/JobRetryRequested.php": {
       "git_blob": "929b4a89e4d8085ba4424fdec44dac104f157ca0",
       "sha256": "15695639cf15897ab53d873b3a67f4a2e5517d612405c512e5d86498df1ea0bd"
+    },
+    "src/Illuminate/Queue/Events/JobTimedOut.php": {
+      "git_blob": "14b189331b852bb76a197b59c60b5595dc4d4735",
+      "sha256": "5a0fae5a818bd3e565974127f822e3614f5f8e08a972c14650f99f3a3b3b024b"
     },
     "src/Illuminate/Queue/Events/Looping.php": {
       "git_blob": "efe2295bd38ab4d645072feb133e0cfa1c3d9fc0",
@@ -4417,6 +4437,378 @@
           "return_type": "",
           "doc_return": "void",
           "signature": "function rehashPasswordIfRequired(UserContract $user, #[\\SensitiveParameter] array $credentials, bool $force = false)"
+        }
+      }
+    },
+    "Illuminate\\Auth\\EloquentUserProvider": {
+      "kind": "class",
+      "path": "src/Illuminate/Auth/EloquentUserProvider.php",
+      "line": 11,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Auth\\UserProvider"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Auth\\EloquentUserProvider",
+          "path": "src/Illuminate/Auth/EloquentUserProvider.php",
+          "line": 40,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "hasher",
+              "type": "Illuminate\\Contracts\\Hashing\\Hasher",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Hashing\\Hasher"
+            },
+            {
+              "name": "model",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(HasherContract $hasher, $model)"
+        },
+        "retrieveById": {
+          "origin": "Illuminate\\Auth\\EloquentUserProvider",
+          "path": "src/Illuminate/Auth/EloquentUserProvider.php",
+          "line": 52,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "identifier",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "(\\Illuminate\\Contracts\\Auth\\Authenticatable&\\Illuminate\\Database\\Eloquent\\Model)|null",
+          "signature": "function retrieveById($identifier)"
+        },
+        "retrieveByToken": {
+          "origin": "Illuminate\\Auth\\EloquentUserProvider",
+          "path": "src/Illuminate/Auth/EloquentUserProvider.php",
+          "line": 68,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "identifier",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "token",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "(\\Illuminate\\Contracts\\Auth\\Authenticatable&\\Illuminate\\Database\\Eloquent\\Model)|null",
+          "signature": "function retrieveByToken($identifier, #[\\SensitiveParameter] $token)"
+        },
+        "updateRememberToken": {
+          "origin": "Illuminate\\Auth\\EloquentUserProvider",
+          "path": "src/Illuminate/Auth/EloquentUserProvider.php",
+          "line": 92,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "user",
+              "type": "Illuminate\\Contracts\\Auth\\Authenticatable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Auth\\Authenticatable&\\Illuminate\\Database\\Eloquent\\Model"
+            },
+            {
+              "name": "token",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function updateRememberToken(UserContract $user, #[\\SensitiveParameter] $token)"
+        },
+        "retrieveByCredentials": {
+          "origin": "Illuminate\\Auth\\EloquentUserProvider",
+          "path": "src/Illuminate/Auth/EloquentUserProvider.php",
+          "line": 111,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "credentials",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "(\\Illuminate\\Contracts\\Auth\\Authenticatable&\\Illuminate\\Database\\Eloquent\\Model)|null",
+          "signature": "function retrieveByCredentials(#[\\SensitiveParameter] array $credentials)"
+        },
+        "validateCredentials": {
+          "origin": "Illuminate\\Auth\\EloquentUserProvider",
+          "path": "src/Illuminate/Auth/EloquentUserProvider.php",
+          "line": 148,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "user",
+              "type": "Illuminate\\Contracts\\Auth\\Authenticatable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Auth\\Authenticatable"
+            },
+            {
+              "name": "credentials",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function validateCredentials(UserContract $user, #[\\SensitiveParameter] array $credentials)"
+        },
+        "rehashPasswordIfRequired": {
+          "origin": "Illuminate\\Auth\\EloquentUserProvider",
+          "path": "src/Illuminate/Auth/EloquentUserProvider.php",
+          "line": 169,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "user",
+              "type": "Illuminate\\Contracts\\Auth\\Authenticatable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Auth\\Authenticatable&\\Illuminate\\Database\\Eloquent\\Model"
+            },
+            {
+              "name": "credentials",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "force",
+              "type": "bool",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function rehashPasswordIfRequired(UserContract $user, #[\\SensitiveParameter] array $credentials, bool $force = false)"
+        },
+        "newModelQuery": {
+          "origin": "Illuminate\\Auth\\EloquentUserProvider",
+          "path": "src/Illuminate/Auth/EloquentUserProvider.php",
+          "line": 188,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "model",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TModel|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Database\\Eloquent\\Builder<TModel>",
+          "signature": "function newModelQuery($model = null)"
+        },
+        "createModel": {
+          "origin": "Illuminate\\Auth\\EloquentUserProvider",
+          "path": "src/Illuminate/Auth/EloquentUserProvider.php",
+          "line": 204,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Auth\\Authenticatable&\\Illuminate\\Database\\Eloquent\\Model",
+          "signature": "function createModel()"
+        },
+        "getHasher": {
+          "origin": "Illuminate\\Auth\\EloquentUserProvider",
+          "path": "src/Illuminate/Auth/EloquentUserProvider.php",
+          "line": 216,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Hashing\\Hasher",
+          "signature": "function getHasher()"
+        },
+        "setHasher": {
+          "origin": "Illuminate\\Auth\\EloquentUserProvider",
+          "path": "src/Illuminate/Auth/EloquentUserProvider.php",
+          "line": 227,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "hasher",
+              "type": "Illuminate\\Contracts\\Hashing\\Hasher",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Hashing\\Hasher"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function setHasher(HasherContract $hasher)"
+        },
+        "getModel": {
+          "origin": "Illuminate\\Auth\\EloquentUserProvider",
+          "path": "src/Illuminate/Auth/EloquentUserProvider.php",
+          "line": 239,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "class-string<\\Illuminate\\Contracts\\Auth\\Authenticatable&\\Illuminate\\Database\\Eloquent\\Model>",
+          "signature": "function getModel()"
+        },
+        "setModel": {
+          "origin": "Illuminate\\Auth\\EloquentUserProvider",
+          "path": "src/Illuminate/Auth/EloquentUserProvider.php",
+          "line": 250,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "model",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "class-string<\\Illuminate\\Contracts\\Auth\\Authenticatable&\\Illuminate\\Database\\Eloquent\\Model>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function setModel($model)"
+        },
+        "getQueryCallback": {
+          "origin": "Illuminate\\Auth\\EloquentUserProvider",
+          "path": "src/Illuminate/Auth/EloquentUserProvider.php",
+          "line": 262,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "(Closure(\\Illuminate\\Database\\Eloquent\\Builder<*>):mixed)|null",
+          "signature": "function getQueryCallback()"
+        },
+        "withQuery": {
+          "origin": "Illuminate\\Auth\\EloquentUserProvider",
+          "path": "src/Illuminate/Auth/EloquentUserProvider.php",
+          "line": 273,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "queryCallback",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(Closure(\\Illuminate\\Database\\Eloquent\\Builder<*>):mixed)|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function withQuery($queryCallback = null)"
         }
       }
     },
@@ -90165,6 +90557,405 @@
         }
       }
     },
+    "Illuminate\\Http\\Client\\Batch": {
+      "kind": "class",
+      "path": "src/Illuminate/Http/Client/Batch.php",
+      "line": 18,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Http\\Client\\Batch",
+          "path": "src/Illuminate/Http/Client/Batch.php",
+          "line": 128,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "factory",
+              "type": "?Factory",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(?Factory $factory = null)"
+        },
+        "as": {
+          "origin": "Illuminate\\Http\\Client\\Batch",
+          "path": "src/Illuminate/Http/Client/Batch.php",
+          "line": 143,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\Client\\PendingRequest",
+          "signature": "function as(string $key)"
+        },
+        "newRequest": {
+          "origin": "Illuminate\\Http\\Client\\Batch",
+          "path": "src/Illuminate/Http/Client/Batch.php",
+          "line": 161,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\Client\\PendingRequest|\\GuzzleHttp\\Promise\\Promise",
+          "signature": "function newRequest()"
+        },
+        "before": {
+          "origin": "Illuminate\\Http\\Client\\Batch",
+          "path": "src/Illuminate/Http/Client/Batch.php",
+          "line": 178,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(Closure($this): void)"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "self",
+          "doc_return": "Batch",
+          "signature": "function before(Closure $callback): self"
+        },
+        "progress": {
+          "origin": "Illuminate\\Http\\Client\\Batch",
+          "path": "src/Illuminate/Http/Client/Batch.php",
+          "line": 191,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(Closure($this, int|string, \\Illuminate\\Http\\Client\\Response): void)"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "self",
+          "doc_return": "Batch",
+          "signature": "function progress(Closure $callback): self"
+        },
+        "catch": {
+          "origin": "Illuminate\\Http\\Client\\Batch",
+          "path": "src/Illuminate/Http/Client/Batch.php",
+          "line": 204,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(Closure($this, int|string, \\Illuminate\\Http\\Client\\Response|\\Illuminate\\Http\\Client\\RequestException|\\Illuminate\\Http\\Client\\ConnectionException): void)"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "self",
+          "doc_return": "Batch",
+          "signature": "function catch(Closure $callback): self"
+        },
+        "then": {
+          "origin": "Illuminate\\Http\\Client\\Batch",
+          "path": "src/Illuminate/Http/Client/Batch.php",
+          "line": 217,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(Closure($this, array<int|string, \\Illuminate\\Http\\Client\\Response>): void)"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "self",
+          "doc_return": "Batch",
+          "signature": "function then(Closure $callback): self"
+        },
+        "finally": {
+          "origin": "Illuminate\\Http\\Client\\Batch",
+          "path": "src/Illuminate/Http/Client/Batch.php",
+          "line": 230,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(Closure($this, array<int|string, \\Illuminate\\Http\\Client\\Response>): void)"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "self",
+          "doc_return": "Batch",
+          "signature": "function finally(Closure $callback): self"
+        },
+        "concurrency": {
+          "origin": "Illuminate\\Http\\Client\\Batch",
+          "path": "src/Illuminate/Http/Client/Batch.php",
+          "line": 243,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "limit",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "self",
+          "doc_return": "Batch",
+          "signature": "function concurrency(int $limit): self"
+        },
+        "defer": {
+          "origin": "Illuminate\\Http\\Client\\Batch",
+          "path": "src/Illuminate/Http/Client/Batch.php",
+          "line": 255,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "Illuminate\\Support\\Defer\\DeferredCallback",
+          "doc_return": "\\Illuminate\\Support\\Defer\\DeferredCallback",
+          "signature": "function defer(): DeferredCallback"
+        },
+        "send": {
+          "origin": "Illuminate\\Http\\Client\\Batch",
+          "path": "src/Illuminate/Http/Client/Batch.php",
+          "line": 265,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": "array<int|string, \\Illuminate\\Http\\Client\\Response|\\Illuminate\\Http\\Client\\RequestException>",
+          "signature": "function send(): array"
+        },
+        "asyncRequest": {
+          "origin": "Illuminate\\Http\\Client\\Batch",
+          "path": "src/Illuminate/Http/Client/Batch.php",
+          "line": 367,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\Client\\PendingRequest",
+          "signature": "function asyncRequest()"
+        },
+        "processedRequests": {
+          "origin": "Illuminate\\Http\\Client\\Batch",
+          "path": "src/Illuminate/Http/Client/Batch.php",
+          "line": 377,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "int",
+          "doc_return": "non-negative-int",
+          "signature": "function processedRequests(): int"
+        },
+        "finished": {
+          "origin": "Illuminate\\Http\\Client\\Batch",
+          "path": "src/Illuminate/Http/Client/Batch.php",
+          "line": 387,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": "bool",
+          "signature": "function finished(): bool"
+        },
+        "incrementPendingRequests": {
+          "origin": "Illuminate\\Http\\Client\\Batch",
+          "path": "src/Illuminate/Http/Client/Batch.php",
+          "line": 397,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": "void",
+          "signature": "function incrementPendingRequests(): void"
+        },
+        "decrementPendingRequests": {
+          "origin": "Illuminate\\Http\\Client\\Batch",
+          "path": "src/Illuminate/Http/Client/Batch.php",
+          "line": 408,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": "void",
+          "signature": "function decrementPendingRequests(): void"
+        },
+        "hasFailures": {
+          "origin": "Illuminate\\Http\\Client\\Batch",
+          "path": "src/Illuminate/Http/Client/Batch.php",
+          "line": 418,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": "bool",
+          "signature": "function hasFailures(): bool"
+        },
+        "incrementFailedRequests": {
+          "origin": "Illuminate\\Http\\Client\\Batch",
+          "path": "src/Illuminate/Http/Client/Batch.php",
+          "line": 428,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": "void",
+          "signature": "function incrementFailedRequests(): void"
+        },
+        "getRequests": {
+          "origin": "Illuminate\\Http\\Client\\Batch",
+          "path": "src/Illuminate/Http/Client/Batch.php",
+          "line": 438,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": "array<array-key, \\Illuminate\\Http\\Client\\PendingRequest>",
+          "signature": "function getRequests(): array"
+        },
+        "__call": {
+          "origin": "Illuminate\\Http\\Client\\Batch",
+          "path": "src/Illuminate/Http/Client/Batch.php",
+          "line": 452,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "method",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "parameters",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\Client\\PendingRequest|\\GuzzleHttp\\Promise\\Promise",
+          "signature": "function __call(string $method, array $parameters)"
+        }
+      },
+      "documented_methods": {},
+      "mixins": [
+        "Illuminate\\Http\\Client\\Factory"
+      ]
+    },
+    "Illuminate\\Http\\Client\\BatchInProgressException": {
+      "kind": "class",
+      "path": "src/Illuminate/Http/Client/BatchInProgressException.php",
+      "line": 5,
+      "parents": [
+        "Illuminate\\Http\\Client\\HttpClientException"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Http\\Client\\BatchInProgressException",
+          "path": "src/Illuminate/Http/Client/BatchInProgressException.php",
+          "line": 7,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct()"
+        }
+      }
+    },
     "Illuminate\\Http\\Client\\Concerns\\DeterminesStatusCode": {
       "kind": "trait",
       "path": "src/Illuminate/Http/Client/Concerns/DeterminesStatusCode.php",
@@ -93749,6 +94540,138 @@
       },
       "documented_methods": {},
       "mixins": []
+    },
+    "Illuminate\\Http\\Client\\Pool": {
+      "kind": "class",
+      "path": "src/Illuminate/Http/Client/Pool.php",
+      "line": 10,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Http\\Client\\Pool",
+          "path": "src/Illuminate/Http/Client/Pool.php",
+          "line": 38,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "factory",
+              "type": "?Factory",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Client\\Factory|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(?Factory $factory = null)"
+        },
+        "newRequest": {
+          "origin": "Illuminate\\Http\\Client\\Pool",
+          "path": "src/Illuminate/Http/Client/Pool.php",
+          "line": 49,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\Client\\PendingRequest|\\GuzzleHttp\\Promise\\Promise",
+          "signature": "function newRequest()"
+        },
+        "as": {
+          "origin": "Illuminate\\Http\\Client\\Pool",
+          "path": "src/Illuminate/Http/Client/Pool.php",
+          "line": 60,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\Client\\PendingRequest",
+          "signature": "function as(string $key)"
+        },
+        "asyncRequest": {
+          "origin": "Illuminate\\Http\\Client\\Pool",
+          "path": "src/Illuminate/Http/Client/Pool.php",
+          "line": 70,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\Client\\PendingRequest",
+          "signature": "function asyncRequest()"
+        },
+        "getRequests": {
+          "origin": "Illuminate\\Http\\Client\\Pool",
+          "path": "src/Illuminate/Http/Client/Pool.php",
+          "line": 80,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<array-key, \\Illuminate\\Http\\Client\\PendingRequest>",
+          "signature": "function getRequests()"
+        },
+        "__call": {
+          "origin": "Illuminate\\Http\\Client\\Pool",
+          "path": "src/Illuminate/Http/Client/Pool.php",
+          "line": 92,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "method",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "parameters",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\Client\\PendingRequest|\\GuzzleHttp\\Promise\\Promise",
+          "signature": "function __call($method, $parameters)"
+        }
+      },
+      "documented_methods": {},
+      "mixins": [
+        "Illuminate\\Http\\Client\\Factory"
+      ]
     },
     "Illuminate\\Http\\Client\\Request": {
       "kind": "class",
@@ -106489,6 +107412,58 @@
           "return_type": "",
           "doc_return": "array",
           "signature": "function payload()"
+        }
+      }
+    },
+    "Illuminate\\Queue\\Events\\JobTimedOut": {
+      "kind": "class",
+      "path": "src/Illuminate/Queue/Events/JobTimedOut.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Queue\\Events\\JobTimedOut",
+          "path": "src/Illuminate/Queue/Events/JobTimedOut.php",
+          "line": 14,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "connectionName",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "job",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Queue\\Job"
+            },
+            {
+              "name": "timeout",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public $connectionName,\n        public $job,\n        public $timeout = null,\n    )"
         }
       }
     },
