@@ -96,8 +96,25 @@ async function default_http_kernel_contract(): Awaitable<void> {
             ($direct->headers['X-Middleware'] ?? null) === 'applied',
         'Kernel handle retains one ordered bootstrap and the application middleware',
     );
+    $slow = new \HH\Lib\Ref(vec<string>[]);
+    $kernel->whenRequestLifecycleIsLongerThan(
+        0,
+        ($_started, $handled, $response) ==> {
+            $slow->value[] = $handled->path().' '.(string)$response->status;
+        },
+    );
+    $kernel->whenRequestLifecycleIsLongerThan(60000, ($_, $_, $_) ==> {
+        $slow->value[] = 'never';
+    });
+    $startedAt = $kernel->requestStartedAt($request);
     await $contract->terminate($request, $direct);
     await $contract->terminate($request, $direct);
+    invariant(
+        $startedAt is nonnull &&
+            $kernel->requestStartedAt($request) is null &&
+            $slow->value === vec['handle 200'],
+        'Slow request handlers run once at termination',
+    );
     invariant(
         C\count($trace->value) === 5 && C\lastx($trace->value) === 'deferred',
         'Termination drains existing deferred work once',

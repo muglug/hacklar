@@ -10,8 +10,19 @@ use type Illuminate\Routing\RouteMiddleware;
 use type HackCompat\MiddlewareEntry;
 use type Hacklar\HttpLifecycleEvents;
 
+type RequestLifecycleHandler = (function(
+    \DateTimeImmutable,
+    Request,
+    Response,
+): void);
+
 final class Kernel implements HttpKernel {
     use \Illuminate\Support\InteractsWithTime;
+    private vec<shape(
+        'threshold' => num,
+        'handler' => RequestLifecycleHandler,
+    )> $requestLifecycleDurationHandlers = vec[];
+
     public function __construct(private Application $app) {}
 
     public function bootstrap(): void {
@@ -19,6 +30,8 @@ final class Kernel implements HttpKernel {
     }
 
     public function handle(Request $request): Awaitable<Response> {
+        $request->startedAt = new \DateTimeImmutable();
+        $request->startedNs = \clock_gettime_ns(\CLOCK_MONOTONIC);
         return $this->app->runWithRequest($request, async () ==> {
             $response = await $this->app->handle($request);
             await $this->app
@@ -47,6 +60,32 @@ final class Kernel implements HttpKernel {
             () ==> $request->afterResponseCallbacks->run(),
             false,
         );
+        $started = $request->startedAt;
+        if ($started is null) return;
+        $elapsed = (\clock_gettime_ns(\CLOCK_MONOTONIC) - $request->startedNs) /
+            1000000;
+        foreach ($this->requestLifecycleDurationHandlers as $entry) {
+            if ($elapsed > $entry['threshold'])
+                ($entry['handler'])($started, $request, $response);
+        }
+        $request->startedAt = null;
+    }
+
+    // Calls $handler from terminate() when a request took longer than
+    // $threshold milliseconds to handle and terminate.
+    public function whenRequestLifecycleIsLongerThan(
+        num $threshold,
+        RequestLifecycleHandler $handler,
+    ): void {
+        $this->requestLifecycleDurationHandlers[] =
+            shape('threshold' => $threshold, 'handler' => $handler);
+    }
+
+    // When the kernel started handling $request. Laravel keeps one request
+    // per kernel; requests here run concurrently, so the time is stored on
+    // the request and cleared by terminate().
+    public function requestStartedAt(Request $request): ?\DateTimeImmutable {
+        return $request->startedAt;
     }
 
     protected async function terminateMiddleware(

@@ -16,6 +16,9 @@ final class Request {
     public \Illuminate\Log\Context\Repository $context;
     public \Hacklar\HttpMiddlewareStack $middlewareStack;
     public ?string $principal = null;
+    // Set by the HTTP kernel when it starts handling the request.
+    public ?\DateTimeImmutable $startedAt = null;
+    public int $startedNs = 0;
     public ?string $csrfToken = null;
     public ?\Illuminate\Session\Store $session = null;
     public ?\Illuminate\Log\Logger $logger = null;
