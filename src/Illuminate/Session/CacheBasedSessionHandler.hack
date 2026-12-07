@@ -1,13 +1,41 @@
 namespace Illuminate\Session;
 
 use namespace HH\Lib\Str;
-final class CacheBasedSessionHandler implements \Hacklar\SessionStore {
-    public function __construct(private \Hacklar\Redis $redis) {}
-    private function key(string $id): string {
-        return $this->redis->key('{sessions}', $id);
+use type Illuminate\Contracts\Cache\Store as CacheStore;
+use type Hacklar\{Redis, SessionEntry, SessionGarbageCollector};
+
+case type SessionCache = Redis | CacheStore;
+
+final class CacheBasedSessionHandler implements SessionGarbageCollector {
+    public function __construct(private SessionCache $cache) {}
+
+    public function getCache(): SessionCache {
+        return $this->cache;
     }
-    public async function read(string $id): Awaitable<?\Hacklar\SessionEntry> {
-        $value = await $this->redis->command(vec['GET', $this->key($id)]);
+
+    private function key(string $id): string {
+        $cache = $this->cache;
+        return
+            $cache is Redis ? $cache->key('{sessions}', $id) : 'session:'.$id;
+    }
+
+    public async function validateId(string $id): Awaitable<bool> {
+        return (await $this->read($id)) is nonnull;
+    }
+
+    public async function read(string $id): Awaitable<?SessionEntry> {
+        $cache = $this->cache;
+        $key = $this->key($id);
+        if (!($cache is Redis)) {
+            $entry = await $cache->get($key);
+            if (!($entry is dict<_, _>)) return null;
+            $revision = $entry['revision'] ?? null;
+            $contents = $entry['contents'] ?? null;
+            return $revision is string && $contents is string
+                ? shape('revision' => $revision, 'contents' => $contents)
+                : null;
+        }
+        $value = await $cache->command(vec['GET', $key]);
         if ($value is null) return null;
         $bytes = $value as string;
         return shape(
@@ -17,13 +45,22 @@ final class CacheBasedSessionHandler implements \Hacklar\SessionStore {
     }
     public async function write(
         string $id,
-        \Hacklar\SessionEntry $entry,
+        SessionEntry $entry,
         int $ttl,
     ): Awaitable<void> {
+        $cache = $this->cache;
+        $key = $this->key($id);
+        if (!($cache is Redis)) {
+            invariant(
+                await $cache->put($key, $entry, $ttl),
+                'Cache session write failed',
+            );
+            return;
+        }
         invariant(
-            await $this->redis->command(vec[
+            await $cache->command(vec[
                 'SET',
-                $this->key($id),
+                $key,
                 $entry['revision'].$entry['contents'],
                 'EX',
                 (string)$ttl,
@@ -33,6 +70,13 @@ final class CacheBasedSessionHandler implements \Hacklar\SessionStore {
         );
     }
     public async function destroy(string $id): Awaitable<void> {
-        await $this->redis->command(vec['DEL', $this->key($id)]);
+        $cache = $this->cache;
+        $key = $this->key($id);
+        if ($cache is Redis) await $cache->command(vec['DEL', $key]);
+        else await $cache->forget($key);
+    }
+
+    public function gc(int $_lifetime): int {
+        return 0;
     }
 }

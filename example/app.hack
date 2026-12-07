@@ -467,45 +467,36 @@ function application(
         $sessionLockStore = setting('SESSION_BLOCK_STORE', '');
         $sessionSameSite = setting('SESSION_SAME_SITE', 'lax');
         $services->singleton<\Illuminate\Session\SessionManager>(
-            $s ==> (
-                new \Illuminate\Session\SessionManager(
-                    $s,
-                    $sessionDriver,
-                    $s->get<Hacklar\Clock>(),
-                    shape(
-                        'cookie' => setting('SESSION_COOKIE', \Illuminate\Session\Store::COOKIE),
-                        'serialization' => Hacklar\SessionSerialization::assert(setting('SESSION_SERIALIZATION', 'php')),
-                        'encrypt' => \Illuminate\Support\Env::flag('SESSION_ENCRYPT', false),
-                        'cookie_options' => shape(
-                            'path' => setting('SESSION_PATH', '/'),
-                            'domain' => setting('SESSION_DOMAIN', ''),
-                            'secure' => \Illuminate\Support\Env::flag('SESSION_SECURE_COOKIE', true),
-                            'http_only' => \Illuminate\Support\Env::flag('SESSION_HTTP_ONLY', true),
-                            'same_site' => $sessionSameSite === ''
-                                ? null
-                                : Hacklar\SameSite::assert(\HH\Lib\Str\capitalize(\HH\Lib\Str\lowercase($sessionSameSite))),
-                            'partitioned' => \Illuminate\Support\Env::flag('SESSION_PARTITIONED_COOKIE', false),
-                        ),
-                        'expire_on_close' => \Illuminate\Support\Env::flag('SESSION_EXPIRE_ON_CLOSE', true),
-                        'lottery' => tuple(
-                            \Illuminate\Support\Env::integer('SESSION_GC_CHANCES', 0),
-                            \Illuminate\Support\Env::integer('SESSION_GC_OUT_OF', 100),
-                        ),
-                        'block' => \Illuminate\Support\Env::flag('SESSION_BLOCK', false),
-                        'block_store' => $sessionLockStore === '' ? null : $sessionLockStore,
-                        'block_lock_seconds' => \Illuminate\Support\Env::integer('SESSION_BLOCK_LOCK_SECONDS', 10),
-                        'block_wait_seconds' => \Illuminate\Support\Env::integer('SESSION_BLOCK_WAIT_SECONDS', 10),
+            $s ==> new \Illuminate\Session\SessionManager(
+                $s,
+                $sessionDriver,
+                $s->get<Hacklar\Clock>(),
+                shape(
+                    'cookie' => setting('SESSION_COOKIE', \Illuminate\Session\Store::COOKIE),
+                    'serialization' => Hacklar\SessionSerialization::assert(setting('SESSION_SERIALIZATION', 'php')),
+                    'encrypt' => \Illuminate\Support\Env::flag('SESSION_ENCRYPT', false),
+                    'redis_connection' => setting('SESSION_REDIS_CONNECTION', 'default'),
+                    'cookie_options' => shape(
+                        'path' => setting('SESSION_PATH', '/'),
+                        'domain' => setting('SESSION_DOMAIN', ''),
+                        'secure' => \Illuminate\Support\Env::flag('SESSION_SECURE_COOKIE', true),
+                        'http_only' => \Illuminate\Support\Env::flag('SESSION_HTTP_ONLY', true),
+                        'same_site' => $sessionSameSite === ''
+                            ? null
+                            : Hacklar\SameSite::assert(\HH\Lib\Str\capitalize(\HH\Lib\Str\lowercase($sessionSameSite))),
+                        'partitioned' => \Illuminate\Support\Env::flag('SESSION_PARTITIONED_COOKIE', false),
                     ),
-                )
-            )
-                ->extend(
-                    'database',
-                    $_ ==> new \Illuminate\Session\DatabaseSessionHandler($db),
-                )
-                ->extend(
-                    'redis',
-                    $_ ==> new \Illuminate\Session\CacheBasedSessionHandler(redis()),
+                    'expire_on_close' => \Illuminate\Support\Env::flag('SESSION_EXPIRE_ON_CLOSE', true),
+                    'lottery' => tuple(
+                        \Illuminate\Support\Env::integer('SESSION_GC_CHANCES', 0),
+                        \Illuminate\Support\Env::integer('SESSION_GC_OUT_OF', 100),
+                    ),
+                    'block' => \Illuminate\Support\Env::flag('SESSION_BLOCK', false),
+                    'block_store' => $sessionLockStore === '' ? null : $sessionLockStore,
+                    'block_lock_seconds' => \Illuminate\Support\Env::integer('SESSION_BLOCK_LOCK_SECONDS', 10),
+                    'block_wait_seconds' => \Illuminate\Support\Env::integer('SESSION_BLOCK_WAIT_SECONDS', 10),
                 ),
+            ),
         );
         $services->singleton<\Illuminate\Session\Middleware\StartSession>(
             $s ==> new \Illuminate\Session\Middleware\StartSession(

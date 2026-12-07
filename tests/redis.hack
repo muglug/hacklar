@@ -79,7 +79,21 @@ async function redis_tests(): Awaitable<void> {
     await \HH\Asio\usleep(1100000);
     $clock->advance(1);
     invariant(await $quota->allow('limited', 1, 1), 'New Redis quota window');
-    $sessions = new \Illuminate\Session\CacheBasedSessionHandler($redis);
+    $connections->add('session-fixture', $redis);
+    $services = new \Illuminate\Container\Container();
+    $services->instance<\Illuminate\Redis\RedisManager>($connections);
+    $manager = new \Illuminate\Session\SessionManager(
+        $services,
+        'redis',
+        null,
+        shape('redis_connection' => 'session-fixture'),
+    );
+    $sessions = $manager->driver()
+        as \Illuminate\Session\CacheBasedSessionHandler;
+    invariant(
+        $sessions->getCache() === $redis,
+        'The session driver resolves the named Redis connection',
+    );
     await sessions_contract($sessions);
     await session_blocking_contract($redis, $sessions);
     $bytes = "\x00\xffpayload\r\n";

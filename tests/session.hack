@@ -1803,6 +1803,33 @@ async function session_middleware_controls(
     );
 }
 
+async function cache_session_driver_contract(
+    \Illuminate\Database\Connection $db,
+): Awaitable<void> {
+    $cache = new \Illuminate\Cache\Repository($db);
+    $store = new \Illuminate\Session\CacheBasedSessionHandler($cache);
+    $entry = shape('revision' => "\x00\xff", 'contents' => "binary\x00data");
+    invariant(
+        await $cache->put('fixture', 'unrelated cache item', 60),
+        'Create an ordinary cache item',
+    );
+    await $store->write('fixture', $entry, 60);
+    $valid = await $store->validateId('fixture');
+    $stored = await $store->read('fixture');
+    invariant(
+        $valid && $stored === $entry,
+        'A cache store preserves the complete session entry',
+    );
+    await $store->destroy('fixture');
+    $valid = await $store->validateId('fixture');
+    $unrelated = await $cache->get('fixture');
+    invariant(
+        !$valid && $unrelated === 'unrelated cache item',
+        'Session keys use their own namespace',
+    );
+    await sessions_contract($store);
+}
+
 async function file_session_handler_contract(): Awaitable<void> {
     $root = \HH\Lib\OS\mkdtemp(\sys_get_temp_dir().'/larahack-session.XXXXXX');
     try {
@@ -1919,6 +1946,9 @@ async function session_tests(): Awaitable<void> {
             await $db->execute(Hacklar\Sql::raw(
                 'CREATE TEMPORARY TABLE lara_locks (id CHAR(64) PRIMARY KEY, owner CHAR(48), expires BIGINT NOT NULL)',
             ));
+            await $db->execute(Hacklar\Sql::raw(
+                'CREATE TEMPORARY TABLE lara_cache (id CHAR(64) PRIMARY KEY, contents TEXT NOT NULL, expires BIGINT NOT NULL)',
+            ));
         } else {
             await \Illuminate\Database\Migrations\Migrator::run(
                 $db,
@@ -1937,6 +1967,7 @@ async function session_tests(): Awaitable<void> {
         await session_manager_application($db);
         await session_blocking_contract($db, $store);
         await session_middleware_controls($db);
+        await cache_session_driver_contract($db);
     } finally {
         await $db->close();
     }

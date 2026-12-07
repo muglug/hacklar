@@ -332,6 +332,8 @@ Set `SESSION_COOKIE` to customize the secure cookie name. `SESSION_SERIALIZATION
 
 The cookie driver keeps the payload in a second cookie encrypted with `APP_KEY`. Reserve the `hacklar_session_` cookie prefix for this driver. The example skips a second encryption layer for those payload cookies when `ENCRYPT_COOKIES` is enabled. Cookie-backed payloads must fit in a 4 KiB cookie and remain valid until their authenticated expiration. Choose a server-side driver for blocking or revocation of stored session data.
 
+The Redis session driver resolves the named `SESSION_REDIS_CONNECTION`, which defaults to `default`. For a custom cache-backed session driver, pass an `Illuminate\Contracts\Cache\Store` to `CacheBasedSessionHandler` and register its factory through `SessionManager::extend()`.
+
 For `SESSION_DRIVER=file`, set `SESSION_DIRECTORY` to an existing readable and writable directory outside the public root. Restrict access to the application account or its trusted service group. Separate workers share the files and can reopen existing sessions. Call `FileSessionHandler::gc($lifetime)` from a scheduled task or opt into request-time collection with `SESSION_GC_CHANCES` and `SESSION_GC_OUT_OF`. The lottery applies to file, database and array sessions. The default zero chances leaves scheduled collection and backend TTLs in effect.
 
 Set `SESSION_EXPIRE_ON_CLOSE=false` to keep the browser cookie for `SESSION_TTL` seconds. Configure scope with `SESSION_PATH` and `SESSION_DOMAIN`, and behavior with `SESSION_SECURE_COOKIE`, `SESSION_HTTP_ONLY`, `SESSION_SAME_SITE`, and `SESSION_PARTITIONED_COOKIE`. A blank SameSite setting omits the attribute. The default `__Host-` name requires HTTPS, the root path, and an empty domain.

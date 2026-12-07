@@ -9,6 +9,7 @@ type SessionConfig = shape(
     ?'cookie' => string,
     ?'serialization' => SessionSerialization,
     ?'encrypt' => bool,
+    ?'redis_connection' => string,
     ?'cookie_options' => CookieOptions,
     ?'expire_on_close' => bool,
     ?'lottery' => (int, int),
