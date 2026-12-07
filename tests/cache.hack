@@ -162,6 +162,13 @@ async function cache_repository_helpers(
             $cache->getStore() is \Hacklar\DriverCache,
         'delete removes keys',
     );
+    await $cache->putMany(dict['flush-a' => 'A', 'flush*b' => 'B'], 60);
+    $emptied = await $cache->clear();
+    $remaining = await $cache->many(vec['flush-a', 'flush*b']);
+    invariant(
+        $emptied && $remaining === dict['flush-a' => null, 'flush*b' => null],
+        'clear empties the store',
+    );
 }
 
 async function cache_maintenance_contract(Store $cache): Awaitable<void> {
@@ -549,6 +556,21 @@ async function cache_test(): Awaitable<void> {
         );
         await $memo->forget('memo');
         invariant((await $memo->get('memo')) is null, 'Forgot memoized value');
+        await $memo->put('flushed', 'kept', 60);
+        $before = await $memo->get('flushed');
+        $flushed = await $memo->flush();
+        $after = await $memo->get('flushed');
+        await $fallback->put('cleared', 'kept', 60);
+        $cleared = await $fallback->clear();
+        $gone = await $fallback->get('cleared');
+        invariant(
+            $before === 'kept' &&
+                $flushed &&
+                $after is null &&
+                $cleared &&
+                $gone is null,
+            'Flushing empties the store and the memo',
+        );
         $flexible = new Hacklar\FlexibleCache(
             new \Illuminate\Cache\Repository($db),
             $db,

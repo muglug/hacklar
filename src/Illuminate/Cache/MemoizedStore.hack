@@ -72,4 +72,11 @@ final class MemoizedStore implements \Illuminate\Contracts\Cache\Store {
             unset($this->reads[$key]);
         }
     }
+    public async function flush(): Awaitable<bool> {
+        try {
+            return await $this->store->flush();
+        } finally {
+            $this->reads = dict[];
+        }
+    }
 }

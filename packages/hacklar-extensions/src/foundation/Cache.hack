@@ -212,4 +212,41 @@ final class DriverCache implements \Illuminate\Contracts\Cache\Store {
         );
         return $result['affected'] > 0;
     }
+
+    // Deletes every row of the cache table. On Redis, deletes the keys under
+    // this connection's cache prefix with SCAN, as Laravel's prefixed stores
+    // would otherwise need FLUSHDB.
+    public async function flush(): Awaitable<bool> {
+        $db = $this->db;
+        if ($db is \Hacklar\Redis) {
+            $pattern = \HH\Lib\Regex\replace(
+                $db->key('cache', ''),
+                re'/([*?\[\]\\\\])/',
+                '\\\\\\1',
+            ).
+                '*';
+            $cursor = '0';
+            do {
+                $reply = await $db->request(
+                    vec['SCAN', $cursor, 'MATCH', $pattern, 'COUNT', '1000'],
+                );
+                invariant(
+                    $reply is vec<_> && \HH\Lib\C\count($reply) === 2,
+                    'Unexpected SCAN reply',
+                );
+                $cursor = (string)$reply[0];
+                $keys = $reply[1];
+                invariant($keys is vec<_>, 'Unexpected SCAN keys');
+                $names = \HH\Lib\Vec\map($keys, $key ==> (string)$key);
+                if (!\HH\Lib\C\is_empty($names))
+                    await $db->command(\HH\Lib\Vec\concat(vec['DEL'], $names));
+            } while ($cursor !== '0');
+            return true;
+        }
+        await $db->execute(
+            \Hacklar\Sql::raw('DELETE FROM ')
+                ->then(\Hacklar\Sql::identifier($this->table)),
+        );
+        return true;
+    }
 }

@@ -187,6 +187,15 @@ final class Repository implements \Illuminate\Contracts\Cache\Store {
         return $this->put($key, $value);
     }
 
+    // Flushes the first store that answers, as other operations fail over.
+    public function flush(): Awaitable<bool> {
+        return $this->through($s ==> $s->flush());
+    }
+
+    public function clear(): Awaitable<bool> {
+        return $this->flush();
+    }
+
     public function delete(string $key): Awaitable<bool> {
         return $this->forget($key);
     }

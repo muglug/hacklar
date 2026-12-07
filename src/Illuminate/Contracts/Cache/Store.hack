@@ -18,4 +18,6 @@ interface Store {
         ?int $ttl = null,
     ): Awaitable<\Hacklar\CacheCounter>;
     public function forget(string $key): Awaitable<bool>;
+    // Removes every item from the store.
+    public function flush(): Awaitable<bool>;
 }
