@@ -1,6 +1,6 @@
 namespace Illuminate\Foundation\Exceptions;
 
-use namespace HH\Lib\{Keyset, Str};
+use namespace HH\Lib\{C, Dict, Keyset, Str, Vec};
 use type Facebook\XHP\HTML\{h1, main, p};
 use type Illuminate\Auth\Access\AuthorizationException;
 use type Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -13,7 +13,37 @@ use type Illuminate\Http\Exceptions\{
 use type Illuminate\Support\Traits\DataKeys;
 use type Illuminate\Validation\ValidationException;
 
+// Rewrites a response just before it is returned.
+type ResponseFinalizer = (function(
+    \Illuminate\Http\Response,
+    \Throwable,
+    \Illuminate\Http\Request,
+): \Illuminate\Http\Response);
+
+/**
+ * Reports and renders uncaught errors. Laravel's class-name lists take
+ * class names here too, checked with is_a; its closure registrations take
+ * typed callbacks.
+ */
 final class Handler {
+    private vec<classname<\Throwable>> $dontReport = vec[];
+    private vec<classname<\Throwable>> $internalDontReport = vec[
+        HttpResponseException::class,
+        AuthorizationException::class,
+        RecordsNotFoundException::class,
+        ValidationException::class,
+        ThrottleRequestsException::class,
+    ];
+    private vec<(function(\Throwable): bool)> $dontReportCallbacks = vec[];
+    private dict<classname<\Throwable>, \Hacklar\LogLevel> $levels = dict[];
+    private vec<(function(\Throwable): \Throwable)> $exceptionMap = vec[];
+    private vec<(function(\Throwable): dict<string, mixed>)> $contextCallbacks =
+        vec[];
+    private bool $withoutDuplicates = false;
+    private keyset<string> $reportedExceptionMap = keyset[];
+    private ?(function(\Illuminate\Http\Request, \Throwable): bool)
+        $shouldRenderJsonWhenCallback = null;
+    private ?ResponseFinalizer $finalizeResponseCallback = null;
     private vec<\Hacklar\ErrorRenderer> $renderers = vec[];
     private vec<\Hacklar\AsyncErrorRenderer> $asyncRenderers = vec[];
     private vec<\Hacklar\ErrorReporter> $reporters = vec[];
@@ -43,6 +73,191 @@ final class Handler {
         return $this;
     }
 
+    public function reportable(\Hacklar\ErrorReporter $reportUsing): this {
+        $this->reportUsing($reportUsing);
+        return $this;
+    }
+
+    public function renderable(\Hacklar\ErrorRenderer $renderUsing): this {
+        $this->renderUsing($renderUsing);
+        return $this;
+    }
+
+    // Errors of these classes (or subclasses) are not reported.
+    public function dontReport(vec<classname<\Throwable>> $exceptions): this {
+        foreach ($exceptions as $exception)
+            $this->ignore($exception);
+        return $this;
+    }
+
+    public function ignore(classname<\Throwable> $exceptions): this {
+        if (!C\contains($this->dontReport, $exceptions))
+            $this->dontReport[] = $exceptions;
+        return $this;
+    }
+
+    // Reports errors of this class even when they are ignored by default.
+    public function stopIgnoring(classname<\Throwable> $exceptions): this {
+        $this->dontReport =
+            Vec\filter($this->dontReport, $class ==> $class !== $exceptions);
+        $this->internalDontReport = Vec\filter(
+            $this->internalDontReport,
+            $class ==> $class !== $exceptions,
+        );
+        return $this;
+    }
+
+    public function dontReportWhen(
+        (function(\Throwable): bool) $dontReportWhen,
+    ): this {
+        $this->dontReportCallbacks[] = $dontReportWhen;
+        return $this;
+    }
+
+    // Reports each error object once, however often it reaches the handler.
+    public function dontReportDuplicates(): this {
+        $this->withoutDuplicates = true;
+        return $this;
+    }
+
+    // The log level for errors of this class.
+    public function level(
+        classname<\Throwable> $type,
+        \Hacklar\LogLevel $level,
+    ): this {
+        $this->levels[$type] = $level;
+        return $this;
+    }
+
+    // Replaces errors before they are reported or rendered; the callback
+    // returns its argument for errors it leaves alone.
+    public function map((function(\Throwable): \Throwable) $from): this {
+        $this->exceptionMap[] = $from;
+        return $this;
+    }
+
+    // Adds log context for reported errors.
+    public function buildContextUsing(
+        (function(\Throwable): dict<string, mixed>) $contextCallback,
+    ): this {
+        $this->contextCallbacks[] = $contextCallback;
+        return $this;
+    }
+
+    // Decides when errors render as JSON instead of HTML.
+    public function shouldRenderJsonWhen(
+        (function(\Illuminate\Http\Request, \Throwable): bool) $callback,
+    ): this {
+        $this->shouldRenderJsonWhenCallback = $callback;
+        return $this;
+    }
+
+    // Rewrites every rendered error response.
+    public function respondUsing(ResponseFinalizer $callback): this {
+        $this->finalizeResponseCallback = $callback;
+        return $this;
+    }
+
+    public function shouldReport(\Throwable $e): bool {
+        return !$this->shouldntReport($e);
+    }
+
+    protected function shouldntReport(\Throwable $e): bool {
+        if (
+            $this->withoutDuplicates &&
+            C\contains(
+                $this->reportedExceptionMap,
+                (string)\spl_object_hash($e),
+            )
+        )
+            return true;
+        // Laravel ignores every HTTP exception; server errors still report.
+        if ($e is \Hacklar\HttpError && $e->status < 500) return true;
+        foreach (
+            Vec\concat($this->dontReport, $this->internalDontReport) as $type
+        )
+            if (self::isA($e, $type)) return true;
+        foreach ($this->dontReportCallbacks as $callback)
+            if ($callback($e)) return true;
+        return false;
+    }
+
+    protected function mapException(\Throwable $e): \Throwable {
+        foreach ($this->exceptionMap as $map)
+            $e = $map($e);
+        return $e;
+    }
+
+    protected function mapLogLevel(\Throwable $e): \Hacklar\LogLevel {
+        foreach ($this->levels as $type => $level)
+            if (self::isA($e, $type)) return $level;
+        return \Hacklar\LogLevel::ERROR;
+    }
+
+    protected function exceptionContext(\Throwable $e): dict<string, mixed> {
+        $context = dict[];
+        foreach ($this->contextCallbacks as $callback)
+            $context = Dict\merge($context, $callback($e));
+        return $context;
+    }
+
+    private static function isA(
+        \Throwable $e,
+        classname<\Throwable> $type,
+    ): bool {
+        return \get_class($e) === $type || \is_subclass_of($e, $type);
+    }
+
+    protected function isHttpException(\Throwable $e): bool {
+        return $e is \Hacklar\HttpError || $e is ThrottleRequestsException;
+    }
+
+    protected function shouldReturnJson(
+        \Illuminate\Http\Request $request,
+        \Throwable $e,
+    ): bool {
+        $callback = $this->shouldRenderJsonWhenCallback;
+        return $callback is nonnull
+            ? $callback($request, $e)
+            : !self::rendersHtml($request);
+    }
+
+    // The JSON body of an error response.
+    protected function convertExceptionToArray(
+        \Throwable $e,
+        int $status,
+    ): dict<string, mixed> {
+        $message = $e->getMessage();
+        if ($status >= 500 && !$this->debug && !($e is ValidationException)) {
+            $message = 'Server Error';
+        } else if (
+            $e is RecordsNotFoundException && !($e is ModelNotFoundException)
+        ) {
+            $message = 'Not found.';
+        }
+        $json = dict['message' => $message];
+        if ($e is ValidationException) $json['errors'] = $e->errors();
+        if ($this->debug && $status >= 500) $json['exception'] = \get_class($e);
+        return $json;
+    }
+
+    protected function finalizeRenderedResponse(
+        \Illuminate\Http\Request $request,
+        \Illuminate\Http\Response $response,
+        \Throwable $e,
+    ): \Illuminate\Http\Response {
+        $callback = $this->finalizeResponseCallback;
+        return
+            $callback is null ? $response : $callback($response, $e, $request);
+    }
+
+    public function render(
+        \Illuminate\Http\Request $request,
+        \Throwable $e,
+    ): Awaitable<\Illuminate\Http\Response> {
+        return $this->handleAsync($request, $e);
+    }
+
     public function isDebugging(): bool {
         return $this->debug;
     }
@@ -51,6 +266,7 @@ final class Handler {
         \Illuminate\Http\Request $request,
         \Throwable $error,
     ): int {
+        $error = $this->mapException($error);
         if ($error is HttpResponseException)
             return $error->getResponse()->status;
         if ($error is AuthorizationException) return $error->status() ?? 403;
@@ -60,15 +276,21 @@ final class Handler {
         $status = $error is ThrottleRequestsException
             ? $error->getStatusCode()
             : ($error is \Hacklar\HttpError ? $error->status : 500);
-        if ($status >= 500) {
+        if ($this->shouldReport($error)) {
+            if ($this->withoutDuplicates)
+                $this->reportedExceptionMap[] =
+                    (string)\spl_object_hash($error);
             ($request->logger ?? $this->logger)?->log(
-                \Hacklar\LogLevel::ERROR,
+                $this->mapLogLevel($error),
                 'Unhandled HTTP error',
-                dict[
-                    'exception' => \get_class($error),
-                    'message' => $error->getMessage(),
-                    'route' => $request->route()?->uri(),
-                ],
+                Dict\merge(
+                    $this->exceptionContext($error),
+                    dict[
+                        'exception' => \get_class($error),
+                        'message' => $error->getMessage(),
+                        'route' => $request->route()?->uri(),
+                    ],
+                ),
             );
             foreach ($this->reporters as $report)
                 $report($request, $error);
@@ -89,6 +311,7 @@ final class Handler {
         \Illuminate\Http\Request $request,
         \Throwable $error,
     ): \Illuminate\Http\Response {
+        $error = $this->mapException($error);
         $status = $this->report($request, $error);
         $response = $this->custom($request, $error) ??
             \HH\Asio\join($this->defaultResponse($request, $error, $status));
@@ -98,6 +321,7 @@ final class Handler {
         \Illuminate\Http\Request $request,
         \Throwable $error,
     ): Awaitable<\Illuminate\Http\Response> {
+        $error = $this->mapException($error);
         $status = $this->report($request, $error);
         $response = await $this->renderAsync($request, $error, $status);
         return Precognition::prepareResponse($request, $response);
@@ -152,7 +376,7 @@ final class Handler {
         int $status,
     ): Awaitable<\Illuminate\Http\Response> {
         if ($error is HttpResponseException) return $error->getResponse();
-        $html = self::rendersHtml($request);
+        $html = !$this->shouldReturnJson($request, $error);
         if ($error is ValidationException) {
             $response = $error->getResponse();
             if ($response is nonnull) return $response;
@@ -161,21 +385,8 @@ final class Handler {
                 return $this->validationRedirect($request, $error, $redirect);
             }
         }
-        $message = $error->getMessage();
-        if (
-            $status >= 500 && !$this->debug && !($error is ValidationException)
-        ) {
-            $message = 'Server Error';
-        } else if (
-            $error is RecordsNotFoundException &&
-            !($error is ModelNotFoundException)
-        ) {
-            $message = 'Not found.';
-        }
-        $json = dict['message' => $message];
-        if ($error is ValidationException) $json['errors'] = $error->errors();
-        if ($this->debug && $status >= 500)
-            $json['exception'] = \get_class($error);
+        $json = $this->convertExceptionToArray($error, $status);
+        $message = (string)($json['message'] ?? '');
         if ($html) {
             $response = await \Hacklar\View::page(
                 new \Laravel\Head\Head((string)$status),
@@ -183,14 +394,19 @@ final class Handler {
             );
             $response->status = $status;
         } else $response = \Illuminate\Http\Response::json($json, $status);
-        $headers = $error is ThrottleRequestsException
-            ? $error->getHeaders()
-            : ($error is \Hacklar\HttpError ? $error->headers : dict[]);
+        $headers = dict[];
+        if ($this->isHttpException($error)) {
+            if ($error is ThrottleRequestsException) {
+                $headers = $error->getHeaders();
+            } else if ($error is \Hacklar\HttpError) {
+                $headers = $error->headers;
+            }
+        }
         foreach ($headers as $key => $value)
             $response->headers[$key] = $value;
         $response->headers['Cache-Control'] = 'no-store';
         $response->headers['X-Content-Type-Options'] = 'nosniff';
-        return $response;
+        return $this->finalizeRenderedResponse($request, $response, $error);
     }
 
     private function validationRedirect(
