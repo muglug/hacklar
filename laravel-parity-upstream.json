@@ -551,6 +551,10 @@
       "git_blob": "7f4096af051e975e0318ef9b96e98c401399b593",
       "sha256": "b6c15aa4eb94cfb3e3857422f02f0d1dacdb1dbed98aceda17fd89f83222f20c"
     },
+    "src/Illuminate/Contracts/Events/ShouldDispatchAfterCommit.php": {
+      "git_blob": "8f1fbdd4d6979aa6178f80d357c70eaec28f497b",
+      "sha256": "9a40a80ce5c6f69c1df0957a2293cb5ce3cd40e0ea8fd29f2c6f979d9e4b801e"
+    },
     "src/Illuminate/Contracts/Filesystem/Cloud.php": {
       "git_blob": "86bea26a7c35ab75ba00e449fa42ea19e29cf7de",
       "sha256": "67dfcf8e28cb4c8766d489c8f24eb9bae3ddc9e26df37a09d9c366550d7453f6"
@@ -1038,6 +1042,10 @@
     "src/Illuminate/Events/Dispatcher.php": {
       "git_blob": "da8c87536cc6dceac56ab623af3cf44c9a0811d6",
       "sha256": "2b162bc6a32c255c8c5a9d9c862367114b938b6d445bb70bca5e17e5e1c4c1fe"
+    },
+    "src/Illuminate/Events/NullDispatcher.php": {
+      "git_blob": "b0c9cdf8ef6fe3ebd4c32abc002c5600b15dd156",
+      "sha256": "b38cb1a4042d4a47bf57bdaccf0ddc2fa34c59e2447fcb20b293a1fa58a502f6"
     },
     "src/Illuminate/Filesystem/AwsS3V3Adapter.php": {
       "git_blob": "a4e09d3cb1f08728115dae4f5a70f9e73fc0fc74",
@@ -31461,6 +31469,16 @@
           "signature": "function forgetPushed()"
         }
       }
+    },
+    "Illuminate\\Contracts\\Events\\ShouldDispatchAfterCommit": {
+      "kind": "interface",
+      "path": "src/Illuminate/Contracts/Events/ShouldDispatchAfterCommit.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {}
     },
     "Illuminate\\Contracts\\Filesystem\\Cloud": {
       "kind": "interface",
@@ -86260,6 +86278,318 @@
           "return_type": "",
           "doc_return": "array<string, callable|array|class-string|null>",
           "signature": "function getRawListeners()"
+        }
+      }
+    },
+    "Illuminate\\Events\\NullDispatcher": {
+      "kind": "class",
+      "path": "src/Illuminate/Events/NullDispatcher.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Events\\Dispatcher"
+      ],
+      "traits": [
+        "Illuminate\\Support\\Traits\\ForwardsCalls"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Events\\NullDispatcher",
+          "path": "src/Illuminate/Events/NullDispatcher.php",
+          "line": 24,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "dispatcher",
+              "type": "Illuminate\\Contracts\\Events\\Dispatcher",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Events\\Dispatcher"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(DispatcherContract $dispatcher)"
+        },
+        "dispatch": {
+          "origin": "Illuminate\\Events\\NullDispatcher",
+          "path": "src/Illuminate/Events/NullDispatcher.php",
+          "line": 37,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "event",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|object"
+            },
+            {
+              "name": "payload",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "halt",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function dispatch($event, $payload = [], $halt = false)"
+        },
+        "push": {
+          "origin": "Illuminate\\Events\\NullDispatcher",
+          "path": "src/Illuminate/Events/NullDispatcher.php",
+          "line": 49,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "event",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "payload",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function push($event, $payload = [])"
+        },
+        "until": {
+          "origin": "Illuminate\\Events\\NullDispatcher",
+          "path": "src/Illuminate/Events/NullDispatcher.php",
+          "line": 61,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "event",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|object"
+            },
+            {
+              "name": "payload",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function until($event, $payload = [])"
+        },
+        "listen": {
+          "origin": "Illuminate\\Events\\NullDispatcher",
+          "path": "src/Illuminate/Events/NullDispatcher.php",
+          "line": 73,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "events",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Closure|string|array"
+            },
+            {
+              "name": "listener",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Closure|string|array|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function listen($events, $listener = null)"
+        },
+        "hasListeners": {
+          "origin": "Illuminate\\Events\\NullDispatcher",
+          "path": "src/Illuminate/Events/NullDispatcher.php",
+          "line": 84,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "eventName",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function hasListeners($eventName)"
+        },
+        "subscribe": {
+          "origin": "Illuminate\\Events\\NullDispatcher",
+          "path": "src/Illuminate/Events/NullDispatcher.php",
+          "line": 95,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "subscriber",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "object|string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function subscribe($subscriber)"
+        },
+        "flush": {
+          "origin": "Illuminate\\Events\\NullDispatcher",
+          "path": "src/Illuminate/Events/NullDispatcher.php",
+          "line": 106,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "event",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function flush($event)"
+        },
+        "forget": {
+          "origin": "Illuminate\\Events\\NullDispatcher",
+          "path": "src/Illuminate/Events/NullDispatcher.php",
+          "line": 117,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "event",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function forget($event)"
+        },
+        "forgetPushed": {
+          "origin": "Illuminate\\Events\\NullDispatcher",
+          "path": "src/Illuminate/Events/NullDispatcher.php",
+          "line": 127,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function forgetPushed()"
+        },
+        "__call": {
+          "origin": "Illuminate\\Events\\NullDispatcher",
+          "path": "src/Illuminate/Events/NullDispatcher.php",
+          "line": 139,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "method",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "parameters",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function __call($method, $parameters)"
         }
       }
     },

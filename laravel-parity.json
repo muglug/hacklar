@@ -639,6 +639,14 @@
       "hack": "src/Illuminate/Events/Dispatcher.hack",
       "php": "src/Illuminate/Events/Dispatcher.php"
     },
+    "Illuminate\\Events\\NullDispatcher": {
+      "hack": "src/Illuminate/Events/NullDispatcher.hack",
+      "php": "src/Illuminate/Events/NullDispatcher.php"
+    },
+    "Illuminate\\Contracts\\Events\\ShouldDispatchAfterCommit": {
+      "hack": "src/Illuminate/Contracts/Events/ShouldDispatchAfterCommit.hack",
+      "php": "src/Illuminate/Contracts/Events/ShouldDispatchAfterCommit.php"
+    },
     "Illuminate\\Bus\\Dispatcher": {
       "hack": "src/Illuminate/Bus/Dispatcher.hack",
       "php": "src/Illuminate/Bus/Dispatcher.php"
@@ -1609,6 +1617,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "bf315d9ccc19003e7b0e3d7e01baeca9a8b1111132c397df936bc86f851c90e9",
+  "upstream_snapshot_sha256": "de57e6159a17848ab627f4b555ef2e61a992a4f5554c7f8bb41df417189a2c07",
   "baseline": "laravel-parity-baseline.json"
 }

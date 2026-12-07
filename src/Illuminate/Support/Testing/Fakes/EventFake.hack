@@ -8,12 +8,12 @@ final class EventFake<T> extends \Illuminate\Events\Dispatcher<T> {
         private ?(function(T): bool) $intercept = null,
     ) {}
     <<__Override>>
-    public async function dispatchResponses(
+    public async function dispatch(
         T $event,
         ?\Hacklar\Transaction $tx = null,
-    ): Awaitable<vec<mixed>> {
-        if ($this->record($event)) return vec[];
-        return await parent::dispatchResponses($event, $tx);
+    ): Awaitable<?vec<mixed>> {
+        if ($this->record($event)) return null;
+        return await parent::dispatch($event, $tx);
     }
     <<__Override>>
     public async function until(

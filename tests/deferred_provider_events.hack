@@ -304,7 +304,7 @@ async function event_provider_custom_context(): Awaitable<void> {
 
 async function event_provider_listener_order(): Awaitable<void> {
     $trace = new ProviderEventTrace();
-    $trace->signals->listenForResponse(async $_event ==> {
+    $trace->signals->listen(async $_event ==> {
         $trace->steps[] = 'early listener';
         return $trace->veto ? EventDecision::veto() : 'early response';
     });
@@ -319,7 +319,7 @@ async function event_provider_listener_order(): Awaitable<void> {
     $app->boot();
     $trace->veto = true;
     $vetoed = await $app->runWithEvents(
-        () ==> $trace->signals->dispatchResponses(new ExplicitProviderSignal()),
+        () ==> $trace->signals->dispatch(new ExplicitProviderSignal()),
     );
     invariant(
         $vetoed === vec[] &&
@@ -330,7 +330,7 @@ async function event_provider_listener_order(): Awaitable<void> {
 
     $trace->veto = false;
     $responses = await $app->runWithEvents(
-        () ==> $trace->signals->dispatchResponses(new ExplicitProviderSignal()),
+        () ==> $trace->signals->dispatch(new ExplicitProviderSignal()),
     );
     invariant(
         $responses === vec['early response', null] &&

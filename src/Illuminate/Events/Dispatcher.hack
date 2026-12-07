@@ -4,18 +4,26 @@ use namespace HH\Lib\{C, Vec};
 use type Hacklar\{DeferredProviderEventContext, EventDecision};
 
 type EventListener<T> = (function(T, ?\Hacklar\Transaction): Awaitable<mixed>);
+type EventCallback<T> = (function(T): Awaitable<mixed>);
 type EventListenerRegistration<T> = shape(
     'position' => int,
     'listener' => EventListener<T>,
     'collectResponse' => bool,
 );
 
-<<__Sealed(\Illuminate\Support\Testing\Fakes\EventFake::class)>>
+<<__Sealed(
+    \Illuminate\Support\Testing\Fakes\EventFake::class,
+    NullDispatcher::class,
+)>>
 class Dispatcher<T> {
     private vec<EventListenerRegistration<T>> $listeners = vec[];
     private vec<EventListener<T>> $broadcasts = vec[];
     private vec<T> $pushed = vec[];
-    private ?vec<(T, ?\Hacklar\Transaction)> $deferred = null;
+    private vec<(T, ?\Hacklar\Transaction, bool)> $deferredEvents = vec[];
+    private bool $deferringEvents = false;
+    private ?keyset<string> $eventsToDefer = null;
+    private ?(function(): ?\Hacklar\Transaction) $transactionManagerResolver =
+        null;
 
     public function onBroadcast(
         (function(T, ?\Hacklar\Transaction): Awaitable<void>) $broadcast,
@@ -27,23 +35,27 @@ class Dispatcher<T> {
         };
     }
 
-    public function listen((function(T): Awaitable<void>) $listener): void {
-        $this->listenAtDispatch(($event, $_tx) ==> $listener($event));
+    /**
+     * Laravel's listen($events, $listener). The dispatcher is typed to its
+     * event, so only listeners are given, one or several; each response is
+     * collected by dispatch().
+     */
+    public function listen(EventCallback<T> ...$listeners): void {
+        foreach ($listeners as $listener)
+            $this->addListener(($event, $_tx) ==> $listener($event));
     }
 
     /**
-     * Laravel subscribers are objects with a subscribe($events) method. A
-     * Hack subscriber is that method as a function: it receives the
-     * dispatcher and registers its listeners.
+     * Laravel subscribers are objects with a subscribe($events) method that
+     * either registers listeners or returns them. A Hack subscriber is that
+     * method as a function: it receives the dispatcher and returns the
+     * listeners to register, in order (an empty vec when it registered them
+     * itself).
      */
-    public function subscribe((function(this): void) $subscriber): void {
-        $subscriber($this);
-    }
-
-    public function listenForResponse(
-        (function(T): Awaitable<mixed>) $listener,
+    public function subscribe(
+        (function(Dispatcher<T>): vec<EventCallback<T>>) $subscriber,
     ): void {
-        $this->addListener(($event, $_tx) ==> $listener($event));
+        $this->listen(...$subscriber($this));
     }
 
     public function listenAtDispatch(
@@ -61,8 +73,9 @@ class Dispatcher<T> {
             T $event,
             ?\Hacklar\Transaction $tx,
         ) ==> {
-            if ($tx is null) await $listener($event);
-            else $tx->afterCommit(() ==> $listener($event));
+            $transaction = $tx ?? $this->resolveTransactionManager();
+            if ($transaction is null) await $listener($event);
+            else $transaction->afterCommit(() ==> $listener($event));
         });
     }
     public function background(
@@ -70,7 +83,9 @@ class Dispatcher<T> {
         T $event,
         ?\Hacklar\Transaction $tx = null,
     ): void {
-        $task = () ==> $this->dispatch($event);
+        $task = async () ==> {
+            await $this->dispatch($event);
+        };
         if ($tx is null) $deferred->push($task);
         else
             $tx->afterCommit(async () ==> {
@@ -123,50 +138,78 @@ class Dispatcher<T> {
     }
 
     public function afterCommit(\Hacklar\Transaction $tx, T $event): void {
-        $tx->afterCommit(() ==> $this->dispatch($event));
+        $tx->afterCommit(async () ==> {
+            await $this->dispatch($event);
+        });
     }
 
+    /**
+     * Calls the listeners and returns their responses, as Laravel does. A
+     * listener returning false (or a vetoing EventDecision) stops the
+     * remaining listeners. Returns null when the event is deferred or waits
+     * for a transaction to commit.
+     */
     public async function dispatch(
         T $event,
         ?\Hacklar\Transaction $tx = null,
-    ): Awaitable<void> {
-        await $this->dispatchResponses($event, $tx);
+    ): Awaitable<?vec<mixed>> {
+        list($responses, $_) = await $this->dispatchOrHalt($event, $tx, false);
+        return $responses;
     }
 
-    public async function dispatchResponses(
+    // Returns the first non-null listener response, as Laravel's until().
+    public async function until(
         T $event,
         ?\Hacklar\Transaction $tx = null,
-    ): Awaitable<vec<mixed>> {
-        $deferred = $this->deferred;
-        if ($deferred is nonnull) {
-            $deferred[] = tuple($event, $tx);
-            $this->deferred = $deferred;
-            return vec[];
+    ): Awaitable<mixed> {
+        list($_, $response) = await $this->dispatchOrHalt($event, $tx, true);
+        return $response;
+    }
+
+    private async function dispatchOrHalt(
+        T $event,
+        ?\Hacklar\Transaction $tx,
+        bool $halt,
+    ): Awaitable<(?vec<mixed>, mixed)> {
+        if ($this->shouldDeferEvent($event)) {
+            $this->deferredEvents[] = tuple($event, $tx, $halt);
+            return tuple(null, null);
         }
+        // Laravel registers ShouldDispatchAfterCommit events with the
+        // transaction manager; the transaction is the given one, or the
+        // resolver's current one.
+        if ($event is \Illuminate\Contracts\Events\ShouldDispatchAfterCommit) {
+            $transaction = $tx ?? $this->resolveTransactionManager();
+            if ($transaction is nonnull) {
+                $transaction->afterCommit(async () ==> {
+                    await $this->invokeListeners($event, null, $halt);
+                });
+                return tuple(null, null);
+            }
+        }
+        return await $this->invokeListeners($event, $tx, $halt);
+    }
+
+    protected async function invokeListeners(
+        T $event,
+        ?\Hacklar\Transaction $tx,
+        bool $halt,
+    ): Awaitable<(?vec<mixed>, mixed)> {
         foreach ($this->broadcasts as $broadcast)
             await $broadcast($event, $tx);
         $responses = vec[];
         foreach ($this->listenersFor($event) as $registration) {
             $listener = $registration['listener'];
             $response = await $listener($event, $tx);
-            if ($response is EventDecision && $response->isVeto()) break;
+            if ($halt && $response is nonnull) return tuple(null, $response);
+            if (
+                $response === false ||
+                ($response is EventDecision && $response->isVeto())
+            )
+                break;
             if ($registration['collectResponse']) $responses[] = $response;
         }
-        return $responses;
-    }
-
-    public async function until(
-        T $event,
-        ?\Hacklar\Transaction $tx = null,
-    ): Awaitable<mixed> {
-        foreach ($this->broadcasts as $broadcast)
-            await $broadcast($event, $tx);
-        foreach ($this->listenersFor($event) as $registration) {
-            $listener = $registration['listener'];
-            $response = await $listener($event, $tx);
-            if ($response is nonnull) return $response;
-        }
-        return null;
+        return $halt ? tuple(null, null) : tuple($responses, null);
     }
 
     public function hasListeners(): bool {
@@ -184,16 +227,15 @@ class Dispatcher<T> {
         return Vec\map($this->listeners, $entry ==> $entry['listener']);
     }
 
-    // Laravel queues payloads under "{event}_pushed" until flush; with one
-    // typed dispatcher per event, the pushed events are kept here.
+    // Laravel registers a listener on "{event}_pushed" that dispatches the
+    // payload; with one typed dispatcher per event, the pushed events are
+    // kept here until forgetPushed(), and each flush() dispatches them.
     public function push(T $event): void {
         $this->pushed[] = $event;
     }
 
     public async function flush(): Awaitable<void> {
-        $pushed = $this->pushed;
-        $this->pushed = vec[];
-        foreach ($pushed as $event)
+        foreach ($this->pushed as $event)
             await $this->dispatch($event);
     }
 
@@ -201,38 +243,59 @@ class Dispatcher<T> {
         $this->pushed = vec[];
     }
 
-    // Holds events dispatched while $callback runs, then dispatches them,
-    // even when it throws, as Laravel's finally block does. Inside an outer
-    // defer, they join the outer batch.
+    /**
+     * Holds events dispatched while $callback runs, then dispatches them
+     * after it returns. As in Laravel, a nested defer dispatches its own
+     * events when it returns, held events are dropped when the callback
+     * throws, and $events limits the deferral to those event classes.
+     */
     public async function defer<TResult>(
         (function(): Awaitable<TResult>) $callback,
+        ?keyset<string> $events = null,
     ): Awaitable<TResult> {
-        $outer = $this->deferred;
-        $this->deferred = vec[];
+        $wasDeferring = $this->deferringEvents;
+        $previousDeferredEvents = $this->deferredEvents;
+        $previousEventsToDefer = $this->eventsToDefer;
+        $this->deferringEvents = true;
+        $this->deferredEvents = vec[];
+        $this->eventsToDefer = $events;
         try {
             $result = await $callback();
-        } catch (\Throwable $failure) {
-            await $this->release($outer);
-            throw $failure;
-        }
-        await $this->release($outer);
-        return $result;
-    }
-
-    private async function release(
-        ?vec<(T, ?\Hacklar\Transaction)> $outer,
-    ): Awaitable<void> {
-        foreach ($this->takeDeferred($outer) as list($event, $tx)) {
-            await $this->dispatch($event, $tx);
+            $this->deferringEvents = false;
+            await $this->dispatchDeferred();
+            return $result;
+        } finally {
+            $this->deferringEvents = $wasDeferring;
+            $this->deferredEvents = $previousDeferredEvents;
+            $this->eventsToDefer = $previousEventsToDefer;
         }
     }
 
-    private function takeDeferred(
-        ?vec<(T, ?\Hacklar\Transaction)> $restore,
-    ): vec<(T, ?\Hacklar\Transaction)> {
-        $held = $this->deferred;
-        $this->deferred = $restore;
-        return $held ?? vec[];
+    private async function dispatchDeferred(): Awaitable<void> {
+        foreach ($this->deferredEvents as list($event, $tx, $halt)) {
+            await $this->dispatchOrHalt($event, $tx, $halt);
+        }
+    }
+
+    protected function shouldDeferEvent(T $event): bool {
+        if (!$this->deferringEvents) return false;
+        $events = $this->eventsToDefer;
+        return $events is null ||
+            (\is_object($event) && C\contains_key($events, \get_class($event)));
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent Laravel API. */
+    public function setTransactionManagerResolver(
+        (function(): ?\Hacklar\Transaction) $resolver,
+    ): this {
+        $this->transactionManagerResolver = $resolver;
+        return $this;
+    }
+
+    protected function resolveTransactionManager(): ?\Hacklar\Transaction {
+        $resolver = $this->transactionManagerResolver;
+        return $resolver is null ? null : $resolver();
     }
 
     public function forget(): void {

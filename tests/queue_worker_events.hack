@@ -465,7 +465,7 @@ async function worker_loop_gate_contract(): Awaitable<void> {
     $events = (new WorkerEvents())->dispatcher;
     $calls = new Ref<vec<string>>(vec[]);
     $allowWork = new Ref(false);
-    $events->listenForResponse(async $event ==> {
+    $events->listen(async $event ==> {
         if (!($event is Looping)) return null;
         $calls->value[] = 'gate';
         return $allowWork->value ? null : EventDecision::veto();

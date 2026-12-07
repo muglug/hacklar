@@ -249,7 +249,7 @@ async function application_model_events(Connection $db): Awaitable<void> {
         ->create();
     $events = $app->service<Hacklar\ModelEvents>()->dispatcher;
     $otherEvents = $otherApp->service<Hacklar\ModelEvents>()->dispatcher;
-    $events->listenForResponse(async $event ==> {
+    $events->listen(async $event ==> {
         $user = $event->model<ApplicationEventUser>();
         if ($user is null) return null;
         await \HH\Asio\later();
@@ -278,7 +278,7 @@ async function application_model_events(Connection $db): Awaitable<void> {
     $events->listen(async $event ==> {
         invariant($event->event !== 'saved', 'An after-veto stops propagation');
     });
-    $otherEvents->listenForResponse(async $event ==> {
+    $otherEvents->listen(async $event ==> {
         $user = $event->model<ApplicationEventUser>();
         if ($event->event !== 'saving' || $user is null) return null;
         await \HH\Asio\later();
@@ -405,7 +405,7 @@ async function model_dispatcher_overrides(Connection $db): Awaitable<void> {
         if ($user is nonnull && $event->event === 'saving')
             $user->bio = 'original';
     });
-    $replacement->listenForResponse(async $event ==> {
+    $replacement->listen(async $event ==> {
         $user = $event->model<EventUser>();
         if ($user is null || $event->event !== 'saving') return null;
         await \HH\Asio\later();
@@ -688,7 +688,7 @@ async function custom_model_events(Connection $db): Awaitable<void> {
         'email' => 'custom@example.org',
     ));
     DispatchedEventUser::configureEvents($saving, $saved);
-    $saving->listenForResponse(async $event ==> {
+    $saving->listen(async $event ==> {
         await \HH\Asio\later();
         $trace->value[] = 'custom saving';
         invariant(
@@ -697,7 +697,7 @@ async function custom_model_events(Connection $db): Awaitable<void> {
         );
         return $before->value;
     });
-    $saved->listenForResponse(async $event ==> {
+    $saved->listen(async $event ==> {
         $trace->value[] = 'custom saved';
         invariant(
             $event->model->exists,
@@ -808,7 +808,7 @@ async function custom_model_events(Connection $db): Awaitable<void> {
         ->listen(async $event ==> {
             if ($event->event === 'saving') $trace->value[] = 'app saving';
         });
-    $saving->listenForResponse(async $_ ==> Hacklar\EventDecision::allow());
+    $saving->listen(async $_ ==> Hacklar\EventDecision::allow());
     $handled = await $app->runWithModelEvents(() ==> $user->save());
     invariant(
         $handled && $trace->value === vec[],
@@ -828,17 +828,17 @@ async function dispatcher_event_decisions(): Awaitable<void> {
     $events->listen(async $event ==> {
         $trace->value[] = $event;
     });
-    $events->listenForResponse(async $_ ==> Hacklar\EventDecision::veto());
+    $events->listen(async $_ ==> Hacklar\EventDecision::veto());
     $events->listen(async $_ ==> {
         $trace->value[] = 'skipped';
     });
     await $events->dispatch('intercepted');
-    $fakeResponses = await $events->dispatchResponses('intercepted');
+    $fakeResponses = await $events->dispatch('intercepted');
     $fakeDecision = await $events->until('intercepted');
     $decision = await $events->until('ordinary');
-    $responses = await $events->dispatchResponses('ordinary');
+    $responses = await $events->dispatch('ordinary');
     invariant(
-        $fakeResponses === vec[] &&
+        $fakeResponses is null &&
             $fakeDecision is null &&
             $decision is Hacklar\EventDecision &&
             $decision->isVeto() &&

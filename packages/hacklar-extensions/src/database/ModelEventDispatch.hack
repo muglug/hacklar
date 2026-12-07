@@ -21,10 +21,7 @@ final class ModelEventDispatch<TModel> {
                 $payload = $event($model);
                 if ($halt)
                     return await $dispatcher->until($payload, $transaction);
-                return await $dispatcher->dispatchResponses(
-                    $payload,
-                    $transaction,
-                );
+                return await $dispatcher->dispatch($payload, $transaction);
             },
             () ==> $dispatcher->forget(),
         );
