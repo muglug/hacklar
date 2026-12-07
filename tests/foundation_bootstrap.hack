@@ -59,6 +59,30 @@ final class PublishingProvider extends ServiceProvider {
     }
 }
 
+final class VendorAssetsProvider extends ServiceProvider {
+    public static string $root = '';
+
+    <<__Override>>
+    public function boot(): void {
+        $root = self::$root;
+        $this->publishes(
+            dict[$root.'/pkg/config.php' => $root.'/app/config/pkg.php'],
+            vec['vendor-config'],
+        );
+        $this->publishes(
+            dict[$root.'/pkg/views' => $root.'/app/views/pkg'],
+            vec['vendor-views'],
+        );
+        $this->publishesMigrations(
+            dict[
+                $root.'/pkg/2020_01_01_000000_create_things.php' =>
+                    $root.'/app/migrations/2020_01_01_000000_create_things.php',
+            ],
+            vec['vendor-migrations'],
+        );
+    }
+}
+
 final class RetryBootstrapProvider extends ServiceProvider {
     <<__Override>>
     public function register(): void {
@@ -499,9 +523,88 @@ function application_container_forwarding(): void {
     );
 }
 
+async function vendor_publish_command(): Awaitable<void> {
+    $root = \sys_get_temp_dir().'/vendor-publish-'.\bin2hex(\random_bytes(4));
+    \mkdir($root.'/pkg/views/partials', 0700, true);
+    \file_put_contents($root.'/pkg/config.php', 'new config');
+    \file_put_contents($root.'/pkg/views/index.xhp', 'index');
+    \file_put_contents($root.'/pkg/views/partials/row.xhp', 'row');
+    \file_put_contents($root.'/pkg/2020_01_01_000000_create_things.php', 'up');
+    VendorAssetsProvider::$root = $root;
+    $app = Application::configure()
+        ->withProviders(vec[VendorAssetsProvider::class])
+        ->create();
+    $app->setBasePath($root);
+    $kernel = $app->make<\Illuminate\Foundation\Console\Kernel>();
+    $usage = await $kernel->call('vendor:publish');
+    $config = await $kernel->call('vendor:publish', vec['--tag=vendor-config']);
+    \file_put_contents($root.'/app/config/pkg.php', 'edited');
+    await $kernel->call('vendor:publish', vec['--tag=vendor-config']);
+    $kept = \file_get_contents($root.'/app/config/pkg.php');
+    await $kernel->call(
+        'vendor:publish',
+        vec['--tag=vendor-config', '--force'],
+    );
+    $forced = \file_get_contents($root.'/app/config/pkg.php');
+    $views = await $kernel->call(
+        'vendor:publish',
+        vec['--tag=vendor-views,missing-tag'],
+    );
+    $viewsOutput = $kernel->output();
+    await $kernel->call('vendor:publish', vec['--tag=vendor-migrations']);
+    $migrations = \scandir($root.'/app/migrations');
+    invariant($migrations is vec<_>, 'Migrations were published');
+    $migrated = \HH\Lib\Vec\filter(
+        \HH\Lib\Vec\map($migrations, $name ==> (string)$name),
+        $name ==> Str\ends_with($name, '_create_things.php'),
+    );
+    invariant(
+        $usage === 2 &&
+            $config === 0 &&
+            $kept === 'edited' &&
+            $forced === 'new config' &&
+            $views === 0 &&
+            \file_get_contents($root.'/app/views/pkg/index.xhp') === 'index' &&
+            \file_get_contents($root.'/app/views/pkg/partials/row.xhp') ===
+                'row' &&
+            Str\contains($viewsOutput, 'Copying directory') &&
+            Str\contains(
+                $viewsOutput,
+                'No publishable resources for tag [missing-tag].',
+            ) &&
+            \HH\Lib\C\count($migrated) === 1 &&
+            !Str\starts_with($migrated[0] ?? '', '2020_01_01_000000'),
+        'vendor:publish copies tagged files, directories and dated migrations',
+    );
+    \Illuminate\Foundation\Console\VendorPublishCommand::dontUpdateMigrationDates();
+    await $kernel->call('vendor:publish', vec['--tag=vendor-migrations']);
+    invariant(
+        \file_exists(
+            $root.'/app/migrations/2020_01_01_000000_create_things.php',
+        ),
+        'Migration dates can be kept',
+    );
+    remove_tree($root);
+}
+
+function remove_tree(string $path): void {
+    if (!\is_dir($path)) {
+        \unlink($path);
+        return;
+    }
+    $entries = \scandir($path);
+    invariant($entries is vec<_>, 'Cannot list %s', $path);
+    foreach ($entries as $entry) {
+        $name = (string)$entry;
+        if ($name !== '.' && $name !== '..') remove_tree($path.'/'.$name);
+    }
+    \rmdir($path);
+}
+
 <<__EntryPoint>>
 async function foundation_bootstrap_tests(): Awaitable<void> {
     application_container_forwarding();
+    await vendor_publish_command();
     $steps = new BootstrapSteps();
     $app = Application::configure()
         ->withServices(

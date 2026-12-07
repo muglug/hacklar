@@ -10,7 +10,11 @@ use type Illuminate\Foundation\Bootstrap\{BootProviders, RegisterProviders};
 use type Illuminate\Foundation\Configuration\ApplicationBuilder;
 use type Illuminate\Foundation\Configuration\Middleware;
 use type Illuminate\Console\CommandRouteLoader;
-use type Illuminate\Foundation\Console\{DownCommand, UpCommand};
+use type Illuminate\Foundation\Console\{
+    DownCommand,
+    UpCommand,
+    VendorPublishCommand,
+};
 use type Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 use type Illuminate\Foundation\Http\Kernel;
 use type Illuminate\Foundation\Http\Middleware\PreventRequestsDuringMaintenance;
@@ -131,6 +135,7 @@ final class Application {
                 : null;
             (new DownCommand($this, $view))->register($console);
             (new UpCommand($this))->register($console);
+            (new VendorPublishCommand($this))->register($console);
             return $console;
         });
         $this->services->singleton<ConsoleKernel>(

@@ -1110,6 +1110,10 @@
     "Illuminate\\Validation\\Concerns\\ValidatesAttributes": {
       "hack": "src/Illuminate/Validation/Concerns/ValidatesAttributes.hack",
       "php": "src/Illuminate/Validation/Concerns/ValidatesAttributes.php"
+    },
+    "Illuminate\\Foundation\\Console\\VendorPublishCommand": {
+      "hack": "src/Illuminate/Foundation/Console/VendorPublishCommand.hack",
+      "php": "src/Illuminate/Foundation/Console/VendorPublishCommand.php"
     }
   },
   "php_dependency_paths": {
@@ -1133,6 +1137,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "94c5415f87c6a6e02212b9d64968ac5bc63c7fb116eac491ddb1898ffe8d469b",
+  "upstream_snapshot_sha256": "e40333d813c840b26711c411e025d981f415bb40ba1c732d246ee320ad125c94",
   "baseline": "laravel-parity-baseline.json"
 }

@@ -867,6 +867,10 @@
       "git_blob": "6236a858f9ba4e82e28fa23b232730c3d4becc5f",
       "sha256": "21696410fd928646040d0b3360a72dd9fb8575e49d106d19b7657e28f96ca500"
     },
+    "src/Illuminate/Foundation/Console/VendorPublishCommand.php": {
+      "git_blob": "cbb4f1b7797f5a4953b962a605c8df89c1a4586d",
+      "sha256": "a57436e06bc82cabfbd850d2e92ced7ee14c6289dbce1387b1290397cd46c610"
+    },
     "src/Illuminate/Foundation/Events/DiagnosingHealth.php": {
       "git_blob": "3078bef4fd7cfc60ddb07fb7c7a2e3946d17d678",
       "sha256": "c79d9fb58143c98c83d64e3783b2791bb4c27ce33a5d33b96385d09dd4498cba"
@@ -84818,6 +84822,400 @@
           "return_type": "",
           "doc_return": "int",
           "signature": "function handle()"
+        }
+      }
+    },
+    "Illuminate\\Foundation\\Console\\VendorPublishCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Console/VendorPublishCommand.php",
+      "line": 23,
+      "parents": [
+        "Illuminate\\Console\\Command"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Foundation\\Console\\VendorPublishCommand",
+          "path": "src/Illuminate/Foundation/Console/VendorPublishCommand.php",
+          "line": 84,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "files",
+              "type": "Illuminate\\Filesystem\\Filesystem",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Filesystem\\Filesystem"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(Filesystem $files)"
+        },
+        "handle": {
+          "origin": "Illuminate\\Foundation\\Console\\VendorPublishCommand",
+          "path": "src/Illuminate/Foundation/Console/VendorPublishCommand.php",
+          "line": 96,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function handle()"
+        },
+        "determineWhatShouldBePublished": {
+          "origin": "Illuminate\\Foundation\\Console\\VendorPublishCommand",
+          "path": "src/Illuminate/Foundation/Console/VendorPublishCommand.php",
+          "line": 112,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function determineWhatShouldBePublished()"
+        },
+        "promptForProviderOrTag": {
+          "origin": "Illuminate\\Foundation\\Console\\VendorPublishCommand",
+          "path": "src/Illuminate/Foundation/Console/VendorPublishCommand.php",
+          "line": 132,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function promptForProviderOrTag()"
+        },
+        "publishableChoices": {
+          "origin": "Illuminate\\Foundation\\Console\\VendorPublishCommand",
+          "path": "src/Illuminate/Foundation/Console/VendorPublishCommand.php",
+          "line": 164,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function publishableChoices()"
+        },
+        "parseChoice": {
+          "origin": "Illuminate\\Foundation\\Console\\VendorPublishCommand",
+          "path": "src/Illuminate/Foundation/Console/VendorPublishCommand.php",
+          "line": 179,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "choice",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function parseChoice($choice)"
+        },
+        "publishTag": {
+          "origin": "Illuminate\\Foundation\\Console\\VendorPublishCommand",
+          "path": "src/Illuminate/Foundation/Console/VendorPublishCommand.php",
+          "line": 196,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "tag",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function publishTag($tag)"
+        },
+        "pathsToPublish": {
+          "origin": "Illuminate\\Foundation\\Console\\VendorPublishCommand",
+          "path": "src/Illuminate/Foundation/Console/VendorPublishCommand.php",
+          "line": 226,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "tag",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function pathsToPublish($tag)"
+        },
+        "publishItem": {
+          "origin": "Illuminate\\Foundation\\Console\\VendorPublishCommand",
+          "path": "src/Illuminate/Foundation/Console/VendorPublishCommand.php",
+          "line": 240,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "from",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "to",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function publishItem($from, $to)"
+        },
+        "publishFile": {
+          "origin": "Illuminate\\Foundation\\Console\\VendorPublishCommand",
+          "path": "src/Illuminate/Foundation/Console/VendorPublishCommand.php",
+          "line": 258,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "from",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "to",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function publishFile($from, $to)"
+        },
+        "publishDirectory": {
+          "origin": "Illuminate\\Foundation\\Console\\VendorPublishCommand",
+          "path": "src/Illuminate/Foundation/Console/VendorPublishCommand.php",
+          "line": 291,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "from",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "to",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function publishDirectory($from, $to)"
+        },
+        "moveManagedFiles": {
+          "origin": "Illuminate\\Foundation\\Console\\VendorPublishCommand",
+          "path": "src/Illuminate/Foundation/Console/VendorPublishCommand.php",
+          "line": 310,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "from",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "manager",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\League\\Flysystem\\MountManager"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function moveManagedFiles($from, $manager)"
+        },
+        "createParentDirectory": {
+          "origin": "Illuminate\\Foundation\\Console\\VendorPublishCommand",
+          "path": "src/Illuminate/Foundation/Console/VendorPublishCommand.php",
+          "line": 335,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "directory",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function createParentDirectory($directory)"
+        },
+        "ensureMigrationNameIsUpToDate": {
+          "origin": "Illuminate\\Foundation\\Console\\VendorPublishCommand",
+          "path": "src/Illuminate/Foundation/Console/VendorPublishCommand.php",
+          "line": 349,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "from",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "to",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function ensureMigrationNameIsUpToDate($from, $to)"
+        },
+        "status": {
+          "origin": "Illuminate\\Foundation\\Console\\VendorPublishCommand",
+          "path": "src/Illuminate/Foundation/Console/VendorPublishCommand.php",
+          "line": 382,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "from",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "to",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "type",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function status($from, $to, $type)"
+        },
+        "dontUpdateMigrationDates": {
+          "origin": "Illuminate\\Foundation\\Console\\VendorPublishCommand",
+          "path": "src/Illuminate/Foundation/Console/VendorPublishCommand.php",
+          "line": 401,
+          "visibility": "public",
+          "static": true,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function dontUpdateMigrationDates()"
         }
       }
     },
