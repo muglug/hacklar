@@ -160,16 +160,18 @@ Framework and extension APIs use the `Hacklar` namespace. Framework source paths
 - Typed Eloquent getter descriptors cache exported objects by default and provide opt-in scalar and null caching. Caches belong to individual models, account for edited public properties, and clear on hydration. Setters and object write-back remain open.
 - Artisan queue workers dispatch typed polling, delivery, release, failure, and attempt events using the actual transport outcome. An explicit dispatcher enables the same events for standalone worker polls. Listener failures leave delivery and retry behavior intact.
 - Session guards can validate credentials through an asynchronous typed provider, authenticate a single request, or issue and revoke browser sessions. Persisted login and logout publish the typed identity, CSRF and cookies after the outer database commit. Savepoint rollback discards its pending changes. The legacy lookup constructor and remember-session storage still work.
+- The typed routing URL contract supports generic paths, RFC 3986 query merging, CDN asset roots, origin and scheme overrides, and controller-action URLs for both named and unnamed routes. Action links use the active route definition and share its parameter defaults and domain handling.
+- Synchronous queue deliveries through the bus, HTTP after-response callbacks, and Artisan use the application's typed worker event dispatcher. Jobs on the sync connection emit processing and attempt events when they run after commit. Rolled-back and faked jobs leave execution events quiet.
 
-All seven CI jobs passed on the routing, accessor, and queue checkpoint at `d1a11c7` with Hakana analysis enabled. Check the latest commit's Actions run for the guard checkpoint.
+All seven CI jobs passed on the stateful guard checkpoint at `bb2d73a` with Hakana analysis enabled. Check the latest commit's Actions run for the URL and sync delivery checkpoint.
 
 ## Source audit
 
 The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca23712a`.
 
-- `laravel-parity.json` maps 228 core declarations and pins the upstream snapshot checksum.
+- `laravel-parity.json` maps 229 core declarations and pins the upstream snapshot checksum.
 - `laravel-parity-upstream.json` records 344 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
-- `laravel-parity-baseline.json` records **13,264 unresolved structural findings**. The baseline covers Laravel's inherited console command and Symfony dependencies, forwarded builder differences, and the typed routing, event, accessor, and authentication contracts.
+- `laravel-parity-baseline.json` records **13,311 unresolved structural findings**. The baseline covers Laravel's inherited console command and Symfony dependencies, forwarded builder differences, and the typed routing, event, accessor, and authentication contracts.
 - `--check` fails on new/changed findings, stale baseline entries, source correspondence errors and snapshot tampering. `--strict` currently fails because parity debt remains. Neither certifies behavioral parity.
 - `--report --class CLASS` accepts the Hacklar or PHP class name and includes both declarations and their source origins. External dependencies and unresolved dynamic behavior remain visible.
 - Grouped imports resolve aliases in inheritance, trait origins and signatures. Fully qualified references and quoted shape keys retain their meaning when an import uses the same name.
@@ -193,8 +195,8 @@ Type normalization recognizes some Hack container/async/callable idioms. It is d
 
 1. Implement remaining casts, setters, and object-cache write-back. Port the remaining one-of-many and relation APIs and bundled pagination themes. Complete Laravel’s model identifier, collection and relation restoration semantics.
 2. Continue HTTP client construction, stream and PSR access, and remaining `Fluent` accessors. Encryption still needs closure signing, framework aliases, and the remaining encrypted-cookie middleware APIs. Rate limiting still needs route middleware string configuration and remaining trait APIs. Sessions still need additional backend integrations.
-3. Extend console class discovery, command input and event controls. Port maintenance driver selection and early pre-rendered responses, the remaining container APIs, validation and FormRequest, guard selection, provider registration, authentication events and Basic Auth. Continue routing with generic and asset URL generation, action URLs, and remaining group attributes.
-4. Port the remaining queue transport, worker and bus contracts, including worker signals, timeouts, and sync and dispatch event coverage.
+3. Extend console class discovery, command input and event controls. Port maintenance driver selection and early pre-rendered responses, the remaining container APIs, validation and FormRequest, guard selection, provider registration, authentication events and Basic Auth. Continue routing with URL host and path formatting hooks, missing-route resolvers, and remaining group attributes.
+4. Port the remaining queue transport, worker and bus contracts, including worker signals, timeouts, and enqueue events around durable transports.
 5. Review the other mapped services, contracts and fakes. The audit reports their missing methods and signatures. Keep non-Laravel functionality in the extension package.
 
 ## Checks and runtime

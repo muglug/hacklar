@@ -346,12 +346,30 @@ final class Router {
         throw new \OutOfBoundsException('Unknown route '.$name);
     }
 
+    public function getRouteByAction(string $action): Route {
+        foreach ($this->getRoutes() as $route) {
+            if (
+                $route->getControllerClass() is nonnull &&
+                $route->getActionName() === $action
+            )
+                return $route;
+        }
+        throw new \InvalidArgumentException('Action '.$action.' not defined.');
+    }
+
     public function url(
         string $name,
         dict<string, string> $parameters,
     ): string {
+        return self::pathForRoute($this->getRouteByName($name), $parameters);
+    }
+
+    public static function pathForRoute(
+        Route $route,
+        dict<string, string> $parameters,
+    ): string {
         $segments = vec[];
-        foreach (Str\split($this->getRouteByName($name)->uri(), '/') as $part) {
+        foreach (Str\split($route->uri(), '/') as $part) {
             if (!Str\starts_with($part, '{')) {
                 $segments[] = $part;
                 continue;

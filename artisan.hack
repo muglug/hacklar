@@ -3,6 +3,7 @@ use type Hacklar\Console\Application as ConsoleApplication;
 use type Hacklar\Contracts\Console\Kernel as KernelContract;
 use type Hacklar\Foundation\Application;
 use type Hacklar\Foundation\Console\Kernel;
+use type Hacklar\WorkerEvents;
 
 <<__EntryPoint>>
 async function artisan(): Awaitable<void> {
@@ -36,8 +37,14 @@ async function artisan(): Awaitable<void> {
         $app = Application::configure(__DIR__)
             ->withPackageManifest(\App\packages()->providerManifest())
             ->withServices($services ==> {
-                $services->singleton<ConsoleApplication>($_ ==> {
-                    $console = \App\commands($db, $workflow, false);
+                $services->singleton<WorkerEvents>($_ ==> new WorkerEvents());
+                $services->singleton<ConsoleApplication>($s ==> {
+                    $console = \App\commands(
+                        $db,
+                        $workflow,
+                        false,
+                        $s->get<WorkerEvents>(),
+                    );
                     \App\reverbCommands($console, $settings);
                     return $console;
                 });

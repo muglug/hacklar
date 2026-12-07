@@ -35,6 +35,23 @@ final class JobDeliveryEvents {
         private string $queue,
     ) {}
 
+    public static function synchronous(
+        Dispatcher<WorkerEvent> $events,
+        string $queue,
+        string $id,
+        string $name,
+        int $attempts,
+    ): JobDeliveryEvents {
+        $delivery = new self($events, 'sync', $queue);
+        $delivery->job = shape(
+            'id' => $id,
+            'name' => $name,
+            'queue' => $queue,
+            'attempts' => $attempts,
+        );
+        return $delivery;
+    }
+
     private function dispatch(WorkerEvent $event): Awaitable<void> {
         return $this->events->dispatchSafely($event, $failure ==> {
             \error_log($failure->getMessage());
@@ -87,27 +104,67 @@ final class JobDeliveryEvents {
         $this->failure = $failure;
     }
 
+    public async function measure<T>(
+        (function(): Awaitable<T>) $work,
+    ): Awaitable<T> {
+        $this->start();
+        try {
+            return await $work();
+        } finally {
+            $this->finish();
+        }
+    }
+
+    public function processed(): Awaitable<void> {
+        return $this->dispatch(
+            new JobProcessed(
+                $this->connection,
+                $this->delivery(),
+                $this->duration,
+            ),
+        );
+    }
+
+    public function exceptionOccurred(\Throwable $failure): Awaitable<void> {
+        $this->recordFailure($failure);
+        return $this->dispatch(
+            new JobExceptionOccurred(
+                $this->connection,
+                $this->delivery(),
+                $failure,
+            ),
+        );
+    }
+
+    public function failed(\Throwable $failure): Awaitable<void> {
+        return $this->dispatch(
+            new JobFailed($this->connection, $this->delivery(), $failure),
+        );
+    }
+
+    public async function completeSynchronous(): Awaitable<void> {
+        try {
+            if ($this->failure is null) await $this->processed();
+        } finally {
+            await $this->attempted();
+        }
+    }
+
     public async function settled(JobDecision $decision): Awaitable<void> {
         $job = $this->delivery();
         $kind = $decision['disposition'];
         $failure = $decision['failure'];
         if ($failure is null) {
-            await $this->dispatch(
-                new JobProcessed($this->connection, $job, $this->duration),
-            );
+            await $this->processed();
             if ($kind === JobDisposition::POSTPONED) {
                 await $this->dispatch(new JobReleased($this->connection, $job));
             }
             return;
         }
         if ($kind === JobDisposition::FAILED) {
-            await $this->dispatch(
-                new JobFailed($this->connection, $job, $failure),
-            );
+            await $this->failed($failure);
         }
-        await $this->dispatch(
-            new JobExceptionOccurred($this->connection, $job, $failure),
-        );
+        await $this->exceptionOccurred($failure);
         if ($kind === JobDisposition::POSTPONED) {
             await $this->dispatch(
                 new JobReleasedAfterException(
@@ -128,7 +185,9 @@ final class JobDeliveryEvents {
                 $this->delivery(),
                 $this->failure,
                 $this->duration,
-                (float)\memory_get_peak_usage(true) / 1048576.0,
+                $this->connection === 'sync'
+                    ? null
+                    : (float)\memory_get_peak_usage(true) / 1048576.0,
             ),
         );
     }

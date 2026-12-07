@@ -918,6 +918,10 @@
     "Illuminate\\Contracts\\Auth\\UserProvider": {
       "hack": "src/Hacklar/Contracts/Auth/UserProvider.hack",
       "php": "src/Illuminate/Contracts/Auth/UserProvider.php"
+    },
+    "Illuminate\\Contracts\\Routing\\UrlGenerator": {
+      "hack": "src/Hacklar/Contracts/Routing/UrlGenerator.hack",
+      "php": "src/Illuminate/Contracts/Routing/UrlGenerator.php"
     }
   },
   "php_dependency_paths": {

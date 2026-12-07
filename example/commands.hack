@@ -128,6 +128,7 @@ function commands(
     \Hacklar\Database\Connection $db,
     ?WorkflowStoreSelection $workflow = null,
     bool $includeRouteFiles = true,
+    ?Hacklar\WorkerEvents $workerEvents = null,
 ): \Hacklar\Console\Application {
     $log = logger();
     $clock = new Hacklar\Clock(setting('APP_TIMEZONE', 'UTC'));
@@ -137,12 +138,15 @@ function commands(
         new Hacklar\QueuePauseState($db, $clock),
         $pauseEvents->dispatcher,
     );
+    $workerEvents ??= new Hacklar\WorkerEvents();
+    $queueEvents = $workerEvents->dispatcher;
     $defaultJobs = () ==>
-        jobs($db, null, null, false, $queueRegistry, null, null, $workflow);
+        jobs($db, null, null, false, $queueRegistry, null, null, $workflow)
+            ->withDeliveryEvents($queueEvents);
     $services = new \Hacklar\Container\Container();
     $services->instance<\Hacklar\Database\Connection>($db);
     $services->instance<\Hacklar\Log\Logger>($log);
-    $services->instance<Hacklar\WorkerEvents>(new Hacklar\WorkerEvents());
+    $services->instance<Hacklar\WorkerEvents>($workerEvents);
     $services->instance<Hacklar\QueuePauseEvents>($pauseEvents);
     $services->instance<\Hacklar\Queue\QueueManager>($queueManager);
     $ticks = new Hacklar\Ticks($services, $log);
@@ -418,7 +422,7 @@ function commands(
         $workflowEvents,
         null,
         $workflow,
-    );
+    )->withDeliveryEvents($queueEvents);
     $filter = (?string $text) ==> {
         if ($text is null) return dict[];
         $pair = Str\split($text, '=', 2);
@@ -963,7 +967,7 @@ function commands(
                 ? vec[$defaultQueue]
                 : vec(keyset(Str\split($sequence, ',')));
             $shortPoll = C\count($names) > 1;
-            $events = $services->get<Hacklar\WorkerEvents>()->dispatcher;
+            $events = $queueEvents;
             $queues = dict[];
             foreach ($names as $name) {
                 $queue = jobs(
@@ -975,8 +979,8 @@ function commands(
                     $workflowEvents,
                     null,
                     $workflow,
-                );
-                $queues[$name] = () ==> $queue->workOne($events);
+                )->withDeliveryEvents($events);
+                $queues[$name] = () ==> $queue->workOne();
             }
             $worker = new Worker(
                 () ==> maintenance()->response() is nonnull,

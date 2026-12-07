@@ -692,6 +692,17 @@ final class Application {
             ->route($this->routes, $name, $parameters, $absolute);
     }
 
+    public function action(
+        \Hacklar\Contracts\Routing\UrlControllerAction $action,
+        dict<string, string> $parameters = dict[],
+        bool $absolute = true,
+    ): string {
+        $this->bootstrapPendingRoutes();
+        return $this->services
+            ->get<\Hacklar\Routing\UrlGenerator>()
+            ->action($this->routes, $action, $parameters, $absolute);
+    }
+
     public function signedRoute(
         string $name,
         dict<string, string> $parameters,

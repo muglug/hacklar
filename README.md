@@ -568,6 +568,8 @@ Use `dispatchAfterResponse()` to run a callable or queued command synchronously 
 
 The worker dispatches typed queue delivery events through `Hacklar\WorkerEvents`. An idle poll emits `JobPopping`. A claimed delivery can emit processing, release, failure, and attempt events as it settles. Each event identifies the connection, and delivery events carry the job ID, registered name, queue, and attempt count. Pass the worker event dispatcher to `JobQueue::workOne()` to observe a standalone poll.
 
+Resolve `Hacklar\WorkerEvents` from the application to observe synchronous jobs as well. The sync connection and queued commands run by `dispatchSync()` or `dispatchAfterResponse()` emit processing, outcome, and attempt events without polling. A job enqueued on the sync connection inside a transaction emits its events when it runs after commit. Standalone queues can share the dispatcher with `withDeliveryEvents()`.
+
 
 Set `CACHE_STORE=failover` to try Redis first and SQL when an operation raises an exception. A healthy store's miss is returned directly. Use one shared backend when all clients must agree on a counter or lock during outages. `$cache->memo()` shares in-flight reads, including misses, for the lifetime of the memoized instance. Writes through that instance invalidate its local result. `FlexibleCache::remember` serves a fresh value, returns stale data while scheduling a refresh on `$request->deferred`, or rebuilds synchronously after expiry.
 
@@ -624,6 +626,8 @@ Hacklar vendors the [XHP library from Hakana](https://github.com/slackhq/hakana/
 Run `route:list` to inspect registered methods, paths and names. Routes support a final optional parameter such as `{page?}`, a final catch-all such as `{path...}` for one or more segments, and named parameter constraints with `where`. GET handlers also answer HEAD. OPTIONS reports the allowed methods. HTML forms can send `_method=PUT`, `PATCH` or `DELETE` in a POST body.
 
 Use `Application::route()` or `UrlGenerator::route()` to generate an unsigned named URL. Supply named string parameters, including any extra query values, and pass `false` for the absolute flag to get a path. `UrlGenerator::defaults()` fills omitted route parameters.
+
+`Application::action()` accepts a controller class and method tuple, or a `Class@method` string. It uses the registered route's domain, parameters, and defaults, including when the route has no name. Use `UrlGenerator::to()` for ordinary application paths, `query()` to merge and encode query parameters, and `asset()` for static assets. Set `ASSET_URL` in the example application or set the asset origin with `useAssetOrigin()`. The asset origin can include a CDN path. `current($request)` uses the configured generation origin and `full($request)` uses the effective request URL.
 
 Use `UrlGenerator::signedRoute()` for a signed link and `temporarySignedRoute()` for a deadline. The generator accepts a duration in seconds, a `DateInterval`, or a deadline as `DateTimeImmutable` or `DateTime`. `Application::signedRoute()` takes a Unix timestamp. Attach `ValidateSignature::absolute()` or `relative()` on a middleware instance configured with the same generator. Relative signatures validate the path and query across hosts. The middleware can ignore explicitly named query parameters, while expiry remains signed.
 

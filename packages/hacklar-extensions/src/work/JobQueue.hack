@@ -107,6 +107,7 @@ final class JobQueue {
     const string WORKFLOW_WAKE_JOB = 'lara.workflow.wake';
     const string WORKFLOW_STORE_PREFIX = 'lara.workflow.store.';
 
+    private ?Dispatcher<WorkerEvent> $deliveryEvents = null;
     private dict<string, (function(string): Awaitable<void>)> $handlers =
         dict[];
     private dict<string, (function(
@@ -283,7 +284,13 @@ final class JobQueue {
         $target->groupInterceptor = $this->groupInterceptor;
         $target->planInterceptor = $this->planInterceptor;
         $target->observers = $this->observers;
+        $target->deliveryEvents = $this->deliveryEvents;
         return $target;
+    }
+
+    public function withDeliveryEvents(Dispatcher<WorkerEvent> $events): this {
+        $this->deliveryEvents = $events;
+        return $this;
     }
 
     public function groupJobLane(string $name, string $payload): ?string {
@@ -566,10 +573,12 @@ final class JobQueue {
             C\contains_key($this->managed, $name),
         );
         $policy = null;
+        $delivery = $this->synchronousDelivery($id, $name, 1);
+        if ($delivery is nonnull) await $delivery->processing();
         try {
             $policy = $this->policy($name, $payload);
             $attempt->begin($policy->timeoutMs ?? 60000);
-            await $this->run(
+            $run = () ==> $this->run(
                 $id,
                 $name,
                 $payload,
@@ -577,11 +586,35 @@ final class JobQueue {
                 $attempt,
                 $finished ==> $this->dispatchContinuation($finished, $tx),
             );
+            await ($delivery is null ? $run() : $delivery->measure($run));
         } catch (\Throwable $failure) {
-            if ($this->settleMissingInline($attempt, $policy, $failure)) return;
-            await $this->reportFailure($attempt, $payload, $failure);
-            throw $failure;
+            if (!$this->settleMissingInline($attempt, $policy, $failure)) {
+                if ($delivery is nonnull)
+                    await $delivery->exceptionOccurred($failure);
+                await $this->reportFailure($attempt, $payload, $failure);
+                if ($delivery is nonnull) await $delivery->failed($failure);
+                throw $failure;
+            }
+        } finally {
+            if ($delivery is nonnull) await $delivery->completeSynchronous();
         }
+    }
+
+    private function synchronousDelivery(
+        string $id,
+        string $name,
+        int $attempts,
+    ): ?JobDeliveryEvents {
+        $events = $this->deliveryEvents;
+        return $events is null
+            ? null
+            : JobDeliveryEvents::synchronous(
+                $events,
+                $this->queue,
+                $id,
+                $name,
+                $attempts,
+            );
     }
 
     public function contextual(
@@ -2475,9 +2508,11 @@ final class JobQueue {
             $attempt = $policy is null
                 ? null
                 : $this->attemptFor($id, $name, $number, null, true);
+            $delivery = $this->synchronousDelivery($id, $name, $number);
+            if ($delivery is nonnull) await $delivery->processing();
             try {
                 $attempt?->begin($policy?->timeoutMs ?? 60000);
-                $resume = await $this->run(
+                $run = () ==> $this->run(
                     $id,
                     $name,
                     $payload,
@@ -2485,20 +2520,33 @@ final class JobQueue {
                     $attempt,
                     $finished ==> $this->dispatchContinuation($finished),
                 );
-                if ($resume is nonnull && $policy is nonnull) {
+                $resume = await (
+                    $delivery is null ? $run() : $delivery->measure($run)
+                );
+                if ($resume is nonnull) {
                     $number++;
-                    if (!$policy->allows($number, $queued, $resume['at']))
+                    if (
+                        $policy is nonnull &&
+                        !$policy->allows($number, $queued, $resume['at'])
+                    )
                         throw new \Hacklar\JobAttemptsExhausted(
                             'Release exceeded the job retry budget',
                         );
                 }
             } catch (\Throwable $failure) {
-                if ($attempt is nonnull) {
-                    if ($this->settleMissingInline($attempt, $policy, $failure))
-                        return;
+                if (
+                    $attempt is nonnull &&
+                    $this->settleMissingInline($attempt, $policy, $failure)
+                ) return;
+                if ($delivery is nonnull)
+                    await $delivery->exceptionOccurred($failure);
+                if ($attempt is nonnull)
                     await $this->reportFailure($attempt, $payload, $failure);
-                }
+                if ($delivery is nonnull) await $delivery->failed($failure);
                 throw $failure;
+            } finally {
+                if ($delivery is nonnull)
+                    await $delivery->completeSynchronous();
             }
             if ($resume is nonnull)
                 await \HH\Asio\usleep(
@@ -2523,9 +2571,15 @@ final class JobQueue {
         do {
             $attempt =
                 $this->attemptFor($id, $member['name'], $number, $member);
+            $delivery =
+                $this->synchronousDelivery($id, $member['name'], $number);
+            if ($delivery is nonnull) await $delivery->processing();
             try {
                 $attempt->begin($policy->timeoutMs ?? 60000);
-                $resume = await $this->runGroup($payload, $attempt, true);
+                $run = () ==> $this->runGroup($payload, $attempt, true);
+                $resume = await (
+                    $delivery is null ? $run() : $delivery->measure($run)
+                );
                 if ($resume is nonnull && !$resume['suspended']) {
                     $number++;
                     if (!$policy->allows($number, $queued, $resume['at']))
@@ -2542,6 +2596,8 @@ final class JobQueue {
                         $this->emitMissing($attempt);
                     return;
                 }
+                if ($delivery is nonnull)
+                    await $delivery->exceptionOccurred($failure);
                 if (
                     await $this->groups()->failDelivery($payload, $failure, $id)
                 ) {
@@ -2552,8 +2608,12 @@ final class JobQueue {
                         $member['payload'],
                         $failure,
                     );
+                    if ($delivery is nonnull) await $delivery->failed($failure);
                 }
                 throw $failure;
+            } finally {
+                if ($delivery is nonnull)
+                    await $delivery->completeSynchronous();
             }
             if ($resume is nonnull)
                 await \HH\Asio\usleep(
@@ -3601,6 +3661,7 @@ final class JobQueue {
     public async function workOne(
         ?Dispatcher<WorkerEvent> $events = null,
     ): Awaitable<bool> {
+        $events ??= $this->deliveryEvents;
         if ($events is null) return await $this->workOneWithEvents(null);
         $delivery =
             new JobDeliveryEvents($events, $this->connection, $this->queue);

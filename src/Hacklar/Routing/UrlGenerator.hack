@@ -1,6 +1,8 @@
 namespace Hacklar\Routing;
 
 use namespace HH\Lib\{C, Dict, Regex, Str, Vec};
+use type Hacklar\Contracts\Routing\{UrlControllerAction, UrlQuery};
+use type Hacklar\Contracts\Routing\UrlGenerator as UrlGeneratorContract;
 use type Hacklar\Http\Request;
 use type Hacklar\Routing\Exceptions\InvalidSignatureException;
 
@@ -9,28 +11,27 @@ case type SignedUrlExpiration = int
     | \DateTimeImmutable
     | \DateInterval;
 case type SignatureQueryIgnore = keyset<string> | (function(string): bool);
+type UrlRoot = shape(
+    'scheme' => string,
+    'authority' => string,
+    'path' => string,
+);
 
-final class UrlGenerator {
-    private string $authority;
+final class UrlGenerator implements UrlGeneratorContract {
+    private UrlRoot $applicationRoot;
+    private ?UrlRoot $forcedRoot = null;
+    private ?UrlRoot $assetRoot = null;
+    private ?string $forcedScheme = null;
+    private string $rootControllerNamespace = '';
     private vec<string> $keys;
     private dict<string, string> $defaultParameters = dict[];
     public function __construct(
-        private string $origin,
+        string $origin,
         string $key,
         vec<string> $previous = vec[],
         private ?\Hacklar\Clock $clock = null,
     ) {
-        $parts = Str\split($origin, '://', 2);
-        invariant(
-            C\count($parts) === 2 &&
-                ($parts[0] === 'http' || $parts[0] === 'https') &&
-                Regex\matches(
-                    $parts[1],
-                    re'/^(?:[A-Za-z0-9.-]+|\[[a-fA-F0-9:]+\])(?::[0-9]+)?$/D',
-                ),
-            'Expected absolute application origin',
-        );
-        $this->authority = Str\lowercase($parts[1]);
+        $this->applicationRoot = self::parseRoot($origin);
         $this->keys = Vec\concat(vec[$key], $previous);
         foreach ($this->keys as $secret)
             invariant($secret !== '', 'A signing key is required');
@@ -39,15 +40,181 @@ final class UrlGenerator {
         return \hash_hmac('sha256', $url, $key) as string;
     }
 
-    private function originFor(
+    private static function parseRoot(string $root): UrlRoot {
+        $parts = Regex\first_match(
+            $root,
+            re'~^(?<scheme>https?)://(?<authority>(?:[A-Za-z0-9.-]+|\[[a-fA-F0-9:]+\])(?::[0-9]+)?)(?<path>(?:/[^\x00-\x20\x7f?#\\\\]*)?)$~D',
+        );
+        invariant($parts is nonnull, 'Expected an absolute HTTP URL root');
+        return shape(
+            'scheme' => $parts['scheme'],
+            'authority' => $parts['authority'],
+            'path' => Str\trim_right($parts['path'], '/'),
+        );
+    }
+
+    private function rootForRoute(
         Route $route,
         dict<string, string> $parameters,
-    ): string {
+    ): UrlRoot {
         $domain = $route->resolveDomain($parameters);
-        if ($domain is null) return $this->origin;
-        $scheme = Str\split($this->origin, '://', 2)[0];
-        $port = Regex\first_match($this->authority, re'/:[0-9]+$/D');
-        return $scheme.'://'.$domain.($port[0] ?? '');
+        $root = $this->forcedRoot ?? $this->applicationRoot;
+        if ($domain is null) return $root;
+        $port = Regex\first_match($root['authority'], re'/:[0-9]+$/D');
+        $root['authority'] = $domain.($port[0] ?? '');
+        $root['path'] = '';
+        return $root;
+    }
+
+    public function full(Request $request): string {
+        return $request->fullUrl();
+    }
+
+    public function current(Request $request): string {
+        $path = Str\split($request->path, '?', 2)[0];
+        $path = Str\trim($path, '/');
+        return $this->formatRoot($this->formatScheme()).
+            ($path === '' ? '' : '/'.$path);
+    }
+
+    public function to(
+        string $path,
+        vec<string> $extra = vec[],
+        ?bool $secure = null,
+    ): string {
+        if ($this->isValidUrl($path)) return $path;
+        list($target, $query, $fragment) = self::splitTarget($path);
+        $segments = Vec\map($extra, \rawurlencode<>);
+        $tail = Str\trim($target.'/'.Str\join($segments, '/'), '/');
+        return $this->formatRoot($this->formatScheme($secure)).
+            ($tail === '' ? '' : '/'.$tail).
+            ($query is null ? '' : '?'.$query).
+            $fragment;
+    }
+
+    public function query(
+        string $path,
+        UrlQuery $query = dict[],
+        vec<string> $extra = vec[],
+        ?bool $secure = null,
+    ): string {
+        list($target, $original, $fragment) = self::splitTarget($path);
+        $parsed = dict[];
+        \parse_str($original ?? '', inout $parsed);
+        $existing = $parsed is dict<_, _> ? $parsed : dict[];
+        $encoded = \http_build_query(
+            \array_merge($existing, $query),
+            '',
+            '&',
+            \PHP_QUERY_RFC3986,
+        );
+        return $this->to(
+            $target.($encoded === '' ? '' : '?'.$encoded).$fragment,
+            $extra,
+            $secure,
+        );
+    }
+
+    private static function splitTarget(
+        string $url,
+    ): (string, ?string, string) {
+        $parts = Str\split($url, '#', 2);
+        $target = Str\split($parts[0], '?', 2);
+        return tuple(
+            $target[0],
+            $target[1] ?? null,
+            C\count($parts) === 2 ? '#'.$parts[1] : '',
+        );
+    }
+
+    public function secure(
+        string $path,
+        vec<string> $parameters = vec[],
+    ): string {
+        return $this->to($path, $parameters, true);
+    }
+
+    public function asset(string $path, ?bool $secure = null): string {
+        if ($this->isValidUrl($path)) return $path;
+        $asset = $this->assetRoot;
+        $root = $asset is nonnull
+            ? $asset['scheme'].'://'.$asset['authority'].$asset['path']
+            : $this->formatRoot($this->formatScheme($secure));
+        return self::removeIndex($root).'/'.Str\trim($path, '/');
+    }
+
+    public function secureAsset(string $path): string {
+        return $this->asset($path, true);
+    }
+
+    public function assetFrom(
+        string $root,
+        string $path,
+        ?bool $secure = null,
+    ): string {
+        return self::removeIndex(
+            $this->formatRoot($this->formatScheme($secure), $root),
+        ).
+            '/'.
+            Str\trim($path, '/');
+    }
+
+    private static function removeIndex(string $root): string {
+        return Str\strip_suffix($root, '/index.php');
+    }
+
+    public function isValidUrl(string $path): bool {
+        return Regex\matches(
+            $path,
+            re'~^(?:\#|//|https?://|(?:mailto|tel|sms):)~',
+        ) ||
+            \filter_var($path, \FILTER_VALIDATE_URL) is string;
+    }
+
+    public function useAssetOrigin(?string $root): void {
+        $this->assetRoot =
+            $root is null || $root === '' ? null : self::parseRoot($root);
+    }
+
+    public function useOrigin(?string $root): void {
+        $this->forceRootUrl($root);
+    }
+
+    public function forceRootUrl(?string $root): void {
+        $this->forcedRoot =
+            $root is null || $root === '' ? null : self::parseRoot($root);
+    }
+
+    public function forceScheme(?string $scheme): void {
+        invariant(
+            $scheme is null || $scheme === 'http' || $scheme === 'https',
+            'Expected an HTTP URL scheme',
+        );
+        $this->forcedScheme = $scheme;
+    }
+
+    public function forceHttps(bool $force = true): void {
+        if ($force) $this->forceScheme('https');
+    }
+
+    public function formatScheme(?bool $secure = null): string {
+        return (
+            $secure is nonnull
+                ? ($secure ? 'https' : 'http')
+                : ($this->forcedScheme ?? $this->applicationRoot['scheme'])
+        ).
+            '://';
+    }
+
+    public function formatRoot(string $scheme, ?string $root = null): string {
+        invariant(
+            $scheme === 'http://' || $scheme === 'https://',
+            'Expected an HTTP URL scheme prefix',
+        );
+        $parts = $root is null
+            ? ($this->forcedRoot ?? $this->applicationRoot)
+            : self::parseRoot($root);
+        return $scheme.$parts['authority'].$parts['path'];
     }
 
     public static function previous(
@@ -58,6 +225,16 @@ final class UrlGenerator {
             self::localTarget($request, $request->session?->previousUrl()) ??
             self::localTarget($request, $fallback) ??
             '/';
+    }
+
+    public static function previousPath(
+        Request $request,
+        ?string $fallback = null,
+    ): string {
+        list($path, $_query, $_fragment) =
+            self::splitTarget(self::previous($request, $fallback));
+        $path = Str\trim_right($path, '/');
+        return $path === '' ? '/' : $path;
     }
 
     public static function localTarget(
@@ -125,14 +302,48 @@ final class UrlGenerator {
         dict<string, string> $parameters = dict[],
         bool $absolute = true,
     ): string {
-        return $this->namedUrl(
-            $router,
-            $name,
+        return $this->toRoute(
+            $router->getRouteByName($name),
             $parameters,
             $absolute,
-            dict[],
-            false,
         );
+    }
+
+    public function toRoute(
+        Route $route,
+        dict<string, string> $parameters = dict[],
+        bool $absolute = true,
+    ): string {
+        return $this->routeUrl($route, $parameters, $absolute, dict[], false);
+    }
+
+    public function action(
+        Router $router,
+        UrlControllerAction $action,
+        dict<string, string> $parameters = dict[],
+        bool $absolute = true,
+    ): string {
+        $route = $router->getRouteByAction($this->formatAction($action));
+        return $this->toRoute($route, $parameters, $absolute);
+    }
+
+    private function formatAction(UrlControllerAction $action): string {
+        if (!($action is string)) return (string)$action[0].'@'.$action[1];
+        if (
+            $this->rootControllerNamespace !== '' &&
+            !Str\starts_with($action, '\\')
+        )
+            return $this->rootControllerNamespace.'\\'.$action;
+        return Str\trim($action, '\\');
+    }
+
+    public function getRootControllerNamespace(): string {
+        return $this->rootControllerNamespace;
+    }
+
+    public function setRootControllerNamespace(string $rootNamespace): this {
+        $this->rootControllerNamespace = Str\trim($rootNamespace, '\\');
+        return $this;
     }
 
     public function defaults(dict<string, string> $defaults): void {
@@ -161,9 +372,8 @@ final class UrlGenerator {
         }
         if ($expiration is nonnull && $expiration !== 0)
             $query['expires'] = (string)$this->availableAt($expiration);
-        $url = $this->namedUrl(
-            $router,
-            $name,
+        $url = $this->routeUrl(
+            $router->getRouteByName($name),
             $parameters,
             $absolute,
             $query,
@@ -191,15 +401,13 @@ final class UrlGenerator {
         );
     }
 
-    private function namedUrl(
-        Router $router,
-        string $name,
+    private function routeUrl(
+        Route $route,
         dict<string, string> $parameters,
         bool $absolute,
         dict<string, string> $query,
         bool $signed,
     ): string {
-        $route = $router->getRouteByName($name);
         $names = keyset($route->parameterNames());
         $routeParameters = dict[];
         foreach ($names as $key) {
@@ -217,8 +425,11 @@ final class UrlGenerator {
                 $query[$key] = $value;
         }
 
-        $origin = $this->originFor($route, $routeParameters);
-        $url = ($absolute ? $origin : '').$router->url($name, $routeParameters);
+        $root = $this->rootForRoute($route, $routeParameters);
+        $origin = $absolute
+            ? $this->formatScheme().$root['authority'].$root['path']
+            : '';
+        $url = $origin.Router::pathForRoute($route, $routeParameters);
         $keys = Vec\keys($query);
         if ($signed) $keys = Vec\sort($keys);
         $pairs = vec[];
@@ -321,15 +532,16 @@ final class UrlGenerator {
 
     private function requestOrigin(Request $request): ?string {
         $route = $request->route();
-        $origin = $route is nonnull && $route->getDomain() is nonnull
-            ? $this->originFor($route, $route->originalParameters())
-            : $this->origin;
+        $root = $route is nonnull && $route->getDomain() is nonnull
+            ? $this->rootForRoute($route, $route->originalParameters())
+            : ($this->forcedRoot ?? $this->applicationRoot);
+        $scheme = $this->formatScheme();
         if (
             Str\lowercase($request->header('host') ?? '') !==
-                Str\lowercase(Str\split($origin, '://', 2)[1]) ||
-            !Str\starts_with($origin, $request->scheme.'://')
+                Str\lowercase($root['authority']) ||
+            $scheme !== $request->scheme.'://'
         ) return null;
-        return $origin;
+        return $scheme.$root['authority'];
     }
 
     public function signatureHasNotExpired(Request $request): bool {

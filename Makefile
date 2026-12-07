@@ -102,6 +102,7 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/resource_routes.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/route_middleware.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/route_groups.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/url_generation.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/pipeline.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/http_client_parity.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/inertia_testing.hack
@@ -148,6 +149,7 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/queue_worker.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/queue_worker_events.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/queue_delivery_events.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/sync_delivery_events.hack
 	python3 tests/console.py
 	python3 tests/ticks.py
 	python3 tests/aws_credentials.py
@@ -173,6 +175,7 @@ test-mysql: hhbc
 	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/job_models.hack
 	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/queue_worker_events.hack
 	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/queue_delivery_events.hack
+	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/sync_delivery_events.hack
 	DB_CONNECTION=mysql APP_KEY=0123456789abcdef0123456789abcdef APP_PREVIOUS_KEYS=fedcba9876543210fedcba9876543210 "$(HHVM_BIN)" $(HHBC_FLAGS) tests/encrypted_models.hack
 	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/session.hack
 	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/integration.hack

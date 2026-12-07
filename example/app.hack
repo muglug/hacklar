@@ -525,12 +525,14 @@ function application(
         $services->singleton<\Hacklar\Log\Logger>($_ ==> $logger);
         $services->singleton<\Hacklar\Routing\UrlGenerator>($s ==> {
             $previous = setting('APP_PREVIOUS_KEYS', '');
-            return new \Hacklar\Routing\UrlGenerator(
+            $urls = new \Hacklar\Routing\UrlGenerator(
                 setting('APP_URL', 'http://localhost:8080'),
                 setting('APP_KEY', ''),
                 $previous === '' ? vec[] : \HH\Lib\Str\split($previous, ','),
                 $s->get<Hacklar\Clock>(),
             );
+            $urls->useAssetOrigin(setting('ASSET_URL', ''));
+            return $urls;
         });
         $services->singleton<\Hacklar\Encryption\Encrypter>($_ ==> \Hacklar\EncryptionConfig::configured());
         $services->bind<\Hacklar\Contracts\Encryption\Encrypter>(
@@ -558,6 +560,9 @@ function application(
         $services->singleton<Hacklar\QueuePauseEvents>(
             $_ ==> new Hacklar\QueuePauseEvents(),
         );
+        $services->singleton<Hacklar\WorkerEvents>(
+            $_ ==> new Hacklar\WorkerEvents(),
+        );
         $services->singleton<\Hacklar\Queue\QueueManager>(
             $s ==> $s->get<\Hacklar\QueueConnections>()
                 ->manager()
@@ -583,7 +588,7 @@ function application(
             $s->get<\Hacklar\MailDelivery>(),
             $workflow,
             $s->get<\Hacklar\Notifications\ChannelManager>(),
-        );
+        )->withDeliveryEvents($s->get<Hacklar\WorkerEvents>()->dispatcher);
         $services->singleton<Hacklar\JobQueue>(
             $s ==> $openJobs($s, null, null),
         );
