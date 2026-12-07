@@ -1,6 +1,8 @@
 """Exercise the public front controller over HTTP on an ephemeral SQLite database."""
 from accounts import exercise_accounts
 from concurrent.futures import ThreadPoolExecutor
+from email import policy
+from email.parser import BytesParser
 from email.utils import formatdate
 import base64
 import http.client
@@ -571,6 +573,25 @@ with tempfile.TemporaryDirectory() as directory:
             if self.path.startswith("/retry/"):
                 self.retry_response(body)
                 return
+            if self.path == "/multipart":
+                mime_headers = f"Content-Type: {self.headers['Content-Type']}\r\n\r\n"
+                message = BytesParser(policy=policy.default).parsebytes(
+                    mime_headers.encode("ascii") + body
+                )
+                parts = [
+                    {
+                        "name": part.get_param("name", header="Content-Disposition"),
+                        "filename": part.get_filename(),
+                        "type": part.get_content_type(),
+                        "hex": part.get_payload(decode=True).hex(),
+                    }
+                    for part in message.iter_parts()
+                ]
+                self.send_response(201)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(json.dumps(parts).encode())
+                return
             self.send_response(201)
             self.send_header("X-Request-Trace", self.headers.get("traceparent", ""))
             self.end_headers()
@@ -586,6 +607,9 @@ with tempfile.TemporaryDirectory() as directory:
         thread = Thread(target=echo.serve_forever)
         thread.start()
         try:
+            subprocess.run([hhvm, *repo_flags, "tests/network_client.hack",
+                            f"http://127.0.0.1:{echo.server_port}", "--multipart"],
+                           cwd=root, env=env, check=True, timeout=5)
             for _ in range(3):
                 subprocess.run([hhvm, *repo_flags, "tests/network_client.hack",
                                 f"http://127.0.0.1:{echo.server_port}", "--abandon"],

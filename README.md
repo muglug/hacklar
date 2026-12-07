@@ -582,6 +582,8 @@ Resolve `EventBroadcasts` to attach broadcasts to typed events with `listen` or 
 
 Use `asJson()` or `asForm()` with `post()`, `put()`, `patch()`, `delete()`, and `query()`. Use `acceptJson()` to request a JSON response and `contentType()` to set an explicit request content type. `withBody()` supplies buffered bytes for one send and reuses those bytes on each retry. Pass a relative path to each request method.
 
+Use `asMultipart()` for multipart form fields, or call `attach($name, $contents, $filename, $headers)` to add a file and select multipart encoding. The next request combines its form fields with the queued attachments and sets the request's `Content-Type` to match the generated boundary. An attachment can be a byte string or a caller-owned HSL read handle. Hacklar reads the remaining bytes once within the request's total timeout and buffers the encoded body for retries. `open()` also accepts queued attachments and streams the response.
+
 `collect()` returns decoded JSON as a native `dict<arraykey, mixed>`. It preserves object keys and list indexes, wraps a scalar at index `0`, and returns an empty dict for null or missing values. It accepts the same dotted path and decoding flags as `json()`.
 
 Use `fluent()` for an `Illuminate\Support\Fluent` projection with dotted `get()` and `set()` methods, `has()` for presence, and `scope()` for an independent nested projection. `value()` reads a literal key. Edits affect the projection and leave the buffered response available for further reads.

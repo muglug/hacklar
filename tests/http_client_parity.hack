@@ -1,6 +1,6 @@
 namespace Hacklar\Test;
 
-use namespace HH\Lib\{C, Ref, Str};
+use namespace HH\Lib\{C, IO, Ref, Str};
 use namespace Illuminate\Http\Client;
 use type Illuminate\Contracts\Support\Arrayable;
 use type Illuminate\Support\Fluent;
@@ -117,6 +117,7 @@ async function http_client_parity_tests(): Awaitable<void> {
     fluent_data_projections();
     await http_client_response_contract();
     await http_client_fluent_requests();
+    await http_client_multipart_requests();
     verify_fluent_response();
     fluent_date_data();
     fluent_string_data();
@@ -203,6 +204,152 @@ async function http_client_fluent_requests(): Awaitable<void> {
             ($sent[9]['headers']['content-type'] ?? null) === 'text/plain' &&
             $sent[10]['body'] is null,
         'A pending raw body survives its retries and is consumed once by each send',
+    );
+}
+
+async function http_client_multipart_requests(): Awaitable<void> {
+    $attempts = new \HH\Lib\Ref(0);
+    $wire = new \Hacklar\Testing\FakeHttpClient($request ==> {
+        $upload = Str\ends_with($request['url'], '/upload');
+        if ($upload) $attempts->value++;
+        $retry = $upload && $attempts->value === 1;
+        return shape('status' => $retry ? 503 : 200, 'body' => 'accepted');
+    });
+    $pending = (new Client\PendingRequest($wire, 'https://client.test'))
+        ->asForm()
+        ->retry(2);
+    $payload = "\0\xffbinary";
+    $file = new IO\MemoryHandle('skip'.$payload);
+    using ($file->closeWhenDisposed()) {
+        $file->seek(4);
+        $uploaded = await $pending
+            ->attach('file', $file, 'example.bin', dict[
+                'Content-Type' => 'application/octet-stream',
+                'X-Field-Info' => 'file header',
+            ])
+            ->attach(vec[shape('name' => 'file', 'contents' => 'second file')])
+            ->post('/upload', new DataProjectionArrayable());
+        invariant(
+            $uploaded->successful() &&
+                $file->tell() === 4 + Str\length($payload),
+            'Multipart reads the remaining handle bytes without closing it',
+        );
+    }
+    $received = await $pending
+        ->attach('only', 'stream request')
+        ->open('PATCH', '/stream');
+    $stream = $received['body'];
+    using ($stream->closeWhenDisposed()) {
+        $body = await $stream->readAllAsync();
+        invariant(
+            $body === 'accepted',
+            'Open still exposes a readable response',
+        );
+    }
+    await $pending->delete('/after');
+    await $pending->asMultipart()->post('/formatted', dict[
+        'Enabled' => true,
+        'empty' => null,
+        'value' => shape(
+            'name' => 'tag',
+            'contents' => 'x y',
+            'headers' => dict['X-Meta' => 'part'],
+        ),
+    ]);
+
+    $sent = $wire->sent();
+    $body = $sent[0]['body'] ?? '';
+    $contentType = $sent[0]['headers']['content-type'] ?? '';
+    $prefix = 'multipart/form-data; boundary=';
+    $boundary = Str\strip_prefix($contentType, $prefix);
+    invariant(
+        Str\starts_with($contentType, $prefix) &&
+            $boundary !== '' &&
+            Str\starts_with(
+                $body,
+                '--'.
+                $boundary.
+                "\r\nContent-Disposition: form-data; name=\"typed\"\r\n\r\n9\r\n",
+            ) &&
+            Str\contains(
+                $body,
+                "name=\"file\"; filename=\"example.bin\"\r\n".
+                "Content-Type: application/octet-stream\r\n".
+                "X-Field-Info: file header\r\n\r\n".
+                $payload.
+                "\r\n",
+            ) &&
+            Str\contains($body, "name=\"file\"\r\n\r\nsecond file\r\n") &&
+            Str\ends_with($body, '--'.$boundary."--\r\n") &&
+            $sent[0] === $sent[1],
+        'Arrayable fields and repeated files use matching boundaries and exact retry bytes',
+    );
+    invariant(
+        $sent[2]['method'] === 'PATCH' &&
+            Str\contains(
+                $sent[2]['body'] ?? '',
+                "name=\"only\"\r\n\r\nstream request\r\n",
+            ) &&
+            !Str\contains($sent[2]['body'] ?? '', 'second file') &&
+            Str\starts_with(
+                $sent[2]['headers']['content-type'] ?? '',
+                $prefix,
+            ) &&
+            $sent[3]['body'] is null &&
+            Str\contains(
+                $sent[4]['body'] ?? '',
+                "name=\"Enabled\"\r\n\r\n1\r\n",
+            ) &&
+            Str\contains(
+                $sent[4]['body'] ?? '',
+                "name=\"empty\"\r\n\r\n\r\n",
+            ) &&
+            Str\contains(
+                $sent[4]['body'] ?? '',
+                "name=\"tag\"\r\nX-Meta: part\r\n\r\nx y\r\n",
+            ),
+        'Queued parts are consumed once by buffered and streamed requests',
+    );
+
+    try {
+        await $pending->attach('file', 'bad', null, dict[
+            'X-Unsafe' => "line\r\nX-Injected: yes",
+        ])
+            ->post('/invalid');
+        invariant_violation(
+            'An invalid multipart header reached the transport',
+        );
+    } catch (\HH\InvariantException $exception) {
+        invariant(
+            $exception->getMessage() === 'Invalid multipart header' &&
+                C\count($wire->sent()) === 5,
+            'Part headers cannot add new lines to the request',
+        );
+    }
+
+    list($reader, $writer) = IO\pipe();
+    using ($reader->closeWhenDisposed(), $writer->closeWhenDisposed()) {
+        try {
+            await $pending->attach('stalled', $reader)
+                ->totalTimeout(25)
+                ->post('/deadline');
+            invariant_violation(
+                'Stalled attachment exceeded the request budget',
+            );
+        } catch (Client\ConnectionException $exception) {
+            invariant(
+                $exception->getCode() === \CURLE_OPERATION_TIMEDOUT &&
+                    C\count($wire->sent()) === 5,
+                'The total timeout includes reading attachment bytes',
+            );
+        }
+    }
+    await $pending->totalTimeout(0)
+        ->asJson()
+        ->post('/next', dict['ok' => true]);
+    invariant(
+        $wire->sent()[5]['body'] === '{"ok":true}',
+        'A failed multipart preparation cannot leak pending parts',
     );
 }
 

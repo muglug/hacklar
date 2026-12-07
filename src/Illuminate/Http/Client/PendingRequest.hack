@@ -1,11 +1,31 @@
 namespace Illuminate\Http\Client;
 
-use namespace HH\Lib\{C, Math, Regex, Str, Vec};
+use namespace HH\Lib\{C, IO, Math, OS, Regex, Str, Vec};
 use type Illuminate\Contracts\Support\Arrayable;
+use type Hacklar\HttpDeadline;
 
 case type RetryTimes = int | vec<int>;
 case type RetryDelay = int | (function(int, \Exception): int);
 type RetryWhen = (function(?\Exception, PendingRequest, string): bool);
+case type MultipartContents = null
+    | bool
+    | int
+    | float
+    | string
+    | IO\ReadHandle;
+type MultipartPart = shape(
+    'name' => string,
+    'contents' => MultipartContents,
+    ?'filename' => string,
+    ?'type' => string,
+    ?'headers' => dict<string, string>,
+);
+case type MultipartAttachment = string | vec<MultipartPart>;
+type PreparedRequestBody = shape(
+    'contents' => ?string,
+    ?'content_type' => string,
+    ?'boundary' => string,
+);
 
 final class PendingRequest {
     private bool $successOnly = false;
@@ -19,6 +39,7 @@ final class PendingRequest {
     private dict<string, string> $defaults = dict[];
     private string $bodyFormat = 'json';
     private ?string $pendingBody = null;
+    private vec<MultipartPart> $pendingFiles = vec[];
     public function __construct(
         private \Hacklar\HttpClient $client,
         private string $base,
@@ -54,8 +75,34 @@ final class PendingRequest {
             ->contentType('application/x-www-form-urlencoded');
     }
 
+    public function attach(
+        MultipartAttachment $name,
+        MultipartContents $contents = '',
+        ?string $filename = null,
+        dict<string, string> $headers = dict[],
+    ): this {
+        if ($name is vec<_>) {
+            $this->pendingFiles = Vec\concat($this->pendingFiles, $name);
+        } else {
+            $part = shape('name' => $name, 'contents' => $contents);
+            if ($filename is nonnull) $part['filename'] = $filename;
+            if (!C\is_empty($headers)) $part['headers'] = $headers;
+            $this->pendingFiles[] = $part;
+        }
+        return $this->asMultipart();
+    }
+
+    public function asMultipart(): this {
+        return $this->bodyFormat('multipart');
+    }
+
     public function bodyFormat(string $format): this {
-        if (!C\contains(keyset['body', 'json', 'form_params'], $format)) {
+        if (
+            !C\contains(
+                keyset['body', 'json', 'form_params', 'multipart'],
+                $format,
+            )
+        ) {
             throw new \InvalidArgumentException('Unsupported HTTP body format');
         }
         $this->bodyFormat = $format;
@@ -121,15 +168,17 @@ final class PendingRequest {
         ?string $body = null,
     ): Awaitable<\Hacklar\StreamResponse> {
         $url = $this->url($path);
-        list($body, $_type) = $this->prepareBody($body, null);
+        $deadline = $this->createDeadline();
+        $prepared = await $this->prepareBody($body, null, $deadline);
         $reply = await $this->attempt(
             $method,
+            $deadline,
             $client ==> \Hacklar\HttpStreams::open(
                 $client,
                 $method,
                 $url,
-                $this->defaults,
-                $body,
+                $this->headersFor($prepared),
+                $prepared['contents'],
             ),
             $response ==> $this->describeStream($response),
             (\Hacklar\StreamResponse $response) ==> $response['body']->close(),
@@ -170,19 +219,22 @@ final class PendingRequest {
         string $path,
         ?string $body,
         mixed $data,
+        ?vec<MultipartPart> $parts = null,
     ): Awaitable<Response> {
         $url = $this->url($path);
-        list($body, $contentType) = $this->prepareBody($body, $data);
+        $deadline = $this->createDeadline();
+        $prepared = await $this->prepareBody($body, $data, $deadline, $parts);
         $reply = await $this->attempt(
             $method,
-            async $client ==> {
-                $headers = $this->defaults;
-                if ($contentType is nonnull)
-                    $headers['content-type'] ??= $contentType;
-                return $this->newResponse(
-                    await $client->request($method, $url, $headers, $body),
-                );
-            },
+            $deadline,
+            async $client ==> $this->newResponse(
+                await $client->request(
+                    $method,
+                    $url,
+                    $this->headersFor($prepared),
+                    $prepared['contents'],
+                ),
+            ),
             (Response $response) ==> $response,
         );
         if ($this->successOnly && !$reply->successful())
@@ -190,15 +242,45 @@ final class PendingRequest {
         return $reply;
     }
 
-    private function prepareBody(
+    private function headersFor(
+        PreparedRequestBody $body,
+    ): dict<string, string> {
+        $headers = $this->defaults;
+        $boundary = $body['boundary'] ?? null;
+        $contentType = $body['content_type'] ?? null;
+        if ($boundary is nonnull) {
+            $headers['content-type'] =
+                'multipart/form-data; boundary='.$boundary;
+        } else if ($contentType is nonnull) {
+            $headers['content-type'] ??= $contentType;
+        }
+        return $headers;
+    }
+
+    private async function prepareBody(
         ?string $body,
         mixed $data,
-    ): (?string, ?string) {
+        ?HttpDeadline $deadline,
+        ?vec<MultipartPart> $parts = null,
+    ): Awaitable<PreparedRequestBody> {
         $pending = $this->pendingBody;
+        $files = $this->pendingFiles;
         $this->pendingBody = null;
-        if ($body is nonnull) return tuple($body, null);
+        $this->pendingFiles = vec[];
+        if ($body is nonnull) return shape('contents' => $body);
+        if ($parts is nonnull)
+            return await self::encodeMultipart($parts, $deadline);
+        if (
+            $this->bodyFormat === 'multipart' &&
+            ($data is nonnull || !C\is_empty($files))
+        ) {
+            return await self::encodeMultipart(
+                Vec\concat($this->parseMultipartBodyFormat($data), $files),
+                $deadline,
+            );
+        }
         if ($this->bodyFormat === 'body' || $data is null)
-            return tuple($pending, null);
+            return shape('contents' => $pending);
         if ($this->bodyFormat === 'form_params') {
             $values = $data is Arrayable<_, _> ? $data->toArray() : $data;
             if (!($values is dict<_, _> || $values is vec<_>)) {
@@ -206,15 +288,75 @@ final class PendingRequest {
                     'HTTP form data must be a dictionary or vector',
                 );
             }
-            return tuple(
-                \http_build_query($values, '', '&', \PHP_QUERY_RFC1738),
-                'application/x-www-form-urlencoded',
+            return shape(
+                'contents' =>
+                    \http_build_query($values, '', '&', \PHP_QUERY_RFC1738),
+                'content_type' => 'application/x-www-form-urlencoded',
             );
         }
         $values = !($data is \JsonSerializable) && $data is Arrayable<_, _>
             ? $data->toArray()
             : $data;
-        return tuple(self::encodeJson($values), 'application/json');
+        return shape(
+            'contents' => self::encodeJson($values),
+            'content_type' => 'application/json',
+        );
+    }
+
+    protected function parseMultipartBodyFormat(
+        mixed $data,
+    ): vec<MultipartPart> {
+        if ($data is null) return vec[];
+        $values = $data is Arrayable<_, _> ? $data->toArray() : $data;
+        if (!($values is dict<_, _> || $values is vec<_>))
+            throw new \InvalidArgumentException(
+                'HTTP multipart data must be a dictionary or vector',
+            );
+
+        $parts = vec[];
+        foreach ($values as $key => $value) {
+            if (
+                !($value is dict<_, _>) ||
+                !C\contains_key($value, 'name') ||
+                !C\contains_key($value, 'contents')
+            ) {
+                $parts[] = shape(
+                    'name' => (string)$key,
+                    'contents' => self::multipartContents($value),
+                );
+                continue;
+            }
+            $part = shape(
+                'name' => $value['name'] as string,
+                'contents' => self::multipartContents($value['contents']),
+            );
+            $filename = $value['filename'] ?? null;
+            if ($filename is nonnull) $part['filename'] = $filename as string;
+            $type = $value['type'] ?? null;
+            if ($type is nonnull) $part['type'] = $type as string;
+            $explicitHeaders = $value['headers'] ?? null;
+            if ($explicitHeaders is nonnull) {
+                $headers = dict[];
+                $explicitHeaders = $explicitHeaders as dict<_, _>;
+                foreach ($explicitHeaders as $name => $header)
+                    $headers[$name as string] = $header as string;
+                $part['headers'] = $headers;
+            }
+            $parts[] = $part;
+        }
+        return $parts;
+    }
+
+    private static function multipartContents(mixed $value): MultipartContents {
+        if (
+            $value is null ||
+            $value is bool ||
+            $value is int ||
+            $value is float ||
+            $value is string ||
+            $value is IO\ReadHandle
+        ) return $value;
+        throw new \InvalidArgumentException('Invalid multipart contents');
     }
 
     private static function encodeJson(mixed $value): string {
@@ -243,8 +385,14 @@ final class PendingRequest {
         return $this;
     }
 
+    private function createDeadline(): ?HttpDeadline {
+        $timeout = $this->totalTimeoutMs;
+        return $timeout is null ? null : new HttpDeadline($timeout);
+    }
+
     private async function attempt<T>(
         string $method,
+        ?HttpDeadline $deadline,
         (function(\Hacklar\HttpClient): Awaitable<T>) $send,
         (function(T): Response) $describe,
         ?(function(T): void) $discard = null,
@@ -252,9 +400,6 @@ final class PendingRequest {
         $limit = Math\maxva(1, $this->attempts);
         $test = $this->retryCondition;
         $client = $this->client;
-        $timeout = $this->totalTimeoutMs;
-        $deadline =
-            $timeout is null ? null : new \Hacklar\HttpDeadline($timeout);
         if ($deadline is nonnull && $client is \Hacklar\DeadlineHttpClient)
             $client = $client->withDeadline($deadline);
         for ($attempt = 1; ; $attempt++) {
@@ -394,7 +539,14 @@ final class PendingRequest {
         string $path,
         vec<\Hacklar\HttpPart> $parts,
     ): Awaitable<Response> {
-        $boundary = \bin2hex(\HH\Lib\SecureRandom\string(24));
+        return $this->sendRequest('POST', $path, null, null, $parts);
+    }
+
+    private static async function encodeMultipart(
+        vec<MultipartPart> $parts,
+        ?HttpDeadline $deadline,
+    ): Awaitable<PreparedRequestBody> {
+        $boundary = \bin2hex(\HH\Lib\SecureRandom\string(24)) as string;
         $chunks = vec[];
         foreach ($parts as $part) {
             $name = $part['name'];
@@ -404,8 +556,13 @@ final class PendingRequest {
                     !Regex\matches($label, re'/[\x00-\x1f\x7f"\\\\]/'),
                     'Invalid multipart name',
                 );
-            $header = 'Content-Disposition: form-data; name="'.$name.'"';
-            if ($filename is nonnull) $header .= '; filename="'.$filename.'"';
+            $disposition = 'form-data; name="'.$name.'"';
+            if ($filename is nonnull)
+                $disposition .= '; filename="'.$filename.'"';
+            $headers = dict[
+                'content-disposition' =>
+                    tuple('Content-Disposition', $disposition),
+            ];
             $type = $part['type'] ?? null;
             if ($type is nonnull) {
                 invariant(
@@ -415,20 +572,58 @@ final class PendingRequest {
                     ),
                     'Invalid multipart content type',
                 );
-                $header .= "\r\nContent-Type: ".$type;
+                $headers['content-type'] = tuple('Content-Type', $type);
             }
+            foreach ($part['headers'] ?? dict[] as $key => $value) {
+                invariant(
+                    Regex\matches(
+                        $key,
+                        re'/^[!#$%&\x27*+.^_\x60|~0-9A-Za-z-]+$/D',
+                    ) &&
+                        !Regex\matches($value, re'/[\x00-\x08\x0a-\x1f\x7f]/'),
+                    'Invalid multipart header',
+                );
+                $headers[Str\lowercase($key)] = tuple($key, $value);
+            }
+            $contents = $part['contents'];
+            if ($contents is IO\ReadHandle)
+                $bytes =
+                    await self::readMultipartContents($contents, $deadline);
+            else $bytes = (string)$contents;
             $chunks[] = '--'.
                 $boundary.
                 "\r\n".
-                $header.
+                Str\join(
+                    Vec\map($headers, $header ==> $header[0].': '.$header[1]),
+                    "\r\n",
+                ).
                 "\r\n\r\n".
-                $part['contents'].
+                $bytes.
                 "\r\n";
         }
         $chunks[] = '--'.$boundary."--\r\n";
-        return $this->withHeaders(
-            dict['Content-Type' => 'multipart/form-data; boundary='.$boundary],
-        )
-            ->send('POST', $path, Str\join($chunks, ''));
+        return
+            shape('contents' => Str\join($chunks, ''), 'boundary' => $boundary);
+    }
+
+    private static async function readMultipartContents(
+        IO\ReadHandle $file,
+        ?HttpDeadline $deadline,
+    ): Awaitable<string> {
+        $timeout = $deadline?->remainingNanoseconds();
+        if ($timeout is nonnull && $timeout <= 0) throw HttpDeadline::timeout();
+        try {
+            return await $file->readAllAsync(null, $timeout);
+        } catch (OS\ErrnoException $error) {
+            // HSL pipes can report a blocked read after the poll has timed out.
+            if (
+                $error->getErrno() === OS\Errno::ETIMEDOUT ||
+                (
+                    $error is OS\BlockingIOException &&
+                    !self::delayFits(0, $deadline)
+                )
+            ) throw HttpDeadline::timeout();
+            throw $error;
+        }
     }
 }

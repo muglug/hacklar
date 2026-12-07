@@ -7,6 +7,10 @@ async function network_client_test(): Awaitable<void> {
     $args = \HH\global_get('argv') as vec<_>;
     $url = ($args[1] ?? null) as string;
     $client = new Hacklar\CurlClient();
+    if (($args[2] ?? '') === '--multipart') {
+        await test_socket_multipart($client, $url);
+        return;
+    }
     if (($args[2] ?? '') === '--abandon') {
         $pending = $client->request('GET', $url.'/await/pending', dict[], null);
         await \HH\Asio\usleep(20000);
@@ -228,6 +232,38 @@ async function network_client_test(): Awaitable<void> {
             'Transport error',
         );
     }
+}
+
+async function test_socket_multipart(
+    Hacklar\CurlClient $client,
+    string $url,
+): Awaitable<void> {
+    $multipart = await (
+        new \Illuminate\Http\Client\PendingRequest($client, $url)
+    )
+        ->attach('file', "\0\xff", 'sample.bin', dict[
+            'Content-Type' => 'application/octet-stream',
+        ])
+        ->post('/multipart', dict['label' => 'a b']);
+    invariant(
+        $multipart->status() === 201 &&
+            $multipart->json() ===
+                vec[
+                    dict[
+                        'name' => 'label',
+                        'filename' => null,
+                        'type' => 'text/plain',
+                        'hex' => '612062',
+                    ],
+                    dict[
+                        'name' => 'file',
+                        'filename' => 'sample.bin',
+                        'type' => 'application/octet-stream',
+                        'hex' => '00ff',
+                    ],
+                ],
+        'A real MIME parser receives the scalar field and exact attachment',
+    );
 }
 
 async function test_retry_deadline(
