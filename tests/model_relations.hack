@@ -321,9 +321,74 @@ async function one_of_many_relationships(
             $unscoped?->id === 84 && $calls->value === 2,
             'Removing a global scope restores the unscoped winner',
         );
+        await one_of_many_candidate_callbacks($parent, $highestRating);
     } finally {
         Models\Posts::setAllGlobalScopes($registered);
     }
+}
+
+async function one_of_many_candidate_callbacks(
+    Models\Users $owner,
+    \Illuminate\Database\Eloquent\OneOfManyAggregate<Models\PostsFields>
+        $rating,
+): Awaitable<void> {
+    $configured = new \HH\Lib\Ref(0);
+    $scope = (Models\PostsQuery $query) ==> {
+        $configured->value++;
+        $query->whereBetween(#rating, 4.0, 5.0)
+            ->anyOf(
+                $group ==>
+                    $group->where(#id, 82)->whereLike(#title, 'Second high'),
+            );
+    };
+    $ranked = $owner->topPost()->ofManyColumns(vec[$rating], $scope);
+    $filtered = await $ranked->getResults();
+    $repeated = await $ranked->getResults();
+    invariant(
+        $filtered?->id === 82 &&
+            $repeated?->id === 82 &&
+            $configured->value === 1,
+        'A grouped candidate filter composes once and selects the next scoped winner',
+    );
+    $unscoped = await $ranked->getQuery()
+        ->withoutGlobalScope('exclude-highest')
+        ->first();
+    invariant(
+        $unscoped?->id === 84 && $configured->value === 1,
+        'Removing a global scope preserves candidate filters',
+    );
+
+    $outer = $owner->topPost();
+    $query = $outer->getQuery()->where(#id, 82);
+    $rank = $outer->ofManyColumns(
+        vec[$rating],
+        (Models\PostsQuery $candidate) ==>
+            $candidate->whereIn(#id, vec[82, 83]),
+    );
+    $missing = await $rank->getResults();
+    invariant(
+        $missing is null && $query->getModel()->getTable() === 'posts',
+        'An outer predicate set before ranking still applies to the selected row',
+    );
+
+    try {
+        $ranked->ofManyColumns(
+            vec[$rating],
+            (Models\PostsQuery $candidate) ==> $candidate->limit(0),
+        );
+        invariant_violation('A candidate filter must not set a limit');
+    } catch (\HH\InvariantException $error) {
+        invariant(
+            $error->getMessage() ===
+                'A one-of-many candidate callback can only add predicates',
+            'Unsupported rank options fail at configuration time',
+        );
+    }
+    $preserved = await $ranked->getResults();
+    invariant(
+        $preserved?->id === 84,
+        'A rejected candidate callback does not replace the existing rank',
+    );
 }
 
 final class EagerQueryCounter implements Hacklar\Executor {
@@ -639,6 +704,24 @@ async function polymorphic_one_of_many(EagerQueryCounter $db): Awaitable<void> {
         invariant(
             $withHidden?->id === 325 && $filtered is null && $otherKey is null,
             'Removal changes the candidate scope while ordinary filters still apply to the winner',
+        );
+        $candidateScope = (Models\NotesQuery $query) ==> $query->anyOf(
+            $choices ==>
+                $choices->where(#body, 'alpha')->whereLike(#body, 'zz%'),
+        );
+        $ranked = $post->notesRelation()->one()->ofManyColumns(
+            vec[
+                tuple(Models\NotesFields::body, Hacklar\Direction::DESC),
+            ],
+            $candidateScope,
+        );
+        $withFilter = await $ranked->getResults();
+        $againstOtherTypes = await $ranked->getQuery()
+            ->withoutGlobalScope('rank-visible')
+            ->first();
+        invariant(
+            $withFilter?->id === 321 && $againstOtherTypes?->id === 325,
+            'Grouped predicates preserve morph ownership, scope removal, and rank tie breaks',
         );
 
         invariant(

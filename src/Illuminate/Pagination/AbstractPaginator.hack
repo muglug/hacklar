@@ -1,6 +1,7 @@
 namespace Illuminate\Pagination;
 
 use namespace HH\Lib\{C, Str};
+use type Hacklar\{PaginationLinks, PaginationNavigation, PaginationView};
 
 type PaginatorOptions = shape(
     ?'path' => string,
@@ -10,7 +11,7 @@ type PaginatorOptions = shape(
 );
 
 abstract class AbstractPaginator<TItem>
-    implements \IteratorAggregate<TItem>, \Countable {
+    implements \IteratorAggregate<TItem>, \Countable, PaginationNavigation {
     private static ?(function(): string) $currentPathResolver = null;
     private static ?(function(string): int) $currentPageResolver = null;
     private static ?(function(): ?dict<arraykey, mixed>) $queryStringResolver =
@@ -39,6 +40,14 @@ abstract class AbstractPaginator<TItem>
         $this->currentPage = $currentPage is null || $currentPage === 0
             ? self::resolveCurrentPage($this->pageName)
             : ($currentPage < 1 ? 1 : $currentPage);
+    }
+
+    public static function defaultView(?PaginationView $view): void {
+        PaginationLinks::defaultView($view);
+    }
+
+    public static function defaultSimpleView(?PaginationView $view): void {
+        PaginationLinks::defaultSimpleView($view);
     }
 
     public static function resolveCurrentPage(

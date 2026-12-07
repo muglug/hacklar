@@ -1,6 +1,8 @@
 namespace Illuminate\Pagination;
 
 use namespace HH\Lib\{C, Vec};
+use type Facebook\XHP\Core\node;
+use type Hacklar\{PaginationLinks, PaginationView};
 
 type PaginatorArray<T> = shape(
     'current_page' => int,
@@ -46,6 +48,20 @@ final class Paginator<TItem> extends AbstractPaginator<TItem> {
     public function nextPageUrl(): ?string {
         return
             $this->hasMorePages() ? $this->url($this->currentPage() + 1) : null;
+    }
+
+    public function links(
+        ?PaginationView $view = null,
+        dict<string, mixed> $data = dict[],
+    ): node {
+        return $this->render($view, $data);
+    }
+
+    public function render(
+        ?PaginationView $view = null,
+        dict<string, mixed> $data = dict[],
+    ): node {
+        return PaginationLinks::renderSimple($this, $view, $data);
     }
 
     public function toArray<TValue>(

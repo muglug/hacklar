@@ -1,10 +1,14 @@
 namespace Hacklar\Test;
 
 use namespace HH\Lib\{C, Str, Vec};
+use type Facebook\XHP\Core\node;
+use type Facebook\XHP\HTML\span;
+use type Hacklar\{PaginationNavigation, PaginationView};
 use type Illuminate\Pagination\{
     Cursor,
     CursorPaginator,
     LengthAwarePaginator,
+    PaginationLink,
     Paginator,
     UrlWindow,
 };
@@ -312,6 +316,142 @@ function pagination_array_export(): void {
     );
 }
 
+async function pagination_simple_rendering(): Awaitable<void> {
+    $options = shape(
+        'path' => '/people',
+        'query' => dict['filter' => 'one & two'],
+        'pageName' => 'p',
+        'fragment' => 'results',
+    );
+    $first = new Paginator(vec[1, 2, 3], 2, 1, $options);
+    $last = new Paginator(vec[3], 2, 2, $options);
+    $firstHtml = await $first->links()->toStringAsync();
+    $lastHtml = await $last->render()->toStringAsync();
+    invariant(
+        $firstHtml ===
+            '<nav aria-label="Pagination"><ul><li><span aria-disabled="true">Previous</span></li>'.
+            '<li><a href="/people?filter=one%20%26%20two&amp;p=2#results">Next</a></li></ul></nav>' &&
+            $lastHtml ===
+                '<nav aria-label="Pagination"><ul><li><a href="/people?filter=one%20%26%20two&amp;p=1#results">Previous</a></li>'.
+                '<li><span aria-disabled="true">Next</span></li></ul></nav>',
+        'Simple offset controls render only the available direction and preserve filters and fragments',
+    );
+
+    $cursorOptions = shape(
+        'path' => '/entries',
+        'query' => dict['sort' => 'id'],
+        'fragment' => 'rows',
+        'cursorName' => 'after',
+        'parameters' => vec['id'],
+        'parameterResolver' => (int $id) ==> dict['id' => $id],
+    );
+    $back = new CursorPaginator(
+        vec[2, 1],
+        2,
+        new Cursor(dict['id' => 3], false),
+        $cursorOptions,
+    );
+    $end = new CursorPaginator(
+        vec[3],
+        2,
+        new Cursor(dict['id' => 2]),
+        $cursorOptions,
+    );
+    $backHtml = await $back->links()->toStringAsync();
+    $endHtml = await $end->render()->toStringAsync();
+    $next = (new Cursor(dict['id' => 2]))->encode();
+    $previous = (new Cursor(dict['id' => 3], false))->encode();
+    invariant(
+        Str\contains($backHtml, 'aria-disabled="true">Previous') &&
+            Str\contains(
+                $backHtml,
+                'href="/entries?sort=id&amp;after='.$next.'#rows">Next',
+            ) &&
+            Str\contains(
+                $endHtml,
+                'href="/entries?sort=id&amp;after='.$previous.'#rows">Previous',
+            ) &&
+            Str\contains($endHtml, 'aria-disabled="true">Next') &&
+            !Str\contains($backHtml.$endHtml, 'aria-current'),
+        'Cursor controls follow each token direction and escape the matching URLs',
+    );
+
+    $offsetNoLinks = await (new Paginator(vec[], 2))->links()->toStringAsync();
+    $cursorNoLinks = await (new CursorPaginator(vec[1], 2))->render()
+        ->toStringAsync();
+    invariant(
+        $offsetNoLinks === '' && $cursorNoLinks === '',
+        'First pages without a continuation render empty fragments',
+    );
+}
+
+function pagination_view(string $prefix): PaginationView {
+    return (
+        PaginationNavigation $paginator,
+        vec<PaginationLink> $links,
+        dict<string, mixed> $data,
+    ): node ==> {
+        $label = ($data['label'] ?? 'default') as string;
+        $summary = Str\join(Vec\map($links, $link ==> $link['label']), ',');
+        return
+            <span>
+                {$prefix.
+                    ':'.
+                    $label.
+                    ':'.
+                    $paginator->path().
+                    ':'.
+                    $paginator->perPage().
+                    ':'.
+                    $summary}
+            </span>;
+    };
+}
+
+async function pagination_xhp_views(): Awaitable<void> {
+    $numbered =
+        new LengthAwarePaginator(vec[1], 2, 1, 1, shape('path' => '/numbered'));
+    $simple = new Paginator(vec[], 2, 1, shape('path' => '/simple'));
+    $cursor =
+        new CursorPaginator(vec[1, 2], 1, null, shape('path' => '/cursor'));
+    Paginator::defaultView(pagination_view('numbered'));
+    Paginator::defaultSimpleView(pagination_view('simple'));
+    try {
+        $numberedHtml = await $numbered->links(null, dict['label' => 'full'])
+            ->toStringAsync();
+        $simpleHtml = await $simple->render()->toStringAsync();
+        $cursorHtml = await $cursor->links(null, dict['label' => 'shared'])
+            ->toStringAsync();
+        $override = await $simple
+            ->links(pagination_view('override'), dict['label' => '<b>'])
+            ->toStringAsync();
+        invariant(
+            $numberedHtml ===
+                '<span>numbered:full:/numbered:1:Previous,1,2,Next</span>' &&
+                $simpleHtml ===
+                    '<span>simple:default:/simple:2:Previous,Next</span>' &&
+                $cursorHtml ===
+                    '<span>simple:shared:/cursor:1:Previous,Next</span>' &&
+                $override ===
+                    '<span>override:&lt;b&gt;:/simple:2:Previous,Next</span>',
+            'Defaults distinguish numbered pages and both simple modes, and an explicit XHP view wins',
+        );
+    } finally {
+        Paginator::defaultSimpleView(null);
+        Paginator::defaultView(null);
+    }
+
+    $restoredNumbered = await $numbered->render()->toStringAsync();
+    $restoredSimple = await $simple->links()->toStringAsync();
+    $restoredCursor = await $cursor->render()->toStringAsync();
+    invariant(
+        Str\contains($restoredNumbered, 'aria-current="page">1') &&
+            $restoredSimple === '' &&
+            Str\contains($restoredCursor, 'aria-disabled="true">Previous'),
+        'Clearing each default restores its built-in renderer',
+    );
+}
+
 <<__EntryPoint>>
 async function test_pagination_links(): Awaitable<void> {
     pagination_url_windows();
@@ -319,5 +459,7 @@ async function test_pagination_links(): Awaitable<void> {
     await pagination_edge_links();
     pagination_query_fragments();
     pagination_array_export();
+    await pagination_simple_rendering();
+    await pagination_xhp_views();
     echo "Pagination link windows passed\n";
 }

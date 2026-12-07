@@ -30,12 +30,14 @@ trait CanBeOneOfMany<
 
     public function ofManyColumns(
         vec<OneOfManyAggregate<TFields>> $columns,
+        ?(function(TQuery): mixed) $candidates = null,
     ): this {
         $this->query->whereOneOfManyColumns(
             $this->foreignKey,
             $this->parentKeys(),
             $columns,
             $this->oneOfManyCandidateConstraint(),
+            $candidates,
         );
         return $this;
     }

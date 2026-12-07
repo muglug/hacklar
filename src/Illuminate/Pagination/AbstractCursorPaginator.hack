@@ -1,6 +1,7 @@
 namespace Illuminate\Pagination;
 
 use namespace HH\Lib\{C, Str};
+use type Hacklar\PaginationNavigation;
 
 type CursorPaginatorOptions<TItem> = shape(
     ?'path' => string,
@@ -12,7 +13,7 @@ type CursorPaginatorOptions<TItem> = shape(
 );
 
 abstract class AbstractCursorPaginator<TItem>
-    implements \IteratorAggregate<TItem>, \Countable {
+    implements \IteratorAggregate<TItem>, \Countable, PaginationNavigation {
     private static ?(function(string): ?Cursor) $currentCursorResolver = null;
     private string $path;
     private dict<arraykey, mixed> $query;

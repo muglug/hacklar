@@ -1,6 +1,8 @@
 namespace Illuminate\Pagination;
 
 use namespace HH\Lib\{C, Vec};
+use type Facebook\XHP\Core\node;
+use type Hacklar\{PaginationLinks, PaginationView};
 
 type CursorPaginatorArray<T> = shape(
     'data' => vec<T>,
@@ -25,6 +27,20 @@ final class CursorPaginator<TItem> extends AbstractCursorPaginator<TItem> {
         if ($cursor?->pointsToPreviousItems() ?? false)
             $page = Vec\reverse($page);
         parent::__construct($page, $perPage, $cursor, $hasMore, $options);
+    }
+
+    public function links(
+        ?PaginationView $view = null,
+        dict<string, mixed> $data = dict[],
+    ): node {
+        return $this->render($view, $data);
+    }
+
+    public function render(
+        ?PaginationView $view = null,
+        dict<string, mixed> $data = dict[],
+    ): node {
+        return PaginationLinks::renderSimple($this, $view, $data);
     }
 
     public function toArray<TValue>(

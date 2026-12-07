@@ -1,0 +1,10 @@
+namespace Hacklar\Test;
+
+use namespace App\Models;
+
+function invalid_one_of_many_candidate_query(Models\Users $owner): void {
+    $owner->topPost()->ofManyColumns(
+        vec[],
+        (Models\UsersQuery $query) ==> $query->where(#score, 5),
+    );
+}

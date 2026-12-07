@@ -2,7 +2,7 @@ namespace Illuminate\Pagination;
 
 use namespace HH\Lib\{C, Math, Vec};
 use type Facebook\XHP\Core\node;
-use type Hacklar\PaginationLinks;
+use type Hacklar\{PaginationLinks, PaginationView};
 
 type PaginationLink = shape(
     'url' => ?string,
@@ -44,12 +44,18 @@ final class LengthAwarePaginator<TItem> extends AbstractPaginator<TItem> {
             $total < 1 ? 1 : Math\int_div($total - 1, $perPage) + 1;
     }
 
-    public function links(): node {
-        return $this->render();
+    public function links(
+        ?PaginationView $view = null,
+        dict<string, mixed> $data = dict[],
+    ): node {
+        return $this->render($view, $data);
     }
 
-    public function render(): node {
-        return PaginationLinks::render($this);
+    public function render(
+        ?PaginationView $view = null,
+        dict<string, mixed> $data = dict[],
+    ): node {
+        return PaginationLinks::render($this, $view, $data);
     }
 
     public function linkCollection(): vec<PaginationLink> {

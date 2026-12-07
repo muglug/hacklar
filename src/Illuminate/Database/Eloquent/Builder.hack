@@ -689,10 +689,19 @@ abstract class Builder<TFields, TModel> {
         vec<TGroup> $keys,
         vec<OneOfManyAggregate<TFields>> $columns,
         ?Sql $candidateConstraint = null,
+        ?(function(this): mixed) $candidates = null,
     ): void {
         $directions = dict[];
         foreach ($columns as list($column, $direction))
             $directions[$column->name()] = $direction;
+        if ($candidates is nonnull) {
+            $filter = $this->oneOfManyCandidateFilter($candidates);
+            if ($filter is nonnull) {
+                $candidateConstraint = $candidateConstraint is null
+                    ? $filter
+                    : Sql::allOf(vec[$candidateConstraint, $filter]);
+            }
+        }
         $this->constrainOneOfMany(
             $group,
             $keys,
@@ -700,6 +709,39 @@ abstract class Builder<TFields, TModel> {
             \Hacklar\Direction::DESC,
             $candidateConstraint,
         );
+    }
+
+    private function oneOfManyCandidateFilter(
+        (function(this): mixed) $scope,
+    ): ?Sql {
+        $clauses = $this->grouped($candidate ==> {
+            $result = $scope($candidate);
+            invariant(
+                !($result is Awaitable<_>),
+                'One-of-many candidate callbacks must be synchronous',
+            );
+            invariant(
+                $candidate->oneOfMany === $this->oneOfMany &&
+                    $candidate->orders === $this->orders &&
+                    $candidate->orderExpressions === $this->orderExpressions &&
+                    $candidate->take === $this->take &&
+                    $candidate->skip === $this->skip &&
+                    $candidate->locking === $this->locking &&
+                    $candidate->useWritePdo === $this->useWritePdo &&
+                    $candidate->eagerLoad === $this->eagerLoad &&
+                    $candidate->aggregateProjections ===
+                        $this->aggregateProjections &&
+                    $candidate->scopes === $this->scopes &&
+                    $candidate->removedScopes === $this->removedScopes &&
+                    $candidate->localMacros === $this->localMacros &&
+                    $candidate->afterQueryCallbacks ===
+                        $this->afterQueryCallbacks &&
+                    $candidate->onDelete === $this->onDelete,
+                'A one-of-many candidate callback can only add predicates',
+            );
+            return $candidate;
+        });
+        return C\is_empty($clauses) ? null : Sql::allOf($clauses)->parens();
     }
 
     private function constrainOneOfMany<TGroup as ?arraykey>(
