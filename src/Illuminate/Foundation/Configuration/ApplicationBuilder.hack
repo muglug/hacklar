@@ -3,6 +3,7 @@ namespace Illuminate\Foundation\Configuration;
 use namespace HH\Lib\{Regex, Str, Vec};
 
 use type \Illuminate\Container\Container;
+use type \Illuminate\Contracts\Foundation\MaintenanceMode;
 use type \Illuminate\Foundation\{Application, PackageManifest};
 use type \Illuminate\Console\CommandRouteLoaders;
 use type \Illuminate\Foundation\Http\HealthCheck;
@@ -138,6 +139,14 @@ final class ApplicationBuilder {
 
     public function withMaintenance((function(): ?Response) $response): this {
         $this->app->configureMaintenance($response);
+        return $this;
+    }
+
+    public function withMaintenanceMode(
+        MaintenanceMode $mode,
+        vec<string> $except = vec[],
+    ): this {
+        $this->app->configureMaintenanceMode($mode, $except);
         return $this;
     }
 

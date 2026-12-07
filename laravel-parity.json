@@ -51,6 +51,26 @@
       "hack": "src/Illuminate/Foundation/Application.hack",
       "php": "src/Illuminate/Foundation/Application.php"
     },
+    "Illuminate\\Contracts\\Foundation\\MaintenanceMode": {
+      "hack": "src/Illuminate/Contracts/Foundation/MaintenanceMode.hack",
+      "php": "src/Illuminate/Contracts/Foundation/MaintenanceMode.php"
+    },
+    "Illuminate\\Foundation\\ArrayMaintenanceMode": {
+      "hack": "src/Illuminate/Foundation/ArrayMaintenanceMode.hack",
+      "php": "src/Illuminate/Foundation/ArrayMaintenanceMode.php"
+    },
+    "Illuminate\\Foundation\\FileBasedMaintenanceMode": {
+      "hack": "src/Illuminate/Foundation/FileBasedMaintenanceMode.hack",
+      "php": "src/Illuminate/Foundation/FileBasedMaintenanceMode.php"
+    },
+    "Illuminate\\Foundation\\Http\\MaintenanceModeBypassCookie": {
+      "hack": "src/Illuminate/Foundation/Http/MaintenanceModeBypassCookie.hack",
+      "php": "src/Illuminate/Foundation/Http/MaintenanceModeBypassCookie.php"
+    },
+    "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestsDuringMaintenance": {
+      "hack": "src/Illuminate/Foundation/Http/Middleware/PreventRequestsDuringMaintenance.hack",
+      "php": "src/Illuminate/Foundation/Http/Middleware/PreventRequestsDuringMaintenance.php"
+    },
     "Illuminate\\Foundation\\Bootstrap\\RegisterProviders": {
       "hack": "src/Illuminate/Foundation/Bootstrap/RegisterProviders.hack",
       "php": "src/Illuminate/Foundation/Bootstrap/RegisterProviders.php"
@@ -825,6 +845,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "46a22c310b9cd1131d7e0471f7298d99fbdf1885c1f5e2b3ffc4a3448889d4f5",
+  "upstream_snapshot_sha256": "cab550bf5e1ee0aa9b4dd4b6c849af4c87c6e97fb98ce88eff0ed671306fbebb",
   "baseline": "laravel-parity-baseline.json"
 }

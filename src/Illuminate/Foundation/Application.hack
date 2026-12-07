@@ -3,6 +3,7 @@ namespace Illuminate\Foundation;
 use namespace HH\Lib\{C, Dict, Str, Vec};
 use type Illuminate\Console\Application as Artisan;
 use type Illuminate\Contracts\Console\Kernel as ConsoleKernelContract;
+use type Illuminate\Contracts\Foundation\MaintenanceMode;
 use type Illuminate\Contracts\Http\Kernel as HttpKernel;
 use type Illuminate\Foundation\Bootstrap\{BootProviders, RegisterProviders};
 use type Illuminate\Foundation\Configuration\ApplicationBuilder;
@@ -10,6 +11,7 @@ use type Illuminate\Foundation\Configuration\Middleware;
 use type Illuminate\Console\CommandRouteLoader;
 use type Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 use type Illuminate\Foundation\Http\Kernel;
+use type Illuminate\Foundation\Http\Middleware\PreventRequestsDuringMaintenance;
 use type Illuminate\Pagination\PaginationState;
 use type Illuminate\Pipeline\Pipeline;
 use type Illuminate\Routing\{RouteFileLoader, RouteFileRegistrar};
@@ -37,6 +39,7 @@ final class Application {
     private ?\Hacklar\Telemetry $telemetry = null;
     private ?\Illuminate\Http\Middleware\HandleCors $cors = null;
     private ?(function(): ?\Illuminate\Http\Response) $maintenance = null;
+    private vec<string> $maintenanceExcept = vec[];
     private keyset<string> $healthPaths = keyset[];
     private vec<\Hacklar\MiddlewareEntry> $middleware = vec[];
     private dict<string, ServiceProvider> $serviceProviders = dict[];
@@ -87,6 +90,8 @@ final class Application {
         $this->services
             ->singleton<HttpLifecycleEvents>($_ ==> new HttpLifecycleEvents());
         $this->services->singleton<ModelEvents>($_ ==> new ModelEvents());
+        $this->services
+            ->singleton<MaintenanceMode>($_ ==> new ArrayMaintenanceMode());
         $this->services->singleton<Kernel>($_ ==> new Kernel($this));
         $this->services
             ->bind<HttpKernel>($services ==> $services->get<Kernel>());
@@ -688,6 +693,24 @@ final class Application {
         $this->maintenance = $response;
     }
 
+    public function configureMaintenanceMode(
+        MaintenanceMode $mode,
+        vec<string> $except,
+    ): void {
+        $this->services->instance<MaintenanceMode>($mode);
+        $this->maintenanceExcept = $except;
+    }
+
+    public function maintenanceMode(): MaintenanceMode {
+        return $this->service<MaintenanceMode>();
+    }
+
+    public function isDownForMaintenance(): bool {
+        if ($this->maintenanceMode()->active()) return true;
+        $legacy = $this->maintenance;
+        return $legacy is nonnull && $legacy() is nonnull;
+    }
+
     public function exemptHealthPath(string $path): void {
         $this->healthPaths[] = $path;
     }
@@ -826,35 +849,45 @@ final class Application {
         \Illuminate\Http\Request $request,
     ): Awaitable<\Illuminate\Http\Response> {
         try {
+            if (C\contains($this->healthPaths, $request->path))
+                return await $this->dispatchRoutes($request);
+
             $maintenance = $this->maintenance;
-            if (
-                $maintenance is nonnull &&
-                !C\contains($this->healthPaths, $request->path)
-            ) {
+            if ($maintenance is nonnull) {
                 $response = $maintenance();
                 if ($response is nonnull) return $response;
             }
 
-            return await (
-                new Pipeline<
-                    \Illuminate\Http\Request,
-                    \Illuminate\Http\Response,
-                >()
-            )->send($request)
-                ->through($request->middlewareStack->globalHandlers())
-                ->then($r ==> {
-                    $r->middlewareStack = $request->middlewareStack;
-                    return $this->routes->dispatch(
-                        $r,
-                        (
-                            \Illuminate\Http\Request $request,
-                            ValidationException $error,
-                        ) ==> $this->errors
-                            ->renderValidationRedirect($request, $error),
-                    );
-                });
+            $check = new PreventRequestsDuringMaintenance(
+                $this,
+                $this->maintenanceExcept,
+            );
+            return await $check->handle(
+                $request,
+                $r ==> $this->dispatchRoutes($r),
+            );
         } catch (\Throwable $error) {
             return await $this->errors->handleAsync($request, $error);
         }
+    }
+
+    private function dispatchRoutes(
+        \Illuminate\Http\Request $request,
+    ): Awaitable<\Illuminate\Http\Response> {
+        return (
+            new Pipeline<\Illuminate\Http\Request, \Illuminate\Http\Response>()
+        )->send($request)
+            ->through($request->middlewareStack->globalHandlers())
+            ->then($r ==> {
+                $r->middlewareStack = $request->middlewareStack;
+                return $this->routes->dispatch(
+                    $r,
+                    (
+                        \Illuminate\Http\Request $request,
+                        ValidationException $error,
+                    ) ==> $this->errors
+                        ->renderValidationRedirect($request, $error),
+                );
+            });
     }
 }

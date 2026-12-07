@@ -267,6 +267,10 @@
       "git_blob": "a5c3455eb5dd346a3370df035b5bbd6dc6698014",
       "sha256": "cf84a535d1626958461e4ed9e4545c6758dce92a1c1800c0612f43d88123762c"
     },
+    "src/Illuminate/Contracts/Foundation/MaintenanceMode.php": {
+      "git_blob": "4c948f702d8edf74b2b935c50f196004d5b9a611",
+      "sha256": "9cfa4744f819a10c17f1d34fc870259a193571501f4f374a9eb70d7110f6939a"
+    },
     "src/Illuminate/Contracts/Hashing/Hasher.php": {
       "git_blob": "d88cf1669a66b6e0a7c0334581530ce55394258b",
       "sha256": "98857ddca4bf010ff97d68870f81b225b6f4e2cc863b02434d62e158185aa3ad"
@@ -683,6 +687,10 @@
       "git_blob": "0039f295d2f58e4c7d3310583013f68477f82b58",
       "sha256": "4c683e86c637701502ac7dbcbc0b1d8e692e522cf9bb1509518a793666da0f70"
     },
+    "src/Illuminate/Foundation/ArrayMaintenanceMode.php": {
+      "git_blob": "b9f9065a45fad0374334f672dea65bcbec63adf5",
+      "sha256": "7a6b35110b71ee847d1b656214b93125881d4f0e73d5e87bcd4bbc562912d43d"
+    },
     "src/Illuminate/Foundation/Bootstrap/BootProviders.php": {
       "git_blob": "2c0bcb0bec0a308a7f3283024821d52c9dd1c8b0",
       "sha256": "c003454b0b5cde8dae4cd29e5420404e9dc88818200e6c3344aada3309c4ac69"
@@ -715,6 +723,10 @@
       "git_blob": "48d144815063132ce24010f2728066f26f16fbf7",
       "sha256": "9165937843bdeaee31e4b057c9c915572981b597d38e8572bf1cf11a6ab243e3"
     },
+    "src/Illuminate/Foundation/FileBasedMaintenanceMode.php": {
+      "git_blob": "c63522ce34f3b6a37a95757bfbcd4faad2a1b247",
+      "sha256": "1624538dce9383bdc11508ec7cb3b789ca4310d13c9cbe3dbf9362fdda78497a"
+    },
     "src/Illuminate/Foundation/Http/Concerns/InteractsWithModels.php": {
       "git_blob": "47140d7463470a21b86fe99edf362cc042462e91",
       "sha256": "0f30676ab298d471dfd6bd5de81c02092ee9a849c96dc83aa2de9b8bb1b977f9"
@@ -735,6 +747,10 @@
       "git_blob": "b2ce376f6615e253079eb1ede614c47545fdefc5",
       "sha256": "f807ec6b1851030c4e5d4c3d83dc9021d8ac6b399d49f1300a068ea2f3c208ad"
     },
+    "src/Illuminate/Foundation/Http/MaintenanceModeBypassCookie.php": {
+      "git_blob": "5527b1c80b89ae5db5702e6cc6b899049ad57608",
+      "sha256": "78408079c1d3cd57b2f793ee9715b816872233aa4ddb6501b4ecbad1de4c76fe"
+    },
     "src/Illuminate/Foundation/Http/Middleware/Concerns/ExcludesPaths.php": {
       "git_blob": "941b2fec5cf9cf2c86415e1155e2086bd21e7826",
       "sha256": "5010dc15093c30bd6dad596838324e0cfdc48f90ff62f629102fd1d0c72785f6"
@@ -746,6 +762,10 @@
     "src/Illuminate/Foundation/Http/Middleware/PreventRequestForgery.php": {
       "git_blob": "dc24742679436ae5f2fc5f33344385ef64fba0c4",
       "sha256": "d636885af0f2c06d244a2dfb9ae754af89694c8e9f099ca94946cf5e37bbf04d"
+    },
+    "src/Illuminate/Foundation/Http/Middleware/PreventRequestsDuringMaintenance.php": {
+      "git_blob": "47a4e900fcff8a00924fbb48a4f175fa91f03011",
+      "sha256": "f92098164a24de555fab919c00fda03f016fe72a0f6cb85a3d7526a35d2e1a5f"
     },
     "src/Illuminate/Foundation/PackageManifest.php": {
       "git_blob": "c899e9a2f15cf5ec9c782ef58ef422629f890110",
@@ -18815,6 +18835,79 @@
           "return_type": "",
           "doc_return": "string",
           "signature": "function getCachedRoutesPath()"
+        }
+      }
+    },
+    "Illuminate\\Contracts\\Foundation\\MaintenanceMode": {
+      "kind": "interface",
+      "path": "src/Illuminate/Contracts/Foundation/MaintenanceMode.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "activate": {
+          "origin": "Illuminate\\Contracts\\Foundation\\MaintenanceMode",
+          "path": "src/Illuminate/Contracts/Foundation/MaintenanceMode.php",
+          "line": 13,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "payload",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": "void",
+          "signature": "function activate(array $payload): void"
+        },
+        "deactivate": {
+          "origin": "Illuminate\\Contracts\\Foundation\\MaintenanceMode",
+          "path": "src/Illuminate/Contracts/Foundation/MaintenanceMode.php",
+          "line": 20,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": "void",
+          "signature": "function deactivate(): void"
+        },
+        "active": {
+          "origin": "Illuminate\\Contracts\\Foundation\\MaintenanceMode",
+          "path": "src/Illuminate/Contracts/Foundation/MaintenanceMode.php",
+          "line": 27,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": "bool",
+          "signature": "function active(): bool"
+        },
+        "data": {
+          "origin": "Illuminate\\Contracts\\Foundation\\MaintenanceMode",
+          "path": "src/Illuminate/Contracts/Foundation/MaintenanceMode.php",
+          "line": 34,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": "array",
+          "signature": "function data(): array"
         }
       }
     },
@@ -76194,6 +76287,81 @@
         }
       }
     },
+    "Illuminate\\Foundation\\ArrayMaintenanceMode": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/ArrayMaintenanceMode.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Foundation\\MaintenanceMode"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "activate": {
+          "origin": "Illuminate\\Foundation\\ArrayMaintenanceMode",
+          "path": "src/Illuminate/Foundation/ArrayMaintenanceMode.php",
+          "line": 29,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "payload",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": "void",
+          "signature": "function activate(array $payload): void"
+        },
+        "deactivate": {
+          "origin": "Illuminate\\Foundation\\ArrayMaintenanceMode",
+          "path": "src/Illuminate/Foundation/ArrayMaintenanceMode.php",
+          "line": 40,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": "void",
+          "signature": "function deactivate(): void"
+        },
+        "active": {
+          "origin": "Illuminate\\Foundation\\ArrayMaintenanceMode",
+          "path": "src/Illuminate/Foundation/ArrayMaintenanceMode.php",
+          "line": 51,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": "bool",
+          "signature": "function active(): bool"
+        },
+        "data": {
+          "origin": "Illuminate\\Foundation\\ArrayMaintenanceMode",
+          "path": "src/Illuminate/Foundation/ArrayMaintenanceMode.php",
+          "line": 61,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": "array",
+          "signature": "function data(): array"
+        }
+      }
+    },
     "Illuminate\\Foundation\\Bootstrap\\BootProviders": {
       "kind": "class",
       "path": "src/Illuminate/Foundation/Bootstrap/BootProviders.php",
@@ -80312,6 +80480,94 @@
         }
       }
     },
+    "Illuminate\\Foundation\\FileBasedMaintenanceMode": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/FileBasedMaintenanceMode.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Foundation\\MaintenanceMode"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "activate": {
+          "origin": "Illuminate\\Foundation\\FileBasedMaintenanceMode",
+          "path": "src/Illuminate/Foundation/FileBasedMaintenanceMode.php",
+          "line": 15,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "payload",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": "void",
+          "signature": "function activate(array $payload): void"
+        },
+        "deactivate": {
+          "origin": "Illuminate\\Foundation\\FileBasedMaintenanceMode",
+          "path": "src/Illuminate/Foundation/FileBasedMaintenanceMode.php",
+          "line": 28,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": "void",
+          "signature": "function deactivate(): void"
+        },
+        "active": {
+          "origin": "Illuminate\\Foundation\\FileBasedMaintenanceMode",
+          "path": "src/Illuminate/Foundation/FileBasedMaintenanceMode.php",
+          "line": 40,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": "bool",
+          "signature": "function active(): bool"
+        },
+        "data": {
+          "origin": "Illuminate\\Foundation\\FileBasedMaintenanceMode",
+          "path": "src/Illuminate/Foundation/FileBasedMaintenanceMode.php",
+          "line": 50,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": "array",
+          "signature": "function data(): array"
+        },
+        "path": {
+          "origin": "Illuminate\\Foundation\\FileBasedMaintenanceMode",
+          "path": "src/Illuminate/Foundation/FileBasedMaintenanceMode.php",
+          "line": 60,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": "string",
+          "signature": "function path(): string"
+        }
+      }
+    },
     "Illuminate\\Foundation\\Http\\Concerns\\InteractsWithModels": {
       "kind": "trait",
       "path": "src/Illuminate/Foundation/Http/Concerns/InteractsWithModels.php",
@@ -81938,6 +82194,72 @@
         }
       }
     },
+    "Illuminate\\Foundation\\Http\\MaintenanceModeBypassCookie": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Http/MaintenanceModeBypassCookie.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "create": {
+          "origin": "Illuminate\\Foundation\\Http\\MaintenanceModeBypassCookie",
+          "path": "src/Illuminate/Foundation/Http/MaintenanceModeBypassCookie.php",
+          "line": 16,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Symfony\\Component\\HttpFoundation\\Cookie",
+          "signature": "function create(string $key)"
+        },
+        "isValid": {
+          "origin": "Illuminate\\Foundation\\Http\\MaintenanceModeBypassCookie",
+          "path": "src/Illuminate/Foundation/Http/MaintenanceModeBypassCookie.php",
+          "line": 33,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "cookie",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "key",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isValid(string $cookie, string $key)"
+        }
+      }
+    },
     "Illuminate\\Foundation\\Http\\Middleware\\Concerns\\ExcludesPaths": {
       "kind": "trait",
       "path": "src/Illuminate/Foundation/Http/Middleware/Concerns/ExcludesPaths.php",
@@ -82495,6 +82817,201 @@
           "origin": "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
           "path": "src/Illuminate/Foundation/Http/Middleware/PreventRequestForgery.php",
           "line": 315,
+          "visibility": "public",
+          "static": true,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function flushState()"
+        }
+      }
+    },
+    "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestsDuringMaintenance": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Http/Middleware/PreventRequestsDuringMaintenance.php",
+      "line": 14,
+      "parents": [],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Foundation\\Http\\Middleware\\Concerns\\ExcludesPaths"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestsDuringMaintenance",
+          "path": "src/Illuminate/Foundation/Http/Middleware/PreventRequestsDuringMaintenance.php",
+          "line": 44,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "app",
+              "type": "Illuminate\\Contracts\\Foundation\\Application",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Foundation\\Application"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(Application $app)"
+        },
+        "handle": {
+          "origin": "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestsDuringMaintenance",
+          "path": "src/Illuminate/Foundation/Http/Middleware/PreventRequestsDuringMaintenance.php",
+          "line": 59,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            },
+            {
+              "name": "next",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function handle($request, Closure $next)"
+        },
+        "hasValidBypassCookie": {
+          "origin": "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestsDuringMaintenance",
+          "path": "src/Illuminate/Foundation/Http/Middleware/PreventRequestsDuringMaintenance.php",
+          "line": 120,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            },
+            {
+              "name": "data",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function hasValidBypassCookie($request, array $data)"
+        },
+        "bypassResponse": {
+          "origin": "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestsDuringMaintenance",
+          "path": "src/Illuminate/Foundation/Http/Middleware/PreventRequestsDuringMaintenance.php",
+          "line": 136,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "secret",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\RedirectResponse",
+          "signature": "function bypassResponse(string $secret)"
+        },
+        "getHeaders": {
+          "origin": "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestsDuringMaintenance",
+          "path": "src/Illuminate/Foundation/Http/Middleware/PreventRequestsDuringMaintenance.php",
+          "line": 149,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "data",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function getHeaders($data)"
+        },
+        "getExcludedPaths": {
+          "origin": "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestsDuringMaintenance",
+          "path": "src/Illuminate/Foundation/Http/Middleware/PreventRequestsDuringMaintenance.php",
+          "line": 165,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function getExcludedPaths()"
+        },
+        "except": {
+          "origin": "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestsDuringMaintenance",
+          "path": "src/Illuminate/Foundation/Http/Middleware/PreventRequestsDuringMaintenance.php",
+          "line": 176,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "uris",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function except($uris)"
+        },
+        "flushState": {
+          "origin": "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestsDuringMaintenance",
+          "path": "src/Illuminate/Foundation/Http/Middleware/PreventRequestsDuringMaintenance.php",
+          "line": 188,
           "visibility": "public",
           "static": true,
           "parameters": [],
