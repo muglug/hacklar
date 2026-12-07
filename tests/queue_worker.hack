@@ -2,7 +2,15 @@ namespace Hacklar\Test;
 
 use namespace HH\Lib\C;
 use type HH\Lib\Ref;
-use type Hacklar\Queue\{Worker, WorkerOptions};
+use type Hacklar\Queue\{Worker, WorkerOptions, WorkerStopReason};
+use type Hacklar\Queue\Events\{
+    Looping,
+    WorkerInterrupted,
+    WorkerPausing,
+    WorkerResuming,
+    WorkerStopping,
+};
+use type Hacklar\WorkerEvents;
 
 <<__EntryPoint>>
 async function queue_worker_test(): Awaitable<void> {
@@ -10,6 +18,7 @@ async function queue_worker_test(): Awaitable<void> {
     await queue_worker_controls_contract();
     await queue_worker_concurrency_contract();
     await queue_worker_stop_contract();
+    await queue_worker_signals_contract();
     echo "Queue worker OK\n";
 }
 
@@ -247,6 +256,145 @@ async function queue_worker_stop_contract(): Awaitable<void> {
             $active->value,
         'Idle sleep is bounded by the deadline and checks a global restart after waking',
     );
+}
+
+async function queue_worker_signals_contract(): Awaitable<void> {
+    $events = (new WorkerEvents())->dispatcher;
+    $observed = new Ref<vec<string>>(vec[]);
+    $interrupted = new Ref<vec<WorkerInterrupted>>(vec[]);
+    $stops = new Ref<vec<WorkerStopping>>(vec[]);
+    $events->listen(async $event ==> {
+        if ($event is Looping) {
+            $observed->value[] = 'looping';
+        } else if ($event is WorkerPausing) {
+            invariant(
+                $event->connectionName === 'database' &&
+                    $event->queue === 'signals' &&
+                    $event->workerOptions?->sleep === 0,
+                'Pausing identifies the worker',
+            );
+            $observed->value[] = 'pausing';
+        } else if ($event is WorkerResuming) {
+            invariant(
+                $event->connectionName === 'database' &&
+                    $event->queue === 'signals' &&
+                    $event->workerOptions?->sleep === 0,
+                'Resuming identifies the worker',
+            );
+            $observed->value[] = 'resuming';
+        } else if ($event is WorkerInterrupted) {
+            invariant(
+                $event->connectionName === 'database' &&
+                    $event->queue === 'signals' &&
+                    $event->workerOptions is nonnull,
+                'Interruption identifies the worker',
+            );
+            $observed->value[] = 'interrupted';
+            $interrupted->value[] = $event;
+        } else if ($event is WorkerStopping) {
+            $observed->value[] = 'stopping';
+            $stops->value[] = $event;
+        }
+    });
+    $worker = new Worker(
+        () ==> false,
+        async ($_connection, $_name) ==> false,
+        async ($_connection, $_name) ==> null,
+        $events,
+    );
+    $jobs = new Ref(0);
+    $pauses = new Ref<vec<int>>(vec[]);
+    $status = await $worker->daemon(
+        'database',
+        dict[
+            'signals' => async () ==> {
+                $jobs->value++;
+                if ($jobs->value === 1) {
+                    await queue_worker_signal(\SIGUSR2, () ==> $worker->paused);
+                } else {
+                    await queue_worker_signal(
+                        \SIGQUIT,
+                        () ==> $worker->shouldQuit,
+                    );
+                }
+                return true;
+            },
+        ],
+        new WorkerOptions(0),
+        () ==> true,
+        async $milliseconds ==> {
+            invariant($worker->paused, 'Only a paused worker sleeps here');
+            $pauses->value[] = $milliseconds;
+            if (C\count($pauses->value) === 2)
+                await queue_worker_signal(\SIGCONT, () ==> !$worker->paused);
+        },
+    );
+    invariant(C\count($stops->value) === 1, 'The worker stops once');
+    $stop = $stops->value[0];
+    invariant(
+        $status === Worker::EXIT_SUCCESS &&
+            $jobs->value === 2 &&
+            $pauses->value === vec[1000, 1000] &&
+            $observed->value ===
+                vec[
+                    'looping',
+                    'pausing',
+                    'resuming',
+                    'looping',
+                    'interrupted',
+                    'stopping',
+                ] &&
+            $interrupted->value[0]->signal === \SIGQUIT &&
+            $stop->reason === WorkerStopReason::Interrupted &&
+            $stop->jobsProcessed === 2,
+        'SIGUSR2 pauses polling without Looping, SIGCONT resumes, and SIGQUIT interrupts',
+    );
+
+    $worker->shouldQuit = false;
+    $observed->value = vec[];
+    $hooks = new Ref(0);
+    $status = await $worker->daemon(
+        'database',
+        dict['signals' => async () ==> false],
+        new WorkerOptions(5),
+        () ==> $hooks->value === 0,
+        async $_milliseconds ==> {
+            await queue_worker_signal(\SIGTERM, () ==> $hooks->value === 1);
+        },
+        null,
+        () ==> {
+            $hooks->value++;
+        },
+    );
+    invariant(
+        $status === Worker::EXIT_SUCCESS &&
+            $hooks->value === 1 &&
+            $observed->value === vec['looping', 'interrupted', 'stopping'] &&
+            C\lastx($interrupted->value)->signal === \SIGTERM &&
+            C\lastx($stops->value)->reason === WorkerStopReason::Interrupted,
+        'SIGTERM interrupts the worker and notifies its host before stopping',
+    );
+
+    $worker->paused = true;
+    \posix_kill(\posix_getpid(), \SIGCONT);
+    \pcntl_signal_dispatch();
+    invariant(
+        $worker->paused,
+        'The daemon restores default handlers for the worker signals',
+    );
+}
+
+async function queue_worker_signal(
+    int $signal,
+    (function(): bool) $observed,
+): Awaitable<void> {
+    invariant(\posix_kill(\posix_getpid(), $signal), 'Cannot signal worker');
+    for ($i = 0; $i < 200; $i++) {
+        \pcntl_signal_dispatch();
+        if ($observed()) return;
+        await \HH\Asio\usleep(5000);
+    }
+    invariant_violation('The worker did not observe signal %d', $signal);
 }
 
 function queue_worker_without_controls(): Worker {

@@ -18,8 +18,11 @@ use type Hacklar\Queue\Events\{
     JobTimedOut,
     Looping,
     WorkerIdle,
+    WorkerInterrupted,
+    WorkerPausing,
     WorkerQueuePaused,
     WorkerQueueResumed,
+    WorkerResuming,
     WorkerStarting,
     WorkerStopping,
 };
@@ -30,6 +33,9 @@ case type MaintenanceStatus = bool | Awaitable<bool>;
 case type WorkerEvent = WorkerStarting
     | Looping
     | WorkerIdle
+    | WorkerInterrupted
+    | WorkerPausing
+    | WorkerResuming
     | WorkerQueuePaused
     | WorkerQueueResumed
     | WorkerStopping
@@ -52,6 +58,12 @@ final class Worker {
     const int EXIT_ERROR = 1;
     const int EXIT_MEMORY_LIMIT = 12;
 
+    public bool $shouldQuit = false;
+    public bool $paused = false;
+    // Signal handlers cannot await, so their events wait for the next loop step.
+    private vec<WorkerEvent> $signalEvents = vec[];
+    private ?(function(): void) $interrupt = null;
+
     public function __construct(
         private (function(): MaintenanceStatus) $isDownForMaintenance,
         private (function(string, ?string): Awaitable<bool>) $isPaused,
@@ -73,6 +85,7 @@ final class Worker {
         (function(): bool) $running,
         (function(int): Awaitable<void>) $pause,
         ?float $startedAt = null,
+        ?(function(): void) $interrupt = null,
     ): Awaitable<int> {
         $options = clone $options;
         $options->validateAttemptDefaults();
@@ -107,21 +120,31 @@ final class Worker {
         $lastJobProcessedAt = null;
         $reason = null;
         $status = self::EXIT_SUCCESS;
+        $signals = $this->supportsAsyncSignals();
+        if ($signals) {
+            $this->interrupt = $interrupt;
+            $this->listenForSignals($connectionName, $queue, $options);
+        }
+        $active = () ==> {
+            if ($signals) \pcntl_signal_dispatch();
+            return !$this->shouldQuit && $running();
+        };
 
         try {
             while (true) {
-                if (!$running()) {
+                $continue = $active();
+                await $this->raiseSignalEvents();
+                if (!$continue) {
                     $reason = WorkerStopReason::Interrupted;
                     break;
                 }
                 $ran = 0;
-                if (
-                    await $this->daemonShouldRun(
-                        $options,
-                        $connectionName,
-                        $queue,
-                    )
-                ) {
+                $shouldRun = await $this->daemonShouldRun(
+                    $options,
+                    $connectionName,
+                    $queue,
+                );
+                if ($shouldRun) {
                     list($ready, $pausedQueues) = await $this->readyQueues(
                         $connectionName,
                         $queues,
@@ -140,7 +163,7 @@ final class Worker {
                     list($ran, $completedAt) = await $this->runAvailableJobs(
                         $ready,
                         $slots,
-                        $running,
+                        $active,
                         $options,
                     );
                     if ($completedAt is nonnull) {
@@ -160,9 +183,12 @@ final class Worker {
                     ? ($lastJobProcessedAt ?? $startTime) +
                     $options->stopWhenEmptyFor
                     : null;
+                // A paused worker waits at least one second, as in pauseWorker().
+                $interval =
+                    !$shouldRun && $sleepMillis === 0 ? 1000 : $sleepMillis;
                 $now = (float)\microtime(true);
                 $remaining = $options->maxTime === 0
-                    ? $sleepMillis
+                    ? $interval
                     : (int)(1000 * ($deadline - $now));
                 if ($ran > 0 && $restMillis > 0) {
                     await $pause($restMillis);
@@ -176,12 +202,14 @@ final class Worker {
                     )
                 ) {
                     await $pause(
-                        Math\minva(Math\maxva($remaining, 0), $sleepMillis),
+                        Math\minva(Math\maxva($remaining, 0), $interval),
                     );
                 }
 
                 $now = (float)\microtime(true);
-                if (!$running()) {
+                $continue = $active();
+                await $this->raiseSignalEvents();
+                if (!$continue) {
                     $reason = WorkerStopReason::Interrupted;
                     break;
                 }
@@ -226,7 +254,13 @@ final class Worker {
         } catch (\Hacklar\TaskCancelled $error) {
             if ($running()) throw $error;
             $reason = WorkerStopReason::Interrupted;
+        } finally {
+            if ($signals) {
+                self::resetSignalHandlers();
+                $this->interrupt = null;
+            }
         }
+        await $this->raiseSignalEvents();
         return await $this->stop(
             $status,
             $options,
@@ -271,12 +305,74 @@ final class Worker {
     ): Awaitable<bool> {
         if (!await $this->allowsPolling($connectionName, $options))
             return false;
+        if ($this->paused) return false;
         $events = $this->events;
         if ($options->once || $events is null) return true;
         $decision = await $events->until(
             new Looping($connectionName, $queue, clone $options),
         );
         return !($decision is EventDecision && $decision->isVeto());
+    }
+
+    /**
+     * HHVM has no asynchronous signal delivery, so the daemon dispatches
+     * pending signals between steps. Termination signals also call the
+     * daemon's interrupt hook, which lets a tick scope cancel its sleep.
+     */
+    protected function listenForSignals(
+        ?string $connectionName = null,
+        ?string $queue = null,
+        ?WorkerOptions $options = null,
+    ): void {
+        foreach (vec[\SIGQUIT, \SIGTERM, \SIGINT] as $signal) {
+            \pcntl_signal($signal, (int $signal) ==> {
+                $this->shouldQuit = true;
+                $this->signalEvents[] = new WorkerInterrupted(
+                    $signal,
+                    $connectionName,
+                    $queue,
+                    $options is null ? null : clone $options,
+                );
+                $interrupt = $this->interrupt;
+                if ($interrupt is nonnull) $interrupt();
+            });
+        }
+        \pcntl_signal(\SIGUSR2, (int $_) ==> {
+            $this->paused = true;
+            $this->signalEvents[] = new WorkerPausing(
+                $connectionName,
+                $queue,
+                $options is null ? null : clone $options,
+            );
+        });
+        \pcntl_signal(\SIGCONT, (int $_) ==> {
+            $this->paused = false;
+            $this->signalEvents[] = new WorkerResuming(
+                $connectionName,
+                $queue,
+                $options is null ? null : clone $options,
+            );
+        });
+    }
+
+    protected function supportsAsyncSignals(): bool {
+        return \extension_loaded('pcntl') === true;
+    }
+
+    private static function resetSignalHandlers(): void {
+        foreach (
+            vec[\SIGQUIT, \SIGTERM, \SIGINT, \SIGUSR2, \SIGCONT] as $signal
+        )
+            \pcntl_signal($signal, \SIG_DFL);
+    }
+
+    private async function raiseSignalEvents(): Awaitable<void> {
+        while ($this->signalEvents !== vec[]) {
+            $events = $this->signalEvents;
+            $this->signalEvents = vec[];
+            foreach ($events as $event)
+                await $this->dispatch($event);
+        }
     }
 
     private async function allowsPolling(

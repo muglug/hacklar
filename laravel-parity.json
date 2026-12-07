@@ -1038,6 +1038,18 @@
     "Illuminate\\Auth\\EloquentUserProvider": {
       "hack": "src/Hacklar/Auth/EloquentUserProvider.hack",
       "php": "src/Illuminate/Auth/EloquentUserProvider.php"
+    },
+    "Illuminate\\Queue\\Events\\WorkerInterrupted": {
+      "hack": "src/Hacklar/Queue/Events/WorkerInterrupted.hack",
+      "php": "src/Illuminate/Queue/Events/WorkerInterrupted.php"
+    },
+    "Illuminate\\Queue\\Events\\WorkerPausing": {
+      "hack": "src/Hacklar/Queue/Events/WorkerPausing.hack",
+      "php": "src/Illuminate/Queue/Events/WorkerPausing.php"
+    },
+    "Illuminate\\Queue\\Events\\WorkerResuming": {
+      "hack": "src/Hacklar/Queue/Events/WorkerResuming.hack",
+      "php": "src/Illuminate/Queue/Events/WorkerResuming.php"
     }
   },
   "php_dependency_paths": {
@@ -1061,6 +1073,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "d834e40518f55ecc3cec06b700335c571de347e2315b1518cc5846ed28a2ca56",
+  "upstream_snapshot_sha256": "cdf1fa569f08ec7b359438b49435558ee74f95029a6c49e5cc5d8ba2a2e2ba6d",
   "baseline": "laravel-parity-baseline.json"
 }

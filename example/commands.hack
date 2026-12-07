@@ -1042,6 +1042,7 @@ function commands(
                         $running,
                         $pause,
                         $startedAt,
+                        () ==> $tickScope->stop(),
                     );
                     if ($status !== Worker::EXIT_SUCCESS) {
                         throw new Hacklar\CommandFailed(

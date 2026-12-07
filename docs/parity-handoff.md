@@ -176,6 +176,7 @@ Framework and extension APIs use the `Hacklar` namespace. Framework source paths
 - URL generators can format hosts and paths using route metadata, resolve missing route names, and use a dynamic key ring. Absolute signature verification checks the formatted authority with the matched route. Cloning a generator with a new key resolver preserves the original generator.
 - Grouped typed casts bind disjoint sets of backing labels to one value object. Direct edits take precedence for the affected column. Partial updates preserve pending cast changes on other columns, and clones capture independent scalar snapshots.
 - Session guards can dispatch typed Attempting, Validated, Failed, Authenticated, Login, and Logout events. Persistent login and logout events follow the final committed browser state. Remembered logins and session reads emit request-scoped observations.
+- Queue daemons install Laravel's worker signal handlers. SIGQUIT, SIGTERM, and SIGINT set `shouldQuit` and emit `WorkerInterrupted`. SIGUSR2 and SIGCONT toggle `paused` and emit `WorkerPausing` and `WorkerResuming`. A paused worker skips `Looping` and sleeps at least one second. Handlers are restored to the defaults when the daemon exits. Artisan passes the tick scope's stop as the interrupt hook so a termination signal still cancels the idle sleep.
 - Durable queue dispatch emits JobQueueing before staging or publishing and JobQueued after acceptance. SQL and broker outbox writes emit acceptance after the outer commit. Partial SQS batches emit acceptance for confirmed job IDs.
 
 All seven CI jobs passed on the named guard and typed cast checkpoint at `6407125` with Hakana analysis enabled. Check the latest commit's Actions run for the newer parity checkpoints.
@@ -184,9 +185,9 @@ All seven CI jobs passed on the named guard and typed cast checkpoint at `640712
 
 The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca23712a`.
 
-- `laravel-parity.json` maps 258 core declarations and pins the upstream snapshot checksum.
-- `laravel-parity-upstream.json` records 375 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
-- `laravel-parity-baseline.json` records **13,746 unresolved structural findings**. The baseline covers Laravel's inherited console command and Symfony dependencies, forwarded builder differences, HTTP-client interfaces, and the typed routing, event, cast, and authentication contracts.
+- `laravel-parity.json` maps 261 core declarations and pins the upstream snapshot checksum.
+- `laravel-parity-upstream.json` records 378 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
+- `laravel-parity-baseline.json` records **13,744 unresolved structural findings**. The baseline covers Laravel's inherited console command and Symfony dependencies, forwarded builder differences, HTTP-client interfaces, and the typed routing, event, cast, and authentication contracts.
 - `--check` fails on new/changed findings, stale baseline entries, source correspondence errors and snapshot tampering. `--strict` currently fails because parity debt remains. Neither certifies behavioral parity.
 - `--report --class CLASS` accepts the Hacklar or PHP class name and includes both declarations and their source origins. External dependencies and unresolved dynamic behavior remain visible.
 - Grouped imports resolve aliases in inheritance, trait origins and signatures. Fully qualified references and quoted shape keys retain their meaning when an import uses the same name.
@@ -211,7 +212,7 @@ Type normalization recognizes some Hack container/async/callable idioms. It is d
 1. Continue the remaining built-in casts and setter descriptors. Port the remaining one-of-many and relation APIs and bundled pagination themes. Review runtime-selected connections and custom collection types in model restoration.
 2. Continue HTTP client transfer events, PSR access, and remaining `Fluent` accessors. Encryption still needs closure signing, framework aliases, and the remaining encrypted-cookie middleware APIs. Rate limiting still needs route middleware string configuration and remaining trait APIs. Sessions still need additional backend integrations.
 3. Extend console class discovery, command input and event controls. Port maintenance driver selection and early pre-rendered responses, the remaining container APIs, validation and FormRequest, the token auth driver, device-specific logout and Basic Auth. Continue routing with route-query binding types, remaining group attributes, and URL behavior for request base paths.
-4. Port the remaining queue transport, worker and bus contracts, including worker signals and the failed-job provider's generic `log()` entry point.
+4. Port the remaining queue transport, worker and bus contracts, including job signal notification (`Interruptible`, `JobInterrupted`) and the failed-job provider's generic `log()` entry point. `log()` needs a write path for SQL rows, Redis, and SQS, and somewhere to store the exception, since failed records don't keep it yet.
 5. Review the other mapped services, contracts and fakes. The audit reports their missing methods and signatures. Keep non-Laravel functionality in the extension package.
 
 ## Checks and runtime
@@ -227,4 +228,4 @@ HHVM CI uses the v6 image pinned by digest in `ci/hhvm-image`. There are seven j
 
 ## Checkout state
 
-The HTTP request groups and middleware, queued-model restoration, worker timeouts, and Eloquent auth checkpoint started from a clean `main` at `8d8afb2`. Review status before synchronizing.
+The worker signal checkpoint started from a clean `main` at `922798f`. Its runtime test is in `tests/queue_worker.hack`. Review status before synchronizing.
