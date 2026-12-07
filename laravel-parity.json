@@ -799,6 +799,10 @@
       "hack": "src/Illuminate/Http/Exceptions/HttpResponseException.hack",
       "php": "src/Illuminate/Http/Exceptions/HttpResponseException.php"
     },
+    "Illuminate\\Http\\Exceptions\\PostTooLargeException": {
+      "hack": "src/Illuminate/Http/Exceptions/PostTooLargeException.hack",
+      "php": "src/Illuminate/Http/Exceptions/PostTooLargeException.php"
+    },
     "Illuminate\\Http\\Exceptions\\ThrottleRequestsException": {
       "hack": "src/Illuminate/Http/Exceptions/ThrottleRequestsException.hack",
       "php": "src/Illuminate/Http/Exceptions/ThrottleRequestsException.php"
@@ -1209,6 +1213,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "e46dd4f6a5686becfa9603d55f7389f12d0c5890caa040c178a17398176b2ba7",
+  "upstream_snapshot_sha256": "838eb94495e4f09390725955b87177feb4a4bc435b693c5b569bad7b76923a58",
   "baseline": "laravel-parity-baseline.json"
 }

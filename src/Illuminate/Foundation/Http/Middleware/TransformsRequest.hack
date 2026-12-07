@@ -8,7 +8,8 @@ type RequestSkipCallback = (function(Request): bool);
 
 // Rewrites every query and body input value through transform(), keyed by
 // its dotted path.
-abstract class TransformsRequest {
+/* HAKANA_IGNORE[MissingFinalOrAbstract] Laravel's TransformsRequest is concrete and subclassed. */
+class TransformsRequest {
     protected int $maxKeyBytes = 20 * 1024 * 1024;
     protected int $keyBytes = 0;
 
@@ -21,12 +22,18 @@ abstract class TransformsRequest {
         return $next($request);
     }
 
+    // Each bag is replaced only when a value changed, so unchanged input
+    // is not copied.
     protected function clean(Request $request): void {
-        $request->query = $this->cleanParameterBag($request->query);
+        $query = $this->cleanParameterBag($request->query);
+        if ($query !== $request->query) $request->query = $query;
         if ($request->isJson()) {
-            $request->replace($this->cleanParameterBag($request->json()));
+            $json = $request->json();
+            $cleaned = $this->cleanParameterBag($json);
+            if ($cleaned !== $json) $request->replace($cleaned);
         } else {
-            $request->form = $this->cleanParameterBag($request->form);
+            $form = $this->cleanParameterBag($request->form);
+            if ($form !== $request->form) $request->form = $form;
         }
     }
 
@@ -44,18 +51,21 @@ abstract class TransformsRequest {
         foreach ($data as $key => $value) {
             $this->keyBytes += $prefixLength + Str\length((string)$key);
             if ($this->keyBytes > $this->maxKeyBytes)
-                throw new \Hacklar\HttpError(
-                    413,
+                throw new \Illuminate\Http\Exceptions\PostTooLargeException(
                     'The cumulative size of the input keys is too large.',
                 );
-            $data[$key] = $this->cleanValue($keyPrefix.(string)$key, $value);
+            $cleaned = $this->cleanValue($keyPrefix.(string)$key, $value);
+            // Avoid copying arrays when none of their values have changed.
+            if ($cleaned !== $value) $data[$key] = $cleaned;
         }
         return $data;
     }
 
     protected function cleanValue(string $key, mixed $value): mixed {
-        if ($value is vec<_>)
-            return vec($this->cleanArray(dict($value), $key.'.'));
+        if ($value is vec<_>) {
+            $cleaned = vec($this->cleanArray(dict($value), $key.'.'));
+            return $cleaned === $value ? $value : $cleaned;
+        }
         if ($value is dict<_, _>)
             return $this->cleanArray(dict<arraykey, mixed>($value), $key.'.');
         return $this->transform($key, $value);

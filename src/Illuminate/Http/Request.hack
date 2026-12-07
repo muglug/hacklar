@@ -725,9 +725,16 @@ final class Request {
                 return $normalized['input'];
             $this->normalizedJson = null;
         }
+        // Decoded once per body, as Laravel keeps the json() bag.
         $data = \json_decode($this->body, true, 512, \JSON_FB_HACK_ARRAYS);
-        if ($data is dict<_, _>) return $data;
-        if ($data is vec<_>) return dict($data);
-        return $data is nonnull ? dict[0 => $data] : dict[];
+        $input = $data is dict<_, _>
+            ? $data
+            : (
+                $data is vec<_>
+                    ? dict($data)
+                    : ($data is nonnull ? dict[0 => $data] : dict[])
+            );
+        $this->normalizedJson = shape('body' => $this->body, 'input' => $input);
+        return $input;
     }
 }

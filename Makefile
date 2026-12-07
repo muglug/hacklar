@@ -162,6 +162,8 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Validation/ValidationExceptionTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Http/HttpUploadedFileTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/SupportInteractsWithDataTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/FoundationArrayMaintenanceModeTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/Http/Middleware/TransformsRequestTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/Http/Middleware/TrimStringsTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/Http/Middleware/ConvertEmptyStringsToNullTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Pagination/PaginatorTest.hack

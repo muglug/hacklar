@@ -1059,6 +1059,10 @@
       "git_blob": "ffa6d795b4f5c4a04f26fb73aa1495c7be52e99d",
       "sha256": "473e663a1dca5a936357eebfd739cf136c8f1bc0d82757141310382d2e3e8f95"
     },
+    "src/Illuminate/Http/Exceptions/PostTooLargeException.php": {
+      "git_blob": "e317448f02bb731d247864273ca04552e9ce842f",
+      "sha256": "fd1e6d2ad8549ca5c8ae1ce0d6f7273fc7ad05c9fd2cc8f9aebd82b839e32bf1"
+    },
     "src/Illuminate/Http/Exceptions/ThrottleRequestsException.php": {
       "git_blob": "bbfd0c9c254cedd6e86ffd80a3078bb1fbc854f8",
       "sha256": "f5f13d4d9b3ba3828dcc4aeafe00a919cff232897cf1c75018cc653c0e1b5c2c"
@@ -99790,6 +99794,69 @@
           "return_type": "",
           "doc_return": "\\Symfony\\Component\\HttpFoundation\\Response",
           "signature": "function getResponse()"
+        }
+      }
+    },
+    "Illuminate\\Http\\Exceptions\\PostTooLargeException": {
+      "kind": "class",
+      "path": "src/Illuminate/Http/Exceptions/PostTooLargeException.php",
+      "line": 8,
+      "parents": [
+        "Symfony\\Component\\HttpKernel\\Exception\\HttpException"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Http\\Exceptions\\PostTooLargeException",
+          "path": "src/Illuminate/Http/Exceptions/PostTooLargeException.php",
+          "line": 18,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "message",
+              "type": "",
+              "optional": true,
+              "default": "''",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "previous",
+              "type": "?Throwable",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Throwable|null"
+            },
+            {
+              "name": "headers",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "code",
+              "type": "",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct($message = '', ?Throwable $previous = null, array $headers = [], $code = 0)"
         }
       }
     },

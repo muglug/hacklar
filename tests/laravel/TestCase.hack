@@ -175,6 +175,20 @@ abstract class TestCase {
         );
     }
 
+    final protected static function assertLessThan(
+        num $expected,
+        num $actual,
+    ): void {
+        if (!($actual < $expected))
+            self::fail(
+                'Failed asserting that '.
+                (string)$actual.
+                ' is less than '.
+                (string)$expected.
+                '.',
+            );
+    }
+
     final protected static function fail(string $message): noreturn {
         throw new AssertionFailed($message);
     }
