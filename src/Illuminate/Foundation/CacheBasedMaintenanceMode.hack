@@ -19,21 +19,25 @@ final class CacheBasedMaintenanceMode implements MaintenanceMode {
         MaintenanceModePayload $payload,
     ): Awaitable<void> {
         invariant(
-            await $this->store->put($this->key, $payload),
+            await $this->getStore()->put($this->key, $payload),
             'Could not write maintenance mode to the cache',
         );
     }
 
     public async function deactivate(): Awaitable<void> {
-        await $this->store->forget($this->key);
+        await $this->getStore()->forget($this->key);
     }
 
     public async function active(): Awaitable<bool> {
-        return (await $this->store->get($this->key)) is nonnull;
+        return (await $this->getStore()->get($this->key)) is nonnull;
+    }
+
+    protected function getStore(): Store {
+        return $this->store;
     }
 
     public async function data(): Awaitable<?MaintenanceModePayload> {
-        $payload = await $this->store->get($this->key);
+        $payload = await $this->getStore()->get($this->key);
         return $payload is null ? null : MaintenancePayload::decode($payload);
     }
 }

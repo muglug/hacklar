@@ -188,6 +188,28 @@ async function http_client_factory_tests(): Awaitable<void> {
         $fallback->status() === 204,
         'An exhausted sequence uses its fallback',
     );
+    $file = \sys_get_temp_dir().'/hacklar-sequence-'.\bin2hex(\random_bytes(4));
+    \file_put_contents($file, '{"from":"file"}');
+    $files = new Factory($transport);
+    $files->fakeSequence('https://api.test/file')
+        ->pushFile($file, 201, dict['X-File' => 'yes'])
+        ->whenEmpty(Factory::response('', 404));
+    $fromFile = await $files->get('https://api.test/file');
+    \unlink($file);
+    invariant(
+        $fromFile->status() === 201 &&
+            $fromFile->body() === '{"from":"file"}' &&
+            $fromFile->header('x-file') === 'yes',
+        'A sequence can answer with a file',
+    );
+    invariant(
+        \Illuminate\Routing\Exceptions\MissingRateLimiterException::forLimiterAndUser(
+            'uploads',
+            'App\\User',
+        )->getMessage() ===
+            'Rate limiter [App\\User::uploads] is not defined.',
+        'Missing per-user limiters name the model',
+    );
 
     $exhaust = new Factory($transport);
     $sequence = $exhaust->sequence(vec[Factory::failedConnection()]);

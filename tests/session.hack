@@ -1627,6 +1627,20 @@ async function auth_manager_contract(Connection $db): Awaitable<void> {
             $passed->body === 'reached',
         'Guard-specific middleware falls back to the shared redirect callback',
     );
+    $verify = new \Illuminate\Auth\Middleware\EnsureEmailIsVerified(
+        async $_ ==> false,
+        '/verify',
+    );
+    $unverified =
+        new Request('GET', '/account', '', dict['accept' => 'text/html']);
+    $unverified->setRequestUser('guard-customer', null);
+    $notice = await (
+        $verify->redirectTo('/verify/other')
+    )($unverified, async $_ ==> new Response(200, 'unreachable'));
+    invariant(
+        ($notice->headers['Location'] ?? null) === '/verify/other',
+        'The verified-email middleware can redirect to another notice',
+    );
 
     foreach (vec['missing', 'other'] as $name) {
         try {

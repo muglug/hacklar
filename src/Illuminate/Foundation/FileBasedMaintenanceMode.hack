@@ -47,7 +47,7 @@ final class FileBasedMaintenanceMode implements MaintenanceMode {
         );
     }
 
-    private function path(): string {
+    protected function path(): string {
         return $this->directory.'/'.self::MARKER;
     }
 }

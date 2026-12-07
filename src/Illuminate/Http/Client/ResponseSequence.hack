@@ -27,6 +27,16 @@ final class ResponseSequence {
         return $this->push('', $status, $headers);
     }
 
+    public function pushFile(
+        string $filePath,
+        int $status = 200,
+        FakeResponseHeaders $headers = dict[],
+    ): this {
+        $contents = \file_get_contents($filePath);
+        invariant($contents is string, 'Cannot read the response file');
+        return $this->push($contents, $status, $headers);
+    }
+
     public function pushFailedConnection(?string $message = null): this {
         return $this->pushResponse(Factory::failedConnection($message));
     }
