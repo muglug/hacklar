@@ -15,6 +15,7 @@ function validated_input_tests(): void {
     validation_after_callbacks();
     retry_failed_validation_callback();
     conditional_and_identifier_input();
+    validated_input_array_access();
     echo "Validated input projection passed\n";
 }
 
@@ -519,5 +520,33 @@ function conditional_and_identifier_input(): void {
             $badUuid &&
             $badUlid,
         'Conditional, identifier and interval input helpers',
+    );
+}
+
+function validated_input_array_access(): void {
+    $input = new \Illuminate\Support\ValidatedInput(
+        dict['name' => 'Ada', 3 => 'three', 'empty' => null],
+    );
+    $input->offsetSet(null, 'appended');
+    $input->offsetSet('role', 'admin');
+    $input->offsetUnset('name');
+    $input->offsetUnset('missing');
+    $seen = dict[];
+    foreach ($input->getIterator() as $key => $value)
+        $seen[$key] = $value;
+    invariant(
+        !$input->offsetExists('name') &&
+            !$input->offsetExists('empty') &&
+            $input->offsetExists(4) &&
+            $input->offsetGet(4) === 'appended' &&
+            $input->offsetGet('missing') is null &&
+            $seen ===
+                dict[
+                    3 => 'three',
+                    'empty' => null,
+                    4 => 'appended',
+                    'role' => 'admin',
+                ],
+        'Validated input supports array-style access and iteration',
     );
 }

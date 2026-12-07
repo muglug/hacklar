@@ -1,6 +1,6 @@
 namespace Illuminate\Support;
 
-use namespace HH\Lib\Vec;
+use namespace HH\Lib\{C, Vec};
 use type Illuminate\Contracts\Support\Arrayable;
 use type Illuminate\Http\UploadedFile;
 use type Illuminate\Support\Traits\DataKeys;
@@ -64,5 +64,34 @@ final class ValidatedInput implements Arrayable<arraykey, mixed> {
 
     public function toArray(): dict<arraykey, mixed> {
         return $this->input;
+    }
+
+    public function getIterator(): \HH\KeyedIterator<arraykey, mixed> {
+        return new \ArrayIterator<mixed>($this->input);
+    }
+
+    public function offsetExists(arraykey $key): bool {
+        return ($this->input[$key] ?? null) is nonnull;
+    }
+
+    public function offsetGet(arraykey $key): mixed {
+        return $this->input[$key] ?? null;
+    }
+
+    // A null key appends at the next integer index, as PHP's $input[] does.
+    public function offsetSet(?arraykey $key, mixed $value): void {
+        if ($key is null) {
+            $next = 0;
+            foreach (Vec\keys($this->input) as $existing) {
+                if ($existing is int && $existing >= $next)
+                    $next = $existing + 1;
+            }
+            $key = $next;
+        }
+        $this->input[$key] = $value;
+    }
+
+    public function offsetUnset(arraykey $key): void {
+        if (C\contains_key($this->input, $key)) unset($this->input[$key]);
     }
 }
