@@ -11,6 +11,8 @@ use type HackCompat\{Handler};
 use type Laravel\Head\Head;
 
 final class PreventRequestsDuringMaintenance {
+    private static vec<string> $neverPrevent = vec[];
+
     public function __construct(
         private Application $app,
         private vec<string> $except = vec[],
@@ -21,8 +23,7 @@ final class PreventRequestsDuringMaintenance {
         Handler $next,
     ): Awaitable<Response> {
         $path = self::requestPath($request);
-        if (self::shouldPassThrough($request, $path, $this->getExcludedPaths()))
-            return await $next($request);
+        if ($this->inExceptArray($request)) return await $next($request);
 
         $payload = await $this->app->maintenanceMode()->data();
         if (
@@ -38,11 +39,8 @@ final class PreventRequestsDuringMaintenance {
         if ($secret is nonnull && $secret !== '') {
             if (\hash_equals($secret, $path))
                 return $this->bypassResponse($request, $secret);
-            $cookie = $request->cookie(MaintenanceModeBypassCookie::NAME);
-            if (
-                $cookie is nonnull &&
-                MaintenanceModeBypassCookie::isValid($cookie, $secret)
-            ) return await $next($request);
+            if ($this->hasValidBypassCookie($request, $payload))
+                return await $next($request);
         }
 
         $json = $request->expectsJson();
@@ -91,8 +89,38 @@ final class PreventRequestsDuringMaintenance {
         return $response;
     }
 
+    protected function hasValidBypassCookie(
+        Request $request,
+        MaintenanceModePayload $payload,
+    ): bool {
+        $secret = $payload['secret'] ?? null;
+        $cookie = $request->cookie(MaintenanceModeBypassCookie::NAME);
+        return $secret is nonnull &&
+            $secret !== '' &&
+            $cookie is nonnull &&
+            MaintenanceModeBypassCookie::isValid($cookie, $secret);
+    }
+
+    protected function inExceptArray(Request $request): bool {
+        return self::shouldPassThrough(
+            $request,
+            self::requestPath($request),
+            $this->getExcludedPaths(),
+        );
+    }
+
     public function getExcludedPaths(): vec<string> {
-        return $this->except;
+        return Vec\unique(Vec\concat($this->except, self::$neverPrevent));
+    }
+
+    // Paths that bypass maintenance mode for every instance of the middleware.
+    public static function except(vec<string> $uris): void {
+        self::$neverPrevent =
+            Vec\unique(Vec\concat(self::$neverPrevent, $uris));
+    }
+
+    public static function flushState(): void {
+        self::$neverPrevent = vec[];
     }
 
     private static function shouldPassThrough(
@@ -136,7 +164,7 @@ final class PreventRequestsDuringMaintenance {
         return '/'.Str\trim_left($path, '/');
     }
 
-    private function bypassResponse(
+    protected function bypassResponse(
         Request $request,
         string $secret,
     ): Response {
@@ -155,7 +183,7 @@ final class PreventRequestsDuringMaintenance {
         );
     }
 
-    private function getHeaders(
+    protected function getHeaders(
         MaintenanceModePayload $payload,
     ): dict<string, string> {
         $headers = dict['Cache-Control' => 'no-store'];
