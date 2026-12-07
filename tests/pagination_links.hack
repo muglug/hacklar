@@ -486,8 +486,76 @@ function pagination_collection_helpers(): void {
     );
 }
 
+async function pagination_item_access(): Awaitable<void> {
+    $page = new Paginator(vec['a', 'b', 'c'], 3, 1, shape('path' => '/p'));
+    $page->offsetSet(null, 'd');
+    $page->offsetSet(1, 'B');
+    $page->offsetSet(4, 'e');
+    $page->offsetUnset(0);
+    $tapped = new \HH\Lib\Ref(0);
+    $page = $page->tap($p ==> {
+        $tapped->value = $p->count();
+    });
+    invariant(
+        $page->items() === vec['B', 'c', 'd', 'e'] &&
+            $page->offsetExists(3) &&
+            !$page->offsetExists(4) &&
+            $page->offsetGet(0) === 'B' &&
+            $tapped->value === 4,
+        'Paginator items are read and written by index',
+    );
+    $html = await $page->toHtml();
+    invariant(
+        $html === (await $page->render()->toStringAsync()),
+        'toHtml renders the links',
+    );
+
+    $cursor = new CursorPaginator(
+        vec[1, 2],
+        2,
+        null,
+        shape('path' => '/c', 'parameters' => vec['id']),
+    );
+    $cursor->addQuery('sort', 'name')
+        ->addQuery('position', 'ignored')
+        ->setCursorName('position')
+        ->fragment('top')
+        ->setPath('/cursor')
+        ->through($item ==> $item * 10)
+        ->tap($c ==> {
+            $tapped->value = $c->count();
+        })
+        ->offsetSet(null, 30);
+    $cursor->offsetUnset(1);
+    $cursor->setCollection(
+        new \Illuminate\Support\Collection(
+            dict[0 => $cursor->offsetGet(0) ?? 0, 1 => 30],
+        ),
+    )
+        ->offsetSet(0, 5);
+    $cursorHtml = await $cursor->toHtml();
+    $cursorRendered = await $cursor->render()->toStringAsync();
+    invariant(
+        $cursor->getOptions() ===
+            shape(
+                'path' => '/cursor',
+                'query' => dict['sort' => 'name', 'position' => 'ignored'],
+                'cursorName' => 'position',
+                'parameters' => vec['id'],
+                'fragment' => 'top',
+            ) &&
+            $cursor->getCollection()->all() === dict[0 => 5, 1 => 30] &&
+            $cursor->offsetExists(1) &&
+            $tapped->value === 2 &&
+            $cursor->url(null) === '/cursor?sort=name&position=ignored#top' &&
+            $cursorHtml === $cursorRendered,
+        'Cursor paginators keep options, items and fragments',
+    );
+}
+
 <<__EntryPoint>>
 async function test_pagination_links(): Awaitable<void> {
+    await pagination_item_access();
     pagination_url_windows();
     await pagination_link_collection();
     await pagination_edge_links();

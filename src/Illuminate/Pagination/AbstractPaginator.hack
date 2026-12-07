@@ -164,8 +164,8 @@ abstract class AbstractPaginator<TItem>
     public function url(int $page): string {
         $query = $this->query;
         $query[$this->pageName] = $page < 1 ? 1 : $page;
-        return
-            \Hacklar\Pagination::buildUrl($this->path, $query, $this->fragment);
+        return \Hacklar\Pagination::buildUrl($this->path, $query, null).
+            $this->buildFragment();
     }
 
     public function getUrlRange(int $start, int $end): dict<int, string> {
@@ -188,9 +188,7 @@ abstract class AbstractPaginator<TItem>
     }
 
     public function appends(dict<arraykey, mixed> $query): this {
-        foreach ($query as $name => $value)
-            $this->addQuery($name, $value);
-        return $this;
+        return $this->appendArray($query);
     }
 
     public function addQuery(arraykey $key, mixed $value): this {
@@ -256,5 +254,61 @@ abstract class AbstractPaginator<TItem>
     public function withPath(string $path): this {
         $this->path = $path;
         return $this;
+    }
+
+    public function offsetExists(int $key): bool {
+        return C\contains_key($this->items, $key);
+    }
+
+    public function offsetGet(int $key): ?TItem {
+        return $this->items[$key] ?? null;
+    }
+
+    // A null key appends; otherwise the key must name an item or the next
+    // index, as items are a list.
+    public function offsetSet(?int $key, TItem $value): void {
+        if ($key is null || $key === C\count($this->items)) {
+            $this->items[] = $value;
+            return;
+        }
+        invariant(
+            C\contains_key($this->items, $key),
+            'Paginator items are a list',
+        );
+        $this->items[$key] = $value;
+    }
+
+    // Removes the item; later items move down, as items are a list.
+    public function offsetUnset(int $key): void {
+        $this->items = Vec\concat(
+            Vec\take($this->items, $key),
+            Vec\drop($this->items, $key + 1),
+        );
+    }
+
+    public function tap((function(this): mixed) $callback): this {
+        $callback($this);
+        return $this;
+    }
+
+    abstract public function render(
+        ?PaginationView $view = null,
+        dict<string, mixed> $data = dict[],
+    ): \Facebook\XHP\Core\node;
+
+    public async function toHtml(): Awaitable<string> {
+        return await $this->render()->toStringAsync();
+    }
+
+    protected function appendArray(dict<arraykey, mixed> $keys): this {
+        foreach ($keys as $key => $value)
+            $this->addQuery($key, $value);
+        return $this;
+    }
+
+    protected function buildFragment(): string {
+        return $this->fragment is null || $this->fragment === ''
+            ? ''
+            : '#'.$this->fragment;
     }
 }

@@ -1,7 +1,7 @@
 namespace Illuminate\Pagination;
 
-use namespace HH\Lib\{C, Str};
-use type Hacklar\PaginationNavigation;
+use namespace HH\Lib\{C, Str, Vec};
+use type Hacklar\{PaginationNavigation, PaginationView};
 
 type CursorPaginatorOptions<TItem> = shape(
     ?'path' => string,
@@ -144,8 +144,8 @@ abstract class AbstractCursorPaginator<TItem>
     public function url(?Cursor $cursor): string {
         $query = $this->query;
         if ($cursor is nonnull) $query[$this->cursorName] = $cursor->encode();
-        return
-            \Hacklar\Pagination::buildUrl($this->path, $query, $this->fragment);
+        return \Hacklar\Pagination::buildUrl($this->path, $query, null).
+            $this->buildFragment();
     }
 
     public function previousPageUrl(): ?string {
@@ -159,10 +159,7 @@ abstract class AbstractCursorPaginator<TItem>
     }
 
     public function appends(dict<arraykey, mixed> $query): this {
-        foreach ($query as $name => $value) {
-            if ($name !== $this->cursorName) $this->query[$name] = $value;
-        }
-        return $this;
+        return $this->appendArray($query);
     }
 
     public function withQueryString(): this {
@@ -172,5 +169,111 @@ abstract class AbstractCursorPaginator<TItem>
     public function withPath(string $path): this {
         $this->path = $path;
         return $this;
+    }
+
+    public function addQuery(arraykey $key, mixed $value): this {
+        if ($key !== $this->cursorName) $this->query[$key] = $value;
+        return $this;
+    }
+
+    public function fragment(?string $fragment): this {
+        $this->fragment = $fragment;
+        return $this;
+    }
+
+    public function getOptions(): CursorPaginatorOptions<TItem> {
+        $options = shape(
+            'path' => $this->path,
+            'query' => $this->query,
+            'cursorName' => $this->cursorName,
+            'parameters' => $this->parameters,
+        );
+        if ($this->fragment is nonnull) $options['fragment'] = $this->fragment;
+        if ($this->parameterResolver is nonnull)
+            $options['parameterResolver'] = $this->parameterResolver;
+        return $options;
+    }
+
+    public function setCursorName(string $name): this {
+        $this->cursorName = $name;
+        return $this;
+    }
+
+    public function setPath(string $path): this {
+        return $this->withPath($path);
+    }
+
+    public function getCollection(
+    ): \Illuminate\Support\Collection<int, TItem> {
+        return new \Illuminate\Support\Collection(dict($this->items));
+    }
+
+    public function setCollection(
+        \Illuminate\Support\Collection<int, TItem> $collection,
+    ): this {
+        $this->items = vec($collection->all());
+        return $this;
+    }
+
+    // Maps the page's items in place, keeping their type.
+    public function through((function(TItem): TItem) $callback): this {
+        $this->items = Vec\map($this->items, $callback);
+        return $this;
+    }
+
+    public function offsetExists(int $key): bool {
+        return C\contains_key($this->items, $key);
+    }
+
+    public function offsetGet(int $key): ?TItem {
+        return $this->items[$key] ?? null;
+    }
+
+    // A null key appends; otherwise the key must name an item or the next
+    // index, as items are a list.
+    public function offsetSet(?int $key, TItem $value): void {
+        if ($key is null || $key === C\count($this->items)) {
+            $this->items[] = $value;
+            return;
+        }
+        invariant(
+            C\contains_key($this->items, $key),
+            'Paginator items are a list',
+        );
+        $this->items[$key] = $value;
+    }
+
+    // Removes the item; later items move down, as items are a list.
+    public function offsetUnset(int $key): void {
+        $this->items = Vec\concat(
+            Vec\take($this->items, $key),
+            Vec\drop($this->items, $key + 1),
+        );
+    }
+
+    public function tap((function(this): mixed) $callback): this {
+        $callback($this);
+        return $this;
+    }
+
+    abstract public function render(
+        ?PaginationView $view = null,
+        dict<string, mixed> $data = dict[],
+    ): \Facebook\XHP\Core\node;
+
+    public async function toHtml(): Awaitable<string> {
+        return await $this->render()->toStringAsync();
+    }
+
+    protected function appendArray(dict<arraykey, mixed> $keys): this {
+        foreach ($keys as $key => $value)
+            $this->addQuery($key, $value);
+        return $this;
+    }
+
+    protected function buildFragment(): string {
+        return $this->fragment is null || $this->fragment === ''
+            ? ''
+            : '#'.$this->fragment;
     }
 }
