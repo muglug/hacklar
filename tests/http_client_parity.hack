@@ -718,16 +718,16 @@ async function http_client_response_contract(): Awaitable<void> {
         'JSON paths distinguish missing values from explicit null',
     );
     invariant(
-        $response->collect() === $response->json() &&
-            $response->collect('items') ===
+        $response->collect()->all() === $response->json() &&
+            $response->collect('items')->all() ===
                 dict[0 => dict['name' => 'one', 'note' => null]] &&
-            $response->collect('items.0') ===
+            $response->collect('items.0')->all() ===
                 dict['name' => 'one', 'note' => null] &&
-            $response->collect('items.*.name') === dict[0 => 'one'] &&
-            $response->collect('items.0.name') === dict[0 => 'one'] &&
-            $response->collect('items.0.note') === dict[] &&
-            $response->collect('missing') === dict[] &&
-            $response->collect('big', \JSON_BIGINT_AS_STRING) ===
+            $response->collect('items.*.name')->all() === dict[0 => 'one'] &&
+            $response->collect('items.0.name')->all() === dict[0 => 'one'] &&
+            $response->collect('items.0.note')->all() === dict[] &&
+            $response->collect('missing')->all() === dict[] &&
+            $response->collect('big', \JSON_BIGINT_AS_STRING)->all() ===
                 dict[0 => '18446744073709551616'],
         'Collect preserves JSON keys, path selection and decoding flags',
     );
@@ -749,8 +749,8 @@ async function http_client_response_contract(): Awaitable<void> {
     );
     $false = new Client\Response(shape('status' => 200, 'body' => 'false'));
     invariant(
-        $false->collect() === dict[0 => false] &&
-            $malformed->collect() === dict[],
+        $false->collect()->all() === dict[0 => false] &&
+            $malformed->collect()->all() === dict[],
         'Collect retains false scalars and normalizes malformed JSON to an empty dict',
     );
     $nested = new Client\Response(shape(

@@ -215,15 +215,19 @@ final class Response {
     public function collect(
         ?string $key = null,
         ?int $flags = null,
-    ): dict<arraykey, mixed> {
+    ): \Illuminate\Support\Collection<arraykey, mixed> {
         $value = $this->json($key, null, $flags);
-        if ($value is dict<_, _>) return $value;
-        if ($value is vec<_>) return dict($value);
-        return $value is null ? dict[] : dict[0 => $value];
+        if ($value is dict<_, _>)
+            return new \Illuminate\Support\Collection($value);
+        if ($value is vec<_>)
+            return new \Illuminate\Support\Collection(dict($value));
+        return new \Illuminate\Support\Collection(
+            $value is null ? dict[] : dict[0 => $value],
+        );
     }
 
     public function fluent(?string $key = null, ?int $flags = null): Fluent {
-        return new Fluent($this->collect($key, $flags));
+        return new Fluent($this->collect($key, $flags)->all());
     }
 
     public static function flushState(): void {

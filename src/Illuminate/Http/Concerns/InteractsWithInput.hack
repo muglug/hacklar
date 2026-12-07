@@ -94,9 +94,13 @@ trait InteractsWithInput {
         return UploadedFile::flatten($field, $this->convertedFile($field));
     }
 
-    public function file(string $path): ?UploadedFile {
-        $base = Str\split($path, '.', 2)[0];
-        return $this->files($base)[$path] ?? null;
+    /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel's fallback for a missing upload. */
+    public function file<T super ?UploadedFile>(
+        string $key,
+        T $default = null,
+    ): T {
+        $base = Str\split($key, '.', 2)[0];
+        return $this->files($base)[$key] ?? $default;
     }
 
     public function hasFile(string $path): bool {
