@@ -1701,6 +1701,68 @@ async function auth_manager_contract(Connection $db): Awaitable<void> {
             $passed->body === 'reached',
         'Guard-specific middleware falls back to the shared redirect callback',
     );
+    $guestOnly =
+        new \Illuminate\Auth\Middleware\RedirectIfAuthenticated($auth, null);
+    $signedIn = await ($guestOnly->using('api', 'web'))(
+        new Request('GET', '/login', '', $headers),
+        async $_ ==> new Response(200, 'unreachable'),
+    );
+    $guest = await ($guestOnly->using('api'))(
+        new Request('GET', '/login', '', dict[]),
+        async $_ ==> new Response(200, 'login form'),
+    );
+    invariant(
+        $signedIn->status === 302 &&
+            ($signedIn->headers['Location'] ?? null) === '/' &&
+            $guest->body === 'login form',
+        'Signed-in users are sent away from guest-only routes',
+    );
+    $routes = new \Illuminate\Routing\Router();
+    $routes->get('/home', async $_ ==> new Response(200, 'home'));
+    $byUri =
+        new \Illuminate\Auth\Middleware\RedirectIfAuthenticated($auth, $routes);
+    $toHome = await ($byUri->using('api'))(
+        new Request('GET', '/login', '', $headers),
+        async $_ ==> new Response(200, 'unreachable'),
+    );
+    $routes->get('/panel', async $_ ==> new Response(200, 'panel'))
+        ->name('dashboard');
+    $toDashboard = await ($byUri->using('api'))(
+        new Request('GET', '/login', '', $headers),
+        async $_ ==> new Response(200, 'unreachable'),
+    );
+    invariant(
+        ($toHome->headers['Location'] ?? null) === '/home' &&
+            ($toDashboard->headers['Location'] ?? null) === '/panel',
+        'The default destination prefers named routes, then known paths',
+    );
+    $redirects = (new \Illuminate\Foundation\Configuration\Middleware())
+        ->redirectTo(
+            $_ ==> '/guest',
+            $request ==> '/back?from='.$request->path(),
+        );
+    $custom = await ($byUri->using('api'))(
+        new Request('GET', '/login', '', $headers),
+        async $_ ==> new Response(200, 'unreachable'),
+    );
+    $usersOnly = $redirects->redirectUsersTo($_ ==> '/account');
+    $account = await ($guestOnly->using('api'))(
+        new Request('GET', '/login', '', $headers),
+        async $_ ==> new Response(200, 'unreachable'),
+    );
+    $guarded = await ($fallback->using('api'))(
+        new Request('GET', '/private', '', dict['accept' => 'text/html']),
+        async $_ ==> new Response(200, 'unreachable'),
+    );
+    \Illuminate\Auth\Middleware\RedirectIfAuthenticated::redirectUsing(null);
+    $configured->redirectGuestsTo(null);
+    invariant(
+        $usersOnly === $redirects &&
+            ($custom->headers['Location'] ?? null) === '/back?from=login' &&
+            ($account->headers['Location'] ?? null) === '/account' &&
+            ($guarded->headers['Location'] ?? null) === '/guest',
+        'Middleware configuration sets both guest and user redirects',
+    );
     $verify = new \Illuminate\Auth\Middleware\EnsureEmailIsVerified(
         async $_ ==> false,
         '/verify',

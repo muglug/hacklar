@@ -75,6 +75,10 @@
       "git_blob": "227174df21483db3851b875d990ebbcf57c638d0",
       "sha256": "3f70c5420cff478617b924f09909fa97ef5098f27762a2ff7136ea33a67fd328"
     },
+    "src/Illuminate/Auth/Middleware/RedirectIfAuthenticated.php": {
+      "git_blob": "212dd453f6ba80ce69705e4dce4661482bcc0190",
+      "sha256": "7ec327dc78cd067f86a0bdb3ee4c5af1c00d7ab14aeb2a2fabdef41169f2b4df"
+    },
     "src/Illuminate/Auth/RequestGuard.php": {
       "git_blob": "e9f4bc74a3c8ede3c4ea4724f2763b5617d64757",
       "sha256": "66710f7eab736d3773e40e723d56d1a29bdf6625b615eac24a5a86dbce62dbb2"
@@ -5883,6 +5887,146 @@
           "return_type": "",
           "doc_return": "\\Illuminate\\Http\\Response|\\Illuminate\\Http\\RedirectResponse|null",
           "signature": "function handle($request, Closure $next, $redirectToRoute = null)"
+        }
+      }
+    },
+    "Illuminate\\Auth\\Middleware\\RedirectIfAuthenticated": {
+      "kind": "class",
+      "path": "src/Illuminate/Auth/Middleware/RedirectIfAuthenticated.php",
+      "line": 11,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "using": {
+          "origin": "Illuminate\\Auth\\Middleware\\RedirectIfAuthenticated",
+          "path": "src/Illuminate/Auth/Middleware/RedirectIfAuthenticated.php",
+          "line": 27,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "guard",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "others",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": true,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": true,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function using($guard, ...$others)"
+        },
+        "handle": {
+          "origin": "Illuminate\\Auth\\Middleware\\RedirectIfAuthenticated",
+          "path": "src/Illuminate/Auth/Middleware/RedirectIfAuthenticated.php",
+          "line": 37,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "Illuminate\\Http\\Request",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "next",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure(\\Illuminate\\Http\\Request): (\\Symfony\\Component\\HttpFoundation\\Response)"
+            },
+            {
+              "name": "guards",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": true,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": true,
+          "return_type": "Symfony\\Component\\HttpFoundation\\Response",
+          "doc_return": null,
+          "signature": "function handle(Request $request, Closure $next, string ...$guards): Response"
+        },
+        "redirectTo": {
+          "origin": "Illuminate\\Auth\\Middleware\\RedirectIfAuthenticated",
+          "path": "src/Illuminate/Auth/Middleware/RedirectIfAuthenticated.php",
+          "line": 53,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "Illuminate\\Http\\Request",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "?string",
+          "doc_return": null,
+          "signature": "function redirectTo(Request $request): ?string"
+        },
+        "defaultRedirectUri": {
+          "origin": "Illuminate\\Auth\\Middleware\\RedirectIfAuthenticated",
+          "path": "src/Illuminate/Auth/Middleware/RedirectIfAuthenticated.php",
+          "line": 63,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": null,
+          "signature": "function defaultRedirectUri(): string"
+        },
+        "redirectUsing": {
+          "origin": "Illuminate\\Auth\\Middleware\\RedirectIfAuthenticated",
+          "path": "src/Illuminate/Auth/Middleware/RedirectIfAuthenticated.php",
+          "line": 88,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "redirectToCallback",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function redirectUsing(callable $redirectToCallback)"
         }
       }
     },

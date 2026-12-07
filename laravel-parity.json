@@ -443,6 +443,10 @@
       "hack": "src/Illuminate/Foundation/Http/Middleware/ConvertEmptyStringsToNull.hack",
       "php": "src/Illuminate/Foundation/Http/Middleware/ConvertEmptyStringsToNull.php"
     },
+    "Illuminate\\Auth\\Middleware\\RedirectIfAuthenticated": {
+      "hack": "src/Illuminate/Auth/Middleware/RedirectIfAuthenticated.hack",
+      "php": "src/Illuminate/Auth/Middleware/RedirectIfAuthenticated.php"
+    },
     "Illuminate\\Http\\Middleware\\TrustHosts": {
       "hack": "src/Illuminate/Http/Middleware/TrustHosts.hack",
       "php": "src/Illuminate/Http/Middleware/TrustHosts.php"
@@ -1193,6 +1197,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "1699a1642623eabe09f8ff69bb5365b773aff3b2eb8ae4a5288ce619f9f17a58",
+  "upstream_snapshot_sha256": "9dc460a886c160e60397256032a5bbed4414014916ef87d4112569ab95a178c1",
   "baseline": "laravel-parity-baseline.json"
 }

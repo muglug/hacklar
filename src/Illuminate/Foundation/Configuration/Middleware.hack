@@ -391,6 +391,27 @@ final class Middleware {
         return $this;
     }
 
+    // Where RedirectIfAuthenticated sends signed-in users.
+    public function redirectUsersTo(
+        \Illuminate\Auth\Middleware\AuthRedirect $redirect,
+    ): this {
+        return $this->redirectTo(null, $redirect);
+    }
+
+    // Laravel also accepts plain strings; pass ($_) ==> '/path' here.
+    public function redirectTo(
+        ?\Illuminate\Auth\Middleware\AuthRedirect $guests = null,
+        ?\Illuminate\Auth\Middleware\AuthRedirect $users = null,
+    ): this {
+        if ($guests is nonnull)
+            \Illuminate\Auth\Middleware\Authenticate::redirectUsing($guests);
+        if ($users is nonnull)
+            \Illuminate\Auth\Middleware\RedirectIfAuthenticated::redirectUsing(
+                $users,
+            );
+        return $this;
+    }
+
     public function getMiddlewareAliases(): dict<string, MiddlewareHandler> {
         return $this->aliases;
     }
