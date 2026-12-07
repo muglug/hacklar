@@ -244,6 +244,54 @@ async function token_guard_header_lookup(): Awaitable<void> {
         $resolved->value === vec['example-token'],
         'Only the validated token was resolved',
     );
+    $signed = new Request(
+        'GET',
+        '/',
+        '',
+        dict['Authorization' => 'Bearer example-token'],
+    );
+    $anonymous = new Request('GET', '/');
+    $before = $guard->hasUser($signed);
+    $id = await $guard->id($signed);
+    $user = await $guard->user($signed);
+    $userGuard = TokenGuard::forUser(
+        async $token ==> $token === 'example-token' ? $signed : null,
+        $_ ==> 'request-user',
+    );
+    $typed = new Request(
+        'GET',
+        '/',
+        '',
+        dict['Authorization' => 'Bearer example-token'],
+    );
+    $checked = await $guard->check($signed);
+    $signedGuest = await $guard->guest($signed);
+    $anonymousGuest = await $guard->guest($anonymous);
+    $typedUser = await $userGuard->user($typed);
+    invariant(
+        !$before &&
+            $id === 'example-user' &&
+            $user is null &&
+            $guard->hasUser($signed) &&
+            $checked &&
+            !$signedGuest &&
+            $anonymousGuest &&
+            !$guard->hasUser($anonymous) &&
+            $guard->getTokenForRequest($signed) === 'example-token' &&
+            $guard->getTokenForRequest($anonymous) is null &&
+            $typedUser === $signed &&
+            $typed->principal === 'request-user',
+        'Token guards resolve and record the request principal',
+    );
+    $forgotten = $guard->setUser($anonymous, 'assigned', $signed)
+        ->forgetUser($signed);
+    invariant(
+        !$forgotten->hasUser($signed) &&
+            $anonymous->principal === 'assigned' &&
+            $anonymous->user<Request>() === $signed &&
+            $signed->principal is null,
+        'Token guards set and forget users',
+    );
 }
 
 function request_resolvers_and_locale(): void {

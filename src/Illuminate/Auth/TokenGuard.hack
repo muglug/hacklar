@@ -43,6 +43,48 @@ final class TokenGuard {
             : null;
     }
 
+    public function getTokenForRequest(
+        \Illuminate\Http\Request $request,
+    ): ?string {
+        return self::credential($request);
+    }
+
+    public function id(\Illuminate\Http\Request $request): Awaitable<?string> {
+        return $this->guard->id($request);
+    }
+
+    public function user(
+        \Illuminate\Http\Request $request,
+    ): Awaitable<?nonnull> {
+        return $this->guard->user($request);
+    }
+
+    public function check(\Illuminate\Http\Request $request): Awaitable<bool> {
+        return $this->guard->check($request);
+    }
+
+    public function guest(\Illuminate\Http\Request $request): Awaitable<bool> {
+        return $this->guard->guest($request);
+    }
+
+    public function hasUser(\Illuminate\Http\Request $request): bool {
+        return $this->guard->hasUser($request);
+    }
+
+    public function setUser(
+        \Illuminate\Http\Request $request,
+        string $principal,
+        ?nonnull $user = null,
+    ): this {
+        $this->guard = $this->guard->setUser($request, $principal, $user);
+        return $this;
+    }
+
+    public function forgetUser(\Illuminate\Http\Request $request): this {
+        $this->guard = $this->guard->forgetUser($request);
+        return $this;
+    }
+
     public function handle(
         \Illuminate\Http\Request $request,
         \HackCompat\Handler $next,
