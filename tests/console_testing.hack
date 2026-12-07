@@ -484,6 +484,17 @@ async function console_command_helpers(): Awaitable<void> {
     $out = new \HH\Lib\IO\MemoryHandle();
     $err = new \HH\Lib\IO\MemoryHandle();
     $io = \Illuminate\Console\OutputStyle::scripted($in, $out, $err, true);
+    $quiet = $io->settings(false, -1);
+    $debug = $io->settings(false, 3);
+    invariant(
+        !$io->isQuiet() &&
+            !$io->isVerbose() &&
+            $quiet->isQuiet() &&
+            $debug->isVerbose() &&
+            $debug->isVeryVerbose() &&
+            $debug->isDebug(),
+        'Output styles report their verbosity',
+    );
     $command = new HelperCommand();
     invariant(
         $command->arguments() === vec[] && $command->options() === dict[],

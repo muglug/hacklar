@@ -202,6 +202,25 @@ async function http_client_factory_tests(): Awaitable<void> {
             $fromFile->header('x-file') === 'yes',
         'A sequence can answer with a file',
     );
+    $mutation = '';
+    try {
+        $fromFile->offsetSet('from', 'elsewhere');
+    } catch (\LogicException $error) {
+        $mutation = $error->getMessage();
+    }
+    try {
+        $fromFile->offsetUnset('from');
+    } catch (\LogicException $_) {
+        $mutation .= '!';
+    }
+    invariant(
+        $fromFile->offsetExists('from') &&
+            !$fromFile->offsetExists('missing') &&
+            $fromFile->offsetGet('from') === 'file' &&
+            $mutation ===
+                'Response data may not be mutated using array access.!',
+        'Responses read their JSON with array access and refuse writes',
+    );
     invariant(
         \Illuminate\Routing\Exceptions\MissingRateLimiterException::forLimiterAndUser(
             'uploads',

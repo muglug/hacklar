@@ -104,4 +104,26 @@ final class Fluent implements \JsonSerializable {
     public function isNotEmpty(): bool {
         return !$this->isEmpty();
     }
+
+    public function offsetExists(arraykey $offset): bool {
+        return ($this->attributes[$offset] ?? null) is nonnull;
+    }
+
+    public function offsetGet(arraykey $offset): mixed {
+        return $this->value($offset);
+    }
+
+    // Laravel's $fluent[] = $value appends; here the key is required.
+    public function offsetSet(arraykey $offset, mixed $value): void {
+        $this->attributes[$offset] = $value;
+    }
+
+    public function offsetUnset(arraykey $offset): void {
+        unset($this->attributes[$offset]);
+    }
+
+    public function getIterator(): \HH\KeyedIterator<arraykey, mixed> {
+        foreach ($this->attributes as $key => $value)
+            yield $key => $value;
+    }
 }

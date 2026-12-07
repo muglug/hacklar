@@ -16,6 +16,7 @@ function validated_input_tests(): void {
     retry_failed_validation_callback();
     conditional_and_identifier_input();
     validated_input_array_access();
+    fluent_array_access();
     echo "Validated input projection passed\n";
 }
 
@@ -548,5 +549,24 @@ function validated_input_array_access(): void {
                     'role' => 'admin',
                 ],
         'Validated input supports array-style access and iteration',
+    );
+}
+
+function fluent_array_access(): void {
+    $fluent =
+        new \Illuminate\Support\Fluent(dict['name' => 'Ada', 'none' => null]);
+    $fluent->offsetSet('role', 'admin');
+    $fluent->offsetUnset('name');
+    $seen = dict[];
+    foreach ($fluent->getIterator() as $key => $value)
+        $seen[$key] = $value;
+    invariant(
+        !$fluent->offsetExists('name') &&
+            !$fluent->offsetExists('none') &&
+            $fluent->offsetExists('role') &&
+            $fluent->offsetGet('role') === 'admin' &&
+            $fluent->offsetGet('missing') is null &&
+            $seen === dict['none' => null, 'role' => 'admin'],
+        'Fluent supports array-style access and iteration',
     );
 }

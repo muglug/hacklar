@@ -98,6 +98,23 @@ final class OutputStyle {
                     ->writeAllAsync("\r\x1b[K".$line.$active->frame());
             });
     }
+    // Verbosity is -1 for --quiet, 0 by default and 1 to 3 for -v to -vvv.
+    public function isQuiet(): bool {
+        return $this->verbosity < 0;
+    }
+
+    public function isVerbose(): bool {
+        return $this->verbosity >= 1;
+    }
+
+    public function isVeryVerbose(): bool {
+        return $this->verbosity >= 2;
+    }
+
+    public function isDebug(): bool {
+        return $this->verbosity >= 3;
+    }
+
     public function line(string $message, int $minimum = 0): Awaitable<void> {
         return $this->out($message."\n", $minimum);
     }

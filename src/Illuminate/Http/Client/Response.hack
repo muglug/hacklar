@@ -178,6 +178,31 @@ final class Response {
             : \Hacklar\DataPath::get($this->decoded, $key, $default);
     }
 
+    // Top-level keys of the decoded JSON body.
+    public function offsetExists(arraykey $offset): bool {
+        $decoded = $this->json();
+        return $decoded is KeyedContainer<_, _> &&
+            ($decoded[$offset] ?? null) is nonnull;
+    }
+
+    public function offsetGet(arraykey $offset): mixed {
+        $decoded = $this->json();
+        return
+            $decoded is KeyedContainer<_, _> ? $decoded[$offset] ?? null : null;
+    }
+
+    public function offsetSet(arraykey $_offset, mixed $_value): void {
+        throw new \LogicException(
+            'Response data may not be mutated using array access.',
+        );
+    }
+
+    public function offsetUnset(arraykey $_offset): void {
+        throw new \LogicException(
+            'Response data may not be mutated using array access.',
+        );
+    }
+
     public function object(?int $flags = null): mixed {
         return \json_decode(
             $this->body(),
