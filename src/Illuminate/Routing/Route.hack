@@ -47,9 +47,24 @@ final class Route {
         private ?string $name = null,
         private ?RouteDomain $domain = null,
     ) {
-        $parsed = $uri is string ? RouteUri::parse($uri) : $uri;
+        $this->uri = '';
+        $this->bindingFields = dict[];
+        $this->setParsedUri($uri is string ? RouteUri::parse($uri) : $uri);
+    }
+
+    // Laravel's setUri: the URI and the binding fields it declares.
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent, as in Laravel. */
+    public function setUri(string $uri): this {
+        $this->setParsedUri(RouteUri::parse($uri));
+        return $this;
+    }
+
+    private dict<string, ?string> $pathBindingFields = dict[];
+
+    private function setParsedUri(RouteUri $parsed): void {
         $this->uri = $parsed->uri;
-        $domainFields = $domain?->bindingFields() ?? dict[];
+        $this->pathBindingFields = $parsed->bindingFields;
+        $domainFields = $this->domain?->bindingFields() ?? dict[];
         foreach ($this->pathParameterNames() as $parameter)
             invariant(
                 !C\contains_key($domainFields, $parameter),
@@ -58,6 +73,31 @@ final class Route {
             );
         $this->bindingFields =
             Dict\merge($domainFields, $parsed->bindingFields);
+    }
+
+    // Adds a prefix to the route's URI, as Laravel's prefix() does.
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent, as in Laravel. */
+    public function prefix(string $prefix): this {
+        $groupPrefix = Str\trim(
+            Str\trim_right($prefix, '/').'/'.Str\trim_left($this->prefix, '/'),
+            '/',
+        );
+        if ($groupPrefix !== '') $this->prefix = $groupPrefix;
+        $uri = Str\trim_right($prefix, '/').'/'.Str\trim_left($this->uri, '/');
+        $parsed = RouteUri::parse($uri !== '/' ? Str\trim($uri, '/') : $uri);
+        $this->setParsedUri(new RouteUri(
+            $parsed->uri,
+            Dict\merge($parsed->bindingFields, $this->pathBindingFields),
+        ));
+        return $this;
+    }
+
+    // Laravel's domain($domain) setter; getDomain() reads it.
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent, as in Laravel. */
+    public function domain(string $domain): this {
+        $this->domain = new RouteDomain($domain);
+        $this->setParsedUri(new RouteUri($this->uri, $this->pathBindingFields));
+        return $this;
     }
 
     public function methods(): vec<\Hacklar\Method> {
