@@ -102,28 +102,53 @@ final class Gate<T> {
         string $identity,
         T $resource,
     ): Response {
-        $result = null;
-        foreach ($this->beforeCallbacks as $before) {
-            $result = $before($identity, $ability, $resource);
-            if ($result is nonnull) break;
-        }
-        if ($result is null) {
-            $callback = $this->abilities[$ability] ?? null;
-            if ($callback is nonnull) {
-                try {
-                    $result = $callback($identity, $resource);
-                } catch (AuthorizationException $error) {
-                    $result = $error->toResponse();
-                }
-            }
-        }
-        foreach ($this->afterCallbacks as $after) {
-            $answer = $after($identity, $ability, $result, $resource);
-            $result ??= $answer;
-        }
+        $result = $this->callBeforeCallbacks($identity, $ability, $resource) ??
+            $this->callAuthCallback($identity, $ability, $resource);
+        $result =
+            $this->callAfterCallbacks($identity, $ability, $resource, $result);
         if ($result is null)
             return $this->defaultDenialResponse ?? Response::deny();
         return $this->toResponse($result);
+    }
+
+    protected function callBeforeCallbacks(
+        string $user,
+        string $ability,
+        T $arguments,
+    ): ?AuthorizationDecision {
+        foreach ($this->beforeCallbacks as $before) {
+            $result = $before($user, $ability, $arguments);
+            if ($result is nonnull) return $result;
+        }
+        return null;
+    }
+
+    // The defined ability's decision, null when the ability is undefined.
+    protected function callAuthCallback(
+        string $user,
+        string $ability,
+        T $arguments,
+    ): ?AuthorizationDecision {
+        $callback = $this->abilities[$ability] ?? null;
+        if ($callback is null) return null;
+        try {
+            return $callback($user, $arguments);
+        } catch (AuthorizationException $error) {
+            return $error->toResponse();
+        }
+    }
+
+    protected function callAfterCallbacks(
+        string $user,
+        string $ability,
+        T $arguments,
+        ?AuthorizationDecision $result,
+    ): ?AuthorizationDecision {
+        foreach ($this->afterCallbacks as $after) {
+            $answer = $after($user, $ability, $result, $arguments);
+            $result ??= $answer;
+        }
+        return $result;
     }
 
     public function authorizeAbility(
@@ -153,7 +178,7 @@ final class Gate<T> {
         return self::authorizeOnDemand($condition, $message, $code, false);
     }
 
-    private static function authorizeOnDemand(
+    protected static function authorizeOnDemand(
         GateCondition $condition,
         ?string $message,
         mixed $code,
