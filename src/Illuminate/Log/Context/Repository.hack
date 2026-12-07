@@ -5,6 +5,11 @@ final class Repository {
     private dict<string, \Hacklar\ContextValue> $visible = dict[];
     private dict<string, \Hacklar\ContextValue> $hidden = dict[];
     private dict<string, Awaitable<mixed>> $memo = dict[];
+    // Laravel keeps stacks as list values in the same bag. Context values
+    // are scalars here, so stacks live beside the scalar fields and a key
+    // holds either one value or one stack.
+    private dict<string, vec<\Hacklar\ContextValue>> $stacks = dict[];
+    private dict<string, vec<\Hacklar\ContextValue>> $hiddenStacks = dict[];
 
     public function set(
         string $key,
@@ -18,6 +23,8 @@ final class Repository {
     public function forget(string $key): void {
         unset($this->visible[$key]);
         unset($this->hidden[$key]);
+        unset($this->stacks[$key]);
+        unset($this->hiddenStacks[$key]);
     }
     public function get(string $key): \Hacklar\ContextValue {
         return $this->visible[$key] ?? $this->hidden[$key] ?? null;
@@ -26,17 +33,19 @@ final class Repository {
         return $this->visible;
     }
     public function add(string $key, \Hacklar\ContextValue $value): this {
+        unset($this->stacks[$key]);
         $this->visible[$key] = $value;
         return $this;
     }
 
     public function addHidden(string $key, \Hacklar\ContextValue $value): this {
+        unset($this->hiddenStacks[$key]);
         $this->hidden[$key] = $value;
         return $this;
     }
 
     public function addIf(string $key, \Hacklar\ContextValue $value): this {
-        if (!$this->has($key)) $this->visible[$key] = $value;
+        if (!$this->has($key)) $this->add($key, $value);
         return $this;
     }
 
@@ -44,12 +53,13 @@ final class Repository {
         string $key,
         \Hacklar\ContextValue $value,
     ): this {
-        if (!$this->hasHidden($key)) $this->hidden[$key] = $value;
+        if (!$this->hasHidden($key)) $this->addHidden($key, $value);
         return $this;
     }
 
     public function has(string $key): bool {
-        return \HH\Lib\C\contains_key($this->visible, $key);
+        return \HH\Lib\C\contains_key($this->visible, $key) ||
+            \HH\Lib\C\contains_key($this->stacks, $key);
     }
 
     public function missing(string $key): bool {
@@ -57,7 +67,8 @@ final class Repository {
     }
 
     public function hasHidden(string $key): bool {
-        return \HH\Lib\C\contains_key($this->hidden, $key);
+        return \HH\Lib\C\contains_key($this->hidden, $key) ||
+            \HH\Lib\C\contains_key($this->hiddenStacks, $key);
     }
 
     public function missingHidden(string $key): bool {
@@ -120,6 +131,7 @@ final class Repository {
 
     public function forgetHidden(string $key): this {
         unset($this->hidden[$key]);
+        unset($this->hiddenStacks[$key]);
         return $this;
     }
 
@@ -157,14 +169,121 @@ final class Repository {
         return $value;
     }
 
+    public function push(string $key, \Hacklar\ContextValue ...$values): this {
+        if (!$this->isStackable($key))
+            throw new \RuntimeException(
+                'Unable to push value onto context stack for key ['.$key.'].',
+            );
+        $stack = $this->stacks[$key] ?? vec[];
+        foreach ($values as $value)
+            $stack[] = $value;
+        $this->stacks[$key] = $stack;
+        return $this;
+    }
+
+    public function pop(string $key): \Hacklar\ContextValue {
+        $stack = $this->stacks[$key] ?? vec[];
+        if (\HH\Lib\C\is_empty($stack))
+            throw new \RuntimeException(
+                'Unable to pop value from context stack for key ['.$key.'].',
+            );
+        $value = \HH\Lib\C\lastx($stack);
+        $this->stacks[$key] =
+            \HH\Lib\Vec\slice($stack, 0, \HH\Lib\C\count($stack) - 1);
+        return $value;
+    }
+
+    public function pushHidden(
+        string $key,
+        \Hacklar\ContextValue ...$values
+    ): this {
+        if (!$this->isHiddenStackable($key))
+            throw new \RuntimeException(
+                'Unable to push value onto hidden context stack for key ['.
+                $key.
+                '].',
+            );
+        $stack = $this->hiddenStacks[$key] ?? vec[];
+        foreach ($values as $value)
+            $stack[] = $value;
+        $this->hiddenStacks[$key] = $stack;
+        return $this;
+    }
+
+    public function popHidden(string $key): \Hacklar\ContextValue {
+        $stack = $this->hiddenStacks[$key] ?? vec[];
+        if (\HH\Lib\C\is_empty($stack))
+            throw new \RuntimeException(
+                'Unable to pop value from hidden context stack for key ['.
+                $key.
+                '].',
+            );
+        $value = \HH\Lib\C\lastx($stack);
+        $this->hiddenStacks[$key] =
+            \HH\Lib\Vec\slice($stack, 0, \HH\Lib\C\count($stack) - 1);
+        return $value;
+    }
+
+    public function getStack(string $key): vec<\Hacklar\ContextValue> {
+        return $this->stacks[$key] ?? vec[];
+    }
+
+    public function getHiddenStack(string $key): vec<\Hacklar\ContextValue> {
+        return $this->hiddenStacks[$key] ?? vec[];
+    }
+
+    public function allStacks(): dict<string, vec<\Hacklar\ContextValue>> {
+        return $this->stacks;
+    }
+
+    public function stackContains(
+        string $key,
+        \Hacklar\ContextValue $value,
+        bool $strict = false,
+    ): bool {
+        return self::contains($this->stacks[$key] ?? vec[], $value, $strict);
+    }
+
+    public function hiddenStackContains(
+        string $key,
+        \Hacklar\ContextValue $value,
+        bool $strict = false,
+    ): bool {
+        return
+            self::contains($this->hiddenStacks[$key] ?? vec[], $value, $strict);
+    }
+
+    private static function contains(
+        vec<\Hacklar\ContextValue> $stack,
+        \Hacklar\ContextValue $value,
+        bool $strict,
+    ): bool {
+        foreach ($stack as $item) {
+            if ($strict ? $item === $value : $item == $value) return true;
+        }
+        return false;
+    }
+
+    protected function isStackable(string $key): bool {
+        return !\HH\Lib\C\contains_key($this->visible, $key);
+    }
+
+    protected function isHiddenStackable(string $key): bool {
+        return !\HH\Lib\C\contains_key($this->hidden, $key);
+    }
+
     public function isEmpty(): bool {
         return \HH\Lib\C\is_empty($this->visible) &&
-            \HH\Lib\C\is_empty($this->hidden);
+            \HH\Lib\C\is_empty($this->hidden) &&
+            \HH\Lib\C\is_empty($this->stacks) &&
+            \HH\Lib\C\is_empty($this->hiddenStacks);
     }
 
     public function flush(): this {
         $this->visible = dict[];
         $this->hidden = dict[];
+        $this->stacks = dict[];
+        $this->hiddenStacks = dict[];
         return $this;
     }
 
