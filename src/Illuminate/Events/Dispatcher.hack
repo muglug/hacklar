@@ -14,6 +14,8 @@ type EventListenerRegistration<T> = shape(
 class Dispatcher<T> {
     private vec<EventListenerRegistration<T>> $listeners = vec[];
     private vec<EventListener<T>> $broadcasts = vec[];
+    private vec<T> $pushed = vec[];
+    private ?vec<(T, ?\Hacklar\Transaction)> $deferred = null;
 
     public function onBroadcast(
         (function(T, ?\Hacklar\Transaction): Awaitable<void>) $broadcast,
@@ -126,6 +128,12 @@ class Dispatcher<T> {
         T $event,
         ?\Hacklar\Transaction $tx = null,
     ): Awaitable<vec<mixed>> {
+        $deferred = $this->deferred;
+        if ($deferred is nonnull) {
+            $deferred[] = tuple($event, $tx);
+            $this->deferred = $deferred;
+            return vec[];
+        }
         foreach ($this->broadcasts as $broadcast)
             await $broadcast($event, $tx);
         $responses = vec[];
@@ -150,6 +158,72 @@ class Dispatcher<T> {
             if ($response is nonnull) return $response;
         }
         return null;
+    }
+
+    public function hasListeners(): bool {
+        return !C\is_empty($this->listeners) || !C\is_empty($this->broadcasts);
+    }
+
+    public function getListeners(): vec<EventListener<T>> {
+        return Vec\concat(
+            $this->broadcasts,
+            Vec\map($this->listeners, $entry ==> $entry['listener']),
+        );
+    }
+
+    public function getRawListeners(): vec<EventListener<T>> {
+        return Vec\map($this->listeners, $entry ==> $entry['listener']);
+    }
+
+    // Laravel queues payloads under "{event}_pushed" until flush; with one
+    // typed dispatcher per event, the pushed events are kept here.
+    public function push(T $event): void {
+        $this->pushed[] = $event;
+    }
+
+    public async function flush(): Awaitable<void> {
+        $pushed = $this->pushed;
+        $this->pushed = vec[];
+        foreach ($pushed as $event)
+            await $this->dispatch($event);
+    }
+
+    public function forgetPushed(): void {
+        $this->pushed = vec[];
+    }
+
+    // Holds events dispatched while $callback runs, then dispatches them,
+    // even when it throws, as Laravel's finally block does. Inside an outer
+    // defer, they join the outer batch.
+    public async function defer<TResult>(
+        (function(): Awaitable<TResult>) $callback,
+    ): Awaitable<TResult> {
+        $outer = $this->deferred;
+        $this->deferred = vec[];
+        try {
+            $result = await $callback();
+        } catch (\Throwable $failure) {
+            await $this->release($outer);
+            throw $failure;
+        }
+        await $this->release($outer);
+        return $result;
+    }
+
+    private async function release(
+        ?vec<(T, ?\Hacklar\Transaction)> $outer,
+    ): Awaitable<void> {
+        foreach ($this->takeDeferred($outer) as list($event, $tx)) {
+            await $this->dispatch($event, $tx);
+        }
+    }
+
+    private function takeDeferred(
+        ?vec<(T, ?\Hacklar\Transaction)> $restore,
+    ): vec<(T, ?\Hacklar\Transaction)> {
+        $held = $this->deferred;
+        $this->deferred = $restore;
+        return $held ?? vec[];
     }
 
     public function forget(): void {

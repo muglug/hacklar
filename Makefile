@@ -104,6 +104,7 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/conditionable.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/collection.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/log_context.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/event_dispatcher.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/validated_input.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/validation_rules.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/resource_routes.hack
