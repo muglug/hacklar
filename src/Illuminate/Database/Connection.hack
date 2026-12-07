@@ -6,6 +6,7 @@ type QueryLogEntry = shape(
     'time' => float,
 );
 type RawQueryLogEntry = shape('raw_query' => string, 'time' => float);
+type TransactionDurationHandler = (function(Connection, bool, float): void);
 
 final class Connection
     implements \Hacklar\SavepointExecutor, \Hacklar\TransactionAwareExecutor {
@@ -20,6 +21,8 @@ final class Connection
         vec[];
     private ?vec<QueryLogEntry> $pretended = null;
     private float $totalQueryDuration = 0.0;
+    private vec<(num, TransactionDurationHandler)>
+        $transactionDurationHandlers = vec[];
     private bool $recordsModified = false;
     private vec<shape(
         'threshold' => float,
@@ -471,6 +474,7 @@ final class Connection
         $result = await $this->schedule(async () ==> {
             for ($attempt = 1; ; $attempt++) {
                 $tx = new \Hacklar\Transaction($this->driver);
+                $startedAt = (float)\microtime(true);
                 await $this->driver->execute(
                     $immediate
                         ? \Hacklar\Sql::raw('BEGIN IMMEDIATE')
@@ -483,6 +487,7 @@ final class Connection
                         () ==> self::scoped($tx, $callback),
                     );
                     await $this->driver->execute(\Hacklar\Sql::raw('COMMIT'));
+                    $this->transactionFinished($startedAt, true);
                     return tuple($value, $tx);
                 } catch (\Throwable $error) {
                     try {
@@ -492,6 +497,7 @@ final class Connection
                         $this->broken = true;
                         throw $rollback;
                     }
+                    $this->transactionFinished($startedAt, false);
                     if (
                         $attempt >= $attempts ||
                         !$this->causedByConcurrencyError($error)
@@ -508,6 +514,28 @@ final class Connection
         return $value;
     }
 
+    // Calls $handler when a top-level transaction attempt commits or rolls
+    // back after more than $threshold milliseconds, with the connection,
+    // whether it committed, and its duration in milliseconds.
+    public function whenTransactionRunsLongerThan(
+        num $threshold,
+        TransactionDurationHandler $handler,
+    ): void {
+        $this->transactionDurationHandlers[] = tuple($threshold, $handler);
+    }
+
+    private function transactionFinished(
+        float $startedAt,
+        bool $committed,
+    ): void {
+        if (\HH\Lib\C\is_empty($this->transactionDurationHandlers)) return;
+        $duration = $this->getElapsedTime($startedAt);
+        foreach (
+            $this->transactionDurationHandlers as list($threshold, $handler)
+        )
+            if ($duration > $threshold) $handler($this, $committed, $duration);
+    }
+
     protected function causedByConcurrencyError(\Throwable $e): bool {
         $message = \HH\Lib\Str\lowercase($e->getMessage());
         return \HH\Lib\C\any(
@@ -519,6 +547,10 @@ final class Connection
             ],
             $text ==> \HH\Lib\Str\contains($message, $text),
         );
+    }
+
+    public function disconnect(): Awaitable<void> {
+        return $this->close();
     }
 
     public function close(): Awaitable<void> {

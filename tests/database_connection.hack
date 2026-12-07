@@ -16,7 +16,7 @@ async function database_connection_tests(): Awaitable<void> {
         await validator_presence_checks($db);
         await connection_transactions($db);
     } finally {
-        await $db->close();
+        await $db->disconnect();
     }
     echo "Database connection passed\n";
 }
@@ -284,6 +284,28 @@ async function validator_presence_checks(Connection $db): Awaitable<void> {
 }
 
 async function connection_transactions(Connection $db): Awaitable<void> {
+    $durations = new Ref(vec<bool>[]);
+    $db->whenTransactionRunsLongerThan(-1, ($connection, $committed, $ms) ==> {
+        invariant(
+            $connection === $db && $ms >= 0.0,
+            'Duration handlers get the connection and time',
+        );
+        $durations->value[] = $committed;
+    });
+    $db->whenTransactionRunsLongerThan(60000, ($_, $_, $_) ==> {
+        $durations->value[] = false;
+    });
+    await $db->transaction(async $_ ==> {});
+    try {
+        await $db->transaction(async $_ ==> {
+            throw new \DomainException('roll back');
+        });
+    } catch (\DomainException $_) {
+    }
+    invariant(
+        $durations->value === vec[true, false],
+        'Transaction duration handlers see commits and rollbacks',
+    );
     $order = new Ref(vec[]);
     invariant($db->transactionLevel() === 0, 'No transaction yet');
     await $db->afterCommit(async () ==> {
