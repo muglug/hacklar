@@ -8,6 +8,7 @@ type PaginatorOptions = shape(
     ?'query' => dict<arraykey, mixed>,
     ?'fragment' => string,
     ?'pageName' => string,
+    ?'onEachSide' => int,
 );
 
 abstract class AbstractPaginator<TItem>
@@ -24,6 +25,8 @@ abstract class AbstractPaginator<TItem>
     private ?string $fragment;
     private string $pageName;
     private int $currentPage;
+    // The options given to the constructor, which getOptions returns.
+    private PaginatorOptions $options;
 
     protected function __construct(
         private vec<TItem> $items,
@@ -31,12 +34,14 @@ abstract class AbstractPaginator<TItem>
         ?int $currentPage,
         PaginatorOptions $options,
     ) {
-        invariant($perPage > 0, 'Page size must be positive');
+        invariant($perPage >= 0, 'Page size must not be negative');
         $path = $options['path'] ?? '/';
         $this->path = $path === '/' ? $path : Str\trim_right($path, '/');
         $this->query = $options['query'] ?? dict[];
         $this->fragment = $options['fragment'] ?? null;
         $this->pageName = $options['pageName'] ?? 'page';
+        $this->onEachSide = $options['onEachSide'] ?? $this->onEachSide;
+        $this->options = $options;
         $this->currentPage = 1;
         if ($currentPage is null || $currentPage === 0) {
             $this->currentPage = self::resolveCurrentPage($this->pageName);
@@ -137,11 +142,7 @@ abstract class AbstractPaginator<TItem>
     public function firstItem(): ?int {
         return $this->isEmpty()
             ? null
-            : \Hacklar\Pagination::offset(
-                $this->currentPage(),
-                $this->perPage(),
-            ) +
-            1;
+            : ($this->currentPage() - 1) * $this->perPage() + 1;
     }
 
     public function lastItem(): ?int {
@@ -206,13 +207,7 @@ abstract class AbstractPaginator<TItem>
     }
 
     public function getOptions(): PaginatorOptions {
-        $options = shape(
-            'path' => $this->path,
-            'query' => $this->query,
-            'pageName' => $this->pageName,
-        );
-        if ($this->fragment is nonnull) $options['fragment'] = $this->fragment;
-        return $options;
+        return $this->options;
     }
 
     public function setPageName(string $name): this {

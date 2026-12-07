@@ -21,6 +21,8 @@ abstract class AbstractCursorPaginator<TItem>
     private string $cursorName;
     private vec<string> $parameters;
     private ?(function(TItem): \HackCompat\RawRow) $parameterResolver;
+    // The options given to the constructor, which getOptions returns.
+    private CursorPaginatorOptions<TItem> $options;
 
     protected function __construct(
         private vec<TItem> $items,
@@ -36,6 +38,7 @@ abstract class AbstractCursorPaginator<TItem>
         $this->cursorName = $options['cursorName'] ?? 'cursor';
         $this->parameters = $options['parameters'] ?? vec[];
         $this->parameterResolver = $options['parameterResolver'] ?? null;
+        $this->options = $options;
     }
 
     public static function resolveCurrentCursor(
@@ -108,12 +111,17 @@ abstract class AbstractCursorPaginator<TItem>
         TItem $item,
     ): dict<string, \HackCompat\Scalar> {
         if (C\is_empty($this->parameters)) return dict[];
+        // Laravel reads array items by key; a resolver covers other items.
         $resolver = $this->parameterResolver;
-        invariant(
-            $resolver is nonnull,
-            'A cursor paginator needs an item parameter resolver',
-        );
-        $attributes = $resolver($item);
+        if ($resolver is nonnull) {
+            $attributes = $resolver($item);
+        } else if ($item is KeyedContainer<_, _>) {
+            $attributes = dict($item);
+        } else {
+            invariant_violation(
+                'A cursor paginator needs an item parameter resolver',
+            );
+        }
         $values = dict[];
         foreach ($this->parameters as $parameter) {
             $value = \Hacklar\Value::scalar($attributes[$parameter] ?? null);
@@ -182,16 +190,7 @@ abstract class AbstractCursorPaginator<TItem>
     }
 
     public function getOptions(): CursorPaginatorOptions<TItem> {
-        $options = shape(
-            'path' => $this->path,
-            'query' => $this->query,
-            'cursorName' => $this->cursorName,
-            'parameters' => $this->parameters,
-        );
-        if ($this->fragment is nonnull) $options['fragment'] = $this->fragment;
-        if ($this->parameterResolver is nonnull)
-            $options['parameterResolver'] = $this->parameterResolver;
-        return $options;
+        return $this->options;
     }
 
     public function setCursorName(string $name): this {

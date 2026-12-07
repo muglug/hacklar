@@ -21,7 +21,6 @@ final class CursorPaginator<TItem> extends AbstractCursorPaginator<TItem> {
         ?Cursor $cursor = null,
         CursorPaginatorOptions<TItem> $options = shape(),
     ) {
-        invariant($perPage > 0, 'Page size must be positive');
         $hasMore = C\count($items) > $perPage;
         $page = Vec\take($items, $perPage);
         if ($cursor?->pointsToPreviousItems() ?? false)
@@ -43,10 +42,14 @@ final class CursorPaginator<TItem> extends AbstractCursorPaginator<TItem> {
         return PaginationLinks::renderSimple($this, $view, $data);
     }
 
-    public function toArray<TValue>(
-        (function(TItem): TValue) $project,
-    ): CursorPaginatorArray<TValue> {
-        $items = Vec\map($this->items(), $project);
+    // Arrayable items are converted, as Laravel's collection toArray does.
+    public function toArray(): CursorPaginatorArray<mixed> {
+        $items = Vec\map(
+            $this->items(),
+            $item ==> $item is \Illuminate\Contracts\Support\Arrayable<_, _>
+                ? $item->toArray()
+                : $item,
+        );
         $next = $this->nextCursor();
         $previous = $this->previousCursor();
         return shape(
@@ -60,18 +63,12 @@ final class CursorPaginator<TItem> extends AbstractCursorPaginator<TItem> {
         );
     }
 
-    public function toJson<TValue>(
-        (function(TItem): TValue) $project,
-        int $options = 0,
-    ): string {
-        return \Hacklar\Pagination::encode($this->toArray($project), $options);
+    public function toJson(int $options = 0): string {
+        return \Hacklar\Pagination::encode($this->toArray(), $options);
     }
 
     /* HAKANA_IGNORE[UnusedOptionalParameter] Callers can combine JSON options with pretty formatting. */
-    public function toPrettyJson<TValue>(
-        (function(TItem): TValue) $project,
-        int $options = 0,
-    ): string {
-        return $this->toJson($project, $options | \JSON_PRETTY_PRINT);
+    public function toPrettyJson(int $options = 0): string {
+        return $this->toJson($options | \JSON_PRETTY_PRINT);
     }
 }

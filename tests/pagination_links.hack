@@ -220,7 +220,6 @@ function pagination_query_fragments(): void {
 }
 
 function pagination_array_export(): void {
-    $project = (int $id) ==> shape('public_id' => $id);
     $options = shape(
         'path' => '/people',
         'query' => dict['name' => 'Ada & Grace'],
@@ -228,13 +227,13 @@ function pagination_array_export(): void {
         'pageName' => 'p',
     );
     $numbered = new LengthAwarePaginator(vec[3, 4], 5, 2, 2, $options);
-    $full = $numbered->toArray($project);
+    $full = $numbered->toArray();
     $numberedUrl = '/people?name=Ada%20%26%20Grace&p=';
     invariant(
         $full ===
             shape(
                 'current_page' => 2,
-                'data' => vec[shape('public_id' => 3), shape('public_id' => 4)],
+                'data' => vec[3, 4],
                 'first_page_url' => $numberedUrl.'1#list',
                 'from' => 3,
                 'last_page' => 3,
@@ -249,19 +248,19 @@ function pagination_array_export(): void {
             ) &&
             $numbered->items() === vec[3, 4] &&
             \json_decode(
-                $numbered->toJson($project),
+                $numbered->toJson(),
                 true,
                 512,
                 \JSON_FB_HACK_ARRAYS,
             ) ===
                 $full &&
-            Str\contains($numbered->toPrettyJson($project), "\n"),
-        'Length-aware pages export projected items, links, counts and bounds',
+            Str\contains($numbered->toPrettyJson(), "\n"),
+        'Length-aware pages export items, links, counts and bounds',
     );
 
     $simple = new Paginator(vec[3, 4, 5], 2, 2, $options);
-    $simpleArray = $simple->toArray($project);
-    $empty = (new Paginator(vec[], 2, 1))->toArray($project);
+    $simpleArray = $simple->toArray();
+    $empty = (new Paginator(vec[], 2, 1))->toArray();
     invariant(
         $simpleArray['data'] === $full['data'] &&
             $simpleArray['current_page_url'] === $numberedUrl.'2#list' &&
@@ -269,14 +268,9 @@ function pagination_array_export(): void {
             $empty['from'] is null &&
             $empty['to'] is null &&
             $empty['next_page_url'] is null &&
-            \json_decode(
-                $simple->toJson($project),
-                true,
-                512,
-                \JSON_FB_HACK_ARRAYS,
-            ) ===
+            \json_decode($simple->toJson(), true, 512, \JSON_FB_HACK_ARRAYS) ===
                 $simpleArray &&
-            Str\contains($simple->toPrettyJson($project), "\n"),
+            Str\contains($simple->toPrettyJson(), "\n"),
         'Simple pages trim lookahead rows and export empty boundaries',
     );
 
@@ -292,7 +286,7 @@ function pagination_array_export(): void {
             'parameterResolver' => $id ==> dict['id' => $id],
         ),
     );
-    $cursorArray = $cursor->toArray($project);
+    $cursorArray = $cursor->toArray();
     $next = $cursorArray['next_cursor'] as nonnull;
     $previous = $cursorArray['prev_cursor'] as nonnull;
     invariant(
@@ -304,14 +298,9 @@ function pagination_array_export(): void {
             (
                 Cursor::fromEncoded($previous) as nonnull
             )->pointsToPreviousItems() &&
-            \json_decode(
-                $cursor->toJson($project),
-                true,
-                512,
-                \JSON_FB_HACK_ARRAYS,
-            ) ===
+            \json_decode($cursor->toJson(), true, 512, \JSON_FB_HACK_ARRAYS) ===
                 $cursorArray &&
-            Str\contains($cursor->toPrettyJson($project), "\n"),
+            Str\contains($cursor->toPrettyJson(), "\n"),
         'Cursor pages export matching position tokens, URLs and visible data',
     );
 }
@@ -464,13 +453,9 @@ function pagination_collection_helpers(): void {
         ->through($item ==> $item * 10)
         ->onEachSide(3);
     invariant(
-        $page->getOptions() ===
-            shape(
-                'path' => '/things',
-                'query' => dict['sort' => 'name'],
-                'pageName' => 'p',
-                'fragment' => 'list',
-            ) &&
+        // Like Laravel, getOptions is what the constructor was given.
+        $page->getOptions() === shape('path' => '/items') &&
+            $page->path() === '/things' &&
             $page->getFragment() === 'list' &&
             $page->items() === vec[10, 20] &&
             $page->url(2) === '/things?sort=name&p=2#list',
@@ -481,8 +466,7 @@ function pagination_collection_helpers(): void {
         ->onEachSide(3);
     invariant(
         $page->getCollection()->all() === dict[0 => 7] &&
-            $page->getFragment() is null &&
-            !Shapes::keyExists($page->getOptions(), 'fragment'),
+            $page->getFragment() is null,
         'The page items can be replaced through a collection',
     );
 }
@@ -538,13 +522,9 @@ async function pagination_item_access(): Awaitable<void> {
     $cursorRendered = await $cursor->render()->toStringAsync();
     invariant(
         $cursor->getOptions() ===
-            shape(
-                'path' => '/cursor',
-                'query' => dict['sort' => 'name', 'position' => 'ignored'],
-                'cursorName' => 'position',
-                'parameters' => vec['id'],
-                'fragment' => 'top',
-            ) &&
+            shape('path' => '/c', 'parameters' => vec['id']) &&
+            $cursor->path() === '/cursor' &&
+            $cursor->getCursorName() === 'position' &&
             $cursor->getCollection()->all() === dict[0 => 5, 1 => 30] &&
             $cursor->offsetExists(1) &&
             $tapped->value === 2 &&

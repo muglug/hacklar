@@ -40,8 +40,10 @@ final class LengthAwarePaginator<TItem> extends AbstractPaginator<TItem> {
         PaginatorOptions $options = shape(),
     ) {
         parent::__construct($items, $perPage, $currentPage, $options);
-        $this->lastPage =
-            $total < 1 ? 1 : Math\int_div($total - 1, $perPage) + 1;
+        // Like Laravel, a page size of zero counts as one for the last page.
+        $this->lastPage = $total < 1
+            ? 1
+            : Math\int_div($total - 1, Math\maxva($perPage, 1)) + 1;
     }
 
     public function links(
@@ -122,12 +124,16 @@ final class LengthAwarePaginator<TItem> extends AbstractPaginator<TItem> {
             $this->hasMorePages() ? $this->url($this->currentPage() + 1) : null;
     }
 
-    public function toArray<TValue>(
-        (function(TItem): TValue) $project,
-    ): LengthAwarePaginatorArray<TValue> {
+    // Arrayable items are converted, as Laravel's collection toArray does.
+    public function toArray(): LengthAwarePaginatorArray<mixed> {
         return shape(
             'current_page' => $this->currentPage(),
-            'data' => Vec\map($this->items(), $project),
+            'data' => Vec\map(
+                $this->items(),
+                $item ==> $item is \Illuminate\Contracts\Support\Arrayable<_, _>
+                    ? $item->toArray()
+                    : $item,
+            ),
             'first_page_url' => $this->url(1),
             'from' => $this->firstItem(),
             'last_page' => $this->lastPage(),
@@ -142,18 +148,12 @@ final class LengthAwarePaginator<TItem> extends AbstractPaginator<TItem> {
         );
     }
 
-    public function toJson<TValue>(
-        (function(TItem): TValue) $project,
-        int $options = 0,
-    ): string {
-        return \Hacklar\Pagination::encode($this->toArray($project), $options);
+    public function toJson(int $options = 0): string {
+        return \Hacklar\Pagination::encode($this->toArray(), $options);
     }
 
     /* HAKANA_IGNORE[UnusedOptionalParameter] Callers can combine JSON options with pretty formatting. */
-    public function toPrettyJson<TValue>(
-        (function(TItem): TValue) $project,
-        int $options = 0,
-    ): string {
-        return $this->toJson($project, $options | \JSON_PRETTY_PRINT);
+    public function toPrettyJson(int $options = 0): string {
+        return $this->toJson($options | \JSON_PRETTY_PRINT);
     }
 }

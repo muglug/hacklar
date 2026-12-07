@@ -151,6 +151,11 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/SupportTappableTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/LotteryTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/ValidatedInputTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Pagination/PaginatorTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Pagination/LengthAwarePaginatorTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Pagination/CursorPaginatorTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Pagination/CursorTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Pagination/UrlWindowTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/process.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/inline_queue.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/workflow_events.hack

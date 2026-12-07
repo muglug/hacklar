@@ -26,7 +26,6 @@ final class Paginator<TItem> extends AbstractPaginator<TItem> {
         ?int $currentPage = null,
         PaginatorOptions $options = shape(),
     ) {
-        invariant($perPage > 0, 'Page size must be positive');
         $this->hasMore = C\count($items) > $perPage;
         parent::__construct(
             Vec\take($items, $perPage),
@@ -64,13 +63,17 @@ final class Paginator<TItem> extends AbstractPaginator<TItem> {
         return PaginationLinks::renderSimple($this, $view, $data);
     }
 
-    public function toArray<TValue>(
-        (function(TItem): TValue) $project,
-    ): PaginatorArray<TValue> {
+    // Arrayable items are converted, as Laravel's collection toArray does.
+    public function toArray(): PaginatorArray<mixed> {
         return shape(
             'current_page' => $this->currentPage(),
             'current_page_url' => $this->url($this->currentPage()),
-            'data' => Vec\map($this->items(), $project),
+            'data' => Vec\map(
+                $this->items(),
+                $item ==> $item is \Illuminate\Contracts\Support\Arrayable<_, _>
+                    ? $item->toArray()
+                    : $item,
+            ),
             'first_page_url' => $this->url(1),
             'from' => $this->firstItem(),
             'next_page_url' => $this->nextPageUrl(),
@@ -81,18 +84,12 @@ final class Paginator<TItem> extends AbstractPaginator<TItem> {
         );
     }
 
-    public function toJson<TValue>(
-        (function(TItem): TValue) $project,
-        int $options = 0,
-    ): string {
-        return \Hacklar\Pagination::encode($this->toArray($project), $options);
+    public function toJson(int $options = 0): string {
+        return \Hacklar\Pagination::encode($this->toArray(), $options);
     }
 
     /* HAKANA_IGNORE[UnusedOptionalParameter] Callers can combine JSON options with pretty formatting. */
-    public function toPrettyJson<TValue>(
-        (function(TItem): TValue) $project,
-        int $options = 0,
-    ): string {
-        return $this->toJson($project, $options | \JSON_PRETTY_PRINT);
+    public function toPrettyJson(int $options = 0): string {
+        return $this->toJson($options | \JSON_PRETTY_PRINT);
     }
 }
