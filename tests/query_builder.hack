@@ -494,4 +494,247 @@ async function query_builder_tests(): Awaitable<void> {
         await query_ids($before) === vec[2, 3] && $seen->value === 1,
         'beforeQuery adjusts the query when it runs',
     );
+
+    await query_builder_round_two($db);
+}
+
+async function post_ids(Models\PostsQuery $query): Awaitable<vec<int>> {
+    return Vec\sort(await $query->pluck(#id));
+}
+
+async function query_builder_round_two(Hacklar\Executor $db): Awaitable<void> {
+    $q = () ==> Models\Users::query($db);
+    $p = () ==> Models\Posts::query($db);
+
+    await expect_ids(
+        $q()->tap($b ==> {
+            $b->where(#id, 1);
+        }),
+        vec[1],
+        'tap',
+    );
+    await expect_ids($q()->pipe($b ==> $b->where(#id, 2)), vec[2], 'pipe');
+    $base = $q()->where(#id, 1);
+    $copy = $base->clone()->orWhere(#id, 2);
+    await expect_ids($base, vec[1], 'clone leaves the original alone');
+    await expect_ids($copy, vec[1, 2], 'clone');
+    await expect_ids(
+        $q()->when(true, ($b, $_) ==> $b->where(#id, 3)),
+        vec[3],
+        'when',
+    );
+    await expect_ids(
+        $q()->unless(true, ($b, $_) ==> $b->where(#id, 3)),
+        vec[1, 2, 3, 4],
+        'unless',
+    );
+    await expect_ids(
+        $q()->where(#id, 1)->orWhereIntegerInRaw(#id, vec[3]),
+        vec[1, 3],
+        'orWhereIntegerInRaw',
+    );
+    await expect_ids(
+        $q()->where(#id, 1)->orWhereIntegerNotInRaw(#id, vec[1, 2, 3]),
+        vec[1, 4],
+        'orWhereIntegerNotInRaw',
+    );
+
+    await Models\Posts::insertMany($db, vec[
+        shape(
+            'id' => 2,
+            'user_id' => 1,
+            'title' => 'Tagged',
+            'rating' => null,
+            'metadata' => '{"tags":["a","b"],"meta":{"k":1}}',
+        ),
+        shape(
+            'id' => 3,
+            'user_id' => 2,
+            'title' => 'Other',
+            'rating' => null,
+            'metadata' => '{"tags":["c"]}',
+        ),
+    ]);
+    invariant(
+        await post_ids(
+            $p()->where(#id, 1)
+                ->orWhereJsonContains(#metadata, vec['tags'], vec['c']),
+        ) ===
+            vec[1, 3],
+        'orWhereJsonContains',
+    );
+    invariant(
+        await post_ids(
+            $p()->whereNotNull(#metadata)
+                ->whereNested(
+                    $n ==> $n->where(#id, 2)
+                        ->orWhereJsonDoesntContain(
+                            #metadata,
+                            vec['tags'],
+                            vec['a'],
+                        ),
+                ),
+        ) ===
+            vec[2, 3],
+        'orWhereJsonDoesntContain',
+    );
+    invariant(
+        await post_ids(
+            $p()->where(#id, 3)->orWhereJsonContainsKey(#metadata, vec['meta']),
+        ) ===
+            vec[2, 3],
+        'orWhereJsonContainsKey',
+    );
+    invariant(
+        await post_ids(
+            $p()->whereNotNull(#metadata)
+                ->whereNested(
+                    $n ==> $n->where(#id, 2)
+                        ->orWhereJsonDoesntContainKey(#metadata, vec['meta']),
+                ),
+        ) ===
+            vec[2, 3],
+        'orWhereJsonDoesntContainKey',
+    );
+    invariant(
+        await post_ids(
+            $p()->where(#id, 2)
+                ->orWhereJsonLength(#metadata, vec['tags'], Comparison::EQ, 1),
+        ) ===
+            vec[2, 3],
+        'orWhereJsonLength',
+    );
+
+    invariant(
+        await $q()->orderBy(#id)->implode(#name, ',') === 'Ada,Bea,Cy,Dee',
+        'implode',
+    );
+    invariant(
+        await $q()->where(#id, 2)->soleValue(#name) === 'Bea',
+        'soleValue',
+    );
+    $multiple = false;
+    try {
+        await $q()->where(#score, 0)->soleValue(#name);
+    } catch (\Illuminate\Database\MultipleRecordsFoundException $_) {
+        $multiple = true;
+    }
+    invariant($multiple, 'soleValue rejects several rows');
+    $none = false;
+    try {
+        await $q()->where(#id, 99)->soleValue(#name);
+    } catch (\Illuminate\Database\RecordsNotFoundException $_) {
+        $none = true;
+    }
+    invariant($none, 'soleValue rejects no rows');
+    invariant(
+        Hacklar\Value::integer(
+            await $q()->rawValue(Hacklar\Sql::raw('MAX(score)')),
+        ) ===
+            20,
+        'rawValue',
+    );
+    invariant(
+        !C\is_empty(await $q()->where(#id, 1)->explain()),
+        'explain returns the plan',
+    );
+    invariant(
+        Str\contains($q()->where(#name, "O'Hara")->toRawSql(), "'O''Hara'"),
+        'toRawSql quotes strings',
+    );
+
+    $cloned = new \HH\Lib\Ref(0);
+    $q()->onClone($_ ==> {
+        $cloned->value++;
+    })
+        ->clone();
+    invariant($cloned->value === 1, 'onClone runs on clone()');
+    invariant(
+        C\is_empty(
+            $q()->setEagerLoads(dict[])
+                ->withoutEagerLoad()
+                ->withoutEagerLoads()
+                ->getEagerLoads(),
+        ),
+        'eager loads can be read, replaced and cleared',
+    );
+    invariant($q()->qualifyColumn(#name) === 'users.name', 'qualifyColumn');
+    await expect_ids($q()->whereKey(1), vec[1], 'whereKey');
+    await expect_ids(
+        $q()->where(#id, 1)->orWhereKey(2),
+        vec[1, 2],
+        'orWhereKey',
+    );
+    await expect_ids($q()->whereKeyNot(1), vec[2, 3, 4], 'whereKeyNot');
+    await expect_ids(
+        $q()->where(#id, 1)->orWhereKeyNot(1),
+        vec[1, 2, 3, 4],
+        'orWhereKeyNot',
+    );
+    $cy = await $q()->firstWhere(#name, 'Cy', Comparison::EQ);
+    invariant($cy is nonnull && $cy->getAttribute(#id) === 3, 'firstWhere');
+    $fallback = await $q()->where(#id, 99)
+        ->firstOr(async () ==> (await $q()->firstWhere(#id, 1)) as nonnull);
+    invariant($fallback->getAttribute(#id) === 1, 'firstOr');
+    invariant(
+        await $q()->where(#id, 4)->valueOrFail(#name) === 'Dee',
+        'valueOrFail',
+    );
+
+    $pages = new \HH\Lib\Ref(vec[]);
+    invariant(
+        await $q()->chunk(3, async ($models, $page) ==> {
+            $pages->value[] =
+                tuple($page, Vec\map($models, $m ==> $m->getAttribute(#id)));
+            return true;
+        }),
+        'chunk finishes',
+    );
+    invariant(
+        $pages->value === vec[tuple(1, vec[1, 2, 3]), tuple(2, vec[4])],
+        'chunk pages by the primary key',
+    );
+    invariant(
+        !await $q()->chunk(1, async ($_, $_) ==> false),
+        'a false chunk callback stops',
+    );
+    invariant(
+        await $q()->chunkMap(async $m ==> $m->getAttribute(#id), 3) ===
+            vec[1, 2, 3, 4],
+        'chunkMap',
+    );
+    $each = new \HH\Lib\Ref(vec[]);
+    $finished = await $q()->each(
+        async ($m, $_) ==> {
+            $each->value[] = $m->getAttribute(#id);
+            return $m->getAttribute(#id) < 2;
+        },
+        1,
+    );
+    invariant(!$finished && $each->value === vec[1, 2], 'each stops on false');
+    $lazy = vec[];
+    foreach ($q()->lazy(3) await as $model)
+        $lazy[] = $model->getAttribute(#id);
+    invariant($lazy === vec[1, 2, 3, 4], 'lazy');
+    $cursor = vec[];
+    foreach ($q()->orderByDesc(#id)->cursor() await as $model)
+        $cursor[] = $model->getAttribute(#id);
+    invariant($cursor === vec[4, 3, 2, 1], 'cursor');
+
+    invariant(
+        await $q()->where(#id, 2)->increment(#score, 5) === 1,
+        'increment',
+    );
+    invariant(await $q()->where(#id, 2)->value(#score) === 5, 'increment adds');
+    invariant(
+        await $q()->where(#id, 2)->decrement(#score, 1) === 1,
+        'decrement',
+    );
+    invariant(
+        await $q()->where(#id, 2)->value(#score) === 4,
+        'decrement subtracts',
+    );
+
+    await $p()->truncate();
+    invariant(await $p()->count() === 0, 'truncate');
 }

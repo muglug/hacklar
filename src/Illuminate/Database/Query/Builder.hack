@@ -7,6 +7,8 @@ use type HH\EnumClass\Label;
 // table's generated fields class, so the typechecker rejects unknown columns
 // and mismatched values; raw fragments go through \Hacklar\Sql.
 abstract class Builder<TFields> {
+    use \Illuminate\Support\Traits\Conditionable;
+
     abstract const string TABLE;
     abstract const vec<string> FIELDS;
     abstract protected function column<T>(
@@ -1470,5 +1472,226 @@ abstract class Builder<TFields> {
         );
         $row = C\first($result['rows']);
         return $row is null ? null : $column->read($row);
+    }
+
+    public function tap((function(this): mixed) $callback): this {
+        $callback($this);
+        return $this;
+    }
+
+    public function pipe<T>((function(this): T) $callback): T {
+        return $callback($this);
+    }
+
+    public function clone(): this {
+        return clone $this;
+    }
+
+    public function orWhereJsonContains<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        vec<arraykey> $path,
+        vec<\Hacklar\JsonScalar> $values,
+    ): this {
+        return
+            $this->orGroup($q ==> $q->whereJsonContains($key, $path, $values));
+    }
+
+    public function whereJsonDoesntContain<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        vec<arraykey> $path,
+        vec<\Hacklar\JsonScalar> $values,
+    ): this {
+        return $this->whereJsonContains($key, $path, $values, false);
+    }
+
+    public function orWhereJsonDoesntContain<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        vec<arraykey> $path,
+        vec<\Hacklar\JsonScalar> $values,
+    ): this {
+        return $this->orGroup(
+            $q ==> $q->whereJsonDoesntContain($key, $path, $values),
+        );
+    }
+
+    public function whereJsonContainsKey<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        vec<arraykey> $path,
+    ): this {
+        return $this->whereJsonHasKey($key, $path);
+    }
+
+    public function orWhereJsonContainsKey<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        vec<arraykey> $path,
+    ): this {
+        return $this->orGroup($q ==> $q->whereJsonContainsKey($key, $path));
+    }
+
+    public function whereJsonDoesntContainKey<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        vec<arraykey> $path,
+    ): this {
+        return $this->whereJsonHasKey($key, $path, false);
+    }
+
+    public function orWhereJsonDoesntContainKey<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        vec<arraykey> $path,
+    ): this {
+        return
+            $this->orGroup($q ==> $q->whereJsonDoesntContainKey($key, $path));
+    }
+
+    public function orWhereJsonLength<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        vec<arraykey> $path,
+        \Hacklar\Comparison $comparison,
+        int $length,
+    ): this {
+        return $this->orGroup(
+            $q ==> $q->whereJsonLength($key, $path, $comparison, $length),
+        );
+    }
+
+    // Laravel inlines integer lists; bound placeholders are equally safe.
+    public function whereIntegerInRaw<T as ?int>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        vec<int> $values,
+    ): this {
+        return
+            $this->condition(\Hacklar\Sql::inList($this->name($key), $values));
+    }
+
+    public function orWhereIntegerInRaw<T as ?int>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        vec<int> $values,
+    ): this {
+        return $this->orGroup($q ==> $q->whereIntegerInRaw($key, $values));
+    }
+
+    public function whereIntegerNotInRaw<T as ?int>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        vec<int> $values,
+    ): this {
+        return $this->condition(
+            C\is_empty($values)
+                ? \Hacklar\Sql::raw('1 = 1')
+                : \Hacklar\Sql::raw('NOT ')->then(
+                    \Hacklar\Sql::inList($this->name($key), $values)->parens(),
+                ),
+        );
+    }
+
+    public function orWhereIntegerNotInRaw<T as ?int>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        vec<int> $values,
+    ): this {
+        return $this->orGroup($q ==> $q->whereIntegerNotInRaw($key, $values));
+    }
+
+    // Joins the column's values; NULLs become empty strings.
+    public async function implode<T as \HackCompat\Scalar>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        string $glue = '',
+    ): Awaitable<string> {
+        $parts = vec[];
+        foreach (await $this->pluck($key) as $value)
+            $parts[] = $value is null ? '' : (string)$value;
+        return Str\join($parts, $glue);
+    }
+
+    // The column's value on the only matching row.
+    public async function soleValue<T>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+    ): Awaitable<T> {
+        $column = $this->column($key);
+        $builder = $this->applyBeforeQueryCallbacks();
+        $result = await $builder->read(
+            (clone $builder)->take(2)
+                ->select(\Hacklar\Sql::identifier($column->name())),
+        );
+        $count = C\count($result['rows']);
+        if ($count === 0)
+            throw new \Illuminate\Database\RecordsNotFoundException();
+        if ($count > 1)
+            throw
+                new \Illuminate\Database\MultipleRecordsFoundException($count);
+        return $column->read($result['rows'][0]);
+    }
+
+    // The first row's value of a raw expression.
+    public async function rawValue(\Hacklar\Sql $expression): Awaitable<mixed> {
+        $builder = $this->applyBeforeQueryCallbacks();
+        $result = await $builder->read(
+            (clone $builder)->take(1)
+                ->select($expression->then(\Hacklar\Sql::raw(' AS lara_raw'))),
+        );
+        $row = C\first($result['rows']);
+        return $row is null ? null : ($row['lara_raw'] ?? null);
+    }
+
+    // The engine's plan for this query.
+    public async function explain(): Awaitable<vec<\HackCompat\RawRow>> {
+        $result = await $this->read(
+            (
+                $this->db->dialect() === \Hacklar\Dialect::MYSQL
+                    ? \Hacklar\Sql::raw('EXPLAIN ')
+                    : \Hacklar\Sql::raw('EXPLAIN QUERY PLAN ')
+            )->then($this->toSql()),
+        );
+        return $result['rows'];
+    }
+
+    // The query text with its bindings inlined, for logging and debugging.
+    // Never execute it: run the query itself so values stay bound.
+    public function toRawSql(): string {
+        $sql = $this->toSql();
+        $text = $sql->text();
+        $bindings = $sql->bindings();
+        $mysql = $this->db->dialect() === \Hacklar\Dialect::MYSQL;
+        $out = '';
+        $next = 0;
+        $quote = null;
+        $length = Str\length($text);
+        for ($i = 0; $i < $length; $i++) {
+            $char = $text[$i];
+            if ($quote is nonnull) {
+                if ($char === $quote) $quote = null;
+                $out .= $char;
+            } else if ($char === "'" || $char === '`' || $char === '"') {
+                $quote = $char;
+                $out .= $char;
+            } else if ($char === '?' && $next < C\count($bindings)) {
+                $out .= self::literal($bindings[$next], $mysql);
+                $next++;
+            } else {
+                $out .= $char;
+            }
+        }
+        return $out;
+    }
+
+    private static function literal(
+        \HackCompat\Scalar $value,
+        bool $mysql,
+    ): string {
+        if ($value is null) return 'NULL';
+        if ($value is int) return (string)$value;
+        if ($value is float) return (string)$value;
+        $escaped = Str\replace($value, "'", "''");
+        if ($mysql) $escaped = Str\replace($escaped, '\\', '\\\\');
+        return "'".$escaped."'";
+    }
+
+    // Removes every row of the table, ignoring where clauses.
+    public async function truncate(): Awaitable<void> {
+        await $this->db->execute(
+            (
+                $this->db->dialect() === \Hacklar\Dialect::MYSQL
+                    ? \Hacklar\Sql::raw('TRUNCATE TABLE ')
+                    : \Hacklar\Sql::raw('DELETE FROM ')
+            )->then(\Hacklar\Sql::identifier(static::TABLE)),
+        );
     }
 }

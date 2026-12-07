@@ -1121,4 +1121,227 @@ abstract class Builder<TFields, TModel>
             ->execute(\Hacklar\Sql::raw('DELETE')->then($this->fromWhere()));
         return $result['affected'];
     }
+
+    private vec<(function(this): mixed)> $onCloneCallbacks = vec[];
+
+    // Registers a callback that runs on each copy made by clone().
+    public function onClone((function(this): mixed) $callback): this {
+        $this->onCloneCallbacks[] = $callback;
+        return $this;
+    }
+
+    <<__Override>>
+    public function clone(): this {
+        $copy = clone $this;
+        foreach ($this->onCloneCallbacks as $callback)
+            $callback($copy);
+        return $copy;
+    }
+
+    public function getEagerLoads(
+    ): dict<string, vec<\Hacklar\EagerLoad<TModel>>> {
+        return $this->eagerLoad;
+    }
+
+    public function setEagerLoads(
+        dict<string, vec<\Hacklar\EagerLoad<TModel>>> $eagerLoad,
+    ): this {
+        $this->eagerLoad = $eagerLoad;
+        return $this;
+    }
+
+    public function withoutEagerLoad(
+        \Hacklar\NamedRelation<TModel> ...$relations
+    ): this {
+        return $this->without(...$relations);
+    }
+
+    public function withoutEagerLoads(): this {
+        $this->eagerLoad = dict[];
+        return $this;
+    }
+
+    // The column name qualified with the model's table.
+    public function qualifyColumn<T>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+    ): string {
+        return static::TABLE.'.'.$this->column($key)->name();
+    }
+
+    private function primaryKeyName(): string {
+        invariant(
+            C\count(static::PRIMARY_KEY) === 1,
+            'Key lookups need a single primary key',
+        );
+        return static::PRIMARY_KEY[0];
+    }
+
+    public function whereKey(\HackCompat\Scalar $id): this {
+        return $this->whereRaw(
+            Sql::compare($this->primaryKeyName(), \Hacklar\Comparison::EQ, $id),
+        );
+    }
+
+    public function orWhereKey(\HackCompat\Scalar $id): this {
+        return $this->orWhereRaw(
+            Sql::compare($this->primaryKeyName(), \Hacklar\Comparison::EQ, $id),
+        );
+    }
+
+    public function whereKeyNot(\HackCompat\Scalar $id): this {
+        return $this->whereRaw(
+            Sql::compare($this->primaryKeyName(), \Hacklar\Comparison::NE, $id),
+        );
+    }
+
+    public function orWhereKeyNot(\HackCompat\Scalar $id): this {
+        return $this->orWhereRaw(
+            Sql::compare($this->primaryKeyName(), \Hacklar\Comparison::NE, $id),
+        );
+    }
+
+    public async function firstWhere<T as \HackCompat\Scalar>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        T $value,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): Awaitable<?TModel> {
+        return await $this->where($key, $value, $operator)->first();
+    }
+
+    public async function firstOr(
+        (function(): Awaitable<TModel>) $callback,
+    ): Awaitable<TModel> {
+        $model = await $this->first();
+        if ($model is nonnull) return $model;
+        return await $callback();
+    }
+
+    public async function valueOrFail<T>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+    ): Awaitable<T> {
+        $model = await $this->firstOrFail();
+        return $this->column($key)->read($this->getModelAttributes($model));
+    }
+
+    // The models in pages of $count, ordered by the primary key unless the
+    // query has an order. A callback returning false stops early, and the
+    // result is then false.
+    public async function chunk(
+        int $count,
+        (function(vec<TModel>, int): Awaitable<?bool>) $callback,
+    ): Awaitable<bool> {
+        invariant($count > 0, 'Chunk size must be positive');
+        $base = clone $this;
+        if (C\is_empty($base->orders) && C\is_empty($base->rawOrders)) {
+            foreach (static::PRIMARY_KEY as $key)
+                $base->orders[$key] = \Hacklar\Direction::ASC;
+        }
+        $page = 1;
+        do {
+            $models = await (clone $base)->forPage($page, $count)->get();
+            $n = C\count($models);
+            if ($n === 0) break;
+            if (await $callback($models, $page) === false) return false;
+            $page++;
+        } while ($n === $count);
+        return true;
+    }
+
+    public async function chunkMap<T>(
+        (function(TModel): Awaitable<T>) $callback,
+        int $count = 1000,
+    ): Awaitable<vec<T>> {
+        $mapped = new \HH\Lib\Ref(vec[]);
+        await $this->chunk($count, async ($models, $_) ==> {
+            foreach ($models as $model)
+                $mapped->value[] = await $callback($model);
+            return true;
+        });
+        return $mapped->value;
+    }
+
+    public function each(
+        (function(TModel, int): Awaitable<?bool>) $callback,
+        int $count = 1000,
+    ): Awaitable<bool> {
+        return $this->chunk($count, async ($models, $_) ==> {
+            foreach ($models as $index => $model) {
+                if (await $callback($model, $index) === false) return false;
+            }
+            return true;
+        });
+    }
+
+    // Streams the models, reading $chunkSize at a time.
+    public async function lazy(
+        int $chunkSize = 1000,
+    ): AsyncGenerator<int, TModel, void> {
+        invariant($chunkSize > 0, 'Chunk size must be positive');
+        $base = clone $this;
+        if (C\is_empty($base->orders) && C\is_empty($base->rawOrders)) {
+            foreach (static::PRIMARY_KEY as $key)
+                $base->orders[$key] = \Hacklar\Direction::ASC;
+        }
+        $page = 1;
+        $index = 0;
+        do {
+            $models = await (clone $base)->forPage($page, $chunkSize)->get();
+            foreach ($models as $model) {
+                yield $index => $model;
+                $index++;
+            }
+            $page++;
+        } while (C\count($models) === $chunkSize);
+    }
+
+    // Streams every model of one query.
+    public async function cursor(): AsyncGenerator<int, TModel, void> {
+        foreach (await $this->get() as $index => $model)
+            yield $index => $model;
+    }
+
+    private async function step<T as ?num>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        num $amount,
+        \Hacklar\Sql $operator,
+    ): Awaitable<int> {
+        $name = $this->column($key)->name();
+        invariant(
+            C\contains(static::UPDATE_FIELDS, $name) &&
+                !C\contains_key(static::ENCRYPTED, $name),
+            'Only writable unencrypted columns can be incremented',
+        );
+        $builder = $this->applyScopes();
+        $field = Sql::identifier($name);
+        $assignments = $field->then(Sql::raw(' = '))
+            ->then($field)
+            ->then($operator)
+            ->then(Sql::value(\Hacklar\Value::scalar($amount)));
+        $touched = $builder->addUpdatedAtColumn(dict[]);
+        if (!C\is_empty($touched))
+            $assignments = $assignments->then(Sql::raw(', '))
+                ->then(\Hacklar\Writes::assignments($touched));
+        $result = await $this->db->execute(
+            Sql::raw('UPDATE ')->then(Sql::identifier(static::TABLE))
+                ->then(Sql::raw(' SET '))
+                ->then($assignments)
+                ->then(Sql::raw(' WHERE '))
+                ->then($builder->writePredicate()),
+        );
+        return $result['affected'];
+    }
+
+    public function increment<T as ?num>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        num $amount = 1,
+    ): Awaitable<int> {
+        return $this->step($key, $amount, Sql::raw(' + '));
+    }
+
+    public function decrement<T as ?num>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        num $amount = 1,
+    ): Awaitable<int> {
+        return $this->step($key, $amount, Sql::raw(' - '));
+    }
 }
