@@ -17,11 +17,14 @@ final class Logger {
     ];
     private ?\Illuminate\Log\Context\Repository $scope = null;
     private vec<\Hacklar\LogChannel> $channels;
+    // Shared with clones from withContext and forContext.
+    private \HH\Lib\Ref<vec<(function(Events\MessageLogged): void)>> $listeners;
     public function __construct(
         \Hacklar\LogLevel $minimum,
         (function(string): void) $sink,
         private dict<string, mixed> $context = dict[],
     ) {
+        $this->listeners = new \HH\Lib\Ref(vec[]);
         $this->channels = vec[
             shape(
                 'level' => $minimum,
@@ -138,7 +141,37 @@ final class Logger {
         string $message,
         dict<string, mixed> $context,
     ): void {
+        if (
+            !C\any(
+                $this->channels,
+                $channel ==>
+                    self::PRIORITY[$level] >= self::PRIORITY[$channel['level']],
+            )
+        ) return;
         $this->log($level, $message, $context);
+        $this->fireLogEvent(
+            $level,
+            $message,
+            Dict\merge($this->context, $context),
+        );
+    }
+
+    // Registers a callback for each message written through the level
+    // methods or write(). Laravel requires an event dispatcher; listeners
+    // here are kept by the logger and run synchronously.
+    public function listen(
+        (function(Events\MessageLogged): void) $callback,
+    ): void {
+        $this->listeners->value[] = $callback;
+    }
+
+    protected function fireLogEvent(
+        \Hacklar\LogLevel $level,
+        string $message,
+        dict<string, mixed> $context = dict[],
+    ): void {
+        foreach ($this->listeners->value as $listener)
+            $listener(new Events\MessageLogged($level, $message, $context));
     }
 
     public function log(

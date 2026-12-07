@@ -1071,6 +1071,10 @@
       "git_blob": "8a7325e66dfbc9e7c079eeb94b29002fb1e07089",
       "sha256": "d00359e8a0e110dea0239bf28daa2c615d3171037436c86f95369e1ab01efb3d"
     },
+    "src/Illuminate/Log/Events/MessageLogged.php": {
+      "git_blob": "f7232700c5e75f417ace06c3d2c913a87dbf5afc",
+      "sha256": "2b6b9811445d7965e63cbb238a855c2a991b3e1301fa578b00843e6088f8a7fe"
+    },
     "src/Illuminate/Log/Logger.php": {
       "git_blob": "55051321e3184f46f486607b0e544b2e59832345",
       "sha256": "b7382fcab927960291e1c6b595cb0755b46e4fe6d7d94f91e7372a268a61fdd1"
@@ -102137,6 +102141,58 @@
           "return_type": "",
           "doc_return": "$this",
           "signature": "function hydrate($context)"
+        }
+      }
+    },
+    "Illuminate\\Log\\Events\\MessageLogged": {
+      "kind": "class",
+      "path": "src/Illuminate/Log/Events/MessageLogged.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Log\\Events\\MessageLogged",
+          "path": "src/Illuminate/Log/Events/MessageLogged.php",
+          "line": 14,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "level",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\"emergency\"|\"alert\"|\"critical\"|\"error\"|\"warning\"|\"notice\"|\"info\"|\"debug\""
+            },
+            {
+              "name": "message",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "context",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public $level,\n        public $message,\n        public array $context = [],\n    )"
         }
       }
     },

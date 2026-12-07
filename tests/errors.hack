@@ -82,6 +82,14 @@ function logger_levels(): void {
         },
         dict['app' => 'demo', 'tenant' => 'acme'],
     );
+    $heard = new \HH\Lib\Ref<vec<string>>(vec[]);
+    $logger->listen($event ==> {
+        $heard->value[] = (string)$event->level.
+            ' '.
+            $event->message.
+            ' '.
+            (string)C\count($event->context);
+    });
     $logger->debug('hidden', dict['n' => 1]);
     $logger->info('hidden', dict['n' => 1]);
     $logger->notice('notice', dict['n' => 1]);
@@ -112,6 +120,21 @@ function logger_levels(): void {
                 vec['notice', 'bare', dict[]],
             ],
         'Logger level methods respect the minimum level',
+    );
+    invariant(
+        $heard->value ===
+            vec[
+                'notice notice 3',
+                'warning warning 3',
+                'error error 3',
+                'critical critical 3',
+                'alert alert 3',
+                'emergency emergency 3',
+                'error written 3',
+                'notice partial 1',
+                'notice bare 0',
+            ],
+        'Log listeners hear handled messages, including from clones',
     );
 }
 
