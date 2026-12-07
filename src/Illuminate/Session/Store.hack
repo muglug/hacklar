@@ -5,6 +5,7 @@ use type Illuminate\Contracts\Encryption\Encrypter;
 use type Illuminate\Cookie\CookieJar;
 use type Illuminate\Http\{Request, Response};
 use type Hacklar\{
+    CookieOptions,
     SessionEntry,
     SessionSerialization,
     SessionStore,
@@ -600,12 +601,13 @@ class Store {
     public async function save(
         ?Response $response = null,
         bool $persist = true,
+        CookieOptions $options = shape(),
     ): Awaitable<void> {
         $name = $this->name;
         $id = $this->sessionId;
         if ($persist) await $this->saveAttributes($response);
         if ($response is null) return;
-        CookieJar::set($response, $name, $id);
+        CookieJar::set($response, $name, $id, $options);
         $response->headers['Cache-Control'] = 'private, no-store';
     }
 

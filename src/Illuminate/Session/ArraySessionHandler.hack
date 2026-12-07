@@ -1,9 +1,9 @@
 namespace Illuminate\Session;
 
 use namespace HH\Lib\C;
-use type Hacklar\{Clock, SessionEntry, SessionStore};
+use type Hacklar\{Clock, SessionEntry, SessionGarbageCollector};
 
-final class ArraySessionHandler implements SessionStore {
+final class ArraySessionHandler implements SessionGarbageCollector {
     private dict<string, shape(
         'entry' => SessionEntry,
         'written' => int,

@@ -1544,6 +1544,105 @@ async function session_blocking_contract(
     }
 }
 
+async function session_middleware_controls(
+    \Illuminate\Database\Connection $db,
+): Awaitable<void> {
+    $container = new \Illuminate\Container\Container();
+    $disabled = new StartSession(
+        new \Illuminate\Session\SessionManager($container),
+        60,
+    );
+    $plain = await $disabled->handle(
+        new Request('GET', '/'),
+        async $r ==> {
+            invariant(
+                $r->session is null,
+                'No session is created without a configured driver',
+            );
+            return new Response(200, 'plain');
+        },
+    );
+    invariant(
+        $plain->body === 'plain' &&
+            ($plain->headers['Set-Cookie'] ?? null) is null,
+        'Unconfigured session middleware passes the response through',
+    );
+
+    $store = new \Illuminate\Session\DatabaseSessionHandler($db);
+    $expired = Str\repeat('e', 64);
+    $current = Str\repeat('f', 64);
+    $entry = shape('revision' => Str\repeat('a', 32), 'contents' => '[]');
+    await $store->write($current, $entry, 360);
+    await Hacklar\Writes::insert($db, 'lara_session_data', vec[dict[
+        'id' => $expired,
+        'revision' => $entry['revision'],
+        'contents' => $entry['contents'],
+        'expires' => \time() - 1,
+    ]]);
+    $query = Hacklar\Sql::raw('SELECT id FROM lara_session_data WHERE id = ')
+        ->then(Hacklar\Sql::value($expired));
+    $before = await $db->execute($query);
+    invariant(
+        ($before['rows'][0]['id'] ?? null) === $expired,
+        'The expired fixture is still stored',
+    );
+
+    $manager = (
+        new \Illuminate\Session\SessionManager(
+            $container,
+            'fixture',
+            null,
+            shape(
+                'cookie' => 'tenant_session',
+                'cookie_options' => shape(
+                    'path' => '/account',
+                    'domain' => 'example.test',
+                    'http_only' => false,
+                    'same_site' => Hacklar\SameSite::NONE,
+                    'partitioned' => true,
+                ),
+                'expire_on_close' => false,
+                'lottery' => tuple(1, 1),
+            ),
+        )
+    )->extend('fixture', $_ ==> $store);
+    $middleware = new StartSession($manager, 60);
+    $response = await $middleware->handle(
+        new Request('GET', '/account'),
+        async $_ ==> new Response(200, ''),
+    );
+    $cookie = $response->headers['Set-Cookie'] ?? '';
+    invariant(
+        Str\starts_with($cookie, 'tenant_session=') &&
+            Str\contains(
+                $cookie,
+                '; Path=/account; Domain=example.test; Secure; SameSite=None',
+            ) &&
+            Str\contains($cookie, '; Max-Age=60; Expires=') &&
+            Str\ends_with($cookie, '; Partitioned'),
+        'Persistent session cookies use their configured scope and attributes',
+    );
+    $after = await $db->execute($query);
+    $retained = await $store->read($current);
+    invariant(
+        $after['rows'] === vec[] && $retained === $entry,
+        'A winning collection lottery awaits SQL cleanup and keeps active sessions',
+    );
+
+    $response = new Response(200, '');
+    \Illuminate\Cookie\CookieJar::set(
+        $response,
+        'plain',
+        'value',
+        shape('same_site' => null),
+    );
+    invariant(
+        ($response->headers['Set-Cookie'] ?? '') ===
+            'plain=value; Path=/; Secure; HttpOnly',
+        'An explicit null SameSite omits the attribute',
+    );
+}
+
 async function file_session_handler_contract(): Awaitable<void> {
     $root = \HH\Lib\OS\mkdtemp(\sys_get_temp_dir().'/larahack-session.XXXXXX');
     try {
@@ -1676,6 +1775,7 @@ async function session_tests(): Awaitable<void> {
         await csrf_contract($store);
         await session_manager_application($db);
         await session_blocking_contract($db, $store);
+        await session_middleware_controls($db);
     } finally {
         await $db->close();
     }

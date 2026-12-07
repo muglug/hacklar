@@ -5,7 +5,16 @@ use type Illuminate\Cache\Lock;
 use type Illuminate\Contracts\Encryption\Encrypter;
 use type Illuminate\Http\{Request, Response};
 use type Illuminate\Session\{SessionManager, Store};
-use type Hacklar\{Handler, LockBackend, SessionSerialization, SessionStore};
+use type Illuminate\Support\Lottery;
+use type Hacklar\{
+    CookieOptions,
+    Handler,
+    LockBackend,
+    SessionConfig,
+    SessionGarbageCollector,
+    SessionSerialization,
+    SessionStore,
+};
 
 case type SessionSource = SessionStore | SessionManager;
 
@@ -22,6 +31,8 @@ final class StartSession {
     ): Awaitable<Response> {
         $source = $this->store;
         $manager = $source is SessionManager ? $source : null;
+        if ($manager is nonnull && $manager->getDefaultDriver() is null)
+            return await $next($request);
         $route = $request->route();
         $duration = $route?->locksFor();
         if ($duration is null && !($manager?->shouldBlock() ?? false))
@@ -85,10 +96,44 @@ final class StartSession {
             $encrypter,
         );
         $request->session = $session;
+        await $this->collectGarbage($handler, $config);
         $response = await $next($request);
         $this->storeCurrentUrl($request, $session);
-        await $session->save($response, !$request->isPrecognitive());
+        await $session->save(
+            $response,
+            !$request->isPrecognitive(),
+            $this->cookieOptions($config),
+        );
         return $response;
+    }
+
+    protected async function collectGarbage(
+        SessionStore $handler,
+        SessionConfig $config,
+    ): Awaitable<void> {
+        if (
+            !$this->configHitsLottery($config) ||
+            !($handler is SessionGarbageCollector)
+        )
+            return;
+        $removed = $handler->gc($this->ttl);
+        if ($removed is Awaitable<_>) await $removed;
+    }
+
+    protected function configHitsLottery(SessionConfig $config): bool {
+        $lottery = $config['lottery'] ?? null;
+        if ($lottery is null) return false;
+        list($wins, $outcomes) = $lottery;
+        return (new Lottery())->wins($wins, $outcomes);
+    }
+
+    private function cookieOptions(SessionConfig $config): CookieOptions {
+        $options = $config['cookie_options'] ?? shape();
+        if (!($config['expire_on_close'] ?? true)) {
+            $options['max_age'] ??= $this->ttl;
+            $options['expires'] ??= \time() + $options['max_age'];
+        }
+        return $options;
     }
 
     protected function storeCurrentUrl(Request $request, Store $session): void {

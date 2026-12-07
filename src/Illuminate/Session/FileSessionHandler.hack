@@ -2,7 +2,7 @@ namespace Illuminate\Session;
 
 use namespace HH\Lib\{C, File, Regex, Str};
 use type Illuminate\Filesystem\LocalFilesystemAdapter;
-use type Hacklar\{Clock, SessionEntry};
+use type Hacklar\{Clock, SessionEntry, SessionGarbageCollector};
 
 type StoredFileSession = shape(
     'written' => int,
@@ -10,7 +10,7 @@ type StoredFileSession = shape(
     'entry' => SessionEntry,
 );
 
-final class FileSessionHandler implements \Hacklar\SessionStore {
+final class FileSessionHandler implements SessionGarbageCollector {
     const string FILE_PREFIX = 'session-';
     const string FORMAT = 'LARA1';
 

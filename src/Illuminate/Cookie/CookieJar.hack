@@ -9,7 +9,10 @@ abstract final class CookieJar {
         \Hacklar\CookieOptions $options = shape(),
     ): void {
         $secure = $options['secure'] ?? true;
-        $site = $options['same_site'] ?? \Hacklar\SameSite::LAX;
+        $partitioned = $options['partitioned'] ?? false;
+        $site = Shapes::keyExists($options, 'same_site')
+            ? $options['same_site']
+            : \Hacklar\SameSite::LAX;
         $path = $options['path'] ?? '/';
         $domain = Str\lowercase($options['domain'] ?? '');
         invariant(
@@ -28,6 +31,7 @@ abstract final class CookieJar {
             $secure ||
                 (
                     $site !== \Hacklar\SameSite::NONE &&
+                    !$partitioned &&
                     !Str\starts_with($name, '__Host-') &&
                     !Str\starts_with($name, '__Secure-')
                 ),
@@ -42,13 +46,14 @@ abstract final class CookieJar {
         if ($domain !== '') $line .= '; Domain='.$domain;
         if ($secure) $line .= '; Secure';
         if ($options['http_only'] ?? true) $line .= '; HttpOnly';
-        $line .= '; SameSite='.$site;
+        if ($site is nonnull) $line .= '; SameSite='.$site;
         $age = $options['max_age'] ?? null;
         if ($age is nonnull)
             $line .= '; Max-Age='.(string)$age;
         $expires = $options['expires'] ?? null;
         if ($expires is nonnull)
             $line .= '; Expires='.\gmdate('D, d M Y H:i:s', $expires).' GMT';
+        if ($partitioned) $line .= '; Partitioned';
         $response->cookie($line);
     }
     public static function forget(

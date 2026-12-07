@@ -11,7 +11,8 @@ type CookieOptions = shape(
     ?'domain' => string,
     ?'secure' => bool,
     ?'http_only' => bool,
-    ?'same_site' => \Hacklar\SameSite,
+    ?'same_site' => ?\Hacklar\SameSite,
+    ?'partitioned' => bool,
     ?'max_age' => int,
     ?'expires' => int,
 );

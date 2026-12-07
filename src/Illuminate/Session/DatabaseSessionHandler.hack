@@ -1,7 +1,8 @@
 namespace Illuminate\Session;
 
-use namespace HH\Lib\Str;
-final class DatabaseSessionHandler implements \Hacklar\SessionStore {
+use type Hacklar\{SessionGarbageCollector, Sql};
+
+final class DatabaseSessionHandler implements SessionGarbageCollector {
     public function __construct(private \Illuminate\Database\Connection $db) {}
     public async function read(string $id): Awaitable<?\Hacklar\SessionEntry> {
         $result = await $this->db->execute(
@@ -43,5 +44,13 @@ final class DatabaseSessionHandler implements \Hacklar\SessionStore {
             \Hacklar\Sql::raw('DELETE FROM lara_session_data WHERE id = ')
                 ->then(\Hacklar\Sql::value($id)),
         );
+    }
+
+    public async function gc(int $_lifetime): Awaitable<int> {
+        $result = await $this->db->execute(
+            Sql::raw('DELETE FROM lara_session_data WHERE expires <= ')
+                ->then(Sql::value(\time())),
+        );
+        return $result['affected'];
     }
 }
