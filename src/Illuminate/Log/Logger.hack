@@ -4,8 +4,17 @@ use namespace HH\Lib\{C, Dict, Str};
 final class Logger {
     use \Illuminate\Support\Traits\Conditionable;
 
-    const dict<string, int> PRIORITY =
-        dict['debug' => 10, 'info' => 20, 'warning' => 30, 'error' => 40];
+    // Monolog's severities for the PSR-3 levels.
+    const dict<string, int> PRIORITY = dict[
+        'debug' => 100,
+        'info' => 200,
+        'notice' => 250,
+        'warning' => 300,
+        'error' => 400,
+        'critical' => 500,
+        'alert' => 550,
+        'emergency' => 600,
+    ];
     private ?\Illuminate\Log\Context\Repository $scope = null;
     private vec<\Hacklar\LogChannel> $channels;
     public function __construct(
@@ -47,6 +56,91 @@ final class Logger {
         $next->context = Dict\merge($this->context, $context);
         return $next;
     }
+    public function withoutContext(
+        ?vec<string> $keys = null,
+    ): \Illuminate\Log\Logger {
+        $next = clone $this;
+        $next->context = $keys is null
+            ? dict[]
+            : Dict\filter_keys(
+                $this->context,
+                $key ==> !C\contains($keys, $key),
+            );
+        return $next;
+    }
+
+    public function emergency(
+        string $message,
+        dict<string, mixed> $context = dict[],
+    ): void {
+        $this->writeLog(\Hacklar\LogLevel::EMERGENCY, $message, $context);
+    }
+
+    public function alert(
+        string $message,
+        dict<string, mixed> $context = dict[],
+    ): void {
+        $this->writeLog(\Hacklar\LogLevel::ALERT, $message, $context);
+    }
+
+    public function critical(
+        string $message,
+        dict<string, mixed> $context = dict[],
+    ): void {
+        $this->writeLog(\Hacklar\LogLevel::CRITICAL, $message, $context);
+    }
+
+    public function error(
+        string $message,
+        dict<string, mixed> $context = dict[],
+    ): void {
+        $this->writeLog(\Hacklar\LogLevel::ERROR, $message, $context);
+    }
+
+    public function warning(
+        string $message,
+        dict<string, mixed> $context = dict[],
+    ): void {
+        $this->writeLog(\Hacklar\LogLevel::WARNING, $message, $context);
+    }
+
+    public function notice(
+        string $message,
+        dict<string, mixed> $context = dict[],
+    ): void {
+        $this->writeLog(\Hacklar\LogLevel::NOTICE, $message, $context);
+    }
+
+    public function info(
+        string $message,
+        dict<string, mixed> $context = dict[],
+    ): void {
+        $this->writeLog(\Hacklar\LogLevel::INFO, $message, $context);
+    }
+
+    public function debug(
+        string $message,
+        dict<string, mixed> $context = dict[],
+    ): void {
+        $this->writeLog(\Hacklar\LogLevel::DEBUG, $message, $context);
+    }
+
+    public function write(
+        \Hacklar\LogLevel $level,
+        string $message,
+        dict<string, mixed> $context = dict[],
+    ): void {
+        $this->writeLog($level, $message, $context);
+    }
+
+    protected function writeLog(
+        \Hacklar\LogLevel $level,
+        string $message,
+        dict<string, mixed> $context,
+    ): void {
+        $this->log($level, $message, $context);
+    }
+
     public function log(
         \Hacklar\LogLevel $level,
         string $message,

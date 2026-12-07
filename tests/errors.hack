@@ -62,6 +62,57 @@ async function error_tests(): Awaitable<void> {
     );
     invariant(Str\contains($debug->body, 'specific detail'), 'Debug mode');
     await error_reporting_controls();
+    logger_levels();
+}
+
+function logger_levels(): void {
+    $lines = new \HH\Lib\Ref(vec[]);
+    $logger = new \Illuminate\Log\Logger(
+        Hacklar\LogLevel::NOTICE,
+        $line ==> {
+            $decoded = dict<arraykey, mixed>(
+                \json_decode($line, true, 512, \JSON_FB_HACK_ARRAYS)
+                    as dict<_, _>,
+            );
+            $lines->value[] = vec[
+                $decoded['level'] ?? null,
+                $decoded['message'] ?? null,
+                $decoded['context'] ?? null,
+            ];
+        },
+        dict['app' => 'demo', 'tenant' => 'acme'],
+    );
+    $logger->debug('hidden', dict['n' => 1]);
+    $logger->info('hidden', dict['n' => 1]);
+    $logger->notice('notice', dict['n' => 1]);
+    $logger->warning('warning', dict['n' => 1]);
+    $logger->error('error', dict['n' => 1]);
+    $logger->critical('critical', dict['n' => 1]);
+    $logger->alert('alert', dict['n' => 1]);
+    $logger->emergency('emergency', dict['n' => 1]);
+    $logger->write(Hacklar\LogLevel::ERROR, 'written', dict['n' => 1]);
+    $logger->withoutContext(vec['tenant'])->notice('partial');
+    $logger->withoutContext()->notice('bare');
+    $context = dict['app' => 'demo', 'tenant' => 'acme', 'n' => 1];
+    invariant(
+        $lines->value ===
+            vec[
+                vec[
+                    'notice',
+                    'notice',
+                    dict['app' => 'demo', 'tenant' => 'acme', 'n' => 1],
+                ],
+                vec['warning', 'warning', $context],
+                vec['error', 'error', $context],
+                vec['critical', 'critical', $context],
+                vec['alert', 'alert', $context],
+                vec['emergency', 'emergency', $context],
+                vec['error', 'written', $context],
+                vec['notice', 'partial', dict['app' => 'demo']],
+                vec['notice', 'bare', dict[]],
+            ],
+        'Logger level methods respect the minimum level',
+    );
 }
 
 final class WrappedFailure extends \RuntimeException {}
