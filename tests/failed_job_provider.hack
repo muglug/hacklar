@@ -2,11 +2,11 @@ namespace Hacklar\Test;
 
 use namespace HH\Lib\{SecureRandom, Vec};
 use type HH\Lib\Ref;
-use type Hacklar\Database\Connection;
-use type Hacklar\Database\Migrations\Migrator;
-use type Hacklar\Queue\{RedisQueue, SqsQueue};
-use type Hacklar\Queue\Events\JobRetryRequested;
-use type Hacklar\Queue\Failed\{
+use type Illuminate\Database\Connection;
+use type Illuminate\Database\Migrations\Migrator;
+use type Illuminate\Queue\{RedisQueue, SqsQueue};
+use type Illuminate\Queue\Events\JobRetryRequested;
+use type Illuminate\Queue\Failed\{
     CountableFailedJobProvider,
     FailedJobProviderInterface,
 };

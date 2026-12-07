@@ -9,7 +9,9 @@ async function model_relationship_tests(): Awaitable<void> {
     $db = await (
         \App\setting('DB_CONNECTION', 'sqlite') === 'mysql'
             ? \App\connect()
-            : \Hacklar\Database\Connectors\SQLiteConnector::connect(':memory:')
+            : \Illuminate\Database\Connectors\SQLiteConnector::connect(
+                ':memory:',
+            )
     );
     try {
         await $db->execute(Hacklar\Sql::raw(
@@ -289,7 +291,7 @@ async function one_of_many_relationships(
     $registered = Models\Posts::getAllGlobalScopes();
     $calls = new \HH\Lib\Ref(0);
     Models\Posts::addGlobalScope('exclude-highest', (
-        \Hacklar\Database\Eloquent\Builder<Models\PostsFields, Models\Posts>
+        \Illuminate\Database\Eloquent\Builder<Models\PostsFields, Models\Posts>
             $query,
     ) ==> {
         $calls->value++;
@@ -327,7 +329,8 @@ async function one_of_many_relationships(
 
 async function one_of_many_candidate_callbacks(
     Models\Users $owner,
-    \Hacklar\Database\Eloquent\OneOfManyAggregate<Models\PostsFields> $rating,
+    \Illuminate\Database\Eloquent\OneOfManyAggregate<Models\PostsFields>
+        $rating,
 ): Awaitable<void> {
     $configured = new \HH\Lib\Ref(0);
     $scope = (Models\PostsQuery $query) ==> {

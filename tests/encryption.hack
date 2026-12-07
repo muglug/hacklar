@@ -2,7 +2,7 @@ namespace Hacklar\Test;
 
 use namespace HH\Lib\Str;
 use namespace Hacklar;
-use type Hacklar\Contracts\Encryption\DecryptException;
+use type Illuminate\Contracts\Encryption\DecryptException;
 
 <<__EntryPoint>>
 function encryption_tests(): void {
@@ -20,10 +20,10 @@ function encryption_tests(): void {
     foreach ($fixtures as $cipher => $payload) {
         $length = Str\contains($cipher, '128') ? 16 : 32;
         $old = Str\repeat("\x07", $length);
-        $key = \Hacklar\Encryption\Encrypter::generateKey($cipher);
-        $enc = (new \Hacklar\Encryption\Encrypter($key, $cipher))->previousKeys(
-            vec[$old],
-        );
+        $key = \Illuminate\Encryption\Encrypter::generateKey($cipher);
+        $enc = (
+            new \Illuminate\Encryption\Encrypter($key, $cipher)
+        )->previousKeys(vec[$old]);
         invariant(
             $enc->decryptString($payload) ===
                 'Hello from Laravel, with ünïcödé & </script>',
@@ -51,7 +51,9 @@ function encryption_tests(): void {
             invariant(
                 $enc->decryptString($encrypted) === $serialized &&
                     $contract->decrypt($encrypted) === $value &&
-                    \Hacklar\Encryption\Encrypter::appearsEncrypted($encrypted),
+                    \Illuminate\Encryption\Encrypter::appearsEncrypted(
+                        $encrypted,
+                    ),
                 'Default encryption uses PHP serialization and restores typed values',
             );
         }
@@ -60,10 +62,10 @@ function encryption_tests(): void {
                 $enc->getKey() === $key &&
                 $enc->getAllKeys() === vec[$key, $old] &&
                 $enc->getPreviousKeys() === vec[$old] &&
-                !\Hacklar\Encryption\Encrypter::appearsEncrypted('plain'),
+                !\Illuminate\Encryption\Encrypter::appearsEncrypted('plain'),
             'Raw mode and encryption key contracts match Laravel',
         );
-        $wrong = new \Hacklar\Encryption\Encrypter($key, $cipher);
+        $wrong = new \Illuminate\Encryption\Encrypter($key, $cipher);
         try {
             $wrong->decryptString($payload);
             throw new \LogicException('Accepted ciphertext under wrong key');

@@ -2,10 +2,10 @@ namespace Hacklar\Test;
 
 use namespace HH\Lib\{SecureRandom, Str, Vec};
 use type HH\Lib\Ref;
-use type Hacklar\Database\Migrations\Migrator;
-use type Hacklar\Events\Dispatcher;
-use type Hacklar\Queue\{RedisQueue, Worker, WorkerEvent, WorkerOptions};
-use type Hacklar\Queue\Events\{
+use type Illuminate\Database\Migrations\Migrator;
+use type Illuminate\Events\Dispatcher;
+use type Illuminate\Queue\{RedisQueue, Worker, WorkerEvent, WorkerOptions};
+use type Illuminate\Queue\Events\{
     JobAttempted,
     JobExceptionOccurred,
     JobFailed,
@@ -215,7 +215,7 @@ function assert_delivery_event_types(
     $names = Vec\map(
         $actual,
         $event ==>
-            Str\strip_prefix(\get_class($event), 'Hacklar\\Queue\\Events\\'),
+            Str\strip_prefix(\get_class($event), 'Illuminate\\Queue\\Events\\'),
     );
     invariant(
         $names === $expected,

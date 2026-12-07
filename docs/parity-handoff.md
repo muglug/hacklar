@@ -4,7 +4,7 @@ The user wants continued PHP Laravel behavioral parity, with matching file, clas
 
 Approved adaptations are native asynchronous MySQL, PDO SQLite, no PostgreSQL, XHP views, typed model attributes, and whole-row `save()` for existing models. Respect Hack/HHVM types and asynchronous I/O. Components without a PHP counterpart belong in `packages/hacklar-extensions`.
 
-Framework and extension APIs use the `Hacklar` namespace. Framework source paths under `src/Hacklar` map to the pinned PHP `Illuminate` counterparts. Database, Redis, storage, cookie, and built-in queue identifiers continue to address existing persisted state. Upgrades need new imports and regeneration of models and HHVM bytecode. Objects serialized under an old class name in cache, sessions, or application-encrypted payloads require migration or invalidation.
+Classes that mirror a Laravel class use its `Illuminate` namespace and live at the matching path under `src/Illuminate`. The `Hacklar` namespace and the extension package are reserved for declarations that only exist in the Hack version. Hack-only type aliases that spell out a ported class's parameter types stay in that class's file. Database, Redis, storage, cookie, and built-in queue identifiers continue to address existing persisted state. Upgrades need new imports and regeneration of models and HHVM bytecode. Objects serialized under an old class name in cache, sessions, or application-encrypted payloads require migration or invalidation.
 
 ## Completed checkpoints
 
@@ -160,7 +160,7 @@ Framework and extension APIs use the `Hacklar` namespace. Framework source paths
 - `Worker::runNextJob()` runs one delivery in queue order. Artisan uses it for `queue:work --once` and waits for the idle interval when no job is available. Daemons dispatch `Looping` before reserving work and accept an `EventDecision` veto for that cycle.
 - `QueueManager` manages permanent, timed, and global pauses. The worker and Artisan commands read the same state, and typed pause events follow successful writes or transaction commits. Existing permanent pause keys stay valid. Timed pauses use a separate durable deadline and require updated workers.
 - `Dispatcher::bulk()` executes direct commands and groups queued commands by connection and lane. `dispatchAfterResponse()` uses one-shot request or Artisan callbacks. HTTP drains queued bus callbacks after application termination, including commands registered during termination.
-- Framework classes, examples, generated models, and scaffold templates use `Hacklar`. Framework providers still run before discovered packages and application providers. The parity audit resolves Hacklar source declarations against the pinned PHP names and retains the existing findings.
+- Framework classes, examples, generated models, and scaffold templates use `Hacklar`. Framework providers still run before discovered packages and application providers. (Superseded: ported classes now use `Illuminate`; see the namespace checkpoint below.)
 - Named URL generation uses route or binding-specific defaults and appends unused named arguments as encoded query parameters. Signed routes support absolute or relative verification, deadlines or intervals, and a typed middleware. The absolute signature fixture and the existing application timestamp API continue to work.
 - Typed Eloquent getter descriptors cache exported objects by default and provide opt-in scalar and null caching. Caches belong to individual models, account for edited public properties, and clear on hydration.
 - Artisan queue workers dispatch typed polling, delivery, release, failure, and attempt events using the actual transport outcome. An explicit dispatcher enables the same events for standalone worker polls. Listener failures leave delivery and retry behavior intact.
@@ -176,6 +176,7 @@ Framework and extension APIs use the `Hacklar` namespace. Framework source paths
 - URL generators can format hosts and paths using route metadata, resolve missing route names, and use a dynamic key ring. Absolute signature verification checks the formatted authority with the matched route. Cloning a generator with a new key resolver preserves the original generator.
 - Grouped typed casts bind disjoint sets of backing labels to one value object. Direct edits take precedence for the affected column. Partial updates preserve pending cast changes on other columns, and clones capture independent scalar snapshots.
 - Session guards can dispatch typed Attempting, Validated, Failed, Authenticated, Login, and Logout events. Persistent login and logout events follow the final committed browser state. Remembered logins and session reads emit request-scoped observations.
+- Ported framework classes moved from `Hacklar\*` and `src/Hacklar` to the Laravel `Illuminate\*` names and `src/Illuminate` paths. The audit now compares identical class names, so the baseline was unchanged. `Hacklar\*` remains for the extension package and other Hack-only APIs.
 - Queue daemons install Laravel's worker signal handlers. SIGTERM and SIGINT set `shouldQuit` and emit `WorkerInterrupted`. SIGUSR2 and SIGUSR1 toggle `paused` and emit `WorkerPausing` and `WorkerResuming`. A paused worker skips `Looping` and sleeps at least one second. Handlers are restored to the defaults when the daemon exits. HHVM only delivers SIGHUP, SIGINT, SIGALRM, SIGTERM, SIGUSR1, SIGUSR2, and SIGWINCH to Hack handlers, so Laravel's SIGQUIT interrupt is unavailable and SIGUSR1 replaces SIGCONT for resuming. Artisan passes the tick scope's stop as the interrupt hook so a termination signal still cancels the idle sleep.
 - Durable queue dispatch emits JobQueueing before staging or publishing and JobQueued after acceptance. SQL and broker outbox writes emit acceptance after the outer commit. Partial SQS batches emit acceptance for confirmed job IDs.
 
@@ -196,7 +197,7 @@ The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca2
 
 ```sh
 bin/laravel-parity --check
-bin/laravel-parity --report --class 'Hacklar\Database\Eloquent\Model'
+bin/laravel-parity --report --class 'Illuminate\Database\Eloquent\Model'
 bin/laravel-parity --strict
 bin/laravel-parity --refresh-upstream /path/to/pinned/framework
 # After reviewing resolved or changed findings:
@@ -228,4 +229,4 @@ HHVM CI uses the v6 image pinned by digest in `ci/hhvm-image`. There are seven j
 
 ## Checkout state
 
-The worker signal checkpoint started from a clean `main` at `922798f`. Its runtime test is in `tests/queue_worker.hack`. Review status before synchronizing.
+The `Illuminate` namespace move started from a clean `main` after the worker signal fix. The rename was mechanical: `hh`, Hakana, format, generator checks and the parity audit pass with an unchanged baseline. Strings that hold class names (`get_class` prefixes in tests) were updated too. Review status before synchronizing.

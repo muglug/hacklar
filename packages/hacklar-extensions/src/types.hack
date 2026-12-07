@@ -22,11 +22,11 @@ type Page<TRow> = shape(
 type Migration = shape('id' => string, 'statements' => vec<\Hacklar\Sql>);
 
 type Handler = (function(
-    \Hacklar\Http\Request,
-): Awaitable<\Hacklar\Http\Response>);
+    \Illuminate\Http\Request,
+): Awaitable<\Illuminate\Http\Response>);
 type Middleware = (function(
-    \Hacklar\Http\Request,
+    \Illuminate\Http\Request,
     \Hacklar\Handler,
-): Awaitable<\Hacklar\Http\Response>);
+): Awaitable<\Illuminate\Http\Response>);
 
 case type MiddlewareEntry = Middleware | TerminableMiddleware;

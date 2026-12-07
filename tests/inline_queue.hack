@@ -4,8 +4,9 @@ use namespace Hacklar;
 
 <<__EntryPoint>>
 async function inline_queue_test(): Awaitable<void> {
-    $db =
-        await \Hacklar\Database\Connectors\SQLiteConnector::connect(':memory:');
+    $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
+        ':memory:',
+    );
     try {
         await $db->execute(
             Hacklar\Sql::raw('CREATE TABLE effects (id TEXT PRIMARY KEY)'),
@@ -56,7 +57,7 @@ async function inline_queue_test(): Awaitable<void> {
             $rows === vec[dict['id' => 'committed'], dict['id' => 'immediate']],
             'Only committed synchronous jobs run',
         );
-        $events = new \Hacklar\Events\Dispatcher<string>();
+        $events = new \Illuminate\Events\Dispatcher<string>();
         $queue =
             new Hacklar\JobQueue($db, null, null, Hacklar\ImmediateQueue::SYNC);
         $events->listenQueued(
@@ -97,7 +98,7 @@ async function inline_queue_test(): Awaitable<void> {
                 vec['after-commit', 'committed', 'immediate', 'queued'],
             'Queued and after-commit listener effects',
         );
-        $captured = new \Hacklar\Support\Testing\Fakes\EventFake<string>(
+        $captured = new \Illuminate\Support\Testing\Fakes\EventFake<string>(
             $s ==> $s === 'fake',
         );
         $calls = new \HH\Lib\Ref<vec<string>>(vec[]);
@@ -107,7 +108,7 @@ async function inline_queue_test(): Awaitable<void> {
         $captured->listenAfterCommit(async $s ==> {
             $calls->value[] = $s.'-commit';
         });
-        $later = new \Hacklar\Support\Defer\DeferredCallbackCollection();
+        $later = new \Illuminate\Support\Defer\DeferredCallbackCollection();
         await $db->transaction(async $tx ==> {
             await $captured->dispatch('live', $tx);
             invariant(
@@ -123,7 +124,7 @@ async function inline_queue_test(): Awaitable<void> {
                 $calls->value === vec['live-inside', 'live-commit'],
             'Selected events faked and deferred dispatch preserves duplicates',
         );
-        $ctx = (new \Hacklar\Http\Request('GET', '/'))->context;
+        $ctx = (new \Illuminate\Http\Request('GET', '/'))->context;
         $ctx->set('tenant', 'team');
         $ctx->set('internal', 42, true);
         $count = new \HH\Lib\Ref(0);
@@ -180,7 +181,7 @@ async function inline_queue_test(): Awaitable<void> {
                 vec['started', 'released', 'started', 'completed'],
             'Middleware release and lifecycle',
         );
-        await \Hacklar\Database\Migrations\Migrator::run(
+        await \Illuminate\Database\Migrations\Migrator::run(
             $db,
             \App\migrations(),
         );
@@ -368,7 +369,7 @@ async function inline_queue_test(): Awaitable<void> {
 }
 
 async function inline_group_growth(
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
     $queue =
         new Hacklar\JobQueue($db, null, null, Hacklar\ImmediateQueue::SYNC);
@@ -421,7 +422,7 @@ async function inline_group_growth(
 }
 
 async function sync_job_continuation(
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
     $queue = new Hacklar\JobQueue($db);
     $seen = new \HH\Lib\Ref<vec<string>>(vec[]);
@@ -466,7 +467,7 @@ async function sync_job_continuation(
 }
 
 async function fake_queue_contract(
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
     $queue = new Hacklar\JobQueue($db, null, null, null, 'fake-test');
     $live = new \HH\Lib\Ref<vec<string>>(vec[]);
@@ -479,7 +480,7 @@ async function fake_queue_contract(
     $queue->register('live.notice', async $message ==> {
         $live->value[] = $message;
     });
-    $fake = new \Hacklar\Support\Testing\Fakes\QueueFake(
+    $fake = new \Illuminate\Support\Testing\Fakes\QueueFake(
         $queue,
         keyset['fake.notice'],
     );
@@ -570,7 +571,7 @@ async function fake_queue_contract(
     $sync->register('live.notice', async $message ==> {
         $live->value[] = $message;
     });
-    $except = new \Hacklar\Support\Testing\Fakes\QueueFake(
+    $except = new \Illuminate\Support\Testing\Fakes\QueueFake(
         $sync,
         null,
         keyset['live.notice'],
@@ -599,7 +600,7 @@ async function fake_queue_contract(
 }
 
 async function fake_queue_groups_contract(
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
     $queue =
         new Hacklar\JobQueue($db, null, null, Hacklar\ImmediateQueue::SYNC);
@@ -610,7 +611,7 @@ async function fake_queue_groups_contract(
     $queue->register('captured', $handle);
     $queue->register('live', $handle);
     $groups = $queue->groups();
-    $fake = new \Hacklar\Support\Testing\Fakes\QueueFake(
+    $fake = new \Illuminate\Support\Testing\Fakes\QueueFake(
         $queue,
         keyset['captured'],
     );
@@ -708,7 +709,7 @@ async function fake_queue_groups_contract(
 }
 
 async function fake_queue_plans_contract(
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
     $queue = new Hacklar\JobQueue(
         $db,
@@ -722,7 +723,7 @@ async function fake_queue_plans_contract(
         $queue->register($name, async $message ==> {
             $calls->value[] = $message;
         });
-    $fake = new \Hacklar\Support\Testing\Fakes\QueueFake(
+    $fake = new \Illuminate\Support\Testing\Fakes\QueueFake(
         $queue,
         keyset['captured', 'excluded'],
         keyset['excluded'],

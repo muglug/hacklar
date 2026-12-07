@@ -11,10 +11,11 @@ type JobPayloadFixture = shape(
 
 <<__EntryPoint>>
 async function verify_job_payload(): Awaitable<void> {
-    $db =
-        await \Hacklar\Database\Connectors\SQLiteConnector::connect(':memory:');
+    $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
+        ':memory:',
+    );
     try {
-        await \Hacklar\Database\Migrations\Migrator::run(
+        await \Illuminate\Database\Migrations\Migrator::run(
             $db,
             \App\migrations(),
         );
@@ -140,13 +141,14 @@ async function verify_job_payload(): Awaitable<void> {
 }
 
 async function model_payload_primary(
-    \Hacklar\Database\Connection $writer,
+    \Illuminate\Database\Connection $writer,
     Hacklar\JobPayload<Models\Users> $payload,
 ): Awaitable<void> {
-    $reader =
-        await \Hacklar\Database\Connectors\SQLiteConnector::connect(':memory:');
+    $reader = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
+        ':memory:',
+    );
     try {
-        await \Hacklar\Database\Migrations\Migrator::run(
+        await \Illuminate\Database\Migrations\Migrator::run(
             $reader,
             \App\migrations(),
         );
@@ -188,7 +190,7 @@ async function expect_invalid_job_payload(
 }
 
 async function model_payload_key_contract(
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
     $link = shape('follower_id' => 1, 'followed_id' => 3);
     await Models\Follows::insert($db, $link);

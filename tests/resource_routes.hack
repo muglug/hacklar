@@ -2,11 +2,11 @@ namespace Hacklar\Test;
 
 use namespace HH\Lib\{C, Str, Vec};
 use type HH\Lib\Ref;
-use type Hacklar\Foundation\Application;
-use type Hacklar\Http\{Request, Response};
-use type Hacklar\Queue\WorkerStopReason;
-use type Hacklar\Routing\{PendingResourceRegistration, RouteAction, Router};
-use type Hacklar\Routing\Controllers\{
+use type Illuminate\Foundation\Application;
+use type Illuminate\Http\{Request, Response};
+use type Illuminate\Queue\WorkerStopReason;
+use type Illuminate\Routing\{PendingResourceRegistration, RouteAction, Router};
+use type Illuminate\Routing\Controllers\{
     ControllerMiddlewareDefinition,
     HasMiddleware,
     Middleware as ControllerMiddleware,

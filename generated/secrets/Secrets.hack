@@ -5,7 +5,7 @@ use namespace Hacklar;
 
 <<__ConsistentConstruct>>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class Secrets extends \Hacklar\Database\Eloquent\Model<SecretsFields, SecretsInsert, SecretsUpdate, Secrets> {
+class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, SecretsInsert, SecretsUpdate, Secrets> {
     const dict<string, Hacklar\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
         'secret_key' => '',
     ];
@@ -97,19 +97,19 @@ class Secrets extends \Hacklar\Database\Eloquent\Model<SecretsFields, SecretsIns
             : $this->getAttribute(#secret_key);
     }
 
-    private static \Hacklar\Database\Eloquent\Concerns\ModelEventRegistry<
+    private static \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<
         Secrets,
     > $eventListeners = dict[];
 
     <<__Override>>
     protected static function getModelEventListeners(
-    ): \Hacklar\Database\Eloquent\Concerns\ModelEventRegistry<Secrets> {
+    ): \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<Secrets> {
         return self::$eventListeners;
     }
 
     <<__Override>>
     protected static function setModelEventListeners(
-        \Hacklar\Database\Eloquent\Concerns\ModelEventRegistry<Secrets>
+        \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<Secrets>
             $listeners,
     ): void {
         self::$eventListeners = $listeners;
@@ -122,13 +122,13 @@ class Secrets extends \Hacklar\Database\Eloquent\Model<SecretsFields, SecretsIns
 
     protected static dict<string, dict<
         string,
-        \Hacklar\Database\Eloquent\GlobalScope<SecretsFields, Secrets>,
+        \Illuminate\Database\Eloquent\GlobalScope<SecretsFields, Secrets>,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Hacklar\Database\Eloquent\GlobalScope<SecretsFields, Secrets>,
+        \Illuminate\Database\Eloquent\GlobalScope<SecretsFields, Secrets>,
     >> {
         return static::$globalScopes;
     }
@@ -137,7 +137,7 @@ class Secrets extends \Hacklar\Database\Eloquent\Model<SecretsFields, SecretsIns
     public static function setAllGlobalScopes(
         dict<string, dict<
             string,
-            \Hacklar\Database\Eloquent\GlobalScope<SecretsFields, Secrets>,
+            \Illuminate\Database\Eloquent\GlobalScope<SecretsFields, Secrets>,
         >> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -156,7 +156,7 @@ class Secrets extends \Hacklar\Database\Eloquent\Model<SecretsFields, SecretsIns
     }
 
     public function newQueryWithoutScope(
-        \Hacklar\Database\Eloquent\GlobalScopeKey<SecretsFields, Secrets>
+        \Illuminate\Database\Eloquent\GlobalScopeKey<SecretsFields, Secrets>
             $scope,
     ): SecretsQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -250,7 +250,7 @@ class Secrets extends \Hacklar\Database\Eloquent\Model<SecretsFields, SecretsIns
     }
 
     public function newQueryForRestoration(
-        \Hacklar\Database\Eloquent\RestorationKeys<string> $ids,
+        \Illuminate\Database\Eloquent\RestorationKeys<string> $ids,
     ): SecretsQuery {
         $query = $this->newQueryWithoutScopes();
         return $ids is vec<_>
@@ -403,7 +403,7 @@ class Secrets extends \Hacklar\Database\Eloquent\Model<SecretsFields, SecretsIns
     }
 
     public static function rotateEncryption(
-        \Hacklar\Database\Connection $db,
+        \Illuminate\Database\Connection $db,
         string $secret_key,
     ): Awaitable<bool> {
         return Hacklar\EncryptedColumns::rotate(

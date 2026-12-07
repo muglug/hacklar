@@ -2,7 +2,7 @@ namespace Hacklar\Test;
 
 use namespace HH\Lib\{C, Str, Vec};
 use type HH\Lib\Ref;
-use type Hacklar\Queue\{
+use type Illuminate\Queue\{
     QueueManager,
     QueuePauseEvent,
     Worker,
@@ -10,7 +10,7 @@ use type Hacklar\Queue\{
     WorkerOptions,
     WorkerStopReason,
 };
-use type Hacklar\Queue\Events\{
+use type Illuminate\Queue\Events\{
     Looping,
     QueuePaused,
     QueueResumed,
@@ -53,7 +53,9 @@ async function queue_pause_manager_contract(): Awaitable<void> {
     $db = await (
         \App\setting('DB_CONNECTION', 'sqlite') === 'mysql'
             ? \App\connect()
-            : \Hacklar\Database\Connectors\SQLiteConnector::connect(':memory:')
+            : \Illuminate\Database\Connectors\SQLiteConnector::connect(
+                ':memory:',
+            )
     );
     try {
         await $db->execute(Sql::raw(
@@ -278,12 +280,13 @@ async function worker_operating_limits_contract(): Awaitable<void> {
 }
 
 async function worker_memory_cli_contract(): Awaitable<void> {
-    $db =
-        await \Hacklar\Database\Connectors\SQLiteConnector::connect(':memory:');
+    $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
+        ':memory:',
+    );
     $previous = \ini_set('memory_limit', '128M');
     $allocation = Str\repeat('x', 2097152);
     try {
-        await \Hacklar\Database\Migrations\Migrator::run(
+        await \Illuminate\Database\Migrations\Migrator::run(
             $db,
             \App\migrations($db->dialect()),
         );
@@ -309,7 +312,7 @@ async function worker_memory_cli_contract(): Awaitable<void> {
 }
 
 async function worker_lane_event_contract(): Awaitable<void> {
-    $services = new \Hacklar\Container\Container();
+    $services = new \Illuminate\Container\Container();
     $services->instance<WorkerEvents>(new WorkerEvents());
     $events = $services->get<WorkerEvents>()->dispatcher;
     $observed = new Ref<vec<WorkerEvent>>(vec[]);

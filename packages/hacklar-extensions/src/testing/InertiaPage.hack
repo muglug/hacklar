@@ -15,7 +15,7 @@ final class InertiaPage {
     public function __construct(
         private \Hacklar\Testing\Client $client,
         private string $path,
-        \Hacklar\Http\Response $response,
+        \Illuminate\Http\Response $response,
         dict<string, string> $headers,
     ) {
         foreach ($headers as $name => $value)
@@ -41,7 +41,7 @@ final class InertiaPage {
     }
 
     private static function pageData(
-        \Hacklar\Http\Response $response,
+        \Illuminate\Http\Response $response,
     ): dict<arraykey, mixed> {
         $json = null;
         foreach ($response->headers as $name => $value) {

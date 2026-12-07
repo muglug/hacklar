@@ -1,7 +1,7 @@
 namespace Hacklar;
 
-use type Hacklar\Events\Dispatcher;
-use type Hacklar\Foundation\Events\{
+use type Illuminate\Events\Dispatcher;
+use type Illuminate\Foundation\Events\{
     MaintenanceModeDisabled,
     MaintenanceModeEnabled,
 };

@@ -8,7 +8,7 @@ use type HH\Lib\Ref;
 async function schedule_lifecycle_tests(): Awaitable<void> {
     $db = await \App\connect(null, ':memory:');
     try {
-        await \Hacklar\Database\Migrations\Migrator::run(
+        await \Illuminate\Database\Migrations\Migrator::run(
             $db,
             \App\migrations($db->dialect()),
         );
@@ -22,10 +22,10 @@ async function schedule_lifecycle_tests(): Awaitable<void> {
 }
 
 async function lifecycle_contract(
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
     $now = 1704725100;
-    $events = new \Hacklar\Events\Dispatcher<Hacklar\ScheduleEvent>();
+    $events = new \Illuminate\Events\Dispatcher<Hacklar\ScheduleEvent>();
     $plan = new Hacklar\SchedulePlan($events);
     $jobs = new Hacklar\JobQueue($db);
     $journal = new Ref(vec[]);
@@ -200,7 +200,7 @@ async function lifecycle_contract(
         },
         shape('overlap_ttl' => 60),
     );
-    $lock = await \Hacklar\Cache\Lock::acquire(
+    $lock = await \Illuminate\Cache\Lock::acquire(
         $db,
         'schedule:lifecycle-overlap',
         60,
@@ -215,9 +215,9 @@ async function lifecycle_contract(
         ),
     );
     $plan->program('lifecycle-program', 60, $program, vec['fixture']);
-    $console = new \Hacklar\Console\Application(
+    $console = new \Illuminate\Console\Application(
         null,
-        new \Hacklar\Console\OutputStyle(
+        new \Illuminate\Console\OutputStyle(
             new IO\MemoryHandle(),
             new IO\MemoryHandle(),
             new IO\MemoryHandle(),
@@ -337,7 +337,7 @@ async function lifecycle_contract(
                 ],
             'Lifecycle ordering distinguishes a skip, admission error and failed task',
         );
-        $released = await \Hacklar\Cache\Lock::acquire(
+        $released = await \Illuminate\Cache\Lock::acquire(
             $db,
             'schedule:lifecycle-before',
             60,
@@ -397,7 +397,7 @@ async function lifecycle_contract(
 }
 
 async function legacy_schedule_tick(
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
     $jobs = new Hacklar\JobQueue($db);
     $plan = new Hacklar\SchedulePlan();
@@ -465,7 +465,7 @@ final class ScheduleTestGate {
 }
 
 async function concurrent_schedule_tick(
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
     $jobs = new Hacklar\JobQueue($db);
     $plan = new Hacklar\SchedulePlan();

@@ -17,10 +17,12 @@ async function group_route_tests(): Awaitable<void> {
     $db = await (
         $mysql
             ? \App\connect()
-            : \Hacklar\Database\Connectors\SQLiteConnector::connect(':memory:')
+            : \Illuminate\Database\Connectors\SQLiteConnector::connect(
+                ':memory:',
+            )
     );
     try {
-        await \Hacklar\Database\Migrations\Migrator::run(
+        await \Illuminate\Database\Migrations\Migrator::run(
             $db,
             \App\migrations($db->dialect()),
         );
@@ -41,7 +43,7 @@ async function group_route_tests(): Awaitable<void> {
                 $routes->add(
                     GROUP_MEMBER_CONNECTION,
                     ($_db, $lane, $_short) ==>
-                        new \Hacklar\Queue\RedisQueue($peer, $lane),
+                        new \Illuminate\Queue\RedisQueue($peer, $lane),
                     GROUP_DEFAULT_LANE,
                 );
                 break;
@@ -81,7 +83,7 @@ function group_route_entry(
 }
 
 async function group_routing_contract(
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Database\Connection $db,
     \Hacklar\QueueConnections $routes,
 ): Awaitable<void> {
     $origin = $routes->open($db, 'database', GROUP_ORIGIN, null, true);

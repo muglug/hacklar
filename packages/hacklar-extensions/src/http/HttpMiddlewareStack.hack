@@ -1,7 +1,7 @@
 namespace Hacklar;
 
 use namespace HH\Lib\Vec;
-use type Hacklar\Http\Request;
+use type Illuminate\Http\Request;
 
 final class HttpMiddlewareStack {
     private vec<MiddlewareEntry> $global = vec[];

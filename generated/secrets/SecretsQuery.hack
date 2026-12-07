@@ -4,7 +4,7 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class SecretsQuery
-    extends \Hacklar\Database\Eloquent\Builder<SecretsFields, Secrets> {
+    extends \Illuminate\Database\Eloquent\Builder<SecretsFields, Secrets> {
     const string TABLE = 'secrets';
     const vec<string> FIELDS =
         vec['secret_key', 'contents', 'labels', 'metadata'];

@@ -34,25 +34,27 @@ final class TestMobileNotifications implements Hacklar\NotificationChannel {
 
 <<__EntryPoint>>
 async function notification_fanout_test(): Awaitable<void> {
-    $db =
-        await \Hacklar\Database\Connectors\SQLiteConnector::connect(':memory:');
+    $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
+        ':memory:',
+    );
     try {
-        await \Hacklar\Database\Migrations\Migrator::run(
+        await \Illuminate\Database\Migrations\Migrator::run(
             $db,
             \App\migrations(),
         );
         $app = \App\application($db);
-        $mailbox = new \Hacklar\Support\Testing\Fakes\MailFake();
-        $crypt = new \Hacklar\Encryption\Encrypter(
+        $mailbox = new \Illuminate\Support\Testing\Fakes\MailFake();
+        $crypt = new \Illuminate\Encryption\Encrypter(
             Str\repeat('n', 32),
             Hacklar\Cipher::AES256GCM,
         );
         $app->withServices($s ==> {
             $s->instance<Hacklar\Mailer>($mailbox);
-            $s->instance<\Hacklar\Encryption\Encrypter>($crypt);
+            $s->instance<\Illuminate\Encryption\Encrypter>($crypt);
         });
         $mail = $app->service<Hacklar\MailDelivery>();
-        $notifications = $app->service<\Hacklar\Notifications\ChannelManager>();
+        $notifications =
+            $app->service<\Illuminate\Notifications\ChannelManager>();
         $mobile = new TestMobileNotifications();
         $notifications->channel('mobile', () ==> $mobile);
         $mailQueue = new Hacklar\JobQueue($db, null, null, null, 'notify-mail');
@@ -180,7 +182,7 @@ async function notification_fanout_test(): Awaitable<void> {
                 ($rows[2]['queue_name'] ?? null) === 'notify-mobile' &&
                 ($rows[0]['name'] ?? null) === Hacklar\MailDelivery::JOB &&
                 ($rows[2]['name'] ?? null) ===
-                    \Hacklar\Notifications\ChannelManager::JOB &&
+                    \Illuminate\Notifications\ChannelManager::JOB &&
                 C\every(
                     $rows,
                     $row ==> Str\starts_with(
@@ -255,10 +257,10 @@ async function notification_fanout_test(): Awaitable<void> {
 }
 
 async function notification_sms_retry_test(
-    \Hacklar\Database\Connection $db,
-    \Hacklar\Encryption\Encrypter $crypt,
+    \Illuminate\Database\Connection $db,
+    \Illuminate\Encryption\Encrypter $crypt,
 ): Awaitable<void> {
-    $key = new Ref<?\Hacklar\Encryption\Encrypter>(null);
+    $key = new Ref<?\Illuminate\Encryption\Encrypter>(null);
     $fail = new Ref(false);
     $http = new Hacklar\Testing\FakeHttpClient(
         $_ ==> shape(
@@ -266,7 +268,7 @@ async function notification_sms_retry_test(
             'body' => '{}',
         ),
     );
-    $dispatcher = new \Hacklar\Notifications\ChannelManager(null, () ==> {
+    $dispatcher = new \Illuminate\Notifications\ChannelManager(null, () ==> {
         $configured = $key->value;
         if ($configured is null)
             throw new \InvalidArgumentException('Missing test key');
@@ -310,7 +312,7 @@ async function notification_sms_retry_test(
     );
 
     $old = await $queue->push(
-        \Hacklar\Notifications\ChannelManager::JOB,
+        \Illuminate\Notifications\ChannelManager::JOB,
         \json_encode($message) as string,
     );
     $legacyKey =
@@ -355,7 +357,7 @@ async function notification_sms_retry_test(
 }
 
 async function notification_sms_retry_delivery(
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Database\Connection $db,
     Hacklar\JobQueue $queue,
     Hacklar\Testing\FakeHttpClient $http,
     Ref<bool> $fail,

@@ -5,7 +5,7 @@ use namespace Hacklar;
 
 <<__ConsistentConstruct>>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class Users extends \Hacklar\Database\Eloquent\Model<UsersFields, UsersInsert, UsersUpdate, Users> {
+class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert, UsersUpdate, Users> {
     const dict<string, Hacklar\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
         'id' => 0,
         'name' => '',
@@ -119,18 +119,19 @@ class Users extends \Hacklar\Database\Eloquent\Model<UsersFields, UsersInsert, U
             : $this->getAttribute(#id);
     }
 
-    private static \Hacklar\Database\Eloquent\Concerns\ModelEventRegistry<Users>
-        $eventListeners = dict[];
+    private static \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<
+        Users,
+    > $eventListeners = dict[];
 
     <<__Override>>
     protected static function getModelEventListeners(
-    ): \Hacklar\Database\Eloquent\Concerns\ModelEventRegistry<Users> {
+    ): \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<Users> {
         return self::$eventListeners;
     }
 
     <<__Override>>
     protected static function setModelEventListeners(
-        \Hacklar\Database\Eloquent\Concerns\ModelEventRegistry<Users>
+        \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<Users>
             $listeners,
     ): void {
         self::$eventListeners = $listeners;
@@ -143,13 +144,13 @@ class Users extends \Hacklar\Database\Eloquent\Model<UsersFields, UsersInsert, U
 
     protected static dict<string, dict<
         string,
-        \Hacklar\Database\Eloquent\GlobalScope<UsersFields, Users>,
+        \Illuminate\Database\Eloquent\GlobalScope<UsersFields, Users>,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Hacklar\Database\Eloquent\GlobalScope<UsersFields, Users>,
+        \Illuminate\Database\Eloquent\GlobalScope<UsersFields, Users>,
     >> {
         return static::$globalScopes;
     }
@@ -158,7 +159,7 @@ class Users extends \Hacklar\Database\Eloquent\Model<UsersFields, UsersInsert, U
     public static function setAllGlobalScopes(
         dict<string, dict<
             string,
-            \Hacklar\Database\Eloquent\GlobalScope<UsersFields, Users>,
+            \Illuminate\Database\Eloquent\GlobalScope<UsersFields, Users>,
         >> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -177,7 +178,7 @@ class Users extends \Hacklar\Database\Eloquent\Model<UsersFields, UsersInsert, U
     }
 
     public function newQueryWithoutScope(
-        \Hacklar\Database\Eloquent\GlobalScopeKey<UsersFields, Users> $scope,
+        \Illuminate\Database\Eloquent\GlobalScopeKey<UsersFields, Users> $scope,
     ): UsersQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
     }
@@ -274,7 +275,7 @@ class Users extends \Hacklar\Database\Eloquent\Model<UsersFields, UsersInsert, U
     }
 
     public function newQueryForRestoration(
-        \Hacklar\Database\Eloquent\RestorationKeys<int> $ids,
+        \Illuminate\Database\Eloquent\RestorationKeys<int> $ids,
     ): UsersQuery {
         $query = $this->newQueryWithoutScopes();
         return $ids is vec<_>
@@ -501,14 +502,14 @@ class Users extends \Hacklar\Database\Eloquent\Model<UsersFields, UsersInsert, U
         return $this;
     }
 
-    public function posts(): \Hacklar\Database\Eloquent\Relations\HasMany<
+    public function posts(): \Illuminate\Database\Eloquent\Relations\HasMany<
         PostsFields,
         Posts,
         Users,
         PostsQuery,
         int,
     > {
-        return new \Hacklar\Database\Eloquent\Relations\HasMany<
+        return new \Illuminate\Database\Eloquent\Relations\HasMany<
             PostsFields,
             Posts,
             Users,
@@ -555,7 +556,7 @@ class Users extends \Hacklar\Database\Eloquent\Model<UsersFields, UsersInsert, U
         if (\HH\Lib\C\is_empty($counts)) return $counts;
         $foreign = Hacklar\Sql::identifier('user_id');
         $query = (
-            new \Hacklar\Database\Query\Builder('posts', vec[
+            new \Illuminate\Database\Query\Builder('posts', vec[
                 $foreign->then(Hacklar\Sql::raw(' AS relation_key')),
                 Hacklar\Sql::raw('COUNT(*) AS total'),
             ])
@@ -591,7 +592,7 @@ class Users extends \Hacklar\Database\Eloquent\Model<UsersFields, UsersInsert, U
         return $stats;
     }
 
-    public function topPost(): \Hacklar\Database\Eloquent\Relations\HasOne<
+    public function topPost(): \Illuminate\Database\Eloquent\Relations\HasOne<
         PostsFields,
         Posts,
         Users,
@@ -599,7 +600,7 @@ class Users extends \Hacklar\Database\Eloquent\Model<UsersFields, UsersInsert, U
         int,
     > {
         return (
-            new \Hacklar\Database\Eloquent\Relations\HasOne<
+            new \Illuminate\Database\Eloquent\Relations\HasOne<
                 PostsFields,
                 Posts,
                 Users,
@@ -644,7 +645,7 @@ class Users extends \Hacklar\Database\Eloquent\Model<UsersFields, UsersInsert, U
 
     public function followingPosts(): PostsQuery {
         $ids = (
-            new \Hacklar\Database\Query\Builder(
+            new \Illuminate\Database\Query\Builder(
                 'follows',
                 vec[Hacklar\Sql::identifier('followed_id')],
             )
@@ -696,7 +697,7 @@ class Users extends \Hacklar\Database\Eloquent\Model<UsersFields, UsersInsert, U
 
     public function following(): UsersQuery {
         $ids = (
-            new \Hacklar\Database\Query\Builder(
+            new \Illuminate\Database\Query\Builder(
                 'follows',
                 vec[Hacklar\Sql::identifier('followed_id')],
             )
@@ -745,8 +746,8 @@ class Users extends \Hacklar\Database\Eloquent\Model<UsersFields, UsersInsert, U
     }
 
     public function followingLinks(
-    ): \Hacklar\Database\Eloquent\Relations\BelongsToMany<int> {
-        return new \Hacklar\Database\Eloquent\Relations\BelongsToMany(
+    ): \Illuminate\Database\Eloquent\Relations\BelongsToMany<int> {
+        return new \Illuminate\Database\Eloquent\Relations\BelongsToMany(
             'users',
             'id',
             $this->getAttribute(#id),
@@ -771,7 +772,7 @@ class Users extends \Hacklar\Database\Eloquent\Model<UsersFields, UsersInsert, U
     }
 
     public function profileNoteRelation(
-    ): \Hacklar\Database\Eloquent\Relations\MorphOne<
+    ): \Illuminate\Database\Eloquent\Relations\MorphOne<
         NotesFields,
         Notes,
         Users,
@@ -779,7 +780,7 @@ class Users extends \Hacklar\Database\Eloquent\Model<UsersFields, UsersInsert, U
         ?int,
         NotesSubjectCreateAttributes,
     > {
-        return new \Hacklar\Database\Eloquent\Relations\MorphOne<
+        return new \Illuminate\Database\Eloquent\Relations\MorphOne<
             NotesFields,
             Notes,
             Users,
@@ -839,7 +840,7 @@ class Users extends \Hacklar\Database\Eloquent\Model<UsersFields, UsersInsert, U
 
     public function linkedNotes(): NotesQuery {
         $ids = (
-            new \Hacklar\Database\Query\Builder(
+            new \Illuminate\Database\Query\Builder(
                 'note_links',
                 vec[Hacklar\Sql::identifier('note_id')],
             )
@@ -896,8 +897,8 @@ class Users extends \Hacklar\Database\Eloquent\Model<UsersFields, UsersInsert, U
     }
 
     public function linkedNotesLinks(
-    ): \Hacklar\Database\Eloquent\Relations\BelongsToMany<int> {
-        return new \Hacklar\Database\Eloquent\Relations\BelongsToMany(
+    ): \Illuminate\Database\Eloquent\Relations\BelongsToMany<int> {
+        return new \Illuminate\Database\Eloquent\Relations\BelongsToMany(
             'users',
             'id',
             $this->getAttribute(#id),

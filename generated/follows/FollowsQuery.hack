@@ -4,7 +4,7 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class FollowsQuery
-    extends \Hacklar\Database\Eloquent\Builder<FollowsFields, Follows> {
+    extends \Illuminate\Database\Eloquent\Builder<FollowsFields, Follows> {
     const string TABLE = 'follows';
     const vec<string> FIELDS = vec['follower_id', 'followed_id'];
     const vec<string> UPDATE_FIELDS = vec[];

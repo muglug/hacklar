@@ -115,7 +115,7 @@ final class CloudQueue {
     public async function retryDashboard(
         string $url,
         \Hacklar\HttpClient $http,
-        \Hacklar\Encryption\Encrypter $crypt,
+        \Illuminate\Encryption\Encrypter $crypt,
         \Hacklar\Cipher $cipher,
         (function(string, string, string): Awaitable<void>) $publish,
     ): Awaitable<bool> {

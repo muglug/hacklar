@@ -16,8 +16,8 @@ final class MailDelivery {
 
     public function __construct(
         private (function(): \Hacklar\Mailer) $mailer,
-        private (function(): \Hacklar\Filesystem\FilesystemManager) $storage,
-        ?(function(): \Hacklar\Encryption\Encrypter) $queueEncryption = null,
+        private (function(): \Illuminate\Filesystem\FilesystemManager) $storage,
+        ?(function(): \Illuminate\Encryption\Encrypter) $queueEncryption = null,
     ) {
         $this->queued =
             new \Hacklar\QueuedDelivery(self::JOB, $queueEncryption);
@@ -99,7 +99,7 @@ final class MailDelivery {
         \Hacklar\StoredMailAttachment $reference,
     ): string {
         invariant(
-            \Hacklar\Filesystem\LocalFilesystemAdapter::validKey(
+            \Illuminate\Filesystem\LocalFilesystemAdapter::validKey(
                 $reference['key'],
             ),
             'Invalid attachment key',
@@ -114,7 +114,7 @@ final class MailDelivery {
     }
 
     private static async function readAttachment(
-        \Hacklar\Filesystem\FilesystemManager $storage,
+        \Illuminate\Filesystem\FilesystemManager $storage,
         \Hacklar\StoredMailAttachment $reference,
         int $remaining,
     ): Awaitable<\Hacklar\MailAttachment> {

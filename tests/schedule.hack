@@ -28,10 +28,11 @@ async function scheduled_jobs_test(): Awaitable<void> {
         $days->matches($now) && !$days->matches($now + 86400),
         'Either restricted day can match',
     );
-    $db =
-        await \Hacklar\Database\Connectors\SQLiteConnector::connect(':memory:');
+    $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
+        ':memory:',
+    );
     try {
-        await \Hacklar\Database\Migrations\Migrator::run(
+        await \Illuminate\Database\Migrations\Migrator::run(
             $db,
             \App\migrations(),
         );
@@ -63,7 +64,7 @@ async function scheduled_jobs_test(): Awaitable<void> {
         );
         $plan = new Hacklar\SchedulePlan();
         $calls = new \HH\Lib\Ref('');
-        $console = new \Hacklar\Console\Application();
+        $console = new \Illuminate\Console\Application();
         $console->command('collect VALUE', 1, 1, async $args ==> {
             $calls->value .= $args[0];
         });
@@ -86,7 +87,7 @@ async function scheduled_jobs_test(): Awaitable<void> {
         $plan->program(
             'exec',
             '* * * * *',
-            new \Hacklar\Process\Factory(),
+            new \Illuminate\Process\Factory(),
             vec['printf', '%s', 'd'],
             shape(
                 'output' => ($_, $out) ==> {
@@ -104,7 +105,8 @@ async function scheduled_jobs_test(): Awaitable<void> {
                 $calls->value === 'abcde',
             'Foreground tasks run in order with hooks',
         );
-        $locked = await \Hacklar\Cache\Lock::acquire($db, 'schedule:cmd', 60);
+        $locked =
+            await \Illuminate\Cache\Lock::acquire($db, 'schedule:cmd', 60);
         invariant($locked is nonnull, 'Task released overlap lock');
         invariant(
             await $plan->tick($db, $jobs, $now + 10) === vec['exec', 'call'],

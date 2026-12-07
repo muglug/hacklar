@@ -70,7 +70,7 @@ final class InertiaProps {
     private dict<string, \Hacklar\LiveProp> $live = dict[];
 
     private function __construct(
-        private \Hacklar\Http\Request $request,
+        private \Illuminate\Http\Request $request,
         string $component,
     ) {
         $this->visit = ($request->headers['x-inertia'] ?? '') === 'true';
@@ -84,7 +84,7 @@ final class InertiaProps {
     }
 
     private static function header(
-        \Hacklar\Http\Request $r,
+        \Illuminate\Http\Request $r,
         string $name,
     ): keyset<string> {
         $values = keyset[];
@@ -95,7 +95,7 @@ final class InertiaProps {
         return $values;
     }
     public static async function resolve(
-        \Hacklar\Http\Request $r,
+        \Illuminate\Http\Request $r,
         string $component,
         dict<string, mixed> $all,
     ): Awaitable<(dict<string, mixed>, dict<string, mixed>)> {

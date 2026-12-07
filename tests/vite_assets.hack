@@ -13,7 +13,7 @@ async function vite_assets_tests(): Awaitable<void> {
         'assets/model.testformat' => 'test-packet',
     ];
     try {
-        $vite = new \Hacklar\Foundation\Vite($root);
+        $vite = new \Illuminate\Foundation\Vite($root);
         try {
             $vite->render(vec['resources/js/app.tsx']);
             invariant_violation('Missing production manifest accepted');
@@ -163,7 +163,7 @@ async function vite_assets_tests(): Awaitable<void> {
         );
 
         $development =
-            new \Hacklar\Foundation\Vite($root, true, 'https://[::1]:5173/');
+            new \Illuminate\Foundation\Vite($root, true, 'https://[::1]:5173/');
         $dev = $development->render(
             vec[
                 'resources/js/app.tsx',
@@ -190,7 +190,7 @@ async function vite_assets_tests(): Awaitable<void> {
             'Explicit development origin emits HMR and deduplicated source tags',
         );
         $relative = await vite_markup(
-            (new \Hacklar\Foundation\Vite($root, true))->render(
+            (new \Illuminate\Foundation\Vite($root, true))->render(
                 vec['resources/js/app.tsx'],
             ),
         );
@@ -207,7 +207,7 @@ async function vite_assets_tests(): Awaitable<void> {
             ] as $origin
         ) {
             try {
-                new \Hacklar\Foundation\Vite($root, true, $origin);
+                new \Illuminate\Foundation\Vite($root, true, $origin);
                 invariant_violation('Unexpected development origin');
             } catch (\HH\InvariantException $error) {
                 invariant(

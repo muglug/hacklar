@@ -16,7 +16,7 @@ final class CurlResponseBody implements IO\CloseableReadHandle {
     private bool $closed = false;
     private bool $reading = false;
     private bool $finished = false;
-    private ?\Hacklar\Http\Client\ConnectionException $failure = null;
+    private ?\Illuminate\Http\Client\ConnectionException $failure = null;
     private int $status = 0;
     private bool $headersReady = false;
     private dict<string, vec<string>> $headers = dict[];
@@ -60,7 +60,7 @@ final class CurlResponseBody implements IO\CloseableReadHandle {
             );
             if (!$exchange->headersReady)
                 throw $exchange->failure ??
-                    new \Hacklar\Http\Client\ConnectionException(
+                    new \Illuminate\Http\Client\ConnectionException(
                         'Incomplete HTTP response headers',
                     );
             $deadline?->remainingMilliseconds();
@@ -144,7 +144,7 @@ final class CurlResponseBody implements IO\CloseableReadHandle {
         } while ($result === \CURLM_CALL_MULTI_PERFORM);
         if ($result !== \CURLM_OK) {
             $this->finished = true;
-            throw new \Hacklar\Http\Client\ConnectionException(
+            throw new \Illuminate\Http\Client\ConnectionException(
                 'Cannot advance HTTP stream',
             );
         }
@@ -155,7 +155,7 @@ final class CurlResponseBody implements IO\CloseableReadHandle {
             $info = \curl_multi_info_read($this->multi, inout $left);
             invariant($left === 0, 'Unexpected extra HTTP completion');
             \Hacklar\CurlClient::checkTransfer($this->easy, $info);
-        } catch (\Hacklar\Http\Client\ConnectionException $error) {
+        } catch (\Illuminate\Http\Client\ConnectionException $error) {
             $this->failure = $error;
         }
     }
@@ -174,7 +174,7 @@ final class CurlResponseBody implements IO\CloseableReadHandle {
             $remaining =
                 $timeout - (\clock_gettime_ns(\CLOCK_MONOTONIC) - $start);
             if ($timeout > 0 && $remaining <= 0)
-                throw new \Hacklar\Http\Client\ConnectionException(
+                throw new \Illuminate\Http\Client\ConnectionException(
                     'HTTP stream timed out',
                     \CURLE_OPERATION_TIMEDOUT,
                 );

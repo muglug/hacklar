@@ -1,9 +1,9 @@
 namespace Hacklar\Test;
 
 use namespace HH\Lib\{C, IO, Ref, Str, Vec};
-use namespace Hacklar\Http\Client;
-use type Hacklar\Contracts\Support\Arrayable;
-use type Hacklar\Support\Fluent;
+use namespace Illuminate\Http\Client;
+use type Illuminate\Contracts\Support\Arrayable;
+use type Illuminate\Support\Fluent;
 
 <<__EntryPoint>>
 async function http_client_parity_tests(): Awaitable<void> {
@@ -480,7 +480,8 @@ function fluent_string_data(): void {
         'data' => dict[
             'id' => 5,
             'number' => 1.5,
-            'label' => \Hacklar\Auth\Access\Response::deny('Question denied'),
+            'label' =>
+                \Illuminate\Auth\Access\Response::deny('Question denied'),
             'code' => '005',
         ],
         'true' => true,

@@ -2,10 +2,10 @@ namespace Hacklar\Test;
 
 use namespace HH\Lib\{C, SecureRandom, Vec};
 use type HH\Lib\Ref;
-use type Hacklar\Database\Connection;
-use type Hacklar\Database\Migrations\Migrator;
-use type Hacklar\Queue\{RedisQueue, Worker, WorkerOptions, WorkerStopReason};
-use type Hacklar\Queue\Events\{
+use type Illuminate\Database\Connection;
+use type Illuminate\Database\Migrations\Migrator;
+use type Illuminate\Queue\{RedisQueue, Worker, WorkerOptions, WorkerStopReason};
+use type Illuminate\Queue\Events\{
     JobAttempted,
     JobFailed,
     JobReleasedAfterException,

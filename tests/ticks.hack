@@ -19,15 +19,15 @@ async function tick_tests(): Awaitable<void> {
         return;
     }
     $logs = new \HH\Lib\Ref<vec<string>>(vec[]);
-    $logger = new \Hacklar\Log\Logger(Hacklar\LogLevel::ERROR, $line ==> {
+    $logger = new \Illuminate\Log\Logger(Hacklar\LogLevel::ERROR, $line ==> {
         $logs->value[] = $line;
     });
-    $services = new \Hacklar\Container\Container();
+    $services = new \Illuminate\Container\Container();
     $ticks = new Hacklar\Ticks($services, $logger);
     $probe = new TickProbe();
     $packages = new Hacklar\Packages();
     $packages->add('probe', shape(
-        'services' => (\Hacklar\Container\Container $registry) ==>
+        'services' => (\Illuminate\Container\Container $registry) ==>
             $registry->instance<TickProbe>($probe),
         'ticks' => (Hacklar\Ticks $registry) ==> {
             $registry->register(
@@ -77,7 +77,7 @@ async function tick_tests(): Awaitable<void> {
         },
     ));
     $packages->ticks($ticks);
-    $console = (new \Hacklar\Console\Application())->withTicks($ticks);
+    $console = (new \Illuminate\Console\Application())->withTicks($ticks);
     $console->command('once', 0, 0, async $_ ==> {});
     $console->longRunning('watch', 0, 0, async ($_, $_io, $scope) ==> {
         $state = $scope->services->get<TickProbe>();
@@ -137,8 +137,8 @@ async function tick_tests(): Awaitable<void> {
 
 async function tick_signal_fixture(): Awaitable<void> {
     $ticks = new Hacklar\Ticks(
-        new \Hacklar\Container\Container(),
-        new \Hacklar\Log\Logger(Hacklar\LogLevel::ERROR, $_ ==> {}),
+        new \Illuminate\Container\Container(),
+        new \Illuminate\Log\Logger(Hacklar\LogLevel::ERROR, $_ ==> {}),
     );
     $ticks->register(
         'flush',

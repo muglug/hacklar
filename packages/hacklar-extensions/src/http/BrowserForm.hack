@@ -7,7 +7,7 @@ type FormFeedback =
 final class BrowserForm {
     private string $cookie;
     public function __construct(
-        private \Hacklar\Database\Connection $db,
+        private \Illuminate\Database\Connection $db,
         private string $page,
         private keyset<string> $remember,
     ) {
@@ -20,9 +20,9 @@ final class BrowserForm {
     }
 
     public async function submit(
-        \Hacklar\Http\Request $request,
+        \Illuminate\Http\Request $request,
         \Hacklar\Handler $next,
-    ): Awaitable<\Hacklar\Http\Response> {
+    ): Awaitable<\Illuminate\Http\Response> {
         $accept = Str\lowercase($request->headers['accept'] ?? '');
         if (
             ($request->headers['x-inertia'] ?? '') !== 'true' &&
@@ -40,7 +40,7 @@ final class BrowserForm {
             $response->body = '';
             $response->headers['Location'] = $this->page;
             return $response;
-        } catch (\Hacklar\Validation\ValidationException $error) {
+        } catch (\Illuminate\Validation\ValidationException $error) {
             $old = dict[];
             $input = $request->input();
             foreach ($this->remember as $name) {
@@ -67,7 +67,7 @@ final class BrowserForm {
                     'expires' => \time() + 300,
                 ]],
             );
-            return new \Hacklar\Http\Response(303, '', dict[
+            return new \Illuminate\Http\Response(303, '', dict[
                 'Location' => $this->page,
                 'Cache-Control' => 'no-store',
                 'Set-Cookie' => $this->cookie.
@@ -86,7 +86,7 @@ final class BrowserForm {
     }
 
     public async function pull(
-        \Hacklar\Http\Request $request,
+        \Illuminate\Http\Request $request,
     ): Awaitable<?\Hacklar\FormFeedback> {
         $token = $request->cookies[$this->cookie] ?? null;
         if (

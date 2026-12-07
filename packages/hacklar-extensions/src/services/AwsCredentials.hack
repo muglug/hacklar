@@ -28,9 +28,9 @@ final class AwsCredentialChain {
         return new \Hacklar\AwsCredentialChain(
             new \Hacklar\CurlClient(null, 2, null, true),
             new \Hacklar\CurlClient(null, 10),
-            new \Hacklar\Process\Factory(),
+            new \Illuminate\Process\Factory(),
             new \Hacklar\Clock(),
-            \Hacklar\Support\Env::get<>,
+            \Illuminate\Support\Env::get<>,
         );
     }
 

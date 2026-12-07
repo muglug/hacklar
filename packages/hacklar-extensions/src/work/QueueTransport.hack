@@ -151,7 +151,7 @@ final class QueueOutbox {
     }
 
     public async function relay(
-        \Hacklar\Database\Connection $db,
+        \Illuminate\Database\Connection $db,
         \Hacklar\QueueTransport $transport,
     ): Awaitable<void> {
         $lease = await $db->transaction(

@@ -1,9 +1,9 @@
 namespace Hacklar\Test;
 
 use namespace HH\Lib\Str;
-use type Hacklar\Container\Container;
-use type Hacklar\Foundation\Application;
-use type Hacklar\Support\ServiceProvider;
+use type Illuminate\Container\Container;
+use type Illuminate\Foundation\Application;
+use type Illuminate\Support\ServiceProvider;
 
 /* HAKANA_IGNORE[InterfaceSingleImplementor] Exercise a distinct typed key for the same deferred service. */
 interface FirstDeferredAlias {}

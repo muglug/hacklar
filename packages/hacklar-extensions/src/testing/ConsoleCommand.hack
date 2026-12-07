@@ -1,9 +1,9 @@
 namespace Hacklar\Testing;
 
 use namespace HH\Lib\{IO, Str};
-use type Hacklar\Console\Application as ConsoleApplication;
-use type Hacklar\Contracts\Console\Kernel as KernelContract;
-use type Hacklar\Foundation\Console\Kernel;
+use type Illuminate\Console\Application as ConsoleApplication;
+use type Illuminate\Contracts\Console\Kernel as KernelContract;
+use type Illuminate\Foundation\Console\Kernel;
 
 case type ConsoleRunner = ConsoleApplication | KernelContract;
 
@@ -15,7 +15,7 @@ final class ConsoleCommand {
     ): Awaitable<\Hacklar\Testing\ConsoleResult> {
         $output = new IO\MemoryHandle();
         $errors = new IO\MemoryHandle();
-        $io = \Hacklar\Console\OutputStyle::scripted(
+        $io = \Illuminate\Console\OutputStyle::scripted(
             new IO\MemoryHandle($input ?? ''),
             $output,
             $errors,

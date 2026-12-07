@@ -1,7 +1,7 @@
 namespace Hacklar;
 
 use namespace HH\Lib\{C, Math, Vec};
-use type Hacklar\Queue\WorkerOptions;
+use type Illuminate\Queue\WorkerOptions;
 type JobOptions = shape(
     ?'tries' => int,
     ?'backoff' => vec<int>,
@@ -212,7 +212,7 @@ abstract final class JobLocks {
             string $payload,
             \Hacklar\ManagedJobHandler $next,
         ) ==> {
-            $lock = await \Hacklar\Cache\Lock::acquire(
+            $lock = await \Illuminate\Cache\Lock::acquire(
                 $backend,
                 'job:'.$key($payload),
                 $expires,

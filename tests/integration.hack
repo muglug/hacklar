@@ -4,15 +4,17 @@ use namespace HH\Lib\{Str, Vec};
 
 use namespace App\Models;
 use namespace Hacklar;
-use type Hacklar\Foundation\Application;
-use type Hacklar\Http\{Request, Response};
-use type Hacklar\Pagination\{Cursor, CursorPaginator, Paginator};
+use type Illuminate\Foundation\Application;
+use type Illuminate\Http\{Request, Response};
+use type Illuminate\Pagination\{Cursor, CursorPaginator, Paginator};
 
 function check(bool $ok, string $message): void {
     if (!$ok) throw new \RuntimeException($message);
 }
 
-async function integration(\Hacklar\Database\Connection $db): Awaitable<void> {
+async function integration(
+    \Illuminate\Database\Connection $db,
+): Awaitable<void> {
     await $db->execute(Hacklar\Sql::raw(
         'CREATE TEMPORARY TABLE lara_accounts (id CHAR(64) PRIMARY KEY, password_hash VARCHAR(255), token_hash CHAR(64), expires BIGINT)',
     ));
@@ -42,22 +44,22 @@ async function integration(\Hacklar\Database\Connection $db): Awaitable<void> {
         'original fixture password',
     );
     $session = await $accounts->login(
-        new \Hacklar\Http\Request('POST', '/login'),
+        new \Illuminate\Http\Request('POST', '/login'),
         $email,
         'original fixture password',
         true,
     );
     check($session->status === 200, 'Verified user login');
-    $obsolete = (new \Hacklar\Hashing\BcryptHasher(dict['rounds' => 4]))->make(
-        'original fixture password',
-    );
+    $obsolete = (
+        new \Illuminate\Hashing\BcryptHasher(dict['rounds' => 4])
+    )->make('original fixture password');
     await $db->execute(
         Hacklar\Sql::raw('UPDATE lara_accounts SET password_hash = ')->then(
             Hacklar\Sql::value($obsolete),
         ),
     );
     await $accounts->login(
-        new \Hacklar\Http\Request('POST', '/login'),
+        new \Illuminate\Http\Request('POST', '/login'),
         $email,
         'original fixture password',
     );
@@ -90,14 +92,14 @@ async function integration(\Hacklar\Database\Connection $db): Awaitable<void> {
         'Password reset invalidates sessions',
     );
     $current = await $accounts->login(
-        new \Hacklar\Http\Request('POST', '/login'),
+        new \Illuminate\Http\Request('POST', '/login'),
         $email,
         'replacement fixture password',
     );
     $cookie = session_request($current)->cookies;
     $csrf = (Hacklar\Testing\Client::jsonObject($current)['csrf'] ?? null)
         as string;
-    $request = new \Hacklar\Http\Request(
+    $request = new \Illuminate\Http\Request(
         'POST',
         '/account/email',
         '',
@@ -262,9 +264,9 @@ async function integration(\Hacklar\Database\Connection $db): Awaitable<void> {
         'rating' => 1.25,
     );
     check(await Models\Posts::insert($db, $post) === 1, 'Post insert');
-    $owner = \Hacklar\Database\Query\Builder::column('users', 'id');
+    $owner = \Illuminate\Database\Query\Builder::column('users', 'id');
     $report = (
-        new \Hacklar\Database\Query\Builder(
+        new \Illuminate\Database\Query\Builder(
             'users',
             vec[$owner, Hacklar\Sql::raw('COUNT(posts.id) AS post_count')],
         )
@@ -273,7 +275,10 @@ async function integration(\Hacklar\Database\Connection $db): Awaitable<void> {
             'posts',
             $owner->then(Hacklar\Sql::raw(' = '))
                 ->then(
-                    \Hacklar\Database\Query\Builder::column('posts', 'user_id'),
+                    \Illuminate\Database\Query\Builder::column(
+                        'posts',
+                        'user_id',
+                    ),
                 ),
             true,
         )
@@ -286,7 +291,7 @@ async function integration(\Hacklar\Database\Connection $db): Awaitable<void> {
         Hacklar\Sql::raw('INSERT INTO archived_users VALUES (2)'),
     );
     $extra = (
-        new \Hacklar\Database\Query\Builder(
+        new \Illuminate\Database\Query\Builder(
             'archived_users',
             vec[
                 Hacklar\Sql::identifier('id'),
@@ -541,7 +546,7 @@ async function integration(\Hacklar\Database\Connection $db): Awaitable<void> {
         'The extension still exposes explicit row pages',
     );
     $nav = new Hacklar\Pagination(
-        new \Hacklar\Http\Request(
+        new \Illuminate\Http\Request(
             'GET',
             '/users',
             '',
@@ -864,7 +869,7 @@ async function integration(\Hacklar\Database\Connection $db): Awaitable<void> {
     check(await (clone $users)->where(#id, 3)->delete() === 1, 'Delete');
     $app = \App\application($db);
     $r = await $app->handle(
-        new \Hacklar\Http\Request(
+        new \Illuminate\Http\Request(
             'POST',
             '/users',
             '{"id":4,"name":"Four","email":"four@example.org"}',
@@ -876,7 +881,8 @@ async function integration(\Hacklar\Database\Connection $db): Awaitable<void> {
             ($r->headers['X-Content-Type-Options'] ?? null) === 'nosniff',
         'Form and middleware',
     );
-    $found = await $app->handle(new \Hacklar\Http\Request('GET', '/users/4'));
+    $found =
+        await $app->handle(new \Illuminate\Http\Request('GET', '/users/4'));
     check(
         $found->status === 200 && $found->body === $r->body,
         'Typed route model binding',
@@ -892,7 +898,7 @@ async function integration(\Hacklar\Database\Connection $db): Awaitable<void> {
         ] as list($method, $path, $body, $status)
     ) {
         $response = await $app->handle(
-            new \Hacklar\Http\Request($method, $path, $body),
+            new \Illuminate\Http\Request($method, $path, $body),
         );
         check(
             $response->status === $status,
@@ -1015,7 +1021,7 @@ async function request_pagination(Hacklar\Executor $db): Awaitable<void> {
 }
 
 async function morph_contract(
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
     await $db->execute(Hacklar\Sql::raw(
         'CREATE TEMPORARY TABLE notes (id BIGINT NOT NULL PRIMARY KEY, body VARCHAR(255) NOT NULL, subject_type VARCHAR(40), subject_id BIGINT, CHECK ((subject_type IS NULL) = (subject_id IS NULL)))',
@@ -1279,7 +1285,7 @@ async function morph_contract(
 }
 
 async function morph_links(
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Database\Connection $db,
     Models\Notes $note,
     Models\Posts $post,
     Models\Users $user,
@@ -1347,7 +1353,7 @@ async function morph_links(
 }
 
 async function json_query_contract(
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
     $posts = Models\Posts::query($db);
     check(
@@ -1478,7 +1484,7 @@ async function run_integration(): Awaitable<void> {
     if (\App\setting('DB_CONNECTION', 'sqlite') === 'mysql')
         $db = await \App\connect();
     else
-        $db = await \Hacklar\Database\Connectors\SQLiteConnector::connect(
+        $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
             ':memory:',
             '/unused/no-hhvm-worker',
         );

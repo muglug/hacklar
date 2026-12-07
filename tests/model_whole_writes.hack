@@ -2,7 +2,7 @@ namespace Hacklar\Test;
 
 use namespace App\Models;
 use namespace Hacklar;
-use type Hacklar\Database\Connectors\SQLiteConnector;
+use type Illuminate\Database\Connectors\SQLiteConnector;
 
 final class WholeWriteUser extends Models\Users {
     const bool TIMESTAMPS = true;

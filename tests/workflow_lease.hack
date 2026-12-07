@@ -10,12 +10,14 @@ async function verify_workflow_leases(): Awaitable<void> {
     $db = await (
         $mysql
             ? \App\connect()
-            : \Hacklar\Database\Connectors\SQLiteConnector::connect(':memory:')
+            : \Illuminate\Database\Connectors\SQLiteConnector::connect(
+                ':memory:',
+            )
     );
     try {
         if ($mysql) await temporary_workflow_tables($db);
         else
-            await \Hacklar\Database\Migrations\Migrator::run(
+            await \Illuminate\Database\Migrations\Migrator::run(
                 $db,
                 \App\migrations(),
             );
@@ -29,7 +31,7 @@ async function verify_workflow_leases(): Awaitable<void> {
 }
 
 async function workflow_lease_renewal_contract(
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
     $id = 'lease-renewal';
     $lease = (await Hacklar\WorkflowLease::acquire($db, $id, 2)) as nonnull;
@@ -73,7 +75,7 @@ async function with_stale_lease(
 }
 
 async function workflow_lease_handoff_contract(
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
     $id = SecureRandom\string(48, '0123456789abcdef');
     await Hacklar\WorkflowRuns::create($db, $id, 'lease-handoff', null, false);
@@ -133,7 +135,7 @@ async function workflow_lease_handoff_contract(
 }
 
 async function workflow_lease_rollback_contract(
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
     $id = SecureRandom\string(48, '0123456789abcdef');
     await Hacklar\WorkflowRuns::create($db, $id, 'lease-rollback', null, false);

@@ -1,10 +1,10 @@
 namespace Hacklar\Test;
 
 use type HH\Lib\Ref;
-use type Hacklar\Contracts\Pipeline\Destination;
-use type Hacklar\Foundation\Application;
-use type Hacklar\Http\{Request, Response};
-use type Hacklar\Pipeline\Pipeline;
+use type Illuminate\Contracts\Pipeline\Destination;
+use type Illuminate\Foundation\Application;
+use type Illuminate\Http\{Request, Response};
+use type Illuminate\Pipeline\Pipeline;
 use type Hacklar\{Handler, HttpError};
 
 <<__EntryPoint>>

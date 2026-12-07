@@ -4,7 +4,7 @@ use namespace Hacklar;
 
 <<__EntryPoint>>
 async function dashboard_test(): Awaitable<void> {
-    $crypt = new \Hacklar\Encryption\Encrypter(
+    $crypt = new \Illuminate\Encryption\Encrypter(
         '0123456789abcdef0123456789abcdef',
         Hacklar\Cipher::AES256CBC,
     );

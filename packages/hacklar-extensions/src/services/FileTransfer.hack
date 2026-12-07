@@ -27,8 +27,8 @@ abstract final class FileTransfer {
         bool $move = false,
     ): Awaitable<void> {
         if (
-            $from is \Hacklar\Filesystem\LocalFilesystemAdapter &&
-            $to is \Hacklar\Filesystem\LocalFilesystemAdapter
+            $from is \Illuminate\Filesystem\LocalFilesystemAdapter &&
+            $to is \Illuminate\Filesystem\LocalFilesystemAdapter
         ) {
             $from->transferTo($source, $to, $destination, $move);
             return;
@@ -44,7 +44,7 @@ abstract final class FileTransfer {
             return;
         }
         if (
-            $from is \Hacklar\Filesystem\AwsS3V3Adapter &&
+            $from is \Illuminate\Filesystem\AwsS3V3Adapter &&
             \spl_object_hash($from) === \spl_object_hash($to)
         )
             await $from->copyObject($source, $destination);

@@ -2,11 +2,11 @@ namespace Hacklar\Test;
 
 use namespace Hacklar;
 use namespace HH\Lib\Vec;
-use type Hacklar\Foundation\Console\Kernel;
+use type Illuminate\Foundation\Console\Kernel;
 
 <<__EntryPoint>>
 async function console_test(): Awaitable<void> {
-    $cli = new \Hacklar\Console\Application();
+    $cli = new \Illuminate\Console\Application();
     $cli->interactive('filter', 0, 0, async ($_, $io) ==> {
         while (true) {
             $line = await $io->readLine();
@@ -35,8 +35,8 @@ async function console_test(): Awaitable<void> {
         await $io->secret('Passphrase?');
     });
     $cli->withTicks(new Hacklar\Ticks(
-        new \Hacklar\Container\Container(),
-        new \Hacklar\Log\Logger(Hacklar\LogLevel::ERROR, $_ ==> {}),
+        new \Illuminate\Container\Container(),
+        new \Illuminate\Log\Logger(Hacklar\LogLevel::ERROR, $_ ==> {}),
     ));
     $cli->longRunning('secret-worker', 0, 0, async ($_, $io, $_scope) ==> {
         await $io->secret('Passphrase?');

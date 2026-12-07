@@ -10,7 +10,7 @@ The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca2
 
 ```sh
 bin/laravel-parity --check
-bin/laravel-parity --report --class 'Hacklar\Database\Eloquent\Model'
+bin/laravel-parity --report --class 'Illuminate\Database\Eloquent\Model'
 bin/laravel-parity --strict
 # Refresh only from the exact pinned upstream checkout; requires PHP for tokenization.
 bin/laravel-parity --refresh-upstream /path/to/framework
@@ -22,7 +22,7 @@ The tokenizer uses PHP's native lexer during snapshot refresh. Ordinary audits a
 
 ## Changes implemented
 
-- Framework sources, generators and callers use the `Hacklar` namespace. The audit maps `src/Hacklar` paths and class names to the pinned Laravel sources under `src/Illuminate`.
+- Ported framework classes use Laravel's `Illuminate` names at the mirrored `src/Illuminate` paths, and the audit compares them with the pinned sources by identical name. `Hacklar` is reserved for Hack-only APIs in the extension package.
 - 140 custom feature and runtime helper files moved into the extension package. Build, format and development watch targets include it.
 - Routing respects the requested method and registration order before returning 405. Automatic OPTIONS uses status 200 and registered allowed methods.
 - Requests expose bound typed routes. Each request gets its own parameter values, and the CLI retains the route-list row format through an extension projection.
@@ -75,7 +75,7 @@ The tokenizer uses PHP's native lexer during snapshot refresh. Ordinary audits a
 - Server responses expose typed status, body, original content, headers, cookies, and exception methods. Repeated header lines preserve their order, and body metadata access leaves streaming sources unread.
 - `Request::all()` includes multipart uploads while retaining nonempty input at the same paths. `allFiles()` returns a recursive case type with typed file leaves and nested lists or dictionaries.
 - Request presence and subset methods include uploaded files. `inputValue()` and `filled()` inspect body and query input, preserving present nulls and supporting wildcard navigation where Laravel uses `data_get`.
-- `queue:work` uses `Hacklar\Queue\Worker` with typed `WorkerOptions`. It processes ordered lanes through asynchronous job callbacks. Artisan workers also supply a dispatcher to the transport, which emits typed polling, delivery, release, failure, and attempt events. Timeouts emit `JobTimedOut`. Daemons handle SIGTERM and SIGINT as interruptions, pause on SIGUSR2, and resume on SIGUSR1, emitting the matching worker events.
+- `queue:work` uses `Illuminate\Queue\Worker` with typed `WorkerOptions`. It processes ordered lanes through asynchronous job callbacks. Artisan workers also supply a dispatcher to the transport, which emits typed polling, delivery, release, failure, and attempt events. Timeouts emit `JobTimedOut`. Daemons handle SIGTERM and SIGINT as interruptions, pause on SIGUSR2, and resume on SIGUSR1, emitting the matching worker events.
 - The typed bus dispatcher resolves through both bus contracts and uses the configured queue for named payloads. Automatic dispatch returns a shape containing the command result or queue delivery ID.
 - Eloquent local scopes run typed callbacks on the current concrete builder and group the filters added by each callback. Callbacks can capture arguments and retain fluent ordering and eager loading.
 - Typed nested eager paths are selected through `with()` and reuse each common prefix's batched results and cached model instances.

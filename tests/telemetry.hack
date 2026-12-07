@@ -5,11 +5,12 @@ use namespace Hacklar;
 
 <<__EntryPoint>>
 async function telemetry_tests(): Awaitable<void> {
-    $db =
-        await \Hacklar\Database\Connectors\SQLiteConnector::connect(':memory:');
+    $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
+        ':memory:',
+    );
     try {
         $lines = new \HH\Lib\Ref<vec<string>>(vec[]);
-        $logger = new \Hacklar\Log\Logger(Hacklar\LogLevel::INFO, $line ==> {
+        $logger = new \Illuminate\Log\Logger(Hacklar\LogLevel::INFO, $line ==> {
             $lines->value[] = $line;
         });
         $capture = new Hacklar\Testing\FakeHttpClient(
@@ -24,7 +25,7 @@ async function telemetry_tests(): Awaitable<void> {
             'larahack-integration',
             1.0,
         );
-        $app = \Hacklar\Foundation\Application::configure()
+        $app = \Illuminate\Foundation\Application::configure()
             ->withTelemetry($telemetry)
             ->withRouting(($routes, $_) ==> {
                 $routes->get('/items/{id}', async $r ==> {
@@ -40,8 +41,10 @@ async function telemetry_tests(): Awaitable<void> {
                         $response = await (
                             new Hacklar\TracedHttpClient($capture, $span)
                         )->request('GET', 'https://example.org', dict[], null);
-                        return
-                            new \Hacklar\Http\Response($response['status'], '');
+                        return new \Illuminate\Http\Response(
+                            $response['status'],
+                            '',
+                        );
                     } finally {
                         $span->finish(dict[], false);
                     }
@@ -55,7 +58,7 @@ async function telemetry_tests(): Awaitable<void> {
             'x-request-id' => 'request-42',
         ];
         $reply = await $app->handle(
-            new \Hacklar\Http\Request(
+            new \Illuminate\Http\Request(
                 'GET',
                 '/items/private-value',
                 '',
@@ -91,7 +94,7 @@ async function telemetry_tests(): Awaitable<void> {
         }
         $headers['traceparent'] = '00-'.$trace.'-'.$parent.'-00';
         await $app->handle(
-            new \Hacklar\Http\Request('GET', '/items/2', '', $headers),
+            new \Illuminate\Http\Request('GET', '/items/2', '', $headers),
         );
         invariant(
             C\count($capture->sent()) === C\count($sent) + 1,

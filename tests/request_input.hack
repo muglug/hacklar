@@ -2,7 +2,7 @@ namespace Hacklar\Test;
 
 use namespace HH\Lib\C;
 use type HH\Lib\Ref;
-use type Hacklar\Http\{Request, UploadedFile};
+use type Illuminate\Http\{Request, UploadedFile};
 
 enum InputPriority: int {
     NORMAL = 0;

@@ -1,13 +1,13 @@
 namespace Hacklar\Test;
 
 use type HH\Lib\Ref;
-use type Hacklar\Foundation\Application;
-use type Hacklar\Foundation\Http\FormRequest;
-use type Hacklar\Foundation\Http\Middleware\HandlePrecognitiveRequests;
-use type Hacklar\Http\{Request, Response};
-use type Hacklar\Session\ArraySessionHandler;
-use type Hacklar\Session\Middleware\StartSession;
-use type Hacklar\Validation\{AfterValidationCallback, Validator};
+use type Illuminate\Foundation\Application;
+use type Illuminate\Foundation\Http\FormRequest;
+use type Illuminate\Foundation\Http\Middleware\HandlePrecognitiveRequests;
+use type Illuminate\Http\{Request, Response};
+use type Illuminate\Session\ArraySessionHandler;
+use type Illuminate\Session\Middleware\StartSession;
+use type Illuminate\Validation\{AfterValidationCallback, Validator};
 use type Hacklar\{Handler, RouteModelBinding};
 use type Hacklar\Testing\Client;
 

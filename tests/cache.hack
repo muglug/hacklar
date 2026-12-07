@@ -1,15 +1,15 @@
 namespace Hacklar\Test;
 
 use namespace Hacklar;
-use type Hacklar\Cache\RateLimiter;
-use type Hacklar\Cache\RateLimiting\{GlobalLimit, Limit, Unlimited};
-use type Hacklar\Contracts\Cache\Store;
-use type Hacklar\Contracts\Console\Kernel as ConsoleKernel;
-use type Hacklar\Foundation\{Application, CacheBasedMaintenanceMode};
-use type Hacklar\Http\{Request, Response};
-use type Hacklar\Queue\{Worker, WorkerOptions};
-use type Hacklar\Routing\Exceptions\MissingRateLimiterException;
-use type Hacklar\Routing\Middleware\ThrottleRequests;
+use type Illuminate\Cache\RateLimiter;
+use type Illuminate\Cache\RateLimiting\{GlobalLimit, Limit, Unlimited};
+use type Illuminate\Contracts\Cache\Store;
+use type Illuminate\Contracts\Console\Kernel as ConsoleKernel;
+use type Illuminate\Foundation\{Application, CacheBasedMaintenanceMode};
+use type Illuminate\Http\{Request, Response};
+use type Illuminate\Queue\{Worker, WorkerOptions};
+use type Illuminate\Routing\Exceptions\MissingRateLimiterException;
+use type Illuminate\Routing\Middleware\ThrottleRequests;
 use type Hacklar\Testing\ConsoleCommand;
 
 enum NamedCacheLimiter: string {
@@ -17,7 +17,7 @@ enum NamedCacheLimiter: string {
 }
 
 async function cache_contract(
-    \Hacklar\Cache\Repository $cache,
+    \Illuminate\Cache\Repository $cache,
 ): Awaitable<void> {
     concurrent {
         $first = await $cache->add('unique', '', 60);
@@ -128,7 +128,7 @@ async function cache_maintenance_contract(Store $cache): Awaitable<void> {
 }
 
 async function named_rate_limiter_contract(
-    \Hacklar\Cache\Repository $cache,
+    \Illuminate\Cache\Repository $cache,
 ): Awaitable<void> {
     $rate = new RateLimiter($cache);
     invariant($rate->limiter('missing') is null, 'Missing limiter is absent');
@@ -224,7 +224,7 @@ async function named_rate_limiter_contract(
 }
 
 async function throttle_middleware_contract(
-    \Hacklar\Cache\Repository $cache,
+    \Illuminate\Cache\Repository $cache,
 ): Awaitable<void> {
     $clock = new Hacklar\Clock('UTC', 3000);
     $rate = new RateLimiter($cache, $clock);
@@ -391,7 +391,7 @@ async function cache_test(): Awaitable<void> {
     $mysql = \App\setting('DB_CONNECTION', 'sqlite') === 'mysql';
     $open = $mysql
         ? \App\connect()
-        : \Hacklar\Database\Connectors\SQLiteConnector::connect(':memory:');
+        : \Illuminate\Database\Connectors\SQLiteConnector::connect(':memory:');
     $db = await $open;
     try {
         await $db->execute(Hacklar\Sql::raw(
@@ -400,15 +400,15 @@ async function cache_test(): Awaitable<void> {
         await $db->execute(Hacklar\Sql::raw(
             'CREATE TEMPORARY TABLE lara_locks (id CHAR(64) PRIMARY KEY, owner CHAR(48), expires BIGINT NOT NULL)',
         ));
-        $cache = new \Hacklar\Cache\Repository($db);
+        $cache = new \Illuminate\Cache\Repository($db);
         await cache_contract($cache);
         await cache_maintenance_contract($cache);
         await named_rate_limiter_contract($cache);
         await throttle_middleware_contract($cache);
-        $fallback = new \Hacklar\Cache\Repository(
+        $fallback = new \Illuminate\Cache\Repository(
             $db,
             'missing_cache_table',
-            vec[new \Hacklar\Cache\Repository($db)],
+            vec[new \Illuminate\Cache\Repository($db)],
         );
         $memo = $fallback->memo();
         invariant((await $memo->get('memo')) is null, 'Initial memo miss');
@@ -435,9 +435,11 @@ async function cache_test(): Awaitable<void> {
         );
         await $memo->forget('memo');
         invariant((await $memo->get('memo')) is null, 'Forgot memoized value');
-        $flexible =
-            new Hacklar\FlexibleCache(new \Hacklar\Cache\Repository($db), $db);
-        $pending = new \Hacklar\Support\Defer\DeferredCallbackCollection();
+        $flexible = new Hacklar\FlexibleCache(
+            new \Illuminate\Cache\Repository($db),
+            $db,
+        );
+        $pending = new \Illuminate\Support\Defer\DeferredCallbackCollection();
         $loads = new \HH\Lib\Ref(0);
         $load = async () ==> {
             $loads->value++;
@@ -453,11 +455,12 @@ async function cache_test(): Awaitable<void> {
         invariant($loads->value === 1, 'Stale read defers refresh');
         await $pending->run();
         invariant($loads->value === 2, 'Single refresh for duplicate reads');
-        $lock = (await \Hacklar\Cache\Lock::acquire($db, 'held', 15))
+        $lock = (await \Illuminate\Cache\Lock::acquire($db, 'held', 15))
             as nonnull;
-        $other = \Hacklar\Cache\Lock::restore($db, 'held', 'different');
+        $other = \Illuminate\Cache\Lock::restore($db, 'held', 'different');
         invariant(!(await $other->refresh(90)), 'Foreign owner cannot renew');
-        $restored = \Hacklar\Cache\Lock::restore($db, 'held', $lock->owner());
+        $restored =
+            \Illuminate\Cache\Lock::restore($db, 'held', $lock->owner());
         invariant(await $restored->refresh(30), 'Owning worker renews');
         invariant(await $restored->release(), 'Owning worker releases');
     } finally {

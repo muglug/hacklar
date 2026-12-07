@@ -2,7 +2,7 @@ namespace Hacklar\Test;
 
 use namespace HH\Lib\{C, Str};
 use type HH\Lib\Ref;
-use type Hacklar\Container\Container;
+use type Illuminate\Container\Container;
 
 /* HAKANA_IGNORE[InterfaceSingleImplementor] Verify runtime resolution of an interface key. */
 interface ContainerTestService {

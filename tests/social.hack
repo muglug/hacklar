@@ -6,10 +6,11 @@ use type HH\Lib\Ref;
 
 <<__EntryPoint>>
 async function social_test(): Awaitable<void> {
-    $db =
-        await \Hacklar\Database\Connectors\SQLiteConnector::connect(':memory:');
+    $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
+        ':memory:',
+    );
     try {
-        await \Hacklar\Database\Migrations\Migrator::run(
+        await \Illuminate\Database\Migrations\Migrator::run(
             $db,
             \App\migrations(),
         );
@@ -60,7 +61,7 @@ async function social_test(): Awaitable<void> {
             '=',
             2,
         );
-        $request = new \Hacklar\Http\Request(
+        $request = new \Illuminate\Http\Request(
             'GET',
             '/auth/fixture/callback',
             '',
@@ -151,7 +152,7 @@ function select_fixture_principal(
 }
 
 async function assert_social_principal(
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Database\Connection $db,
     Hacklar\SocialLogin $login,
     string $expected,
 ): Awaitable<void> {
@@ -161,7 +162,7 @@ async function assert_social_principal(
 
 async function social_callback_request(
     Hacklar\SocialLogin $login,
-): Awaitable<\Hacklar\Http\Request> {
+): Awaitable<\Illuminate\Http\Request> {
     $start = await $login->redirect();
     $location = $start->headers['Location'] ?? '';
     $query = dict['code' => 'fixture-code'];
@@ -174,7 +175,7 @@ async function social_callback_request(
         '=',
         2,
     );
-    $request = new \Hacklar\Http\Request(
+    $request = new \Illuminate\Http\Request(
         'GET',
         '/callback',
         '',
@@ -187,9 +188,9 @@ async function social_callback_request(
 }
 
 async function assert_social_callback(
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Database\Connection $db,
     Hacklar\SocialLogin $login,
-    \Hacklar\Http\Request $request,
+    \Illuminate\Http\Request $request,
     string $expected,
 ): Awaitable<void> {
     $response = await $login->callback($request);
@@ -210,7 +211,7 @@ async function assert_social_callback(
 }
 
 async function google_verified_email_tests(
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
     $provider = social_email_fixture('google', tuple(
         'https://accounts.google.com/o/oauth2/v2/auth',
@@ -265,7 +266,7 @@ async function google_verified_email_tests(
 }
 
 async function github_verified_email_tests(
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
     $provider = social_email_fixture('github', tuple(
         'https://github.com/login/oauth/authorize',
@@ -397,7 +398,7 @@ function microsoft_fixture_segment(dict<string, mixed> $data): string {
 }
 
 async function microsoft_verified_email_tests(
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
     $personal = '9188040d-6c67-4c5b-b112-36a304b66dad';
     $organization = '50123060-e802-462a-8879-3d93dbec975c';
@@ -654,7 +655,7 @@ async function microsoft_verified_email_tests(
 }
 
 async function custom_verified_email_tests(
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
     $microsoft = social_email_fixture('microsoft', tuple(
         'https://login.microsoftonline.com/common/oauth2/v2.0/authorize',

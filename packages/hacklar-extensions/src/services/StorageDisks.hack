@@ -2,5 +2,5 @@ namespace Hacklar;
 
 use namespace HH\Lib\{C, Regex, Str, Vec};
 type DiskFactory = (function(
-    \Hacklar\Filesystem\FilesystemManager,
+    \Illuminate\Filesystem\FilesystemManager,
 ): \Hacklar\StorageDisk);

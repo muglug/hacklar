@@ -3,7 +3,12 @@ namespace Hacklar\Test;
 use namespace HH\Lib\{C, IO, OS, Vec};
 use type HH\Lib\Ref;
 use type Hacklar\OwnedHttpBody;
-use type Hacklar\Http\Client\{ClientRequestHandler, Factory, Request, Response};
+use type Illuminate\Http\Client\{
+    ClientRequestHandler,
+    Factory,
+    Request,
+    Response,
+};
 use type Hacklar\Testing\FakeHttpClient;
 
 <<__EntryPoint>>

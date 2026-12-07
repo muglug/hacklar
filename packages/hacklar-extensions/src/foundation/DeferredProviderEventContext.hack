@@ -2,7 +2,7 @@ namespace Hacklar;
 
 use namespace HH\Lib\{C, Vec};
 use type HH\Lib\Ref;
-use type Hacklar\Foundation\Application;
+use type Illuminate\Foundation\Application;
 
 type DeferredEventRegistrationUndo = (function(): void);
 type DeferredEventActivation = (int, (function(): void));

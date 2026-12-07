@@ -1,6 +1,6 @@
 namespace Hacklar;
 
-use type Hacklar\Queue\WorkerOptions;
+use type Illuminate\Queue\WorkerOptions;
 
 abstract final class WorkerOptionsContext
     extends \HH\MemoAgnosticImplicitContext {

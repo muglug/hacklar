@@ -6,7 +6,7 @@ final class View {
     public static function page(
         \Hacklar\Head $head,
         Core\node $content,
-    ): Awaitable<\Hacklar\Http\Response> {
+    ): Awaitable<\Illuminate\Http\Response> {
         return self::render(
             <html lang="en">{$head->element()}<body>{$content}</body></html>,
         );
@@ -16,10 +16,10 @@ final class View {
     }
     public static async function render(
         Core\node $content,
-    ): Awaitable<\Hacklar\Http\Response> {
+    ): Awaitable<\Illuminate\Http\Response> {
         if ($content is HTML\html) $bytes = await self::document($content);
         else $bytes = await $content->toStringAsync();
-        return new \Hacklar\Http\Response(200, $bytes, dict[
+        return new \Illuminate\Http\Response(200, $bytes, dict[
             'Content-Type' => 'text/html; charset=utf-8',
             'Content-Security-Policy' =>
                 "default-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'",

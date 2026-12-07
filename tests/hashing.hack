@@ -1,7 +1,7 @@
 namespace Hacklar\Test;
 
 use namespace HH\Lib\Str;
-use namespace Hacklar\Hashing;
+use namespace Illuminate\Hashing;
 
 <<__EntryPoint>>
 function hashing_tests(): void {

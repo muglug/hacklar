@@ -11,7 +11,7 @@ final class WorkflowLease {
     private bool $lost = false;
 
     private function __construct(
-        private \Hacklar\Cache\Lock $lock,
+        private \Illuminate\Cache\Lock $lock,
         private int $ttl,
     ) {
         $this->timer = new \Hacklar\TaskContext();
@@ -19,7 +19,7 @@ final class WorkflowLease {
     }
 
     public static async function acquire(
-        \Hacklar\Database\Connection $db,
+        \Illuminate\Database\Connection $db,
         string $id,
         int $ttl,
     ): Awaitable<?\Hacklar\WorkflowLease> {
@@ -27,7 +27,8 @@ final class WorkflowLease {
             $ttl > 0 && $ttl <= Math\int_div(\PHP_INT_MAX, 1000000),
             'Invalid workflow lease duration',
         );
-        $lock = await \Hacklar\Cache\Lock::acquire($db, 'workflow:'.$id, $ttl);
+        $lock =
+            await \Illuminate\Cache\Lock::acquire($db, 'workflow:'.$id, $ttl);
         return $lock is null ? null : new \Hacklar\WorkflowLease($lock, $ttl);
     }
 

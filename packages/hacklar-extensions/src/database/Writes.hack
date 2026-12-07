@@ -2,7 +2,7 @@ namespace Hacklar;
 
 use namespace HH\Lib\{C, Dict, Vec};
 use type HH\MemberOf;
-use type Hacklar\Database\Eloquent\{Builder, Model};
+use type Illuminate\Database\Eloquent\{Builder, Model};
 
 type UpsertColumn<TFields> = MemberOf<TFields, NamedColumn>;
 

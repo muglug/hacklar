@@ -2,11 +2,11 @@ namespace Hacklar\Test;
 
 use namespace HH\Lib\{OS, Regex, Str};
 use type HH\Lib\Ref;
-use type Hacklar\Contracts\Console\Kernel as ConsoleKernel;
-use type Hacklar\Contracts\Http\Kernel as HttpKernel;
-use type Hacklar\Foundation\{Application, FileBasedMaintenanceMode};
-use type Hacklar\Foundation\Events\MaintenanceModeEnabled;
-use type Hacklar\Http\Request;
+use type Illuminate\Contracts\Console\Kernel as ConsoleKernel;
+use type Illuminate\Contracts\Http\Kernel as HttpKernel;
+use type Illuminate\Foundation\{Application, FileBasedMaintenanceMode};
+use type Illuminate\Foundation\Events\MaintenanceModeEnabled;
+use type Illuminate\Http\Request;
 use type Hacklar\{MaintenanceModeEvents, MaintenanceModeView};
 use type Hacklar\Testing\ConsoleCommand;
 

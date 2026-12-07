@@ -1,9 +1,9 @@
 namespace Hacklar;
 
 use namespace HH\Lib\C;
-use type Hacklar\Events\Dispatcher;
-use type Hacklar\Queue\Events\{JobQueued, JobQueueing};
-use type Hacklar\Queue\WorkerEvent;
+use type Illuminate\Events\Dispatcher;
+use type Illuminate\Queue\Events\{JobQueued, JobQueueing};
+use type Illuminate\Queue\WorkerEvent;
 
 final class JobEnqueueEvents {
     public function __construct(

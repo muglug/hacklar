@@ -3,7 +3,7 @@ namespace Hacklar;
 use namespace HH\Lib\Vec;
 abstract final class SqlTokenBuckets {
     public static async function evaluate(
-        \Hacklar\Database\Connection $db,
+        \Illuminate\Database\Connection $db,
         string $id,
         vec<\Hacklar\TokenBucketSpec> $specs,
         int $now,
@@ -112,7 +112,7 @@ abstract final class SqlTokenBuckets {
     }
 
     public static async function clear(
-        \Hacklar\Database\Connection $db,
+        \Illuminate\Database\Connection $db,
         string $id,
     ): Awaitable<void> {
         await $db->execute(
@@ -122,7 +122,7 @@ abstract final class SqlTokenBuckets {
     }
 
     public static async function prune(
-        \Hacklar\Database\Connection $db,
+        \Illuminate\Database\Connection $db,
         int $now,
     ): Awaitable<int> {
         return (

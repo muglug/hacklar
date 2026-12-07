@@ -1,7 +1,7 @@
 namespace Hacklar;
 
 use namespace HH\Lib\IO;
-use type Hacklar\Http\Client\{ConnectionException, Request, Response};
+use type Illuminate\Http\Client\{ConnectionException, Request, Response};
 
 final class FactoryHttpClient
     implements DeadlineHttpClient, StreamingHttpClient {

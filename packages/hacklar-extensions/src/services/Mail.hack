@@ -176,7 +176,7 @@ abstract class MessageMailer implements \Hacklar\Mailer {
 
 final class FileMailer extends \Hacklar\MessageMailer {
     public function __construct(
-        private \Hacklar\Filesystem\LocalFilesystemAdapter $disk,
+        private \Illuminate\Filesystem\LocalFilesystemAdapter $disk,
     ) {}
     <<__Override>>
     public async function deliver(

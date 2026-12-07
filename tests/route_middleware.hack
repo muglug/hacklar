@@ -2,10 +2,10 @@ namespace Hacklar\Test;
 
 use namespace HH\Lib\{C, Vec};
 use type HH\Lib\Ref;
-use type Hacklar\Auth\TokenGuard;
-use type Hacklar\Foundation\Application;
-use type Hacklar\Http\{Request, Response};
-use type Hacklar\Routing\Router;
+use type Illuminate\Auth\TokenGuard;
+use type Illuminate\Foundation\Application;
+use type Illuminate\Http\{Request, Response};
+use type Illuminate\Routing\Router;
 use type Hacklar\{Method, Middleware, MiddlewareReference};
 
 function tracing_route_middleware(

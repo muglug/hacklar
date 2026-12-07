@@ -5,10 +5,11 @@ use namespace Hacklar;
 
 <<__EntryPoint>>
 async function workflow_fakes_tests(): Awaitable<void> {
-    $db =
-        await \Hacklar\Database\Connectors\SQLiteConnector::connect(':memory:');
+    $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
+        ':memory:',
+    );
     try {
-        await \Hacklar\Database\Migrations\Migrator::run(
+        await \Illuminate\Database\Migrations\Migrator::run(
             $db,
             \App\migrations(),
         );
@@ -22,7 +23,7 @@ async function workflow_fakes_tests(): Awaitable<void> {
 }
 
 async function fake_workflow_http_and_transactions(
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
     $queue = new Hacklar\JobQueue($db, null, null, null, 'workflow-fakes');
     $queue->workflowResult('fake.notice', async ($_run, $_input) ==> {
@@ -33,7 +34,7 @@ async function fake_workflow_http_and_transactions(
     $queue->register('plain.notice', async $_input ==> {
         invariant_violation('A captured job executed');
     });
-    $app = \Hacklar\Foundation\Application::configure()
+    $app = \Illuminate\Foundation\Application::configure()
         ->withServices(
             $services ==> $services->instance<Hacklar\JobQueue>($queue),
         )
@@ -46,7 +47,7 @@ async function fake_workflow_http_and_transactions(
                         as string;
                     $id = await $services->get<Hacklar\JobQueue>()
                         ->startWorkflow('fake.notice', $payload, null);
-                    return new \Hacklar\Http\Response(202, $id);
+                    return new \Illuminate\Http\Response(202, $id);
                 },
             );
         })
@@ -56,12 +57,12 @@ async function fake_workflow_http_and_transactions(
         keyset['fake.notice', 'live.notice'],
         keyset['live.notice'],
     );
-    $jobs = new \Hacklar\Support\Testing\Fakes\QueueFake(
+    $jobs = new \Illuminate\Support\Testing\Fakes\QueueFake(
         $queue,
         keyset['plain.notice'],
     );
     $fake->assertNothingStarted();
-    $response = await $app->handle(new \Hacklar\Http\Request(
+    $response = await $app->handle(new \Illuminate\Http\Request(
         'POST',
         '/notify',
         '{"recipient":"new@example.test"}',
@@ -77,7 +78,7 @@ async function fake_workflow_http_and_transactions(
             $start['id'] === $response->body,
     );
 
-    $context = new \Hacklar\Log\Context\Repository();
+    $context = new \Illuminate\Log\Context\Repository();
     $context->set('request', 'original');
     $binary = "email\0\xff";
     $ids = await $db->transaction(
@@ -156,8 +157,9 @@ async function fake_workflow_http_and_transactions(
     );
     $jobs->assertPushed('plain.notice');
     $record = $fake->starts()[1];
-    list($savedContext, $_input) =
-        \Hacklar\Log\Context\Repository::decode($record['context'] as nonnull);
+    list($savedContext, $_input) = \Illuminate\Log\Context\Repository::decode(
+        $record['context'] as nonnull,
+    );
     invariant(
         $record['id'] === $ids[0] &&
             $record['payload'] === $binary &&
@@ -288,7 +290,7 @@ async function fake_workflow_http_and_transactions(
 }
 
 async function fake_workflow_driver_starts(
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
     $clock = new Hacklar\Clock('UTC', 100);
     $driver = new Hacklar\MemoryWorkflowDriver($clock);

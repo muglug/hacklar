@@ -6,16 +6,16 @@ type RestoredLogin = shape('token' => string, 'csrf' => string, 'ttl' => int);
 final class RememberLogin {
     const string COOKIE = '__Host-lara-remember';
     const int LIFETIME = 34560000;
-    public function __construct(private \Hacklar\Database\Connection $db) {}
+    public function __construct(private \Illuminate\Database\Connection $db) {}
 
     public static function token(string $secret, string $salt): string {
         return \hash_hmac('sha256', 'session:'.$salt, $secret) as string;
     }
 
     public async function handle(
-        \Hacklar\Http\Request $request,
+        \Illuminate\Http\Request $request,
         \Hacklar\Handler $next,
-    ): Awaitable<\Hacklar\Http\Response> {
+    ): Awaitable<\Illuminate\Http\Response> {
         $secret = $request->cookies[self::COOKIE] ?? '';
         if (
             \HH\Lib\Str\starts_with($request->path, '/api/') ||
@@ -47,7 +47,7 @@ final class RememberLogin {
         $response = await $next($request);
         if (($request->cookies['__Host-lara'] ?? null) !== $restored['token'])
             return $response;
-        \Hacklar\Cookie\CookieJar::set(
+        \Illuminate\Cookie\CookieJar::set(
             $response,
             '__Host-lara',
             $restored['token'],
@@ -56,7 +56,7 @@ final class RememberLogin {
                 'same_site' => \Hacklar\SameSite::STRICT,
             ),
         );
-        \Hacklar\Foundation\Http\Middleware\PreventRequestForgery::cookie(
+        \Illuminate\Foundation\Http\Middleware\PreventRequestForgery::cookie(
             $response,
             $restored['csrf'],
         );

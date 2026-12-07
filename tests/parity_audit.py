@@ -177,9 +177,9 @@ class GateTest(unittest.TestCase):
         (self.root / "bin").mkdir()
         for name in ["laravel-parity", "parity_source.py", "parity_snapshot.py", "parity_compare.py", "parity-tokenize.php"]:
             shutil.copy(ROOT / "bin" / name, self.root / "bin" / name)
-        self.source = self.root / "src/Hacklar/A.hack"
+        self.source = self.root / "src/Illuminate/A.hack"
         self.source.parent.mkdir(parents=True)
-        self.source.write_text("namespace Hacklar; final class A { public function present(bool $flag = true): string { return 'ok'; } }")
+        self.source.write_text("namespace Illuminate; final class A { public function present(bool $flag = true): string { return 'ok'; } }")
         php = "namespace Illuminate; class A { public function present(bool $flag = true): string {} public function missing(): void {} }"
         snapshot = {"format": 1, "repository": "laravel/framework", "revision": "1" * 40,
                     "files": {}, "symbols": parse(php, "src/Illuminate/A.php"), "missing_sources": []}
@@ -187,7 +187,7 @@ class GateTest(unittest.TestCase):
         self.snapshot.write_text(json.dumps(snapshot))
         self.manifest = {"repository": "laravel/framework", "revision": "1" * 40, "exceptions": [],
             "upstream_snapshot_sha256": hashlib.sha256(self.snapshot.read_bytes()).hexdigest(),
-            "classes": {"Illuminate\\A": {"hack": "src/Hacklar/A.hack", "php": "src/Illuminate/A.php"}}}
+            "classes": {"Illuminate\\A": {"hack": "src/Illuminate/A.hack", "php": "src/Illuminate/A.php"}}}
         (self.root / "laravel-parity.json").write_text(json.dumps(self.manifest))
         self.assertEqual(self.run_audit("--write-baseline").returncode, 0)
 
@@ -203,17 +203,15 @@ class GateTest(unittest.TestCase):
         self.assertEqual(report["mapped"][0]["missing_methods"], ["missing"])
         self.assertEqual(self.run_audit("--strict").returncode, 1)
 
-    def test_both_namespace_filter_names_preserve_source_provenance(self):
+    def test_class_filter_preserves_source_provenance(self):
         upstream = json.loads(self.run_audit("--check", "--report", "--class", r"Illuminate\A").stdout)
-        local = json.loads(self.run_audit("--check", "--report", "--class", r"Hacklar\A").stdout)
-        self.assertEqual(upstream, local)
-        mapped, = local["mapped"]
+        mapped, = upstream["mapped"]
         self.assertEqual(mapped["class"], r"Illuminate\A")
-        self.assertEqual(mapped["hack_class"], r"Hacklar\A")
-        self.assertEqual(mapped["hack"], "src/Hacklar/A.hack")
+        self.assertEqual(mapped["hack_class"], r"Illuminate\A")
+        self.assertEqual(mapped["hack"], "src/Illuminate/A.hack")
         self.assertTrue(mapped["php"].endswith("/src/Illuminate/A.php"))
 
-    def test_pinned_class_name_in_local_namespace_is_compared_without_renaming_extensions(self):
+    def test_extension_references_stay_visible_in_ported_signatures(self):
         php = r"""namespace Illuminate;
             class A {
                 public function reference(\Illuminate\A $value): \Illuminate\A {}
@@ -224,9 +222,9 @@ class GateTest(unittest.TestCase):
         self.snapshot.write_text(json.dumps(snapshot))
         self.manifest["upstream_snapshot_sha256"] = hashlib.sha256(self.snapshot.read_bytes()).hexdigest()
         (self.root / "laravel-parity.json").write_text(json.dumps(self.manifest))
-        self.source.write_text(r"""namespace Hacklar;
+        self.source.write_text(r"""namespace Illuminate;
             final class A {
-                public function reference(\Hacklar\A $value): \Hacklar\A {}
+                public function reference(\Illuminate\A $value): \Illuminate\A {}
                 public function extension(): \Hacklar\LocalExtension {}
             }""")
         report = json.loads(self.run_audit("--report").stdout)
@@ -234,7 +232,7 @@ class GateTest(unittest.TestCase):
         self.assertEqual(mapped["extension_dependencies"], [r"\Hacklar\LocalExtension"])
         self.assertEqual(len(mapped["findings"]), 1)
         self.assertEqual(mapped["findings"][0]["id"], r"return_type:Illuminate\A::extension")
-        self.assertEqual(mapped["signatures"]["extension"]["hack"]["origin"], r"Hacklar\A")
+        self.assertEqual(mapped["signatures"]["extension"]["hack"]["origin"], r"Illuminate\A")
         self.assertEqual(mapped["signatures"]["extension"]["php"]["origin"], r"Illuminate\A")
 
     def test_default_change_is_a_regression(self):
@@ -251,14 +249,14 @@ class GateTest(unittest.TestCase):
         self.assertIn("static:Illuminate\\A::present", run.stdout)
 
     def test_missing_parameters_do_not_invent_reference_differences(self):
-        self.source.write_text("namespace Hacklar; final class A { public function present(): string {} }")
+        self.source.write_text("namespace Illuminate; final class A { public function present(): string {} }")
         report = json.loads(self.run_audit("--report").stdout)
         kinds = {x["kind"] for x in report["mapped"][0]["findings"]}
         self.assertIn("parameter_count", kinds)
         self.assertNotIn("parameter_by_reference", kinds)
 
     def test_new_missing_method_is_a_regression(self):
-        self.source.write_text("namespace Hacklar; final class A {}")
+        self.source.write_text("namespace Illuminate; final class A {}")
         run = self.run_audit("--check")
         self.assertEqual(run.returncode, 1)
         self.assertIn("missing_method:Illuminate\\A::present", run.stdout)
@@ -275,7 +273,7 @@ class GateTest(unittest.TestCase):
         self.source.write_text(self.source.read_text() + " final class Hidden {}")
         run = self.run_audit("--write-baseline")
         self.assertNotEqual(run.returncode, 0)
-        self.assertIn("unmapped core declaration Hacklar\\Hidden", run.stderr)
+        self.assertIn("unmapped core declaration Illuminate\\Hidden", run.stderr)
 
     def test_enum_case_regressions_are_visible_in_the_gate(self):
         php_source = """namespace Illuminate;
@@ -290,11 +288,11 @@ class GateTest(unittest.TestCase):
         self.snapshot.write_text(json.dumps(snapshot))
         self.manifest["upstream_snapshot_sha256"] = hashlib.sha256(self.snapshot.read_bytes()).hexdigest()
         (self.root / "laravel-parity.json").write_text(json.dumps(self.manifest))
-        self.source.write_text("namespace Hacklar; enum A: string { Removed = 'removed'; Changed = 'expected'; }")
+        self.source.write_text("namespace Illuminate; enum A: string { Removed = 'removed'; Changed = 'expected'; }")
         self.assertEqual(self.run_audit("--write-baseline").returncode, 0)
         self.assertEqual(self.run_audit("--check").returncode, 0)
 
-        self.source.write_text("namespace Hacklar; enum A: int { Changed = 1; Added = 2; }")
+        self.source.write_text("namespace Illuminate; enum A: int { Changed = 1; Added = 2; }")
         run = self.run_audit("--check", "--report")
         self.assertEqual(run.returncode, 1)
         report = json.loads(run.stdout)

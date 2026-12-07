@@ -49,7 +49,7 @@ async function network_client_test(): Awaitable<void> {
     $trace = new Hacklar\Trace('', 1.0);
     $parent = new Hacklar\Span($trace, null, 'request', 1);
     $traced = new Hacklar\TracedHttpClient($client, $parent);
-    $posted = await (new \Hacklar\Http\Client\PendingRequest($traced, $url))
+    $posted = await (new \Illuminate\Http\Client\PendingRequest($traced, $url))
         ->withHeaders(dict['X-Test' => 'posted'])
         ->open('POST', '/echo', 'stream response');
     $postedBody = $posted['body'];
@@ -104,7 +104,7 @@ async function network_client_test(): Awaitable<void> {
                 )],
         'Incremental SSE response',
     );
-    $pending = (new \Hacklar\Http\Client\PendingRequest($client, $url))
+    $pending = (new \Illuminate\Http\Client\PendingRequest($client, $url))
         ->withToken('client-key')
         ->ensureSuccessful();
     $reply = await $pending->open('GET', '/stream');
@@ -143,7 +143,7 @@ async function network_client_test(): Awaitable<void> {
     try {
         await $pending->open('GET', '/missing');
         invariant_violation('Unsuccessful stream status accepted');
-    } catch (\Hacklar\Http\Client\RequestException $error) {
+    } catch (\Illuminate\Http\Client\RequestException $error) {
         invariant(
             $error->response->status() === 404,
             'Stream status error captures headers',
@@ -152,7 +152,7 @@ async function network_client_test(): Awaitable<void> {
     try {
         await $pending->get('/missing');
         invariant_violation('Unsuccessful status accepted');
-    } catch (\Hacklar\Http\Client\RequestException $error) {
+    } catch (\Illuminate\Http\Client\RequestException $error) {
         invariant(
             $error->response->body() === 'missing' &&
                 $error->response->reason() === 'Not Found' &&
@@ -170,7 +170,7 @@ async function network_client_test(): Awaitable<void> {
         try {
             await $body->readAllAsync();
             invariant_violation('Incomplete stream accepted');
-        } catch (\Hacklar\Http\Client\ConnectionException $error) {
+        } catch (\Illuminate\Http\Client\ConnectionException $error) {
             invariant(!$error->timedOut(), 'Truncation differs from a timeout');
         }
     }
@@ -180,7 +180,7 @@ async function network_client_test(): Awaitable<void> {
         try {
             await $body->readAllowPartialSuccessAsync(1, 50000000);
             invariant_violation('Idle read ignored deadline');
-        } catch (\Hacklar\Http\Client\ConnectionException $error) {
+        } catch (\Illuminate\Http\Client\ConnectionException $error) {
             invariant($error->timedOut(), 'Idle stream has a typed timeout');
         }
     }
@@ -203,7 +203,7 @@ async function network_client_test(): Awaitable<void> {
                 );
         },
     );
-    $opened = await (new \Hacklar\Http\Client\PendingRequest($fake, $url))
+    $opened = await (new \Illuminate\Http\Client\PendingRequest($fake, $url))
         ->retry(2, 0)
         ->open('GET', '/fixture');
     try {
@@ -230,7 +230,7 @@ async function network_client_test(): Awaitable<void> {
     try {
         await $client->request('GET', $url.'/truncated', dict[], null);
         invariant_violation('Incomplete response accepted');
-    } catch (\Hacklar\Http\Client\HttpClientException $e) {
+    } catch (\Illuminate\Http\Client\HttpClientException $e) {
         invariant(
             \HH\Lib\Str\starts_with($e->getMessage(), 'HTTP transfer failed'),
             'Transport error',
@@ -242,7 +242,9 @@ async function test_socket_multipart(
     Hacklar\CurlClient $client,
     string $url,
 ): Awaitable<void> {
-    $multipart = await (new \Hacklar\Http\Client\PendingRequest($client, $url))
+    $multipart = await (
+        new \Illuminate\Http\Client\PendingRequest($client, $url)
+    )
         ->attach('file', "\0\xff", 'sample.bin', dict[
             'Content-Type' => 'application/octet-stream',
         ])
@@ -272,7 +274,7 @@ async function test_socket_cookies(
     Hacklar\CurlClient $client,
     string $url,
 ): Awaitable<void> {
-    $request = (new \Hacklar\Http\Client\PendingRequest($client, $url))
+    $request = (new \Illuminate\Http\Client\PendingRequest($client, $url))
         ->withCookies(dict['seed' => '1'], '127.0.0.1');
     $issued = await $request->get('/cookies/scope/set');
     $inside = await $request->get('/cookies/scope/show');
@@ -294,8 +296,9 @@ async function test_retry_deadline(
     Hacklar\CurlClient $client,
     string $url,
 ): Awaitable<void> {
-    $pending =
-        (new \Hacklar\Http\Client\PendingRequest($client, $url))->retry(4, 0);
+    $pending = (
+        new \Illuminate\Http\Client\PendingRequest($client, $url)
+    )->retry(4, 0);
     await expect_deadline(
         $pending->totalTimeout(150)->get('/deadline/body'),
         650,
@@ -306,7 +309,7 @@ async function test_retry_deadline(
         new Hacklar\Span($trace, null, 'request', 1),
     );
     await expect_deadline(
-        (new \Hacklar\Http\Client\PendingRequest($traced, $url))->retry(2, 0)
+        (new \Illuminate\Http\Client\PendingRequest($traced, $url))->retry(2, 0)
             ->totalTimeout(150)
             ->open('GET', '/deadline/headers'),
         650,
@@ -330,7 +333,7 @@ async function test_retry_deadline(
         650,
     );
 
-    $slowRetry = new \Hacklar\Http\Client\PendingRequest(
+    $slowRetry = new \Illuminate\Http\Client\PendingRequest(
         new Hacklar\CurlClient(null, 1),
         $url,
     );
@@ -368,7 +371,7 @@ async function test_retry_deadline(
     $metadata = new Hacklar\AwsCredentialChain(
         $client,
         $client,
-        new \Hacklar\Process\Factory(),
+        new \Illuminate\Process\Factory(),
         new Hacklar\Clock(),
         ($name, $default) ==> $name === 'AWS_CONTAINER_CREDENTIALS_FULL_URI'
             ? $url.'/deadline/credentials'
@@ -381,7 +384,7 @@ async function test_retry_deadline(
         'credentials' => $metadata,
     ));
     await expect_deadline(
-        (new \Hacklar\Http\Client\PendingRequest($signed, $url))
+        (new \Illuminate\Http\Client\PendingRequest($signed, $url))
             ->totalTimeout(160)
             ->get('/deadline/signed'),
         650,
@@ -396,7 +399,7 @@ async function expect_deadline<T>(
     try {
         await $attempt;
         invariant_violation('Expected an HTTP transport deadline');
-    } catch (\Hacklar\Http\Client\ConnectionException $error) {
+    } catch (\Illuminate\Http\Client\ConnectionException $error) {
         invariant($error->timedOut(), 'HTTP deadline has a typed timeout');
     }
     invariant(
@@ -409,8 +412,9 @@ async function test_retry_policy(
     Hacklar\CurlClient $client,
     string $url,
 ): Awaitable<void> {
-    $pending =
-        (new \Hacklar\Http\Client\PendingRequest($client, $url))->retry(4, 0);
+    $pending = (
+        new \Illuminate\Http\Client\PendingRequest($client, $url)
+    )->retry(4, 0);
     $scheduled = await $pending->retry(vec[20, 60, 60])->get('/retry/schedule');
     $seconds = await $pending->get('/retry/seconds');
     invariant(
@@ -433,7 +437,7 @@ async function test_retry_policy(
         $long->status() === 200 && $conflict->status() === 200,
         'Explicit retries cover every HTTP error without automatic Retry-After delays',
     );
-    $limited = new \Hacklar\Http\Client\PendingRequest(
+    $limited = new \Illuminate\Http\Client\PendingRequest(
         new Hacklar\CurlClient(null, 1),
         $url,
     );
@@ -447,7 +451,7 @@ async function test_retry_policy(
         4,
         0,
         ($error, $_request, $method) ==> $method === 'POST' &&
-            $error is \Hacklar\Http\Client\RequestException &&
+            $error is \Illuminate\Http\Client\RequestException &&
             $error->response->status() === 409,
     );
     $unkeyed = await $custom->send('POST', '/retry/unkeyed', 'purchase');
@@ -466,7 +470,7 @@ async function test_retry_policy(
             4,
             0,
             ($error, $_request, $_method) ==> $error
-                is \Hacklar\Http\Client\ConnectionException,
+                is \Illuminate\Http\Client\ConnectionException,
         )
         ->get('/retry/transport');
     invariant($transport->status() === 200, 'Retry typed connection failure');
@@ -477,7 +481,7 @@ async function test_retry_policy(
         try {
             await $body->readAllAsync();
             invariant_violation('Incomplete stream accepted');
-        } catch (\Hacklar\Http\Client\ConnectionException $error) {
+        } catch (\Illuminate\Http\Client\ConnectionException $error) {
             invariant(
                 !$error->timedOut(),
                 'Reading a stream exposes truncation',

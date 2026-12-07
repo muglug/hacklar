@@ -1,6 +1,6 @@
 namespace Hacklar;
 
-use type Hacklar\Database\Eloquent\Builder;
+use type Illuminate\Database\Eloquent\Builder;
 
 final class QueryMacro<TFields, TModel, TArguments, TResult> {
     private function __construct(

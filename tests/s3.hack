@@ -50,7 +50,7 @@ async function s3_tests(): Awaitable<void> {
     }
     invariant(
         await $cloud->publicResponse(
-            new \Hacklar\Http\Request('GET', '/storage/avatars/Bea.jpg'),
+            new \Illuminate\Http\Request('GET', '/storage/avatars/Bea.jpg'),
         ) is null,
         'Cloud replacement removes local mount',
     );
@@ -68,7 +68,7 @@ async function s3_tests(): Awaitable<void> {
     $virtualHttp = new Hacklar\Testing\FakeHttpClient(
         $_ ==> shape('status' => 200, 'body' => '<CopyObjectResult/>'),
     );
-    $virtual = new \Hacklar\Filesystem\AwsS3V3Adapter(
+    $virtual = new \Illuminate\Filesystem\AwsS3V3Adapter(
         $virtualHttp,
         'https://avatars.s3.example.test',
         'avatars',
@@ -95,7 +95,7 @@ async function s3_tests(): Awaitable<void> {
             new \HH\Lib\IO\MemoryHandle($bytesLarge),
             10000000,
         );
-        $conditional = $disk as \Hacklar\Filesystem\AwsS3V3Adapter;
+        $conditional = $disk as \Illuminate\Filesystem\AwsS3V3Adapter;
         await $conditional->writeMissingStream(
             $folder.'/nested/single.bin',
             new \HH\Lib\IO\MemoryHandle('binary'),

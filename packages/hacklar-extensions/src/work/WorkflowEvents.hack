@@ -4,7 +4,7 @@ final class WorkflowRunInfo {
         public string $id,
         public string $name,
         public int $generation,
-        public \Hacklar\Log\Context\Repository $context,
+        public \Illuminate\Log\Context\Repository $context,
     ) {}
 }
 
@@ -30,32 +30,36 @@ final class WorkflowCancelledEvent {
 }
 
 final class WorkflowEvents {
-    private \Hacklar\Events\Dispatcher<\Hacklar\WorkflowCompleted> $completed;
-    private \Hacklar\Events\Dispatcher<\Hacklar\WorkflowFailed> $failed;
-    private \Hacklar\Events\Dispatcher<\Hacklar\WorkflowCancelledEvent>
+    private \Illuminate\Events\Dispatcher<\Hacklar\WorkflowCompleted>
+        $completed;
+    private \Illuminate\Events\Dispatcher<\Hacklar\WorkflowFailed> $failed;
+    private \Illuminate\Events\Dispatcher<\Hacklar\WorkflowCancelledEvent>
         $cancelled;
 
-    public function __construct(private ?\Hacklar\Log\Logger $logger = null) {
+    public function __construct(
+        private ?\Illuminate\Log\Logger $logger = null,
+    ) {
         $this->completed =
-            new \Hacklar\Events\Dispatcher<\Hacklar\WorkflowCompleted>();
+            new \Illuminate\Events\Dispatcher<\Hacklar\WorkflowCompleted>();
         $this->failed =
-            new \Hacklar\Events\Dispatcher<\Hacklar\WorkflowFailed>();
-        $this->cancelled =
-            new \Hacklar\Events\Dispatcher<\Hacklar\WorkflowCancelledEvent>();
+            new \Illuminate\Events\Dispatcher<\Hacklar\WorkflowFailed>();
+        $this->cancelled = new \Illuminate\Events\Dispatcher<
+            \Hacklar\WorkflowCancelledEvent,
+        >();
     }
 
     public function completed(
-    ): \Hacklar\Events\Dispatcher<\Hacklar\WorkflowCompleted> {
+    ): \Illuminate\Events\Dispatcher<\Hacklar\WorkflowCompleted> {
         return $this->completed;
     }
 
     public function failed(
-    ): \Hacklar\Events\Dispatcher<\Hacklar\WorkflowFailed> {
+    ): \Illuminate\Events\Dispatcher<\Hacklar\WorkflowFailed> {
         return $this->failed;
     }
 
     public function cancelled(
-    ): \Hacklar\Events\Dispatcher<\Hacklar\WorkflowCancelledEvent> {
+    ): \Illuminate\Events\Dispatcher<\Hacklar\WorkflowCancelledEvent> {
         return $this->cancelled;
     }
 

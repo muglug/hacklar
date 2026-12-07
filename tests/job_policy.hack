@@ -5,10 +5,11 @@ use namespace HH\Lib\C;
 
 <<__EntryPoint>>
 async function job_policy_tests(): Awaitable<void> {
-    $db =
-        await \Hacklar\Database\Connectors\SQLiteConnector::connect(':memory:');
+    $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
+        ':memory:',
+    );
     try {
-        await \Hacklar\Database\Migrations\Migrator::run(
+        await \Illuminate\Database\Migrations\Migrator::run(
             $db,
             \App\migrations(),
         );
@@ -196,7 +197,7 @@ async function job_policy_tests(): Awaitable<void> {
 }
 
 async function attempt_middleware_contract(
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
     $registry = new \Hacklar\QueueConnections('reporting');
     $packages = new Hacklar\Packages();
@@ -206,7 +207,7 @@ async function attempt_middleware_contract(
             $connections->add(
                 'reporting',
                 (
-                    \Hacklar\Database\Connection $_db,
+                    \Illuminate\Database\Connection $_db,
                     string $queue,
                     bool $short,
                 ) ==> {
@@ -272,7 +273,7 @@ async function attempt_middleware_contract(
             Hacklar\JobLocks::withoutOverlapping($db, $v ==> $v, 60, 25),
         ],
     );
-    $held = (await \Hacklar\Cache\Lock::acquire($db, 'job:report', 60))
+    $held = (await \Illuminate\Cache\Lock::acquire($db, 'job:report', 60))
         as nonnull;
     $result = await $jobs->attempt('render', 'report', 5);
     invariant(
@@ -302,8 +303,9 @@ async function attempt_middleware_contract(
             $status['failed'] === 0,
         'A single attempt reports a failure without settling a delivery',
     );
-    $releasedLock = (await \Hacklar\Cache\Lock::acquire($db, 'job:broken', 60))
-        as nonnull;
+    $releasedLock = (
+        await \Illuminate\Cache\Lock::acquire($db, 'job:broken', 60)
+    ) as nonnull;
     await $releasedLock->release();
     await $jobs->push('render', 'working');
     $worked = await $jobs->workOne();
@@ -327,7 +329,7 @@ async function attempt_middleware_contract(
 }
 
 async function sync_dispatch_contract(
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
     $jobs = new Hacklar\JobQueue($db);
     $notified = new \HH\Lib\Ref(0);
@@ -341,7 +343,7 @@ async function sync_dispatch_contract(
                 'Direct dispatch has synchronous attempt metadata',
             );
             $tx = $attempt->transaction as nonnull;
-            $cache = new \Hacklar\Cache\Repository($tx);
+            $cache = new \Illuminate\Cache\Repository($tx);
             invariant(
                 await $cache->get('sync-payload') === $payload,
                 'Synchronous dispatch reads the caller’s uncommitted transaction',
@@ -352,7 +354,7 @@ async function sync_dispatch_contract(
     );
     try {
         await $db->transaction(async $tx ==> {
-            $cache = new \Hacklar\Cache\Repository($tx);
+            $cache = new \Illuminate\Cache\Repository($tx);
             await $cache->put('sync-payload', 'pending', 60);
             await $jobs->dispatchSync('transactional', 'pending', $tx);
             invariant(
@@ -364,7 +366,7 @@ async function sync_dispatch_contract(
     } catch (\DomainException $_) {
     }
     $persisted =
-        await (new \Hacklar\Cache\Repository($db))->get('sync-written');
+        await (new \Illuminate\Cache\Repository($db))->get('sync-written');
     invariant(
         $executed->value === 1 && $persisted is null,
         'Rolling back the caller rolls back synchronous job writes',
@@ -389,7 +391,7 @@ async function sync_dispatch_contract(
             'Return the handler error',
         );
     }
-    $fake = new \Hacklar\Support\Testing\Fakes\QueueFake($jobs);
+    $fake = new \Illuminate\Support\Testing\Fakes\QueueFake($jobs);
     await $jobs->dispatchSync('transactional', 'captured');
     $record = \HH\Lib\C\firstx($fake->jobs());
     invariant(
@@ -413,7 +415,7 @@ async function expect_job_failure<<<__Enforceable>> reify T as \Throwable>(
 }
 
 async function wake_delivery_contract(
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Database\Connection $db,
     Hacklar\JobQueue $queue,
 ): Awaitable<void> {
     $runs = new \HH\Lib\Ref(0);
@@ -656,7 +658,7 @@ async function durable_group_member_policy_contract(
 }
 
 async function retry_delivery_contract(
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Database\Connection $db,
     Hacklar\JobQueue $queue,
 ): Awaitable<void> {
     $runs = new \HH\Lib\Ref(0);

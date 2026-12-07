@@ -1,7 +1,7 @@
 namespace Hacklar;
 
 use type HH\MemberOf;
-use type Hacklar\Database\Eloquent\Builder;
+use type Illuminate\Database\Eloquent\Builder;
 
 // These keys come from the same declaration as the eager and lazy relation.
 type RelationAggregateJoin = shape(

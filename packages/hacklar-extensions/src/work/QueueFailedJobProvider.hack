@@ -1,14 +1,14 @@
 namespace Hacklar;
 
 use namespace HH\Lib\{C, Math, Vec};
-use type Hacklar\Events\Dispatcher;
-use type Hacklar\Queue\Events\JobRetryRequested;
-use type Hacklar\Queue\Failed\{
+use type Illuminate\Events\Dispatcher;
+use type Illuminate\Queue\Events\JobRetryRequested;
+use type Illuminate\Queue\Failed\{
     CountableFailedJobProvider,
     FailedJobProviderInterface,
     PrunableFailedJobProvider,
 };
-use type Hacklar\Queue\WorkerEvent;
+use type Illuminate\Queue\WorkerEvent;
 
 type FailedJobSummary =
     shape('id' => string, 'name' => string, 'attempts' => int);

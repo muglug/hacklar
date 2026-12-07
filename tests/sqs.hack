@@ -5,10 +5,11 @@ use namespace Hacklar;
 
 <<__EntryPoint>>
 async function sqs_tests(): Awaitable<void> {
-    $db =
-        await \Hacklar\Database\Connectors\SQLiteConnector::connect(':memory:');
+    $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
+        ':memory:',
+    );
     try {
-        await \Hacklar\Database\Migrations\Migrator::run(
+        await \Illuminate\Database\Migrations\Migrator::run(
             $db,
             \App\migrations(),
         );
@@ -116,7 +117,7 @@ async function sqs_tests(): Awaitable<void> {
                     '{"Successful":[{"Id":"a"}],"Failed":[{"Id":"b","Code":"BadEntry"}]}',
             );
         });
-        $batchFailure = new \Hacklar\Queue\SqsQueue(
+        $batchFailure = new \Illuminate\Queue\SqsQueue(
             $db,
             $fake,
             'https://sqs.example',
@@ -160,7 +161,7 @@ async function sqs_tests(): Awaitable<void> {
             );
             return shape('status' => 200, 'body' => '');
         });
-        $purge = new \Hacklar\Queue\SqsQueue(
+        $purge = new \Illuminate\Queue\SqsQueue(
             $db,
             $purgePeer,
             'https://sqs.example',

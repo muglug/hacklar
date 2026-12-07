@@ -12,7 +12,7 @@ type TypedApproval = shape(
 async function verify_typed_workflow_tokens(): Awaitable<void> {
     $db = await \App\connect(null, ':memory:');
     try {
-        await \Hacklar\Database\Migrations\Migrator::run(
+        await \Illuminate\Database\Migrations\Migrator::run(
             $db,
             \App\migrations($db->dialect()),
         );
@@ -25,7 +25,7 @@ async function verify_typed_workflow_tokens(): Awaitable<void> {
 }
 
 async function typed_token_contract(
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Database\Connection $db,
     bool $memory,
 ): Awaitable<void> {
     $prefix = $memory ? 'typed-memory' : 'typed-sql';

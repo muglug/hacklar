@@ -1,7 +1,7 @@
 namespace Hacklar\Test;
 
 use namespace App\Models;
-use namespace Hacklar\Database\Eloquent;
+use namespace Illuminate\Database\Eloquent;
 use namespace Hacklar;
 
 final class ObservedSoftDeleteRecord extends Models\SoftDeleteRecord {
@@ -32,7 +32,9 @@ async function model_soft_delete_tests(): Awaitable<void> {
     $db = await (
         \App\setting('DB_CONNECTION', 'sqlite') === 'mysql'
             ? \App\connect()
-            : \Hacklar\Database\Connectors\SQLiteConnector::connect(':memory:')
+            : \Illuminate\Database\Connectors\SQLiteConnector::connect(
+                ':memory:',
+            )
     );
     $previousScopes = Models\SoftDeleteRecord::getAllGlobalScopes();
     try {
@@ -254,7 +256,7 @@ final class SoftDeleteReplicaProbe implements Hacklar\ReadExecutor {
 }
 
 async function model_soft_delete_creation(
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
     await Models\SoftDeleteRecord::insert(
         $db,
@@ -357,7 +359,7 @@ function savepoint_listener_write(
 }
 
 async function model_soft_delete_creation_savepoints(
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
     await $db->execute(Hacklar\Sql::raw(
         'CREATE TEMPORARY TABLE creation_listener_writes (id BIGINT PRIMARY KEY)',

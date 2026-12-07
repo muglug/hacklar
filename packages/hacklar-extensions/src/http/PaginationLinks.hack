@@ -2,7 +2,7 @@ namespace Hacklar;
 
 use type Facebook\XHP\Core\{frag, node};
 use type Facebook\XHP\HTML\{a, li, nav, span, ul};
-use type Hacklar\Pagination\{LengthAwarePaginator, PaginationLink};
+use type Illuminate\Pagination\{LengthAwarePaginator, PaginationLink};
 
 interface PaginationNavigation {
     public function hasPages(): bool;

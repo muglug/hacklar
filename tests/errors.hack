@@ -5,17 +5,17 @@ use namespace HH\Lib\Str;
 
 <<__EntryPoint>>
 async function error_tests(): Awaitable<void> {
-    $errors = new \Hacklar\Foundation\Exceptions\Handler();
+    $errors = new \Illuminate\Foundation\Exceptions\Handler();
     $reported = new \HH\Lib\Ref(0);
     $errors->reportUsing(($_r, $_e) ==> {
         $reported->value++;
     });
     $errors->renderUsing(
         ($r, $e) ==> $r->path === '/custom' && $e is \DomainException
-            ? new \Hacklar\Http\Response(409, 'Conflict')
+            ? new \Illuminate\Http\Response(409, 'Conflict')
             : null,
     );
-    $app = \Hacklar\Foundation\Application::configure(null, $errors)
+    $app = \Illuminate\Foundation\Application::configure(null, $errors)
         ->withRouting(($router, $_services) ==> {
             $router->get('/fail', async $_ ==> {
                 throw new \DomainException('private debug detail');
@@ -32,18 +32,19 @@ async function error_tests(): Awaitable<void> {
             });
         })
         ->create();
-    $failed = await $app->handle(new \Hacklar\Http\Request('GET', '/fail'));
+    $failed = await $app->handle(new \Illuminate\Http\Request('GET', '/fail'));
     invariant(
         $failed->status === 500 && !Str\contains($failed->body, 'private'),
         'Generic production failure',
     );
-    $custom = await $app->handle(new \Hacklar\Http\Request('GET', '/custom'));
+    $custom =
+        await $app->handle(new \Illuminate\Http\Request('GET', '/custom'));
     invariant(
         $custom->status === 409 && $reported->value === 2,
         'Custom rendering and reporting',
     );
     $html = await $app->handle(
-        new \Hacklar\Http\Request(
+        new \Illuminate\Http\Request(
             'GET',
             '/limit',
             '',
@@ -55,8 +56,8 @@ async function error_tests(): Awaitable<void> {
             ($html->headers['Retry-After'] ?? null) === '30',
         'HTML escaping and error headers',
     );
-    $debug = (new \Hacklar\Foundation\Exceptions\Handler(true))->handle(
-        new \Hacklar\Http\Request('GET', '/'),
+    $debug = (new \Illuminate\Foundation\Exceptions\Handler(true))->handle(
+        new \Illuminate\Http\Request('GET', '/'),
         new \DomainException('specific detail'),
     );
     invariant(Str\contains($debug->body, 'specific detail'), 'Debug mode');

@@ -1,8 +1,8 @@
 namespace App\Routes;
 
-use type Hacklar\Console\Application;
-use type Hacklar\Container\Container;
-use type Hacklar\Encryption\Encrypter;
+use type Illuminate\Console\Application;
+use type Illuminate\Container\Container;
+use type Illuminate\Encryption\Encrypter;
 use type Hacklar\EncryptionConfig;
 
 function console(Application $console, Container $_services): void {

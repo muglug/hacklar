@@ -2,19 +2,19 @@ namespace Hacklar\Test;
 
 use namespace HH\Lib\{Str, Vec};
 use type HH\Lib\Ref;
-use type Hacklar\Contracts\Bus\Dispatcher;
-use type Hacklar\Contracts\Http\Kernel;
-use type Hacklar\Database\Connection;
-use type Hacklar\Database\Migrations\Migrator;
-use type Hacklar\Http\{Request, Response};
-use type Hacklar\Queue\Events\{
+use type Illuminate\Contracts\Bus\Dispatcher;
+use type Illuminate\Contracts\Http\Kernel;
+use type Illuminate\Database\Connection;
+use type Illuminate\Database\Migrations\Migrator;
+use type Illuminate\Http\{Request, Response};
+use type Illuminate\Queue\Events\{
     JobAttempted,
     JobExceptionOccurred,
     JobFailed,
     JobProcessing,
 };
-use type Hacklar\Queue\WorkerEvent;
-use type Hacklar\Support\Testing\Fakes\QueueFake;
+use type Illuminate\Queue\WorkerEvent;
+use type Illuminate\Support\Testing\Fakes\QueueFake;
 use type Hacklar\Testing\ConsoleCommand;
 use type Hacklar\{
     ImmediateQueue,
@@ -55,7 +55,7 @@ async function application_sync_delivery_contract(
     $events->listen(async $event ==> {
         $observed->value[] = $event;
         $trace->value[] =
-            Str\strip_prefix(\get_class($event), 'Hacklar\\Queue\\Events\\');
+            Str\strip_prefix(\get_class($event), 'Illuminate\\Queue\\Events\\');
     });
     $jobs->manage(
         'sync.delivery',

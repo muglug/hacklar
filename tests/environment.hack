@@ -17,23 +17,23 @@ LARA_TEST_LITERAL='${LARA_TEST_N}'
 LARA_TEST_FRAGMENT=part#name # ignored
 ENV
         );
-        \Hacklar\Support\Env::load($path);
+        \Illuminate\Support\Env::load($path);
         invariant(
-            \Hacklar\Support\Env::integer('LARA_TEST_N', 0) === 42 &&
-                \Hacklar\Support\Env::flag('LARA_TEST_FLAG', false),
+            \Illuminate\Support\Env::integer('LARA_TEST_N', 0) === 42 &&
+                \Illuminate\Support\Env::flag('LARA_TEST_FLAG', false),
             'Typed configuration',
         );
         invariant(
             \getenv('LARA_TEST_TEXT') === "server 42\nend" &&
-                \Hacklar\Support\Env::get('LARA_TEST_LITERAL', '') ===
+                \Illuminate\Support\Env::get('LARA_TEST_LITERAL', '') ===
                     '${LARA_TEST_N}' &&
-                \Hacklar\Support\Env::get('LARA_TEST_FRAGMENT', '') ===
+                \Illuminate\Support\Env::get('LARA_TEST_FRAGMENT', '') ===
                     'part#name',
             'Environment precedence, escapes, comments and interpolation',
         );
         \file_put_contents($path, "LARA_TEST_PARTIAL=value\nINVALID ENTRY");
         try {
-            \Hacklar\Support\Env::load($path);
+            \Illuminate\Support\Env::load($path);
             throw new \LogicException('Malformed file accepted');
         } catch (\HH\InvariantException $_) {
         }

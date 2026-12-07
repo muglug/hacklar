@@ -1,7 +1,7 @@
 namespace Hacklar;
 
 use namespace HH\Lib\{Str, Vec};
-use type \Hacklar\Encryption\Encrypter;
+use type Illuminate\Encryption\Encrypter;
 
 final class EncryptionConfig {
     public function __construct(

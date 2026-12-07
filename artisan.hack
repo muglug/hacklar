@@ -1,14 +1,14 @@
 use namespace HH\Lib\Vec;
-use type Hacklar\Console\Application as ConsoleApplication;
-use type Hacklar\Contracts\Console\Kernel as KernelContract;
-use type Hacklar\Foundation\Application;
-use type Hacklar\Foundation\Console\Kernel;
+use type Illuminate\Console\Application as ConsoleApplication;
+use type Illuminate\Contracts\Console\Kernel as KernelContract;
+use type Illuminate\Foundation\Application;
+use type Illuminate\Foundation\Console\Kernel;
 use type Hacklar\WorkerEvents;
 
 <<__EntryPoint>>
 async function artisan(): Awaitable<void> {
     $args = \HH\global_get('argv') as vec<_>;
-    $settings = \Hacklar\Support\Env::load(__DIR__.'/.env');
+    $settings = \Illuminate\Support\Env::load(__DIR__.'/.env');
     $arguments = Vec\map(Vec\drop($args, 1), $arg ==> $arg as string);
     $run = async (KernelContract $kernel) ==> {
         $status = await $kernel->handle($arguments);

@@ -2,8 +2,8 @@ namespace Hacklar\Test;
 
 use namespace HH\Lib\C;
 use type HH\Lib\Ref;
-use type Hacklar\Queue\{Worker, WorkerOptions, WorkerStopReason};
-use type Hacklar\Queue\Events\{
+use type Illuminate\Queue\{Worker, WorkerOptions, WorkerStopReason};
+use type Illuminate\Queue\Events\{
     Looping,
     WorkerInterrupted,
     WorkerPausing,

@@ -1,7 +1,7 @@
 namespace Hacklar;
 
 use namespace HH\Lib\Dict;
-use type Hacklar\Database\Eloquent\Concerns\{
+use type Illuminate\Database\Eloquent\Concerns\{
     ModelEventListener,
     ModelEventResult,
     ModelObserver,

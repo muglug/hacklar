@@ -1,15 +1,15 @@
 namespace Hacklar\Test;
 
-use type Hacklar\Console\Application as Artisan;
-use type Hacklar\Console\Events\CommandStarting;
-use type Hacklar\Contracts\Console\Kernel as ConsoleKernel;
-use type Hacklar\Contracts\Http\Kernel as HttpKernel;
-use type Hacklar\Contracts\Support\DeferrableProvider;
-use type Hacklar\Events\Dispatcher;
-use type Hacklar\Foundation\Application;
-use type Hacklar\Foundation\Http\Events\RequestHandled;
-use type Hacklar\Http\{Request, Response};
-use type Hacklar\Support\ServiceProvider;
+use type Illuminate\Console\Application as Artisan;
+use type Illuminate\Console\Events\CommandStarting;
+use type Illuminate\Contracts\Console\Kernel as ConsoleKernel;
+use type Illuminate\Contracts\Http\Kernel as HttpKernel;
+use type Illuminate\Contracts\Support\DeferrableProvider;
+use type Illuminate\Events\Dispatcher;
+use type Illuminate\Foundation\Application;
+use type Illuminate\Foundation\Http\Events\RequestHandled;
+use type Illuminate\Http\{Request, Response};
+use type Illuminate\Support\ServiceProvider;
 use type Hacklar\{EventDecision, HttpLifecycleEvents};
 
 final class ProviderEventTrace {

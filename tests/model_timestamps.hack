@@ -3,7 +3,7 @@ namespace Hacklar\Test;
 use namespace App\Models;
 use namespace Hacklar;
 use type HH\Lib\Ref;
-use type Hacklar\Database\Eloquent\Relations\HasMany;
+use type Illuminate\Database\Eloquent\Relations\HasMany;
 
 final class TimestampedUser extends Models\Users {
     const bool TIMESTAMPS = true;
@@ -58,7 +58,9 @@ async function model_timestamp_tests(): Awaitable<void> {
     $db = await (
         \App\setting('DB_CONNECTION', 'sqlite') === 'mysql'
             ? \App\connect()
-            : \Hacklar\Database\Connectors\SQLiteConnector::connect(':memory:')
+            : \Illuminate\Database\Connectors\SQLiteConnector::connect(
+                ':memory:',
+            )
     );
     try {
         await $db->execute(Hacklar\Sql::raw(

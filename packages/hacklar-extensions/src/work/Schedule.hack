@@ -1,6 +1,6 @@
 namespace Hacklar;
 final class Schedule {
-    public function __construct(private \Hacklar\Database\Connection $db) {}
+    public function __construct(private \Illuminate\Database\Connection $db) {}
 
     // Invoke on each tick. Concurrent runners enqueue at most once per interval.
     public async function every(

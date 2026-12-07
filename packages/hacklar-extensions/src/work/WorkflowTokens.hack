@@ -139,7 +139,7 @@ abstract final class WorkflowTokens {
     }
 
     public static async function resume(
-        \Hacklar\Database\Connection $db,
+        \Illuminate\Database\Connection $db,
         string $token,
         string $value,
         ?string $requestKey = null,

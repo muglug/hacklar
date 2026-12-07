@@ -1,10 +1,10 @@
 namespace Hacklar;
 
 use namespace HH\Lib\C;
-use type Hacklar\Queue\QueueManager;
+use type Illuminate\Queue\QueueManager;
 
 type QueueTransportFactory = (function(
-    \Hacklar\Database\Connection,
+    \Illuminate\Database\Connection,
     string,
     bool,
 ): ?\Hacklar\QueueTransport);
@@ -40,10 +40,10 @@ final class QueueConnections {
     }
 
     public function open(
-        \Hacklar\Database\Connection $db,
+        \Illuminate\Database\Connection $db,
         ?string $connection = null,
         ?string $queue = null,
-        ?\Hacklar\Log\Logger $logger = null,
+        ?\Illuminate\Log\Logger $logger = null,
         bool $shortPoll = false,
     ): JobQueue {
         list($name, $lane) = $this->select($connection, $queue);

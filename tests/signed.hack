@@ -2,9 +2,9 @@ namespace Hacklar\Test;
 
 use namespace Hacklar;
 use namespace HH\Lib\Str;
-use type Hacklar\Http\Request;
-use type Hacklar\Routing\Exceptions\InvalidSignatureException;
-use type Hacklar\Routing\{Router, UrlGenerator};
+use type Illuminate\Http\Request;
+use type Illuminate\Routing\Exceptions\InvalidSignatureException;
+use type Illuminate\Routing\{Router, UrlGenerator};
 
 function named_url_tests(Router $router, UrlGenerator $urls): void {
     $urls->defaults(dict['invoice' => '2', 'unused' => 'default']);
@@ -141,7 +141,7 @@ async function signed_url_tests(): Awaitable<void> {
         Hacklar\Method::GET,
         'invoice',
         '/invoices/{invoice}',
-        async $_ ==> new \Hacklar\Http\Response(200, ''),
+        async $_ ==> new \Illuminate\Http\Response(200, ''),
     );
     $key = 'base64:2fl+Ktvkfl+Fuz4Qp/A75G2RTiWVA/ZoKZvp6fiiM10=';
     $old = new UrlGenerator('http://localhost', $key);
@@ -159,7 +159,7 @@ async function signed_url_tests(): Awaitable<void> {
         'Laravel signed URL fixture',
     );
     $validator = new UrlGenerator('http://localhost', 'new-key', vec[$key]);
-    $request = new \Hacklar\Http\Request(
+    $request = new \Illuminate\Http\Request(
         'GET',
         '/invoices/1',
         '',
@@ -188,7 +188,7 @@ async function signed_url_tests(): Awaitable<void> {
             'Expired signature',
         );
     }
-    $proxies = new \Hacklar\Http\Middleware\TrustProxies(
+    $proxies = new \Illuminate\Http\Middleware\TrustProxies(
         vec['192.0.2.0/25', '2001:db8::/32'],
     );
     $headers = dict[
@@ -197,12 +197,13 @@ async function signed_url_tests(): Awaitable<void> {
         'x-forwarded-proto' => 'https',
         'x-forwarded-for' => '198.51.100.7, 2001:db8::1',
     ];
-    $echo = async (\Hacklar\Http\Request $r) ==> new \Hacklar\Http\Response(
-        200,
-        $r->scheme.'://'.($r->headers['host'] ?? '').'/'.$r->remoteAddress,
-    );
+    $echo = async (\Illuminate\Http\Request $r) ==>
+        new \Illuminate\Http\Response(
+            200,
+            $r->scheme.'://'.($r->headers['host'] ?? '').'/'.$r->remoteAddress,
+        );
     $proxied = await $proxies->handle(
-        new \Hacklar\Http\Request(
+        new \Illuminate\Http\Request(
             'GET',
             '/',
             '',
@@ -218,7 +219,7 @@ async function signed_url_tests(): Awaitable<void> {
         'Trusted forwarding chain',
     );
     $direct = await $proxies->handle(
-        new \Hacklar\Http\Request(
+        new \Illuminate\Http\Request(
             'GET',
             '/',
             '',

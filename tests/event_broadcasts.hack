@@ -6,10 +6,11 @@ use type HH\Lib\Ref;
 
 <<__EntryPoint>>
 async function event_broadcast_tests(): Awaitable<void> {
-    $db =
-        await \Hacklar\Database\Connectors\SQLiteConnector::connect(':memory:');
+    $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
+        ':memory:',
+    );
     try {
-        await \Hacklar\Database\Migrations\Migrator::run(
+        await \Illuminate\Database\Migrations\Migrator::run(
             $db,
             \App\migrations(),
         );
@@ -22,7 +23,7 @@ async function event_broadcast_tests(): Awaitable<void> {
         });
         $broadcasts->register();
 
-        $events = new \Hacklar\Events\Dispatcher<string>();
+        $events = new \Illuminate\Events\Dispatcher<string>();
         $ordinary = new Ref<vec<string>>(vec[]);
         $events->listen(async $event ==> {
             $ordinary->value[] = $event;
@@ -65,7 +66,7 @@ async function event_broadcast_tests(): Awaitable<void> {
             'Rollback suppresses both queued and immediate broadcasts',
         );
 
-        $request = new \Hacklar\Http\Request(
+        $request = new \Illuminate\Http\Request(
             'POST',
             '/orders',
             '',
@@ -91,7 +92,7 @@ async function event_broadcast_tests(): Awaitable<void> {
             'Echo can exclude the request socket',
         );
 
-        $immediate = new \Hacklar\Events\Dispatcher<string>();
+        $immediate = new \Illuminate\Events\Dispatcher<string>();
         $broadcasts->listen($immediate, test_broadcast_message<>, true);
         $immediate->listen(async $event ==> {
             $ordinary->value[] = $event;

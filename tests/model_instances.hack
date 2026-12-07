@@ -3,16 +3,16 @@ namespace Hacklar\Test;
 use namespace App\Models;
 use namespace HH\Lib\{C, Str};
 use namespace Hacklar;
-use type Hacklar\Contracts\Database\Eloquent\CastsAttributes;
-use type Hacklar\Contracts\Support\Arrayable;
-use type Hacklar\Database\Eloquent\Attributes\Appends;
-use type Hacklar\Database\Eloquent\Casts\Attribute;
-use type Hacklar\Database\Eloquent\Concerns\{
+use type Illuminate\Contracts\Database\Eloquent\CastsAttributes;
+use type Illuminate\Contracts\Support\Arrayable;
+use type Illuminate\Database\Eloquent\Attributes\Appends;
+use type Illuminate\Database\Eloquent\Casts\Attribute;
+use type Illuminate\Database\Eloquent\Concerns\{
     AttributeAccessor,
     AttributeSetter,
     CastColumns,
 };
-use type Hacklar\Support\ValidatedInput;
+use type Illuminate\Support\ValidatedInput;
 
 final class ObservedUser extends Models\Users {
     public vec<string> $events = vec[];
@@ -766,7 +766,9 @@ async function model_instance_tests(): Awaitable<void> {
     $db = await (
         \App\setting('DB_CONNECTION', 'sqlite') === 'mysql'
             ? \App\connect()
-            : \Hacklar\Database\Connectors\SQLiteConnector::connect(':memory:')
+            : \Illuminate\Database\Connectors\SQLiteConnector::connect(
+                ':memory:',
+            )
     );
     try {
         model_attribute_visibility($db);
@@ -1097,7 +1099,7 @@ async function model_instance_tests(): Awaitable<void> {
         );
         if ($db->dialect() === Hacklar\Dialect::SQLITE) {
             $replica =
-                await \Hacklar\Database\Connectors\SQLiteConnector::connect(
+                await \Illuminate\Database\Connectors\SQLiteConnector::connect(
                     ':memory:',
                 );
             try {

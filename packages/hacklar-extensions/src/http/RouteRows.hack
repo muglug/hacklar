@@ -10,7 +10,7 @@ type RouteInfo = shape(
 
 abstract final class RouteRows {
     public static function fromRoutes(
-        vec<\Hacklar\Routing\Route> $routes,
+        vec<\Illuminate\Routing\Route> $routes,
     ): vec<RouteInfo> {
         $rows = dict[];
         foreach ($routes as $route) {

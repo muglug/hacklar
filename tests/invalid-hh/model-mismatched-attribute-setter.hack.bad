@@ -1,7 +1,7 @@
 namespace Hacklar\Test;
 
 use namespace App\Models;
-use type Hacklar\Database\Eloquent\Concerns\AttributeSetter;
+use type Illuminate\Database\Eloquent\Concerns\AttributeSetter;
 
 final class InvalidAttributeSetter extends Models\Users {
     <<__Override>>

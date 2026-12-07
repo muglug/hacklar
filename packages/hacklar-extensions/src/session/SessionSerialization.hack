@@ -1,6 +1,6 @@
 namespace Hacklar;
 
-use type Hacklar\Http\Request;
+use type Illuminate\Http\Request;
 
 enum SessionSerialization: string {
     PHP = 'php';

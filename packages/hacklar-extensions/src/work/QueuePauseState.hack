@@ -1,8 +1,8 @@
 namespace Hacklar;
 
 use namespace HH\Lib\{C, Vec};
-use type Hacklar\Database\Connection;
-use type Hacklar\Queue\QueuePauseDuration;
+use type Illuminate\Database\Connection;
+use type Illuminate\Queue\QueuePauseDuration;
 
 final class QueuePauseState {
     const string PERMANENT = 'system.queue.paused';

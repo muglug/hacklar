@@ -5,7 +5,7 @@ use namespace Hacklar;
 
 <<__ConsistentConstruct>>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class Notes extends \Hacklar\Database\Eloquent\Model<NotesFields, NotesInsert, NotesUpdate, Notes> {
+class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert, NotesUpdate, Notes> {
     const dict<string, Hacklar\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
         'id' => 0,
         'body' => '',
@@ -109,18 +109,19 @@ class Notes extends \Hacklar\Database\Eloquent\Model<NotesFields, NotesInsert, N
             : $this->getAttribute(#id);
     }
 
-    private static \Hacklar\Database\Eloquent\Concerns\ModelEventRegistry<Notes>
-        $eventListeners = dict[];
+    private static \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<
+        Notes,
+    > $eventListeners = dict[];
 
     <<__Override>>
     protected static function getModelEventListeners(
-    ): \Hacklar\Database\Eloquent\Concerns\ModelEventRegistry<Notes> {
+    ): \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<Notes> {
         return self::$eventListeners;
     }
 
     <<__Override>>
     protected static function setModelEventListeners(
-        \Hacklar\Database\Eloquent\Concerns\ModelEventRegistry<Notes>
+        \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<Notes>
             $listeners,
     ): void {
         self::$eventListeners = $listeners;
@@ -133,13 +134,13 @@ class Notes extends \Hacklar\Database\Eloquent\Model<NotesFields, NotesInsert, N
 
     protected static dict<string, dict<
         string,
-        \Hacklar\Database\Eloquent\GlobalScope<NotesFields, Notes>,
+        \Illuminate\Database\Eloquent\GlobalScope<NotesFields, Notes>,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Hacklar\Database\Eloquent\GlobalScope<NotesFields, Notes>,
+        \Illuminate\Database\Eloquent\GlobalScope<NotesFields, Notes>,
     >> {
         return static::$globalScopes;
     }
@@ -148,7 +149,7 @@ class Notes extends \Hacklar\Database\Eloquent\Model<NotesFields, NotesInsert, N
     public static function setAllGlobalScopes(
         dict<string, dict<
             string,
-            \Hacklar\Database\Eloquent\GlobalScope<NotesFields, Notes>,
+            \Illuminate\Database\Eloquent\GlobalScope<NotesFields, Notes>,
         >> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -167,7 +168,7 @@ class Notes extends \Hacklar\Database\Eloquent\Model<NotesFields, NotesInsert, N
     }
 
     public function newQueryWithoutScope(
-        \Hacklar\Database\Eloquent\GlobalScopeKey<NotesFields, Notes> $scope,
+        \Illuminate\Database\Eloquent\GlobalScopeKey<NotesFields, Notes> $scope,
     ): NotesQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
     }
@@ -261,7 +262,7 @@ class Notes extends \Hacklar\Database\Eloquent\Model<NotesFields, NotesInsert, N
     }
 
     public function newQueryForRestoration(
-        \Hacklar\Database\Eloquent\RestorationKeys<int> $ids,
+        \Illuminate\Database\Eloquent\RestorationKeys<int> $ids,
     ): NotesQuery {
         $query = $this->newQueryWithoutScopes();
         return $ids is vec<_>
@@ -528,13 +529,13 @@ class Notes extends \Hacklar\Database\Eloquent\Model<NotesFields, NotesInsert, N
     }
 
     public function subjectRelation(
-    ): \Hacklar\Database\Eloquent\Relations\MorphTo<
+    ): \Illuminate\Database\Eloquent\Relations\MorphTo<
         Notes,
         NotesSubject,
         int,
         NotesSubjectConstraints,
     > {
-        return new \Hacklar\Database\Eloquent\Relations\MorphTo<
+        return new \Illuminate\Database\Eloquent\Relations\MorphTo<
             Notes,
             NotesSubject,
             int,
@@ -719,7 +720,7 @@ class Notes extends \Hacklar\Database\Eloquent\Model<NotesFields, NotesInsert, N
 
     public function linkedPosts(): PostsQuery {
         $ids = (
-            new \Hacklar\Database\Query\Builder(
+            new \Illuminate\Database\Query\Builder(
                 'note_links',
                 vec[Hacklar\Sql::identifier('linked_id')],
             )
@@ -776,8 +777,8 @@ class Notes extends \Hacklar\Database\Eloquent\Model<NotesFields, NotesInsert, N
     }
 
     public function linkedPostsLinks(
-    ): \Hacklar\Database\Eloquent\Relations\BelongsToMany<int> {
-        return new \Hacklar\Database\Eloquent\Relations\BelongsToMany(
+    ): \Illuminate\Database\Eloquent\Relations\BelongsToMany<int> {
+        return new \Illuminate\Database\Eloquent\Relations\BelongsToMany(
             'notes',
             'id',
             $this->getAttribute(#id),
@@ -791,7 +792,7 @@ class Notes extends \Hacklar\Database\Eloquent\Model<NotesFields, NotesInsert, N
 
     public function linkedMembers(): UsersQuery {
         $ids = (
-            new \Hacklar\Database\Query\Builder(
+            new \Illuminate\Database\Query\Builder(
                 'note_links',
                 vec[Hacklar\Sql::identifier('linked_id')],
             )
@@ -848,8 +849,8 @@ class Notes extends \Hacklar\Database\Eloquent\Model<NotesFields, NotesInsert, N
     }
 
     public function linkedMembersLinks(
-    ): \Hacklar\Database\Eloquent\Relations\BelongsToMany<int> {
-        return new \Hacklar\Database\Eloquent\Relations\BelongsToMany(
+    ): \Illuminate\Database\Eloquent\Relations\BelongsToMany<int> {
+        return new \Illuminate\Database\Eloquent\Relations\BelongsToMany(
             'notes',
             'id',
             $this->getAttribute(#id),

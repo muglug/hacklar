@@ -1,0 +1,967 @@
+namespace Illuminate\Database\Eloquent\Concerns;
+
+use namespace HH\Lib\{C, Dict, Keyset, Math, Regex, Str, Vec};
+use type HH\EnumClass\Label;
+use type Illuminate\Contracts\Database\Eloquent\CastsAttributes;
+use type Illuminate\Contracts\Support\Arrayable;
+use type Illuminate\Database\Eloquent\Attributes\{AppendSelection, Appends};
+use type Illuminate\Database\Eloquent\Casts\Attribute;
+use type Hacklar\{NamedColumn, Scalar};
+
+case type AttributeSelection = null | string | vec<string>;
+case type AttributeAccessor = (function(): mixed) | Attribute<mixed>;
+newtype AttributeSetter<TFields> =
+    (Label<TFields, NamedColumn>, (function(mixed): Scalar));
+newtype CastColumns<TFields, TStored> = shape(
+    'names' => keyset<string>,
+    'read' => (function(dict<string, Scalar>): TStored),
+    'write' => (function(TStored)[]: dict<string, Scalar>),
+);
+type ClassCastEntry = shape(
+    'owner' => string,
+    'stored' => dict<string, Scalar>,
+    'cast' => nonnull,
+    'value' => nonnull,
+    'write' => (function()[]: dict<string, Scalar>),
+);
+
+trait HasAttributes<TFields> {
+    private static dict<string, vec<string>> $declaredAppends = dict[];
+    protected vec<string> $appends = vec[];
+    private dict<string, \Hacklar\Scalar> $attributes = dict[];
+    protected \Hacklar\RelationAggregateValues $relationAggregateValues =
+        dict[];
+    private dict<string, \Hacklar\Scalar> $original = dict[];
+    private dict<string, \Hacklar\Scalar> $changes = dict[];
+    private dict<string, \Hacklar\Scalar> $previous = dict[];
+    private dict<string, \Hacklar\Scalar> $decodedPublicAttributes = dict[];
+    private keyset<string> $resetPublicAttributes = keyset[];
+    private dict<string, mixed> $attributeCastCache = dict[];
+    private dict<string, ClassCastEntry> $classCastCache = dict[];
+    private dict<string, string> $attributeCasts = dict[];
+    private ?shape(
+        'owner' => string,
+        'raw' => dict<string, \Hacklar\Scalar>,
+    ) $attributeCastSnapshot = null;
+
+    const dict<string, \Hacklar\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[];
+    public static bool $snakeAttributes = true;
+
+    abstract protected function column<T>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+    ): \Hacklar\Column<T>;
+    abstract public function getHidden()[]: vec<string>;
+    abstract public function getVisible()[]: vec<string>;
+
+    protected function writePublicAttribute(
+        string $_name,
+        \Hacklar\RawRow $_attributes,
+    )[write_props]: \Hacklar\Scalar {
+        return null;
+    }
+
+    public function getAttribute<T>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+    ): T {
+        $column = $this->column($key);
+        $name = $column->name();
+        if (
+            C\any(
+                $this->classCastCache,
+                $entry ==> C\contains_key($entry['stored'], $name),
+            )
+        )
+            return $column->read($this->getAttributes());
+        if (C\contains_key(static::PUBLIC_ATTRIBUTE_DEFAULTS, $name)) {
+            $properties = \HH\object_prop_array($this, true);
+            if (C\contains_key($properties, $name)) {
+                $value = $properties[$name];
+                if (
+                    !C\contains($this->resetPublicAttributes, $name) ||
+                    $value !== static::PUBLIC_ATTRIBUTE_DEFAULTS[$name]
+                ) return $column->read(dict[$name => $value]);
+            }
+        }
+        return $column->read($this->attributes);
+    }
+
+    public function setAttribute<T>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        T $value,
+    ): this {
+        $column = $this->column($key);
+        foreach ($this->attributeSetters() as list($field, $setter)) {
+            if ($field !== $key) continue;
+            $this->setRawAttribute($column->name(), $setter($value));
+            return $this;
+        }
+        $this->setRawAttribute($column->name(), $column->write($value));
+        return $this;
+    }
+
+    protected function attributeSetters(): vec<AttributeSetter<TFields>> {
+        return vec[];
+    }
+
+    protected function attributeSetter<<<__Enforceable>> reify TValue>(
+        Label<TFields, \Hacklar\Column<TValue>> $key,
+        (function(TValue): TValue) $setter,
+    ): AttributeSetter<TFields> {
+        $column = $this->column($key);
+        return
+            tuple($key, $value ==> $column->write($setter($value as TValue)));
+    }
+
+    protected function getClassCastableAttributeValue<
+        TStored as Scalar,
+        <<__Enforceable>> reify TValue as nonnull,
+    >(
+        Label<TFields, \Hacklar\Column<TStored>> $key,
+        CastsAttributes<TStored, TValue> $caster,
+    ): TValue {
+        return $this->getClassCastableAttributeValues<TStored, TValue>(
+            $this->castColumn($key),
+            $caster,
+        );
+    }
+
+    protected function setClassCastableAttribute<
+        TStored as Scalar,
+        TValue as nonnull,
+    >(
+        Label<TFields, \Hacklar\Column<TStored>> $key,
+        CastsAttributes<TStored, TValue> $caster,
+        TValue $value,
+    ): this {
+        return $this->setClassCastableAttributes(
+            $this->castColumn($key),
+            $caster,
+            $value,
+        );
+    }
+
+    protected function castColumn<TStored as Scalar>(
+        Label<TFields, \Hacklar\Column<TStored>> $key,
+    ): CastColumns<TFields, TStored> {
+        $column = $this->column($key);
+        invariant(
+            !$column->hasCustomEncoder(),
+            'Value casts require a scalar storage column',
+        );
+        $name = $column->name();
+        return shape(
+            'names' => keyset[$name],
+            'read' => (dict<string, Scalar> $attributes) ==>
+                $column->read($attributes),
+            'write' => (TStored $value)[] ==> dict[$name => $value],
+        );
+    }
+
+    protected function pairCastColumns<TFirst, TSecond>(
+        CastColumns<TFields, TFirst> $first,
+        CastColumns<TFields, TSecond> $second,
+    ): CastColumns<TFields, (TFirst, TSecond)> {
+        $names = Keyset\union($first['names'], $second['names']);
+        invariant(
+            C\count($names) ===
+                C\count($first['names']) + C\count($second['names']),
+            'A value cast cannot bind a column twice',
+        );
+        return shape(
+            'names' => $names,
+            'read' => (dict<string, Scalar> $raw) ==>
+                tuple(($first['read'])($raw), ($second['read'])($raw)),
+            'write' => ((TFirst, TSecond) $values)[] ==> Dict\merge(
+                ($first['write'])($values[0]),
+                ($second['write'])($values[1]),
+            ),
+        );
+    }
+
+    protected function getClassCastableAttributeValues<
+        TStored,
+        <<__Enforceable>> reify TValue as nonnull,
+    >(
+        CastColumns<TFields, TStored> $columns,
+        CastsAttributes<TStored, TValue> $caster,
+    ): TValue {
+        $raw = $this->getUncastAttributes();
+        $stored = Dict\select_keys($raw, $columns['names']);
+        $owner = \spl_object_hash($this) as string;
+        $key = $this->classCastKey($columns['names'], $owner);
+        $cached = $this->classCastCache[$key] ?? null;
+        if (
+            $cached is nonnull &&
+            $cached['owner'] === $owner &&
+            $cached['stored'] === $stored &&
+            $cached['cast'] === $caster
+        ) return $cached['value'] as TValue;
+
+        $value = $caster->get(
+            (
+                $columns['read']
+            )($this->mergeAttributesFromClassCasts($raw, $owner)),
+        );
+        $this->classCastCache[$key] =
+            self::classCastEntry($owner, $stored, $columns, $caster, $value);
+        return $value;
+    }
+
+    protected function setClassCastableAttributes<TStored, TValue as nonnull>(
+        CastColumns<TFields, TStored> $columns,
+        CastsAttributes<TStored, TValue> $caster,
+        TValue $value,
+    ): this {
+        $owner = \spl_object_hash($this) as string;
+        $key = $this->classCastKey($columns['names'], $owner);
+        $stored = ($columns['write'])($caster->set($value));
+        foreach ($stored as $name => $field)
+            $this->writeRawAttribute($name, $field);
+        $this->classCastCache[$key] =
+            self::classCastEntry($owner, $stored, $columns, $caster, $value);
+        return $this;
+    }
+
+    private function classCastKey(
+        keyset<string> $names,
+        string $owner,
+    ): string {
+        $key = Str\join($names, "\0");
+        foreach ($this->classCastCache as $existing => $entry) {
+            if ($existing === $key || $entry['owner'] !== $owner) continue;
+            invariant(
+                !C\any(
+                    $names,
+                    $name ==> C\contains_key($entry['stored'], $name),
+                ),
+                'Value casts cannot share a backing column',
+            );
+        }
+        return $key;
+    }
+
+    private static function classCastEntry<TStored, TValue as nonnull>(
+        string $owner,
+        dict<string, Scalar> $stored,
+        CastColumns<TFields, TStored> $columns,
+        CastsAttributes<TStored, TValue> $caster,
+        TValue $value,
+    ): ClassCastEntry {
+        return shape(
+            'owner' => $owner,
+            'stored' => $stored,
+            'cast' => $caster,
+            'value' => $value,
+            'write' => ()[] ==> ($columns['write'])($caster->set($value)),
+        );
+    }
+
+    protected function setRawAttribute(
+        string $name,
+        \Hacklar\Scalar $value,
+    )[write_props]: void {
+        foreach ($this->classCastCache as $key => $entry) {
+            if (!C\contains_key($entry['stored'], $name)) continue;
+            if (
+                C\count($entry['stored']) > 1 &&
+                $entry['owner'] === (\spl_object_hash($this) as string)
+            ) {
+                // Preserve pending writes on the other backing columns before replacing this one.
+                $raw = $this->getUncastAttributes();
+                foreach (
+                    self::pendingClassCastValues($entry, $raw) as
+                        $column => $field
+                ) {
+                    if ($column !== $name && $field !== $raw[$column])
+                        $this->writeRawAttribute($column, $field);
+                }
+            }
+            unset($this->classCastCache[$key]);
+        }
+        $this->writeRawAttribute($name, $value);
+    }
+
+    private function writeRawAttribute(
+        string $name,
+        Scalar $value,
+    )[write_props]: void {
+        if (C\contains_key(static::PUBLIC_ATTRIBUTE_DEFAULTS, $name))
+            $this->decodedPublicAttributes[$name] =
+                $this->writePublicAttribute($name, dict[$name => $value]);
+        $this->attributes[$name] = $value;
+        unset($this->resetPublicAttributes[$name]);
+        unset($this->attributeCastCache[$name]);
+    }
+
+    public function getAttributes()[]: dict<string, \Hacklar\Scalar> {
+        $attributes = $this->getUncastAttributes();
+        if (C\is_empty($this->classCastCache)) return $attributes;
+        return $this->mergeAttributesFromClassCasts(
+            $attributes,
+            \spl_object_hash($this) as string,
+        );
+    }
+
+    public function __clone(): void {
+        if (!C\is_empty($this->classCastCache)) {
+            // Capture pending values as scalar columns before dropping shared objects.
+            $uncast = $this->getUncastAttributes();
+            $attributes = $this->mergeAttributesFromClassCasts($uncast, null);
+            foreach ($attributes as $name => $value) {
+                if ($value !== ($uncast[$name] ?? null))
+                    $this->writeRawAttribute($name, $value);
+            }
+        }
+        $this->classCastCache = dict[];
+        $this->attributeCastCache = dict[];
+        $this->attributeCastSnapshot = null;
+    }
+
+    private function mergeAttributesFromClassCasts(
+        dict<string, Scalar> $attributes,
+        ?string $owner,
+    )[]: dict<string, Scalar> {
+        foreach ($this->classCastCache as $entry) {
+            if ($owner is nonnull && $entry['owner'] !== $owner) continue;
+            foreach (
+                self::pendingClassCastValues($entry, $attributes) as
+                    $name => $value
+            )
+                $attributes[$name] = $value;
+        }
+        return $attributes;
+    }
+
+    private static function pendingClassCastValues(
+        ClassCastEntry $entry,
+        dict<string, Scalar> $attributes,
+    )[]: dict<string, Scalar> {
+        $eligible = Dict\filter_with_key(
+            $entry['stored'],
+            ($name, $stored)[] ==> C\contains_key($attributes, $name) &&
+                $stored === $attributes[$name],
+        );
+        return C\is_empty($eligible)
+            ? dict[]
+            : Dict\select_keys(($entry['write'])(), Vec\keys($eligible));
+    }
+
+    private function getUncastAttributes()[]: dict<string, \Hacklar\Scalar> {
+        $attributes = $this->attributes;
+        $properties = \HH\object_prop_array($this, true);
+        foreach (static::PUBLIC_ATTRIBUTE_DEFAULTS as $name => $default) {
+            if (!C\contains_key($properties, $name)) continue;
+            $value = \Hacklar\Value::scalar($properties[$name]);
+            if (
+                C\contains($this->resetPublicAttributes, $name) &&
+                $value === $default
+            )
+                continue;
+            if (
+                !C\contains_key($attributes, $name) ||
+                $value !== ($this->decodedPublicAttributes[$name] ?? null)
+            ) $attributes[$name] = $value;
+        }
+        return $attributes;
+    }
+
+    public function attributesToArray(): dict<string, mixed> {
+        $casts = $this->getCasts();
+        $attributes = $this->getArrayableAttributes();
+        $accessors = $this->attributeAccessors();
+        if (C\any($accessors, $accessor ==> $accessor is Attribute<_>))
+            $this->refreshAttributeCastCache();
+        foreach ($attributes as $key => $value) {
+            $accessor = $accessors[$key] ?? null;
+            if ($accessor is nonnull) {
+                $attributes[$key] =
+                    $this->serializeAttributeAccessor($key, $accessor);
+            } else if (C\contains_key($casts, $key)) {
+                $attributes[$key] =
+                    $this->serializeCastAttribute($key, $value, $casts[$key]);
+            }
+        }
+        foreach (
+            $this->getArrayableItems($this->relationAggregateValues) as
+                $alias => $aggregate
+        )
+            $attributes[$alias] = $aggregate['value'];
+        foreach ($this->getArrayableAppends() as $key) {
+            $accessor = $accessors[$key] ?? null;
+            invariant(
+                $accessor is nonnull,
+                'No attribute accessor declared for %s',
+                $key,
+            );
+            $attributes[$key] =
+                $this->serializeAttributeAccessor($key, $accessor);
+        }
+        return $attributes;
+    }
+
+    public function getCasts(): dict<string, string> {
+        $schema = $this->schemaCasts();
+        $encrypted =
+            Dict\filter($schema, $cast ==> Str\starts_with($cast, 'encrypted'));
+        return Dict\merge(
+            $schema,
+            $this->casts(),
+            $this->attributeCasts,
+            $encrypted,
+        );
+    }
+
+    protected function schemaCasts(): dict<string, string> {
+        return dict[];
+    }
+
+    protected function casts(): dict<string, string> {
+        return dict[];
+    }
+
+    public function mergeCasts(dict<string, string> $casts)[write_props]: this {
+        $this->attributeCasts = Dict\merge($this->attributeCasts, $casts);
+        return $this;
+    }
+
+    public function hasCast(
+        string $key,
+        AttributeSelection $types = null,
+    ): bool {
+        if (!C\contains_key($this->getCasts(), $key)) return false;
+        if ($types is null || $types === vec[]) return true;
+        $type = $this->getCastType($key);
+        return $types is string ? $type === $types : C\contains($types, $type);
+    }
+
+    protected function getCastType(string $key): string {
+        $cast = Str\trim($this->getCasts()[$key] ?? '');
+        $parts = Str\split($cast, ':', 2);
+        $type = Str\lowercase($parts[0]);
+        if (!C\contains_key($parts, 1)) return $type;
+        switch ($type) {
+            case 'date':
+            case 'datetime':
+                return 'custom_datetime';
+            case 'immutable_date':
+            case 'immutable_datetime':
+                return 'immutable_custom_datetime';
+            case 'decimal':
+                return 'decimal';
+            default:
+                return Str\lowercase($cast);
+        }
+    }
+
+    protected function castAttribute(string $key, mixed $value): mixed {
+        if ($value is null) return null;
+        $type = $this->getCastType($key);
+        if (Str\starts_with($type, 'encrypted'))
+            return $this->castEncryptedAttribute($key, $value);
+        switch ($type) {
+            case 'int':
+            case 'integer':
+                return (int)$value;
+            case 'real':
+            case 'float':
+            case 'double':
+                return $this->fromFloat($value);
+            case 'decimal':
+                return $this->asDecimal($value, $this->decimalScale($key));
+            case 'string':
+                return (string)$value;
+            case 'bool':
+            case 'boolean':
+                return self::toBoolean($value);
+            case 'object':
+                return $this->fromJson($value as string, true);
+            case 'array':
+            case 'json':
+            case 'json:unicode':
+                return $this->fromJson($value as string);
+            case 'date':
+            case 'immutable_date':
+                return $this->asDate($value);
+            case 'datetime':
+            case 'immutable_datetime':
+            case 'custom_datetime':
+            case 'immutable_custom_datetime':
+                return $this->asDateTime($value);
+            case 'timestamp':
+                return $this->asDateTime($value)->getTimestamp();
+            default:
+                return $value;
+        }
+    }
+
+    protected function castEncryptedAttribute(
+        string $key,
+        mixed $_value,
+    ): mixed {
+        throw new \InvalidArgumentException(
+            'No encrypted column declared for '.$key,
+        );
+    }
+
+    private function serializeCastAttribute(
+        string $key,
+        mixed $value,
+        string $cast,
+    ): mixed {
+        $result = $this->castAttribute($key, $value);
+        if ($result is \DateTimeInterface) {
+            $format = Str\split(Str\trim($cast), ':', 2)[1] ?? null;
+            return $format is null
+                ? $this->serializeDate($result)
+                : $result->format($format) as string;
+        }
+        return $result is Arrayable<_, _> ? $result->toArray() : $result;
+    }
+
+    protected function fromFloat(mixed $value): float {
+        if ($value === 'Infinity') return \INF;
+        if ($value === '-Infinity') return -\INF;
+        if ($value === 'NaN') return \NAN;
+        return (float)$value;
+    }
+
+    private static function toBoolean(mixed $value): bool {
+        if ($value is bool) return $value;
+        if ($value is int) return $value !== 0;
+        if ($value is float) return $value !== 0.0;
+        if ($value is string) return $value !== '' && $value !== '0';
+        if ($value is Container<_>) return !C\is_empty($value);
+        return $value is nonnull;
+    }
+
+    public function fromJson(?string $value, bool $asObject = false): mixed {
+        if ($value is null || $value === '') return null;
+        return \json_decode($value, !$asObject, 512, \JSON_FB_HACK_ARRAYS);
+    }
+
+    protected function asDate(mixed $value): \DateTimeImmutable {
+        return $this->asDateTime($value)->modify('00:00:00.000000');
+    }
+
+    protected function asDateTime(mixed $value): \DateTimeImmutable {
+        if ($value is \DateTimeImmutable) return $value;
+        if ($value is \DateTime)
+            return \DateTimeImmutable::createFromMutable($value)
+                as \DateTimeImmutable;
+        if (\is_numeric($value)) {
+            return (new \DateTimeImmutable('@'.$this->asDecimal($value, 6)))
+                ->setTimezone(new \DateTimeZone(\date_default_timezone_get()));
+        }
+        $date = $value as string;
+        if (Regex\matches($date, re'/^[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}$/D'))
+            return (new \DateTimeImmutable($date))->setTime(0, 0);
+        $parsed =
+            \DateTimeImmutable::createFromFormat($this->getDateFormat(), $date);
+        return $parsed is \DateTimeImmutable
+            ? $parsed
+            : new \DateTimeImmutable($date);
+    }
+
+    private function decimalScale(string $key): int {
+        $scale = Str\split($this->getCasts()[$key], ':', 2)[1] ?? '';
+        invariant(
+            Regex\matches($scale, re'/^[0-9]+$/D'),
+            'Invalid decimal cast scale',
+        );
+        return (int)$scale;
+    }
+
+    protected function asDecimal(mixed $value, int $decimals): string {
+        $match = Regex\first_match(
+            (string)$value,
+            re'/^([+-]?)([0-9]+(?:\.[0-9]*)?|\.[0-9]+)((?:[Ee][+-]?[0-9]+)?)$/D',
+        );
+        invariant($match is nonnull, 'Unable to cast value to a decimal');
+        $exponent = (int)Str\trim_left($match[3], 'Ee');
+        invariant(
+            $exponent >= -1000 && $exponent <= 1000,
+            'Unable to cast value to a decimal',
+        );
+        $parts = Str\split($match[2], '.', 2);
+        $point = Str\length($parts[0]) + $exponent;
+        $digits = $parts[0].($parts[1] ?? '');
+        if ($point < 1) {
+            $digits = Str\repeat('0', 1 - $point).$digits;
+            $point = 1;
+        }
+        $cut = $point + $decimals;
+        $length = Str\length($digits);
+        $fixed = $cut < $length
+            ? Str\slice($digits, 0, $cut)
+            : $digits.Str\repeat('0', $cut - $length);
+        if ($cut < $length && (int)$digits[$cut] >= 5)
+            $fixed = self::incrementDecimalDigits($fixed);
+
+        $wholeLength = Str\length($fixed) - $decimals;
+        $whole = Str\trim_left(Str\slice($fixed, 0, $wholeLength), '0');
+        $sign =
+            $match[1] === '-' && Str\trim_left($fixed, '0') !== '' ? '-' : '';
+        $integer = $sign.($whole === '' ? '0' : $whole);
+        return $decimals === 0
+            ? $integer
+            : $integer.'.'.Str\slice($fixed, $wholeLength);
+    }
+
+    private static function incrementDecimalDigits(string $digits): string {
+        $length = Str\length($digits);
+        $position = $length;
+        while ($position > 0 && $digits[$position - 1] === '9')
+            $position--;
+        if ($position === 0) return '1'.Str\repeat('0', $length);
+        return Str\slice($digits, 0, $position - 1).
+            (string)((int)$digits[$position - 1] + 1).
+            Str\repeat('0', $length - $position);
+    }
+
+    protected function attributeAccessors(): dict<string, AttributeAccessor> {
+        return dict[];
+    }
+
+    private function refreshAttributeCastCache(): void {
+        $snapshot = shape(
+            'owner' => \spl_object_hash($this) as string,
+            'raw' => $this->getAttributes(),
+        );
+        if ($snapshot !== $this->attributeCastSnapshot) {
+            $this->attributeCastCache = dict[];
+            $this->attributeCastSnapshot = $snapshot;
+        }
+    }
+
+    private function serializeAttributeAccessor(
+        string $name,
+        AttributeAccessor $accessor,
+    ): mixed {
+        if ($accessor is Attribute<_>) {
+            return $this->mutateAttributeForArray(
+                () ==> $this->mutateAttributeMarkedAttribute($name, $accessor),
+            );
+        }
+        return $this->mutateAttributeForArray($accessor);
+    }
+
+    private function mutateAttributeMarkedAttribute(
+        string $name,
+        Attribute<mixed> $accessor,
+    ): mixed {
+        if (C\contains_key($this->attributeCastCache, $name)) {
+            $cached = $this->attributeCastCache[$name];
+            if (
+                $accessor->withCaching ||
+                ($accessor->withObjectCaching && \is_object($cached))
+            )
+                return $cached;
+        }
+        $value = $accessor->value();
+        if (
+            $accessor->withCaching ||
+            ($accessor->withObjectCaching && \is_object($value))
+        ) {
+            $this->attributeCastCache[$name] = $value;
+        } else {
+            unset($this->attributeCastCache[$name]);
+        }
+        return $value;
+    }
+
+    protected function mutateAttributeForArray(
+        (function(): mixed) $accessor,
+    ): mixed {
+        $value = $accessor();
+        if ($value is \DateTimeInterface) return $this->serializeDate($value);
+        return $value is Arrayable<_, _> ? $value->toArray() : $value;
+    }
+
+    protected function serializeDate(\DateTimeInterface $date): string {
+        $utc = new \DateTimeImmutable('@'.(string)$date->getTimestamp());
+        return ($utc->format('Y-m-d\\TH:i:s') as string).
+            '.'.
+            ($date->format('u') as string).
+            'Z';
+    }
+
+    protected function initializeHasAttributes(): void {
+        $class = nameof static;
+        self::$declaredAppends[$class] ??= self::resolveDeclaredAppends();
+        $this->mergeAppends(self::$declaredAppends[$class]);
+    }
+
+    private static function resolveDeclaredAppends(): vec<string> {
+        $reflection = new \ReflectionClass(static::class);
+        while ($reflection is \ReflectionClass) {
+            $attribute = $reflection->getAttributeClass(Appends::class);
+            if ($attribute is nonnull) return $attribute->columns;
+            foreach ($reflection->getTraits() as $trait) {
+                $attribute = $trait->getAttributeClass(Appends::class);
+                if ($attribute is nonnull) return $attribute->columns;
+            }
+            $reflection = $reflection->getParentClass();
+        }
+        return vec[];
+    }
+
+    public function append(
+        AppendSelection $attributes,
+        string ...$more
+    )[write_props]: this {
+        return $this->mergeAppends(
+            $attributes is string
+                ? Vec\concat(vec[$attributes], $more)
+                : $attributes,
+        );
+    }
+
+    public readonly function getAppends()[]: vec<string> {
+        return \HH\Readonly\as_mut($this->appends);
+    }
+
+    public function setAppends(vec<string> $appends)[write_props]: this {
+        $this->appends = $appends;
+        return $this;
+    }
+
+    public function mergeAppends(vec<string> $appends)[write_props]: this {
+        if (C\is_empty($appends)) return $this;
+        return $this->setAppends(
+            vec(keyset(Vec\concat($this->appends, $appends))),
+        );
+    }
+
+    public function hasAppended(string $attribute)[]: bool {
+        return C\contains($this->getAppends(), $attribute);
+    }
+
+    public function withoutAppends()[write_props]: this {
+        return $this->setAppends(vec[]);
+    }
+
+    protected function getArrayableAppends()[]: vec<string> {
+        $names = dict[];
+        foreach ($this->getAppends() as $name)
+            $names[$name] = $name;
+        return vec($this->getArrayableItems($names));
+    }
+
+    protected function getArrayableAttributes(
+    )[]: dict<string, \Hacklar\Scalar> {
+        return $this->getArrayableItems($this->getAttributes());
+    }
+
+    protected function getArrayableItems<TValue>(
+        dict<string, TValue> $values,
+    )[]: dict<string, TValue> {
+        $visible = keyset($this->getVisible());
+        $hidden = keyset($this->getHidden());
+        $selected = dict[];
+        foreach ($values as $key => $value) {
+            if (
+                (C\is_empty($visible) || C\contains($visible, $key)) &&
+                !C\contains($hidden, $key)
+            ) $selected[$key] = $value;
+        }
+        return $selected;
+    }
+
+    public function getDateFormat(): string {
+        return 'Y-m-d H:i:s';
+    }
+
+    public function fromDateTime(TimestampValue $value): ?string {
+        if ($value is null || $value === '' || $value === '0') return $value;
+        $format = $this->getDateFormat();
+        if ($value is \DateTimeInterface)
+            return $value->format($format) as string;
+        $date = \DateTimeImmutable::createFromFormat($format, $value);
+        return (
+            $date is \DateTimeImmutable ? $date : new \DateTimeImmutable($value)
+        )
+            ->format($format) as string;
+    }
+
+    public function setRawAttributes(
+        \Hacklar\RawRow $attributes,
+        bool $sync = false,
+    )[write_props]: this {
+        $raw = dict[];
+        foreach ($attributes as $name => $value)
+            $raw[$name] = \Hacklar\Value::scalar($value);
+        $initialized = \HH\object_prop_array($this, true);
+        $reset = keyset[];
+        $decoded = dict[];
+        foreach (static::PUBLIC_ATTRIBUTE_DEFAULTS as $name => $_) {
+            if (C\contains_key($raw, $name)) {
+                $decoded[$name] = $this->writePublicAttribute($name, $raw);
+            } else if (C\contains_key($initialized, $name)) {
+                // Hack cannot unset a property after initialization.
+                $this->writePublicAttribute($name, dict[]);
+                $reset[] = $name;
+            }
+        }
+        $this->resetPublicAttributes = $reset;
+        $this->decodedPublicAttributes = $decoded;
+        $this->attributes = $raw;
+        $this->relationAggregateValues = dict[];
+        $this->attributeCastCache = dict[];
+        $this->attributeCastSnapshot = null;
+        $this->classCastCache = dict[];
+        if ($sync) $this->syncOriginal();
+        return $this;
+    }
+
+    public readonly function getRawOriginal()[]: dict<string, \Hacklar\Scalar> {
+        return \HH\Readonly\as_mut($this->original);
+    }
+
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel's fluent state API is available to callers. */
+    public function syncOriginal()[write_props]: this {
+        $this->original = $this->getAttributes();
+        return $this;
+    }
+
+    protected function syncPersistedAttributes(
+        dict<string, \Hacklar\Scalar> $attributes,
+        bool $replace,
+    ): void {
+        if ($replace) $this->original = dict[];
+        foreach ($attributes as $name => $value)
+            $this->original[$name] = $value;
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public API for comparing an attribute with its persisted value. */
+    public function originalIsEquivalent(string $key): bool {
+        return $this->attributeMatchesOriginal(
+            $key,
+            $this->getAttributes()[$key] ?? null,
+        );
+    }
+
+    private function attributeMatchesOriginal(
+        string $key,
+        \Hacklar\Scalar $attribute,
+    ): bool {
+        if (!C\contains_key($this->original, $key)) return false;
+        $original = $this->original[$key];
+        if ($attribute === $original) return true;
+        if ($attribute is null || $original is null) return false;
+        $cast = $this->getCasts()[$key] ?? null;
+        if (
+            $cast is nonnull &&
+            C\contains(keyset['real', 'float', 'double'], Str\lowercase($cast))
+        ) {
+            return Math\abs(
+                (float)$this->castAttribute($key, $attribute) -
+                    (float)$this->castAttribute($key, $original),
+            ) <
+                2.220446049250313e-16 * 4;
+        }
+        if (
+            $cast is nonnull &&
+            Str\starts_with($cast, 'encrypted') &&
+            !C\is_empty(
+                \Hacklar\EncryptionConfig::configured()->getPreviousKeys(),
+            )
+        ) return false;
+        if ($cast is nonnull) {
+            $current = $this->castAttribute($key, $attribute);
+            $previous = $this->castAttribute($key, $original);
+            if (
+                $current is \DateTimeInterface &&
+                $previous is \DateTimeInterface
+            )
+                return $this->serializeDate($current) ===
+                    $this->serializeDate($previous);
+            return $current === $previous;
+        }
+        return \is_numeric($attribute) &&
+            \is_numeric($original) &&
+            (string)$attribute === (string)$original;
+    }
+
+    public function getDirty(): dict<string, \Hacklar\Scalar> {
+        $dirty = dict[];
+        foreach ($this->getAttributes() as $key => $value)
+            if (!$this->attributeMatchesOriginal($key, $value))
+                $dirty[$key] = $value;
+        return $dirty;
+    }
+
+    public function isDirty(
+        AttributeSelection $attributes = null,
+        string ...$more
+    ): bool {
+        $selected = $attributes is vec<_>
+            ? $attributes
+            : ($attributes is string ? vec[$attributes] : vec[]);
+        return
+            $this->hasChanges($this->getDirty(), Vec\concat($selected, $more));
+    }
+
+    public function isClean(
+        AttributeSelection $attributes = null,
+        string ...$more
+    ): bool {
+        return !$this->isDirty($attributes, ...$more);
+    }
+
+    public readonly function getChanges()[]: dict<string, \Hacklar\Scalar> {
+        return \HH\Readonly\as_mut($this->changes);
+    }
+
+    public readonly function getPrevious()[]: dict<string, \Hacklar\Scalar> {
+        return \HH\Readonly\as_mut($this->previous);
+    }
+
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel's fluent state API is available to callers. */
+    public function syncChanges(): this {
+        $this->syncWrittenChanges($this->getAttributes());
+        return $this;
+    }
+
+    protected function syncWrittenChanges(
+        dict<string, \Hacklar\Scalar> $written,
+    ): void {
+        $changes = dict[];
+        $previous = dict[];
+        foreach ($written as $key => $value) {
+            if ($this->attributeMatchesOriginal($key, $value)) continue;
+            $changes[$key] = $value;
+            if (C\contains_key($this->original, $key))
+                $previous[$key] = $this->original[$key];
+        }
+        $this->changes = $changes;
+        $this->previous = $previous;
+    }
+
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel's fluent state API is available to callers. */
+    public function discardChanges()[write_props]: this {
+        $this->setRawAttributes($this->original);
+        $this->changes = dict[];
+        $this->previous = dict[];
+        return $this;
+    }
+
+    public function wasChanged(
+        AttributeSelection $attributes = null,
+        string ...$more
+    )[]: bool {
+        $selected = $attributes is vec<_>
+            ? $attributes
+            : ($attributes is string ? vec[$attributes] : vec[]);
+        return $this->hasChanges($this->changes, Vec\concat($selected, $more));
+    }
+
+    protected function hasChanges(
+        dict<string, \Hacklar\Scalar> $changes,
+        vec<string> $attributes,
+    )[]: bool {
+        if (C\is_empty($attributes)) return !C\is_empty($changes);
+        foreach ($attributes as $attribute)
+            if (C\contains_key($changes, $attribute)) return true;
+        return false;
+    }
+}

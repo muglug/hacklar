@@ -2,12 +2,12 @@ namespace Hacklar\Test;
 
 use namespace HH\Lib\{C, SecureRandom, Vec};
 use type HH\Lib\Ref;
-use type Hacklar\Bus\Dispatcher;
-use type Hacklar\Database\Connection;
-use type Hacklar\Database\Migrations\Migrator;
-use type Hacklar\Queue\{RedisQueue, SqsQueue};
-use type Hacklar\Queue\Events\{JobQueued, JobQueueing};
-use type Hacklar\Support\Testing\Fakes\QueueFake;
+use type Illuminate\Bus\Dispatcher;
+use type Illuminate\Database\Connection;
+use type Illuminate\Database\Migrations\Migrator;
+use type Illuminate\Queue\{RedisQueue, SqsQueue};
+use type Illuminate\Queue\Events\{JobQueued, JobQueueing};
+use type Illuminate\Support\Testing\Fakes\QueueFake;
 use type Hacklar\Testing\FakeHttpClient;
 use type Hacklar\{
     JobQueue,

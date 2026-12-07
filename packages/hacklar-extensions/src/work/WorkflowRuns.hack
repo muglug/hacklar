@@ -12,7 +12,7 @@ type WorkflowStepState = shape(
     'error' => ?string,
 );
 type WorkflowInput =
-    shape('payload' => string, 'context' => \Hacklar\Log\Context\Repository);
+    shape('payload' => string, 'context' => \Illuminate\Log\Context\Repository);
 type WorkflowTransition =
     shape('run' => \Hacklar\WorkflowRunInfo, 'input' => ?string);
 
@@ -135,7 +135,7 @@ abstract final class WorkflowRuns {
     }
 
     public static async function advance(
-        \Hacklar\Database\Connection $db,
+        \Illuminate\Database\Connection $db,
         string $id,
         string $legacyPayload,
         ?int $expectedRetry = null,
@@ -152,7 +152,7 @@ abstract final class WorkflowRuns {
     }
 
     public static async function advanceInput(
-        \Hacklar\Database\Connection $db,
+        \Illuminate\Database\Connection $db,
         string $id,
         string $legacyPayload,
         ?int $expectedRetry,
@@ -207,10 +207,10 @@ abstract final class WorkflowRuns {
 
     private static function decodeContext(
         ?string $encoded,
-    ): \Hacklar\Log\Context\Repository {
-        if ($encoded is null) return new \Hacklar\Log\Context\Repository();
+    ): \Illuminate\Log\Context\Repository {
+        if ($encoded is null) return new \Illuminate\Log\Context\Repository();
         list($context, $_payload) =
-            \Hacklar\Log\Context\Repository::decode($encoded);
+            \Illuminate\Log\Context\Repository::decode($encoded);
         return $context;
     }
 
@@ -224,7 +224,7 @@ abstract final class WorkflowRuns {
     // Register the suspended waits under the same run lock as message delivery.
     // A value that arrived after the read but before this transaction is visible.
     public static async function suspend(
-        \Hacklar\Database\Connection $db,
+        \Illuminate\Database\Connection $db,
         string $id,
         \Hacklar\WorkflowSuspended $wait,
         ?int $expectedRetry,
@@ -601,7 +601,7 @@ abstract final class WorkflowRuns {
     }
 
     public static async function finish(
-        \Hacklar\Database\Connection $db,
+        \Illuminate\Database\Connection $db,
         string $id,
         string $state,
         ?string $output = null,
@@ -623,7 +623,7 @@ abstract final class WorkflowRuns {
     }
 
     public static async function cancel(
-        \Hacklar\Database\Connection $db,
+        \Illuminate\Database\Connection $db,
         \Hacklar\WorkflowEvents $events,
         string $id,
         ?string $reason = null,
@@ -646,7 +646,7 @@ abstract final class WorkflowRuns {
     }
 
     public static async function transition(
-        \Hacklar\Database\Connection $db,
+        \Illuminate\Database\Connection $db,
         string $id,
         string $state,
         ?string $output,
@@ -745,7 +745,7 @@ abstract final class WorkflowRuns {
     }
 
     public static async function recordRetry(
-        \Hacklar\Database\Connection $db,
+        \Illuminate\Database\Connection $db,
         string $id,
         int $generation,
         string $error,
@@ -923,7 +923,7 @@ abstract final class WorkflowRuns {
     }
 
     public static async function prune(
-        \Hacklar\Database\Connection $db,
+        \Illuminate\Database\Connection $db,
         int $before,
         bool $split = false,
     ): Awaitable<int> {

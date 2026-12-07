@@ -1,7 +1,7 @@
 namespace Hacklar;
 
-use type Hacklar\Contracts\Auth\Guard;
-use type Hacklar\Http\Request;
+use type Illuminate\Contracts\Auth\Guard;
+use type Illuminate\Http\Request;
 
 type CallbackGuardIdentity = shape('principal' => string, 'user' => nonnull);
 

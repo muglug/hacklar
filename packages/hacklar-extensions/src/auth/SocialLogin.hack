@@ -36,7 +36,7 @@ final class SocialLogin {
     private ?string $microsoftTenant = null;
 
     public function __construct(
-        private \Hacklar\Database\Connection $db,
+        private \Illuminate\Database\Connection $db,
         private \Hacklar\HttpClient $http,
         private \Hacklar\OAuthProvider $provider,
     ) {
@@ -157,7 +157,7 @@ final class SocialLogin {
     public async function redirect(
         vec<string> $scopes = vec[],
         dict<string, string> $options = dict[],
-    ): Awaitable<\Hacklar\Http\Response> {
+    ): Awaitable<\Illuminate\Http\Response> {
         $requested = keyset(Str\split($this->provider['scope'], ' '));
         foreach ($scopes as $scope) {
             invariant(
@@ -225,7 +225,7 @@ final class SocialLogin {
                 'code_challenge' => $challenge,
                 'code_challenge_method' => 'S256',
             ]));
-        return new \Hacklar\Http\Response(302, '', dict[
+        return new \Illuminate\Http\Response(302, '', dict[
             'Location' => $url,
             'Cache-Control' => 'no-store',
             'Set-Cookie' => $this->cookieName().
@@ -392,7 +392,7 @@ final class SocialLogin {
                 ],
                 null,
             );
-        } catch (\Hacklar\Http\Client\ConnectionException $_) {
+        } catch (\Illuminate\Http\Client\ConnectionException $_) {
             return null;
         }
         if ($reply['status'] !== 200) return null;
@@ -431,8 +431,8 @@ final class SocialLogin {
     }
 
     public async function callback(
-        \Hacklar\Http\Request $request,
-    ): Awaitable<\Hacklar\Http\Response> {
+        \Illuminate\Http\Request $request,
+    ): Awaitable<\Illuminate\Http\Response> {
         $cookie = $request->cookies[$this->cookieName()] ?? '';
         $state = $request->query('state');
         $code = $request->query('code');
@@ -559,7 +559,7 @@ final class SocialLogin {
         }
         $auth = new \Hacklar\BrowserAuth($this->db);
         $response = await $auth->login($request, $identity);
-        \Hacklar\Cookie\CookieJar::forget($response, $this->cookieName());
+        \Illuminate\Cookie\CookieJar::forget($response, $this->cookieName());
         if (
             $request->prefers(vec['application/json', 'text/html']) ===
                 'text/html'

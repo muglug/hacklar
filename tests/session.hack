@@ -3,18 +3,18 @@ namespace Hacklar\Test;
 use namespace Hacklar;
 use namespace HH\Lib\{Str, Vec};
 use type Hacklar\{Clock, Handler, LockBackend, Method, SessionStore, Sql};
-use type Hacklar\Cache\Lock;
-use type Hacklar\Container\Container;
-use type Hacklar\Contracts\Cache\LockTimeoutException;
-use type Hacklar\Contracts\Encryption\Encrypter as EncrypterContract;
-use type Hacklar\Cookie\Middleware\EncryptCookies;
-use type Hacklar\Database\{Connection, DatabaseManager};
-use type Hacklar\Encryption\Encrypter;
-use type Hacklar\Http\{Request, Response};
-use type Hacklar\Http\Middleware\TrustProxies;
-use type Hacklar\Routing\{Redirector, Router, UrlGenerator};
-use type Hacklar\Session\Middleware\StartSession;
-use type Hacklar\Session\{
+use type Illuminate\Cache\Lock;
+use type Illuminate\Container\Container;
+use type Illuminate\Contracts\Cache\LockTimeoutException;
+use type Illuminate\Contracts\Encryption\Encrypter as EncrypterContract;
+use type Illuminate\Cookie\Middleware\EncryptCookies;
+use type Illuminate\Database\{Connection, DatabaseManager};
+use type Illuminate\Encryption\Encrypter;
+use type Illuminate\Http\{Request, Response};
+use type Illuminate\Http\Middleware\TrustProxies;
+use type Illuminate\Routing\{Redirector, Router, UrlGenerator};
+use type Illuminate\Session\Middleware\StartSession;
+use type Illuminate\Session\{
     CookieSessionHandler,
     DatabaseSessionHandler,
     SessionManager,
@@ -22,11 +22,11 @@ use type Hacklar\Session\{
 };
 
 function session_request(
-    \Hacklar\Http\Response $response,
-): \Hacklar\Http\Request {
+    \Illuminate\Http\Response $response,
+): \Illuminate\Http\Request {
     $header = $response->headers['Set-Cookie'] ?? '';
     $pair = Str\split(Str\split($header, ';', 2)[0], '=', 2);
-    return new \Hacklar\Http\Request(
+    return new \Illuminate\Http\Request(
         'GET',
         '/',
         '',
@@ -45,10 +45,10 @@ function session_response_cookies(Response $response): dict<string, string> {
     return $cookies;
 }
 async function sessions_contract(Hacklar\SessionStore $store): Awaitable<void> {
-    $guest = await \Hacklar\Session\Store::open(
+    $guest = await \Illuminate\Session\Store::open(
         $store,
         60,
-        new \Hacklar\Http\Request('GET', '/'),
+        new \Illuminate\Http\Request('GET', '/'),
     );
     $guest->put('cart', vec['one']);
     $guest->put('profile.name', 'Ada');
@@ -72,16 +72,16 @@ async function sessions_contract(Hacklar\SessionStore $store): Awaitable<void> {
         'Nested and list removal',
     );
     $guest->flash('success', 'Saved');
-    $response = new \Hacklar\Http\Response(200, '');
+    $response = new \Illuminate\Http\Response(200, '');
     await $guest->save($response);
     $r = session_request($response);
-    $first = await \Hacklar\Session\Store::open($store, 60, $r);
+    $first = await \Illuminate\Session\Store::open($store, 60, $r);
     invariant(
         $first->get('success') === 'Saved' &&
             $first->get('cart') === vec['one'],
         'Session and flash',
     );
-    $other = await \Hacklar\Session\Store::open($store, 60, $r);
+    $other = await \Illuminate\Session\Store::open($store, 60, $r);
     invariant(
         $other->get('success') === 'Saved',
         'Opening a session does not age flash data',
@@ -89,19 +89,19 @@ async function sessions_contract(Hacklar\SessionStore $store): Awaitable<void> {
     $first->put('left', 1);
     $other->put('right', 2);
     concurrent {
-        await $first->save(new \Hacklar\Http\Response(200, ''));
-        await $other->save(new \Hacklar\Http\Response(200, ''));
+        await $first->save(new \Illuminate\Http\Response(200, ''));
+        await $other->save(new \Illuminate\Http\Response(200, ''));
     }
-    $merged = await \Hacklar\Session\Store::open($store, 60, $r);
+    $merged = await \Illuminate\Session\Store::open($store, 60, $r);
     invariant(
         $merged->get('left') is null && $merged->get('right') === 2,
         'The last session writer wins',
     );
     $merged->forget('left');
     $merged->regenerate();
-    $rotated = new \Hacklar\Http\Response(200, '');
+    $rotated = new \Illuminate\Http\Response(200, '');
     await $merged->save($rotated);
-    $next = await \Hacklar\Session\Store::open(
+    $next = await \Illuminate\Session\Store::open(
         $store,
         60,
         session_request($rotated),
@@ -111,35 +111,38 @@ async function sessions_contract(Hacklar\SessionStore $store): Awaitable<void> {
         'Rotation preserves values',
     );
     $other->put('outdated', 'request');
-    await $other->save(new \Hacklar\Http\Response(200, ''));
-    $retained = await \Hacklar\Session\Store::open($store, 60, $r);
+    await $other->save(new \Illuminate\Http\Response(200, ''));
+    $retained = await \Illuminate\Session\Store::open($store, 60, $r);
     invariant(
         $retained->get('cart') === vec['one'] &&
             $retained->get('outdated') === 'request',
         'Regenerate retains the old session unless destruction is requested',
     );
     $retained->regenerate(true);
-    await $retained->save(new \Hacklar\Http\Response(200, ''));
-    $revoked = await \Hacklar\Session\Store::open($store, 60, $r);
+    await $retained->save(new \Illuminate\Http\Response(200, ''));
+    $revoked = await \Illuminate\Session\Store::open($store, 60, $r);
     invariant(
         $revoked->get('cart') is null,
         'Explicit destruction revokes the old session',
     );
     $next->invalidate();
-    $fresh = new \Hacklar\Http\Response(200, '');
+    $fresh = new \Illuminate\Http\Response(200, '');
     await $next->save($fresh);
-    $empty =
-        await \Hacklar\Session\Store::open($store, 60, session_request($fresh));
+    $empty = await \Illuminate\Session\Store::open(
+        $store,
+        60,
+        session_request($fresh),
+    );
     invariant($empty->get('cart') is null, 'Invalidation clears data');
 }
 
 async function session_data_contract(
     Hacklar\SessionStore $store,
 ): Awaitable<void> {
-    $session = await \Hacklar\Session\Store::open(
+    $session = await \Illuminate\Session\Store::open(
         $store,
         60,
-        new \Hacklar\Http\Request('GET', '/'),
+        new \Illuminate\Http\Request('GET', '/'),
     );
     $session->put(dict[
         'profile.name' => 'Ada',
@@ -278,16 +281,16 @@ async function session_data_contract(
             $calls->value === 3,
         'Old input keeps explicit null and evaluates missing-key defaults lazily',
     );
-    $response = new \Hacklar\Http\Response(200, '');
+    $response = new \Illuminate\Http\Response(200, '');
     await $session->save($response);
     $request = session_request($response);
-    $next = await \Hacklar\Session\Store::open($store, 60, $request);
+    $next = await \Illuminate\Session\Store::open($store, 60, $request);
     invariant(
         $next->getOldInput() === $input && $next->get('counter.missing') === -3,
         'Old input survives one save and session counter values persist',
     );
-    await $next->save(new \Hacklar\Http\Response(200, ''));
-    $last = await \Hacklar\Session\Store::open($store, 60, $request);
+    await $next->save(new \Illuminate\Http\Response(200, ''));
+    $last = await \Illuminate\Session\Store::open($store, 60, $request);
     invariant(
         !$last->hasOldInput() && $last->get('counter.missing') === -3,
         'Old input expires on the next save and leaves ordinary values in place',
@@ -298,12 +301,12 @@ async function session_flash_contract(
     Hacklar\SessionStore $store,
 ): Awaitable<void> {
     $token = Str\repeat('b', 64);
-    $request = new \Hacklar\Http\Request(
+    $request = new \Illuminate\Http\Request(
         'GET',
         '/',
         '',
         dict[],
-        dict[\Hacklar\Session\Store::COOKIE => $token],
+        dict[\Illuminate\Session\Store::COOKIE => $token],
     );
     await $store->write(
         \hash('sha256', $token) as string,
@@ -320,7 +323,7 @@ async function session_flash_contract(
         ),
         60,
     );
-    $first = await \Hacklar\Session\Store::open($store, 60, $request);
+    $first = await \Illuminate\Session\Store::open($store, 60, $request);
     invariant(
         $first->get('notice.legacy') === 'from the previous format' &&
             $first->get('notice.sibling') === 'persisted',
@@ -361,8 +364,8 @@ async function session_flash_contract(
         $first->get('notice.current') === 'only this request',
         'Now exposes its value immediately',
     );
-    await $first->save(new \Hacklar\Http\Response(200, ''));
-    $second = await \Hacklar\Session\Store::open($store, 60, $request);
+    await $first->save(new \Illuminate\Http\Response(200, ''));
+    $second = await \Illuminate\Session\Store::open($store, 60, $request);
     invariant(
         $second->get('notice.current') is null &&
             $second->get('notice.next') === 'edited' &&
@@ -370,8 +373,8 @@ async function session_flash_contract(
         'Save keeps the latest new and retained values and expires current-only flash',
     );
     $second->flash('notice.legacy', 'flashed again');
-    await $second->save(new \Hacklar\Http\Response(200, ''));
-    $third = await \Hacklar\Session\Store::open($store, 60, $request);
+    await $second->save(new \Illuminate\Http\Response(200, ''));
+    $third = await \Illuminate\Session\Store::open($store, 60, $request);
     invariant(
         $third->get('notice.next') is null &&
             $third->get('notice.legacy') === 'flashed again' &&
@@ -379,8 +382,8 @@ async function session_flash_contract(
         'Old dotted flash keys expire independently and flashing again renews a key',
     );
     $third->reflash();
-    await $third->save(new \Hacklar\Http\Response(200, ''));
-    $fourth = await \Hacklar\Session\Store::open($store, 60, $request);
+    await $third->save(new \Illuminate\Http\Response(200, ''));
+    $fourth = await \Illuminate\Session\Store::open($store, 60, $request);
     invariant(
         $fourth->get('notice.legacy') === 'flashed again',
         'Reflash retains all old flash values for another request',
@@ -390,7 +393,7 @@ async function session_flash_contract(
 async function request_flash_contract(
     Hacklar\SessionStore $store,
 ): Awaitable<void> {
-    $request = new \Hacklar\Http\Request('POST', '/');
+    $request = new \Illuminate\Http\Request('POST', '/');
     $request->query = dict['name' => 'query', 'page' => 2];
     $request->form = dict[
         'name' => null,
@@ -399,7 +402,7 @@ async function request_flash_contract(
         4 => 'integer key',
         '08' => 'string key',
     ];
-    $session = await \Hacklar\Session\Store::open($store, 60, $request);
+    $session = await \Illuminate\Session\Store::open($store, 60, $request);
     $request->session = $session;
     $session->put('cart', 'keep');
     $request->flash();
@@ -419,11 +422,11 @@ async function request_flash_contract(
     );
 
     $request->flashOnly('name', 'rows.1.name', 4, '08', 'absent');
-    $response = new \Hacklar\Http\Response(200, '');
+    $response = new \Illuminate\Http\Response(200, '');
     await $session->save($response);
 
     $next = session_request($response);
-    $nextSession = await \Hacklar\Session\Store::open($store, 60, $next);
+    $nextSession = await \Illuminate\Session\Store::open($store, 60, $next);
     $next->session = $nextSession;
     invariant(
         $next->old() ===
@@ -437,10 +440,10 @@ async function request_flash_contract(
             $next->old('absent', 'fallback') === 'fallback',
         'Selecting old input persists only present fields and preserves indexes',
     );
-    await $nextSession->save(new \Hacklar\Http\Response(200, ''));
+    await $nextSession->save(new \Illuminate\Http\Response(200, ''));
 
     $after = session_request($response);
-    $afterSession = await \Hacklar\Session\Store::open($store, 60, $after);
+    $afterSession = await \Illuminate\Session\Store::open($store, 60, $after);
     $after->session = $afterSession;
     invariant($after->old() === dict[], 'Old input expires after one request');
     $after->query = dict['new' => 'value'];
@@ -453,10 +456,10 @@ async function request_flash_contract(
             $afterSession->get('cart') === 'keep',
         'Flushing old input keeps other flashed and persistent data',
     );
-    await $afterSession->save(new \Hacklar\Http\Response(200, ''));
+    await $afterSession->save(new \Illuminate\Http\Response(200, ''));
 
     $last = session_request($response);
-    $lastSession = await \Hacklar\Session\Store::open($store, 60, $last);
+    $lastSession = await \Illuminate\Session\Store::open($store, 60, $last);
     $last->session = $lastSession;
     invariant(
         $last->old('new', 'fallback') === 'fallback' &&
@@ -788,16 +791,16 @@ async function navigation_redirect_contract(
 }
 
 async function csrf_contract(Hacklar\SessionStore $store): Awaitable<void> {
-    $sessions = new \Hacklar\Session\Middleware\StartSession($store, 60);
-    $csrf = new \Hacklar\Foundation\Http\Middleware\PreventRequestForgery(
+    $sessions = new \Illuminate\Session\Middleware\StartSession($store, 60);
+    $csrf = new \Illuminate\Foundation\Http\Middleware\PreventRequestForgery(
         vec['/signed/*'],
         true,
     );
     $response = await $sessions->handle(
-        new \Hacklar\Http\Request('GET', '/form'),
+        new \Illuminate\Http\Request('GET', '/form'),
         $r ==> $csrf->handle(
             $r,
-            async $_ ==> new \Hacklar\Http\Response(200, 'form'),
+            async $_ ==> new \Illuminate\Http\Response(200, 'form'),
         ),
     );
     $csrfCookie = $response->headers['Set-Cookie'] ?? '';
@@ -812,9 +815,9 @@ async function csrf_contract(Hacklar\SessionStore $store): Awaitable<void> {
         2,
     );
     $cookies = dict[$session[0] => $session[1]];
-    $ok = async (\Hacklar\Http\Request $_) ==>
-        new \Hacklar\Http\Response(204, '');
-    $withToken = new \Hacklar\Http\Request(
+    $ok = async (\Illuminate\Http\Request $_) ==>
+        new \Illuminate\Http\Response(204, '');
+    $withToken = new \Illuminate\Http\Request(
         'POST',
         '/form',
         '',
@@ -828,7 +831,7 @@ async function csrf_contract(Hacklar\SessionStore $store): Awaitable<void> {
             204,
         'Session-bound XSRF header allows the write',
     );
-    $secure = new \Hacklar\Http\Request(
+    $secure = new \Illuminate\Http\Request(
         'POST',
         '/form',
         '',
@@ -851,7 +854,7 @@ async function csrf_contract(Hacklar\SessionStore $store): Awaitable<void> {
             204,
         'Fetch Metadata uses the configured origin policy on HTTP too',
     );
-    $excluded = new \Hacklar\Http\Request('POST', '/signed/webhook');
+    $excluded = new \Illuminate\Http\Request('POST', '/signed/webhook');
     $reply = await $csrf->handle($excluded, $ok);
     invariant(
         $reply->status === 204 && !isset($reply->headers['Set-Cookie']),
@@ -860,19 +863,19 @@ async function csrf_contract(Hacklar\SessionStore $store): Awaitable<void> {
 }
 
 async function request_guard_contract(): Awaitable<void> {
-    $guard = new \Hacklar\Auth\RequestGuard(
+    $guard = new \Illuminate\Auth\RequestGuard(
         async $r ==> ($r->headers['x-service-key'] ?? '') === 'demo-key'
             ? 'service-account'
             : null,
         null,
     );
-    $app = \Hacklar\Foundation\Application::configure()
+    $app = \Illuminate\Foundation\Application::configure()
         ->withMiddleware(($r, $next) ==> $guard->handle($r, $next))
         ->withRouting(
             ($routes, $_) ==> {
                 $routes->get(
                     '/identity',
-                    async $r ==> \Hacklar\Http\Response::json(
+                    async $r ==> \Illuminate\Http\Response::json(
                         shape('user' => $r->principal),
                     ),
                 );
@@ -880,13 +883,13 @@ async function request_guard_contract(): Awaitable<void> {
         )
         ->create();
     $missing =
-        await $app->handle(new \Hacklar\Http\Request('GET', '/identity'));
+        await $app->handle(new \Illuminate\Http\Request('GET', '/identity'));
     invariant(
         $missing->status === 401 &&
             !isset($missing->headers['WWW-Authenticate']),
         'An absent custom credential returns 401',
     );
-    $good = await $app->handle(new \Hacklar\Http\Request(
+    $good = await $app->handle(new \Illuminate\Http\Request(
         'GET',
         '/identity',
         '',
@@ -899,7 +902,7 @@ async function request_guard_contract(): Awaitable<void> {
         'Custom stateless guard supplies the principal',
     );
 
-    $typed = \Hacklar\Auth\TokenGuard::forUser(
+    $typed = \Illuminate\Auth\TokenGuard::forUser(
         async $token ==> $token === 'demo-user-token'
             ? new SessionTestUser('service-account')
             : null,
@@ -910,7 +913,7 @@ async function request_guard_contract(): Awaitable<void> {
             ? null
             : new Hacklar\HttpError(403, 'Wrong owner'),
     );
-    $typedApp = \Hacklar\Foundation\Application::configure()
+    $typedApp = \Illuminate\Foundation\Application::configure()
         ->withMiddleware(($r, $next) ==> $typed->handle($r, $next))
         ->withRouting(($routes, $_) ==> {
             $routes->get('/owned/{owner}', async $r ==> {
@@ -923,12 +926,12 @@ async function request_guard_contract(): Awaitable<void> {
                     $user?->id === $r->principal && $r->user<string>() is null,
                     'The typed user and principal agree in the handler',
                 );
-                return new \Hacklar\Http\Response(204, '');
+                return new \Illuminate\Http\Response(204, '');
             });
         })
         ->create();
     $anonymous = await $typedApp->handle(
-        new \Hacklar\Http\Request('GET', '/owned/service-account'),
+        new \Illuminate\Http\Request('GET', '/owned/service-account'),
     );
     invariant(
         $anonymous->status === 401 &&
@@ -936,7 +939,7 @@ async function request_guard_contract(): Awaitable<void> {
         'Missing typed bearer credential includes its challenge',
     );
     $headers = dict['authorization' => 'Bearer demo-user-token'];
-    $request = new \Hacklar\Http\Request(
+    $request = new \Illuminate\Http\Request(
         'GET',
         '/owned/service-account',
         '',
@@ -951,7 +954,7 @@ async function request_guard_contract(): Awaitable<void> {
         'Typed stateless authentication passes the user to a policy',
     );
     $forbidden = await $typedApp->handle(
-        new \Hacklar\Http\Request(
+        new \Illuminate\Http\Request(
             'GET',
             '/owned/another-account',
             '',
@@ -966,7 +969,7 @@ final class SessionTestUser {
 }
 
 async function typed_session_contract(
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
     $auth = new Hacklar\BrowserAuth($db);
     $token = Str\repeat('a', 64);
@@ -974,7 +977,7 @@ async function typed_session_contract(
     $cookie = dict['__Host-lara' => $token];
     $lookups = new \HH\Lib\Ref(0);
     $active = new \HH\Lib\Ref(true);
-    $guard = new \Hacklar\Auth\SessionGuard<SessionTestUser>(
+    $guard = new \Illuminate\Auth\SessionGuard<SessionTestUser>(
         $auth,
         async $principal ==> {
             $lookups->value++;
@@ -983,10 +986,11 @@ async function typed_session_contract(
         },
         '/sign-in',
     );
-    $read = new \Hacklar\Http\Request('GET', '/settings', '', dict[], $cookie);
+    $read =
+        new \Illuminate\Http\Request('GET', '/settings', '', dict[], $cookie);
     $legacy = await $auth->authenticate(
-        new \Hacklar\Http\Request('GET', '/settings', '', dict[], $cookie),
-        async $request ==> \Hacklar\Http\Response::json(
+        new \Illuminate\Http\Request('GET', '/settings', '', dict[], $cookie),
+        async $request ==> \Illuminate\Http\Response::json(
             shape('principal' => $request->principal),
         ),
     );
@@ -1010,10 +1014,10 @@ async function typed_session_contract(
             $lookups->value === 1,
         'Typed auth resolves a session user once across concurrent readers',
     );
-    $ok = async (\Hacklar\Http\Request $_) ==>
-        new \Hacklar\Http\Response(200, '');
+    $ok = async (\Illuminate\Http\Request $_) ==>
+        new \Illuminate\Http\Response(200, '');
     $write =
-        new \Hacklar\Http\Request('POST', '/settings', '', dict[], $cookie);
+        new \Illuminate\Http\Request('POST', '/settings', '', dict[], $cookie);
     try {
         await $guard->authenticate($write, $ok);
         invariant_violation('A browser write bypassed CSRF');
@@ -1025,7 +1029,7 @@ async function typed_session_contract(
     }
 
     $active->value = false;
-    $guest = new \Hacklar\Http\Request(
+    $guest = new \Illuminate\Http\Request(
         'GET',
         '/settings',
         '',
@@ -1033,8 +1037,8 @@ async function typed_session_contract(
         $cookie,
     );
     $guest->rawQuery = 'tab=security';
-    $guest->session = await \Hacklar\Session\Store::open(
-        new \Hacklar\Session\DatabaseSessionHandler($db),
+    $guest->session = await \Illuminate\Session\Store::open(
+        new \Illuminate\Session\DatabaseSessionHandler($db),
         60,
         $guest,
     );
@@ -1051,7 +1055,7 @@ async function typed_session_contract(
         'A missing user is a memoized guest on the next request',
     );
     $active->value = true;
-    $logout = new \Hacklar\Http\Request(
+    $logout = new \Illuminate\Http\Request(
         'POST',
         '/logout',
         '',
@@ -1071,7 +1075,7 @@ async function typed_session_contract(
 }
 
 final class SessionTestUserProvider
-    implements \Hacklar\Contracts\Auth\UserProvider<SessionTestUser> {
+    implements \Illuminate\Contracts\Auth\UserProvider<SessionTestUser> {
     public int $rehashes = 0;
 
     public async function retrieveById(
@@ -1107,7 +1111,7 @@ final class SessionTestUserProvider
 
 async function stateful_guard_contract(Connection $db): Awaitable<void> {
     $provider = new SessionTestUserProvider();
-    $guard = \Hacklar\Auth\SessionGuard::withProvider<SessionTestUser>(
+    $guard = \Illuminate\Auth\SessionGuard::withProvider<SessionTestUser>(
         new Hacklar\BrowserAuth($db),
         $provider,
         $user ==> $user->id,
@@ -1315,14 +1319,14 @@ async function stateful_guard_contract(Connection $db): Awaitable<void> {
 async function stateful_guard_transaction_contract(
     Connection $db,
 ): Awaitable<void> {
-    $guard = \Hacklar\Auth\SessionGuard::withProvider<SessionTestUser>(
+    $guard = \Illuminate\Auth\SessionGuard::withProvider<SessionTestUser>(
         new Hacklar\BrowserAuth($db),
         new SessionTestUserProvider(),
         $user ==> $user->id,
     );
     $request = new Request('GET', '/');
     $store = await Store::open(
-        new \Hacklar\Session\ArraySessionHandler(),
+        new \Illuminate\Session\ArraySessionHandler(),
         60,
         $request,
     );
@@ -1458,7 +1462,7 @@ async function stateful_guard_transaction_contract(
 
 async function auth_manager_contract(Connection $db): Awaitable<void> {
     $browser = new Hacklar\BrowserAuth($db);
-    $auth = new \Hacklar\Auth\AuthManager<SessionTestUser>(
+    $auth = new \Illuminate\Auth\AuthManager<SessionTestUser>(
         'web',
         dict[
             'web' => shape('driver' => 'browser'),
@@ -1479,7 +1483,7 @@ async function auth_manager_contract(Connection $db): Awaitable<void> {
                 $provider is nonnull,
                 'The browser guard requires a provider',
             );
-            return \Hacklar\Auth\SessionGuard::withProvider<SessionTestUser>(
+            return \Illuminate\Auth\SessionGuard::withProvider<SessionTestUser>(
                 $browser,
                 $provider,
                 $user ==> $user->id,
@@ -1498,7 +1502,8 @@ async function auth_manager_contract(Connection $db): Awaitable<void> {
         );
     invariant(!$auth->hasResolvedGuards(), 'Guard instances start unresolved');
 
-    $gate = new \Hacklar\Auth\Middleware\Authenticate($auth, $_ ==> '/sign-in');
+    $gate =
+        new \Illuminate\Auth\Middleware\Authenticate($auth, $_ ==> '/sign-in');
     $inspect = async (Request $request) ==> {
         $user = await ($auth->userResolver())($request, null);
         invariant(
@@ -1512,7 +1517,7 @@ async function auth_manager_contract(Connection $db): Awaitable<void> {
             'csrf' => $request->csrfToken,
         ));
     };
-    $app = \Hacklar\Foundation\Application::configure()
+    $app = \Illuminate\Foundation\Application::configure()
         ->withRouting(($routes, $_) ==> {
             $routes
                 ->get('/first', $inspect)
@@ -1658,34 +1663,34 @@ async function auth_manager_contract(Connection $db): Awaitable<void> {
 }
 
 async function auth_lifecycle_events_contract(Connection $db): Awaitable<void> {
-    $guard = \Hacklar\Auth\SessionGuard::withProvider<SessionTestUser>(
+    $guard = \Illuminate\Auth\SessionGuard::withProvider<SessionTestUser>(
         new Hacklar\BrowserAuth($db),
         new SessionTestUserProvider(),
         $user ==> $user->id,
         '/sign-in',
         'members',
     );
-    $events = new \Hacklar\Events\Dispatcher<
-        \Hacklar\Auth\SessionGuardEvent<SessionTestUser>,
+    $events = new \Illuminate\Events\Dispatcher<
+        \Illuminate\Auth\SessionGuardEvent<SessionTestUser>,
     >();
     $seen = new \HH\Lib\Ref(vec[]);
     $observed = new \HH\Lib\Ref<?Request>(null);
     $guard->setDispatcher($events);
     $events->listen(async $event ==> {
-        if ($event is \Hacklar\Auth\Events\Attempting) {
+        if ($event is \Illuminate\Auth\Events\Attempting) {
             invariant(
                 $event->guard === 'members',
                 'Listeners receive the configured guard name',
             );
             $id = $event->credentials['id'] ?? '';
             $seen->value[] = tuple('attempt', $id, $event->remember);
-        } else if ($event is \Hacklar\Auth\Events\Validated<_>) {
+        } else if ($event is \Illuminate\Auth\Events\Validated<_>) {
             invariant(
                 $event->guard === 'members',
                 'Listeners receive the configured guard name',
             );
             $seen->value[] = tuple('validated', $event->user->id, false);
-        } else if ($event is \Hacklar\Auth\Events\Failed<_>) {
+        } else if ($event is \Illuminate\Auth\Events\Failed<_>) {
             invariant(
                 $event->guard === 'members',
                 'Listeners receive the configured guard name',
@@ -1695,7 +1700,7 @@ async function auth_lifecycle_events_contract(Connection $db): Awaitable<void> {
                 'Failed carries the attempted credentials',
             );
             $seen->value[] = tuple('failed', $event->user?->id, false);
-        } else if ($event is \Hacklar\Auth\Events\Login<_>) {
+        } else if ($event is \Illuminate\Auth\Events\Login<_>) {
             invariant(
                 $event->guard === 'members',
                 'Listeners receive the configured guard name',
@@ -1709,7 +1714,7 @@ async function auth_lifecycle_events_contract(Connection $db): Awaitable<void> {
                     'Login listeners see the published browser user and CSRF token',
                 );
             $seen->value[] = tuple('login', $event->user->id, $event->remember);
-        } else if ($event is \Hacklar\Auth\Events\Authenticated<_>) {
+        } else if ($event is \Illuminate\Auth\Events\Authenticated<_>) {
             invariant(
                 $event->guard === 'members',
                 'Listeners receive the configured guard name',
@@ -1901,8 +1906,8 @@ async function database_auth_provider_contract(
         'account_id INTEGER PRIMARY KEY, login VARCHAR(100) NOT NULL, '.
         'tenant VARCHAR(100) NOT NULL, password_digest VARCHAR(255) NULL)',
     ));
-    $previousHasher = new \Hacklar\Hashing\BcryptHasher(dict['rounds' => 4]);
-    $hasher = new \Hacklar\Hashing\BcryptHasher(dict['rounds' => 5]);
+    $previousHasher = new \Illuminate\Hashing\BcryptHasher(dict['rounds' => 4]);
+    $hasher = new \Illuminate\Hashing\BcryptHasher(dict['rounds' => 5]);
     $oldHash = $previousHasher->make('test-password');
     await Hacklar\Writes::insert($db, 'fixture_auth_users', vec[
         dict[
@@ -1924,19 +1929,19 @@ async function database_auth_provider_contract(
             'password_digest' => null,
         ],
     ]);
-    $events = new \Hacklar\Events\Dispatcher<
-        \Hacklar\Auth\SessionGuardEvent<\Hacklar\Auth\GenericUser>,
+    $events = new \Illuminate\Events\Dispatcher<
+        \Illuminate\Auth\SessionGuardEvent<\Illuminate\Auth\GenericUser>,
     >();
     $loggedIn = new \HH\Lib\Ref(vec[]);
     $events->listen(async $event ==> {
-        if ($event is \Hacklar\Auth\Events\Login<_>)
+        if ($event is \Illuminate\Auth\Events\Login<_>)
             $loggedIn->value[] = tuple(
                 $event->guard,
                 $event->user->getAuthIdentifier(),
                 $event->remember,
             );
     });
-    $auth = \Hacklar\Auth\AuthManager::database(
+    $auth = \Illuminate\Auth\AuthManager::database(
         $db,
         $hasher,
         'members',
@@ -2002,7 +2007,7 @@ async function database_auth_provider_contract(
         );
     }
 
-    $app = \Hacklar\Foundation\Application::configure()
+    $app = \Illuminate\Foundation\Application::configure()
         ->withRouting(($routes, $_) ==> {
             $routes->addRoute(
                 Hacklar\Method::POST,
@@ -2024,7 +2029,8 @@ async function database_auth_provider_contract(
                 },
             );
             $routes->get('/profile', async $request ==> {
-                $user = $request->user<\Hacklar\Auth\GenericUser>() as nonnull;
+                $user = $request->user<\Illuminate\Auth\GenericUser>()
+                    as nonnull;
                 return Response::json(shape(
                     'id' => $user->getAuthIdentifier(),
                     'tenant' => $user->getAttribute('tenant'),
@@ -2139,8 +2145,8 @@ async function eloquent_auth_provider_contract(
         'id BIGINT PRIMARY KEY, name VARCHAR(120) NOT NULL, '.
         'email VARCHAR(190) NOT NULL, bio TEXT, score INTEGER NOT NULL)',
     ));
-    $oldHasher = new \Hacklar\Hashing\BcryptHasher(dict['rounds' => 4]);
-    $hasher = new \Hacklar\Hashing\BcryptHasher(dict['rounds' => 5]);
+    $oldHasher = new \Illuminate\Hashing\BcryptHasher(dict['rounds' => 4]);
+    $hasher = new \Illuminate\Hashing\BcryptHasher(dict['rounds' => 5]);
     $oldHash = $oldHasher->make('fixture-password');
     await Hacklar\Writes::insert($db, 'users', vec[
         dict[
@@ -2188,7 +2194,7 @@ async function eloquent_auth_provider_contract(
             vec[\App\Models\UsersFields::email, \App\Models\UsersFields::score],
     );
     $provider =
-        new \Hacklar\Auth\EloquentUserProvider($db, $oldHasher, $config);
+        new \Illuminate\Auth\EloquentUserProvider($db, $oldHasher, $config);
     $provider->setHasher($hasher)
         ->withQuery($builder ==> {
             $builder->where(#score, 1);
@@ -2285,7 +2291,7 @@ async function eloquent_auth_provider_contract(
     $special->setRawAttributes(dict['secret_key' => 'stored-non-id-key'], true);
     $special->secret_key = 'unsaved-key-edit';
     invariant(
-        \Hacklar\Auth\EloquentUserProvider::identifier($special) ===
+        \Illuminate\Auth\EloquentUserProvider::identifier($special) ===
             'stored-non-id-key',
         'A user identifier comes from the original persisted key instead of a mutable property',
     );
@@ -2295,11 +2301,11 @@ async function eloquent_auth_provider_contract(
         $query->where(#score, 0, Hacklar\Comparison::GT);
     });
     try {
-        $events = new \Hacklar\Events\Dispatcher<
-            \Hacklar\Auth\SessionGuardEvent<\App\Models\Users>,
+        $events = new \Illuminate\Events\Dispatcher<
+            \Illuminate\Auth\SessionGuardEvent<\App\Models\Users>,
         >();
         $auth = (
-            new \Hacklar\Auth\AuthManager<\App\Models\Users>(
+            new \Illuminate\Auth\AuthManager<\App\Models\Users>(
                 'members',
                 dict['members' => shape('driver' => 'session')],
                 dict[],
@@ -2385,7 +2391,7 @@ async function eloquent_auth_provider_contract(
 
 async function in_memory_session_handlers(): Awaitable<void> {
     $clock = new Hacklar\Clock('UTC', 100);
-    $array = new \Hacklar\Session\ArraySessionHandler($clock);
+    $array = new \Illuminate\Session\ArraySessionHandler($clock);
     $entry = shape('revision' => 'revision', 'contents' => "bytes\x00value");
     await $array->write('short', $entry, 5);
     await $array->write('long', $entry, 20);
@@ -2409,7 +2415,7 @@ async function in_memory_session_handlers(): Awaitable<void> {
     await sessions_contract($array);
     await session_flash_contract($array);
 
-    $null = new \Hacklar\Session\NullSessionHandler();
+    $null = new \Illuminate\Session\NullSessionHandler();
     await $null->write('ignored', $entry, 20);
     await $null->destroy('ignored');
     $ignored = await $null->read('ignored');
@@ -2418,17 +2424,17 @@ async function in_memory_session_handlers(): Awaitable<void> {
         'The null handler accepts writes and retains no entries',
     );
 
-    $middleware = new \Hacklar\Session\Middleware\StartSession($null, 60);
+    $middleware = new \Illuminate\Session\Middleware\StartSession($null, 60);
     $first = await $middleware->handle(
-        new \Hacklar\Http\Request('GET', '/'),
+        new \Illuminate\Http\Request('GET', '/'),
         async $request ==> {
             ($request->session as nonnull)->put('volatile', 7);
-            return new \Hacklar\Http\Response(200, '');
+            return new \Illuminate\Http\Response(200, '');
         },
     );
     $second = await $middleware->handle(
         session_request($first),
-        async $request ==> new \Hacklar\Http\Response(
+        async $request ==> new \Illuminate\Http\Response(
             200,
             (string)($request->session as nonnull)->get('volatile', 'missing'),
         ),
@@ -2440,7 +2446,7 @@ async function in_memory_session_handlers(): Awaitable<void> {
 }
 
 async function session_serialization_and_lifecycle(): Awaitable<void> {
-    $handler = new \Hacklar\Session\ArraySessionHandler();
+    $handler = new \Illuminate\Session\ArraySessionHandler();
     $session = new Store('browser_session', $handler);
     invariant(!$session->isStarted(), 'A constructed session has not started');
     invariant(await $session->start(), 'Starting a session loads its state');
@@ -2529,11 +2535,11 @@ async function session_serialization_and_lifecycle(): Awaitable<void> {
 }
 
 async function encrypted_session_middleware(): Awaitable<void> {
-    $container = new \Hacklar\Container\Container();
+    $container = new \Illuminate\Container\Container();
     $oldKey = Str\repeat('o', 32);
-    $old = new \Hacklar\Encryption\Encrypter($oldKey, 'aes-256-cbc');
-    $container->instance<\Hacklar\Contracts\Encryption\Encrypter>($old);
-    $manager = new \Hacklar\Session\SessionManager(
+    $old = new \Illuminate\Encryption\Encrypter($oldKey, 'aes-256-cbc');
+    $container->instance<\Illuminate\Contracts\Encryption\Encrypter>($old);
+    $manager = new \Illuminate\Session\SessionManager(
         $container,
         'array',
         null,
@@ -2547,7 +2553,9 @@ async function encrypted_session_middleware(): Awaitable<void> {
     $first = await $middleware->handle(
         new Request('GET', '/'),
         async $request ==> {
-            $session = ($request->session as \Hacklar\Session\EncryptedStore);
+            $session = (
+                $request->session as \Illuminate\Session\EncryptedStore
+            );
             invariant(
                 $session->getEncrypter() === $old &&
                     $session->getName() === '__Host-test-session',
@@ -2571,18 +2579,21 @@ async function encrypted_session_middleware(): Awaitable<void> {
             ),
         'The handler stores authenticated ciphertext of the selected wire format',
     );
-    $current =
-        (new \Hacklar\Encryption\Encrypter(Str\repeat('n', 32), 'aes-256-cbc'))
-            ->previousKeys(vec[$oldKey]);
-    $container->instance<\Hacklar\Contracts\Encryption\Encrypter>($current);
+    $current = (
+        new \Illuminate\Encryption\Encrypter(Str\repeat('n', 32), 'aes-256-cbc')
+    )
+        ->previousKeys(vec[$oldKey]);
+    $container->instance<\Illuminate\Contracts\Encryption\Encrypter>($current);
     $read = async (Request $request) ==> new Response(
         200,
         (string)($request->session as nonnull)->get('message', 'empty'),
     );
     $rotated = await $middleware->handle($cookie, $read);
     $rotatedEntry = (await $handler->read($key)) as nonnull;
-    $currentOnly =
-        new \Hacklar\Encryption\Encrypter(Str\repeat('n', 32), 'aes-256-cbc');
+    $currentOnly = new \Illuminate\Encryption\Encrypter(
+        Str\repeat('n', 32),
+        'aes-256-cbc',
+    );
     invariant(
         $rotated->body === 'confidential session data' &&
             $currentOnly->decrypt($rotatedEntry['contents']) === $oldPlaintext,
@@ -2598,14 +2609,14 @@ async function encrypted_session_middleware(): Awaitable<void> {
 }
 
 function session_manager_selection(): void {
-    $original = new \Hacklar\Container\Container();
-    $replacement = new \Hacklar\Container\Container();
-    $originalHandler = new \Hacklar\Session\NullSessionHandler();
-    $replacementHandler = new \Hacklar\Session\ArraySessionHandler();
+    $original = new \Illuminate\Container\Container();
+    $replacement = new \Illuminate\Container\Container();
+    $originalHandler = new \Illuminate\Session\NullSessionHandler();
+    $replacementHandler = new \Illuminate\Session\ArraySessionHandler();
     $original->instance<Hacklar\SessionStore>($originalHandler);
     $replacement->instance<Hacklar\SessionStore>($replacementHandler);
 
-    $manager = new \Hacklar\Session\SessionManager($original, 'array');
+    $manager = new \Illuminate\Session\SessionManager($original, 'array');
     $calls = new \HH\Lib\Ref(0);
     $manager->extend('custom', $services ==> {
         $calls->value++;
@@ -2618,8 +2629,8 @@ function session_manager_selection(): void {
         'A session manager stores factories without resolving handlers',
     );
     invariant(
-        $manager->driver('') is \Hacklar\Session\ArraySessionHandler &&
-            $manager->driver('null') is \Hacklar\Session\NullSessionHandler,
+        $manager->driver('') is \Illuminate\Session\ArraySessionHandler &&
+            $manager->driver('null') is \Illuminate\Session\NullSessionHandler,
         'A session manager supplies its built-in drivers on demand',
     );
     $manager->setDefaultDriver('custom');
@@ -2651,9 +2662,12 @@ function session_manager_selection(): void {
         'Resetting cached drivers retains the default name and registered factories',
     );
 
-    $manager->extend('array', $_ ==> new \Hacklar\Session\NullSessionHandler());
+    $manager->extend(
+        'array',
+        $_ ==> new \Illuminate\Session\NullSessionHandler(),
+    );
     invariant(
-        $manager->driver('array') is \Hacklar\Session\NullSessionHandler,
+        $manager->driver('array') is \Illuminate\Session\NullSessionHandler,
         'A custom creator may override an unresolved built-in driver',
     );
     try {
@@ -2691,25 +2705,25 @@ function session_manager_selection(): void {
     }
     $manager->extend(
         'recursive',
-        $_ ==> new \Hacklar\Session\NullSessionHandler(),
+        $_ ==> new \Illuminate\Session\NullSessionHandler(),
     );
     invariant(
-        $manager->driver('recursive') is \Hacklar\Session\NullSessionHandler,
+        $manager->driver('recursive') is \Illuminate\Session\NullSessionHandler,
         'A failed driver resolution leaves the registry ready for another attempt',
     );
 }
 
 async function session_manager_application(
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
     $app = \App\application($db);
-    $manager = $app->service<\Hacklar\Session\SessionManager>();
+    $manager = $app->service<\Illuminate\Session\SessionManager>();
     invariant(
         $manager->getDefaultDriver() ===
             \App\setting('SESSION_DRIVER', 'database') &&
             $manager->getDrivers() === dict[] &&
             $manager->driver('database')
-                is \Hacklar\Session\DatabaseSessionHandler,
+                is \Illuminate\Session\DatabaseSessionHandler,
         'The ordinary application registers its configured default and database factory lazily',
     );
 
@@ -2719,11 +2733,11 @@ async function session_manager_application(
             $session = $request->session as nonnull;
             $count = ($session->get('count', 0) as int) + 1;
             $session->put('count', $count);
-            return new \Hacklar\Http\Response(200, (string)$count);
+            return new \Illuminate\Http\Response(200, (string)$count);
         });
     });
     $manager->setDefaultDriver('array');
-    $first = await $app->handle(new \Hacklar\Http\Request('GET', $path));
+    $first = await $app->handle(new \Illuminate\Http\Request('GET', $path));
     $secondRequest = session_request($first);
     $secondRequest->path = $path;
     $second = await $app->handle($secondRequest);
@@ -2753,8 +2767,8 @@ async function session_blocking_contract(
     SessionStore $handler,
 ): Awaitable<void> {
     $manager = (
-        new \Hacklar\Session\SessionManager(
-            new \Hacklar\Container\Container(),
+        new \Illuminate\Session\SessionManager(
+            new \Illuminate\Container\Container(),
             'fixture',
             null,
             shape('block_store' => 'test-locks'),
@@ -2828,8 +2842,8 @@ async function session_blocking_contract(
         );
 
         $globalManager = (
-            new \Hacklar\Session\SessionManager(
-                new \Hacklar\Container\Container(),
+            new \Illuminate\Session\SessionManager(
+                new \Illuminate\Container\Container(),
                 'fixture',
                 null,
                 shape(
@@ -2872,7 +2886,7 @@ async function cookie_session_driver_contract(): Awaitable<void> {
     $current = (new Encrypter(Str\repeat('c', 32), 'aes-256-cbc'))
         ->previousKeys(vec[$previous]);
     $make = (Encrypter $crypt) ==> {
-        $services = new \Hacklar\Container\Container();
+        $services = new \Illuminate\Container\Container();
         $services->instance<EncrypterContract>($crypt);
         $manager = new SessionManager(
             $services,
@@ -3013,11 +3027,13 @@ async function cookie_session_driver_contract(): Awaitable<void> {
 }
 
 async function session_middleware_controls(
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
-    $container = new \Hacklar\Container\Container();
-    $disabled =
-        new StartSession(new \Hacklar\Session\SessionManager($container), 60);
+    $container = new \Illuminate\Container\Container();
+    $disabled = new StartSession(
+        new \Illuminate\Session\SessionManager($container),
+        60,
+    );
     $plain = await $disabled->handle(
         new Request('GET', '/'),
         async $r ==> {
@@ -3034,7 +3050,7 @@ async function session_middleware_controls(
         'Unconfigured session middleware passes the response through',
     );
 
-    $store = new \Hacklar\Session\DatabaseSessionHandler($db);
+    $store = new \Illuminate\Session\DatabaseSessionHandler($db);
     $expired = Str\repeat('e', 64);
     $current = Str\repeat('f', 64);
     $entry = shape('revision' => Str\repeat('a', 32), 'contents' => '[]');
@@ -3054,7 +3070,7 @@ async function session_middleware_controls(
     );
 
     $manager = (
-        new \Hacklar\Session\SessionManager(
+        new \Illuminate\Session\SessionManager(
             $container,
             'fixture',
             null,
@@ -3096,7 +3112,7 @@ async function session_middleware_controls(
     );
 
     $response = new Response(200, '');
-    \Hacklar\Cookie\CookieJar::set(
+    \Illuminate\Cookie\CookieJar::set(
         $response,
         'plain',
         'value',
@@ -3110,10 +3126,10 @@ async function session_middleware_controls(
 }
 
 async function cache_session_driver_contract(
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
-    $cache = new \Hacklar\Cache\Repository($db);
-    $store = new \Hacklar\Session\CacheBasedSessionHandler($cache);
+    $cache = new \Illuminate\Cache\Repository($db);
+    $store = new \Illuminate\Session\CacheBasedSessionHandler($cache);
     $entry = shape('revision' => "\x00\xff", 'contents' => "binary\x00data");
     invariant(
         await $cache->put('fixture', 'unrelated cache item', 60),
@@ -3140,13 +3156,13 @@ async function file_session_handler_contract(): Awaitable<void> {
     $root = \HH\Lib\OS\mkdtemp(\sys_get_temp_dir().'/larahack-session.XXXXXX');
     try {
         $clock = new Hacklar\Clock('UTC', 100);
-        $services = new \Hacklar\Container\Container();
-        $services->bind<\Hacklar\Session\FileSessionHandler>(
-            $_ ==> new \Hacklar\Session\FileSessionHandler($root, $clock),
+        $services = new \Illuminate\Container\Container();
+        $services->bind<\Illuminate\Session\FileSessionHandler>(
+            $_ ==> new \Illuminate\Session\FileSessionHandler($root, $clock),
         );
-        $manager = new \Hacklar\Session\SessionManager($services, 'file');
-        $writer = $manager->driver() as \Hacklar\Session\FileSessionHandler;
-        $reader = new \Hacklar\Session\FileSessionHandler($root, $clock);
+        $manager = new \Illuminate\Session\SessionManager($services, 'file');
+        $writer = $manager->driver() as \Illuminate\Session\FileSessionHandler;
+        $reader = new \Illuminate\Session\FileSessionHandler($root, $clock);
         invariant(
             \spl_object_hash($writer) === \spl_object_hash($manager->driver()),
             'The manager caches its configured file handler',
@@ -3350,7 +3366,7 @@ async function session_tests(): Awaitable<void> {
     $mysql = \App\setting('DB_CONNECTION', 'sqlite') === 'mysql';
     $connection = $mysql
         ? \App\connect()
-        : \Hacklar\Database\Connectors\SQLiteConnector::connect(':memory:');
+        : \Illuminate\Database\Connectors\SQLiteConnector::connect(':memory:');
     $db = await $connection;
     try {
         if ($mysql) {
@@ -3370,7 +3386,7 @@ async function session_tests(): Awaitable<void> {
                 'CREATE TEMPORARY TABLE lara_cache (id CHAR(64) PRIMARY KEY, contents TEXT NOT NULL, expires BIGINT NOT NULL)',
             ));
         } else {
-            await \Hacklar\Database\Migrations\Migrator::run(
+            await \Illuminate\Database\Migrations\Migrator::run(
                 $db,
                 \App\migrations(),
             );
@@ -3382,7 +3398,7 @@ async function session_tests(): Awaitable<void> {
         await auth_lifecycle_events_contract($db);
         await database_auth_provider_contract($db);
         await eloquent_auth_provider_contract($db);
-        $store = new \Hacklar\Session\DatabaseSessionHandler($db);
+        $store = new \Illuminate\Session\DatabaseSessionHandler($db);
         await sessions_contract($store);
         await session_data_contract($store);
         await session_flash_contract($store);

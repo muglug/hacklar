@@ -14,7 +14,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def hack_class(php_class):
-    return "Hacklar\\" + php_class.removeprefix("Illuminate\\")
+    # Ported declarations keep the pinned PHP name. Hacklar\\* is reserved for
+    # Hack-only APIs in packages/hacklar-extensions.
+    return php_class
 
 
 def inspect(root, manifest, snapshot):
@@ -29,29 +31,17 @@ def inspect(root, manifest, snapshot):
     php_symbols = snapshot["symbols"]
     classes = manifest["classes"]
     mapped = {hack_class(php_class): entry["hack"] for php_class, entry in classes.items()}
-    core_namespaces = {name.split("\\")[1] for name in classes}
 
-    # Compare under the pinned PHP namespace so structural finding IDs and
-    # fingerprints are stable. Keep Hack names in the source report.
     def canonical_hack(value):
-        def replace(match):
-            name = match.group()
-            qualified = name.lstrip("\\")
-            parts = qualified.split("\\")
-            if len(parts) > 1 and parts[0] == "Hacklar" and parts[1] in core_namespaces:
-                node = symbols.get(qualified)
-                if node is None or node["path"].startswith("src/"):
-                    return ("\\" if name.startswith("\\") else "") + "Illuminate" + qualified[len("Hacklar"):]
-            return name
-        return TYPE_REFERENCE.sub(replace, value) if value is not None else None
+        return value
 
     for name, entry in sorted(classes.items()):
         path = root / entry["hack"]
         hack_name = hack_class(name)
         php_path = Path(entry["php"])
         if (not php_path.is_relative_to("src/Illuminate") or
-                Path(entry["hack"]) != Path("src/Hacklar", php_path.relative_to("src/Illuminate")).with_suffix(".hack")):
-            failures.append(f"{name}: Hack path must match the PHP source path under src/Hacklar")
+                Path(entry["hack"]) != Path("src/Illuminate", php_path.relative_to("src/Illuminate")).with_suffix(".hack")):
+            failures.append(f"{name}: Hack path must match the PHP source path under src/Illuminate")
         if hack_name not in symbols or symbols[hack_name]["path"] != entry["hack"]:
             failures.append(f"{entry['hack']}: missing canonical declaration {hack_name}")
             continue
@@ -110,7 +100,7 @@ def main():
     parser.add_argument("--check", action="store_true", help="fail on source errors and new or changed unresolved findings")
     parser.add_argument("--strict", action="store_true", help="fail on every unresolved finding; behavioral review is still required")
     parser.add_argument("--report", action="store_true", help="emit source origins, signatures and findings as JSON")
-    parser.add_argument("--class", dest="classes", action="append", help="filter by Hacklar or Illuminate class name; checks always inspect the full core")
+    parser.add_argument("--class", dest="classes", action="append", help="filter by Illuminate class name; checks always inspect the full core")
     parser.add_argument("--write-baseline", action="store_true", help="explicitly record existing structural debt without certifying parity")
     parser.add_argument("--refresh-upstream", type=Path, help="build the snapshot from the pinned PHP checkout")
     parser.add_argument("--source-index", type=Path, help="pinned Git blob index for connector-materialized upstream sources")

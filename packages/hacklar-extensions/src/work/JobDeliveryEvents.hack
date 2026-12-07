@@ -1,8 +1,8 @@
 namespace Hacklar;
 
 use namespace HH\Lib\Math;
-use type Hacklar\Events\Dispatcher;
-use type Hacklar\Queue\Events\{
+use type Illuminate\Events\Dispatcher;
+use type Illuminate\Queue\Events\{
     JobAttempted,
     JobExceptionOccurred,
     JobFailed,
@@ -14,7 +14,7 @@ use type Hacklar\Queue\Events\{
     JobReleasedAfterException,
     JobTimedOut,
 };
-use type Hacklar\Queue\WorkerEvent;
+use type Illuminate\Queue\WorkerEvent;
 
 type JobDelivery = shape(
     'id' => string,

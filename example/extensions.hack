@@ -3,4 +3,4 @@ namespace App;
 
 function registerJobs(\Hacklar\JobQueue $_registry): void {}
 
-function registerCommands(\Hacklar\Console\Application $_registry): void {}
+function registerCommands(\Illuminate\Console\Application $_registry): void {}

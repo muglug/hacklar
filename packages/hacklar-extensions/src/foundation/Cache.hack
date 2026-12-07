@@ -2,7 +2,7 @@ namespace Hacklar;
 case type CacheBackend = \Hacklar\Executor | \Hacklar\Redis;
 case type CacheCounter = int | bool;
 
-final class DriverCache implements \Hacklar\Contracts\Cache\Store {
+final class DriverCache implements \Illuminate\Contracts\Cache\Store {
     public function __construct(
         private \Hacklar\CacheBackend $db,
         private string $table = 'lara_cache',
@@ -83,7 +83,7 @@ final class DriverCache implements \Hacklar\Contracts\Cache\Store {
     ): Awaitable<T> {
         $db = $this->db;
         invariant(
-            $db is \Hacklar\Database\Connection ||
+            $db is \Illuminate\Database\Connection ||
                 $db is \Hacklar\Transaction ||
                 $db is \Hacklar\ReadWriteConnection,
             'Atomic SQL cache operation requires a transaction-capable connection',

@@ -1,6 +1,6 @@
 namespace Hacklar;
 
-use type Hacklar\Http\Client\{PendingRequest, Response};
+use type Illuminate\Http\Client\{PendingRequest, Response};
 
 type PooledHttpOperation = (function(PendingRequest): Awaitable<Response>);
 

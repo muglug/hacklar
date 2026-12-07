@@ -1,7 +1,7 @@
 namespace App;
 
 use namespace HH\Lib\{C, Regex, SecureRandom, Str};
-use type Hacklar\Queue\{Worker, WorkerOptions};
+use type Illuminate\Queue\{Worker, WorkerOptions};
 use namespace Hacklar;
 
 function awsClient(
@@ -30,7 +30,7 @@ function awsCredentials(
 }
 
 function awsRegion(): string {
-    return Hacklar\AwsCredentialChain::region(\Hacklar\Support\Env::get<>);
+    return Hacklar\AwsCredentialChain::region(\Illuminate\Support\Env::get<>);
 }
 
 function maintenance(): Hacklar\Maintenance {
@@ -38,7 +38,7 @@ function maintenance(): Hacklar\Maintenance {
 }
 
 function reverbCommands(
-    \Hacklar\Console\Application $console,
+    \Illuminate\Console\Application $console,
     dict<string, string> $settings,
 ): void {
     $console->options(
@@ -125,11 +125,11 @@ function announcementGroupEntries(
 }
 
 function commands(
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Database\Connection $db,
     ?WorkflowStoreSelection $workflow = null,
     bool $includeRouteFiles = true,
     ?Hacklar\WorkerEvents $workerEvents = null,
-): \Hacklar\Console\Application {
+): \Illuminate\Console\Application {
     $log = logger();
     $clock = new Hacklar\Clock(setting('APP_TIMEZONE', 'UTC'));
     $queueRegistry = $workflow['connections'] ?? queueConnections();
@@ -143,16 +143,16 @@ function commands(
     $defaultJobs = () ==>
         jobs($db, null, null, false, $queueRegistry, null, null, $workflow)
             ->withDeliveryEvents($queueEvents);
-    $services = new \Hacklar\Container\Container();
-    $services->instance<\Hacklar\Database\Connection>($db);
-    $services->instance<\Hacklar\Log\Logger>($log);
+    $services = new \Illuminate\Container\Container();
+    $services->instance<\Illuminate\Database\Connection>($db);
+    $services->instance<\Illuminate\Log\Logger>($log);
     $services->instance<Hacklar\WorkerEvents>($workerEvents);
     $services->instance<Hacklar\QueuePauseEvents>($pauseEvents);
-    $services->instance<\Hacklar\Queue\QueueManager>($queueManager);
+    $services->instance<\Illuminate\Queue\QueueManager>($queueManager);
     $ticks = new Hacklar\Ticks($services, $log);
     $packages = packages();
     $packages->ticks($ticks);
-    $console = (new \Hacklar\Console\Application($log))->withTicks($ticks);
+    $console = (new \Illuminate\Console\Application($log))->withTicks($ticks);
     maintenance()->commands($console);
     $packages->commands($console, $db);
     foreach (vec['job', 'command'] as $kind)
@@ -163,7 +163,7 @@ function commands(
             async ($args, $io) ==> {
                 $class = $args[0] ?? null;
                 if ($class is null) $class = await $io->ask('Class name');
-                $result = await (new \Hacklar\Process\Factory())->run(
+                $result = await (new \Illuminate\Process\Factory())->run(
                     vec[__DIR__.'/../bin/scaffold', $kind, $class],
                 );
                 invariant($result['code'] === 0, '%s', $result['stderr']);
@@ -187,7 +187,7 @@ function commands(
             );
             $name = $input->option('disk');
             $disk = disk($name);
-            if ($disk is \Hacklar\Filesystem\AwsS3V3Adapter)
+            if ($disk is \Illuminate\Filesystem\AwsS3V3Adapter)
                 $url = await $disk->temporaryUrl($args[0], $method, $ttl);
             else
                 $url = application($db)->signedRoute(
@@ -344,11 +344,13 @@ function commands(
     $console->interactive('schedule:list', 0, 0, async ($_, $io) ==> {
         await $io->out((\json_encode($schedule->listing()) as string)."\n");
     });
-    $runner =
-        new Hacklar\ScheduleRunner($clock, new \Hacklar\Cache\Repository($db));
-    $concurrent = \Hacklar\Support\Env::flag('SCHEDULE_CONCURRENT', false);
+    $runner = new Hacklar\ScheduleRunner(
+        $clock,
+        new \Illuminate\Cache\Repository($db),
+    );
+    $concurrent = \Illuminate\Support\Env::flag('SCHEDULE_CONCURRENT', false);
     $tick = async (
-        \Hacklar\Console\OutputStyle $io,
+        \Illuminate\Console\OutputStyle $io,
         int $now,
         bool $repeating,
     ) ==> {
@@ -413,7 +415,7 @@ function commands(
         'connection' => Hacklar\OptionType::VALUE,
     ];
     $workflowEvents = workflowEvents($packages, $log);
-    $selectedQueue = (\Hacklar\Console\CommandInput $input) ==> jobs(
+    $selectedQueue = (\Illuminate\Console\CommandInput $input) ==> jobs(
         $db,
         $input->option('queue'),
         $input->option('connection'),
@@ -423,7 +425,7 @@ function commands(
         null,
         $workflow,
     )->withDeliveryEvents($queueEvents);
-    $selectedFailures = (\Hacklar\Console\CommandInput $input) ==>
+    $selectedFailures = (\Illuminate\Console\CommandInput $input) ==>
         $selectedQueue($input)->failedJobs();
     $filter = (?string $text) ==> {
         if ($text is null) return dict[];
@@ -845,7 +847,7 @@ function commands(
     );
     $controls = new Hacklar\FeatureFlags($db);
     $scope = (string $connection, string $name) ==> $connection.':'.$name;
-    $operatingScope = (\Hacklar\Console\CommandInput $input) ==> {
+    $operatingScope = (\Illuminate\Console\CommandInput $input) ==> {
         $name = $input->option('queue');
         $connection = $input->option('connection');
         if ($name is null && $connection is null) return null;
@@ -856,7 +858,7 @@ function commands(
         $queueOptions,
         dict['all' => Hacklar\OptionType::FLAG],
     );
-    $pauseTarget = (\Hacklar\Console\CommandInput $input) ==> {
+    $pauseTarget = (\Illuminate\Console\CommandInput $input) ==> {
         if ($input->flag('all')) return null;
         $target = $input->arguments[0] ?? null;
         $name = $input->option('queue');
@@ -1129,8 +1131,9 @@ function commands(
         ),
         async $input ==> {
             $age = $input->integer('hours', 24, 0, 2147483647);
-            $count = await (new \Hacklar\Queue\Console\PruneFailedJobsCommand())
-                ->handle($selectedFailures($input), $age);
+            $count =
+                await (new \Illuminate\Queue\Console\PruneFailedJobsCommand())
+                    ->handle($selectedFailures($input), $age);
             await $input->io->line((string)$count.' entries deleted.');
         },
     );
@@ -1281,7 +1284,7 @@ function commands(
     });
     $console->interactive('migrate:status', 0, 0, async ($_, $io) ==> {
         foreach (
-            await \Hacklar\Database\Migrations\Migrator::status(
+            await \Illuminate\Database\Migrations\Migrator::status(
                 $db,
                 migrations($db->dialect()),
             ) as $id => $applied
@@ -1290,7 +1293,7 @@ function commands(
         $store = $workflow['database'] ?? null;
         if ($store is nonnull) {
             foreach (
-                await \Hacklar\Database\Migrations\Migrator::status(
+                await \Illuminate\Database\Migrations\Migrator::status(
                     $store,
                     workflowMigrations($store->dialect()),
                 ) as $id => $applied
@@ -1301,7 +1304,7 @@ function commands(
         }
     });
     $console->interactive('migrate', 0, 0, async ($_, $io) ==> {
-        $ids = await \Hacklar\Database\Migrations\Migrator::run(
+        $ids = await \Illuminate\Database\Migrations\Migrator::run(
             $db,
             migrations($db->dialect()),
         );
@@ -1310,7 +1313,7 @@ function commands(
         );
         $store = $workflow['database'] ?? null;
         if ($store is nonnull) {
-            $ids = await \Hacklar\Database\Migrations\Migrator::run(
+            $ids = await \Illuminate\Database\Migrations\Migrator::run(
                 $store,
                 workflowMigrations($store->dialect()),
             );

@@ -12,7 +12,7 @@ type SlackAction = shape(
 final class SlackActions {
     private dict<string, (function(
         \Hacklar\SlackAction,
-    ): Awaitable<\Hacklar\Http\Response>)> $handlers = dict[];
+    ): Awaitable<\Illuminate\Http\Response>)> $handlers = dict[];
     public function __construct(
         private string $secret,
         private \Hacklar\Clock $clock,
@@ -23,7 +23,7 @@ final class SlackActions {
         string $id,
         (function(
             \Hacklar\SlackAction,
-        ): Awaitable<\Hacklar\Http\Response>) $handler,
+        ): Awaitable<\Illuminate\Http\Response>) $handler,
     ): void {
         invariant(
             $id !== '' && !C\contains_key($this->handlers, $id),
@@ -39,8 +39,8 @@ final class SlackActions {
         return $id is string ? $id : '';
     }
     public async function handle(
-        \Hacklar\Http\Request $r,
-    ): Awaitable<\Hacklar\Http\Response> {
+        \Illuminate\Http\Request $r,
+    ): Awaitable<\Illuminate\Http\Response> {
         $stamp = $r->headers['x-slack-request-timestamp'] ?? '';
         $given = $r->headers['x-slack-signature'] ?? '';
         if (

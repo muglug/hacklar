@@ -5,13 +5,13 @@ use namespace HH\Lib\{C, Str};
 
 final class MailWorkerFixture {
     public ?Hacklar\JobQueue $queue = null;
-    public ?\Hacklar\Container\Container $services = null;
+    public ?\Illuminate\Container\Container $services = null;
 }
 
 <<__EntryPoint>>
 async function mail_delivery_test(): Awaitable<void> {
     await using ($disk = Hacklar\Testing\FakeDisk::create()) {
-        $storage = new \Hacklar\Filesystem\FilesystemManager(
+        $storage = new \Illuminate\Filesystem\FilesystemManager(
             'private',
             'https://example.test',
         );
@@ -19,12 +19,12 @@ async function mail_delivery_test(): Awaitable<void> {
         $storage->add('private', $_ ==> $underlying);
         $worker = new MailWorkerFixture();
         $previousKey = Str\repeat('p', 32);
-        $original = new \Hacklar\Encryption\Encrypter(
+        $original = new \Illuminate\Encryption\Encrypter(
             $previousKey,
             Hacklar\Cipher::AES256CBC,
         );
         $rotated = (
-            new \Hacklar\Encryption\Encrypter(
+            new \Illuminate\Encryption\Encrypter(
                 Str\repeat('k', 32),
                 Hacklar\Cipher::AES256CBC,
             )
@@ -71,12 +71,12 @@ async function mail_delivery_test(): Awaitable<void> {
                 $app = \App\application($db);
                 $app->withServices($services ==> {
                     $worker->services = $services;
-                    $services->instance<\Hacklar\Encryption\Encrypter>(
+                    $services->instance<\Illuminate\Encryption\Encrypter>(
                         $original,
                     );
-                    $services->instance<\Hacklar\Filesystem\FilesystemManager>(
-                        $storage,
-                    );
+                    $services->instance<
+                        \Illuminate\Filesystem\FilesystemManager,
+                    >($storage);
                 });
                 $app->withRouting(($router, $services) ==> {
                     $queue = $services->get<Hacklar\JobQueue>();
@@ -87,7 +87,7 @@ async function mail_delivery_test(): Awaitable<void> {
                         '/_test/mail/send',
                         async $_ ==> {
                             await $delivery->send($message, $stored);
-                            return \Hacklar\Http\Response::json(
+                            return \Illuminate\Http\Response::json(
                                 dict['sent' => true],
                             );
                         },
@@ -112,7 +112,7 @@ async function mail_delivery_test(): Awaitable<void> {
                                         );
                                     return $id;
                                 });
-                                return \Hacklar\Http\Response::json(
+                                return \Illuminate\Http\Response::json(
                                     dict['id' => $id],
                                 );
                             },
@@ -130,8 +130,9 @@ async function mail_delivery_test(): Awaitable<void> {
                                     \time(),
                                 ),
                             );
-                            return
-                                \Hacklar\Http\Response::json(dict['id' => $id]);
+                            return \Illuminate\Http\Response::json(
+                                dict['id' => $id],
+                            );
                         },
                     );
                 });
@@ -181,7 +182,7 @@ async function mail_delivery_test(): Awaitable<void> {
                 'Only committed mail is queued and the store cannot see its contents',
             );
             ($worker->services as nonnull)->instance<
-                \Hacklar\Encryption\Encrypter,
+                \Illuminate\Encryption\Encrypter,
             >($rotated);
             await $disk->disk
                 ->write('notices/report.txt', 'created before delivery');
@@ -248,8 +249,8 @@ async function mail_delivery_test(): Awaitable<void> {
 
 async function mail_queue_rollout_test(
     Hacklar\JobQueue $jobs,
-    \Hacklar\Encryption\Encrypter $crypt,
-    \Hacklar\Support\Testing\Fakes\MailFake $fake,
+    \Illuminate\Encryption\Encrypter $crypt,
+    \Illuminate\Support\Testing\Fakes\MailFake $fake,
     Hacklar\MailMessage $template,
 ): Awaitable<void> {
     $legacy = \json_encode(shape('message' => $template, 'stored' => vec[]))
@@ -270,7 +271,7 @@ async function mail_queue_rollout_test(
     );
     await expect_job_failure<Hacklar\InvalidJobPayload>($jobs);
     $other = new Hacklar\QueuedDelivery(
-        \Hacklar\Notifications\ChannelManager::JOB,
+        \Illuminate\Notifications\ChannelManager::JOB,
         () ==> $crypt,
     );
     await $jobs->push(Hacklar\MailDelivery::JOB, $other->seal($legacy));
@@ -283,7 +284,7 @@ async function mail_queue_rollout_test(
 }
 
 async function mail_metadata_transport_test(
-    \Hacklar\Filesystem\LocalFilesystemAdapter $disk,
+    \Illuminate\Filesystem\LocalFilesystemAdapter $disk,
     Hacklar\MailMessage $message,
     Hacklar\MailMessage $template,
 ): Awaitable<void> {

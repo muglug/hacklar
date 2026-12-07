@@ -5,7 +5,7 @@ use namespace Hacklar;
 
 <<__ConsistentConstruct>>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class Posts extends \Hacklar\Database\Eloquent\Model<PostsFields, PostsInsert, PostsUpdate, Posts> {
+class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert, PostsUpdate, Posts> {
     const dict<string, Hacklar\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
         'id' => 0,
         'user_id' => 0,
@@ -120,18 +120,19 @@ class Posts extends \Hacklar\Database\Eloquent\Model<PostsFields, PostsInsert, P
             : $this->getAttribute(#id);
     }
 
-    private static \Hacklar\Database\Eloquent\Concerns\ModelEventRegistry<Posts>
-        $eventListeners = dict[];
+    private static \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<
+        Posts,
+    > $eventListeners = dict[];
 
     <<__Override>>
     protected static function getModelEventListeners(
-    ): \Hacklar\Database\Eloquent\Concerns\ModelEventRegistry<Posts> {
+    ): \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<Posts> {
         return self::$eventListeners;
     }
 
     <<__Override>>
     protected static function setModelEventListeners(
-        \Hacklar\Database\Eloquent\Concerns\ModelEventRegistry<Posts>
+        \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<Posts>
             $listeners,
     ): void {
         self::$eventListeners = $listeners;
@@ -144,13 +145,13 @@ class Posts extends \Hacklar\Database\Eloquent\Model<PostsFields, PostsInsert, P
 
     protected static dict<string, dict<
         string,
-        \Hacklar\Database\Eloquent\GlobalScope<PostsFields, Posts>,
+        \Illuminate\Database\Eloquent\GlobalScope<PostsFields, Posts>,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Hacklar\Database\Eloquent\GlobalScope<PostsFields, Posts>,
+        \Illuminate\Database\Eloquent\GlobalScope<PostsFields, Posts>,
     >> {
         return static::$globalScopes;
     }
@@ -159,7 +160,7 @@ class Posts extends \Hacklar\Database\Eloquent\Model<PostsFields, PostsInsert, P
     public static function setAllGlobalScopes(
         dict<string, dict<
             string,
-            \Hacklar\Database\Eloquent\GlobalScope<PostsFields, Posts>,
+            \Illuminate\Database\Eloquent\GlobalScope<PostsFields, Posts>,
         >> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -178,7 +179,7 @@ class Posts extends \Hacklar\Database\Eloquent\Model<PostsFields, PostsInsert, P
     }
 
     public function newQueryWithoutScope(
-        \Hacklar\Database\Eloquent\GlobalScopeKey<PostsFields, Posts> $scope,
+        \Illuminate\Database\Eloquent\GlobalScopeKey<PostsFields, Posts> $scope,
     ): PostsQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
     }
@@ -275,7 +276,7 @@ class Posts extends \Hacklar\Database\Eloquent\Model<PostsFields, PostsInsert, P
     }
 
     public function newQueryForRestoration(
-        \Hacklar\Database\Eloquent\RestorationKeys<int> $ids,
+        \Illuminate\Database\Eloquent\RestorationKeys<int> $ids,
     ): PostsQuery {
         $query = $this->newQueryWithoutScopes();
         return $ids is vec<_>
@@ -502,14 +503,14 @@ class Posts extends \Hacklar\Database\Eloquent\Model<PostsFields, PostsInsert, P
         return $this;
     }
 
-    public function author(): \Hacklar\Database\Eloquent\Relations\BelongsTo<
+    public function author(): \Illuminate\Database\Eloquent\Relations\BelongsTo<
         UsersFields,
         Users,
         Posts,
         UsersQuery,
         int,
     > {
-        return new \Hacklar\Database\Eloquent\Relations\BelongsTo<
+        return new \Illuminate\Database\Eloquent\Relations\BelongsTo<
             UsersFields,
             Users,
             Posts,
@@ -548,7 +549,7 @@ class Posts extends \Hacklar\Database\Eloquent\Model<PostsFields, PostsInsert, P
 
     public function authorFollower(): Awaitable<?Users> {
         $ids = (
-            new \Hacklar\Database\Query\Builder(
+            new \Illuminate\Database\Query\Builder(
                 'follows',
                 vec[Hacklar\Sql::identifier('follower_id')],
             )
@@ -609,7 +610,7 @@ class Posts extends \Hacklar\Database\Eloquent\Model<PostsFields, PostsInsert, P
     }
 
     public function notesRelation(
-    ): \Hacklar\Database\Eloquent\Relations\MorphMany<
+    ): \Illuminate\Database\Eloquent\Relations\MorphMany<
         NotesFields,
         Notes,
         Posts,
@@ -617,7 +618,7 @@ class Posts extends \Hacklar\Database\Eloquent\Model<PostsFields, PostsInsert, P
         ?int,
         NotesSubjectCreateAttributes,
     > {
-        return new \Hacklar\Database\Eloquent\Relations\MorphMany<
+        return new \Illuminate\Database\Eloquent\Relations\MorphMany<
             NotesFields,
             Notes,
             Posts,
@@ -684,7 +685,7 @@ class Posts extends \Hacklar\Database\Eloquent\Model<PostsFields, PostsInsert, P
         if (\HH\Lib\C\is_empty($counts)) return $counts;
         $foreign = Hacklar\Sql::identifier('subject_id');
         $query = (
-            new \Hacklar\Database\Query\Builder('notes', vec[
+            new \Illuminate\Database\Query\Builder('notes', vec[
                 $foreign->then(Hacklar\Sql::raw(' AS relation_key')),
                 Hacklar\Sql::raw('COUNT(*) AS total'),
             ])
@@ -707,7 +708,7 @@ class Posts extends \Hacklar\Database\Eloquent\Model<PostsFields, PostsInsert, P
 
     public function linkedNotes(): NotesQuery {
         $ids = (
-            new \Hacklar\Database\Query\Builder(
+            new \Illuminate\Database\Query\Builder(
                 'note_links',
                 vec[Hacklar\Sql::identifier('note_id')],
             )
@@ -764,8 +765,8 @@ class Posts extends \Hacklar\Database\Eloquent\Model<PostsFields, PostsInsert, P
     }
 
     public function linkedNotesLinks(
-    ): \Hacklar\Database\Eloquent\Relations\BelongsToMany<int> {
-        return new \Hacklar\Database\Eloquent\Relations\BelongsToMany(
+    ): \Illuminate\Database\Eloquent\Relations\BelongsToMany<int> {
+        return new \Illuminate\Database\Eloquent\Relations\BelongsToMany(
             'posts',
             'id',
             $this->getAttribute(#id),

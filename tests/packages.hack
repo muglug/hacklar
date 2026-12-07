@@ -10,14 +10,14 @@ final class LabelService {
 async function package_tests(): Awaitable<void> {
     $transcript = new \HH\Lib\IO\MemoryHandle();
     $errors = new \HH\Lib\IO\MemoryHandle();
-    $io = new \Hacklar\Console\OutputStyle(
+    $io = new \Illuminate\Console\OutputStyle(
         new \HH\Lib\IO\MemoryHandle("invalid\r\ndeploy\nyes"),
         $transcript,
         $errors,
         true,
         0,
     );
-    $cli = new \Hacklar\Console\Application(null, $io);
+    $cli = new \Illuminate\Console\Application(null, $io);
     $cli->interactive('select', 0, 0, async ($_, $terminal) ==> {
         $choice =
             await $terminal->choice('Mode', vec['deploy', 'test'], 'test');
@@ -40,7 +40,7 @@ async function package_tests(): Awaitable<void> {
         'Unattended quiet defaults',
     );
     $errors->reset();
-    $menu = new \Hacklar\Console\OutputStyle(
+    $menu = new \Illuminate\Console\OutputStyle(
         new \HH\Lib\IO\MemoryHandle("7\n3,1\n\n"),
         $transcript,
         $errors,
@@ -67,7 +67,7 @@ async function package_tests(): Awaitable<void> {
             ),
         'Typed menu labels, validation, list order and unattended defaults',
     );
-    $services = new \Hacklar\Container\Container();
+    $services = new \Illuminate\Container\Container();
     $services->bind<LabelService>($_ ==> new LabelService('fresh'));
     $services->get<LabelService>()->name = 'mutated';
     invariant(
@@ -82,17 +82,17 @@ async function package_tests(): Awaitable<void> {
     $packages = new Hacklar\Packages();
     $packages->add('vendor/route', shape(
         'routes' => (
-            \Hacklar\Routing\Router $router,
-            \Hacklar\Container\Container $services,
+            \Illuminate\Routing\Router $router,
+            \Illuminate\Container\Container $services,
         ) ==> {
             $service = $services->get<LabelService>();
             $router->get(
                 '/package',
-                async $_ ==> new \Hacklar\Http\Response(200, $service->name),
+                async $_ ==> new \Illuminate\Http\Response(200, $service->name),
             );
         },
         'middleware' => vec[async (
-            \Hacklar\Http\Request $r,
+            \Illuminate\Http\Request $r,
             Hacklar\Handler $next,
         ) ==> {
             $out = await $next($r);
@@ -124,13 +124,16 @@ async function package_tests(): Awaitable<void> {
         'resources' => dict['template' => __FILE__],
     ));
     $packages->add('vendor/service', shape(
-        'services' => (\Hacklar\Container\Container $services) ==> $services
+        'services' => (\Illuminate\Container\Container $services) ==> $services
             ->singleton<LabelService>($_ ==> new LabelService('resolved')),
     ));
-    $app = \Hacklar\Foundation\Application::configure()->create();
+    $app = \Illuminate\Foundation\Application::configure()->create();
     $packages->web($app);
     $asset = await $app->handle(
-        new \Hacklar\Http\Request('HEAD', '/vendor/vendor/route/theme/app.css'),
+        new \Illuminate\Http\Request(
+            'HEAD',
+            '/vendor/vendor/route/theme/app.css',
+        ),
     );
     invariant(
         $asset->status === 200 &&
@@ -138,16 +141,17 @@ async function package_tests(): Awaitable<void> {
         'Declared package asset',
     );
     $response =
-        await $app->handle(new \Hacklar\Http\Request('GET', '/package'));
+        await $app->handle(new \Illuminate\Http\Request('GET', '/package'));
     invariant(
         $response->body === 'resolved' &&
             ($response->headers['x-package'] ?? '') === 'active',
         'Cross-package bindings and middleware',
     );
-    $db =
-        await \Hacklar\Database\Connectors\SQLiteConnector::connect(':memory:');
+    $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
+        ':memory:',
+    );
     try {
-        $ids = await \Hacklar\Database\Migrations\Migrator::run(
+        $ids = await \Illuminate\Database\Migrations\Migrator::run(
             $db,
             $packages->migrations(Hacklar\Dialect::SQLITE),
         );

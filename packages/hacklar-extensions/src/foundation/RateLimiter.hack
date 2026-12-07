@@ -40,7 +40,7 @@ final class RateLimiter {
     }
 
     public function throttleBuckets(
-        (function(\Hacklar\Http\Request): string) $key,
+        (function(\Illuminate\Http\Request): string) $key,
         vec<\Hacklar\RateQuota> $limits,
     ): \Hacklar\Middleware {
         return $this->throttled(
@@ -50,11 +50,11 @@ final class RateLimiter {
 
     private function throttled(
         (function(
-            \Hacklar\Http\Request,
+            \Illuminate\Http\Request,
         ): Awaitable<\Hacklar\RateLimitResult>) $limit,
     ): \Hacklar\Middleware {
         return async (
-            \Hacklar\Http\Request $request,
+            \Illuminate\Http\Request $request,
             \Hacklar\Handler $next,
         ) ==> {
             $result = await $limit($request);
@@ -123,7 +123,7 @@ final class RateLimiter {
         return (await $this->hit($key, $maximum, $seconds))->allowed();
     }
     public function throttle(
-        (function(\Hacklar\Http\Request): string) $key,
+        (function(\Illuminate\Http\Request): string) $key,
         int $maximum,
         int $seconds,
     ): \Hacklar\Middleware {
@@ -141,7 +141,7 @@ final class RateLimiter {
         $id = \hash('sha256', $key) as string;
         $db = $this->db;
         if ($db is \Hacklar\Redis) {
-            $cache = new \Hacklar\Cache\Repository($db);
+            $cache = new \Illuminate\Cache\Repository($db);
             $counterKey = 'limit:'.$id;
             await $cache->add($counterKey.':timer', $now + $seconds, $seconds);
             await $cache->add($counterKey, 0, $seconds);

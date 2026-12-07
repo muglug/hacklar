@@ -1,8 +1,8 @@
 namespace Hacklar;
 
 use namespace HH\Lib\{C, Regex, SecureRandom, Str, Vec};
-use type Hacklar\Events\Dispatcher;
-use type Hacklar\Queue\{WorkerEvent, WorkerOptions};
+use type Illuminate\Events\Dispatcher;
+use type Illuminate\Queue\{WorkerEvent, WorkerOptions};
 enum ImmediateQueue: string {
     SYNC = 'sync';
     DISCARD = 'discard';
@@ -112,7 +112,7 @@ final class JobQueue {
     private dict<string, (function(string): Awaitable<void>)> $handlers =
         dict[];
     private dict<string, (function(
-        \Hacklar\Log\Context\Repository,
+        \Illuminate\Log\Context\Repository,
         string,
     ): Awaitable<void>)> $contextual = dict[];
     private dict<string, \Hacklar\ManagedJobHandler> $managed = dict[];
@@ -123,7 +123,7 @@ final class JobQueue {
     private dict<string, \Hacklar\WorkflowFailureHandler> $onWorkflowFailed =
         dict[];
     private \Hacklar\WorkflowEvents $workflowEvents;
-    private \Hacklar\Database\Connection $workflowDb;
+    private \Illuminate\Database\Connection $workflowDb;
     private ?string $workflowStoreJob = null;
     private ?\Hacklar\WorkflowDriver $workflowDriver = null;
     private ?\Hacklar\WorkflowStartInterceptor $workflowStartInterceptor = null;
@@ -138,9 +138,9 @@ final class JobQueue {
         string,
     ): Awaitable<?string>)> $flows = dict[];
     public function __construct(
-        private \Hacklar\Database\Connection $db,
+        private \Illuminate\Database\Connection $db,
         private ?\Hacklar\QueueTransport $transport = null,
-        private ?\Hacklar\Log\Logger $logger = null,
+        private ?\Illuminate\Log\Logger $logger = null,
         private ?\Hacklar\ImmediateQueue $immediate = null,
         private string $queue = 'default',
         ?string $connection = null,
@@ -177,12 +177,12 @@ final class JobQueue {
         ?\Hacklar\QueueTransport $transport,
     ): string {
         if ($transport is null) return 'database';
-        if ($transport is \Hacklar\Queue\RedisQueue) return 'redis';
-        if ($transport is \Hacklar\Queue\SqsQueue) return 'sqs';
+        if ($transport is \Illuminate\Queue\RedisQueue) return 'redis';
+        if ($transport is \Illuminate\Queue\SqsQueue) return 'sqs';
         return \get_class($transport);
     }
     public static function validateQueue(string $name): void {
-        \Hacklar\Queue\QueueManager::validateQueueName($name);
+        \Illuminate\Queue\QueueManager::validateQueueName($name);
     }
 
     private function partition(): \Hacklar\Sql {
@@ -196,9 +196,9 @@ final class JobQueue {
     private function legacyDefaultLane(): bool {
         if ($this->queue !== 'default') return false;
         $transport = $this->transport;
-        if ($transport is \Hacklar\Queue\RedisQueue)
+        if ($transport is \Illuminate\Queue\RedisQueue)
             return $this->connection === 'redis';
-        if ($transport is \Hacklar\Queue\SqsQueue)
+        if ($transport is \Illuminate\Queue\SqsQueue)
             return $this->connection === 'sqs' || $this->connection === 'cloud';
         return $this->sqlPartition === 'default';
     }
@@ -215,7 +215,7 @@ final class JobQueue {
         // Stored group routes already include the connection name. Keep
         // their logical lane stable independently of the physical partition.
         $transport = $this->transport;
-        if ($transport is \Hacklar\Queue\RedisQueue)
+        if ($transport is \Illuminate\Queue\RedisQueue)
             $route = \hash('sha256', $transport->legacyOutboxRoute()) as string;
         else if ($transport is null)
             $route = \hash('sha256', 'database:'.$this->queue) as string;
@@ -480,16 +480,16 @@ final class JobQueue {
     private function jobContext(
         string $name,
         string $payload,
-    ): ?(\Hacklar\Log\Context\Repository, string) {
+    ): ?(\Illuminate\Log\Context\Repository, string) {
         return C\contains_key($this->contextual, $name)
-            ? \Hacklar\Log\Context\Repository::decode($payload)
+            ? \Illuminate\Log\Context\Repository::decode($payload)
             : null;
     }
 
     private async function executeAttempt(
         \Hacklar\JobAttempt $attempt,
         string $payload,
-        ?(\Hacklar\Log\Context\Repository, string) $context,
+        ?(\Illuminate\Log\Context\Repository, string) $context,
     ): Awaitable<void> {
         $name = $attempt->name;
         $managed = $this->managed[$name] ?? null;
@@ -628,7 +628,7 @@ final class JobQueue {
     public function contextual(
         string $name,
         (function(
-            \Hacklar\Log\Context\Repository,
+            \Illuminate\Log\Context\Repository,
             string,
         ): Awaitable<void>) $handle,
     ): void {
@@ -636,7 +636,7 @@ final class JobQueue {
         $this->contextual[$name] = $handle;
     }
     public function pushContext(
-        \Hacklar\Log\Context\Repository $context,
+        \Illuminate\Log\Context\Repository $context,
         string $name,
         string $payload,
         int $delay = 0,
@@ -685,10 +685,10 @@ final class JobQueue {
     }
 
     public function withWorkflowStore(
-        \Hacklar\Database\Connection $db,
+        \Illuminate\Database\Connection $db,
         string $name,
     ): this {
-        \Hacklar\Queue\QueueManager::validateName($name);
+        \Illuminate\Queue\QueueManager::validateName($name);
         $sameConnection = \spl_object_hash($db) === \spl_object_hash($this->db);
         invariant(
             $sameConnection === ($name === 'database'),
@@ -706,7 +706,7 @@ final class JobQueue {
         \Hacklar\WorkflowDriver $driver,
         string $name,
     ): this {
-        \Hacklar\Queue\QueueManager::validateName($name);
+        \Illuminate\Queue\QueueManager::validateName($name);
         invariant(
             $name !== 'database',
             'A workflow driver requires its own store name',
@@ -722,7 +722,7 @@ final class JobQueue {
         return $this;
     }
 
-    public function workflowDatabase(): \Hacklar\Database\Connection {
+    public function workflowDatabase(): \Illuminate\Database\Connection {
         return $this->workflowDb;
     }
 
@@ -976,8 +976,8 @@ final class JobQueue {
             $run['name'],
             $run['generation'],
             $context is null
-                ? new \Hacklar\Log\Context\Repository()
-                : \Hacklar\Log\Context\Repository::decode($context)[0],
+                ? new \Illuminate\Log\Context\Repository()
+                : \Illuminate\Log\Context\Repository::decode($context)[0],
         );
     }
 
@@ -1365,7 +1365,7 @@ final class JobQueue {
 
     private function batchDatabase(
         vec<\Hacklar\QueueEntry> $entries,
-    ): \Hacklar\Database\Connection {
+    ): \Illuminate\Database\Connection {
         if ($this->workflowStoreJob is null) return $this->db;
         $workflows = Vec\filter(
             $entries,
@@ -1562,7 +1562,7 @@ final class JobQueue {
             $driver = $this->workflowDriver;
             if ($driver is nonnull) {
                 invariant(
-                    $db is \Hacklar\Database\Connection,
+                    $db is \Illuminate\Database\Connection,
                     'A non-SQL workflow driver owns its transaction',
                 );
                 return await $this->startDriverWorkflow(
@@ -1573,7 +1573,7 @@ final class JobQueue {
                     $driver->timestamp() + $delay,
                 );
             }
-            if ($db is \Hacklar\Database\Connection) {
+            if ($db is \Illuminate\Database\Connection) {
                 $stateDb =
                     $this->workflowStoreJob is null ? $db : $this->workflowDb;
                 return await $stateDb->transaction(
@@ -1651,7 +1651,7 @@ final class JobQueue {
         string $payload,
         dict<string, string> $attributes = dict[],
         bool $purge = false,
-        ?\Hacklar\Log\Context\Repository $context = null,
+        ?\Illuminate\Log\Context\Repository $context = null,
         vec<string> $tokens = vec[],
         ?\Hacklar\Transaction $tx = null,
     ): Awaitable<shape('id' => string, 'existing' => bool)> {
@@ -1717,7 +1717,7 @@ final class JobQueue {
         ?string $key,
         dict<string, string> $attributes = dict[],
         bool $purge = false,
-        ?\Hacklar\Log\Context\Repository $context = null,
+        ?\Illuminate\Log\Context\Repository $context = null,
         vec<string> $tokens = vec[],
         ?\Hacklar\Transaction $tx = null,
     ): Awaitable<string> {
@@ -2194,7 +2194,7 @@ final class JobQueue {
                     $split ||
                     (
                         $transport is nonnull &&
-                        !($transport is \Hacklar\Queue\SqsQueue)
+                        !($transport is \Illuminate\Queue\SqsQueue)
                     )
                 ) {
                     $tx->afterCommit(async () ==> {
@@ -2246,7 +2246,7 @@ final class JobQueue {
                 $this->partition(),
                 \Hacklar\Sql::raw('failed_at <= '),
             );
-        } else if ($transport is \Hacklar\Queue\SqsQueue) {
+        } else if ($transport is \Illuminate\Queue\SqsQueue) {
             await $transport->outbox()->forgetFailed($db, $id);
         } else await $transport->forgetFailed($id, \time());
     }
@@ -3505,7 +3505,7 @@ final class JobQueue {
     }
 
     private async function clearErrors(string $id): Awaitable<void> {
-        await (new \Hacklar\Cache\Repository($this->db))->forget(
+        await (new \Illuminate\Cache\Repository($this->db))->forget(
             $this->errorKey($id),
         );
     }
@@ -3636,7 +3636,7 @@ final class JobQueue {
             ($failure is JobTimeout && $policy->failOnTimeout);
         $limit = $policy->maxErrors;
         if (!$terminal && $limit is nonnull && $failure is nonnull) {
-            $counter = new \Hacklar\Cache\Repository($this->db);
+            $counter = new \Illuminate\Cache\Repository($this->db);
             await $counter->add(
                 $this->errorKey($job['id']),
                 0,

@@ -2,7 +2,7 @@ namespace Hacklar\Test;
 
 use namespace HH\Lib\{C, Str};
 use type HH\Lib\Ref;
-use type Hacklar\Http\Client\{
+use type Illuminate\Http\Client\{
     ConnectionException,
     Factory,
     Request,

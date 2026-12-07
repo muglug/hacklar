@@ -79,7 +79,7 @@ function directoryVectors(
     Hacklar\SearchDriver $driver,
 ): ?Hacklar\RemoteSearchVectors {
     $dimensions =
-        \Hacklar\Support\Env::integer('SEARCH_EMBEDDING_DIMENSIONS', 0);
+        \Illuminate\Support\Env::integer('SEARCH_EMBEDDING_DIMENSIONS', 0);
     if ($dimensions !== 0) {
         $url = setting('SEARCH_EMBEDDING_URL', '');
         $model = setting('SEARCH_EMBEDDING_MODEL', '');
@@ -155,11 +155,11 @@ async function directorySearch(
 }
 
 async function syncDirectory(
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Database\Connection $db,
     Hacklar\SearchIndex $index,
     int $id,
 ): Awaitable<void> {
-    $lock = await \Hacklar\Cache\Lock::acquire(
+    $lock = await \Illuminate\Cache\Lock::acquire(
         $db,
         'search:'.setting('SEARCH_PREFIX', '').'users:'.(string)$id,
         120,
@@ -182,7 +182,7 @@ async function syncDirectory(
 }
 
 function searchableUsers(
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Database\Connection $db,
     Hacklar\ReadWriteConnection $models,
     ?(function(): Hacklar\JobQueue) $resolveQueue = null,
 ): Models\UsersRecords {
@@ -194,10 +194,10 @@ function searchableUsers(
             if ($old is nonnull) $ids[] = $old['id'];
             if ($new is nonnull) $ids[] = $new['id'];
             foreach ($ids as $id) {
-                if (\Hacklar\Support\Env::flag('SEARCH_QUEUE', true)) {
+                if (\Illuminate\Support\Env::flag('SEARCH_QUEUE', true)) {
                     $queue =
                         $resolveQueue is null ? jobs($db) : $resolveQueue();
-                    $seconds = \Hacklar\Support\Env::integer(
+                    $seconds = \Illuminate\Support\Env::integer(
                         'SEARCH_DEBOUNCE_SECONDS',
                         0,
                     );
@@ -224,8 +224,8 @@ function searchableUsers(
 }
 
 function searchCommands(
-    \Hacklar\Console\Application $console,
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Console\Application $console,
+    \Illuminate\Database\Connection $db,
 ): void {
     $console->command('search:flush', 0, 0, async $_ ==> {
         $index = directoryIndex($db);

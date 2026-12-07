@@ -2,12 +2,12 @@ namespace Hacklar\Test;
 
 use namespace HH\Lib\Str;
 use type HH\Lib\Ref;
-use type Hacklar\Container\Container;
-use type Hacklar\Contracts\Routing\UrlGenerator as UrlGeneratorContract;
-use type Hacklar\Foundation\Application;
-use type Hacklar\Http\{Request, Response};
-use type Hacklar\Routing\Middleware\ValidateSignature;
-use type Hacklar\Routing\{Route, Router, UrlGenerator};
+use type Illuminate\Container\Container;
+use type Illuminate\Contracts\Routing\UrlGenerator as UrlGeneratorContract;
+use type Illuminate\Foundation\Application;
+use type Illuminate\Http\{Request, Response};
+use type Illuminate\Routing\Middleware\ValidateSignature;
+use type Illuminate\Routing\{Route, Router, UrlGenerator};
 use type Hacklar\{Clock, ControllerAction, Method};
 
 final class UrlFixtureController {}

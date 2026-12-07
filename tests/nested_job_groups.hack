@@ -21,7 +21,7 @@ final class NestedGroupFixture {
     public dict<string, Hacklar\JobOptions> $policy = dict[];
     public Hacklar\TypedJob<Models\Users> $missing;
 
-    public function __construct(\Hacklar\Database\Connection $db) {
+    public function __construct(\Illuminate\Database\Connection $db) {
         $registry = new \Hacklar\QueueConnections('database', NESTED_ORIGIN);
         $connection = nested_member_connection();
         switch ($connection) {
@@ -35,7 +35,7 @@ final class NestedGroupFixture {
                 $registry->add(
                     $connection,
                     ($_db, $lane, $_short) ==>
-                        new \Hacklar\Queue\RedisQueue($peer, $lane),
+                        new \Illuminate\Queue\RedisQueue($peer, $lane),
                     NESTED_MEMBERS,
                 );
                 break;
@@ -132,10 +132,12 @@ async function nested_job_group_tests(): Awaitable<void> {
     $db = await (
         $mysql
             ? \App\connect()
-            : \Hacklar\Database\Connectors\SQLiteConnector::connect(':memory:')
+            : \Illuminate\Database\Connectors\SQLiteConnector::connect(
+                ':memory:',
+            )
     );
     try {
-        await \Hacklar\Database\Migrations\Migrator::run(
+        await \Illuminate\Database\Migrations\Migrator::run(
             $db,
             \App\migrations($db->dialect()),
         );
@@ -172,10 +174,11 @@ async function routed_workflow_token(
     $queue->origin->workflowResult('nested.token', $receive);
     $queue->members->workflowResult('nested.token', $receive);
     await complete_routed_workflow($queue, 'nested.token.member');
-    $state =
-        await \Hacklar\Database\Connectors\SQLiteConnector::connect(':memory:');
+    $state = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
+        ':memory:',
+    );
     try {
-        await \Hacklar\Database\Migrations\Migrator::run(
+        await \Illuminate\Database\Migrations\Migrator::run(
             $state,
             \App\workflowMigrations($state->dialect()),
         );
@@ -227,7 +230,7 @@ async function complete_routed_workflow(
 }
 
 async function nested_group_rollback(
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Database\Connection $db,
     NestedGroupFixture $queue,
 ): Awaitable<void> {
     $groups = $queue->origin->groups();
@@ -606,7 +609,7 @@ async function nested_group_callback_failure(
 }
 
 async function nested_group_missing_model(
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Database\Connection $db,
     NestedGroupFixture $queue,
 ): Awaitable<void> {
     $queue->calls = vec[];
@@ -939,7 +942,7 @@ async function nested_group_cancel_from_branch(
 }
 
 async function nested_group_prune(
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Database\Connection $db,
     NestedGroupFixture $queue,
 ): Awaitable<void> {
     $queue->calls = vec[];

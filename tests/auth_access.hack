@@ -1,9 +1,9 @@
 namespace Hacklar\Test;
 
-use type Hacklar\Auth\Access\{AuthorizationException, Gate, Response};
-use type Hacklar\Foundation\Application;
-use type Hacklar\Foundation\Http\FormRequest;
-use type Hacklar\Http\{Request, Response as HttpResponse};
+use type Illuminate\Auth\Access\{AuthorizationException, Gate, Response};
+use type Illuminate\Foundation\Application;
+use type Illuminate\Foundation\Http\FormRequest;
+use type Illuminate\Http\{Request, Response as HttpResponse};
 use type Hacklar\HttpError;
 
 final class TestAccessResponse extends Response {}

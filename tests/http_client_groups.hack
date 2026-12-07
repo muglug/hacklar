@@ -2,7 +2,7 @@ namespace Hacklar\Test;
 
 use namespace HH\Lib\{C, Math, Vec};
 use type HH\Lib\Ref;
-use type Hacklar\Http\Client\{
+use type Illuminate\Http\Client\{
     Batch,
     BatchInProgressException,
     ConnectionException,
@@ -14,7 +14,7 @@ use type Hacklar\Http\Client\{
     Response,
     StrayRequestException,
 };
-use type Hacklar\Support\Defer\DeferredCallbackCollection;
+use type Illuminate\Support\Defer\DeferredCallbackCollection;
 use type Hacklar\Testing\FakeHttpClient;
 
 <<__EntryPoint>>

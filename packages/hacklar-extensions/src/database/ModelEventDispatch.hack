@@ -1,6 +1,6 @@
 namespace Hacklar;
 
-use type Hacklar\Events\Dispatcher;
+use type Illuminate\Events\Dispatcher;
 
 final class ModelEventDispatch<TModel> {
     private function __construct(

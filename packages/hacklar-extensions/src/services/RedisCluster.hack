@@ -16,12 +16,13 @@ final class RedisCluster {
         private vec<\Hacklar\RedisNode> $seeds,
         private (function(
             \Hacklar\RedisNode,
-        ): Awaitable<\Hacklar\Redis\Connections\Connection>) $connect,
+        ): Awaitable<\Illuminate\Redis\Connections\Connection>) $connect,
         private int $timeout,
     ) {}
 
-    public async function open(
-    ): Awaitable<(\Hacklar\RedisNode, \Hacklar\Redis\Connections\Connection)> {
+    public async function open(): Awaitable<
+        (\Hacklar\RedisNode, \Illuminate\Redis\Connections\Connection),
+    > {
         $failure = null;
         $nodes = Vec\concat(
             $this->seeds,
@@ -115,7 +116,7 @@ final class RedisCluster {
 
     public async function dedicated(
         string $key,
-    ): Awaitable<\Hacklar\Redis\Connections\Connection> {
+    ): Awaitable<\Illuminate\Redis\Connections\Connection> {
         list($seed, $connection) = await $this->open();
         try {
             $node = await $this->owner($seed, $connection, self::slot($key));
@@ -211,7 +212,7 @@ final class RedisCluster {
         bool $transaction,
         \Hacklar\RedisNode $seed,
         \Hacklar\RedisNode $node,
-        \Hacklar\Redis\Connections\Connection $origin,
+        \Illuminate\Redis\Connections\Connection $origin,
     ): Awaitable<vec<\Hacklar\RedisReply>> {
         if ($node === $seed)
             return await $origin->pipeline(
@@ -232,7 +233,7 @@ final class RedisCluster {
     }
 
     private async function commandSlot(
-        \Hacklar\Redis\Connections\Connection $connection,
+        \Illuminate\Redis\Connections\Connection $connection,
         vec<string> $command,
     ): Awaitable<?int> {
         invariant(!C\is_empty($command), 'Empty Redis command');
@@ -276,7 +277,7 @@ final class RedisCluster {
 
     private async function owner(
         \Hacklar\RedisNode $seed,
-        \Hacklar\Redis\Connections\Connection $connection,
+        \Illuminate\Redis\Connections\Connection $connection,
         int $slot,
     ): Awaitable<\Hacklar\RedisNode> {
         $now = \clock_gettime_ns(\CLOCK_MONOTONIC);

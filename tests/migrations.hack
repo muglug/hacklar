@@ -8,17 +8,19 @@ use namespace Hacklar;
 async function migration_tests(): Awaitable<void> {
     using $temporary = File\temporary_file('lara-test-');
     $file = $temporary->getHandle()->getPath();
-    $left = await \Hacklar\Database\Connectors\SQLiteConnector::connect($file);
+    $left =
+        await \Illuminate\Database\Connectors\SQLiteConnector::connect($file);
     try {
-        $right =
-            await \Hacklar\Database\Connectors\SQLiteConnector::connect($file);
+        $right = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
+            $file,
+        );
         try {
             concurrent {
-                $a = await \Hacklar\Database\Migrations\Migrator::run(
+                $a = await \Illuminate\Database\Migrations\Migrator::run(
                     $left,
                     \App\migrations(),
                 );
-                $b = await \Hacklar\Database\Migrations\Migrator::run(
+                $b = await \Illuminate\Database\Migrations\Migrator::run(
                     $right,
                     \App\migrations(),
                 );
@@ -70,7 +72,7 @@ async function migration_tests(): Awaitable<void> {
                 ],
             );
             try {
-                await \Hacklar\Database\Migrations\Migrator::run(
+                await \Illuminate\Database\Migrations\Migrator::run(
                     $right,
                     vec[$bad],
                 );
@@ -81,7 +83,7 @@ async function migration_tests(): Awaitable<void> {
                 'id' => $bad['id'],
                 'statements' => vec[$bad['statements'][0]],
             );
-            $retry = await \Hacklar\Database\Migrations\Migrator::run(
+            $retry = await \Illuminate\Database\Migrations\Migrator::run(
                 $left,
                 vec[$good],
             );

@@ -2,7 +2,7 @@ namespace Hacklar;
 
 use namespace HH\Lib\{IO, Vec};
 use type HH\Lib\Ref;
-use type Hacklar\Http\Client\{
+use type Illuminate\Http\Client\{
     ClientMiddleware,
     ClientRequestHandler,
     ClientRequestMapper,

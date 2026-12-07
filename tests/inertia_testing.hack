@@ -108,12 +108,12 @@ async function verify_inertia_testing(): Awaitable<void> {
 }
 
 function inertia_testing_application(
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Database\Connection $db,
     Ref<vec<dict<string, string>>> $visits,
-): \Hacklar\Foundation\Application {
+): \Illuminate\Foundation\Application {
     $auth = new Hacklar\BrowserAuth($db);
-    $sessions = new \Hacklar\Session\Middleware\StartSession(
-        new \Hacklar\Session\DatabaseSessionHandler($db),
+    $sessions = new \Illuminate\Session\Middleware\StartSession(
+        new \Illuminate\Session\DatabaseSessionHandler($db),
         60,
     );
     $inertia = new Hacklar\Inertia(
@@ -124,7 +124,7 @@ function inertia_testing_application(
         dict[],
         shape('version' => $_ ==> 'report-v1'),
     );
-    return \Hacklar\Foundation\Application::configure()->withRouting((
+    return \Illuminate\Foundation\Application::configure()->withRouting((
         $router,
         $_,
     ) ==> {
@@ -168,7 +168,7 @@ function inertia_testing_application(
         );
         $router->get(
             '/plain-json',
-            async $_ ==> \Hacklar\Http\Response::json(
+            async $_ ==> \Illuminate\Http\Response::json(
                 dict['component' => 'Reports/Index'],
             ),
         );

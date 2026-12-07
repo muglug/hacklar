@@ -5,7 +5,7 @@ use namespace App\Models;
 
 type WorkflowStoreSelection = shape(
     'name' => string,
-    ?'database' => \Hacklar\Database\Connection,
+    ?'database' => \Illuminate\Database\Connection,
     ?'driver' => Hacklar\WorkflowDriver,
     ?'connections' => \Hacklar\QueueConnections,
 );
@@ -159,7 +159,7 @@ function workflowMigrations(Hacklar\Dialect $dialect): vec<Hacklar\Migration> {
 }
 
 function setting(string $name, string $fallback): string {
-    return \Hacklar\Support\Env::get($name, $fallback);
+    return \Illuminate\Support\Env::get($name, $fallback);
 }
 
 function redis(
@@ -170,11 +170,12 @@ function redis(
         $name === 'default' || $name === 'cache',
         'Unknown example Redis connection',
     );
-    $database = \Hacklar\Support\Env::integer('REDIS_DB', 0);
+    $database = \Illuminate\Support\Env::integer('REDIS_DB', 0);
     $url = setting('REDIS_URL', '');
     $cluster = setting('REDIS_CLUSTER', '');
     if ($name === 'cache') {
-        $database = \Hacklar\Support\Env::integer('REDIS_CACHE_DB', $database);
+        $database =
+            \Illuminate\Support\Env::integer('REDIS_CACHE_DB', $database);
         $url = setting('REDIS_CACHE_URL', $url);
         $cluster = setting(
             'REDIS_CACHE_CLUSTER',
@@ -193,7 +194,7 @@ function redis(
     if ($url !== '') return Hacklar\Redis::fromUrl($url, $database, $prefix);
     return new Hacklar\Redis(
         setting('REDIS_HOST', '127.0.0.1'),
-        \Hacklar\Support\Env::integer('REDIS_PORT', 6379),
+        \Illuminate\Support\Env::integer('REDIS_PORT', 6379),
         setting('REDIS_PASSWORD', ''),
         setting('REDIS_USERNAME', ''),
         $database,
@@ -201,55 +202,55 @@ function redis(
     );
 }
 
-function redisConnections(): \Hacklar\Redis\RedisManager {
-    $connections = new \Hacklar\Redis\RedisManager(redis());
+function redisConnections(): \Illuminate\Redis\RedisManager {
+    $connections = new \Illuminate\Redis\RedisManager(redis());
     $connections->add('cache', redis(null, 'cache'));
     return $connections;
 }
 
 function cache(
-    \Hacklar\Database\Connection $db,
-    ?\Hacklar\Redis\RedisManager $redis = null,
-): \Hacklar\Cache\Repository {
+    \Illuminate\Database\Connection $db,
+    ?\Illuminate\Redis\RedisManager $redis = null,
+): \Illuminate\Cache\Repository {
     $store = setting('CACHE_STORE', 'database');
     invariant(
         \HH\Lib\C\contains(keyset['database', 'redis', 'failover'], $store),
         'Unknown CACHE_STORE',
     );
-    if ($store === 'database') return new \Hacklar\Cache\Repository($db);
+    if ($store === 'database') return new \Illuminate\Cache\Repository($db);
     $connection =
         $redis is null ? redis(null, 'cache') : $redis->connection('cache');
     return $store === 'failover'
-        ? new \Hacklar\Cache\Repository(
+        ? new \Illuminate\Cache\Repository(
             $connection,
             'lara_cache',
-            vec[new \Hacklar\Cache\Repository($db)],
+            vec[new \Illuminate\Cache\Repository($db)],
         )
-        : new \Hacklar\Cache\Repository($connection);
+        : new \Illuminate\Cache\Repository($connection);
 }
 
 async function connect(
     ?string $host = null,
     ?string $file = null,
-): Awaitable<\Hacklar\Database\Connection> {
+): Awaitable<\Illuminate\Database\Connection> {
     $driver = setting('DB_CONNECTION', 'sqlite');
     if ($driver === 'mysql') {
-        return await \Hacklar\Database\Connectors\MySqlConnector::connect(
+        return await \Illuminate\Database\Connectors\MySqlConnector::connect(
             $host ?? setting('DB_HOST', '127.0.0.1'),
-            \Hacklar\Support\Env::integer('DB_PORT', 3306),
+            \Illuminate\Support\Env::integer('DB_PORT', 3306),
             setting('DB_DATABASE', 'larahack'),
             setting('DB_USERNAME', ''),
             setting('DB_PASSWORD', ''),
         );
     }
     invariant($driver === 'sqlite', 'Unknown DB_CONNECTION %s', $driver);
-    return await \Hacklar\Database\Connectors\SQLiteConnector::connect(
+    return await \Illuminate\Database\Connectors\SQLiteConnector::connect(
         $file ?? setting('DB_DATABASE', __DIR__.'/app.sqlite'),
     );
 }
 
 async function workflowStoreIdentity(
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Database\Connection $db,
 ): Awaitable<string> {
     if ($db->dialect() === Hacklar\Dialect::MYSQL) {
         $rows = (
@@ -276,7 +277,7 @@ async function workflowStoreIdentity(
 }
 
 async function openWorkflowStore(
-    \Hacklar\Database\Connection $primary,
+    \Illuminate\Database\Connection $primary,
 ): Awaitable<?WorkflowStoreSelection> {
     $store = setting('WORKFLOW_STORE', 'database');
     if ($store === 'database') return null;
@@ -289,7 +290,7 @@ async function openWorkflowStore(
         );
     }
     $name = setting('WORKFLOW_STORE_NAME', 'sql');
-    \Hacklar\Queue\QueueManager::validateName($name);
+    \Illuminate\Queue\QueueManager::validateName($name);
     invariant(
         $name !== 'database',
         'The workflow store name database is reserved',
@@ -302,11 +303,11 @@ async function openWorkflowStore(
         'Set DB_WORKFLOW_DATABASE for the SQL workflow store',
     );
     if ($driver === 'mysql') {
-        $db = await \Hacklar\Database\Connectors\MySqlConnector::connect(
+        $db = await \Illuminate\Database\Connectors\MySqlConnector::connect(
             setting('DB_WORKFLOW_HOST', setting('DB_HOST', '127.0.0.1')),
-            \Hacklar\Support\Env::integer(
+            \Illuminate\Support\Env::integer(
                 'DB_WORKFLOW_PORT',
-                \Hacklar\Support\Env::integer('DB_PORT', 3306),
+                \Illuminate\Support\Env::integer('DB_PORT', 3306),
             ),
             $database,
             setting('DB_WORKFLOW_USERNAME', setting('DB_USERNAME', '')),
@@ -322,7 +323,7 @@ async function openWorkflowStore(
             $database !== ':memory:',
             'Set a SQLite file for the SQL workflow store',
         );
-        $db = await \Hacklar\Database\Connectors\SQLiteConnector::connect(
+        $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
             $database,
         );
     }
@@ -346,7 +347,7 @@ async function openWorkflowStore(
     return shape('database' => $db, 'name' => $name);
 }
 
-async function readReplica(): Awaitable<?\Hacklar\Database\Connection> {
+async function readReplica(): Awaitable<?\Illuminate\Database\Connection> {
     if (setting('DB_CONNECTION', 'sqlite') === 'mysql') {
         $hosts = \HH\Lib\Vec\filter(
             \HH\Lib\Vec\map(
@@ -365,18 +366,18 @@ async function readReplica(): Awaitable<?\Hacklar\Database\Connection> {
     return await connect(null, $file);
 }
 
-function logger(): \Hacklar\Log\Logger {
-    return \Hacklar\Log\Logger::configured(
+function logger(): \Illuminate\Log\Logger {
+    return \Illuminate\Log\Logger::configured(
         setting('LOG_DIRECTORY', __DIR__.'/storage/logs'),
     );
 }
 
 function application(
-    \Hacklar\Database\Connection $db,
-    ?\Hacklar\Database\Connection $reader = null,
+    \Illuminate\Database\Connection $db,
+    ?\Illuminate\Database\Connection $reader = null,
     ?WorkflowStoreSelection $workflow = null,
-): \Hacklar\Foundation\Application {
-    $connections = new \Hacklar\Database\DatabaseManager();
+): \Illuminate\Foundation\Application {
+    $connections = new \Illuminate\Database\DatabaseManager();
     $connections->add(
         'default',
         $db,
@@ -385,13 +386,17 @@ function application(
     );
     $logger = logger();
     $packages = packages();
-    $debug = \Hacklar\Support\Env::flag('APP_DEBUG', false);
-    $errors = new \Hacklar\Foundation\Exceptions\Handler($debug, $logger);
-    $builder =
-        \Hacklar\Foundation\Application::configure(\dirname(__DIR__), $errors);
+    $debug = \Illuminate\Support\Env::flag('APP_DEBUG', false);
+    $errors = new \Illuminate\Foundation\Exceptions\Handler($debug, $logger);
+    $builder = \Illuminate\Foundation\Application::configure(
+        \dirname(__DIR__),
+        $errors,
+    );
     inertiaErrors(frontendInertia(), $errors, $debug);
     $endpoint = setting('OTEL_EXPORTER_OTLP_TRACES_ENDPOINT', '');
-    if ($endpoint !== '' || \Hacklar\Support\Env::flag('LOG_REQUESTS', false))
+    if (
+        $endpoint !== '' || \Illuminate\Support\Env::flag('LOG_REQUESTS', false)
+    )
         $builder->withTelemetry(new Hacklar\Telemetry(
             $logger,
             new Hacklar\CurlClient(),
@@ -401,19 +406,19 @@ function application(
         ));
     $trusted = setting('TRUSTED_PROXIES', '');
     if ($trusted !== '') {
-        $proxies = new \Hacklar\Http\Middleware\TrustProxies(
+        $proxies = new \Illuminate\Http\Middleware\TrustProxies(
             \HH\Lib\Str\split($trusted, ','),
         );
         $builder->withMiddleware(($r, $next) ==> $proxies->handle($r, $next));
     }
     $sessionDriver = setting('SESSION_DRIVER', 'database');
-    if (\Hacklar\Support\Env::flag('ENCRYPT_COOKIES', false)) {
+    if (\Illuminate\Support\Env::flag('ENCRYPT_COOKIES', false)) {
         $except = setting('COOKIE_ENCRYPT_EXCEPT', '');
-        $cookies = new \Hacklar\Cookie\Middleware\EncryptCookies(
+        $cookies = new \Illuminate\Cookie\Middleware\EncryptCookies(
             \Hacklar\EncryptionConfig::configured(),
             keyset[],
             $sessionDriver === 'cookie'
-                ? \Hacklar\Session\CookieSessionHandler::isPayloadCookieName<>
+                ? \Illuminate\Session\CookieSessionHandler::isPayloadCookieName<>
                 : null,
         );
         if ($except !== '')
@@ -427,7 +432,7 @@ function application(
     $builder->withMiddleware(($r, $next) ==> $rememberLogin->handle($r, $next));
     $origins = setting('CORS_ORIGINS', '');
     if ($origins !== '') {
-        $builder->withCors(new \Hacklar\Http\Middleware\HandleCors(
+        $builder->withCors(new \Illuminate\Http\Middleware\HandleCors(
             keyset(\HH\Lib\Vec\map(
                 \HH\Lib\Str\split($origins, ','),
                 $value ==> \HH\Lib\Str\trim($value),
@@ -446,7 +451,7 @@ function application(
         $services->singleton<Hacklar\Clock>(
             $_ ==> new Hacklar\Clock(setting('APP_TIMEZONE', 'UTC')),
         );
-        $services->bind<\Hacklar\Session\FileSessionHandler>($s ==> {
+        $services->bind<\Illuminate\Session\FileSessionHandler>($s ==> {
             $configured = setting('SESSION_DIRECTORY', '');
             $directory = $configured === '' ? null : \realpath($configured);
             $public = \realpath(__DIR__.'/public');
@@ -457,47 +462,47 @@ function application(
                     !\HH\Lib\Str\starts_with($directory, $public.'/'),
                 'SESSION_DIRECTORY must be an existing directory outside the public root',
             );
-            return new \Hacklar\Session\FileSessionHandler($directory, $s->get<Hacklar\Clock>());
+            return new \Illuminate\Session\FileSessionHandler($directory, $s->get<Hacklar\Clock>());
         });
         $sessionLockStore = setting('SESSION_BLOCK_STORE', '');
         $sessionSameSite = setting('SESSION_SAME_SITE', 'lax');
-        $services->singleton<\Hacklar\Session\SessionManager>(
-            $s ==> new \Hacklar\Session\SessionManager(
+        $services->singleton<\Illuminate\Session\SessionManager>(
+            $s ==> new \Illuminate\Session\SessionManager(
                 $s,
                 $sessionDriver,
                 $s->get<Hacklar\Clock>(),
                 shape(
-                    'cookie' => setting('SESSION_COOKIE', \Hacklar\Session\Store::COOKIE),
+                    'cookie' => setting('SESSION_COOKIE', \Illuminate\Session\Store::COOKIE),
                     'serialization' => Hacklar\SessionSerialization::assert(setting('SESSION_SERIALIZATION', 'php')),
-                    'encrypt' => \Hacklar\Support\Env::flag('SESSION_ENCRYPT', false),
+                    'encrypt' => \Illuminate\Support\Env::flag('SESSION_ENCRYPT', false),
                     'redis_connection' => setting('SESSION_REDIS_CONNECTION', 'default'),
-                    'database_metadata' => \Hacklar\Support\Env::flag('SESSION_DATABASE_METADATA', false),
+                    'database_metadata' => \Illuminate\Support\Env::flag('SESSION_DATABASE_METADATA', false),
                     'cookie_options' => shape(
                         'path' => setting('SESSION_PATH', '/'),
                         'domain' => setting('SESSION_DOMAIN', ''),
-                        'secure' => \Hacklar\Support\Env::flag('SESSION_SECURE_COOKIE', true),
-                        'http_only' => \Hacklar\Support\Env::flag('SESSION_HTTP_ONLY', true),
+                        'secure' => \Illuminate\Support\Env::flag('SESSION_SECURE_COOKIE', true),
+                        'http_only' => \Illuminate\Support\Env::flag('SESSION_HTTP_ONLY', true),
                         'same_site' => $sessionSameSite === ''
                             ? null
                             : Hacklar\SameSite::assert(\HH\Lib\Str\capitalize(\HH\Lib\Str\lowercase($sessionSameSite))),
-                        'partitioned' => \Hacklar\Support\Env::flag('SESSION_PARTITIONED_COOKIE', false),
+                        'partitioned' => \Illuminate\Support\Env::flag('SESSION_PARTITIONED_COOKIE', false),
                     ),
-                    'expire_on_close' => \Hacklar\Support\Env::flag('SESSION_EXPIRE_ON_CLOSE', true),
+                    'expire_on_close' => \Illuminate\Support\Env::flag('SESSION_EXPIRE_ON_CLOSE', true),
                     'lottery' => tuple(
-                        \Hacklar\Support\Env::integer('SESSION_GC_CHANCES', 0),
-                        \Hacklar\Support\Env::integer('SESSION_GC_OUT_OF', 100),
+                        \Illuminate\Support\Env::integer('SESSION_GC_CHANCES', 0),
+                        \Illuminate\Support\Env::integer('SESSION_GC_OUT_OF', 100),
                     ),
-                    'block' => \Hacklar\Support\Env::flag('SESSION_BLOCK', false),
+                    'block' => \Illuminate\Support\Env::flag('SESSION_BLOCK', false),
                     'block_store' => $sessionLockStore === '' ? null : $sessionLockStore,
-                    'block_lock_seconds' => \Hacklar\Support\Env::integer('SESSION_BLOCK_LOCK_SECONDS', 10),
-                    'block_wait_seconds' => \Hacklar\Support\Env::integer('SESSION_BLOCK_WAIT_SECONDS', 10),
+                    'block_lock_seconds' => \Illuminate\Support\Env::integer('SESSION_BLOCK_LOCK_SECONDS', 10),
+                    'block_wait_seconds' => \Illuminate\Support\Env::integer('SESSION_BLOCK_WAIT_SECONDS', 10),
                 ),
             ),
         );
-        $services->singleton<\Hacklar\Session\Middleware\StartSession>(
-            $s ==> new \Hacklar\Session\Middleware\StartSession(
-                $s->get<\Hacklar\Session\SessionManager>(),
-                \Hacklar\Support\Env::integer('SESSION_TTL', 7200),
+        $services->singleton<\Illuminate\Session\Middleware\StartSession>(
+            $s ==> new \Illuminate\Session\Middleware\StartSession(
+                $s->get<\Illuminate\Session\SessionManager>(),
+                \Illuminate\Support\Env::integer('SESSION_TTL', 7200),
                 $driver ==> {
                     $store = $driver ?? setting('CACHE_STORE', 'database');
                     invariant(
@@ -506,7 +511,7 @@ function application(
                     );
                     return $store === 'database'
                         ? $db
-                        : $s->get<\Hacklar\Redis\RedisManager>()->connection('cache');
+                        : $s->get<\Illuminate\Redis\RedisManager>()->connection('cache');
                 },
             ),
         );
@@ -515,18 +520,18 @@ function application(
             invariant($driver === 'database' || $driver === 'redis', 'Unknown rate limit store');
             return new \Hacklar\RateLimiter($driver === 'redis' ? redis() : $db, $s->get<Hacklar\Clock>());
         });
-        $services->singleton<\Hacklar\Cache\RateLimiter>(
-            $s ==> new \Hacklar\Cache\RateLimiter(
-                $s->get<\Hacklar\Cache\Repository>(),
+        $services->singleton<\Illuminate\Cache\RateLimiter>(
+            $s ==> new \Illuminate\Cache\RateLimiter(
+                $s->get<\Illuminate\Cache\Repository>(),
                 $s->get<Hacklar\Clock>(),
             ),
         );
-        $services->singleton<Hacklar\ProcessRunner>($_ ==> new \Hacklar\Process\Factory());
-        $services->singleton<\Hacklar\Http\Client\Factory>($_ ==> new \Hacklar\Http\Client\Factory());
-        $services->singleton<\Hacklar\Log\Logger>($_ ==> $logger);
-        $services->singleton<\Hacklar\Routing\UrlGenerator>($s ==> {
+        $services->singleton<Hacklar\ProcessRunner>($_ ==> new \Illuminate\Process\Factory());
+        $services->singleton<\Illuminate\Http\Client\Factory>($_ ==> new \Illuminate\Http\Client\Factory());
+        $services->singleton<\Illuminate\Log\Logger>($_ ==> $logger);
+        $services->singleton<\Illuminate\Routing\UrlGenerator>($s ==> {
             $previous = setting('APP_PREVIOUS_KEYS', '');
-            $urls = new \Hacklar\Routing\UrlGenerator(
+            $urls = new \Illuminate\Routing\UrlGenerator(
                 setting('APP_URL', 'http://localhost:8080'),
                 setting('APP_KEY', ''),
                 $previous === '' ? vec[] : \HH\Lib\Str\split($previous, ','),
@@ -535,24 +540,24 @@ function application(
             $urls->useAssetOrigin(setting('ASSET_URL', ''));
             return $urls;
         });
-        $services->singleton<\Hacklar\Encryption\Encrypter>($_ ==> \Hacklar\EncryptionConfig::configured());
-        $services->bind<\Hacklar\Contracts\Encryption\Encrypter>(
-            $s ==> $s->get<\Hacklar\Encryption\Encrypter>(),
+        $services->singleton<\Illuminate\Encryption\Encrypter>($_ ==> \Hacklar\EncryptionConfig::configured());
+        $services->bind<\Illuminate\Contracts\Encryption\Encrypter>(
+            $s ==> $s->get<\Illuminate\Encryption\Encrypter>(),
         );
-        $services->singleton<\Hacklar\Filesystem\FilesystemManager>($_ ==> storageDisks());
-        $services->singleton<Hacklar\StorageDisk>($s ==> storageDisk($s->get<\Hacklar\Filesystem\FilesystemManager>()));
+        $services->singleton<\Illuminate\Filesystem\FilesystemManager>($_ ==> storageDisks());
+        $services->singleton<Hacklar\StorageDisk>($s ==> storageDisk($s->get<\Illuminate\Filesystem\FilesystemManager>()));
         $services->singleton<Hacklar\Mailer>($_ ==> mailer());
         $services->singleton<Hacklar\MailDelivery>(
             $s ==> new Hacklar\MailDelivery(
                 () ==> $s->get<Hacklar\Mailer>(),
-                () ==> $s->get<\Hacklar\Filesystem\FilesystemManager>(),
-                () ==> $s->get<\Hacklar\Encryption\Encrypter>(),
+                () ==> $s->get<\Illuminate\Filesystem\FilesystemManager>(),
+                () ==> $s->get<\Illuminate\Encryption\Encrypter>(),
             ),
         );
-        $services->singleton<\Hacklar\Notifications\ChannelManager>(
+        $services->singleton<\Illuminate\Notifications\ChannelManager>(
             $s ==> notifications(
                 () ==> $s->get<Hacklar\MailDelivery>(),
-                () ==> $s->get<\Hacklar\Encryption\Encrypter>(),
+                () ==> $s->get<\Illuminate\Encryption\Encrypter>(),
             ),
         );
         $services->singleton<\Hacklar\QueueConnections>(
@@ -564,7 +569,7 @@ function application(
         $services->singleton<Hacklar\WorkerEvents>(
             $_ ==> new Hacklar\WorkerEvents(),
         );
-        $services->singleton<\Hacklar\Queue\QueueManager>(
+        $services->singleton<\Illuminate\Queue\QueueManager>(
             $s ==> $s->get<\Hacklar\QueueConnections>()
                 ->manager()
                 ->usePauseState(
@@ -576,7 +581,7 @@ function application(
             $_ ==> workflowEvents($packages, $logger),
         );
         $openJobs = (
-            \Hacklar\Container\Container $s,
+            \Illuminate\Container\Container $s,
             ?string $connection,
             ?string $lane,
         ) ==> jobs(
@@ -588,28 +593,28 @@ function application(
             $s->get<\Hacklar\WorkflowEvents>(),
             $s->get<\Hacklar\MailDelivery>(),
             $workflow,
-            $s->get<\Hacklar\Notifications\ChannelManager>(),
+            $s->get<\Illuminate\Notifications\ChannelManager>(),
         )->withDeliveryEvents($s->get<Hacklar\WorkerEvents>()->dispatcher);
         $services->singleton<Hacklar\JobQueue>(
             $s ==> $openJobs($s, null, null),
         );
         $resolveJobs = (
-            \Hacklar\Container\Container $s,
+            \Illuminate\Container\Container $s,
             ?string $connection,
             ?string $lane,
         ) ==> $connection is null && $lane is null
             ? $s->get<Hacklar\JobQueue>()
             : $openJobs($s, $connection, $lane);
-        $services->singleton<\Hacklar\Bus\Dispatcher>(
-            $s ==> new \Hacklar\Bus\Dispatcher(
+        $services->singleton<\Illuminate\Bus\Dispatcher>(
+            $s ==> new \Illuminate\Bus\Dispatcher(
                 ($connection, $lane) ==> $resolveJobs($s, $connection, $lane),
             ),
         );
-        $services->bind<\Hacklar\Contracts\Bus\Dispatcher>(
-            $s ==> $s->get<\Hacklar\Bus\Dispatcher>(),
+        $services->bind<\Illuminate\Contracts\Bus\Dispatcher>(
+            $s ==> $s->get<\Illuminate\Bus\Dispatcher>(),
         );
-        $services->bind<\Hacklar\Contracts\Bus\QueueingDispatcher>(
-            $s ==> $s->get<\Hacklar\Bus\Dispatcher>(),
+        $services->bind<\Illuminate\Contracts\Bus\QueueingDispatcher>(
+            $s ==> $s->get<\Illuminate\Bus\Dispatcher>(),
         );
         $services->singleton<Hacklar\EventBroadcasts>($s ==> {
             $lane = setting('BROADCAST_QUEUE', '');
@@ -627,19 +632,19 @@ function application(
         $services->singleton<Hacklar\BrowserForm>(
             $_ ==> new Hacklar\BrowserForm($db, '/app', keyset['id', 'name', 'email']),
         );
-        $services->singleton<\Hacklar\Redis\RedisManager>($_ ==> redisConnections());
-        $services->singleton<\Hacklar\Cache\Repository>($s ==> cache($db, $s->get<\Hacklar\Redis\RedisManager>()));
+        $services->singleton<\Illuminate\Redis\RedisManager>($_ ==> redisConnections());
+        $services->singleton<\Illuminate\Cache\Repository>($s ==> cache($db, $s->get<\Illuminate\Redis\RedisManager>()));
         $services->singleton<Hacklar\BrowserAuth>(
-            $s ==> new Hacklar\BrowserAuth($s->get<\Hacklar\Database\Connection>()),
+            $s ==> new Hacklar\BrowserAuth($s->get<\Illuminate\Database\Connection>()),
         );
-        $services->singleton<\Hacklar\Auth\SessionGuard<BrowserUser>>($s ==> {
-            $accounts = new Hacklar\Accounts($s->get<\Hacklar\Database\Connection>());
-            return new \Hacklar\Auth\SessionGuard<BrowserUser>(
+        $services->singleton<\Illuminate\Auth\SessionGuard<BrowserUser>>($s ==> {
+            $accounts = new Hacklar\Accounts($s->get<\Illuminate\Database\Connection>());
+            return new \Illuminate\Auth\SessionGuard<BrowserUser>(
                 $s->get<Hacklar\BrowserAuth>(),
                 $identity ==> BrowserUser::find($accounts, $identity),
             );
         });
-        $services->singleton<\Hacklar\Database\DatabaseManager>($_ ==> $connections);
+        $services->singleton<\Illuminate\Database\DatabaseManager>($_ ==> $connections);
         $services->singleton<Models\UsersRecords>(
             $s ==> searchableUsers(
                 $db,
@@ -647,12 +652,12 @@ function application(
                 () ==> $s->get<Hacklar\JobQueue>(),
             ),
         );
-        $services->singleton<\Hacklar\Database\Connection>($_ ==> $db);
+        $services->singleton<\Illuminate\Database\Connection>($_ ==> $db);
     })
         ->withRouting(null, shape('web' => \App\Routes\web<>))
         ->withRouting(($routes, $services) ==> {
             runtimeRoutes($routes, $services);
-            $db = $services->get<\Hacklar\Database\Connection>();
+            $db = $services->get<\Illuminate\Database\Connection>();
             $models = $connections->connection('default');
             $routes->get('/users', async $r ==> {
                 $rows = await Models\Users::query(
@@ -660,22 +665,22 @@ function application(
                 )->orderBy(#id)
                     ->limit(100)
                     ->getSummary();
-                return \Hacklar\Http\Response::json($rows);
+                return \Illuminate\Http\Response::json($rows);
             });
             $routes->getModel(
                 '/users/{id}',
                 $id ==> Models\Users::find($models, $id),
-                async ($_, $user) ==> \Hacklar\Http\Response::json($user->toRow()),
+                async ($_, $user) ==> \Illuminate\Http\Response::json($user->toRow()),
             );
             $form = $services->get<Hacklar\BrowserForm>();
-            $sessions = $services->get<\Hacklar\Session\Middleware\StartSession>();
+            $sessions = $services->get<\Illuminate\Session\Middleware\StartSession>();
             $routes->group(
                 '',
                 '',
                 vec[
-                    (\Hacklar\Http\Request $r, Hacklar\Handler $next) ==>
+                    (\Illuminate\Http\Request $r, Hacklar\Handler $next) ==>
                         $sessions->handle($r, $next),
-                    (\Hacklar\Http\Request $r, Hacklar\Handler $next) ==> $form->submit($r, $next),
+                    (\Illuminate\Http\Request $r, Hacklar\Handler $next) ==> $form->submit($r, $next),
                 ],
                 $routes ==> {
                     $routes->postForm(
@@ -691,17 +696,18 @@ function application(
                                 )
                             )
                                 Hacklar\Inertia::flash($request, 'notice', 'Person added.');
-                            return \Hacklar\Http\Response::json($row, 201);
+                            return \Illuminate\Http\Response::json($row, 201);
                         },
                     );
                 },
             );
         });
     $app = $builder->create();
-    $sessions = $app->service<\Hacklar\Session\Middleware\StartSession>();
+    $sessions = $app->service<\Illuminate\Session\Middleware\StartSession>();
     $sessionConfig =
-        $app->service<\Hacklar\Session\SessionManager>()->getSessionConfig();
-    $sessionCookie = $sessionConfig['cookie'] ?? \Hacklar\Session\Store::COOKIE;
+        $app->service<\Illuminate\Session\SessionManager>()->getSessionConfig();
+    $sessionCookie =
+        $sessionConfig['cookie'] ?? \Illuminate\Session\Store::COOKIE;
     $builder->withMiddleware(async ($request, $next) ==> {
         if (
             \HH\Lib\Str\starts_with($request->path, '/account/') &&

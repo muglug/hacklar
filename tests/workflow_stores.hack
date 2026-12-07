@@ -16,11 +16,11 @@ async function verify_workflow_stores(): Awaitable<void> {
     try {
         $state = await connect_workflow_test_store($statePath);
         try {
-            await \Hacklar\Database\Migrations\Migrator::run(
+            await \Illuminate\Database\Migrations\Migrator::run(
                 $app,
                 \App\migrations($app->dialect()),
             );
-            await \Hacklar\Database\Migrations\Migrator::run(
+            await \Illuminate\Database\Migrations\Migrator::run(
                 $state,
                 \App\migrations($state->dialect()),
             );
@@ -52,12 +52,13 @@ async function verify_workflow_stores(): Awaitable<void> {
 }
 
 async function in_process_memory_workflow_store(
-    \Hacklar\Database\Connection $app,
+    \Illuminate\Database\Connection $app,
 ): Awaitable<void> {
-    $memory =
-        await \Hacklar\Database\Connectors\SQLiteConnector::connect(':memory:');
+    $memory = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
+        ':memory:',
+    );
     try {
-        await \Hacklar\Database\Migrations\Migrator::run(
+        await \Illuminate\Database\Migrations\Migrator::run(
             $memory,
             \App\migrations(),
         );
@@ -99,14 +100,15 @@ async function in_process_memory_workflow_store(
 
 async function connect_workflow_test_store(
     string $path,
-): Awaitable<\Hacklar\Database\Connection> {
+): Awaitable<\Illuminate\Database\Connection> {
     if (\App\setting('DB_CONNECTION', 'sqlite') !== 'mysql') {
-        return
-            await \Hacklar\Database\Connectors\SQLiteConnector::connect($path);
+        return await \Illuminate\Database\Connectors\SQLiteConnector::connect(
+            $path,
+        );
     }
-    return await \Hacklar\Database\Connectors\MySqlConnector::connect(
+    return await \Illuminate\Database\Connectors\MySqlConnector::connect(
         \App\setting('DB_HOST', '127.0.0.1'),
-        \Hacklar\Support\Env::integer('DB_PORT', 3306),
+        \Illuminate\Support\Env::integer('DB_PORT', 3306),
         \App\setting('LARA_TEST_WORKFLOW_DATABASE', 'larahack_workflow_test'),
         \App\setting('DB_USERNAME', ''),
         \App\setting('DB_PASSWORD', ''),
@@ -114,7 +116,7 @@ async function connect_workflow_test_store(
 }
 
 async function split_store_queue_size(
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Database\Connection $db,
     string $lane,
 ): Awaitable<int> {
     $data = await $db->execute(
@@ -127,10 +129,10 @@ async function split_store_queue_size(
 }
 
 async function alternate_workflow_store_contract(
-    \Hacklar\Database\Connection $app,
-    \Hacklar\Database\Connection $state,
-    \Hacklar\Database\Connection $appWorker,
-    \Hacklar\Database\Connection $stateWorker,
+    \Illuminate\Database\Connection $app,
+    \Illuminate\Database\Connection $state,
+    \Illuminate\Database\Connection $appWorker,
+    \Illuminate\Database\Connection $stateWorker,
 ): Awaitable<void> {
     $lane = 'alternate-workflows';
     $producer = (new Hacklar\JobQueue($app, null, null, null, $lane))
@@ -275,8 +277,8 @@ async function alternate_workflow_store_contract(
 }
 
 async function alternate_store_rollback(
-    \Hacklar\Database\Connection $app,
-    \Hacklar\Database\Connection $state,
+    \Illuminate\Database\Connection $app,
+    \Illuminate\Database\Connection $state,
     Hacklar\JobQueue $producer,
     Hacklar\JobQueue $worker,
 ): Awaitable<void> {
@@ -350,8 +352,8 @@ async function drain_split_workflow_queue(
 }
 
 async function alternate_store_recovery(
-    \Hacklar\Database\Connection $app,
-    \Hacklar\Database\Connection $state,
+    \Illuminate\Database\Connection $app,
+    \Illuminate\Database\Connection $state,
     Hacklar\JobQueue $producer,
     Hacklar\JobQueue $worker,
 ): Awaitable<void> {
@@ -406,7 +408,7 @@ async function alternate_store_recovery(
 }
 
 async function alternate_store_cancel_and_prune(
-    \Hacklar\Database\Connection $state,
+    \Illuminate\Database\Connection $state,
     Hacklar\JobQueue $producer,
     Hacklar\JobQueue $worker,
 ): Awaitable<void> {
@@ -454,10 +456,10 @@ async function alternate_store_cancel_and_prune(
 }
 
 async function alternate_store_relay_after_ack_failure(
-    \Hacklar\Database\Connection $app,
-    \Hacklar\Database\Connection $state,
-    \Hacklar\Database\Connection $appWorker,
-    \Hacklar\Database\Connection $stateWorker,
+    \Illuminate\Database\Connection $app,
+    \Illuminate\Database\Connection $state,
+    \Illuminate\Database\Connection $appWorker,
+    \Illuminate\Database\Connection $stateWorker,
 ): Awaitable<void> {
     $lane = 'relay-after-failure';
     $producer = (new Hacklar\JobQueue($app, null, null, null, $lane))

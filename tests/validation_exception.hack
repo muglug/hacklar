@@ -2,17 +2,17 @@ namespace Hacklar\Test;
 
 use namespace HH\Lib\{C, Str};
 use type HH\Lib\Ref;
-use type Hacklar\Cookie\CookieValuePrefix;
-use type Hacklar\Cookie\Middleware\EncryptCookies;
-use type Hacklar\Encryption\Encrypter;
-use type Hacklar\Foundation\Application;
-use type Hacklar\Foundation\Exceptions\Handler;
-use type Hacklar\Foundation\Http\FormRequest;
-use type Hacklar\Http\{Request, Response};
-use type Hacklar\Routing\Router;
-use type Hacklar\Session\{ArraySessionHandler, Store};
-use type Hacklar\Session\Middleware\StartSession;
-use type Hacklar\Validation\{
+use type Illuminate\Cookie\CookieValuePrefix;
+use type Illuminate\Cookie\Middleware\EncryptCookies;
+use type Illuminate\Encryption\Encrypter;
+use type Illuminate\Foundation\Application;
+use type Illuminate\Foundation\Exceptions\Handler;
+use type Illuminate\Foundation\Http\FormRequest;
+use type Illuminate\Http\{Request, Response};
+use type Illuminate\Routing\Router;
+use type Illuminate\Session\{ArraySessionHandler, Store};
+use type Illuminate\Session\Middleware\StartSession;
+use type Illuminate\Validation\{
     AfterValidationCallback,
     ValidationException,
     Validator,

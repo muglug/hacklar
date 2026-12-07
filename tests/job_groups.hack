@@ -9,7 +9,7 @@ async function group_tests(): Awaitable<void> {
     $mysql = \App\setting('DB_CONNECTION', 'sqlite') === 'mysql';
     $connection = $mysql
         ? \App\connect()
-        : \Hacklar\Database\Connectors\SQLiteConnector::connect(':memory:');
+        : \Illuminate\Database\Connectors\SQLiteConnector::connect(':memory:');
     $db = await $connection;
     try {
         if ($mysql) {
@@ -50,7 +50,7 @@ async function group_tests(): Awaitable<void> {
             )
                 await $db->execute($sql);
         } else
-            await \Hacklar\Database\Migrations\Migrator::run(
+            await \Illuminate\Database\Migrations\Migrator::run(
                 $db,
                 \App\migrations(),
             );
@@ -183,7 +183,7 @@ async function group_tests(): Awaitable<void> {
 }
 
 async function direct_group_lane_contract(
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
     $seen = new Ref<vec<(string, string)>>(vec[]);
     $registeredLane = new Ref('direct-policy');
@@ -354,7 +354,7 @@ async function direct_group_lane_contract(
 }
 
 async function terminal_release_contract(
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
     $jobs = new Hacklar\JobQueue($db);
     $releases = new Ref(0);
@@ -433,7 +433,7 @@ async function terminal_release_contract(
 }
 
 async function allowed_failure_batch_contract(
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
     $jobs = new Hacklar\JobQueue($db);
     $callbacks = new Ref<vec<string>>(vec[]);
@@ -664,7 +664,7 @@ async function drain_batch(Hacklar\JobQueue $jobs): Awaitable<int> {
 }
 
 async function missing_group_model_contract(
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
     await $db->execute(Hacklar\Sql::raw(
         'CREATE TEMPORARY TABLE lara_group_model_fixture (id INTEGER PRIMARY KEY)',
@@ -872,7 +872,7 @@ async function missing_group_model_contract(
 }
 
 async function group_chain_policy_contract(
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
     $jobs = new Hacklar\JobQueue($db, null, null, null, 'chain-policy');
     $calls = new Ref<vec<int>>(vec[]);
@@ -978,7 +978,7 @@ async function group_chain_policy_contract(
 }
 
 async function group_batch_policy_contract(
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
     $jobs = new Hacklar\JobQueue($db, null, null, null, 'batch-policy');
     $recover = new Ref(false);
@@ -1068,7 +1068,7 @@ async function group_batch_policy_contract(
 }
 
 async function group_retry_window_contract(
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
     $jobs = new Hacklar\JobQueue($db, null, null, null, 'batch-window');
     $runs = new Ref<vec<int>>(vec[]);
@@ -1148,7 +1148,7 @@ async function group_retry_window_contract(
 }
 
 async function batch_growth_contract(
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
     $jobs = new Hacklar\JobQueue($db, null, null, null, 'batch-growth');
     $batch = new Ref<?string>(null);
@@ -1254,7 +1254,7 @@ async function batch_growth_contract(
 }
 
 async function batch_attempt_cancellation_contract(
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
     $jobs = new Hacklar\JobQueue($db, null, null, null, 'batch-attempt-cancel');
     $batch = new Ref<?string>(null);
@@ -1327,7 +1327,7 @@ async function batch_attempt_cancellation_contract(
 }
 
 async function group_workflow_retry_contract(
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
     $jobs = new Hacklar\JobQueue($db);
     $canFinish = new Ref(false);

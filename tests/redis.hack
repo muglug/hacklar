@@ -10,7 +10,7 @@ async function redis_tests(): Awaitable<void> {
     await redis_subscriptions($redis, $key);
     $cluster = \App\setting('TEST_REDIS_CLUSTER', '');
     if ($cluster !== '') await redis_cluster($cluster, $key);
-    $connections = new \Hacklar\Redis\RedisManager($redis);
+    $connections = new \Illuminate\Redis\RedisManager($redis);
     $named = \App\redis('reports:'.$key.':', 'cache');
     $connections->add('reports', $named);
     invariant(
@@ -70,7 +70,7 @@ async function redis_tests(): Awaitable<void> {
         'Redis array response',
     );
     await $redis->command(vec['DEL', $batchKey]);
-    $cache = new \Hacklar\Cache\Repository($redis);
+    $cache = new \Illuminate\Cache\Repository($redis);
     await cache_contract($cache);
     await cache_maintenance_contract($cache);
     $clock = new Hacklar\Clock('UTC', 120);
@@ -81,15 +81,16 @@ async function redis_tests(): Awaitable<void> {
     $clock->advance(1);
     invariant(await $quota->allow('limited', 1, 1), 'New Redis quota window');
     $connections->add('session-fixture', $redis);
-    $services = new \Hacklar\Container\Container();
-    $services->instance<\Hacklar\Redis\RedisManager>($connections);
-    $manager = new \Hacklar\Session\SessionManager(
+    $services = new \Illuminate\Container\Container();
+    $services->instance<\Illuminate\Redis\RedisManager>($connections);
+    $manager = new \Illuminate\Session\SessionManager(
         $services,
         'redis',
         null,
         shape('redis_connection' => 'session-fixture'),
     );
-    $sessions = $manager->driver() as \Hacklar\Session\CacheBasedSessionHandler;
+    $sessions = $manager->driver()
+        as \Illuminate\Session\CacheBasedSessionHandler;
     invariant(
         $sessions->getCache() === $redis,
         'The session driver resolves the named Redis connection',
@@ -99,15 +100,15 @@ async function redis_tests(): Awaitable<void> {
     $bytes = "\x00\xffpayload\r\n";
     await $cache->put($key, $bytes, 1);
     invariant(await $cache->get($key) === $bytes, 'Binary-safe cache');
-    $lock = await \Hacklar\Cache\Lock::acquire($redis, $key, 1);
+    $lock = await \Illuminate\Cache\Lock::acquire($redis, $key, 1);
     invariant($lock is nonnull, 'Cache and lock use separate keys');
     invariant(
-        await \Hacklar\Cache\Lock::acquire($redis, $key, 30) is null,
+        await \Illuminate\Cache\Lock::acquire($redis, $key, 30) is null,
         'Locks contend',
     );
     await \HH\Asio\usleep(1100000);
     invariant(await $cache->get($key) is null, 'Redis TTL');
-    $new = await \Hacklar\Cache\Lock::acquire($redis, $key, 30);
+    $new = await \Illuminate\Cache\Lock::acquire($redis, $key, 30);
     invariant($new is nonnull, 'Expired lock can be reacquired');
     invariant(!await $lock->release(), 'Stale owner cannot unlock successor');
     invariant(await $new->release(), 'Owner releases');
@@ -115,9 +116,9 @@ async function redis_tests(): Awaitable<void> {
     invariant(await $cache->get($key) === '', 'Empty string cache hit');
     await $cache->forget($key);
     invariant(await $cache->get($key) is null, 'Forget');
-    $lane = new \Hacklar\Queue\RedisQueue($redis, 'high');
+    $lane = new \Illuminate\Queue\RedisQueue($redis, 'high');
     await $lane->publish($key, 'high', 'priority', 0);
-    $transport = new \Hacklar\Queue\RedisQueue($redis);
+    $transport = new \Illuminate\Queue\RedisQueue($redis);
     invariant(
         await $transport->claim() is null,
         'Named queues do not consume each other',
@@ -207,10 +208,11 @@ async function redis_tests(): Awaitable<void> {
     invariant($resumed is nonnull, 'Resumed job');
     await $transport->finish($resumed, null);
 
-    $db =
-        await \Hacklar\Database\Connectors\SQLiteConnector::connect(':memory:');
+    $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
+        ':memory:',
+    );
     try {
-        await \Hacklar\Database\Migrations\Migrator::run(
+        await \Illuminate\Database\Migrations\Migrator::run(
             $db,
             \App\migrations(),
         );
@@ -253,7 +255,7 @@ async function redis_tests(): Awaitable<void> {
         $jobs->register('captured.echo', async $_ ==> {
             throw new \RuntimeException('Fake job reached Redis worker');
         });
-        $fake = new \Hacklar\Support\Testing\Fakes\QueueFake(
+        $fake = new \Illuminate\Support\Testing\Fakes\QueueFake(
             $jobs,
             keyset['captured.echo'],
         );
@@ -289,7 +291,7 @@ async function redis_tests(): Awaitable<void> {
 }
 
 async function redis_outbox_connections(
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Database\Connection $db,
     Hacklar\Redis $redis,
     Hacklar\Redis $reportsRedis,
     Hacklar\Redis $importsRedis,
@@ -297,24 +299,25 @@ async function redis_outbox_connections(
     $connections = new \Hacklar\QueueConnections('redis', 'high');
     $connections->add(
         'redis',
-        ($_db, $lane, $_short) ==> new \Hacklar\Queue\RedisQueue($redis, $lane),
+        ($_db, $lane, $_short) ==>
+            new \Illuminate\Queue\RedisQueue($redis, $lane),
     );
     $connections->add(
         'reports',
         ($_db, $lane, $_short) ==>
-            new \Hacklar\Queue\RedisQueue($reportsRedis, $lane),
+            new \Illuminate\Queue\RedisQueue($reportsRedis, $lane),
         'high',
     );
     $connections->add(
         'imports',
         ($_db, $lane, $_short) ==>
-            new \Hacklar\Queue\RedisQueue($importsRedis, $lane),
+            new \Illuminate\Queue\RedisQueue($importsRedis, $lane),
         'high',
     );
     $connections->add(
         'reports-alias',
         ($_db, $lane, $_short) ==>
-            new \Hacklar\Queue\RedisQueue($reportsRedis, $lane),
+            new \Illuminate\Queue\RedisQueue($reportsRedis, $lane),
         'high',
     );
     $legacy = $connections->open($db);
@@ -390,15 +393,14 @@ async function redis_outbox_connections(
         'The broker for each connection received its own original payload',
     );
     await redis_legacy_batch($db, $reports, $reportsLow, $imports);
-    await (new \Hacklar\Queue\RedisQueue($reportsRedis, 'high'))->forgetFailed(
-        null,
-        \time(),
-    );
+    await (
+        new \Illuminate\Queue\RedisQueue($reportsRedis, 'high')
+    )->forgetFailed(null, \time());
     await redis_misrouted_batch($db, $reports, $reportsRedis);
 }
 
 async function redis_legacy_batch(
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Database\Connection $db,
     Hacklar\JobQueue $reports,
     Hacklar\JobQueue $reportsLow,
     Hacklar\JobQueue $imports,
@@ -453,7 +455,7 @@ async function redis_legacy_batch(
 }
 
 async function redis_misrouted_batch(
-    \Hacklar\Database\Connection $db,
+    \Illuminate\Database\Connection $db,
     Hacklar\JobQueue $reports,
     Hacklar\Redis $broker,
 ): Awaitable<void> {
@@ -466,7 +468,7 @@ async function redis_misrouted_batch(
         Hacklar\JobGroupMode::BATCH,
         vec[shape('name' => 'alias.batch', 'payload' => '')],
     );
-    $transport = new \Hacklar\Queue\RedisQueue($broker, 'high', 'reports');
+    $transport = new \Illuminate\Queue\RedisQueue($broker, 'high', 'reports');
     await $transport->outbox()->relay($db, $transport);
     $alias = $reports->forGroupRoute('reports-alias', null);
     invariant(
@@ -630,7 +632,7 @@ async function redis_cluster(string $hosts, string $id): Awaitable<void> {
         } finally {
             $connection->close();
         }
-        $queue = new \Hacklar\Queue\RedisQueue($cluster);
+        $queue = new \Illuminate\Queue\RedisQueue($cluster);
         await $queue->publish($id, 'cluster-test', 'contents', 0);
         $job = await $queue->claim();
         invariant(

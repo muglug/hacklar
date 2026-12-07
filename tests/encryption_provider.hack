@@ -1,15 +1,15 @@
 namespace Hacklar\Test;
 
 use type HH\Lib\Ref;
-use type Hacklar\Contracts\Encryption\Encrypter as EncrypterContract;
-use type Hacklar\Contracts\Encryption\StringEncrypter;
-use type Hacklar\Encryption\{
+use type Illuminate\Contracts\Encryption\Encrypter as EncrypterContract;
+use type Illuminate\Contracts\Encryption\StringEncrypter;
+use type Illuminate\Encryption\{
     Encrypter,
     EncryptionServiceProvider,
     MissingAppKeyException,
 };
-use type Hacklar\Foundation\Application;
-use type Hacklar\Http\{Request, Response};
+use type Illuminate\Foundation\Application;
+use type Illuminate\Http\{Request, Response};
 use type Hacklar\EncryptionConfig;
 
 <<__EntryPoint>>
