@@ -22,7 +22,7 @@ final class PreventRequestsDuringMaintenance {
         if (self::shouldPassThrough($request, $path, $this->getExcludedPaths()))
             return await $next($request);
 
-        $payload = $this->app->maintenanceMode()->data();
+        $payload = await $this->app->maintenanceMode()->data();
         if (
             $payload is null ||
             self::shouldPassThrough(

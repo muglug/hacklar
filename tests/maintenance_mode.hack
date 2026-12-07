@@ -19,34 +19,44 @@ async function maintenance_file_state(string $directory): Awaitable<void> {
     $first = new FileBasedMaintenanceMode($directory);
     $second = new FileBasedMaintenanceMode($directory);
     $payload = shape('retry' => 60, 'refresh' => '5', 'secret' => null);
-    invariant(!$second->active() && $second->data() is null, 'Initial state');
-    $first->activate($payload);
+    $active = await $second->active();
+    $loaded = await $second->data();
+    invariant(!$active && $loaded is null, 'Initial state');
+    await $first->activate($payload);
+    $active = await $second->active();
+    $loaded = await $second->data();
     invariant(
-        $second->active() && $second->data() === $payload,
+        $active && $loaded === $payload,
         'A separate driver reads the same typed maintenance marker',
     );
-    $second->activate(shape());
+    await $second->activate(shape());
+    $active = await $first->active();
+    $loaded = await $first->data();
     invariant(
-        $first->active() && $first->data() === shape(),
+        $active && $loaded === shape(),
         'Activation with empty options still blocks requests',
     );
     await $second->deactivate();
     await $second->deactivate();
-    invariant(!$first->active() && $first->data() is null, 'Up is idempotent');
+    $active = await $first->active();
+    $loaded = await $first->data();
+    invariant(!$active && $loaded is null, 'Up is idempotent');
 }
 
 async function maintenance_array_state(): Awaitable<void> {
     $mode = new ArrayMaintenanceMode();
     $first = Application::configure()->withMaintenanceMode($mode)->create();
     $other = Application::configure()->create();
-    $mode->activate(shape());
+    await $mode->activate(shape());
+    $active = await $first->isDownForMaintenance();
+    $otherActive = await $other->isDownForMaintenance();
     invariant(
-        $first->isDownForMaintenance() && !$other->isDownForMaintenance(),
+        $active && !$otherActive,
         'In-memory maintenance is application-local',
     );
     await $mode->deactivate();
     invariant(
-        !$first->isDownForMaintenance(),
+        !await $first->isDownForMaintenance(),
         'Clearing in-memory maintenance',
     );
 }
@@ -78,8 +88,10 @@ async function maintenance_requests(string $directory): Awaitable<void> {
         '"retry":"Sun, 06 Dec 2026 23:00:00 GMT","refresh":"10",'.
         '"secret":"staff-only","status":429,"template":"<h1>Maintenance</h1>"}',
     );
+    $active = await $app->isDownForMaintenance();
+    $otherActive = await $other->isDownForMaintenance();
     invariant(
-        $app->isDownForMaintenance() && !$other->isDownForMaintenance(),
+        $active && !$otherActive,
         'Maintenance state belongs to the application',
     );
     $redirect = await $kernel->handle(new Request('GET', '/'));
@@ -122,7 +134,7 @@ async function maintenance_requests(string $directory): Awaitable<void> {
         'The secret route issues a bypass that grants access',
     );
 
-    $driver->activate(shape('secret' => 'new-secret'));
+    await $driver->activate(shape('secret' => 'new-secret'));
     $old = await $kernel->handle(new Request('GET', '/', '', dict[], $cookies));
     invariant(
         $old->status === 503,
@@ -130,10 +142,8 @@ async function maintenance_requests(string $directory): Awaitable<void> {
     );
     await $driver->deactivate();
     $up = await $kernel->handle(new Request('GET', '/'));
-    invariant(
-        $up->body === 'live' && !$app->isDownForMaintenance(),
-        'Resume requests',
-    );
+    $active = await $app->isDownForMaintenance();
+    invariant($up->body === 'live' && !$active, 'Resume requests');
 }
 
 function maintenance_cookie_format(): void {

@@ -59,6 +59,10 @@
       "hack": "src/Illuminate/Foundation/ArrayMaintenanceMode.hack",
       "php": "src/Illuminate/Foundation/ArrayMaintenanceMode.php"
     },
+    "Illuminate\\Foundation\\CacheBasedMaintenanceMode": {
+      "hack": "src/Illuminate/Foundation/CacheBasedMaintenanceMode.hack",
+      "php": "src/Illuminate/Foundation/CacheBasedMaintenanceMode.php"
+    },
     "Illuminate\\Foundation\\FileBasedMaintenanceMode": {
       "hack": "src/Illuminate/Foundation/FileBasedMaintenanceMode.hack",
       "php": "src/Illuminate/Foundation/FileBasedMaintenanceMode.php"
@@ -853,6 +857,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "09c53f4b9c00db86ca14b8cb9a21bb11f0f217cee900814a372f212cbcc19eb5",
+  "upstream_snapshot_sha256": "63b5ad6e2f38a7073ee86b0a88c8e1d75cbb2d7438592def77a19e8a9ab23eff",
   "baseline": "laravel-parity-baseline.json"
 }

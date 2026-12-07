@@ -705,8 +705,8 @@ final class Application {
         return $this->service<MaintenanceMode>();
     }
 
-    public function isDownForMaintenance(): bool {
-        if ($this->maintenanceMode()->active()) return true;
+    public async function isDownForMaintenance(): Awaitable<bool> {
+        if (await $this->maintenanceMode()->active()) return true;
         $legacy = $this->maintenance;
         return $legacy is nonnull && $legacy() is nonnull;
     }

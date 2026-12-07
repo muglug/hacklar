@@ -12,8 +12,8 @@ type MaintenanceModePayloadFor<TPath> = shape(
 type MaintenanceModePayload = MaintenanceModePayloadFor<string>;
 
 interface MaintenanceMode {
-    public function activate(MaintenanceModePayload $payload): void;
+    public function activate(MaintenanceModePayload $payload): Awaitable<void>;
     public function deactivate(): Awaitable<void>;
-    public function active(): bool;
-    public function data(): ?MaintenanceModePayload;
+    public function active(): Awaitable<bool>;
+    public function data(): Awaitable<?MaintenanceModePayload>;
 }

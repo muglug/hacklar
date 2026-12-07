@@ -703,6 +703,10 @@
       "git_blob": "2c608430063f12bfb13aadd0c58d10e6a50c942b",
       "sha256": "5a2cb89c753886ac2e6dccc1564ff8d72c098819d8da00f72b3f190d35729801"
     },
+    "src/Illuminate/Foundation/CacheBasedMaintenanceMode.php": {
+      "git_blob": "630df4f3a530680945ecdc2ce4287221ad06c3ec",
+      "sha256": "51271dd3b01fc68c6a2141b2267040eb216bf9f498d1e196b96e230892cb6789"
+    },
     "src/Illuminate/Foundation/Configuration/ApplicationBuilder.php": {
       "git_blob": "bb64fb8bb6d7d5d5339b7b721a109f05e274c041",
       "sha256": "d520db0a5aff88251de7ecb9595f7174e5cd3fc5de227f1df500ece2bb75c78c"
@@ -76536,6 +76540,135 @@
           "return_type": "",
           "doc_return": "void",
           "signature": "function flushState()"
+        }
+      }
+    },
+    "Illuminate\\Foundation\\CacheBasedMaintenanceMode": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/CacheBasedMaintenanceMode.php",
+      "line": 9,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Foundation\\MaintenanceMode"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Foundation\\CacheBasedMaintenanceMode",
+          "path": "src/Illuminate/Foundation/CacheBasedMaintenanceMode.php",
+          "line": 39,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "cache",
+              "type": "Illuminate\\Contracts\\Cache\\Factory",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Cache\\Factory"
+            },
+            {
+              "name": "store",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "key",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(Factory $cache, string $store, string $key)"
+        },
+        "activate": {
+          "origin": "Illuminate\\Foundation\\CacheBasedMaintenanceMode",
+          "path": "src/Illuminate/Foundation/CacheBasedMaintenanceMode.php",
+          "line": 52,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "payload",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": "void",
+          "signature": "function activate(array $payload): void"
+        },
+        "deactivate": {
+          "origin": "Illuminate\\Foundation\\CacheBasedMaintenanceMode",
+          "path": "src/Illuminate/Foundation/CacheBasedMaintenanceMode.php",
+          "line": 62,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": "void",
+          "signature": "function deactivate(): void"
+        },
+        "active": {
+          "origin": "Illuminate\\Foundation\\CacheBasedMaintenanceMode",
+          "path": "src/Illuminate/Foundation/CacheBasedMaintenanceMode.php",
+          "line": 72,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": "bool",
+          "signature": "function active(): bool"
+        },
+        "data": {
+          "origin": "Illuminate\\Foundation\\CacheBasedMaintenanceMode",
+          "path": "src/Illuminate/Foundation/CacheBasedMaintenanceMode.php",
+          "line": 82,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": "array",
+          "signature": "function data(): array"
+        },
+        "getStore": {
+          "origin": "Illuminate\\Foundation\\CacheBasedMaintenanceMode",
+          "path": "src/Illuminate/Foundation/CacheBasedMaintenanceMode.php",
+          "line": 92,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "Illuminate\\Contracts\\Cache\\Repository",
+          "doc_return": "\\Illuminate\\Contracts\\Cache\\Repository",
+          "signature": "function getStore(): Repository"
         }
       }
     },

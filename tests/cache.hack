@@ -3,8 +3,10 @@ namespace Hacklar\Test;
 use namespace Hacklar;
 use type Illuminate\Cache\RateLimiter;
 use type Illuminate\Cache\RateLimiting\{GlobalLimit, Limit, Unlimited};
-use type Illuminate\Foundation\Application;
+use type Illuminate\Contracts\Cache\Store;
+use type Illuminate\Foundation\{Application, CacheBasedMaintenanceMode};
 use type Illuminate\Http\{Request, Response};
+use type Illuminate\Queue\{Worker, WorkerOptions};
 use type Illuminate\Routing\Exceptions\MissingRateLimiterException;
 use type Illuminate\Routing\Middleware\ThrottleRequests;
 
@@ -45,6 +47,78 @@ async function cache_contract(
     );
     invariant($a + $b === 3 && $decremented === 1, 'Atomic signed counters');
 }
+
+async function cache_maintenance_contract(Store $cache): Awaitable<void> {
+    $writer = new CacheBasedMaintenanceMode($cache);
+    $reader = new CacheBasedMaintenanceMode($cache);
+    $app = Application::configure()
+        ->withMaintenanceMode($reader)
+        ->withRouting(($router, $_services) ==> {
+            $router->get('/', async $_ ==> new Response(200, 'live'));
+        })
+        ->create();
+    $processed = new \HH\Lib\Ref(0);
+    $worker = new Worker(
+        () ==> $app->isDownForMaintenance(),
+        async ($_, $_lane) ==> false,
+        async ($_, $_lane) ==> null,
+    );
+    $jobs = dict[
+        'default' => async () ==> {
+            $processed->value++;
+            return true;
+        },
+    ];
+    await $writer->deactivate();
+    invariant(!await $reader->active(), 'No maintenance state initially');
+    try {
+        $payload = shape('retry' => 45, 'except' => vec['health/*']);
+        await $writer->activate($payload);
+        $stored = await $cache->get(CacheBasedMaintenanceMode::KEY);
+        $loaded = await $reader->data();
+        invariant(
+            $stored === $payload && $loaded === $payload,
+            'Maintenance uses the canonical cache key and keeps option values',
+        );
+        $down = await $app->handle(new Request('GET', '/'));
+        invariant(
+            $down->status === 503 &&
+                ($down->headers['Retry-After'] ?? '') === '45',
+            'An application recognizes maintenance written to its shared store',
+        );
+        await $worker->runNextJob('cache', $jobs, new WorkerOptions(0));
+        invariant(
+            $processed->value === 0,
+            'Workers await the maintenance check',
+        );
+
+        $force = new WorkerOptions(0);
+        $force->force = true;
+        await $worker->runNextJob('cache', $jobs, $force);
+        invariant(
+            $processed->value === 1,
+            'Force permits work during maintenance',
+        );
+
+        await $writer->activate(shape());
+        $active = await $reader->active();
+        $options = await $reader->data();
+        invariant(
+            $active && $options === shape(),
+            'An empty stored configuration still activates maintenance',
+        );
+        await $writer->deactivate();
+        $live = await $app->handle(new Request('GET', '/'));
+        await $worker->runNextJob('cache', $jobs, new WorkerOptions(0));
+        invariant(
+            $live->body === 'live' && $processed->value === 2,
+            'Removing maintenance resumes the HTTP and queue entry points',
+        );
+    } finally {
+        await $writer->deactivate();
+    }
+}
+
 async function named_rate_limiter_contract(
     \Illuminate\Cache\Repository $cache,
 ): Awaitable<void> {
@@ -320,6 +394,7 @@ async function cache_test(): Awaitable<void> {
         ));
         $cache = new \Illuminate\Cache\Repository($db);
         await cache_contract($cache);
+        await cache_maintenance_contract($cache);
         await named_rate_limiter_contract($cache);
         await throttle_middleware_contract($cache);
         $fallback = new \Illuminate\Cache\Repository(

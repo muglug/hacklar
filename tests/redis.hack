@@ -72,6 +72,7 @@ async function redis_tests(): Awaitable<void> {
     await $redis->command(vec['DEL', $batchKey]);
     $cache = new \Illuminate\Cache\Repository($redis);
     await cache_contract($cache);
+    await cache_maintenance_contract($cache);
     $clock = new Hacklar\Clock('UTC', 120);
     $quota = new \Hacklar\RateLimiter($redis, $clock);
     invariant(await $quota->allow('limited', 1, 1), 'First Redis quota slot');

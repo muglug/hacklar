@@ -8,7 +8,9 @@ use type Illuminate\Contracts\Foundation\{
 final class ArrayMaintenanceMode implements MaintenanceMode {
     private ?MaintenanceModePayload $payload = null;
 
-    public function activate(MaintenanceModePayload $payload): void {
+    public async function activate(
+        MaintenanceModePayload $payload,
+    ): Awaitable<void> {
         $this->payload = $payload;
     }
 
@@ -16,11 +18,11 @@ final class ArrayMaintenanceMode implements MaintenanceMode {
         $this->payload = null;
     }
 
-    public function active(): bool {
+    public async function active(): Awaitable<bool> {
         return $this->payload is nonnull;
     }
 
-    public function data(): ?MaintenanceModePayload {
+    public async function data(): Awaitable<?MaintenanceModePayload> {
         return $this->payload;
     }
 }

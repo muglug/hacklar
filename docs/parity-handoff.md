@@ -139,6 +139,7 @@ Framework APIs use the Laravel `Illuminate` namespaces. Hacklar-specific APIs us
 - HTTP and Artisan bootstrap discover providers from typed package definitions. An application-local manifest orders framework, package, and application providers and advertises the service keys of deferrable providers. A first lookup can resolve an alias installed by its provider.
 - `withProviderManifestCache()` optionally persists the configured provider manifest as versioned JSON. Warm bootstrap reuses the configured class handles and validates the cached service and event names. A changed provider order or invalid file triggers a rebuild. Clear the cache when a deployment changes advertised metadata without changing the provider list.
 - The typed `MaintenanceMode` contract provides per-application in-memory state and an opt-in atomic file driver. The HTTP gate keeps health routes and path exclusions open and supports a pre-rendered template, local redirects, status and retry metadata, and Laravel's expiring bypass-cookie format. The existing example marker and command path stay compatible.
+- Maintenance drivers use an awaitable contract. `CacheBasedMaintenanceMode` shares the typed options through an injected store using Laravel's default cache key. HTTP requests and worker polling can use the same app state.
 - Deferrable providers can advertise typed event triggers through `when()`. Activation follows listener registration order within the application. Failed activation restores deferred provider bindings and dispatcher registrations, and can be retried.
 - Generated relationship labels support count, existence, min, max, sum, and average projections with typed constraints and aliases. SQL pagination keeps the parent rows and ordering. Attached models expose projected values through `getAggregate()` and array export, and reloads clear them. The existing row hydrators still handle ordinary reads.
 - Attached models can call `touchQuietly()` to apply their clock and refresh the row through the existing whole-row save. Model events stay suppressed for the operation, and database failures propagate.
@@ -148,15 +149,15 @@ Framework APIs use the Laravel `Illuminate` namespaces. Hacklar-specific APIs us
 - `QueueManager` manages permanent, timed, and global pauses. The worker and Artisan commands read the same state, and typed pause events follow successful writes or transaction commits. Existing permanent pause keys stay valid. Timed pauses use a separate durable deadline and require updated workers.
 - `Dispatcher::bulk()` executes direct commands and groups queued commands by connection and lane. `dispatchAfterResponse()` uses one-shot request or Artisan callbacks. HTTP drains queued bus callbacks after application termination, including commands registered during termination.
 
-All seven CI jobs passed on `1d8cdf5` with Hakana analysis enabled. Check the latest commit’s Actions run for validation after toolchain and parity updates.
+All seven CI jobs passed on `685e6cf` with Hakana analysis enabled. Check the latest commit’s Actions run for validation after toolchain and parity updates.
 
 ## Source audit
 
 The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca23712a`.
 
-- `laravel-parity.json` maps 206 core declarations and pins the upstream snapshot checksum.
-- `laravel-parity-upstream.json` records 316 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
-- `laravel-parity-baseline.json` records **12,876 unresolved structural findings**. The baseline covers inherited and forwarded builder differences, dynamic PHP traits, and typed maintenance, controller, and dispatcher signatures.
+- `laravel-parity.json` maps 207 core declarations and pins the upstream snapshot checksum.
+- `laravel-parity-upstream.json` records 317 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
+- `laravel-parity-baseline.json` records **12,884 unresolved structural findings**. The baseline covers inherited and forwarded builder differences, dynamic PHP traits, and typed maintenance, controller, and dispatcher signatures.
 - `--check` fails on new/changed findings, stale baseline entries, source correspondence errors and snapshot tampering. `--strict` currently fails because parity debt remains. Neither certifies behavioral parity.
 - `--report --class CLASS` includes the expected/actual signatures and their source origins. External dependencies and unresolved dynamic behavior remain visible.
 - Grouped imports resolve aliases in inheritance, trait origins and signatures. Fully qualified references and quoted shape keys retain their meaning when an import uses the same name.
@@ -180,7 +181,7 @@ Type normalization recognizes some Hack container/async/callable idioms. It is d
 
 1. Implement remaining casts, mutators and accessor caching. Port batch per-type constraint options, the remaining one-of-many and relation APIs, and bundled pagination themes. Complete Laravel’s model identifier, collection and relation restoration semantics.
 2. Continue HTTP client construction, stream and PSR access, cookie metadata and remaining `Fluent` accessors. Encryption still needs closure signing, framework aliases, and the remaining encrypted-cookie middleware APIs. Rate limiting still needs route middleware string configuration and remaining trait APIs. Sessions still need database metadata and additional backend integrations.
-3. Extend console class discovery, command input and event controls. Port the cache maintenance driver and canonical up/down commands, the remaining container API, validation and FormRequest, and guard and provider contracts. Continue routing with additional route group attributes.
+3. Extend console class discovery, command input and event controls. Port canonical maintenance up/down commands, the remaining container API, validation and FormRequest, and guard and provider contracts. Continue routing with additional route group attributes.
 4. Port the remaining queue transport, worker and bus contracts. Workflow driver registration lives in the extension package, and the transport and worker APIs around it still differ.
 5. Review the other mapped services, contracts and fakes. The audit reports their missing methods and signatures. Keep non-Laravel functionality in the extension package.
 

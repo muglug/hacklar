@@ -13,6 +13,7 @@ use type Illuminate\Queue\Events\{
 use type Hacklar\EventDecision;
 
 type ProcessQueuedJob = (function(): Awaitable<bool>);
+case type MaintenanceStatus = bool | Awaitable<bool>;
 case type WorkerEvent = WorkerStarting
     | Looping
     | WorkerIdle
@@ -26,7 +27,7 @@ final class Worker {
     const int EXIT_MEMORY_LIMIT = 12;
 
     public function __construct(
-        private (function(): bool) $isDownForMaintenance,
+        private (function(): MaintenanceStatus) $isDownForMaintenance,
         private (function(string, ?string): Awaitable<bool>) $isPaused,
         private (function(
             string,
@@ -241,8 +242,11 @@ final class Worker {
         string $connectionName,
         WorkerOptions $options,
     ): Awaitable<bool> {
-        return !(await ($this->isPaused)($connectionName, null)) &&
-            ($options->force || !($this->isDownForMaintenance)());
+        if (await ($this->isPaused)($connectionName, null)) return false;
+        if ($options->force) return true;
+        $down = ($this->isDownForMaintenance)();
+        if ($down is bool) return !$down;
+        return !await $down;
     }
 
     private static function milliseconds(num $seconds): int {
