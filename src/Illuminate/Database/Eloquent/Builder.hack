@@ -906,6 +906,15 @@ abstract class Builder<TFields, TModel>
                     )
             );
         }
+        if (
+            C\count($models) > 1 &&
+            \Illuminate\Database\Eloquent\Model::preventsLazyLoading()
+        ) {
+            foreach ($models as $model) {
+                if ($model is \Illuminate\Database\Eloquent\Model<_, _, _, _>)
+                    $model->preventsLazyLoading = true;
+            }
+        }
         return $models;
     }
 

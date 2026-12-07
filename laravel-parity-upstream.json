@@ -671,6 +671,10 @@
       "git_blob": "7c81aae50c24e360cbf1f0dd923fddd565826a12",
       "sha256": "d38ac081dd1749e91e6755aa4782fcb5cc0678e651186cafe587bcf6f06b1e7a"
     },
+    "src/Illuminate/Database/Eloquent/MissingAttributeException.php": {
+      "git_blob": "ef05109927eab4b6759f0d85d5cfd1a78566c501",
+      "sha256": "9377b72ea83ef67fac3e052043e293a4e5c64fadb848ea7fa487932537774ab9"
+    },
     "src/Illuminate/Database/Eloquent/Model.php": {
       "git_blob": "dd113315a9546efea13dfa8b17291f3cfea2d5bb",
       "sha256": "6cc643f12225f160a2005735cb33a33ac248d6834cd396ae99cfd4d1e2b2d4b2"
@@ -758,6 +762,10 @@
     "src/Illuminate/Database/Eloquent/SoftDeletingScope.php": {
       "git_blob": "5d7f25965a1eb97c31189b1e5a458483d5b4c1d7",
       "sha256": "50e277d4e57713bcb8a73dfdab6cf3371a85296857b5d47c7d6f609dba9bd414"
+    },
+    "src/Illuminate/Database/LazyLoadingViolationException.php": {
+      "git_blob": "f0a90f6c95f2077a28e92046f8d4e3a70d67bcc3",
+      "sha256": "3a3b72188a52ccb57694ea1983c8d7856a90479ce653b0dab972aa87e213e4b1"
     },
     "src/Illuminate/Database/Migrations/Migrator.php": {
       "git_blob": "99b64c07261e103e8355800ee9d5717b4aba0b16",
@@ -50163,6 +50171,51 @@
       "trait_aliases": [],
       "methods": {}
     },
+    "Illuminate\\Database\\Eloquent\\MissingAttributeException": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/MissingAttributeException.php",
+      "line": 7,
+      "parents": [
+        "OutOfBoundsException"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Database\\Eloquent\\MissingAttributeException",
+          "path": "src/Illuminate/Database/Eloquent/MissingAttributeException.php",
+          "line": 15,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "model",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Model"
+            },
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct($model, $key)"
+        }
+      }
+    },
     "Illuminate\\Database\\Eloquent\\Model": {
       "kind": "class",
       "path": "src/Illuminate/Database/Eloquent/Model.php",
@@ -64552,6 +64605,51 @@
       },
       "documented_methods": {},
       "mixins": []
+    },
+    "Illuminate\\Database\\LazyLoadingViolationException": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/LazyLoadingViolationException.php",
+      "line": 7,
+      "parents": [
+        "RuntimeException"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Database\\LazyLoadingViolationException",
+          "path": "src/Illuminate/Database/LazyLoadingViolationException.php",
+          "line": 29,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "model",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "object"
+            },
+            {
+              "name": "relation",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct($model, $relation)"
+        }
+      }
     },
     "Illuminate\\Database\\Migrations\\Migrator": {
       "kind": "class",

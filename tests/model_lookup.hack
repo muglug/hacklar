@@ -785,6 +785,67 @@ async function model_attribute_helpers(Executor $db): Awaitable<void> {
     invariant($conditional->bio === 'set', 'Models are conditionable');
 }
 
+async function model_strictness(Executor $db): Awaitable<void> {
+    $posts = \App\Models\UsersRelations::posts;
+    Users::shouldBeStrict();
+    try {
+        invariant(
+            Users::preventsLazyLoading() &&
+                Users::preventsAccessingMissingAttributes() &&
+                Users::preventsSilentlyDiscardingAttributes(),
+            'shouldBeStrict enables every check',
+        );
+        $users = await Users::query($db)->orderBy(#id)->take(2)->get();
+        invariant(
+            C\count($users) === 2 && $users[0]->preventsLazyLoading,
+            'Models hydrated together prevent lazy loading',
+        );
+        $blocked = false;
+        try {
+            await $users[0]->getRelationValue($posts);
+        } catch (\Illuminate\Database\LazyLoadingViolationException $e) {
+            $blocked =
+                $e->relation === 'posts' && $e->model === \get_class($users[0]);
+        }
+        $single = await Users::query($db)->orderBy(#id)->firstOrFail();
+        $loaded = await $single->getRelationValue($posts);
+        $seen = new \HH\Lib\Ref(vec[]);
+        Users::handleLazyLoadingViolationUsing(($_model, $name) ==> {
+            $seen->value[] = $name;
+        });
+        $logged = await $users[1]->getRelationValue($posts);
+        invariant(
+            $blocked &&
+                !$single->preventsLazyLoading &&
+                C\count($loaded) >= 0 &&
+                C\count($logged) >= 0 &&
+                $seen->value === vec['posts'],
+            'Lazy loading is blocked or reported',
+        );
+
+        $partial = await (new Users($db))->newFromBuilder(dict['id' => 1]);
+        $missing = false;
+        try {
+            $partial->getAttribute(#email);
+        } catch (\Illuminate\Database\Eloquent\MissingAttributeException $_) {
+            $missing = true;
+        }
+        $reported = new \HH\Lib\Ref(vec[]);
+        Users::handleMissingAttributeViolationUsing(($_model, $key, $_e) ==> {
+            $reported->value[] = $key;
+        });
+        $partial->getAttribute(#bio);
+        invariant(
+            $missing && $reported->value === vec['bio'],
+            'Missing attributes are rejected or reported',
+        );
+    } finally {
+        Users::shouldBeStrict(false);
+        Users::handleLazyLoadingViolationUsing(null);
+        Users::handleMissingAttributeViolationUsing(null);
+    }
+}
+
 <<__EntryPoint>>
 async function test_model_lookup(): Awaitable<void> {
     $db = await (
@@ -828,6 +889,7 @@ async function test_model_lookup(): Awaitable<void> {
         await model_identity($db);
         await model_query_creation($db);
         await model_attribute_helpers($db);
+        await model_strictness($db);
         echo "Model lookup exceptions passed\n";
     } finally {
         await $db->close();

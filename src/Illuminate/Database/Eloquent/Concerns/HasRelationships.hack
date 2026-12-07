@@ -166,6 +166,39 @@ trait HasRelationships<TModel> {
         return $copy->unsetRelation($relation);
     }
 
+    // Set on models hydrated together, as Laravel's Builder::hydrate does
+    // for results with more than one model.
+    public bool $preventsLazyLoading = false;
+    private static bool $modelsShouldPreventLazyLoading = false;
+    private static ?(function(nonnull, string): void)
+        $lazyLoadingViolationCallback = null;
+
+    public static function preventLazyLoading(bool $value = true): void {
+        self::$modelsShouldPreventLazyLoading = $value;
+    }
+
+    public static function preventsLazyLoading(): bool {
+        return self::$modelsShouldPreventLazyLoading;
+    }
+
+    public static function handleLazyLoadingViolationUsing(
+        ?(function(nonnull, string): void) $callback,
+    ): void {
+        self::$lazyLoadingViolationCallback = $callback;
+    }
+
+    protected function handleLazyLoadingViolation(string $relation): void {
+        $callback = self::$lazyLoadingViolationCallback;
+        if ($callback is nonnull) {
+            $callback($this, $relation);
+            return;
+        }
+        throw new \Illuminate\Database\LazyLoadingViolationException(
+            $this,
+            $relation,
+        );
+    }
+
     public function isRelation(string $name): bool {
         return $this->queueableRelation($name) is nonnull;
     }
@@ -180,6 +213,8 @@ trait HasRelationships<TModel> {
     ): Awaitable<TValue> {
         if ($this->relationLoaded($relation))
             return $this->getRelation($relation);
+        if ($this->preventsLazyLoading)
+            $this->handleLazyLoadingViolation($relation->name());
 
         $value = await $relation->loadLazily($this->modelForRelations());
         if ($this->relationLoaded($relation))

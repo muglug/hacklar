@@ -1079,6 +1079,14 @@
       "hack": "src/Illuminate/Database/Query/IndexHint.hack",
       "php": "src/Illuminate/Database/Query/IndexHint.php"
     },
+    "Illuminate\\Database\\LazyLoadingViolationException": {
+      "hack": "src/Illuminate/Database/LazyLoadingViolationException.hack",
+      "php": "src/Illuminate/Database/LazyLoadingViolationException.php"
+    },
+    "Illuminate\\Database\\Eloquent\\MissingAttributeException": {
+      "hack": "src/Illuminate/Database/Eloquent/MissingAttributeException.hack",
+      "php": "src/Illuminate/Database/Eloquent/MissingAttributeException.php"
+    },
     "Illuminate\\Database\\Eloquent\\JsonEncodingException": {
       "hack": "src/Illuminate/Database/Eloquent/JsonEncodingException.hack",
       "php": "src/Illuminate/Database/Eloquent/JsonEncodingException.php"
@@ -1121,6 +1129,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "25861f59f2e04b8a742c73a753ec9cce3d0e6801a704ddb03a41562e889b8750",
+  "upstream_snapshot_sha256": "4027a812c3fe9bc58335ce845a37b596ffc1674752dee5343708cf528b6a185c",
   "baseline": "laravel-parity-baseline.json"
 }

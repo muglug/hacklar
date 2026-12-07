@@ -62,6 +62,51 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
         return static::$modelsShouldPreventSilentlyDiscardingAttributes;
     }
 
+    protected static bool $modelsShouldPreventAccessingMissingAttributes =
+        false;
+    protected static ?(function(
+        nonnull,
+        string,
+        MissingAttributeException,
+    ): void) $missingAttributeViolationCallback = null;
+
+    public static function preventAccessingMissingAttributes(
+        bool $value = true,
+    ): void {
+        static::$modelsShouldPreventAccessingMissingAttributes = $value;
+    }
+
+    public static function preventsAccessingMissingAttributes(): bool {
+        return static::$modelsShouldPreventAccessingMissingAttributes;
+    }
+
+    public static function handleMissingAttributeViolationUsing(
+        ?(function(nonnull, string, MissingAttributeException): void) $callback,
+    ): void {
+        static::$missingAttributeViolationCallback = $callback;
+    }
+
+    public static function shouldBeStrict(bool $shouldBeStrict = true): void {
+        static::preventLazyLoading($shouldBeStrict);
+        static::preventSilentlyDiscardingAttributes($shouldBeStrict);
+        static::preventAccessingMissingAttributes($shouldBeStrict);
+    }
+
+    <<__Override>>
+    protected function throwMissingAttributeExceptionIfApplicable(
+        string $key,
+    ): void {
+        if (
+            !$this->exists ||
+            $this->wasRecentlyCreated ||
+            !static::preventsAccessingMissingAttributes()
+        ) return;
+        $exception = new MissingAttributeException($this, $key);
+        $callback = static::$missingAttributeViolationCallback;
+        if ($callback is null) throw $exception;
+        $callback($this, $key, $exception);
+    }
+
     public static function handleDiscardedAttributeViolationUsing(
         ?(function(
             nonnull,

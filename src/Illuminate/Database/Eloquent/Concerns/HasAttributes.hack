@@ -84,8 +84,14 @@ trait HasAttributes<TFields> {
                 ) return $column->read(dict[$name => $value]);
             }
         }
+        if (!C\contains_key($this->attributes, $name))
+            $this->throwMissingAttributeExceptionIfApplicable($name);
         return $column->read($this->attributes);
     }
+
+    abstract protected function throwMissingAttributeExceptionIfApplicable(
+        string $key,
+    ): void;
 
     public function setAttribute<T>(
         Label<TFields, \Hacklar\Column<T>> $key,
