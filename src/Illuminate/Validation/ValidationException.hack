@@ -14,7 +14,24 @@ final class ValidationException extends \RuntimeException {
         public ?Response $response = null,
         public string $errorBag = 'default',
     ) {
-        parent::__construct('The submitted data is invalid');
+        parent::__construct(self::summarize($errors));
+    }
+
+    // The first message, noting how many more follow.
+    protected static function summarize(
+        dict<string, vec<string>> $errors,
+    ): string {
+        $messages = Vec\flatten(vec($errors));
+        if (C\is_empty($messages)) return 'The given data was invalid.';
+        $count = C\count($messages) - 1;
+        return $count === 0
+            ? $messages[0]
+            : $messages[0].
+            ' (and '.
+            $count.
+            ' more '.
+            ($count === 1 ? 'error' : 'errors').
+            ')';
     }
 
     public static function withMessages(

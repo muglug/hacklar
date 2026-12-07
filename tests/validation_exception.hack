@@ -418,7 +418,7 @@ async function validation_exception_tests(): Awaitable<void> {
             $json->status === 409 &&
                 Client::jsonObject($json) ===
                     dict[
-                        'message' => 'The submitted data is invalid',
+                        'message' => 'A name is required. (and 2 more errors)',
                         'errors' => $expected,
                     ] &&
                 ($json->headers['Location'] ?? null) is null,

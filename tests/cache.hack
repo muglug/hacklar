@@ -566,9 +566,47 @@ function interacts_with_time_contract(): void {
     );
 }
 
+async function deferred_callbacks_contract(): Awaitable<void> {
+    $ran = new \HH\Lib\Ref(vec[]);
+    $record = (string $name) ==> async () ==> {
+        $ran->value[] = $name;
+    };
+    $deferred = new \Illuminate\Support\Defer\DeferredCallbackCollection();
+    $deferred->push($record('first'));
+    $deferred->once('named', $record('named'));
+    $deferred->once('named', $record('duplicate'));
+    $deferred->offsetSet('extra', $record('extra'));
+    $deferred->offsetSet(null, $record('appended'));
+    $deferred->once('dropped', $record('dropped'));
+    $deferred->forget('dropped');
+    $deferred->once('unset', $record('unset'));
+    $deferred->offsetUnset('unset');
+    $counted = $deferred->count();
+    $hasNamed = $deferred->offsetExists('named') &&
+        $deferred->offsetGet('named') is nonnull &&
+        $deferred->offsetGet('missing') is null &&
+        $deferred->first() is nonnull;
+    await $deferred->invokeWhen(($key, $_) ==> $key is string);
+    $afterNamed = $ran->value;
+    await $deferred->invoke();
+    $deferred->push($record('late'));
+    await $deferred->run();
+    invariant(
+        $counted === 4 &&
+            $hasNamed &&
+            $afterNamed === vec['named', 'extra'] &&
+            $ran->value ===
+                vec['named', 'extra', 'first', 'appended', 'late'] &&
+            $deferred->count() === 0 &&
+            $deferred->first() is null,
+        'Deferred callbacks run once, by key, filtered or all',
+    );
+}
+
 <<__EntryPoint>>
 async function cache_test(): Awaitable<void> {
     interacts_with_time_contract();
+    await deferred_callbacks_contract();
     $mysql = \App\setting('DB_CONNECTION', 'sqlite') === 'mysql';
     $open = $mysql
         ? \App\connect()

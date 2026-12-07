@@ -14,6 +14,7 @@ case type LimiterResult = null
 type LimiterCallback = (function(mixed...): LimiterResult);
 
 final class RateLimiter {
+    use \Illuminate\Support\InteractsWithTime;
     private dict<string, LimiterCallback> $limiters = dict[];
 
     public function __construct(
