@@ -220,6 +220,10 @@ final class Factory implements \Hacklar\ProcessRunner {
         return $result;
     }
 
+    public function pool((function(Pool): void) $callback): Pool {
+        return new Pool($this, $callback);
+    }
+
     // Runs the commands at the same time and returns their results by key.
     public function concurrently<Tk as arraykey>(
         dict<Tk, vec<string>> $commands,

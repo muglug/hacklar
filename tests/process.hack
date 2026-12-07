@@ -230,6 +230,71 @@ async function process_test(): Awaitable<void> {
             \HH\Lib\Keyset\sort($keys->value) === keyset['one', 'two'],
         'Piped commands feed each other and concurrent commands keep their keys',
     );
+    $pooledKeys = new \HH\Lib\Ref<keyset<arraykey>>(keyset[]);
+    $pool = $runner->pool($pool ==> {
+        $pool->as('first', vec['printf', 'one'])
+            ->command(vec['sh', '-c', 'printf two; exit 3']);
+    });
+    $invoked = $pool->start(($key, $_, $_) ==> {
+        $pooledKeys->value[] = $key;
+    });
+    $count = $invoked->count();
+    $pooled = await $invoked->wait();
+    $first = $pooled->offsetGet('first');
+    $second = $pooled->offsetGet(0);
+    $collected = $pooled->collect();
+    invariant(
+        $count === 2 &&
+            $first is nonnull &&
+            $first['stdout'] === 'one' &&
+            $second is nonnull &&
+            $second['code'] === 3 &&
+            $pooled->failed() &&
+            !$pooled->successful() &&
+            $collected->count() === 2 &&
+            C\count($pooledKeys->value) === 2 &&
+            C\contains($pooledKeys->value, 'first') &&
+            C\contains($pooledKeys->value, 0) &&
+            C\is_empty($invoked->running()),
+        'Pooled processes run together and report results by key',
+    );
+    $again = await $runner->pool($pool ==> {
+        invariant(
+            $pool->command(vec['true'], shape('cwd' => '/tmp')) === $pool,
+            'Pool commands chain',
+        );
+    })
+        ->wait();
+    invariant(
+        $again->successful(),
+        'A pool can be started and awaited at once',
+    );
+    $sleepers = $runner->pool($pool ==> {
+        $pool->as('nap', vec['sleep', '10'], shape('timeout_ms' => 0))
+            ->command(vec['sleep', '10'], shape('timeout_ms' => 0));
+    })
+        ->start();
+    $names = vec[];
+    foreach ($sleepers->getIterator() as $key => $_)
+        $names[] = $key;
+    $reached = $sleepers->signal(0);
+    $stoppedPool = await $sleepers->stop(50);
+    $nap = $stoppedPool->offsetGet('nap');
+    $stoppedPool->offsetSet('extra', $runner->result('x'));
+    $hadExtra = $stoppedPool->offsetExists('extra');
+    $stoppedPool->offsetUnset('extra');
+    $resultKeys = vec[];
+    foreach ($stoppedPool->getIterator() as $key => $_)
+        $resultKeys[] = $key;
+    invariant(
+        $names === vec['nap', 0] &&
+            C\count($reached) === 2 &&
+            $nap is nonnull &&
+            $nap['code'] !== 0 &&
+            $hadExtra &&
+            $resultKeys === vec['nap', 0],
+        'A pool can be signalled, stopped and its results edited',
+    );
     $fake = new Hacklar\Testing\FakeProcesses(
         ($args, $opts) ==> shape(
             'code' => 0,

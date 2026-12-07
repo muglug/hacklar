@@ -615,6 +615,18 @@
       "hack": "src/Illuminate/Process/InvokedProcess.hack",
       "php": "src/Illuminate/Process/InvokedProcess.php"
     },
+    "Illuminate\\Process\\InvokedProcessPool": {
+      "hack": "src/Illuminate/Process/InvokedProcessPool.hack",
+      "php": "src/Illuminate/Process/InvokedProcessPool.php"
+    },
+    "Illuminate\\Process\\Pool": {
+      "hack": "src/Illuminate/Process/Pool.hack",
+      "php": "src/Illuminate/Process/Pool.php"
+    },
+    "Illuminate\\Process\\ProcessPoolResults": {
+      "hack": "src/Illuminate/Process/ProcessPoolResults.hack",
+      "php": "src/Illuminate/Process/ProcessPoolResults.php"
+    },
     "Illuminate\\Redis\\RedisManager": {
       "hack": "src/Illuminate/Redis/RedisManager.hack",
       "php": "src/Illuminate/Redis/RedisManager.php"
@@ -1145,6 +1157,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "e40333d813c840b26711c411e025d981f415bb40ba1c732d246ee320ad125c94",
+  "upstream_snapshot_sha256": "05970d55bd09946074f984faf7ee2f0fb349b0e374a1934773894f6c7a846af0",
   "baseline": "laravel-parity-baseline.json"
 }

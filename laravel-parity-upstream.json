@@ -1123,6 +1123,18 @@
       "git_blob": "a85c079857179824057a6b4470ed21bc6b37e2b8",
       "sha256": "7bc3932b1b129a13a3523ffa9f521b11e8d972d94e46808be4d36856e94c81af"
     },
+    "src/Illuminate/Process/InvokedProcessPool.php": {
+      "git_blob": "d5d1d7ca914217b67ceefd8cdf6c4ef1bb7ad80e",
+      "sha256": "f8b2ab71e29d8f57a83a351e0ac1a6e744844886b44abc378d733088e23439ff"
+    },
+    "src/Illuminate/Process/Pool.php": {
+      "git_blob": "739bd1097965f2834677d26331c8cfc2d083b5ca",
+      "sha256": "a6e33c51e6c14f709c0724f6e1f8fbab4f11f22b11bf9af637a302f2cef2afb5"
+    },
+    "src/Illuminate/Process/ProcessPoolResults.php": {
+      "git_blob": "403c848ac4289712e95bfa2f99609c91ed066af4",
+      "sha256": "e4821fc019a8b67b1bdb1a07dc8642114c83c3a10641723b6383d5f924dc275f"
+    },
     "src/Illuminate/Queue/Attributes/ReadsQueueAttributes.php": {
       "git_blob": "093c25fea59654ca068c836d5c4bee1a0f276f53",
       "sha256": "842e5e09e3f00fcdda63729265447ea91360df85368df9fa71d572b837dea47b"
@@ -107539,6 +107551,492 @@
           "return_type": "",
           "doc_return": "\\Illuminate\\Process\\ProcessResult",
           "signature": "function waitUntil(?callable $output = null)"
+        }
+      }
+    },
+    "Illuminate\\Process\\InvokedProcessPool": {
+      "kind": "class",
+      "path": "src/Illuminate/Process/InvokedProcessPool.php",
+      "line": 11,
+      "parents": [],
+      "interfaces": [
+        "Countable",
+        "IteratorAggregate"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Process\\InvokedProcessPool",
+          "path": "src/Illuminate/Process/InvokedProcessPool.php",
+          "line": 25,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "invokedProcesses",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(array $invokedProcesses)"
+        },
+        "signal": {
+          "origin": "Illuminate\\Process\\InvokedProcessPool",
+          "path": "src/Illuminate/Process/InvokedProcessPool.php",
+          "line": 36,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "signal",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Support\\Collection",
+          "signature": "function signal(int $signal)"
+        },
+        "stop": {
+          "origin": "Illuminate\\Process\\InvokedProcessPool",
+          "path": "src/Illuminate/Process/InvokedProcessPool.php",
+          "line": 48,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "timeout",
+              "type": "float",
+              "optional": true,
+              "default": "10",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "float"
+            },
+            {
+              "name": "signal",
+              "type": "?int",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Support\\Collection",
+          "signature": "function stop(float $timeout = 10, ?int $signal = null)"
+        },
+        "running": {
+          "origin": "Illuminate\\Process\\InvokedProcessPool",
+          "path": "src/Illuminate/Process/InvokedProcessPool.php",
+          "line": 58,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Support\\Collection",
+          "signature": "function running()"
+        },
+        "wait": {
+          "origin": "Illuminate\\Process\\InvokedProcessPool",
+          "path": "src/Illuminate/Process/InvokedProcessPool.php",
+          "line": 68,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Process\\ProcessPoolResults",
+          "signature": "function wait()"
+        },
+        "count": {
+          "origin": "Illuminate\\Process\\InvokedProcessPool",
+          "path": "src/Illuminate/Process/InvokedProcessPool.php",
+          "line": 78,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "int",
+          "doc_return": "int",
+          "signature": "function count(): int"
+        },
+        "getIterator": {
+          "origin": "Illuminate\\Process\\InvokedProcessPool",
+          "path": "src/Illuminate/Process/InvokedProcessPool.php",
+          "line": 88,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "Traversable",
+          "doc_return": "ArrayIterator",
+          "signature": "function getIterator(): Traversable"
+        }
+      }
+    },
+    "Illuminate\\Process\\Pool": {
+      "kind": "class",
+      "path": "src/Illuminate/Process/Pool.php",
+      "line": 12,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Process\\Pool",
+          "path": "src/Illuminate/Process/Pool.php",
+          "line": 41,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "factory",
+              "type": "Factory",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Process\\Factory"
+            },
+            {
+              "name": "callback",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(Factory $factory, callable $callback)"
+        },
+        "as": {
+          "origin": "Illuminate\\Process\\Pool",
+          "path": "src/Illuminate/Process/Pool.php",
+          "line": 53,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Process\\PendingProcess",
+          "signature": "function as(string $key)"
+        },
+        "start": {
+          "origin": "Illuminate\\Process\\Pool",
+          "path": "src/Illuminate/Process/Pool.php",
+          "line": 68,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "output",
+              "type": "?callable",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Process\\InvokedProcessPool",
+          "signature": "function start(?callable $output = null)"
+        },
+        "run": {
+          "origin": "Illuminate\\Process\\Pool",
+          "path": "src/Illuminate/Process/Pool.php",
+          "line": 93,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Process\\ProcessPoolResults",
+          "signature": "function run()"
+        },
+        "wait": {
+          "origin": "Illuminate\\Process\\Pool",
+          "path": "src/Illuminate/Process/Pool.php",
+          "line": 103,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Process\\ProcessPoolResults",
+          "signature": "function wait()"
+        },
+        "__call": {
+          "origin": "Illuminate\\Process\\Pool",
+          "path": "src/Illuminate/Process/Pool.php",
+          "line": 115,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "method",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "parameters",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Process\\PendingProcess",
+          "signature": "function __call($method, $parameters)"
+        }
+      },
+      "documented_methods": {},
+      "mixins": [
+        "Illuminate\\Process\\Factory",
+        "Illuminate\\Process\\PendingProcess"
+      ]
+    },
+    "Illuminate\\Process\\ProcessPoolResults": {
+      "kind": "class",
+      "path": "src/Illuminate/Process/ProcessPoolResults.php",
+      "line": 11,
+      "parents": [],
+      "interfaces": [
+        "ArrayAccess",
+        "IteratorAggregate"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Process\\ProcessPoolResults",
+          "path": "src/Illuminate/Process/ProcessPoolResults.php",
+          "line": 25,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "results",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(array $results)"
+        },
+        "successful": {
+          "origin": "Illuminate\\Process\\ProcessPoolResults",
+          "path": "src/Illuminate/Process/ProcessPoolResults.php",
+          "line": 35,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function successful()"
+        },
+        "failed": {
+          "origin": "Illuminate\\Process\\ProcessPoolResults",
+          "path": "src/Illuminate/Process/ProcessPoolResults.php",
+          "line": 45,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function failed()"
+        },
+        "collect": {
+          "origin": "Illuminate\\Process\\ProcessPoolResults",
+          "path": "src/Illuminate/Process/ProcessPoolResults.php",
+          "line": 55,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Support\\Collection",
+          "signature": "function collect()"
+        },
+        "offsetExists": {
+          "origin": "Illuminate\\Process\\ProcessPoolResults",
+          "path": "src/Illuminate/Process/ProcessPoolResults.php",
+          "line": 66,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "offset",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": "bool",
+          "signature": "function offsetExists($offset): bool"
+        },
+        "offsetGet": {
+          "origin": "Illuminate\\Process\\ProcessPoolResults",
+          "path": "src/Illuminate/Process/ProcessPoolResults.php",
+          "line": 77,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "offset",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "mixed",
+          "doc_return": "mixed",
+          "signature": "function offsetGet($offset): mixed"
+        },
+        "offsetSet": {
+          "origin": "Illuminate\\Process\\ProcessPoolResults",
+          "path": "src/Illuminate/Process/ProcessPoolResults.php",
+          "line": 89,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "offset",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": "void",
+          "signature": "function offsetSet($offset, $value): void"
+        },
+        "offsetUnset": {
+          "origin": "Illuminate\\Process\\ProcessPoolResults",
+          "path": "src/Illuminate/Process/ProcessPoolResults.php",
+          "line": 100,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "offset",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": "void",
+          "signature": "function offsetUnset($offset): void"
+        },
+        "getIterator": {
+          "origin": "Illuminate\\Process\\ProcessPoolResults",
+          "path": "src/Illuminate/Process/ProcessPoolResults.php",
+          "line": 110,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "Traversable",
+          "doc_return": "ArrayIterator",
+          "signature": "function getIterator(): Traversable"
         }
       }
     },
