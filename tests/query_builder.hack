@@ -832,6 +832,60 @@ async function query_builder_round_two(Hacklar\Executor $db): Awaitable<void> {
         'havingNested',
     );
 
+    // Index hints compile for MySQL; SQLite only forces one named index.
+    $mysql = $db->dialect() === Hacklar\Dialect::MYSQL;
+    $hinted = $p()->useIndex('PRIMARY')->toSql()->text();
+    invariant(
+        $mysql
+            ? Str\contains($hinted, 'USE INDEX (`PRIMARY`)')
+            : !Str\contains($hinted, 'INDEX'),
+        'useIndex',
+    );
+    $used = await $p()->useIndex('PRIMARY')->count();
+    $ignored = await $p()->ignoreIndex('PRIMARY')->count();
+    invariant($used === 3 && $ignored === 3, 'hinted reads run');
+    $forced = $p()->forceIndex('posts_by_user')->toSql()->text();
+    invariant(
+        Str\contains(
+            $forced,
+            $mysql
+                ? 'FORCE INDEX (`posts_by_user`)'
+                : 'INDEXED BY `posts_by_user`',
+        ) &&
+            !Str\contains(
+                $p()->forceIndex('a, b')->toSql()->text(),
+                'INDEXED BY',
+            ),
+        'forceIndex',
+    );
+    $timed = await $p()->timeout(5)->timeout(null)->count();
+    invariant(
+        Str\contains(
+            $p()->timeout(5)->toSql()->text(),
+            'MAX_EXECUTION_TIME(5000)',
+        ) ===
+            $mysql &&
+            $timed === 3,
+        'timeout',
+    );
+    $rejected = false;
+    try {
+        $p()->timeout(0)->toSql();
+    } catch (\InvalidArgumentException $_) {
+        $rejected = true;
+    }
+    invariant($rejected, 'timeout must be positive');
+    invariant(
+        await $p()->inOrderOf(#id, vec[3, 1, 2])->pluck(#id) === vec[3, 1, 2],
+        'inOrderOf',
+    );
+    $present = await $p()->existsOr(() ==> 'none');
+    $absent = await $p()->where(#id, 99)->existsOr(() ==> 'none');
+    invariant($present === true && $absent === 'none', 'existsOr');
+    $none = await $p()->where(#id, 99)->doesntExistOr(() ==> 'some');
+    $some = await $p()->doesntExistOr(() ==> 'some');
+    invariant($none === true && $some === 'some', 'doesntExistOr');
+
     // Relations forward typed builder methods and keep their own constraint.
     $ada = (await $q()->firstWhere(#id, 1, Comparison::EQ)) as nonnull;
     invariant(

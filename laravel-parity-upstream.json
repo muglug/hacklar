@@ -755,6 +755,10 @@
       "git_blob": "5aee5cfb95f96ce60b394fec43e56b2a15df8531",
       "sha256": "8e3418e3944fdb86165d85a97ec5e611a7c1473add47705124ae4132d96411a3"
     },
+    "src/Illuminate/Database/Query/IndexHint.php": {
+      "git_blob": "5659daa548affbdd5b9a9916cd468c705b25757c",
+      "sha256": "dc7163dde9663f22c74392148dae256e606a3d65f6b451ae4ab23d175d1f476b"
+    },
     "src/Illuminate/Database/RecordsNotFoundException.php": {
       "git_blob": "3e0d9557581da4a3cdc86bc28def42f57f9606ea",
       "sha256": "95bf37b223235b5a9537d81bea5a60f5827dd2796d5c034481e3f09b6cd16697"
@@ -74025,6 +74029,49 @@
           "return_type": "",
           "doc_return": "mixed",
           "signature": "function __call($method, $parameters)"
+        }
+      }
+    },
+    "Illuminate\\Database\\Query\\IndexHint": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Query/IndexHint.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Database\\Query\\IndexHint",
+          "path": "src/Illuminate/Database/Query/IndexHint.php",
+          "line": 27,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "type",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "index",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct($type, $index)"
         }
       }
     },

@@ -1,6 +1,6 @@
 namespace Illuminate\Database\Query;
 
-use namespace HH\Lib\{C, Str};
+use namespace HH\Lib\{C, Str, Vec};
 use type HH\EnumClass\Label;
 
 // Builds queries against one table. Columns are enum class labels on the
@@ -28,6 +28,8 @@ abstract class Builder<TFields> {
     protected bool $sharedLocking = false;
     protected bool $distinct = false;
     protected vec<\Hacklar\Sql> $groups = vec[];
+    protected ?IndexHint $indexHint = null;
+    protected ?int $timeout = null;
     // HAVING terms in order, each with whether it joins with OR, as Laravel
     // compiles them: no precedence grouping beyond havingNested.
     protected vec<(bool, \Hacklar\Sql)> $havings = vec[];
@@ -348,11 +350,12 @@ abstract class Builder<TFields> {
     }
 
     protected function select(\Hacklar\Sql $columns): \Hacklar\Sql {
-        $sql = (
-            $this->distinct
-                ? \Hacklar\Sql::raw('SELECT DISTINCT ')
-                : \Hacklar\Sql::raw('SELECT ')
-        )
+        $sql = $this->selectKeyword()
+            ->then(
+                $this->distinct
+                    ? \Hacklar\Sql::raw('DISTINCT ')
+                    : \Hacklar\Sql::raw(''),
+            )
             ->then($columns)
             ->then($this->fromWhere())
             ->then($this->groupingSql());
@@ -399,9 +402,22 @@ abstract class Builder<TFields> {
         return \Hacklar\Sql::join($orders, \Hacklar\Sql::raw(', '));
     }
 
+    // SELECT, with MySQL's execution time hint when a timeout is set.
+    protected function selectKeyword(): \Hacklar\Sql {
+        $timeout = $this->timeout;
+        if (
+            $timeout is null || $this->db->dialect() !== \Hacklar\Dialect::MYSQL
+        )
+            return \Hacklar\Sql::raw('SELECT ');
+        return \Hacklar\Sql::raw('SELECT /*+ MAX_EXECUTION_TIME(')
+            ->then(\Hacklar\Sql::integer($timeout * 1000))
+            ->then(\Hacklar\Sql::raw(') */ '));
+    }
+
     protected function fromPredicate(\Hacklar\Sql $predicate): \Hacklar\Sql {
         return \Hacklar\Sql::raw(' FROM ')
             ->then(\Hacklar\Sql::identifier(static::TABLE))
+            ->then($this->indexHintSql())
             ->then(\Hacklar\Sql::raw(' WHERE '))
             ->then($predicate);
     }
@@ -617,6 +633,96 @@ abstract class Builder<TFields> {
     public function distinct(): this {
         $this->distinct = true;
         return $this;
+    }
+
+    public function useIndex(string $index): this {
+        $this->indexHint =
+            new IndexHint(\HackCompat\Database\IndexHintType::USE, $index);
+        return $this;
+    }
+
+    public function forceIndex(string $index): this {
+        $this->indexHint =
+            new IndexHint(\HackCompat\Database\IndexHintType::FORCE, $index);
+        return $this;
+    }
+
+    public function ignoreIndex(string $index): this {
+        $this->indexHint =
+            new IndexHint(\HackCompat\Database\IndexHintType::IGNORE, $index);
+        return $this;
+    }
+
+    // MySQL takes USE, FORCE and IGNORE INDEX with a comma-separated list.
+    // SQLite only has INDEXED BY for one forced index and ignores the rest,
+    // as Laravel's SQLite grammar does.
+    protected function indexHintSql(): \Hacklar\Sql {
+        $hint = $this->indexHint;
+        if ($hint is null) return \Hacklar\Sql::raw('');
+        $indexes = Vec\map(Str\split($hint->index, ','), $i ==> Str\trim($i));
+        if ($this->db->dialect() !== \Hacklar\Dialect::MYSQL) {
+            if (
+                $hint->type !== \HackCompat\Database\IndexHintType::FORCE ||
+                C\count($indexes) > 1 ||
+                Str\lowercase($indexes[0]) === 'primary'
+            ) return \Hacklar\Sql::raw('');
+            return \Hacklar\Sql::raw(' INDEXED BY ')
+                ->then(\Hacklar\Sql::identifier($indexes[0]));
+        }
+        $list = \Hacklar\Sql::join(
+            Vec\map($indexes, $i ==> \Hacklar\Sql::identifier($i)),
+            \Hacklar\Sql::raw(', '),
+        )->parens();
+        switch ($hint->type) {
+            case \HackCompat\Database\IndexHintType::USE:
+                return \Hacklar\Sql::raw(' USE INDEX ')->then($list);
+            case \HackCompat\Database\IndexHintType::FORCE:
+                return \Hacklar\Sql::raw(' FORCE INDEX ')->then($list);
+            case \HackCompat\Database\IndexHintType::IGNORE:
+                return \Hacklar\Sql::raw(' IGNORE INDEX ')->then($list);
+        }
+    }
+
+    // Seconds a MySQL read may run before the server stops it; null clears it.
+    public function timeout(?int $seconds): this {
+        if ($seconds is nonnull && $seconds <= 0)
+            throw new \InvalidArgumentException(
+                'Timeout must be greater than zero.',
+            );
+        $this->timeout = $seconds;
+        return $this;
+    }
+
+    // Orders rows by the position of the column's value in $values.
+    public function inOrderOf<T as \HackCompat\Scalar>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        vec<T> $values,
+    ): this {
+        if (C\is_empty($values)) return $this;
+        $field = $this->field($key);
+        $sql = \Hacklar\Sql::raw('CASE');
+        foreach ($values as $position => $value)
+            $sql = $sql->then(\Hacklar\Sql::raw(' WHEN '))
+                ->then($field)
+                ->then(\Hacklar\Sql::raw(' = '))
+                ->then(\Hacklar\Sql::value($value))
+                ->then(\Hacklar\Sql::raw(' THEN '))
+                ->then(\Hacklar\Sql::integer($position));
+        return $this->orderByRaw($sql->then(\Hacklar\Sql::raw(' END')));
+    }
+
+    // true when rows exist, otherwise the callback's result.
+    public async function existsOr<T super bool>(
+        (function(): T) $callback,
+    ): Awaitable<T> {
+        return await $this->exists() ? true : $callback();
+    }
+
+    // true when no rows exist, otherwise the callback's result.
+    public async function doesntExistOr<T super bool>(
+        (function(): T) $callback,
+    ): Awaitable<T> {
+        return await $this->doesntExist() ? true : $callback();
     }
 
     public function groupBy<T>(Label<TFields, \Hacklar\Column<T>> $key): this {

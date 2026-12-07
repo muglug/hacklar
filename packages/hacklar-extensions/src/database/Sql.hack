@@ -42,6 +42,16 @@ final class Sql {
         return '`'.$name.'`';
     }
 
+    // An integer written into the statement, for positions that cannot take
+    // a bound parameter such as optimizer hints.
+    public static function integer(int $value): \Hacklar\Sql {
+        return new \Hacklar\Sql(
+            (string)$value,
+            vec[],
+            new SQL\Query('%d', $value),
+        );
+    }
+
     public static function identifier(string $name): \Hacklar\Sql {
         return new \Hacklar\Sql(
             self::quotedIdentifier($name),

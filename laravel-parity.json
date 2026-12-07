@@ -1055,6 +1055,10 @@
       "hack": "src/Illuminate/Conditionable/Traits/Conditionable.hack",
       "php": "src/Illuminate/Conditionable/Traits/Conditionable.php"
     },
+    "Illuminate\\Database\\Query\\IndexHint": {
+      "hack": "src/Illuminate/Database/Query/IndexHint.hack",
+      "php": "src/Illuminate/Database/Query/IndexHint.php"
+    },
     "Illuminate\\Support\\Exceptions\\MathException": {
       "hack": "src/Illuminate/Support/Exceptions/MathException.hack",
       "php": "src/Illuminate/Support/Exceptions/MathException.php"
@@ -1093,6 +1097,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "ee5bd2a6928e4a26569b42778be3387e1ba6283fd0196ee3d61cf9412365e969",
+  "upstream_snapshot_sha256": "cc9f22fce1508ceb72bf7c424af5be7806478b7812c49bccf35a9ef014944d61",
   "baseline": "laravel-parity-baseline.json"
 }

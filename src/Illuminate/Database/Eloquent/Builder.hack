@@ -1311,8 +1311,11 @@ abstract class Builder<TFields, TModel>
     }
 
     public async function forceDelete(): Awaitable<int> {
+        // MySQL rejects index hints on single-table DELETE.
+        $builder = clone $this;
+        $builder->indexHint = null;
         $result = await $this->db
-            ->execute(\Hacklar\Sql::raw('DELETE')->then($this->fromWhere()));
+            ->execute(\Hacklar\Sql::raw('DELETE')->then($builder->fromWhere()));
         return $result['affected'];
     }
 

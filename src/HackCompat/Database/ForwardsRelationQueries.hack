@@ -125,6 +125,12 @@ trait ForwardsRelationQueries<
         return $this->getQuery()->doesntExist();
     }
 
+    public function doesntExistOr<T super bool>(
+        (function(): T) $callback,
+    ): Awaitable<T> {
+        return $this->getQuery()->doesntExistOr<T>($callback);
+    }
+
     public function doesntHave(
         \Hacklar\AggregateRelation<TModel> $relation,
     ): this {
@@ -147,6 +153,12 @@ trait ForwardsRelationQueries<
 
     public function exists(): Awaitable<bool> {
         return $this->getQuery()->exists();
+    }
+
+    public function existsOr<T super bool>(
+        (function(): T) $callback,
+    ): Awaitable<T> {
+        return $this->getQuery()->existsOr<T>($callback);
     }
 
     public function explain(): Awaitable<vec<\HackCompat\RawRow>> {
@@ -198,6 +210,11 @@ trait ForwardsRelationQueries<
 
     public function forceDelete(): Awaitable<int> {
         return $this->getQuery()->forceDelete();
+    }
+
+    public function forceIndex(string $index): this {
+        $this->getQuery()->forceIndex($index);
+        return $this;
     }
 
     public function getBindings(): vec<\HackCompat\Scalar> {
@@ -312,11 +329,24 @@ trait ForwardsRelationQueries<
         return $this->getQuery()->hydrate($items);
     }
 
+    public function ignoreIndex(string $index): this {
+        $this->getQuery()->ignoreIndex($index);
+        return $this;
+    }
+
     public function implode<T as \HackCompat\Scalar>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
         string $glue = '',
     ): Awaitable<string> {
         return $this->getQuery()->implode<T>($key, $glue);
+    }
+
+    public function inOrderOf<T as \HackCompat\Scalar>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        vec<T> $values,
+    ): this {
+        $this->getQuery()->inOrderOf<T>($key, $values);
+        return $this;
     }
 
     public function inRandomOrder(?int $seed = null): this {
@@ -976,6 +1006,11 @@ trait ForwardsRelationQueries<
         return $this;
     }
 
+    public function timeout(?int $seconds): this {
+        $this->getQuery()->timeout($seconds);
+        return $this;
+    }
+
     public function toRawSql(): string {
         return $this->getQuery()->toRawSql();
     }
@@ -992,6 +1027,11 @@ trait ForwardsRelationQueries<
 
     public function truncate(): Awaitable<void> {
         return $this->getQuery()->truncate();
+    }
+
+    public function useIndex(string $index): this {
+        $this->getQuery()->useIndex($index);
+        return $this;
     }
 
     public function useWritePdo(): this {
