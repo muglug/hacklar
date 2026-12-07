@@ -1173,6 +1173,41 @@ async function stateful_guard_contract(Connection $db): Awaitable<void> {
         $loggedOut && $missing is null && $known?->id === $id,
         'Request-only logout clears the identity and onceUsingId returns a nullable user',
     );
+    $basicHeader = (string $password) ==> dict[
+        'Authorization' => 'Basic '.\base64_encode($id.':'.$password),
+    ];
+    $basicOnce = new Request('GET', '/', '', $basicHeader('test-password'));
+    await $guard->onceBasic($basicOnce, 'id', dict[]);
+    $basicId = await $guard->id($basicOnce);
+    $basicRejected = null;
+    try {
+        await $guard->onceBasic(
+            new Request('GET', '/', '', $basicHeader('wrong')),
+            'id',
+        );
+    } catch (\Hacklar\HttpError $error) {
+        $basicRejected = $error;
+    }
+    $basicLogin = new Request('POST', '/', '', $basicHeader('test-password'));
+    $basicResponse = await $guard->basic($basicLogin, 'id', dict[]);
+    $missingCredentials = null;
+    try {
+        await $guard->basic(new Request('GET', '/'));
+    } catch (\Hacklar\HttpError $error) {
+        $missingCredentials = $error;
+    }
+    invariant(
+        $basicOnce->getUser() === $id &&
+            $basicOnce->getPassword() === 'test-password' &&
+            $basicId === $id &&
+            $basicRejected?->status === 401 &&
+            ($basicRejected?->headers['WWW-Authenticate'] ?? null) ===
+                'Basic' &&
+            $basicResponse is nonnull &&
+            $missingCredentials?->status === 401 &&
+            (new Request('GET', '/'))->getUser() is null,
+        'HTTP Basic credentials authenticate once or log in',
+    );
 
     $response = await $guard->attempt($request, $valid, true);
     $signedIn = await $guard->check($request);
@@ -1180,7 +1215,7 @@ async function stateful_guard_contract(Connection $db): Awaitable<void> {
         $response is nonnull &&
             $signedIn &&
             !$request->sessionWasRecalled() &&
-            $provider->rehashes === 2,
+            $provider->rehashes === 4,
         'A credential login persists a session and rehashes only on successful use',
     );
     $cookies = session_response_cookies($response);

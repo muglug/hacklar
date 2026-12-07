@@ -336,6 +336,69 @@ final class SessionGuard<<<__Enforceable>> reify TUser as nonnull>
         return true;
     }
 
+    // Logs in from HTTP Basic credentials unless the request already has a
+    // user. Returns the login response to send with the session cookie, or
+    // null when the request was already authenticated; invalid or missing
+    // credentials throw a 401 asking for Basic authentication.
+    public async function basic(
+        Request $request,
+        string $field = 'email',
+        dict<string, string> $extraConditions = dict[],
+    ): Awaitable<?Response> {
+        if (await $this->check($request)) return null;
+        $response =
+            await $this->attemptBasic($request, $field, $extraConditions);
+        if ($response is null) $this->failedBasicResponse();
+        return $response;
+    }
+
+    // Authenticates this request alone from HTTP Basic credentials.
+    public async function onceBasic(
+        Request $request,
+        string $field = 'email',
+        dict<string, string> $extraConditions = dict[],
+    ): Awaitable<void> {
+        $credentials = \HH\Lib\Dict\merge(
+            $this->basicCredentials($request, $field),
+            $extraConditions,
+        );
+        if (!await $this->once($request, $credentials))
+            $this->failedBasicResponse();
+    }
+
+    protected async function attemptBasic(
+        Request $request,
+        string $field,
+        dict<string, string> $extraConditions = dict[],
+    ): Awaitable<?Response> {
+        if (($request->getUser() ?? '') === '') return null;
+        return await $this->attempt(
+            $request,
+            \HH\Lib\Dict\merge(
+                $this->basicCredentials($request, $field),
+                $extraConditions,
+            ),
+        );
+    }
+
+    protected function basicCredentials(
+        Request $request,
+        string $field,
+    ): dict<string, string> {
+        return dict[
+            $field => $request->getUser() ?? '',
+            'password' => $request->getPassword() ?? '',
+        ];
+    }
+
+    protected function failedBasicResponse(): noreturn {
+        throw new HttpError(
+            401,
+            'Invalid credentials.',
+            dict['WWW-Authenticate' => 'Basic'],
+        );
+    }
+
     public async function onceUsingId(
         Request $request,
         string $id,

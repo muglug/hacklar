@@ -107,6 +107,25 @@ final class Request {
         return () ==> $this->authenticatedUser;
     }
 
+    // The user name from Basic Authorization credentials.
+    public function getUser(): ?string {
+        return $this->basicCredentials()[0] ?? null;
+    }
+
+    // The password from Basic Authorization credentials.
+    public function getPassword(): ?string {
+        return $this->basicCredentials()[1] ?? null;
+    }
+
+    private function basicCredentials(): ?(string, string) {
+        $header = Str\trim($this->header('Authorization') ?? '');
+        if (!Str\starts_with_ci($header, 'basic ')) return null;
+        $decoded = \base64_decode(Str\trim(Str\slice($header, 6)), true);
+        if (!($decoded is string)) return null;
+        $parts = Str\split($decoded, ':', 2);
+        return tuple($parts[0], $parts[1] ?? '');
+    }
+
     public function setRequestLocale(string $locale): void {
         $this->locale = $locale;
     }
