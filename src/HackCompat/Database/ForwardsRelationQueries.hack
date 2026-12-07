@@ -554,6 +554,14 @@ trait ForwardsRelationQueries<
         return $this;
     }
 
+    public function orWhereBinary<T as ?string>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        string $value,
+    ): this {
+        $this->getQuery()->orWhereBinary<T>($key, $value);
+        return $this;
+    }
+
     public function orWhereColumn<T>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $first,
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $second,
@@ -811,6 +819,14 @@ trait ForwardsRelationQueries<
         return $this;
     }
 
+    public function orWhereNotBinary<T as ?string>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        string $value,
+    ): this {
+        $this->getQuery()->orWhereNotBinary<T>($key, $value);
+        return $this;
+    }
+
     public function orWhereNotExists<TOther>(
         \Illuminate\Database\Query\Builder<TOther> $query,
     ): this {
@@ -904,6 +920,15 @@ trait ForwardsRelationQueries<
             TMethodResult,
             T,
         >($relation, $column, $value, $operator);
+        return $this;
+    }
+
+    public function orWhereRowValues(
+        vec<\HH\MemberOf<TFields, \Hacklar\NamedColumn>> $columns,
+        \Hacklar\Comparison $operator,
+        vec<\HackCompat\Scalar> $values,
+    ): this {
+        $this->getQuery()->orWhereRowValues($columns, $operator, $values);
         return $this;
     }
 
@@ -1228,6 +1253,14 @@ trait ForwardsRelationQueries<
         return $this;
     }
 
+    public function whereBinary<T as ?string>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        string $value,
+    ): this {
+        $this->getQuery()->whereBinary<T>($key, $value);
+        return $this;
+    }
+
     public function whereColumn<T>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $first,
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $second,
@@ -1522,6 +1555,14 @@ trait ForwardsRelationQueries<
         return $this;
     }
 
+    public function whereNotBinary<T as ?string>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        string $value,
+    ): this {
+        $this->getQuery()->whereNotBinary<T>($key, $value);
+        return $this;
+    }
+
     public function whereNotExists<TOther>(
         \Illuminate\Database\Query\Builder<TOther> $query,
     ): this {
@@ -1653,6 +1694,15 @@ trait ForwardsRelationQueries<
             TMethodResult,
             T,
         >($relation, $column, $value, $operator);
+        return $this;
+    }
+
+    public function whereRowValues(
+        vec<\HH\MemberOf<TFields, \Hacklar\NamedColumn>> $columns,
+        \Hacklar\Comparison $operator,
+        vec<\HackCompat\Scalar> $values,
+    ): this {
+        $this->getQuery()->whereRowValues($columns, $operator, $values);
         return $this;
     }
 

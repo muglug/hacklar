@@ -275,6 +275,95 @@ abstract class Builder<TFields> {
         );
     }
 
+    // MySQL's case- and padding-sensitive "= binary" comparison.
+    public function whereBinary<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        string $value,
+    ): this {
+        return $this->condition($this->binaryComparison($key, $value, false));
+    }
+
+    public function orWhereBinary<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        string $value,
+    ): this {
+        return $this->alternative($this->binaryComparison($key, $value, false));
+    }
+
+    public function whereNotBinary<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        string $value,
+    ): this {
+        return $this->condition($this->binaryComparison($key, $value, true));
+    }
+
+    public function orWhereNotBinary<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        string $value,
+    ): this {
+        return $this->alternative($this->binaryComparison($key, $value, true));
+    }
+
+    private function binaryComparison<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        string $value,
+        bool $not,
+    ): \Hacklar\Sql {
+        if ($this->db->dialect() !== \Hacklar\Dialect::MYSQL)
+            throw new \RuntimeException(
+                'This database engine does not support binary comparison operations.',
+            );
+        return \Hacklar\Sql::identifier($this->column($key)->name())
+            ->then(
+                $not
+                    ? \Hacklar\Sql::raw(' != binary ')
+                    : \Hacklar\Sql::raw(' = binary '),
+            )
+            ->then(\Hacklar\Sql::value($value));
+    }
+
+    // Compares a row of columns with a row of values, as "(a, b) > (?, ?)".
+    public function whereRowValues(
+        vec<\HH\MemberOf<TFields, \Hacklar\NamedColumn>> $columns,
+        \Hacklar\Comparison $operator,
+        vec<\HackCompat\Scalar> $values,
+    ): this {
+        return $this->condition(self::rowValues($columns, $operator, $values));
+    }
+
+    public function orWhereRowValues(
+        vec<\HH\MemberOf<TFields, \Hacklar\NamedColumn>> $columns,
+        \Hacklar\Comparison $operator,
+        vec<\HackCompat\Scalar> $values,
+    ): this {
+        return
+            $this->alternative(self::rowValues($columns, $operator, $values));
+    }
+
+    private static function rowValues(
+        vec<\HH\MemberOf<TFields, \Hacklar\NamedColumn>> $columns,
+        \Hacklar\Comparison $operator,
+        vec<\HackCompat\Scalar> $values,
+    ): \Hacklar\Sql {
+        if (C\count($columns) !== C\count($values))
+            throw new \InvalidArgumentException(
+                'The number of columns must match the number of values',
+            );
+        $names = Vec\map(
+            $columns,
+            $column ==> \Hacklar\Sql::identifier($column->name()),
+        );
+        return \Hacklar\Sql::join($names, \Hacklar\Sql::raw(', '))
+            ->parens()
+            ->then(self::operator($operator))
+            ->then(
+                \Hacklar\Sql::join(
+                    Vec\map($values, $value ==> \Hacklar\Sql::value($value)),
+                    \Hacklar\Sql::raw(', '),
+                )->parens(),
+            );
+    }
+
     public function whereJsonLength<T as ?string>(
         Label<TFields, \Hacklar\Column<T>> $key,
         vec<arraykey> $path,

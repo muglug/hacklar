@@ -914,7 +914,44 @@ async function query_builder_round_two(Hacklar\Executor $db): Awaitable<void> {
             $orNoOverlap === vec[1, 3],
         'whereJsonOverlaps',
     );
+    $rows = await post_ids(
+        $p()->whereRowValues(
+            vec[Models\PostsFields::id, Models\PostsFields::title],
+            Comparison::GT,
+            vec[1, 'Hello'],
+        )
+            ->orWhereRowValues(
+                vec[Models\PostsFields::id],
+                Comparison::EQ,
+                vec[1],
+            ),
+    );
+    $mismatched = false;
+    try {
+        $p()->whereRowValues(
+            vec[Models\PostsFields::id],
+            Comparison::EQ,
+            vec[1, 2],
+        );
+    } catch (\InvalidArgumentException $_) {
+        $mismatched = true;
+    }
+    invariant(
+        $rows === vec[1, 2, 3] && $mismatched,
+        'whereRowValues compares rows',
+    );
     if ($mysql) {
+        $binary = $p()->whereBinary(#title, 'Hello')
+            ->orWhereBinary(#title, 'Other')
+            ->whereNotBinary(#title, 'x')
+            ->orWhereNotBinary(#title, 'y')
+            ->toSql()
+            ->text();
+        invariant(
+            Str\contains($binary, '= binary') &&
+                Str\contains($binary, '!= binary'),
+            'whereBinary',
+        );
         $search = $p()->whereFullText(vec[Models\PostsFields::title], 'Tagged')
             ->orWhereFullText(vec[Models\PostsFields::title], '+Other', true)
             ->toSql()
@@ -932,6 +969,13 @@ async function query_builder_round_two(Hacklar\Executor $db): Awaitable<void> {
             $unsupported = true;
         }
         invariant($unsupported, 'SQLite has no full text search');
+        $noBinary = false;
+        try {
+            $p()->whereBinary(#title, 'Hello');
+        } catch (\RuntimeException $_) {
+            $noBinary = true;
+        }
+        invariant($noBinary, 'SQLite has no binary comparison');
     }
 
     // Relations forward typed builder methods and keep their own constraint.

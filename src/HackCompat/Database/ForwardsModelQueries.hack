@@ -634,6 +634,14 @@ trait ForwardsModelQueries<TFields, TModel> {
     }
 
     <<__NeedsConcrete>>
+    public static function orWhereBinary<T as ?string>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        string $value,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->orWhereBinary<T>($key, $value);
+    }
+
+    <<__NeedsConcrete>>
     public static function orWhereColumn<T>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $first,
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $second,
@@ -868,6 +876,14 @@ trait ForwardsModelQueries<TFields, TModel> {
     }
 
     <<__NeedsConcrete>>
+    public static function orWhereNotBinary<T as ?string>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        string $value,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->orWhereNotBinary<T>($key, $value);
+    }
+
+    <<__NeedsConcrete>>
     public static function orWhereNotExists<TOther>(
         \Illuminate\Database\Query\Builder<TOther> $query,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
@@ -938,6 +954,19 @@ trait ForwardsModelQueries<TFields, TModel> {
         \Hacklar\Sql $sql,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
         return static::forwardedQuery()->orWhereRaw($sql);
+    }
+
+    <<__NeedsConcrete>>
+    public static function orWhereRowValues(
+        vec<\HH\MemberOf<TFields, \Hacklar\NamedColumn>> $columns,
+        \Hacklar\Comparison $operator,
+        vec<\HackCompat\Scalar> $values,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->orWhereRowValues(
+            $columns,
+            $operator,
+            $values,
+        );
     }
 
     <<__NeedsConcrete>>
@@ -1323,6 +1352,14 @@ trait ForwardsModelQueries<TFields, TModel> {
     }
 
     <<__NeedsConcrete>>
+    public static function whereBinary<T as ?string>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        string $value,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->whereBinary<T>($key, $value);
+    }
+
+    <<__NeedsConcrete>>
     public static function whereColumn<T>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $first,
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $second,
@@ -1591,6 +1628,14 @@ trait ForwardsModelQueries<TFields, TModel> {
     }
 
     <<__NeedsConcrete>>
+    public static function whereNotBinary<T as ?string>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        string $value,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->whereNotBinary<T>($key, $value);
+    }
+
+    <<__NeedsConcrete>>
     public static function whereNotExists<TOther>(
         \Illuminate\Database\Query\Builder<TOther> $query,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
@@ -1702,6 +1747,19 @@ trait ForwardsModelQueries<TFields, TModel> {
         \Hacklar\Sql $sql,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
         return static::forwardedQuery()->whereRaw($sql);
+    }
+
+    <<__NeedsConcrete>>
+    public static function whereRowValues(
+        vec<\HH\MemberOf<TFields, \Hacklar\NamedColumn>> $columns,
+        \Hacklar\Comparison $operator,
+        vec<\HackCompat\Scalar> $values,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->whereRowValues(
+            $columns,
+            $operator,
+            $values,
+        );
     }
 
     <<__NeedsConcrete>>
