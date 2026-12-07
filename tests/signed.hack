@@ -234,4 +234,27 @@ async function signed_url_tests(): Awaitable<void> {
         $direct->body === 'http://backend/192.0.2.128',
         'Direct peer outside CIDR',
     );
+    $request = (string $peer) ==> new \Illuminate\Http\Request(
+        'GET',
+        '/',
+        '',
+        $headers,
+        dict[],
+        dict[],
+        $peer,
+    );
+    \Illuminate\Http\Middleware\TrustProxies::at(vec['192.0.2.128/32']);
+    $global = await $proxies->handle($request('192.0.2.128'), $echo);
+    $replaced = await $proxies->handle($request('192.0.2.100'), $echo);
+    \Illuminate\Http\Middleware\TrustProxies::flushState();
+    $restored = await $proxies->handle($request('192.0.2.100'), $echo);
+    $calling = new \Illuminate\Http\Middleware\TrustProxies(vec['*']);
+    $peerOnly = await $calling->handle($request('203.0.113.9'), $echo);
+    invariant(
+        $global->body === 'https://public.example/2001:db8::1' &&
+            $replaced->body === 'http://backend/192.0.2.100' &&
+            $restored->body === 'https://public.example/198.51.100.7' &&
+            $peerOnly->body === 'https://public.example/2001:db8::1',
+        'at() replaces every instance\'s proxies until flushed, and * trusts only the peer',
+    );
 }
