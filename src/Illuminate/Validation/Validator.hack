@@ -46,7 +46,13 @@ final class Validator {
     private dict<string, dict<string, vec<string>>> $fieldFailedRules = dict[];
     private keyset<string> $excludeAttributes = keyset[];
     private keyset<string> $fieldExcludeAttributes = keyset[];
+    // The data keys of attributes whose keys hold dots, such as
+    // vec["foo.bar"] for the attribute "foo.bar" under the rule "foo\.bar".
+    private dict<string, vec<arraykey>> $attributeKeys = dict[];
     public dict<string, ValidatorExtension> $extensions = dict[];
+    // Whether validated() leaves out the keys without rules under an
+    // attribute that has an array or list rule and rules beneath it.
+    public bool $excludeUnvalidatedArrayKeys = false;
 
     private vec<string> $implicitRules = vec[
         'Accepted',
@@ -424,6 +430,10 @@ final class Validator {
 
         if ($i === C\count($path)) {
             $name = Str\join(Vec\map($concrete, $key ==> (string)$key), '.');
+            // Laravel encodes the dots inside data keys; here the attribute
+            // joins keys with plain dots, so keep the keys to read it by.
+            if (C\any($concrete, $key ==> Str\contains((string)$key, '.')))
+                $this->attributeKeys[$name] = $concrete;
             if ($register) {
                 $this->registerRules($name, $pattern, $rules);
                 return;
@@ -442,6 +452,12 @@ final class Validator {
 
             $selection = $this->declare($concrete);
             $selection->selected = false;
+            foreach ($rules as $rule) {
+                if (!($rule is \HackCompat\Validation\Check))
+                    $selection->typedRule = true;
+                else if (C\contains(vec['Array', 'List'], $rule->name))
+                    $selection->arrayRule = true;
+            }
             $nullable = C\any(
                 $rules,
                 $rule ==> $rule is \Hacklar\ValidationRule && $rule->nullable,
@@ -530,14 +546,18 @@ final class Validator {
 
     public function validated(): dict<arraykey, mixed> {
         $this->check();
-        return self::project($this->input, $this->selection);
+        return $this->project($this->input, $this->selection);
     }
 
     public function safe(): ValidatedInput {
         return new ValidatedInput($this->validated());
     }
 
-    private static function project(
+    // The validated input. An attribute with rules beneath it is kept
+    // whole unless excludeUnvalidatedArrayKeys is on and it has an array
+    // or list rule, as Laravel's validated() and parentRuleKeys() decide.
+    // Typed rules from field() keep only the declared fields beneath.
+    private function project(
         KeyedContainer<arraykey, mixed> $input,
         ValidationSelection $selection,
     ): dict<arraykey, mixed> {
@@ -549,7 +569,15 @@ final class Validator {
                 ($value is vec<_> || $value is dict<_, _>) &&
                 !C\is_empty($field->children)
             ) {
-                $children = self::project($value, $field);
+                if (
+                    $field->selected &&
+                    !$field->typedRule &&
+                    !($this->excludeUnvalidatedArrayKeys && $field->arrayRule)
+                ) {
+                    $result[$key] = $value;
+                    continue;
+                }
+                $children = $this->project($value, $field);
                 if (!C\is_empty($children)) {
                     $result[$key] =
                         $value is vec<_> && \HH\is_list_like($children)
@@ -785,6 +813,8 @@ final class Validator {
             $this->addFailure($attribute, $name, $parameters);
             return;
         }
+        if ($this->dependsOnOtherFields($name))
+            $parameters = $this->replaceDotPlaceholderInParameters($parameters);
         $this->add(
             $attribute,
             $this->makeReplacements($message, $attribute, $name, $parameters),
@@ -835,6 +865,14 @@ final class Validator {
         });
     }
 
+    // Field parameters with escaped dots, such as "user\.name", name
+    // the field "user.name" in messages.
+    protected function replaceDotPlaceholderInParameters(
+        vec<string> $parameters,
+    ): vec<string> {
+        return Vec\map($parameters, $field ==> Str\replace($field, '\\.', '.'));
+    }
+
     protected function isValidatable(
         string $rule,
         string $attribute,
@@ -876,9 +914,9 @@ final class Validator {
     }
 
     protected function shouldStopValidating(string $attribute): bool {
-        $messages = $this->activeErrors?->messages() ?? $this->errors;
         if ($this->hasRule($attribute, 'Bail'))
-            return C\contains_key($messages, $attribute);
+            return $this->activeErrors?->has($attribute) ??
+                C\contains_key($this->errors, $attribute);
         $failed = $this->failedRules[$attribute] ?? dict[];
         return $this->hasRule($attribute, $this->implicitRules) &&
             C\any(Vec\keys($failed), $rule ==> $this->isImplicit($rule));
@@ -894,6 +932,8 @@ final class Validator {
             $this->excludeAttribute($attribute);
             return;
         }
+        if ($this->dependsOnOtherFields($rule))
+            $parameters = $this->replaceDotPlaceholderInParameters($parameters);
         $this->add(
             $attribute,
             $this->makeReplacements(
@@ -938,11 +978,17 @@ final class Validator {
         return false;
     }
 
-    // The top-level input whose attributes have no errors.
+    // The top-level input whose attributes have no errors. Excluded
+    // attributes are left out, as Laravel's passes() removes them.
     public function valid(): dict<arraykey, mixed> {
         $invalid = $this->attributesThatHaveMessages();
+        $input = $this->input;
+        \Illuminate\Support\Arr::forget(
+            inout $input,
+            vec($this->excludeAttributes),
+        );
         return Dict\filter_keys(
-            $this->input,
+            $input,
             $key ==> !C\contains_key($invalid, (string)$key),
         );
     }
@@ -1019,8 +1065,11 @@ final class Validator {
     // The value at a dot path; "\." escapes a dot inside a key. A path
     // that does not resolve that way is also read with every dot as a
     // separator, as Laravel's Arr::get does, so a key ending in a
-    // backslash, such as "matrix.\.0", still resolves.
+    // backslash, such as "matrix.\.0", still resolves. An attribute the
+    // rules reached through keys holding dots is read by those keys.
     public function getValue(string $attribute): mixed {
+        $keys = $this->attributeKeys[$attribute] ?? null;
+        if ($keys is nonnull) return self::lookupKeys($this->input, $keys)[1];
         list($found, $value) =
             self::lookup($this->input, self::validationSegments($attribute));
         if (!$found && Str\contains($attribute, '\\'))
@@ -1030,6 +1079,8 @@ final class Validator {
     }
 
     protected function hasValue(string $attribute): bool {
+        $keys = $this->attributeKeys[$attribute] ?? null;
+        if ($keys is nonnull) return self::lookupKeys($this->input, $keys)[0];
         return self::lookup(
             $this->input,
             self::validationSegments($attribute),
@@ -1038,6 +1089,20 @@ final class Validator {
                 Str\contains($attribute, '\\') &&
                 self::lookup($this->input, Str\split($attribute, '.'))[0]
             );
+    }
+
+    private static function lookupKeys(
+        mixed $node,
+        vec<arraykey> $keys,
+    ): (bool, mixed) {
+        foreach ($keys as $key) {
+            if (
+                !($node is KeyedContainer<_, _>) || !C\contains_key($node, $key)
+            )
+                return tuple(false, null);
+            $node = $node[$key];
+        }
+        return tuple(true, $node);
     }
 
     private static function lookup(

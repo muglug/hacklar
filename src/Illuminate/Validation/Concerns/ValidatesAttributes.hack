@@ -336,14 +336,8 @@ trait ValidatesAttributes {
         vec<string> $parameters,
     ): bool {
         $this->requireParameterCount(2, $parameters, 'between');
-        $size = $this->getSize($attribute, $value);
-        $min = $this->numberFrom($parameters[0]);
-        $max = $this->numberFrom($parameters[1]);
-        return $size is nonnull &&
-            $min is nonnull &&
-            $max is nonnull &&
-            $size >= $min &&
-            $size <= $max;
+        return $this->compareSize($attribute, $value, $parameters[0], '>=') &&
+            $this->compareSize($attribute, $value, $parameters[1], '<=');
     }
 
     public function validateBoolean(
@@ -993,9 +987,10 @@ trait ValidatesAttributes {
             $this->isNumeric($value) &&
             $this->isNumeric($parameters[0])
         ) {
-            return $this->compare(
-                $this->getSize($attribute, $value),
-                $this->numberFrom($parameters[0]),
+            return $this->compareSize(
+                $attribute,
+                $value,
+                $parameters[0],
                 $operator,
             );
         }
@@ -1005,9 +1000,10 @@ trait ValidatesAttributes {
             $this->isNumeric($value) &&
             $this->isNumeric($compared)
         ) {
-            return $this->compare(
-                $this->numberFrom($this->trim($value), $attribute),
-                $this->numberFrom($this->trim($compared), $attribute),
+            return $this->compareNumbers(
+                $attribute,
+                $this->trim($value),
+                $this->trim($compared),
                 $operator,
             );
         }
@@ -1064,11 +1060,11 @@ trait ValidatesAttributes {
         vec<string> $parameters,
     ): bool {
         $this->requireParameterCount(1, $parameters, 'in_array');
-        $pattern = Str\split($parameters[0], '.');
+        // Str::is, whose "*" also matches nested keys, as in Laravel.
         foreach (self::dot($this->getData(), '') as $key => $other) {
             if (
-                self::matchesPattern($pattern, Str\split($key, '.')) &&
-                $other === $value
+                $other === $value &&
+                \Illuminate\Support\Str::is($parameters[0], $key)
             ) return true;
         }
         return false;
@@ -1334,11 +1330,7 @@ trait ValidatesAttributes {
         vec<string> $parameters,
     ): bool {
         $this->requireParameterCount(1, $parameters, 'max');
-        return $this->compare(
-            $this->getSize($attribute, $value),
-            $this->numberFrom($parameters[0]),
-            '<=',
-        );
+        return $this->compareSize($attribute, $value, $parameters[0], '<=');
     }
 
     public function validateMaxDigits(
@@ -1359,11 +1351,7 @@ trait ValidatesAttributes {
         vec<string> $parameters,
     ): bool {
         $this->requireParameterCount(1, $parameters, 'min');
-        return $this->compare(
-            $this->getSize($attribute, $value),
-            $this->numberFrom($parameters[0]),
-            '>=',
-        );
+        return $this->compareSize($attribute, $value, $parameters[0], '>=');
     }
 
     public function validateMinDigits(
@@ -1871,11 +1859,7 @@ trait ValidatesAttributes {
         vec<string> $parameters,
     ): bool {
         $this->requireParameterCount(1, $parameters, 'size');
-        return $this->compare(
-            $this->getSize($attribute, $value),
-            $this->numberFrom($parameters[0]),
-            '=',
-        );
+        return $this->compareSize($attribute, $value, $parameters[0], '=');
     }
 
     public function validateSometimes(): bool {
@@ -2033,6 +2017,73 @@ trait ValidatesAttributes {
             : (int)\mb_strlen(self::stringify($value), 'UTF-8');
     }
 
+    // BigNumber::of($this->getSize(...)) compared with a trimmed
+    // parameter, as Laravel's size rules do, so long decimals compare
+    // exactly; a size or parameter that is not a number fails.
+    private function compareSize(
+        string $attribute,
+        mixed $value,
+        string $parameter,
+        string $operator,
+    ): bool {
+        if (
+            $this->isNumeric($value) &&
+            $this->hasRule($attribute, $this->numericRules)
+        ) {
+            try {
+                $size = $this->ensureExponentWithinAllowedRange(
+                    $attribute,
+                    $this->trim($value),
+                );
+            } catch (\Illuminate\Support\Exceptions\MathException $_) {
+                return false;
+            }
+        } else {
+            $number = $this->getSize($attribute, $value);
+            if ($number is null) return false;
+            $size = (string)$number;
+        }
+        $order =
+            \HackCompat\Math\BigNumber::compare($size, $this->trim($parameter));
+        return $order is nonnull && self::ordered($order, $operator);
+    }
+
+    // Two numeric attribute values compared exactly, after Laravel's
+    // exponent range check; a check that fails fails the rule.
+    private function compareNumbers(
+        string $attribute,
+        string $first,
+        string $second,
+        string $operator,
+    ): bool {
+        try {
+            $order = \HackCompat\Math\BigNumber::compare(
+                $this->ensureExponentWithinAllowedRange($attribute, $first),
+                $this->ensureExponentWithinAllowedRange($attribute, $second),
+            );
+        } catch (\Illuminate\Support\Exceptions\MathException $_) {
+            return false;
+        }
+        return $order is nonnull && self::ordered($order, $operator);
+    }
+
+    private static function ordered(int $order, string $operator): bool {
+        switch ($operator) {
+            case '<':
+                return $order < 0;
+            case '>':
+                return $order > 0;
+            case '<=':
+                return $order <= 0;
+            case '>=':
+                return $order >= 0;
+            case '=':
+                return $order === 0;
+            default:
+                throw new \InvalidArgumentException();
+        }
+    }
+
     protected function compare(
         ?num $first,
         ?num $second,
@@ -2104,14 +2155,15 @@ trait ValidatesAttributes {
         return $value is string ? Str\trim($value) : self::stringify($value);
     }
 
+    // PHP 8's is_numeric, which HHVM's predates: trailing whitespace is
+    // allowed, as leading whitespace is. Laravel also refuses vertical tab
+    // and form feed.
     protected function isNumeric(mixed $value): bool {
-        if (!($value is string || $value is num)) return false;
-        if (!\is_numeric($value)) return false;
-        return !($value is string) ||
-            (
-                Str\search($value, "\x0B") is null &&
-                Str\search($value, "\x0C") is null
-            );
+        if ($value is num) return true;
+        if (!($value is string)) return false;
+        return \is_numeric(Str\trim_right($value, " \t\n\r")) &&
+            Str\search($value, "\x0B") is null &&
+            Str\search($value, "\x0C") is null;
     }
 
     protected function ensureExponentWithinAllowedRange(

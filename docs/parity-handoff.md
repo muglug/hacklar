@@ -226,7 +226,16 @@ Classes that mirror a Laravel class use its `Illuminate` namespace and live at t
   - **Numeric keys.** JSON numeric keys stay strings in Hack dicts, so the Translator looks keys up both ways.
   - **Replacements.** Replacement values are checked at runtime: strings, numbers, enums, objects with a `stringable<T>()` handler, and closures for tag replacements.
   - **Left out.** `CreatesPotentiallyTranslatedStrings` needs an anonymous class with a destructor.
-  - **Validation.** The Validator takes a translator as its first constructor argument, as Laravel's does. With null it uses an `ArrayLoader` holding the English `validation.json`, read once, so it works without the service provider. It has `getTranslator`/`setTranslator`, `getCustomMessageFromTranslator`, `getWildcardCustomMessages` and `getAttributeFromTranslations`, and display values come from `validation.values`. `makeReplacements` and `callReplacer` moved into `FormatsMessages`, as in Laravel. `HackCompat\Validation\Messages` is gone. `ValidationException` summaries are translated. `ValidationValidatorTest` now passes 165 cases (the header lists nine still failing on non-translator gaps), and `ValidationExceptionTest` passes 13 of 14.
+  - **Validation.** The Validator takes a translator as its first constructor argument, as Laravel's does. With null it uses an `ArrayLoader` holding the English `validation.json`, read once, so it works without the service provider. It has `getTranslator`/`setTranslator`, `getCustomMessageFromTranslator`, `getWildcardCustomMessages` and `getAttributeFromTranslations`, and display values come from `validation.values`. `makeReplacements` and `callReplacer` moved into `FormatsMessages`, as in Laravel. `HackCompat\Validation\Messages` is gone. `ValidationException` summaries are translated. `ValidationValidatorTest` now passes 174 cases, and `ValidationExceptionTest` passes 13 of 14.
+- The Validator fixes from those cases:
+  - `valid()` drops excluded attributes.
+  - `$excludeUnvalidatedArrayKeys` defaults to false as in Laravel; `FormRequest` turns it on, as Laravel's Factory does, and `field()` rules still prune.
+  - `in_array` wildcards match with `Str::is`.
+  - Field-dependent rule parameters turn `\.` back into dots in messages.
+  - Attributes whose keys contain dots read the real data keys.
+  - `isNumeric` accepts trailing whitespace, as PHP 8 does.
+  - Size rules compare exactly through the new `HackCompat\Math\BigNumber`, which stands in for brick/math; an out-of-range exponent fails the rule rather than throwing.
+  - `MessageBag` stores integer-like keys as ints, as PHP arrays do.
   - **Tests.** All upstream cases of `TranslationFileLoaderTest`, `TranslationMessageSelectorTest` and `TranslationTranslatorTest` pass, with named fake loaders in place of Mockery.
 - `Auth\Middleware\Authenticate` splits into Laravel's protected `authenticate`, `unauthenticated` and `redirectTo`, with static `redirectUsing` as the fallback redirect and an instance `using(...$guards)` that returns the middleware closure.
 - `SessionGuard` has `setProvider` and Laravel's protected `fireAttemptEvent`, `fireValidatedEvent`, `fireFailedEvent`, `fireLoginEvent`, `fireAuthenticatedEvent` and `rehashPasswordIfRequired`, which the attempt and login flows now go through.
@@ -326,7 +335,7 @@ The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca2
 
 - `laravel-parity.json` maps 261 core declarations and pins the upstream snapshot checksum.
 - `laravel-parity-upstream.json` records 378 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
-- `laravel-parity-baseline.json` records **20,512 unresolved structural findings**. Forwarding typed builder methods to relations removes missing-method findings but adds signature findings, as typed labels and callbacks differ from Laravel's string parameters. The baseline covers Laravel's inherited console command and Symfony dependencies, forwarded builder differences, HTTP-client interfaces, and the typed routing, event, cast, and authentication contracts.
+- `laravel-parity-baseline.json` records **20,511 unresolved structural findings**. Forwarding typed builder methods to relations removes missing-method findings but adds signature findings, as typed labels and callbacks differ from Laravel's string parameters. The baseline covers Laravel's inherited console command and Symfony dependencies, forwarded builder differences, HTTP-client interfaces, and the typed routing, event, cast, and authentication contracts.
 - `--check` fails on new/changed findings, stale baseline entries, source correspondence errors and snapshot tampering. `--strict` currently fails because parity debt remains. Neither certifies behavioral parity.
 - `--report --class CLASS` accepts the Hacklar or PHP class name and includes both declarations and their source origins. External dependencies and unresolved dynamic behavior remain visible.
 - Grouped imports resolve aliases in inheritance, trait origins and signatures. Fully qualified references and quoted shape keys retain their meaning when an import uses the same name.

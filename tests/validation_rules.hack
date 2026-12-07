@@ -1095,11 +1095,8 @@ function validator_controls(): void {
 
     $large = new Validator(null, dict['x' => '1e2000']);
     $large->setRules(dict['x' => vec[Rules::numeric(), Rules::max(5)]]);
-    try {
-        $large->passes();
-        invariant_violation('large exponents are refused');
-    } catch (\Illuminate\Support\Exceptions\MathException $_) {
-    }
+    // Laravel's size rules catch the MathException and fail.
+    invariant($large->fails(), 'large exponents are refused');
     invariant(
         $large->ensureExponentWithinAllowedRangeUsing(
             ($scale, $_attribute, $_value) ==> $scale < 5000,

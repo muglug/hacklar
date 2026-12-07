@@ -28,7 +28,7 @@ class MessageBag
             $list = $value is Traversable<_>
                 ? Vec\map($value, $message ==> $message as string)
                 : vec[$value as string];
-            $this->messages[$key] = Vec\unique($list);
+            $this->messages[self::normalizeKey($key)] = Vec\unique($list);
         }
     }
 
@@ -37,6 +37,7 @@ class MessageBag
     }
 
     public function add(arraykey $key, string $message): this {
+        $key = self::normalizeKey($key);
         if ($this->isUnique($key, $message)) {
             $messages = $this->messages[$key] ?? vec[];
             $messages[] = $message;
@@ -51,7 +52,7 @@ class MessageBag
     }
 
     protected function isUnique(arraykey $key, string $message): bool {
-        $messages = $this->messages[$key] ?? null;
+        $messages = $this->messages[self::normalizeKey($key)] ?? null;
         return $messages is null || !C\contains($messages, $message);
     }
 
@@ -62,6 +63,7 @@ class MessageBag
         if ($messages is MessageProvider)
             $messages = $messages->getMessageBag()->getMessages();
         foreach ($messages as $key => $list) {
+            $key = self::normalizeKey($key);
             if ($key is int) {
                 $next = 0;
                 foreach ($this->messages as $existing => $_) {
@@ -115,6 +117,7 @@ class MessageBag
         arraykey $key,
         ?string $format = null,
     ): MessageBagMessages {
+        $key = self::normalizeKey($key);
         if (C\contains_key($this->messages, $key)) {
             return $this->transform(
                 $this->messages[$key],
@@ -173,7 +176,7 @@ class MessageBag
 
     /* HAKANA_IGNORE[UnusedReturnValue] Fluent, as in Laravel. */
     public function forget(arraykey $key): this {
-        unset($this->messages[$key]);
+        unset($this->messages[self::normalizeKey($key)]);
         return $this;
     }
 
@@ -254,6 +257,14 @@ class MessageBag
 
     public function __toString(): string {
         return $this->toJson();
+    }
+
+    // A PHP array key: a decimal integer string, such as "1" for the
+    // first error of a top-level list, is the integer.
+    private static function normalizeKey(arraykey $key): arraykey {
+        if ($key is int) return $key;
+        $int = (int)$key;
+        return (string)$int === $key ? $int : $key;
     }
 
     private static function keyList(

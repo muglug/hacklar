@@ -25,13 +25,7 @@ use type Illuminate\Validation\Validator;
  * Left out: the upstream tests that use files, presence verifiers,
  * closures, custom rule objects or extensions, class-based replacers and
  * validators, sometimes(), Carbon or DateTime values, data providers, or
- * mocks, and these, which hit behaviour the port does not have yet:
- * testExcludingArrays (excludeUnvalidatedArrayKeys),
- * testValidateInArray, testValidateDistinctForTopLevelArrays (keeps
- * string keys), testDotPlaceholdersInParametersAreReplacedIn (escaped
- * dots in parameters), testExcludeValuesAreReallyRemoved,
- * testExcludeWithValuesAreReallyRemoved, testArrayKeysWithDotIntegerMin,
- * testItTrimsSpaceFromParameters and testValidateDecimal.
+ * mocks.
  */
 final class ValidationValidatorTest extends TestCase {
     public function testValidateEmptyStringsAlwaysPasses(): void {
@@ -7194,6 +7188,930 @@ final class ValidationValidatorTest extends TestCase {
         self::assertFalse($v->passes());
         $v->messages()->setFormat(':message');
         self::assertSame('foo taylor', $v->messages()->first('name'));
+    }
+
+    public function testValidateDecimal(): void {
+        $trans = self::getIlluminateArrayTranslator();
+        $v = self::validator(
+            dict['foo' => 'asdad'],
+            dict['foo' => 'Decimal:2,3'],
+            $trans,
+        );
+        self::assertFalse($v->passes());
+
+        $v = self::validator(
+            dict['foo' => '1.2345'],
+            dict['foo' => 'Decimal:2,3'],
+            $trans,
+        );
+        self::assertFalse($v->passes());
+
+        $v = self::validator(
+            dict['foo' => '1.234'],
+            dict['foo' => 'Decimal:2,3'],
+            $trans,
+        );
+        self::assertTrue($v->passes());
+
+        $v = self::validator(
+            dict['foo' => '-1.234'],
+            dict['foo' => 'Decimal:2,3'],
+            $trans,
+        );
+        self::assertTrue($v->passes());
+
+        $v = self::validator(
+            dict['foo' => '1.23'],
+            dict['foo' => 'Decimal:2,3'],
+            $trans,
+        );
+        self::assertTrue($v->passes());
+
+        $v = self::validator(
+            dict['foo' => '+1.23'],
+            dict['foo' => 'Decimal:2,3'],
+            $trans,
+        );
+        self::assertTrue($v->passes());
+
+        $v = self::validator(
+            dict['foo' => '1.2'],
+            dict['foo' => 'Decimal:2,3'],
+            $trans,
+        );
+        self::assertFalse($v->passes());
+
+        $v = self::validator(
+            dict['foo' => '1.23'],
+            dict['foo' => 'Decimal:2'],
+            $trans,
+        );
+        self::assertTrue($v->passes());
+
+        $v = self::validator(
+            dict['foo' => '-1.23'],
+            dict['foo' => 'Decimal:2'],
+            $trans,
+        );
+        self::assertTrue($v->passes());
+
+        $v = self::validator(
+            dict['foo' => '1.233'],
+            dict['foo' => 'Decimal:2'],
+            $trans,
+        );
+        self::assertFalse($v->passes());
+
+        $v = self::validator(
+            dict['foo' => '1.2'],
+            dict['foo' => 'Decimal:2'],
+            $trans,
+        );
+        self::assertFalse($v->passes());
+
+        $v = self::validator(
+            dict['foo' => '1'],
+            dict['foo' => 'Decimal:0,1'],
+            $trans,
+        );
+        self::assertTrue($v->passes());
+
+        $v = self::validator(
+            dict['foo' => '1.2'],
+            dict['foo' => 'Decimal:0,1'],
+            $trans,
+        );
+        self::assertTrue($v->passes());
+
+        $v = self::validator(
+            dict['foo' => '-1.2'],
+            dict['foo' => 'Decimal:0,1'],
+            $trans,
+        );
+        self::assertTrue($v->passes());
+
+        $v = self::validator(
+            dict['foo' => '1.23'],
+            dict['foo' => 'Decimal:0,1'],
+            $trans,
+        );
+        self::assertFalse($v->passes());
+
+        $v = self::validator(
+            dict['foo' => '1.8888888888'],
+            dict['foo' => 'Decimal:10'],
+            $trans,
+        );
+        self::assertTrue($v->passes());
+
+        $v = self::validator(
+            dict['foo' => '1.88888888888888888888'],
+            dict['foo' => 'Decimal:20'],
+            $trans,
+        );
+        self::assertTrue($v->passes());
+
+        $v = self::validator(
+            dict['foo' => '1.88888888888888888888'],
+            dict['foo' => 'Decimal:20|Min:1.88888888888888888889'],
+            $trans,
+        );
+        self::assertFalse($v->passes());
+
+        $v = self::validator(
+            dict['foo' => '1.88888888888888888888'],
+            dict['foo' => 'Decimal:20|Min:1.88888888888888888888'],
+            $trans,
+        );
+        self::assertTrue($v->passes());
+
+        $v = self::validator(
+            dict['foo' => '1.88888888888888888888'],
+            dict['foo' => 'Decimal:20|Max:1.88888888888888888888'],
+            $trans,
+        );
+        self::assertTrue($v->passes());
+
+        $v = self::validator(
+            dict['foo' => '1.88888888888888888888'],
+            dict['foo' => 'Decimal:20|Max:1.88888888888888888887'],
+            $trans,
+        );
+        self::assertFalse($v->passes());
+
+        $v = self::validator(
+            dict['foo' => '1.88888888888888888888'],
+            dict['foo' => 'Decimal:20|Max:1.88888888888888888887'],
+            $trans,
+        );
+        self::assertFalse($v->passes());
+
+        $v = self::validator(
+            dict['foo' => '1.88888888888888888888'],
+            dict['foo' => 'Decimal:20|Size:1.88888888888888888889'],
+            $trans,
+        );
+        self::assertFalse($v->passes());
+
+        $v = self::validator(
+            dict['foo' => '1.88888888888888888888'],
+            dict['foo' => 'Decimal:20|Size:1.88888888888888888888'],
+            $trans,
+        );
+        self::assertTrue($v->passes());
+
+        $v = self::validator(
+            dict['foo' => '1.88888888888888888889'],
+            dict[
+                'foo' =>
+                    'Decimal:20|Between:1.88888888888888888886,1.88888888888888888888',
+            ],
+            $trans,
+        );
+        self::assertFalse($v->passes());
+
+        $v = self::validator(
+            dict['foo' => '1.88888888888888888887'],
+            dict[
+                'foo' =>
+                    'Decimal:20|Between:1.88888888888888888886,1.88888888888888888888',
+            ],
+            $trans,
+        );
+        self::assertTrue($v->passes());
+
+        $v = self::validator(
+            dict['foo' => '1.88888888888888888888'],
+            dict['foo' => 'Decimal:20|Gt:1.88888888888888888888'],
+            $trans,
+        );
+        self::assertFalse($v->passes());
+
+        $v = self::validator(
+            dict['foo' => '1.88888888888888888889'],
+            dict['foo' => 'Decimal:20|Gt:1.88888888888888888888'],
+            $trans,
+        );
+        self::assertTrue($v->passes());
+
+        $v = self::validator(
+            dict[
+                'foo' => '1.88888888888888888888',
+                'bar' => '1.88888888888888888888',
+            ],
+            dict['foo' => 'Decimal:20|Gt:bar'],
+            $trans,
+        );
+        self::assertFalse($v->passes());
+
+        $v = self::validator(
+            dict[
+                'foo' => '1.88888888888888888889',
+                'bar' => '1.88888888888888888888',
+            ],
+            dict['foo' => 'Decimal:20|Gt:bar'],
+            $trans,
+        );
+        self::assertTrue($v->passes());
+
+        $v = self::validator(
+            dict['foo' => '1.88888888888888888888'],
+            dict['foo' => 'Decimal:20|Lt:1.88888888888888888888'],
+            $trans,
+        );
+        self::assertFalse($v->passes());
+
+        $v = self::validator(
+            dict['foo' => '1.88888888888888888887'],
+            dict['foo' => 'Decimal:20|Lt:1.88888888888888888888'],
+            $trans,
+        );
+        self::assertTrue($v->passes());
+
+        $v = self::validator(
+            dict[
+                'foo' => '1.88888888888888888888',
+                'bar' => '1.88888888888888888888',
+            ],
+            dict['foo' => 'Decimal:20|Lt:bar'],
+            $trans,
+        );
+        self::assertFalse($v->passes());
+
+        $v = self::validator(
+            dict[
+                'foo' => '1.88888888888888888887',
+                'bar' => '1.88888888888888888888',
+            ],
+            dict['foo' => 'Decimal:20|Lt:bar'],
+            $trans,
+        );
+        self::assertTrue($v->passes());
+
+        $v = self::validator(
+            dict['foo' => '1.88888888888888888887'],
+            dict['foo' => 'Decimal:20|Gte:1.88888888888888888888'],
+            $trans,
+        );
+        self::assertFalse($v->passes());
+
+        $v = self::validator(
+            dict['foo' => '1.88888888888888888888'],
+            dict['foo' => 'Decimal:20|Gte:1.88888888888888888888'],
+            $trans,
+        );
+        self::assertTrue($v->passes());
+
+        $v = self::validator(
+            dict[
+                'foo' => '1.88888888888888888887',
+                'bar' => '1.88888888888888888888',
+            ],
+            dict['foo' => 'Decimal:20|Gte:bar'],
+            $trans,
+        );
+        self::assertFalse($v->passes());
+
+        $v = self::validator(
+            dict[
+                'foo' => '1.88888888888888888888',
+                'bar' => '1.88888888888888888888',
+            ],
+            dict['foo' => 'Decimal:20|Gte:bar'],
+            $trans,
+        );
+        self::assertTrue($v->passes());
+
+        $v = self::validator(
+            dict['foo' => '1.88888888888888888889'],
+            dict['foo' => 'Decimal:20|Lte:1.88888888888888888888'],
+            $trans,
+        );
+        self::assertFalse($v->passes());
+
+        $v = self::validator(
+            dict['foo' => '1.88888888888888888888'],
+            dict['foo' => 'Decimal:20|Lte:1.88888888888888888888'],
+            $trans,
+        );
+        self::assertTrue($v->passes());
+
+        $v = self::validator(
+            dict[
+                'foo' => '1.88888888888888888889',
+                'bar' => '1.88888888888888888888',
+            ],
+            dict['foo' => 'Decimal:20|Lte:bar'],
+            $trans,
+        );
+        self::assertFalse($v->passes());
+
+        $v = self::validator(
+            dict[
+                'foo' => '1.88888888888888888888',
+                'bar' => '1.88888888888888888888',
+            ],
+            dict['foo' => 'Decimal:20|Lte:bar'],
+            $trans,
+        );
+        self::assertTrue($v->passes());
+
+        $v = self::validator(
+            dict['foo' => '1.88888888888888888889'],
+            dict['foo' => 'Decimal:20|Max:1.88888888888888888888'],
+            $trans,
+        );
+        self::assertFalse($v->passes());
+
+        $v = self::validator(
+            dict['foo' => '1.88888888888888888888'],
+            dict['foo' => 'Decimal:20|Max:1.88888888888888888888'],
+            $trans,
+        );
+        self::assertTrue($v->passes());
+        $v = self::validator(
+            dict[
+                // these are the same number
+                'decimal' => '0.555',
+                'scientific' => '5.55e-1',
+            ],
+            dict[
+                'decimal' => 'Decimal:0,2',
+                'scientific' => 'Decimal:0,2',
+            ],
+            $trans,
+        );
+        self::assertSame(vec['decimal', 'scientific'], $v->errors()->keys());
+        $v = self::validator(
+            dict[
+                // these are the same number
+                'decimal' => '0.555',
+                'scientific' => '5.55e-1',
+            ],
+            dict[
+                'decimal' => 'Decimal:0,3',
+                'scientific' => 'Decimal:0,3',
+            ],
+            $trans,
+        );
+        self::assertSame(vec['scientific'], $v->errors()->keys());
+        $v = self::validator(
+            dict['foo' => '+'],
+            dict['foo' => 'Decimal:0,2'],
+            $trans,
+        );
+        self::assertTrue($v->fails());
+        $v = self::validator(
+            dict['foo' => '-'],
+            dict['foo' => 'Decimal:0,2'],
+            $trans,
+        );
+        self::assertTrue($v->fails());
+        $v = self::validator(
+            dict['foo' => '10@12'],
+            dict['foo' => 'Decimal:0,2'],
+            $trans,
+        );
+        self::assertTrue($v->fails());
+
+        $v = self::validator(
+            dict['foo' => '+123'],
+            dict['foo' => 'Decimal:0,2'],
+            $trans,
+        );
+        self::assertTrue($v->passes());
+        $v = self::validator(
+            dict['foo' => '-123'],
+            dict['foo' => 'Decimal:0,2'],
+            $trans,
+        );
+        self::assertTrue($v->passes());
+        $v = self::validator(
+            dict['foo' => '+123.'],
+            dict['foo' => 'Decimal:0,2'],
+            $trans,
+        );
+        self::assertTrue($v->passes());
+        $v = self::validator(
+            dict['foo' => '-123.'],
+            dict['foo' => 'Decimal:0,2'],
+            $trans,
+        );
+        self::assertTrue($v->passes());
+        $v = self::validator(
+            dict['foo' => '123.'],
+            dict['foo' => 'Decimal:0,2'],
+            $trans,
+        );
+        self::assertTrue($v->passes());
+        $v = self::validator(
+            dict['foo' => '123.'],
+            dict['foo' => 'Decimal:0,2'],
+            $trans,
+        );
+        self::assertTrue($v->passes());
+        $v = self::validator(
+            dict['foo' => '123.34'],
+            dict['foo' => 'Decimal:0,2'],
+            $trans,
+        );
+        self::assertTrue($v->passes());
+        $v = self::validator(
+            dict['foo' => '123.34'],
+            dict['foo' => 'Decimal:0,2'],
+            $trans,
+        );
+        self::assertTrue($v->passes());
+
+        $v = self::validator(
+            dict['foo' => 123],
+            dict['foo' => 'Decimal:0'],
+            $trans,
+        );
+        self::assertTrue($v->passes());
+
+        $v = self::validator(
+            dict['foo' => 1.23],
+            dict['foo' => 'Decimal:0,3'],
+            $trans,
+        );
+        self::assertTrue($v->passes());
+
+        $v = self::validator(
+            dict['foo' => '1e5'],
+            dict['foo' => 'Decimal:0'],
+            $trans,
+        );
+        self::assertFalse($v->passes());
+
+        $v = self::validator(
+            dict['foo' => '1.5e3'],
+            dict['foo' => 'Decimal:0,3'],
+            $trans,
+        );
+        self::assertFalse($v->passes());
+    }
+
+    public function testValidateInArray(): void {
+        $trans = self::getIlluminateArrayTranslator();
+        $v = self::validator(
+            dict['foo' => vec[1, 2, 3], 'bar' => vec[1, 2]],
+            dict['foo.*' => 'in_array:bar.*'],
+            $trans,
+        );
+        self::assertFalse($v->passes());
+        $trans = self::getIlluminateArrayTranslator();
+        $v = self::validator(
+            dict['foo' => vec[1, 2], 'bar' => vec[1, 2, 3]],
+            dict['foo.*' => 'in_array:bar.*'],
+            $trans,
+        );
+        self::assertTrue($v->passes());
+        $trans = self::getIlluminateArrayTranslator();
+        $v = self::validator(
+            dict[
+                'foo' => vec[dict['bar_id' => 5], dict['bar_id' => 2]],
+                'bar' => vec[dict['id' => 1, 0 => dict['id' => 2]]],
+            ],
+            dict['foo.*.bar_id' => 'in_array:bar.*.id'],
+            $trans,
+        );
+        self::assertFalse($v->passes());
+        $trans = self::getIlluminateArrayTranslator();
+        $v = self::validator(
+            dict[
+                'foo' => vec[dict['bar_id' => 1], dict['bar_id' => 2]],
+                'bar' => vec[dict['id' => 1, 0 => dict['id' => 2]]],
+            ],
+            dict['foo.*.bar_id' => 'in_array:bar.*.id'],
+            $trans,
+        );
+        self::assertTrue($v->passes());
+        $trans->addLines(
+            dict[
+                'validation.in_array' =>
+                    'The value of :attribute does not exist in :other.',
+            ],
+            'en',
+        );
+        $v = self::validator(
+            dict['foo' => vec[1, 2, 3], 'bar' => vec[1, 2]],
+            dict['foo.*' => 'in_array:bar.*'],
+            $trans,
+        );
+        self::assertSame(
+            'The value of foo.2 does not exist in bar.*.',
+            $v->messages()->first('foo.2'),
+        );
+    }
+
+    public function testValidateDistinctForTopLevelArrays(): void {
+        $trans = self::getIlluminateArrayTranslator();
+        $v =
+            self::validator(vec['foo', 'foo'], dict['*' => 'distinct'], $trans);
+        self::assertFalse($v->passes());
+        $v = self::validator(
+            vec['bar', 'foo', 'foo'],
+            dict['*' => 'distinct'],
+            $trans,
+        );
+        self::assertFalse($v->passes());
+        self::assertSame(vec[1, 2], $v->errors()->keys());
+        $v = self::validator(
+            vec[dict['foo' => 1], dict['foo' => 1]],
+            dict['*' => 'array', '*.foo' => 'distinct'],
+            $trans,
+        );
+        self::assertFalse($v->passes());
+        $v = self::validator(
+            vec[dict['foo' => 'a'], dict['foo' => 'A']],
+            dict['*' => 'array', '*.foo' => 'distinct:ignore_case'],
+            $trans,
+        );
+        self::assertFalse($v->passes());
+        $v = self::validator(
+            vec[
+                dict['foo' => vec[dict['id' => 1]]],
+                dict['foo' => vec[dict['id' => 1]]],
+            ],
+            dict[
+                '*' => 'array',
+                '*.foo' => 'array',
+                '*.foo.*.id' => 'distinct',
+            ],
+            $trans,
+        );
+        self::assertFalse($v->passes());
+        $v = self::validator(
+            vec['foo', 'foo'],
+            dict['*' => 'distinct'],
+            $trans,
+            dict['*.distinct' => 'There is a duplication!'],
+        );
+        self::assertFalse($v->passes());
+        $v->messages()->setFormat(':message');
+        self::assertSame('There is a duplication!', $v->messages()->first('0'));
+        self::assertSame('There is a duplication!', $v->messages()->first('1'));
+    }
+
+    public function testDotPlaceholdersInParametersAreReplacedIn(): void {
+        $trans = self::getIlluminateArrayTranslator();
+        $trans->addLines(
+            dict[
+                'validation.required_without' =>
+                    'The :attribute field is required when :values is not present.',
+            ],
+            'en',
+        );
+        // Single parameter
+        $v = self::validator(
+            vec[],
+            dict['name' => 'required_without:user\\.name'],
+            $trans,
+        );
+        self::assertTrue($v->fails());
+        self::assertSame(
+            'The name field is required when user.name is not present.',
+            $v->messages()->first(),
+        );
+        // Multiple parameters
+        $v = self::validator(
+            vec[],
+            dict['name' => 'required_without:user\\.name,admin\\.name'],
+            $trans,
+        );
+        self::assertTrue($v->fails());
+        self::assertSame(
+            'The name field is required when user.name / admin.name is not present.',
+            $v->messages()->first(),
+        );
+    }
+
+    public function testExcludingArrays(): void {
+        $validator = self::validator(
+            dict[
+                'users' =>
+                    vec[dict['name' => 'Mohamed', 'location' => 'cairo']],
+            ],
+            dict['users' => 'array', 'users.*.name' => 'string'],
+            self::getIlluminateArrayTranslator(),
+        );
+        $validator->excludeUnvalidatedArrayKeys = false;
+        self::assertTrue($validator->passes());
+        self::assertSame(
+            dict[
+                'users' =>
+                    vec[dict['name' => 'Mohamed', 'location' => 'cairo']],
+            ],
+            $validator->validated(),
+        );
+        $validator = self::validator(
+            dict[
+                'users' =>
+                    vec[dict['name' => 'Mohamed', 'location' => 'cairo']],
+            ],
+            dict['users' => 'array', 'users.*.name' => 'string'],
+            self::getIlluminateArrayTranslator(),
+        );
+        $validator->excludeUnvalidatedArrayKeys = true;
+        self::assertTrue($validator->passes());
+        self::assertSame(
+            dict['users' => vec[dict['name' => 'Mohamed']]],
+            $validator->validated(),
+        );
+        $validator = self::validator(
+            dict[
+                'admin' => dict['name' => 'Mohamed', 'location' => 'cairo'],
+                'users' =>
+                    vec[dict['name' => 'Mohamed', 'location' => 'cairo']],
+            ],
+            dict[
+                'admin' => 'array',
+                'admin.name' => 'string',
+                'users' => 'array',
+                'users.*.name' => 'string',
+            ],
+            self::getIlluminateArrayTranslator(),
+        );
+        $validator->excludeUnvalidatedArrayKeys = true;
+        self::assertTrue($validator->passes());
+        self::assertSame(
+            dict[
+                'admin' => dict['name' => 'Mohamed'],
+                'users' => vec[dict['name' => 'Mohamed']],
+            ],
+            $validator->validated(),
+        );
+        $validator = self::validator(
+            dict[
+                'users' =>
+                    vec[dict['name' => 'Mohamed', 'location' => 'cairo']],
+            ],
+            dict['users' => 'array'],
+            self::getIlluminateArrayTranslator(),
+        );
+        $validator->excludeUnvalidatedArrayKeys = true;
+        self::assertTrue($validator->passes());
+        self::assertSame(
+            dict[
+                'users' =>
+                    vec[dict['name' => 'Mohamed', 'location' => 'cairo']],
+            ],
+            $validator->validated(),
+        );
+        $validator = self::validator(
+            dict['users' => vec['mohamed', 'zain']],
+            dict['users' => 'array', 'users.*' => 'string'],
+            self::getIlluminateArrayTranslator(),
+        );
+        $validator->excludeUnvalidatedArrayKeys = true;
+        self::assertTrue($validator->passes());
+        self::assertSame(
+            dict['users' => vec['mohamed', 'zain']],
+            $validator->validated(),
+        );
+        $validator = self::validator(
+            dict[
+                'users' => dict[
+                    'admins' => vec[dict['name' => 'mohamed', 'job' => 'dev']],
+                    'unvalidated' => 'foobar',
+                ],
+            ],
+            dict[
+                'users' => 'array',
+                'users.admins' => 'array',
+                'users.admins.*.name' => 'string',
+            ],
+            self::getIlluminateArrayTranslator(),
+        );
+        $validator->excludeUnvalidatedArrayKeys = true;
+        self::assertTrue($validator->passes());
+        self::assertSame(
+            dict['users' => dict['admins' => vec[dict['name' => 'mohamed']]]],
+            $validator->validated(),
+        );
+        $validator = self::validator(
+            dict['users' => vec[1, 2, 3]],
+            dict['users' => 'array|max:10'],
+            self::getIlluminateArrayTranslator(),
+        );
+        $validator->excludeUnvalidatedArrayKeys = true;
+        self::assertTrue($validator->passes());
+        self::assertSame(
+            dict['users' => vec[1, 2, 3]],
+            $validator->validated(),
+        );
+        $validator = self::validator(
+            dict[
+                'users' =>
+                    vec[dict['name' => 'Mohamed', 'location' => 'cairo']],
+            ],
+            dict['users' => 'list', 'users.*.name' => 'string'],
+            self::getIlluminateArrayTranslator(),
+        );
+        $validator->excludeUnvalidatedArrayKeys = true;
+        self::assertTrue($validator->passes());
+        self::assertSame(
+            dict['users' => vec[dict['name' => 'Mohamed']]],
+            $validator->validated(),
+        );
+    }
+
+    public function testExcludeValuesAreReallyRemoved(): void {
+        $validator = self::validator(
+            dict['cat' => 'Tom', 'mouse' => 'Jerry'],
+            dict[
+                'cat' => 'required|string',
+                'mouse' => 'exclude_if:cat,Tom|required|string',
+            ],
+            self::getIlluminateArrayTranslator(),
+        );
+        self::assertTrue($validator->passes());
+        self::assertSame(dict['cat' => 'Tom'], $validator->validated());
+        self::assertSame(dict['cat' => 'Tom'], $validator->valid());
+        self::assertSame(dict[], $validator->invalid());
+        $validator = self::validator(
+            dict['cat' => 'Tom', 'mouse' => null],
+            dict[
+                'cat' => 'required|string',
+                'mouse' => 'exclude_if:cat,Felix|required|string',
+            ],
+            self::getIlluminateArrayTranslator(),
+        );
+        self::assertTrue($validator->fails());
+        self::assertSame(dict['cat' => 'Tom'], $validator->valid());
+        self::assertSame(dict['mouse' => null], $validator->invalid());
+    }
+
+    public function testExcludeWithValuesAreReallyRemoved(): void {
+        $validator = self::validator(
+            dict['cat' => 'Tom', 'mouse' => 'Jerry'],
+            dict['cat' => 'string', 'mouse' => 'string|exclude_with:cat'],
+            self::getIlluminateArrayTranslator(),
+        );
+        self::assertTrue($validator->passes());
+        self::assertSame(dict['cat' => 'Tom'], $validator->validated());
+        self::assertSame(dict['cat' => 'Tom'], $validator->valid());
+        self::assertSame(dict[], $validator->invalid());
+    }
+
+    public function testArrayKeysWithDotIntegerMin(): void {
+        $trans = self::getIlluminateArrayTranslator();
+        $data = dict['foo.bar' => -1];
+        $rules = dict['foo\\.bar' => 'integer|min:1'];
+        $expectedResult = dict['foo.bar' => vec['validation.min.numeric']];
+        $validator = self::validator($data, $rules, $trans, dict[], dict[]);
+        self::assertEquals(
+            $expectedResult,
+            $validator->getMessageBag()->getMessages(),
+        );
+    }
+
+    public function testItTrimsSpaceFromParameters(): void {
+        $trans = self::getIlluminateArrayTranslator();
+
+        $validator = self::validator(
+            dict[
+                'min' => ' 20 ',
+                'min_str' => ' abc ',
+                'multiple_of' => ' 0.5 ',
+                'between' => "\n 5 \n",
+                'between_str' => ' abc ',
+                'gt' => "\t5 ",
+                'gt_field' => "\t5 ",
+                'gt_str' => ' abc ',
+                'lt' => "\t5 ",
+                'lt_field' => "\t5 ",
+                'lt_str' => ' abc ',
+                'gte' => "\t5 ",
+                'gte_field' => "\t5 ",
+                'gte_str' => ' abc ',
+                'lte' => "\t5 ",
+                'lte_field' => "\t5 ",
+                'lte_str' => ' abc ',
+                'max' => ' 20 ',
+                'max_str' => ' abc ',
+                'size' => ' 20 ',
+                'size_str' => ' abc ',
+                'foo' => '4',
+                ' foo' => ' 5',
+                ' foo ' => ' 6 ',
+                'foo_str' => 'abcd',
+                ' foo_str' => ' abcd',
+                ' foo_str ' => ' abcd ',
+            ],
+            dict[
+                'min' => 'numeric|min: 20',
+                'min_str' => 'min: 5',
+                'multiple_of' => 'multiple_of:0.25 ',
+                'between' => "numeric|between:\t 4, 6\n",
+                'between_str' => "between:\t 5, 6\n",
+                'gt' => 'numeric|gt: 4',
+                'gt_field' => 'numeric|gt:foo',
+                'gt_str' => 'gt:foo_str',
+                'lt' => 'numeric|lt: 6',
+                'lt_field' => 'numeric|lt: foo ',
+                'lt_str' => 'lt: foo_str ',
+                'gte' => 'numeric|gte: 5',
+                'gte_field' => 'numeric|gte: foo',
+                'gte_str' => 'gte: foo_str',
+                'lte' => 'numeric|lte: 5',
+                'lte_field' => 'numeric|lte: foo',
+                'lte_str' => 'lte: foo_str',
+                'max' => 'numeric|max: 20',
+                'max_str' => 'max: 5',
+                'size' => 'numeric|size: 20',
+                'size_str' => 'size: 5',
+            ],
+            $trans,
+            dict[],
+            dict[],
+        );
+        self::assertTrue($validator->passes());
+
+        $validator = self::validator(
+            dict[
+                'min' => ' 20 ',
+                'min_str' => ' abc ',
+                'multiple_of' => ' 0.5 ',
+                'between' => "\n 5 \n",
+                'between_str' => ' abc ',
+                'gt' => "\t5 ",
+                'gt_field' => "\t5 ",
+                'gt_str' => ' abc ',
+                'lt' => "\t5 ",
+                'lt_field' => "\t5 ",
+                'lt_str' => ' abc ',
+                'gte' => "\t5 ",
+                'gte_field' => "\t5 ",
+                'gte_str' => ' abc ',
+                'lte' => "\t5 ",
+                'lte_field' => "\t5 ",
+                'lte_str' => ' abc ',
+                'max' => ' 20 ',
+                'max_str' => ' abc ',
+                'size' => ' 20 ',
+                'size_str' => ' abc ',
+                'foo' => '4',
+                ' foo' => ' 5',
+                ' foo ' => ' 6 ',
+                'foo_str' => 'abcd',
+                ' foo_str' => ' abcd',
+                ' foo_str ' => ' abcd ',
+            ],
+            dict[
+                'min' => 'numeric|min: 21',
+                'min_str' => 'min: 6',
+                'multiple_of' => 'multiple_of:0.3 ',
+                'between' => "numeric|between:\t 6, 7\n",
+                'between_str' => "between:\t 6, 7\n",
+                'gt' => 'numeric|gt: 5',
+                'gt_field' => 'numeric|gt: foo ',
+                'gt_str' => 'gt: foo_str',
+                'lt' => 'numeric|lt: 5',
+                'lt_field' => 'numeric|lt: foo',
+                'lt_str' => 'lt: foo_str',
+                'gte' => 'numeric|gte: 6',
+                'gte_field' => 'numeric|gte: foo ',
+                'gte_str' => 'gte: foo_str ',
+                'lte' => 'numeric|lte: 4',
+                'lte_field' => 'numeric|lte:foo',
+                'lte_str' => 'lte:foo_str',
+                'max' => 'numeric|max: 19',
+                'max_str' => 'max: 4',
+                'size' => 'numeric|size: 19',
+                'size_str' => 'size: 4',
+            ],
+            $trans,
+            dict[],
+            dict[],
+        );
+        self::assertSame(
+            vec[
+                'min',
+                'min_str',
+                'multiple_of',
+                'between',
+                'between_str',
+                'gt',
+                'gt_field',
+                'gt_str',
+                'lt',
+                'lt_field',
+                'lt_str',
+                'gte',
+                'gte_field',
+                'gte_str',
+                'lte',
+                'lte_field',
+                'lte_str',
+                'max',
+                'max_str',
+                'size',
+                'size_str',
+            ],
+            $validator->messages()->keys(),
+        );
     }
 
     private static function validator(
