@@ -711,6 +711,10 @@
       "hack": "src/Illuminate/Routing/Route.hack",
       "php": "src/Illuminate/Routing/Route.php"
     },
+    "Illuminate\\Routing\\RouteUri": {
+      "hack": "src/Illuminate/Routing/RouteUri.hack",
+      "php": "src/Illuminate/Routing/RouteUri.php"
+    },
     "Illuminate\\Routing\\ImplicitRouteBinding": {
       "hack": "src/Illuminate/Routing/ImplicitRouteBinding.hack",
       "php": "src/Illuminate/Routing/ImplicitRouteBinding.php"
@@ -777,6 +781,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "ea882a4810624fb49b7717bb8ab440d73287ea6a0503b8c750d3c39134736890",
+  "upstream_snapshot_sha256": "88a7577d179bc855fc56d3badd44e52c3657f145da2844850cad9989fc324f41",
   "baseline": "laravel-parity-baseline.json"
 }

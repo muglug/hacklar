@@ -277,11 +277,14 @@ final class Router {
         \Hacklar\Handler $handler,
         vec<RouteMiddleware> $middleware = vec[],
     ): Route {
-        $path = $this->path($path);
-        self::validatePath($path);
-        $route =
-            $this->registerRoute($method, $path, $handler, $middleware, $name);
-        $this->names[$this->namePrefix.$name] = $path;
+        $route = $this->registerRoute(
+            $method,
+            $this->path($path),
+            $handler,
+            $middleware,
+            $name,
+        );
+        $this->names[$this->namePrefix.$name] = $route->uri();
         return $route;
     }
 
@@ -456,16 +459,19 @@ final class Router {
         ?string $name = null,
         bool $model = false,
     ): Route {
+        $uri = RouteUri::parse($path);
+        self::validatePath($uri->uri);
         $expanded = $method is vec<_> ? keyset($method) : keyset[$method];
         invariant(!C\is_empty($expanded), 'A route needs at least one verb');
         if (C\contains($expanded, \Hacklar\Method::GET))
             $expanded[] = \Hacklar\Method::HEAD;
         $methods = vec($expanded);
         $primary = $methods[0];
-        $previous = $this->registration[$primary.' '.$path]['route'] ?? null;
+        $previous =
+            $this->registration[$primary.' '.$uri->uri]['route'] ?? null;
         $route = new Route(
             $methods,
-            $path,
+            $uri,
             $handler,
             Vec\concat($this->groupMiddleware, $middleware),
             $this->namePrefix,
@@ -473,7 +479,7 @@ final class Router {
         );
         if ($name is nonnull) $route = $route->name($name);
         foreach ($methods as $verb) {
-            $this->registration[$verb.' '.$path] = shape(
+            $this->registration[$verb.' '.$uri->uri] = shape(
                 'method' => $verb,
                 'route' => $route,
                 'model' => $model,
@@ -487,9 +493,7 @@ final class Router {
         string $path,
         \Hacklar\Handler $handler,
     ): Route {
-        $path = $this->path($path);
-        self::validatePath($path);
-        return $this->registerRoute($method, $path, $handler);
+        return $this->registerRoute($method, $this->path($path), $handler);
     }
 
     public function match(

@@ -308,12 +308,15 @@ final class ResourceRegistrar {
                 );
             if ($fields is nonnull || !C\is_empty($bindings)) {
                 $routeBindings = dict[];
-                $routeFields = dict[];
+                $routeFields = $route->bindingFields();
                 foreach ($route->parameterNames() as $parameter) {
                     if (C\contains_key($bindings, $parameter))
                         $routeBindings[$parameter] = $bindings[$parameter];
                     if ($fields is nonnull)
-                        $routeFields[$parameter] = $fields[$parameter] ?? null;
+                        $routeFields[$parameter] =
+                            C\contains_key($fields, $parameter)
+                                ? $fields[$parameter]
+                                : ($routeFields[$parameter] ?? null);
                 }
                 $route = $route->bindModels($routeBindings)
                     ->setBindingFields($routeFields);

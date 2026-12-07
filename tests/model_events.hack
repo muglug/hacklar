@@ -167,6 +167,8 @@ async function model_event_tests(): Awaitable<void> {
         await dispatcher_event_decisions();
         await declared_model_observers($db);
         await application_model_events($db);
+        await model_dispatcher_overrides($db);
+        await forget_selected_model_events($db);
         echo
             "Eloquent typed model events, veto and async quiet writes passed\n";
     } finally {
@@ -373,6 +375,220 @@ async function application_model_events(Connection $db): Awaitable<void> {
     invariant(
         $committed->value === vec[87] && $missing is null,
         'Commit dispatches application listeners and rollback discards them',
+    );
+}
+
+async function model_dispatcher_overrides(Connection $db): Awaitable<void> {
+    EventUser::flushEventListeners();
+    $make = (int $id) ==> new EventUser($db, shape(
+        'id' => $id,
+        'name' => 'Dispatcher',
+        'email' => (string)$id.'@dispatcher.test',
+    ));
+    $requestUser = $make(90);
+    $ordinary = $make(91);
+    $disabled = $make(92);
+    $quiet = $make(93);
+    $app = Application::configure()->withRouting(($router, $_services) ==> {
+        $router->addRoute(Hacklar\Method::POST, '/create', async $_ ==> {
+            await \HH\Asio\later();
+            return new Response(await $requestUser->save() ? 201 : 409, '');
+        });
+    })
+        ->create();
+    $events = $app->service<Hacklar\ModelEvents>();
+    $original = $events->dispatcher;
+    $replacement = new Dispatcher<Hacklar\ModelLifecycleEvent>();
+    $original->listen(async $event ==> {
+        $user = $event->model<EventUser>();
+        if ($user is nonnull && $event->event === 'saving')
+            $user->bio = 'original';
+    });
+    $replacement->listenForResponse(async $event ==> {
+        $user = $event->model<EventUser>();
+        if ($user is null || $event->event !== 'saving') return null;
+        await \HH\Asio\later();
+        $user->bio = 'replacement';
+        return $user->id === 97 ? Hacklar\EventDecision::veto() : null;
+    });
+    $originalCommits = new Ref<vec<int>>(vec[]);
+    $replacementCommits = new Ref<vec<int>>(vec[]);
+    $original->listenAfterCommit(async $event ==> {
+        $user = $event->model<EventUser>();
+        if ($user is nonnull && $event->event === 'created')
+            $originalCommits->value[] = $user->id;
+    });
+    $replacement->listenAfterCommit(async $event ==> {
+        $user = $event->model<EventUser>();
+        if ($user is nonnull && $event->event === 'created')
+            $replacementCommits->value[] = $user->id;
+    });
+
+    await $app->runWithModelEvents(async () ==> {
+        concurrent {
+            $response = await EventUser::setEventDispatcher(
+                $replacement,
+                () ==> $app->service<HttpKernel>()
+                    ->handle(new Request('POST', '/create')),
+            );
+            $saved = await $ordinary->save();
+            $silent = await EventUser::unsetEventDispatcher(async () ==> {
+                await \HH\Asio\later();
+                invariant(
+                    EventUser::getEventDispatcher() is null,
+                    'An explicit unset shadows the application dispatcher',
+                );
+                return await $disabled->save();
+            });
+        }
+        invariant(
+            $response->status === 201 &&
+                $saved &&
+                $silent &&
+                $requestUser->bio === 'replacement' &&
+                $ordinary->bio === 'original' &&
+                $disabled->hooks === vec[] &&
+                $disabled->bio is null &&
+                EventUser::getEventDispatcher() === $original,
+            'Dispatcher overrides cross HTTP boundaries and stay isolated between sibling operations',
+        );
+        $savedQuietly = await EventUser::setEventDispatcher(
+            $replacement,
+            () ==> $quiet->saveQuietly(),
+        );
+        invariant(
+            $savedQuietly && $quiet->hooks === vec[] && $quiet->bio is null,
+            'Quiet writes suppress a replacement dispatcher',
+        );
+        try {
+            EventUser::setEventDispatcher($replacement, () ==> {
+                throw new ModelEventCallbackFailed();
+            });
+        } catch (ModelEventCallbackFailed $_) {
+            invariant(
+                EventUser::getEventDispatcher() === $original,
+                'A throwing override restores the surrounding dispatcher',
+            );
+        }
+        $inside = $make(94);
+        $outside = $make(95);
+        await $db->transaction(async $_tx ==> {
+            $created = await EventUser::setEventDispatcher(
+                $replacement,
+                () ==> $inside->save(),
+            );
+            $after = await $outside->save();
+            invariant(
+                $created &&
+                    $after &&
+                    $originalCommits->value === vec[91] &&
+                    $replacementCommits->value === vec[90],
+                'Both dispatchers defer their own callbacks until commit',
+            );
+        });
+        $vetoed = $make(97);
+        $written = await EventUser::setEventDispatcher(
+            $replacement,
+            () ==> $vetoed->save(),
+        );
+        invariant(
+            !$written && !$vetoed->exists,
+            'A replacement before-listener can veto a write',
+        );
+    });
+    invariant(
+        $originalCommits->value === vec[91, 95] &&
+            $replacementCommits->value === vec[90, 94] &&
+            EventUser::getEventDispatcher() is null,
+        'Commit releases the callbacks selected when each model event fired',
+    );
+
+    $events->dispatcher = $replacement;
+    $serviceReplacement = $make(96);
+    $saved = await $app->runWithModelEvents(() ==> $serviceReplacement->save());
+    invariant(
+        $saved && $serviceReplacement->bio === 'replacement',
+        'Application registration can replace the default dispatcher',
+    );
+}
+
+async function forget_selected_model_events(Connection $db): Awaitable<void> {
+    DispatchedEventUser::flushEventListeners();
+    EventUser::flushEventListeners();
+    $trace = new Ref<vec<string>>(vec[]);
+    $saving = new Dispatcher<SavingUserEvent>();
+    $saved = new Dispatcher<SavedUserEvent>();
+    DispatchedEventUser::configureEvents($saving, $saved);
+    $saving->listen(async $_ ==> {
+        $trace->value[] = 'custom saving';
+    });
+    $saved->listen(async $_ ==> {
+        $trace->value[] = 'custom saved';
+    });
+    DispatchedEventUser::observe(dict[
+        'saving' => $_ ==> {
+            $trace->value[] = 'local saving';
+            return null;
+        },
+        'saved' => $_ ==> {
+            $trace->value[] = 'local saved';
+            return null;
+        },
+    ]);
+    DispatchedEventUser::saving($_ ==> {
+        $trace->value[] = 'second saving';
+        return null;
+    });
+    EventUser::saving($_ ==> {
+        $trace->value[] = 'other model';
+        return null;
+    });
+    $user = new DispatchedEventUser($db, shape(
+        'id' => 98,
+        'name' => 'Selective',
+        'email' => 'selective@example.test',
+    ));
+    DispatchedEventUser::forgetModelEventListeners('saving');
+    invariant(
+        await $user->save(),
+        'Standalone writes still dispatch custom and local listeners',
+    );
+    invariant(
+        $trace->value === vec['custom saving', 'custom saved', 'local saved'],
+        'Forgetting a phase removes all of its exact callbacks and preserves other phases and custom dispatch',
+    );
+    $trace->value = vec[];
+    $app = new Application();
+    $app->service<Hacklar\ModelEvents>()
+        ->dispatcher
+        ->listen(async $event ==> {
+            if ($event->event === 'saved')
+                $trace->value[] = 'application saved';
+        });
+    DispatchedEventUser::forgetModelEventListeners(vec['saving', 'saved']);
+    $silent = await $app->runWithModelEvents(
+        () ==> DispatchedEventUser::unsetEventDispatcher(() ==> $user->save()),
+    );
+    invariant(
+        $silent && $trace->value === vec[],
+        'Unsetting suppresses even custom object model events',
+    );
+    $enabled = await $app->runWithModelEvents(() ==> $user->save());
+    invariant(
+        $enabled &&
+            $trace->value ===
+                vec['custom saving', 'custom saved', 'application saved'],
+        'Selective removal preserves application listeners and scoped unset restores delivery',
+    );
+    $other = new EventUser($db, shape(
+        'id' => 99,
+        'name' => 'Other',
+        'email' => 'other-selective@example.test',
+    ));
+    $otherSaved = await $other->save();
+    invariant(
+        $otherSaved && C\last($trace->value) === 'other model',
+        'Removing a phase leaves other concrete models registered',
     );
 }
 

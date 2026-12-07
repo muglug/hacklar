@@ -1035,6 +1035,10 @@
       "git_blob": "f94e31d8d57eed5fa64d835bf738e9598e053a7e",
       "sha256": "719a04600b26e5a7e070048e3172329ea224e46e8ac62aae9705d9b6bf8f7e39"
     },
+    "src/Illuminate/Routing/RouteUri.php": {
+      "git_blob": "77003fac9a92da5a738aee1e3d4efe6ebc53e9fc",
+      "sha256": "73d6215f1e4faf5efaa8ef4a9654ec5e27720257d08aa9cf8def8a317ce7d995"
+    },
     "src/Illuminate/Routing/Router.php": {
       "git_blob": "b97a15c06bd142755b428782182e0a989d424ff4",
       "sha256": "0cbc8d0b1cb1d42d2f688cad87e5291b351eca15d46a2322b68df4514b2ee4de"
@@ -110820,6 +110824,72 @@
           "return_type": "",
           "doc_return": "void",
           "signature": "function register($routes)"
+        }
+      }
+    },
+    "Illuminate\\Routing\\RouteUri": {
+      "kind": "class",
+      "path": "src/Illuminate/Routing/RouteUri.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Routing\\RouteUri",
+          "path": "src/Illuminate/Routing/RouteUri.php",
+          "line": 27,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "uri",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "bindingFields",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(string $uri, array $bindingFields = [])"
+        },
+        "parse": {
+          "origin": "Illuminate\\Routing\\RouteUri",
+          "path": "src/Illuminate/Routing/RouteUri.php",
+          "line": 39,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "uri",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function parse($uri)"
         }
       }
     },

@@ -15,7 +15,8 @@ final class Route {
     use CreatesRegularExpressionRouteConstraints;
 
     private dict<string, RouteModelBinding> $modelBindings = dict[];
-    private dict<string, ?string> $bindingFields = dict[];
+    private string $uri;
+    private dict<string, ?string> $bindingFields;
     private ?bool $scopeBindings = null;
     private ?MissingRouteModelHandler $missing = null;
     private ?dict<string, mixed> $parameters = null;
@@ -29,12 +30,16 @@ final class Route {
 
     public function __construct(
         private vec<\Hacklar\Method> $methods,
-        private string $uri,
+        RouteUriInput $uri,
         private \Hacklar\Handler $action,
         private vec<RouteMiddleware> $middleware = vec[],
         private string $namePrefix = '',
         private ?string $name = null,
-    ) {}
+    ) {
+        $parsed = $uri is string ? RouteUri::parse($uri) : $uri;
+        $this->uri = $parsed->uri;
+        $this->bindingFields = $parsed->bindingFields;
+    }
 
     public function methods(): vec<\Hacklar\Method> {
         return $this->methods;

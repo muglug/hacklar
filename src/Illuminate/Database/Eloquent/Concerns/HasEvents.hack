@@ -7,6 +7,7 @@ use type Illuminate\Events\Dispatcher;
 use type Hacklar\{
     EventDecision,
     Executor,
+    ModelEventContext,
     ModelEventDispatch,
     ModelEventDispatcherContext,
     ModelLifecycleEvent,
@@ -191,11 +192,30 @@ trait HasEvents<TModel> {
         return ModelEventDispatcherContext::current();
     }
 
+    public static function setEventDispatcher<T>(
+        Dispatcher<ModelLifecycleEvent> $dispatcher,
+        (function(): T) $callback,
+    ): T {
+        return
+            ModelEventDispatcherContext::withDispatcher($dispatcher, $callback);
+    }
+
+    public static function unsetEventDispatcher<T>(
+        (function(): T) $callback,
+    ): T {
+        return ModelEventDispatcherContext::withDispatcher(null, $callback);
+    }
+
+    private static function modelEventsDisabled(): bool {
+        return ModelEventContext::isQuiet() ||
+            ModelEventDispatcherContext::isDisabled();
+    }
+
     final protected async function dispatchModelEvent(
         string $event,
         bool $halt = true,
     ): Awaitable<bool> {
-        if (\Hacklar\ModelEventContext::isQuiet()) return true;
+        if (self::modelEventsDisabled()) return true;
         $decision = await $this->fireModelEvent($event, $halt);
         return !$decision->isVeto();
     }
@@ -204,7 +224,7 @@ trait HasEvents<TModel> {
         string $event,
         bool $halt = true,
     ): Awaitable<EventDecision> {
-        if (\Hacklar\ModelEventContext::isQuiet())
+        if (self::modelEventsDisabled())
             return EventDecision::allow();
         $result = await $this->fireCustomModelEvent($event, $halt);
         if ($result is EventDecision) return $result;
@@ -316,6 +336,24 @@ trait HasEvents<TModel> {
     }
 
     <<__NeedsConcrete>>
+    public static function forgetModelEventListeners(
+        ObservableEventNames $events,
+        string ...$more
+    ): void {
+        $registry = static::getModelEventListeners();
+        $model = nameof static;
+        $listeners = $registry[$model] ?? dict[];
+        if (C\is_empty($listeners)) return;
+        $selected =
+            $events is string ? Vec\concat(vec[$events], $more) : $events;
+        foreach ($selected as $event)
+            unset($listeners[$event]);
+        if (C\is_empty($listeners)) unset($registry[$model]);
+        else $registry[$model] = $listeners;
+        static::setModelEventListeners($registry);
+    }
+
+    <<__NeedsConcrete>>
     public static function flushEventListeners(): void {
         $listeners = static::getModelEventListeners();
         unset($listeners[nameof static]);
@@ -325,6 +363,6 @@ trait HasEvents<TModel> {
     }
 
     public static function withoutEvents<T>((function(): T) $callback): T {
-        return \Hacklar\ModelEventContext::without($callback);
+        return ModelEventContext::without($callback);
     }
 }

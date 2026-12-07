@@ -10,7 +10,7 @@ use type Illuminate\Database\{
 use type Illuminate\Foundation\Application;
 use type Illuminate\Foundation\Exceptions\Handler;
 use type Illuminate\Http\{Request, Response};
-use type Hacklar\{Comparison, Executor, RouteModelBinding, Sql};
+use type Hacklar\{Comparison, Executor, Method, RouteModelBinding, Sql};
 
 final class LookupUser extends Users {}
 
@@ -233,7 +233,12 @@ async function model_lookup_http(Executor $db): Awaitable<void> {
 async function model_lookup_route_bindings(Executor $db): Awaitable<void> {
     $users = RouteModelBinding::forModel<Users>(
         async (string $key, ?string $field): Awaitable<?Users> ==> {
-            invariant($field is null, 'User binding uses its default field');
+            if ($field === 'email')
+                return await Users::query($db)->where(#email, $key)->first();
+            invariant(
+                $field is null,
+                'User binding uses its default or email field',
+            );
             $id = \filter_var($key, \FILTER_VALIDATE_INT);
             if (!($id is int)) return null;
             return await Users::find($db, $id);
@@ -266,10 +271,13 @@ async function model_lookup_route_bindings(Executor $db): Awaitable<void> {
         $route = $request->route() as nonnull;
         $user = $route->parameter('user') as Users;
         $post = $route->parameter('post') as Posts;
+        $userKey = $route->bindingFieldFor('user') === 'email'
+            ? $user->email
+            : (string)$user->id;
         invariant(
             $route->parentOfParameter('post') === $user &&
                 $route->parentOfParameter('user') is null &&
-                $route->originalParameter('user') === (string)$user->id,
+                $route->originalParameter('user') === $userKey,
             'The request route retains both the parent model and original key',
         );
         return new Response(
@@ -326,6 +334,76 @@ async function model_lookup_route_bindings(Executor $db): Awaitable<void> {
                     '/api/global/1/Other',
                 'Binding fields leave named-route parameters unchanged',
             );
+            $router->group('/api/inline/{user:email}', 'inline.', vec[], $group ==> {
+                $required = $group->named(Method::GET, 'show', '/posts/{post:title}', $handler)
+                    ->bindModels($bindings);
+                $optional = $group->named(
+                    Method::GET,
+                    'optional',
+                    '/optional/{post:title?}',
+                    async (Request $request) ==> {
+                        $route = $request->route() as nonnull;
+                        $user = $route->parameter('user') as Users;
+                        $post = $route->parameter('post');
+                        return new Response(
+                            200,
+                            $user->name.':'.($post is Posts ? $post->title : 'list'),
+                        );
+                    },
+                )
+                    ->bindModels($bindings);
+                $group->where('inline.optional', 'post', $value ==> $value !== 'Second');
+                $wildcard = $group->named(Method::GET, 'files', '/files/{tail...}', async (Request $request) ==> {
+                    $route = $request->route() as nonnull;
+                    return new Response(200, $route->originalParameter('tail') ?? '');
+                });
+                invariant(
+                    $required->uri() === '/api/inline/{user}/posts/{post}' &&
+                        $required->parameterNames() === vec['user', 'post'] &&
+                        $optional->uri() === '/api/inline/{user}/optional/{post?}' &&
+                        $optional->bindingFields() === dict['user' => 'email', 'post' => 'title'] &&
+                        $wildcard->uri() === '/api/inline/{user}/files/{tail...}' &&
+                        $group->url('inline.show', dict[
+                            'user' => 'user4@example.org',
+                            'post' => 'A / B?',
+                        ]) ===
+                            '/api/inline/user4%40example.org/posts/A%20%2F%20B%3F' &&
+                        $group->url('inline.optional', dict['user' => 'user1@example.org']) ===
+                            '/api/inline/user1%40example.org/optional' &&
+                        $group->url('inline.files', dict[
+                            'user' => 'user1@example.org',
+                            'tail' => 'reports/Q 1',
+                        ]) ===
+                            '/api/inline/user1%40example.org/files/reports/Q%201',
+                    'Inline binding fields are independent of the named URI and wildcard segments',
+                );
+            });
+            $router->pendingApiResource('stories', '/api/stories/{user:email}', shape(
+                'show' => $handler,
+            ))
+                ->only('show')
+                ->parameters(dict['stories' => 'post'])
+                ->bindModels($bindings)
+                ->scoped(dict['post' => 'title'])
+                ->register();
+            $router->named(
+                Method::GET,
+                'inline.replaced',
+                '/api/replace/{post}',
+                async ($_request) ==> new Response(200, 'old route'),
+            );
+            $replacement = $router->get('/api/replace/{post:title}', async (
+                Request $request,
+            ) ==> {
+                $route = $request->route() as nonnull;
+                return new Response(200, ($route->parameter('post') as Posts)->title);
+            })
+                ->bindModels(dict['post' => $posts]);
+            invariant(
+                $replacement->getName() === 'inline.replaced' &&
+                    $router->url('inline.replaced', dict['post' => 'First']) === '/api/replace/First',
+                'Equivalent normalized URIs replace earlier registrations and retain their names',
+            );
             $router->get('/api/no-child-resolver/{user}/{post}', $handler)
                 ->bindModels(dict[
                     'post' => RouteModelBinding::forModel<Posts>(async (
@@ -377,6 +455,30 @@ async function model_lookup_route_bindings(Executor $db): Awaitable<void> {
             tuple('/api/force/1/11', 200, 'First:11'),
             tuple('/api/force/1/13', 404, null),
             tuple('/api/global/1/Other', 200, 'Other:Other'),
+            tuple(
+                '/api/inline/user4%40example.org/posts/A%20%2F%20B%3F',
+                200,
+                'A / B?:A / B?',
+            ),
+            tuple('/api/inline/user1%40example.org/posts/Other', 404, null),
+            tuple(
+                '/api/inline/user1%40example.org/optional',
+                200,
+                'User 1:list',
+            ),
+            tuple(
+                '/api/inline/user1%40example.org/optional/First',
+                200,
+                'User 1:First',
+            ),
+            tuple('/api/inline/user1%40example.org/optional/Second', 404, null),
+            tuple(
+                '/api/inline/user1%40example.org/files/reports/Q%201',
+                200,
+                'reports/Q 1',
+            ),
+            tuple('/api/stories/user3%40example.org/Other', 200, 'Other:Other'),
+            tuple('/api/replace/First', 200, 'First'),
             tuple('/api/no-child-resolver/1/13', 500, null),
             tuple('/api/handler-failure/1', 404, null),
             tuple('/articles/13', 200, 'Other'),
@@ -435,6 +537,7 @@ async function test_model_lookup(): Awaitable<void> {
             shape('id' => 11, 'user_id' => 1, 'title' => 'First'),
             shape('id' => 12, 'user_id' => 1, 'title' => 'Second'),
             shape('id' => 13, 'user_id' => 3, 'title' => 'Other'),
+            shape('id' => 14, 'user_id' => 4, 'title' => 'A / B?'),
         ]);
 
         model_lookup_exception_metadata();

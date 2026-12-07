@@ -120,6 +120,8 @@ Framework APIs use the Laravel `Illuminate` namespaces. Hacklar-specific APIs us
 - Generated polymorphic parent, reverse, and pivot labels support eager and lazy loading. Parent relations batch by discriminator and key. A typed `morphWith()` selector picks related models for a nested load, and array export traverses the underlying models with cycle protection.
 - Generated `MorphTo` objects query the typed target with per-alias constraints and cache explicit association changes. A nullable pair can be dissociated. The existing direct async lookup and batch labels use the same reference reader.
 - Routes and pending resources support typed model-binding callbacks, explicit child scope and key fields, original URL parameters, and missing handlers. Shallow member routes resolve their standalone child.
+- Inline route parameters such as `{post:slug}` and `{post:slug?}` set binding fields through `RouteUri`. Matching, constraints, route listing and named URL generation use the normalized parameter name.
+- Models can replace or suppress the dispatcher for an async callback. Concurrent requests retain their application dispatcher. Named model callbacks can be removed for selected phases.
 - Opt-in precognitive requests run route binding, authorization and FormRequest validation before skipping the action. The field-selection header supports concrete paths and wildcards. Successful previews leave stored sessions intact.
 - Generated relationship labels support count, existence, min, max, sum, and average projections with typed constraints and aliases. SQL pagination keeps the parent rows and ordering. Attached models expose projected values through `getAggregate()` and array export, and reloads clear them. The existing row hydrators still handle ordinary reads.
 - Attached models can call `touchQuietly()` to apply their clock and refresh the row through the existing whole-row save. Model events stay suppressed for the operation, and database failures propagate.
@@ -134,9 +136,9 @@ All seven CI jobs passed on `9fe0cff` with Hakana analysis enabled. Check the la
 
 The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca23712a`.
 
-- `laravel-parity.json` maps 187 core declarations and pins the upstream snapshot checksum.
-- `laravel-parity-upstream.json` records 297 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
-- `laravel-parity-baseline.json` records **11,296 unresolved structural findings**. This includes the inherited and forwarded PHP builder surface of `MorphTo`, PHP traits used by `Fluent` and `ValidatedInput`, and the remaining one-of-many helpers.
+- `laravel-parity.json` maps 188 core declarations and pins the upstream snapshot checksum.
+- `laravel-parity-upstream.json` records 298 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
+- `laravel-parity-baseline.json` records **11,310 unresolved structural findings**. This includes the inherited and forwarded PHP builder surface of `MorphTo`, PHP traits used by `Fluent` and `ValidatedInput`, and the remaining one-of-many helpers.
 - `--check` fails on new/changed findings, stale baseline entries, source correspondence errors and snapshot tampering. `--strict` currently fails because parity debt remains. Neither certifies behavioral parity.
 - `--report --class CLASS` includes the expected/actual signatures and their source origins. External dependencies and unresolved dynamic behavior remain visible.
 - Grouped imports resolve aliases in inheritance, trait origins and signatures. Fully qualified references and quoted shape keys retain their meaning when an import uses the same name.
@@ -158,9 +160,9 @@ Type normalization recognizes some Hack container/async/callable idioms. It is d
 
 ## Next work
 
-1. Extend model event registration with dispatcher replacement and selective model event removal. Implement global scope extensions and remaining casts and accessors. Port direct reverse polymorphic relation objects, batch per-type count and constraint options, one-of-many subquery callbacks and related helpers, the remaining relation objects, and additional pagination rendering variants. Complete Laravel’s model identifier, collection and relation restoration semantics.
+1. Implement global scope extensions and remaining casts and accessors. Port direct reverse polymorphic relation objects, batch per-type count and constraint options, one-of-many subquery callbacks and related helpers, the remaining relation objects, and additional pagination rendering variants. Complete Laravel’s model identifier, collection and relation restoration semantics.
 2. Continue HTTP client construction, stream and PSR access, cookie metadata and remaining `Fluent` accessors. Encryption still needs closure signing, framework aliases, and the remaining encrypted-cookie middleware APIs. Rate limiting still needs route middleware string configuration and remaining trait APIs. Sessions still need more handler adapters, garbage collection controls and cookie options.
-3. Extend console class discovery, command input and event controls. Port provider discovery, the deferred provider manifest, remaining maintenance behavior, the remaining container API, validation and FormRequest, and guard and provider contracts. Continue resource routing with inline binding fields and controller inference.
+3. Extend console class discovery, command input and event controls. Port provider discovery, the deferred provider manifest, remaining maintenance behavior, the remaining container API, validation and FormRequest, and guard and provider contracts. Continue resource routing with controller inference.
 4. Port the remaining queue transport, worker and bus contracts. Workflow driver registration lives in the extension package, and the transport and worker APIs around it still differ.
 5. Review the other mapped services, contracts and fakes. The audit reports their missing methods and signatures. Keep non-Laravel functionality in the extension package.
 
