@@ -165,6 +165,7 @@ async function model_event_tests(): Awaitable<void> {
         await model_event_soft_deletes($db);
         await custom_model_events($db);
         await dispatcher_event_decisions();
+        await event_fake_assertions();
         await declared_model_observers($db);
         await application_model_events($db);
         await model_dispatcher_overrides($db);
@@ -846,6 +847,42 @@ async function dispatcher_event_decisions(): Awaitable<void> {
             $events->recorded() ===
                 vec['intercepted', 'intercepted', 'intercepted'],
         'Dispatch and until stop at a veto, and the fake records each intercepted event once',
+    );
+}
+
+async function event_fake_assertions(): Awaitable<void> {
+    $events = new EventFake<\Exception>();
+    $events->assertNothingDispatched();
+    $first = new \RuntimeException('first');
+    await $events->dispatch($first);
+    await $events->dispatch(new \RuntimeException('second'));
+    await $events->dispatch(new \LogicException('logic'));
+    $events->assertDispatched<\RuntimeException>();
+    $events->assertDispatched<\LogicException>(
+        $e ==> $e->getMessage() === 'logic',
+    );
+    $events->assertDispatchedTimes<\RuntimeException>(2);
+    $events->assertDispatchedOnce<\LogicException>();
+    $events->assertNotDispatched<\DomainException>();
+    $events->assertNotDispatched<\RuntimeException>(
+        $e ==> $e->getMessage() === 'third',
+    );
+    $failed = false;
+    try {
+        $events->assertNothingDispatched();
+    } catch (\HH\InvariantException $_) {
+        $failed = true;
+    }
+    invariant(
+        $failed &&
+            $events->hasDispatched<\LogicException>() &&
+            !$events->hasDispatched<\DomainException>() &&
+            $events->dispatched<\RuntimeException>(
+                $e ==> $e->getMessage() === 'first',
+            ) ===
+                vec[$first] &&
+            C\count($events->dispatchedEvents()) === 3,
+        'Event fakes assert dispatched events by type',
     );
 }
 
