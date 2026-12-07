@@ -1005,6 +1005,48 @@ async function reverse_morph_relations(
                 $created->value === vec[202],
             'Create and save use normal mutable-model lifecycle and veto behavior',
         );
+        $forced =
+            await $relation->forceCreate(shape('id' => 206, 'body' => 'Veto'));
+        $forcedMany = await $relation->forceCreateMany(vec[
+            shape('id' => 206, 'body' => 'Veto'),
+        ]);
+        $quiet = await $relation->createQuietly(
+            shape('id' => 206, 'body' => 'Veto'),
+        );
+        $quietMany = await $relation->createManyQuietly(vec[
+            shape('id' => 207, 'body' => 'Veto'),
+        ]);
+        $forcedQuiet = await $relation->forceCreateQuietly(
+            shape('id' => 208, 'body' => 'Veto'),
+        );
+        $forcedQuietMany = await $relation->forceCreateManyQuietly(vec[
+            shape('id' => 209, 'body' => 'Veto'),
+        ]);
+        $savedQuiet = await $relation->saveQuietly(
+            new Models\Notes($db, shape('id' => 210, 'body' => 'Veto')),
+        );
+        $savedQuietMany = await $relation->saveManyQuietly(vec[
+            new Models\Notes($db, shape('id' => 211, 'body' => 'Veto')),
+        ]);
+        $quietModels = Vec\concat(
+            vec[$quiet, $forcedQuiet],
+            $quietMany,
+            $forcedQuietMany,
+            $savedQuietMany,
+        );
+        invariant(
+            !$forced->exists &&
+                !$forcedMany[0]->exists &&
+                $savedQuiet is nonnull &&
+                $savedQuiet->exists &&
+                C\every($quietModels, $model ==> $model->exists) &&
+                $created->value === vec[202],
+            'Quiet relation writes skip model events; force writes keep them',
+        );
+        $quietModels[] = $savedQuiet;
+        foreach ($quietModels as $model) {
+            await $model->deleteQuietly();
+        }
     } finally {
         Models\Notes::flushEventListeners();
     }

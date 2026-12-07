@@ -2,7 +2,7 @@ namespace Illuminate\Database\Eloquent\Relations;
 
 use namespace HH\Lib\Vec;
 use type Illuminate\Database\Eloquent\{Builder, Model};
-use type Hacklar\{Column, Comparison, Sql};
+use type Hacklar\{Column, Comparison, ModelEventContext, Sql};
 
 /**
  * Laravel fills a new related model's foreign key with setAttribute by
@@ -140,5 +140,49 @@ abstract class HasOneOrMany<
             $models[] = await $this->create($attributes);
         }
         return $models;
+    }
+
+    public function saveQuietly(TModel $model): Awaitable<?TModel> {
+        return ModelEventContext::without(() ==> $this->save($model));
+    }
+
+    public function saveManyQuietly(
+        vec<TModel> $models,
+    ): Awaitable<vec<TModel>> {
+        return ModelEventContext::without(() ==> $this->saveMany($models));
+    }
+
+    public function createQuietly(TCreate $attributes): Awaitable<TModel> {
+        return ModelEventContext::without(() ==> $this->create($attributes));
+    }
+
+    public function createManyQuietly(
+        vec<TCreate> $records,
+    ): Awaitable<vec<TModel>> {
+        return ModelEventContext::without(() ==> $this->createMany($records));
+    }
+
+    /**
+     * Create shapes are typed, so there is no mass-assignment guard to
+     * bypass: the force variants create exactly like create().
+     */
+    public function forceCreate(TCreate $attributes): Awaitable<TModel> {
+        return $this->create($attributes);
+    }
+
+    public function forceCreateQuietly(TCreate $attributes): Awaitable<TModel> {
+        return $this->createQuietly($attributes);
+    }
+
+    public function forceCreateMany(
+        vec<TCreate> $records,
+    ): Awaitable<vec<TModel>> {
+        return $this->createMany($records);
+    }
+
+    public function forceCreateManyQuietly(
+        vec<TCreate> $records,
+    ): Awaitable<vec<TModel>> {
+        return $this->createManyQuietly($records);
     }
 }
