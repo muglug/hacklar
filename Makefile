@@ -543,6 +543,7 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Routing/FallbackRouteTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Routing/FluentRoutingTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Console/ConsoleParserTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Console/ConsoleApplicationTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Console/SignalsTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Console/PromptsForMissingInputTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Console/CacheCommandMutexTest.hack

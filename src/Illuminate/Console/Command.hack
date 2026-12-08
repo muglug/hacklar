@@ -201,6 +201,10 @@ abstract class Command {
         }
     }
 
+    // Hack-only: registers the command's handler with the application,
+    // which Application::addCommand() calls.
+    abstract public function register(Application $artisan): void;
+
     // The command's name: its signature's name, else its class name.
     public function getName(): string {
         $this->configureFromAttributes();

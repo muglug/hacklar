@@ -25,6 +25,9 @@ final class Application {
     private keyset<string> $hiddenCommands = keyset[];
     private bool $started = false;
     private Dispatcher<Events\ArtisanStarting> $startingEvents;
+    private ?\HH\Lib\IO\MemoryHandle $lastOutput = null;
+    // The console application bootstrappers, run for each new application.
+    private static vec<(function(Application): void)> $bootstrappers = vec[];
 
     public function __construct(
         private ?\Illuminate\Log\Logger $logger = null,
@@ -32,6 +35,93 @@ final class Application {
     ) {
         $this->events = new Dispatcher<CommandEvent>();
         $this->startingEvents = new Dispatcher<Events\ArtisanStarting>();
+        $this->bootstrap();
+    }
+
+    // Register a console "starting" bootstrapper.
+    public static function starting(
+        (function(Application): void) $callback,
+    ): void {
+        self::$bootstrappers[] = $callback;
+    }
+
+    protected function bootstrap(): void {
+        foreach (self::$bootstrappers as $bootstrapper)
+            $bootstrapper($this);
+    }
+
+    public static function forgetBootstrappers(): void {
+        self::$bootstrappers = vec[];
+    }
+
+    // Run a command by name and record its output for output(). A command
+    // given without parameters is split as a command line.
+    public async function call(
+        string $command,
+        vec<string> $parameters = vec[],
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        ?\Illuminate\Console\OutputStyle $outputBuffer = null,
+    ): Awaitable<int> {
+        list($command, $input) = $this->parseCommand($command, $parameters);
+        if (!$this->has($command))
+            throw new \Hacklar\CommandFailed(
+                'The command "'.$command.'" does not exist.',
+                1,
+            );
+        $buffer = null;
+        if ($outputBuffer is null) {
+            $buffer = new \HH\Lib\IO\MemoryHandle();
+            $outputBuffer = \Illuminate\Console\OutputStyle::scripted(
+                new \HH\Lib\IO\MemoryHandle(),
+                $buffer,
+                $buffer,
+                false,
+            );
+        }
+        $this->lastOutput = $buffer;
+        return await $this->run($input, $outputBuffer);
+    }
+
+    // The command name and the full argument list to run.
+    protected function parseCommand(
+        string $command,
+        vec<string> $parameters,
+    ): (string, vec<string>) {
+        $input = C\is_empty($parameters)
+            ? \HackCompat\Console\CommandLine::split($command)
+            : Vec\concat(vec[$command], $parameters);
+        return tuple($input[0] ?? '', $input);
+    }
+
+    // The output of the last call() that used its own buffer.
+    public function output(): string {
+        return $this->lastOutput?->getBuffer() ?? '';
+    }
+
+    // Add a command: it registers its handler with this application.
+    public function addCommand(Command $command): ?Command {
+        $command->register($this);
+        return $command;
+    }
+
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public function add(Command $command): ?Command {
+        return $this->addCommand($command);
+    }
+
+    // Add a command built by the container.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public function resolve<<<__Enforceable>> reify T as Command>(): ?Command {
+        return $this->addCommand(Container::getInstance()->make<T>());
+    }
+
+    // Add the given commands. Laravel also takes class names, which need
+    // a reified type argument here; resolve() adds one by type.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public function resolveCommands(vec<Command> $commands): this {
+        foreach ($commands as $command)
+            $this->addCommand($command);
+        return $this;
     }
 
     // The dispatcher of ArtisanStarting, sent before the first command
