@@ -43,12 +43,12 @@ final class JobModel<TModel as nonnull, TKey as nonnull> {
     private function parseKey(mixed $input): TKey {
         try {
             return ($this->decodeKey)($input);
-        } catch (\Hacklar\InvalidJobPayload $error) {
+        } catch (\Illuminate\Queue\InvalidPayloadException $error) {
             throw $error;
         } catch (\Throwable $error) {
-            throw new \Hacklar\InvalidJobPayload(
+            throw new \Illuminate\Queue\InvalidPayloadException(
                 'Invalid queued key for '.$this->name,
-                0,
+                null,
                 $error is \Exception ? $error : null,
             );
         }
@@ -88,7 +88,7 @@ final class JobModel<TModel as nonnull, TKey as nonnull> {
             !C\contains_key($input, $keyField) ||
             !($relations is vec<_>)
         )
-            throw new \Hacklar\InvalidJobPayload(
+            throw new \Illuminate\Queue\InvalidPayloadException(
                 'Invalid queued model identifier',
             );
 
@@ -101,7 +101,7 @@ final class JobModel<TModel as nonnull, TKey as nonnull> {
                     re'/^[a-zA-Z_][a-zA-Z_0-9]*(?:\.[a-zA-Z_][a-zA-Z_0-9]*)*$/D',
                 )
             )
-                throw new \Hacklar\InvalidJobPayload(
+                throw new \Illuminate\Queue\InvalidPayloadException(
                     'Invalid queued model relation path',
                 );
             $paths[] = $path;
@@ -189,7 +189,7 @@ final class JobModel<TModel as nonnull, TKey as nonnull> {
     ): Awaitable<vec<TModel>> {
         list($values, $relations) = $this->decodeIdentifier('ids', $input);
         if (!($values is vec<_>))
-            throw new \Hacklar\InvalidJobPayload(
+            throw new \Illuminate\Queue\InvalidPayloadException(
                 'Expected a list of queued model keys',
             );
         $keys = Vec\map($values, $value ==> $this->parseKey($value));

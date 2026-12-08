@@ -102,7 +102,7 @@ async function typed_model_worker_contract(
                 tuple($user->getAttribute(#name), \get_class($error));
         },
         vec[(
-            Hacklar\JobAttempt $attempt,
+            \Illuminate\Queue\Jobs\Job $attempt,
             Models\Users $user,
             Hacklar\TypedJobHandler<Models\Users> $next,
         ) ==> {
@@ -180,7 +180,7 @@ async function typed_model_worker_contract(
     );
 
     await $jobs->push($jobName, '[]');
-    await expect_job_failure<Hacklar\InvalidJobPayload>($jobs);
+    await expect_job_failure<\Illuminate\Queue\InvalidPayloadException>($jobs);
     invariant(
         ((await $jobs->failed())[0]['attempts'] ?? null) === 1 &&
             $reported->value === vec[],

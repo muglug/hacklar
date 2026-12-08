@@ -3,7 +3,7 @@ namespace Illuminate\Queue;
 use namespace HH\Lib\{C, SecureRandom, Vec};
 use type Hacklar\FailedJobData;
 // Each script atomically updates the job data and the time-ordered indexes.
-final class RedisQueue extends \Hacklar\QueueTransport {
+final class RedisQueue extends \Illuminate\Queue\Queue {
     use \Illuminate\Support\InteractsWithTime;
     const string OUTBOX = 'lara_queue_outbox';
     private string $outboxPartition;
@@ -28,6 +28,32 @@ final class RedisQueue extends \Hacklar\QueueTransport {
         $this->outboxPartition = $connection === 'redis'
             ? $queue
             : ':'.(\hash('sha256', $connection.':'.$queue) as string);
+        $this->connectionName = $connection;
+    }
+
+    // Create the job object for a delivery this queue claimed.
+    <<__Override>>
+    public function newJob(
+        \Hacklar\QueueJob $reserved,
+        string $name,
+        string $queue,
+        string $connection,
+        ?\Hacklar\QueuedCommand $command,
+        ?\Hacklar\JobPolicy $policy,
+    ): Jobs\Job {
+        return new Jobs\RedisJob(
+            $reserved['id'],
+            $name,
+            $queue,
+            $reserved['attempts'] ?? 1,
+            $connection,
+            null,
+            $command,
+            $policy,
+            $reserved['payload'],
+            $this,
+            $reserved,
+        );
     }
 
     public function onConnection(

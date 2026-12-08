@@ -26,7 +26,7 @@ use type Illuminate\Queue\Events\{
     WorkerStarting,
     WorkerStopping,
 };
-use type Hacklar\{EventDecision, JobTimeout, WorkerOptionsContext};
+use type Hacklar\{EventDecision, WorkerOptionsContext};
 
 type ProcessQueuedJob = (function(): Awaitable<bool>);
 case type MaintenanceStatus = bool | Awaitable<bool>;
@@ -239,7 +239,7 @@ final class Worker {
                     break;
                 }
             }
-        } catch (JobTimeout $failure) {
+        } catch (TimeoutExceededException $failure) {
             // A fail-fast poll is already stopping, so report the reason before propagating.
             await $this->stop(
                 self::EXIT_ERROR,

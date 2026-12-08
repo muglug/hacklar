@@ -391,7 +391,9 @@ async function notification_sms_retry_test(
             \json_encode(dict['to' => '+15555550123', 'text' => $text])
                 as string,
         );
-        await expect_job_failure<Hacklar\InvalidJobPayload>($queue);
+        await expect_job_failure<\Illuminate\Queue\InvalidPayloadException>(
+            $queue,
+        );
         invariant(
             C\any(
                 await $queue->failed(),

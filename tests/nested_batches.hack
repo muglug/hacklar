@@ -17,7 +17,7 @@ final class NestedBatchFixture {
     public Hacklar\JobQueue $origin;
     public Hacklar\JobQueue $members;
     public \Illuminate\Bus\Dispatcher $bus;
-    public vec<(string, Hacklar\JobAttempt)> $calls = vec[];
+    public vec<(string, \Illuminate\Queue\Jobs\Job)> $calls = vec[];
     public vec<string> $callbacks = vec[];
     public keyset<string> $fail = keyset[];
     public dict<string, Hacklar\ManagedJobHandler> $effects = dict[];
@@ -64,7 +64,7 @@ final class NestedBatchFixture {
                 async ($attempt, $value) ==> {
                     $this->calls[] = tuple($value, $attempt);
                     if (C\contains($this->fail, $value))
-                        throw new Hacklar\FailJob(
+                        throw new \Illuminate\Queue\ManuallyFailedException(
                             'Intentional nested batch failure',
                         );
                     $effect = $this->effects[$value] ?? null;
@@ -266,7 +266,7 @@ async function nested_batch_failure(
     for ($i = 0; $i < 3; $i++) {
         try {
             invariant(await $queue->members->workOne(), 'Run a batch job');
-        } catch (Hacklar\FailJob $_) {
+        } catch (\Illuminate\Queue\ManuallyFailedException $_) {
             $rejections++;
         }
     }
@@ -316,14 +316,14 @@ async function nested_batch_cancel_from_job(
     $queue->reset();
     $seen = new \HH\Lib\Ref<vec<bool>>(vec[]);
     $queue->effects['cancel'] = async (
-        Hacklar\JobAttempt $attempt,
+        \Illuminate\Queue\Jobs\Job $attempt,
         string $_,
     ) ==> {
         $batch = (await $attempt->batch()) as nonnull;
         await $batch->cancel();
     };
     $queue->effects['after'] = async (
-        Hacklar\JobAttempt $attempt,
+        \Illuminate\Queue\Jobs\Job $attempt,
         string $_,
     ) ==> {
         $seen->value[] = ((await $attempt->batch()) as nonnull)->cancelled();
@@ -346,7 +346,7 @@ async function nested_batch_cancel_from_job(
 async function nested_batch_growth(NestedBatchFixture $queue): Awaitable<void> {
     $queue->reset();
     $queue->effects['grow'] = async (
-        Hacklar\JobAttempt $attempt,
+        \Illuminate\Queue\Jobs\Job $attempt,
         string $_,
     ) ==> {
         $batch = (await $attempt->batch()) as nonnull;
@@ -364,7 +364,7 @@ async function nested_batch_growth(NestedBatchFixture $queue): Awaitable<void> {
     );
     $queue->reset();
     $queue->effects['prepend'] = async (
-        Hacklar\JobAttempt $attempt,
+        \Illuminate\Queue\Jobs\Job $attempt,
         string $_,
     ) ==> {
         $attempt->prependToChain(

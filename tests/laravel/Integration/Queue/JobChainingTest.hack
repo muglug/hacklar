@@ -2,7 +2,8 @@ namespace Hacklar\Test\Laravel\Integration\Queue;
 
 use namespace HH\Lib\{C, Str, Vec};
 use type HackCompat\Bus\BatchCallbacks;
-use type Hacklar\{JobAttempt, JobQueue, QueuedCommand};
+use type Hacklar\{JobQueue, QueuedCommand};
+use type Illuminate\Queue\Jobs\Job;
 use type Hacklar\Test\Laravel\TestCase;
 use type Illuminate\Bus\{
     BatchFactory,
@@ -24,7 +25,7 @@ use type Illuminate\Container\Container;
  * closures are names registered with HackCompat\Bus\BatchCallbacks.
  * runQueueWorkerCommand(['--stop-when-empty' => true]) becomes working the
  * queue until it is empty; a job that calls $this->fail() throws
- * Hacklar\FailJob, which the worker reports and the loop passes over. The
+ * \Illuminate\Queue\ManuallyFailedException, which the worker reports and the loop passes over. The
  * expected orders are those Laravel gives for its non-sync drivers, with
  * one difference: Laravel's database queue claims jobs in auto-increment
  * order, while this database queue claims jobs that became available in
@@ -385,7 +386,7 @@ final class JobChainingTest extends TestCase {
             'job_batches',
         ));
         $container->instance<\Illuminate\Contracts\Bus\Dispatcher>($bus);
-        $record = async (JobAttempt $_, string $id) ==> {
+        $record = async (Job $_, string $id) ==> {
             self::$results[] = $id;
         };
         $queue->manage('chaining.named', $record, $_ ==> shape('tries' => 1));
@@ -404,7 +405,9 @@ final class JobChainingTest extends TestCase {
         $queue->manage(
             'chaining.failing',
             async ($_, $_) ==> {
-                throw new \Hacklar\FailJob('Failing batched job');
+                throw new \Illuminate\Queue\ManuallyFailedException(
+                    'Failing batched job',
+                );
             },
             $_ ==> shape('tries' => 1),
         );
@@ -440,7 +443,7 @@ final class JobChainingTest extends TestCase {
         while (true) {
             try {
                 if (!await $worker->workOne()) return;
-            } catch (\Hacklar\FailJob $_) {
+            } catch (\Illuminate\Queue\ManuallyFailedException $_) {
             }
         }
     }

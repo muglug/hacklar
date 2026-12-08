@@ -13,7 +13,6 @@ use type Illuminate\Http\{Request, Response};
 use type Illuminate\Support\Testing\Fakes\QueueFake;
 use type Hacklar\{
     Executor,
-    JobAttempt,
     JobPayload,
     JobQueue,
     QueueConnections,
@@ -385,7 +384,7 @@ async function application_bus_contract(Connection $db): Awaitable<void> {
         null,
         vec[
             (
-                JobAttempt $attempt,
+                \Illuminate\Queue\Jobs\Job $attempt,
                 string $message,
                 TypedJobHandler<string> $next,
             ) ==> $next($attempt, 'wrapped '.$message),

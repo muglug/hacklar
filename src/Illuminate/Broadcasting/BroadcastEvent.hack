@@ -172,8 +172,9 @@ class BroadcastEvent implements \Illuminate\Contracts\Queue\ShouldQueue {
             try {
                 $job = self::fromPayload($payload);
             } catch (\Throwable $_) {
-                throw
-                    new \Hacklar\InvalidJobPayload('Invalid queued broadcast');
+                throw new \Illuminate\Queue\InvalidPayloadException(
+                    'Invalid queued broadcast',
+                );
             }
             try {
                 await $job->handle($manager());
@@ -185,7 +186,11 @@ class BroadcastEvent implements \Illuminate\Contracts\Queue\ShouldQueue {
                     $status !== 408 &&
                     $status !== 429
                 )
-                    throw new \Hacklar\FailJob($error->getMessage(), 0, $error);
+                    throw new \Illuminate\Queue\ManuallyFailedException(
+                        $error->getMessage(),
+                        0,
+                        $error,
+                    );
                 throw $error;
             }
             $unique = $job->broadcast['unique'] ?? null;

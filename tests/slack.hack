@@ -717,7 +717,7 @@ async function slack_interactions(): Awaitable<void> {
     $failed = false;
     try {
         await $queuing->run('missing', $queued[0]['data']);
-    } catch (Hacklar\FailJob $_) {
+    } catch (\Illuminate\Queue\ManuallyFailedException $_) {
         $failed = true;
     }
     invariant($failed, 'Slack fails jobs for unknown actions permanently');

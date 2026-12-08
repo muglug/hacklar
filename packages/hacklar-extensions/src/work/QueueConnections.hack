@@ -7,7 +7,7 @@ type QueueTransportFactory = (function(
     \Illuminate\Database\Connection,
     string,
     bool,
-): ?\Hacklar\QueueTransport);
+): ?\Illuminate\Queue\Queue);
 
 final class QueueConnections {
     private QueueManager $manager;
@@ -52,7 +52,7 @@ final class QueueConnections {
             $db,
             $this->manager->connection($db, $name, $lane, $shortPoll),
             $logger,
-            ImmediateQueue::coerce($name),
+            $this->manager->immediateMode($name),
             $lane,
             $name,
             $this,

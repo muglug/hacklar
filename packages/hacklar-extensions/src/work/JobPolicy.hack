@@ -49,6 +49,11 @@ final class JobPolicy {
             );
     }
 
+    // The backoff delays, in seconds, for each retry.
+    public function backoffDelays(): vec<int> {
+        return $this->backoff;
+    }
+
     public function delay(int $attempt, int $default): int {
         if ($this->backoff === vec[]) return $default;
         return

@@ -377,7 +377,7 @@ async function inline_chain_growth(
     $bus = bind_test_batches($db, $queue);
     $seen = new \HH\Lib\Ref<vec<string>>(vec[]);
     $command = (string $value) ==> test_command('inline.growth', $value);
-    $load = async (Hacklar\JobAttempt $attempt, string $value) ==> {
+    $load = async (\Illuminate\Queue\Jobs\Job $attempt, string $value) ==> {
         $seen->value[] = $value;
         if ($value !== 'load' && $value !== 'standalone') return;
         invariant(

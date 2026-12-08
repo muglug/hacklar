@@ -124,7 +124,7 @@ final class Bot {
         $name = $data is dict<_, _> ? ($data['action'] ?? null) : null;
         $stored = $data is dict<_, _> ? ($data['data'] ?? null) : null;
         if (!($name is string) || !($stored is string))
-            throw new \Hacklar\FailJob(
+            throw new \Illuminate\Queue\ManuallyFailedException(
                 "slack: the queued Slack action doesn't decode",
             );
         return tuple($name, $stored);
@@ -542,12 +542,13 @@ final class Bot {
     ) {
         $decoded = _Private\decode($data);
         if (!($decoded is dict<_, _>))
-            throw
-                new \Hacklar\FailJob("slack: the queued action doesn't decode");
+            throw new \Illuminate\Queue\ManuallyFailedException(
+                "slack: the queued action doesn't decode",
+            );
         $keys = (mixed $value) ==> {
             if ($value is vec<_> && C\is_empty($value)) return dict[];
             if (!($value is dict<_, _>))
-                throw new \Hacklar\FailJob(
+                throw new \Illuminate\Queue\ManuallyFailedException(
                     "slack: the queued action doesn't decode",
                 );
             return Dict\map_keys($value, $key ==> (string)$key);
@@ -566,7 +567,11 @@ final class Bot {
         try {
             $action = $this->decode($name, $stored['action']);
         } catch (\Exception $error) {
-            throw new \Hacklar\FailJob($error->getMessage(), 0, $error);
+            throw new \Illuminate\Queue\ManuallyFailedException(
+                $error->getMessage(),
+                0,
+                $error,
+            );
         }
         $fields = $stored['interaction'];
         $text = (string $key) ==> {

@@ -406,12 +406,16 @@ async function redis_named_batch(
     $rejected = new \HH\Lib\Ref(true);
     $reports->register('named.batch', async $_ ==> {
         if ($rejected->value)
-            throw new Hacklar\FailJob('First delivery failed');
+            throw new \Illuminate\Queue\ManuallyFailedException(
+                'First delivery failed',
+            );
     });
     $batch = await $bus->batch(vec[test_command('named.batch')])
         ->allowFailures()
         ->dispatch();
-    await expect_job_failure<Hacklar\FailJob>($reports);
+    await expect_job_failure<\Illuminate\Queue\ManuallyFailedException>(
+        $reports,
+    );
     $failed = (await $batch->fresh()) as nonnull;
     invariant(
         $failed->failedJobs === 1 && $failed->pendingJobs === 1,

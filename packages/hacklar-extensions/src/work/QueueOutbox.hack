@@ -91,7 +91,7 @@ final class QueueOutbox {
         \Hacklar\Executor $db,
         string $id,
     ): Awaitable<void> {
-        await \Hacklar\QueueTransport::removeFailed(
+        await \Illuminate\Queue\Queue::removeFailed(
             $db,
             $this->table,
             $id,
@@ -121,7 +121,7 @@ final class QueueOutbox {
 
     public async function relay(
         \Illuminate\Database\Connection $db,
-        \Hacklar\QueueTransport $transport,
+        \Illuminate\Queue\Queue $transport,
     ): Awaitable<void> {
         $lease = await $db->transaction(
             async $tx ==> {
