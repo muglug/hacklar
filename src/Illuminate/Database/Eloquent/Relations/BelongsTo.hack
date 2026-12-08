@@ -30,12 +30,19 @@ final class BelongsTo<
 
     public function addConstraints(): void {
         if (!static::$constraints) return;
+        // Qualified with the related table, as Laravel does, so a global
+        // scope that joins another table keeps the key unambiguous.
+        $related = $this->getRelated();
+        invariant(
+            $related is Model<_, _, _, _>,
+            'Expected a related Eloquent model',
+        );
+        $key = Sql::column($related->getTable(), $this->getOwnerKeyName());
+        $value = $this->getParentKey();
         $this->query->whereRaw(
-            Sql::compare(
-                $this->getOwnerKeyName(),
-                Comparison::EQ,
-                $this->getParentKey(),
-            ),
+            $value is null
+                ? $key->then(Sql::raw(' IS NULL'))
+                : $key->then(Sql::raw(' = '))->then(Sql::value($value)),
         );
     }
 

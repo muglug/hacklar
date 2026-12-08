@@ -1,0 +1,6 @@
+{
+  "class_name": "DbtComment",
+  "belongs_to": {
+    "post": {"table": "dbt_posts", "local": "post_id", "foreign": "id"}
+  }
+}

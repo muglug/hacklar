@@ -1,0 +1,6 @@
+CREATE TABLE dbt_fresh_users (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  email VARCHAR(255) NOT NULL,
+  created_at DATETIME NULL,
+  updated_at DATETIME NULL
+);

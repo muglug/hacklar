@@ -1,0 +1,8 @@
+CREATE TABLE dbt_example (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  name VARCHAR(255) NULL,
+  title VARCHAR(255) NULL,
+  status VARCHAR(255) NULL,
+  credits INTEGER NULL,
+  payload JSON NULL
+);

@@ -1,0 +1,8 @@
+{
+  "class_name": "DbtTwo",
+  "timestamps": false,
+  "unguarded": true,
+  "has_many": {
+    "threes": {"table": "dbt_three", "local": "id", "foreign": "two_id"}
+  }
+}

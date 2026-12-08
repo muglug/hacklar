@@ -1,0 +1,9 @@
+{
+  "class_name": "DbtLazyOne",
+  "timestamps": false,
+  "unguarded": true,
+  "has_many": {
+    "twos": {"table": "dbt_lazy_two", "local": "id", "foreign": "one_id"},
+    "threes": {"table": "dbt_lazy_three", "local": "id", "foreign": "one_id"}
+  }
+}

@@ -1,0 +1,1 @@
+{"class_name": "DbtUniqueComposite", "timestamps": false, "fillable": ["first_name", "last_name"]}

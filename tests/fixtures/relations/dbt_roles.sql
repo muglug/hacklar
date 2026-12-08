@@ -1,0 +1,6 @@
+CREATE TABLE dbt_roles (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  created_at DATETIME NULL,
+  updated_at DATETIME NULL,
+  deleted_at DATETIME NULL
+);

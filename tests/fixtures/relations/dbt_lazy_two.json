@@ -1,0 +1,1 @@
+{"class_name": "DbtLazyTwo", "timestamps": false, "unguarded": true, "belongs_to": {"one": {"table": "dbt_lazy_one", "local": "one_id", "foreign": "id"}}}

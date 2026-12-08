@@ -1,0 +1,7 @@
+CREATE TABLE dbt_update3 (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  counter INTEGER NOT NULL,
+  deleted_at DATETIME NULL,
+  created_at DATETIME NULL,
+  updated_at DATETIME NULL
+);

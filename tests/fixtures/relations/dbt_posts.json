@@ -1,0 +1,6 @@
+{
+  "class_name": "DbtPost",
+  "has_many": {
+    "comments": {"table": "dbt_comments", "local": "id", "foreign": "post_id"}
+  }
+}

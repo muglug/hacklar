@@ -1477,7 +1477,8 @@ def render(path):
                  f"      $loaded = await {cls}::load{camel(method)}($db, $models, $constraint);",
                  "      return \\HH\\Lib\\Vec\\map($models, ($model)[defaults] ==> {",
                  f"        if (($model->getAttributes()['{local}'] ?? null) is null) return {empty};",
-                 f"        return $loaded[$model->getAttribute(#{local})] ?? {empty};",
+                 # A nullable key was checked above; the label's type still allows null.
+                 f"        return $loaded[$model->getAttribute(#{local})" + (" as nonnull" if columns.get(local, "").startswith("?") else "") + f"] ?? {empty};",
                  "      });",
                  "    },",
                  "    ($model, $relation, $value)[defaults] ==> { $model->setRelation($relation, $value); },",

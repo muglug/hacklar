@@ -183,6 +183,9 @@ class Connection
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function setTablePrefix(string $prefix): this {
         $this->tablePrefix = $prefix;
+        // Laravel's grammars read the prefix from the connection.
+        $this->queryGrammar?->setTablePrefix($prefix);
+        $this->schemaGrammar?->setTablePrefix($prefix);
         return $this;
     }
 
@@ -192,11 +195,11 @@ class Connection
         (function(Connection): Awaitable<T>) $callback,
     ): Awaitable<T> {
         $prefix = $this->tablePrefix;
-        $this->tablePrefix = '';
+        $this->setTablePrefix('');
         try {
             return await $callback($this);
         } finally {
-            $this->tablePrefix = $prefix;
+            $this->setTablePrefix($prefix);
         }
     }
 
@@ -868,6 +871,10 @@ class Connection
         if (\HH\Lib\Str\contains($value, "\0"))
             throw new \RuntimeException(
                 'Strings with null bytes cannot be escaped. Use the binary escape option.',
+            );
+        if (!\mb_check_encoding($value, 'UTF-8'))
+            throw new \RuntimeException(
+                'Strings with invalid UTF-8 byte sequences cannot be escaped.',
             );
         return $this->escapeString($value);
     }

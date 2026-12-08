@@ -1,0 +1,5 @@
+CREATE TABLE dbt_my_posts (
+  my_id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  created_at DATETIME NULL,
+  updated_at DATETIME NULL
+);

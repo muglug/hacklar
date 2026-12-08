@@ -880,20 +880,30 @@ abstract class Builder<TFields, TModel>
     // Laravel's incrementOrCreate: create the row, or increment the
     // column of the existing one. Laravel merges the column's default into
     // the values; the default here is part of the typed rows.
+    // Laravel's incrementOrCreate: a new row starts the column at $default,
+    // and an existing row's column steps by $step.
     public async function incrementOrCreate<T as ?num>(
         this::TInsert $attributes,
         Label<TFields, \Hacklar\Column<T>> $column,
+        num $default = 1,
         num $step = 1,
         ?this::TUpdate $values = null,
     ): Awaitable<TModel> {
         $instance = await $this->firstOrCreate($attributes, $values);
         invariant($instance is Model<_, _, _, _>, 'Expected an Eloquent model');
-        if (!$instance->wasRecentlyCreated) {
-            $key = $instance->getKey();
-            invariant($key is arraykey, 'Expected a model key');
+        $key = $instance->getKey();
+        invariant($key is arraykey, 'Expected a model key');
+        if ($instance->wasRecentlyCreated) {
+            await $this->clone()
+                ->whereKey($key)
+                ->writeFields(dict[
+                    $this->column($column)->name() =>
+                        $default is int ? $default : (float)$default,
+                ]);
+        } else {
             await $this->clone()->whereKey($key)->increment($column, $step);
-            await $instance->refresh();
         }
+        await $instance->refresh();
         return $instance;
     }
 

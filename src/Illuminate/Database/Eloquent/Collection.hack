@@ -144,12 +144,14 @@ class Collection<TModel as EloquentModel>
         return $this;
     }
 
-    // Laravel's loadAggregate: each model's relation aggregates.
+    // Laravel's loadAggregate: the models' relation aggregates, loaded in
+    // one query on their keys.
     public async function loadAggregate<TFields, TInsert, TUpdate, TSelf>(
         \Hacklar\RelationAggregate<TSelf, mixed> ...$relations
     ): Awaitable<this> where TModel as Model<TFields, TInsert, TUpdate, TSelf> {
-        foreach ($this->items as $model)
-            await $model->loadAggregate(...$relations);
+        $first = C\first($this->items);
+        if ($first is null) return $this;
+        await $first->loadAggregateForModels(vec($this->items), ...$relations);
         return $this;
     }
 

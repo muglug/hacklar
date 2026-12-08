@@ -1,0 +1,5 @@
+CREATE TABLE dbt_ts_users_created_at (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  email VARCHAR(255) NOT NULL UNIQUE,
+  created_at VARCHAR(255) NULL
+);

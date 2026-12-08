@@ -1,0 +1,5 @@
+CREATE TABLE dbt_post_posts (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  foreign_id BIGINT NOT NULL,
+  related_id BIGINT NOT NULL
+);

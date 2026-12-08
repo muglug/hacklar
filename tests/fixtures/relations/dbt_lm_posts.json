@@ -1,0 +1,11 @@
+{
+  "class_name": "DbtLmPost",
+  "timestamps": false,
+  "unguarded": true,
+  "has_many": {
+    "comments": {"table": "dbt_lm_comments", "local": "id", "foreign": "post_id"}
+  },
+  "belongs_to": {
+    "firstComment": {"table": "dbt_lm_comments", "local": "first_comment_id", "foreign": "id"}
+  }
+}

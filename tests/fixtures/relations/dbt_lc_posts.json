@@ -1,0 +1,10 @@
+{
+  "class_name": "DbtLcPost",
+  "timestamps": false,
+  "unguarded": true,
+  "soft_deletes": true,
+  "has_many": {
+    "comments": {"table": "dbt_lc_comments", "local": "id", "foreign": "post_id"},
+    "likes": {"table": "dbt_lc_likes", "local": "id", "foreign": "post_id"}
+  }
+}

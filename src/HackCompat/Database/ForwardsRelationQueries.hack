@@ -251,8 +251,10 @@ trait ForwardsRelationQueries<
         return $this->getQuery()->delete();
     }
 
-    public function distinct(): this {
-        $this->getQuery()->distinct();
+    public function distinct(
+        \HH\EnumClass\Label<TFields, \Hacklar\NamedColumn> ...$columns
+    ): this {
+        $this->getQuery()->distinct(...$columns);
         return $this;
     }
 
@@ -720,6 +722,7 @@ trait ForwardsRelationQueries<
     public function incrementOrCreate<T as ?num, TInsert, TUpdate>(
         TInsert $attributes,
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        num $default = 1,
         num $step = 1,
         ?TUpdate $values = null,
     ): Awaitable<TModel>
@@ -730,8 +733,9 @@ trait ForwardsRelationQueries<
             TInsert,
             TUpdate,
         > {
-        return self::rowWrites<TInsert, TUpdate>($this->getQuery())
-            ->incrementOrCreate<T>($attributes, $column, $step, $values);
+        return self::rowWrites<TInsert, TUpdate>(
+            $this->getQuery(),
+        )->incrementOrCreate<T>($attributes, $column, $default, $step, $values);
     }
 
     public function insert<TInsert, TUpdate>(

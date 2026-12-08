@@ -1,0 +1,7 @@
+CREATE TABLE dbt_touch_comments (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  post_id INTEGER NOT NULL,
+  title VARCHAR(255) NOT NULL,
+  created_at DATETIME NULL,
+  updated_at DATETIME NULL
+);

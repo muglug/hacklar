@@ -1,0 +1,8 @@
+{
+  "class_name": "DbtTouchComment",
+  "unguarded": true,
+  "touches": ["post"],
+  "belongs_to": {
+    "post": {"table": "dbt_touch_posts", "local": "post_id", "foreign": "id"}
+  }
+}
