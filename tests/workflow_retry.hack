@@ -285,7 +285,7 @@ async function workflow_lifecycle_contract(
         $run = await \Laravel\Workflow\WorkflowRuns::find($db, $event->run->id);
         invariant(
             ($run['state'] ?? null) === 'failed' &&
-                $event->run->context->get('hidden') === 7 &&
+                $event->run->context->getHidden('hidden') === 7 &&
                 (
                     $event->error
                         is \Illuminate\Queue\ManuallyFailedException ||
@@ -312,7 +312,7 @@ async function workflow_lifecycle_contract(
             ($run['state'] ?? null) === 'cancelled' &&
                 ($run['purged'] ?? null) === true &&
                 $event->reason === 'operator action' &&
-                $event->run->context->get('hidden') === 7 &&
+                $event->run->context->getHidden('hidden') === 7 &&
                 $purged is nonnull &&
                 ($purged['run_context'] ?? null) is null,
             'Cancellation listeners receive context after the made-durable purge',
@@ -326,7 +326,7 @@ async function workflow_lifecycle_contract(
             invariant(
                 $payload === "input\0bytes" &&
                     $flow->context->get('tenant') === 'original' &&
-                    $flow->context->get('hidden') === 7,
+                    $flow->context->getHidden('hidden') === 7,
                 'Live definition restores original context before advancing',
             );
             $reentry->value++;

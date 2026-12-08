@@ -1051,6 +1051,10 @@
       "git_blob": "cab0cfa55e925de584365c7bdeec83ac301349a6",
       "sha256": "c1ed4d7ec4853510fed631eb4c68b3550488a315918612467eb5fa370092d7d0"
     },
+    "src/Illuminate/Contracts/Log/ContextLogProcessor.php": {
+      "git_blob": "ca6900cfbc2764881f3f9f22edb763f1766a5ccf",
+      "sha256": "6a476a557e55ecd46527c7df3dd2691fc42017e8a5c5810048ae0d9993598d79"
+    },
     "src/Illuminate/Contracts/Mail/Attachable.php": {
       "git_blob": "6804ec3d45e767c612437423326ddf4c242ffd0a",
       "sha256": "e48534452f4cf44f249a989fe0fdcdb1914d5c63a69948f5b8c2be22df3ff3b6"
@@ -2671,6 +2675,22 @@
       "git_blob": "7c953c45494b6b00e1a8325d56b47ffe3c4cb45e",
       "sha256": "73be7dc585f0fbe0d81a4e38d7633bba555ea3cf29a9e7cb4bde60f4b3e402bf"
     },
+    "src/Illuminate/Log/Context/ContextLogProcessor.php": {
+      "git_blob": "9ac3e97a77dd89d35cf73b044db0c98651522c61",
+      "sha256": "18e451687bb4d5363c2cf32cbc4c392ac73fba6ef95cae71853104a399284420"
+    },
+    "src/Illuminate/Log/Context/ContextServiceProvider.php": {
+      "git_blob": "dd748321d17f712b17ad7103e9ba989a65dc8f3d",
+      "sha256": "bc0426689d9cdf403ac088afc73ad415e804914862072efe31726cc9609ea011"
+    },
+    "src/Illuminate/Log/Context/Events/ContextDehydrating.php": {
+      "git_blob": "d074be069aedf0e9d34cc04cf5b406221526c3fd",
+      "sha256": "048699bc1971bffc33ef6f57fd96a17a2f5dcb0729b76fa9657546c8c388a1a0"
+    },
+    "src/Illuminate/Log/Context/Events/ContextHydrated.php": {
+      "git_blob": "42bd733a8c7b1b5d9ed38c710f43a2dda54cbd34",
+      "sha256": "938ca9ee1b76ea4545138156be1000148f0be575aded148e3737874ab05c358e"
+    },
     "src/Illuminate/Log/Context/Repository.php": {
       "git_blob": "8a7325e66dfbc9e7c079eeb94b29002fb1e07089",
       "sha256": "d00359e8a0e110dea0239bf28daa2c615d3171037436c86f95369e1ab01efb3d"
@@ -2679,9 +2699,21 @@
       "git_blob": "f7232700c5e75f417ace06c3d2c913a87dbf5afc",
       "sha256": "2b6b9811445d7965e63cbb238a855c2a991b3e1301fa578b00843e6088f8a7fe"
     },
+    "src/Illuminate/Log/LogManager.php": {
+      "git_blob": "77178e32d5238ee361ef269f13b0c327d7479b57",
+      "sha256": "a66e62c27594261cbe6854e307a1bddb1bb2193ef2b516fb68eaa747ce82a766"
+    },
+    "src/Illuminate/Log/LogServiceProvider.php": {
+      "git_blob": "696049433aaf7cb6781e10768e2657ddb51f336e",
+      "sha256": "babc436db498c1f3c78618938af6970f188e4c35e8064583d7e8fdf2f12c217d"
+    },
     "src/Illuminate/Log/Logger.php": {
       "git_blob": "55051321e3184f46f486607b0e544b2e59832345",
       "sha256": "b7382fcab927960291e1c6b595cb0755b46e4fe6d7d94f91e7372a268a61fdd1"
+    },
+    "src/Illuminate/Log/ParsesLogConfiguration.php": {
+      "git_blob": "b658575ad607911c83013ce159c25a8eba321323",
+      "sha256": "078a0c5b69e44de5c8a0df5c6ed22b8db6fce24d347785c74675b08c600ccea3"
     },
     "src/Illuminate/Macroable/Traits/Macroable.php": {
       "git_blob": "2ee06e177062521421f7da47290f705407e8da19",
@@ -51215,6 +51247,18 @@
           "signature": "function anyOf(Closure|array $schemas)"
         }
       }
+    },
+    "Illuminate\\Contracts\\Log\\ContextLogProcessor": {
+      "kind": "interface",
+      "path": "src/Illuminate/Contracts/Log/ContextLogProcessor.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [
+        "Monolog\\Processor\\ProcessorInterface"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {}
     },
     "Illuminate\\Contracts\\Mail\\Attachable": {
       "kind": "interface",
@@ -171318,6 +171362,149 @@
         }
       }
     },
+    "Illuminate\\Log\\Context\\ContextLogProcessor": {
+      "kind": "class",
+      "path": "src/Illuminate/Log/Context/ContextLogProcessor.php",
+      "line": 10,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Log\\ContextLogProcessor"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__invoke": {
+          "origin": "Illuminate\\Log\\Context\\ContextLogProcessor",
+          "path": "src/Illuminate/Log/Context/ContextLogProcessor.php",
+          "line": 18,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "record",
+              "type": "Monolog\\LogRecord",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Monolog\\LogRecord"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "Monolog\\LogRecord",
+          "doc_return": "\\Monolog\\LogRecord",
+          "signature": "function __invoke(LogRecord $record): LogRecord"
+        }
+      }
+    },
+    "Illuminate\\Log\\Context\\ContextServiceProvider": {
+      "kind": "class",
+      "path": "src/Illuminate/Log/Context/ContextServiceProvider.php",
+      "line": 12,
+      "parents": [
+        "Illuminate\\Support\\ServiceProvider"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "register": {
+          "origin": "Illuminate\\Log\\Context\\ContextServiceProvider",
+          "path": "src/Illuminate/Log/Context/ContextServiceProvider.php",
+          "line": 19,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function register()"
+        },
+        "boot": {
+          "origin": "Illuminate\\Log\\Context\\ContextServiceProvider",
+          "path": "src/Illuminate/Log/Context/ContextServiceProvider.php",
+          "line": 41,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function boot()"
+        }
+      }
+    },
+    "Illuminate\\Log\\Context\\Events\\ContextDehydrating": {
+      "kind": "class",
+      "path": "src/Illuminate/Log/Context/Events/ContextDehydrating.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Log\\Context\\Events\\ContextDehydrating",
+          "path": "src/Illuminate/Log/Context/Events/ContextDehydrating.php",
+          "line": 19,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "context",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Log\\Context\\Repository"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct($context)"
+        }
+      }
+    },
+    "Illuminate\\Log\\Context\\Events\\ContextHydrated": {
+      "kind": "class",
+      "path": "src/Illuminate/Log/Context/Events/ContextHydrated.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Log\\Context\\Events\\ContextHydrated",
+          "path": "src/Illuminate/Log/Context/Events/ContextHydrated.php",
+          "line": 19,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "context",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Log\\Context\\Repository"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct($context)"
+        }
+      }
+    },
     "Illuminate\\Log\\Context\\Repository": {
       "kind": "class",
       "path": "src/Illuminate/Log/Context/Repository.php",
@@ -172455,6 +172642,1234 @@
         }
       }
     },
+    "Illuminate\\Log\\LogManager": {
+      "kind": "class",
+      "path": "src/Illuminate/Log/LogManager.php",
+      "line": 34,
+      "parents": [],
+      "interfaces": [
+        "Psr\\Log\\LoggerInterface"
+      ],
+      "traits": [
+        "Illuminate\\Log\\ParsesLogConfiguration",
+        "Illuminate\\Support\\RebindsCallbacksToSelf"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Log\\LogManager",
+          "path": "src/Illuminate/Log/LogManager.php",
+          "line": 78,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "app",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Foundation\\Application"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct($app)"
+        },
+        "build": {
+          "origin": "Illuminate\\Log\\LogManager",
+          "path": "src/Illuminate/Log/LogManager.php",
+          "line": 89,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "config",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Psr\\Log\\LoggerInterface",
+          "signature": "function build(array $config)"
+        },
+        "stack": {
+          "origin": "Illuminate\\Log\\LogManager",
+          "path": "src/Illuminate/Log/LogManager.php",
+          "line": 103,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "channels",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "channel",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Psr\\Log\\LoggerInterface",
+          "signature": "function stack(array $channels, $channel = null)"
+        },
+        "channel": {
+          "origin": "Illuminate\\Log\\LogManager",
+          "path": "src/Illuminate/Log/LogManager.php",
+          "line": 117,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "channel",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\UnitEnum|string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Psr\\Log\\LoggerInterface",
+          "signature": "function channel($channel = null)"
+        },
+        "driver": {
+          "origin": "Illuminate\\Log\\LogManager",
+          "path": "src/Illuminate/Log/LogManager.php",
+          "line": 128,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "driver",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\UnitEnum|string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Psr\\Log\\LoggerInterface",
+          "signature": "function driver($driver = null)"
+        },
+        "get": {
+          "origin": "Illuminate\\Log\\LogManager",
+          "path": "src/Illuminate/Log/LogManager.php",
+          "line": 140,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "config",
+              "type": "?array",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Psr\\Log\\LoggerInterface",
+          "signature": "function get($name, ?array $config = null)"
+        },
+        "tap": {
+          "origin": "Illuminate\\Log\\LogManager",
+          "path": "src/Illuminate/Log/LogManager.php",
+          "line": 171,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "logger",
+              "type": "Logger",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Log\\Logger"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Log\\Logger",
+          "signature": "function tap($name, Logger $logger)"
+        },
+        "parseTap": {
+          "origin": "Illuminate\\Log\\LogManager",
+          "path": "src/Illuminate/Log/LogManager.php",
+          "line": 188,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "tap",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function parseTap($tap)"
+        },
+        "createEmergencyLogger": {
+          "origin": "Illuminate\\Log\\LogManager",
+          "path": "src/Illuminate/Log/LogManager.php",
+          "line": 198,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Psr\\Log\\LoggerInterface",
+          "signature": "function createEmergencyLogger()"
+        },
+        "resolve": {
+          "origin": "Illuminate\\Log\\LogManager",
+          "path": "src/Illuminate/Log/LogManager.php",
+          "line": 222,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "config",
+              "type": "?array",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Psr\\Log\\LoggerInterface",
+          "signature": "function resolve($name, ?array $config = null)"
+        },
+        "callCustomCreator": {
+          "origin": "Illuminate\\Log\\LogManager",
+          "path": "src/Illuminate/Log/LogManager.php",
+          "line": 249,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "config",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function callCustomCreator(array $config)"
+        },
+        "createCustomDriver": {
+          "origin": "Illuminate\\Log\\LogManager",
+          "path": "src/Illuminate/Log/LogManager.php",
+          "line": 260,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "config",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Psr\\Log\\LoggerInterface",
+          "signature": "function createCustomDriver(array $config)"
+        },
+        "createStackDriver": {
+          "origin": "Illuminate\\Log\\LogManager",
+          "path": "src/Illuminate/Log/LogManager.php",
+          "line": 273,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "config",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Psr\\Log\\LoggerInterface",
+          "signature": "function createStackDriver(array $config)"
+        },
+        "createSingleDriver": {
+          "origin": "Illuminate\\Log\\LogManager",
+          "path": "src/Illuminate/Log/LogManager.php",
+          "line": 308,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "config",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Psr\\Log\\LoggerInterface",
+          "signature": "function createSingleDriver(array $config)"
+        },
+        "createDailyDriver": {
+          "origin": "Illuminate\\Log\\LogManager",
+          "path": "src/Illuminate/Log/LogManager.php",
+          "line": 326,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "config",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Psr\\Log\\LoggerInterface",
+          "signature": "function createDailyDriver(array $config)"
+        },
+        "createMonthlyDriver": {
+          "origin": "Illuminate\\Log\\LogManager",
+          "path": "src/Illuminate/Log/LogManager.php",
+          "line": 341,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "config",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Psr\\Log\\LoggerInterface",
+          "signature": "function createMonthlyDriver(array $config)"
+        },
+        "createRotatingDriver": {
+          "origin": "Illuminate\\Log\\LogManager",
+          "path": "src/Illuminate/Log/LogManager.php",
+          "line": 358,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "config",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "dateFormat",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "maxFiles",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Psr\\Log\\LoggerInterface",
+          "signature": "function createRotatingDriver(array $config, string $dateFormat, $maxFiles)"
+        },
+        "createSlackDriver": {
+          "origin": "Illuminate\\Log\\LogManager",
+          "path": "src/Illuminate/Log/LogManager.php",
+          "line": 375,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "config",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Psr\\Log\\LoggerInterface",
+          "signature": "function createSlackDriver(array $config)"
+        },
+        "createSyslogDriver": {
+          "origin": "Illuminate\\Log\\LogManager",
+          "path": "src/Illuminate/Log/LogManager.php",
+          "line": 399,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "config",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Psr\\Log\\LoggerInterface",
+          "signature": "function createSyslogDriver(array $config)"
+        },
+        "createErrorlogDriver": {
+          "origin": "Illuminate\\Log\\LogManager",
+          "path": "src/Illuminate/Log/LogManager.php",
+          "line": 415,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "config",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Psr\\Log\\LoggerInterface",
+          "signature": "function createErrorlogDriver(array $config)"
+        },
+        "createMonologDriver": {
+          "origin": "Illuminate\\Log\\LogManager",
+          "path": "src/Illuminate/Log/LogManager.php",
+          "line": 433,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "config",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Psr\\Log\\LoggerInterface",
+          "signature": "function createMonologDriver(array $config)"
+        },
+        "prepareHandlers": {
+          "origin": "Illuminate\\Log\\LogManager",
+          "path": "src/Illuminate/Log/LogManager.php",
+          "line": 478,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "handlers",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function prepareHandlers(array $handlers)"
+        },
+        "prepareHandler": {
+          "origin": "Illuminate\\Log\\LogManager",
+          "path": "src/Illuminate/Log/LogManager.php",
+          "line": 494,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "handler",
+              "type": "Monolog\\Handler\\HandlerInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Monolog\\Handler\\HandlerInterface"
+            },
+            {
+              "name": "config",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Monolog\\Handler\\HandlerInterface",
+          "signature": "function prepareHandler(HandlerInterface $handler, array $config = [])"
+        },
+        "formatter": {
+          "origin": "Illuminate\\Log\\LogManager",
+          "path": "src/Illuminate/Log/LogManager.php",
+          "line": 524,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Monolog\\Formatter\\FormatterInterface",
+          "signature": "function formatter()"
+        },
+        "shareContext": {
+          "origin": "Illuminate\\Log\\LogManager",
+          "path": "src/Illuminate/Log/LogManager.php",
+          "line": 535,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "context",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function shareContext(array $context)"
+        },
+        "sharedContext": {
+          "origin": "Illuminate\\Log\\LogManager",
+          "path": "src/Illuminate/Log/LogManager.php",
+          "line": 551,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function sharedContext()"
+        },
+        "withoutContext": {
+          "origin": "Illuminate\\Log\\LogManager",
+          "path": "src/Illuminate/Log/LogManager.php",
+          "line": 562,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "keys",
+              "type": "?array",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string[]|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function withoutContext(?array $keys = null)"
+        },
+        "flushSharedContext": {
+          "origin": "Illuminate\\Log\\LogManager",
+          "path": "src/Illuminate/Log/LogManager.php",
+          "line": 578,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function flushSharedContext()"
+        },
+        "getFallbackChannelName": {
+          "origin": "Illuminate\\Log\\LogManager",
+          "path": "src/Illuminate/Log/LogManager.php",
+          "line": 590,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getFallbackChannelName()"
+        },
+        "configurationFor": {
+          "origin": "Illuminate\\Log\\LogManager",
+          "path": "src/Illuminate/Log/LogManager.php",
+          "line": 601,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array|null",
+          "signature": "function configurationFor($name)"
+        },
+        "getDefaultDriver": {
+          "origin": "Illuminate\\Log\\LogManager",
+          "path": "src/Illuminate/Log/LogManager.php",
+          "line": 611,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|null",
+          "signature": "function getDefaultDriver()"
+        },
+        "setDefaultDriver": {
+          "origin": "Illuminate\\Log\\LogManager",
+          "path": "src/Illuminate/Log/LogManager.php",
+          "line": 622,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\UnitEnum|string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function setDefaultDriver($name)"
+        },
+        "extend": {
+          "origin": "Illuminate\\Log\\LogManager",
+          "path": "src/Illuminate/Log/LogManager.php",
+          "line": 637,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "driver",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "callback",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function extend($driver, Closure $callback)"
+        },
+        "forgetChannel": {
+          "origin": "Illuminate\\Log\\LogManager",
+          "path": "src/Illuminate/Log/LogManager.php",
+          "line": 656,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "driver",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\UnitEnum|string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function forgetChannel($driver = null)"
+        },
+        "parseDriver": {
+          "origin": "Illuminate\\Log\\LogManager",
+          "path": "src/Illuminate/Log/LogManager.php",
+          "line": 671,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "driver",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|null",
+          "signature": "function parseDriver($driver)"
+        },
+        "getChannels": {
+          "origin": "Illuminate\\Log\\LogManager",
+          "path": "src/Illuminate/Log/LogManager.php",
+          "line": 691,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function getChannels()"
+        },
+        "emergency": {
+          "origin": "Illuminate\\Log\\LogManager",
+          "path": "src/Illuminate/Log/LogManager.php",
+          "line": 703,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "message",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|\\Stringable"
+            },
+            {
+              "name": "context",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": "void",
+          "signature": "function emergency($message, array $context = []): void"
+        },
+        "alert": {
+          "origin": "Illuminate\\Log\\LogManager",
+          "path": "src/Illuminate/Log/LogManager.php",
+          "line": 718,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "message",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|\\Stringable"
+            },
+            {
+              "name": "context",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": "void",
+          "signature": "function alert($message, array $context = []): void"
+        },
+        "critical": {
+          "origin": "Illuminate\\Log\\LogManager",
+          "path": "src/Illuminate/Log/LogManager.php",
+          "line": 732,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "message",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|\\Stringable"
+            },
+            {
+              "name": "context",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": "void",
+          "signature": "function critical($message, array $context = []): void"
+        },
+        "error": {
+          "origin": "Illuminate\\Log\\LogManager",
+          "path": "src/Illuminate/Log/LogManager.php",
+          "line": 745,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "message",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|\\Stringable"
+            },
+            {
+              "name": "context",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": "void",
+          "signature": "function error($message, array $context = []): void"
+        },
+        "warning": {
+          "origin": "Illuminate\\Log\\LogManager",
+          "path": "src/Illuminate/Log/LogManager.php",
+          "line": 760,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "message",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|\\Stringable"
+            },
+            {
+              "name": "context",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": "void",
+          "signature": "function warning($message, array $context = []): void"
+        },
+        "notice": {
+          "origin": "Illuminate\\Log\\LogManager",
+          "path": "src/Illuminate/Log/LogManager.php",
+          "line": 772,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "message",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|\\Stringable"
+            },
+            {
+              "name": "context",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": "void",
+          "signature": "function notice($message, array $context = []): void"
+        },
+        "info": {
+          "origin": "Illuminate\\Log\\LogManager",
+          "path": "src/Illuminate/Log/LogManager.php",
+          "line": 786,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "message",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|\\Stringable"
+            },
+            {
+              "name": "context",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": "void",
+          "signature": "function info($message, array $context = []): void"
+        },
+        "debug": {
+          "origin": "Illuminate\\Log\\LogManager",
+          "path": "src/Illuminate/Log/LogManager.php",
+          "line": 798,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "message",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|\\Stringable"
+            },
+            {
+              "name": "context",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": "void",
+          "signature": "function debug($message, array $context = []): void"
+        },
+        "log": {
+          "origin": "Illuminate\\Log\\LogManager",
+          "path": "src/Illuminate/Log/LogManager.php",
+          "line": 811,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "level",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "message",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|\\Stringable"
+            },
+            {
+              "name": "context",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": "void",
+          "signature": "function log($level, $message, array $context = []): void"
+        },
+        "setApplication": {
+          "origin": "Illuminate\\Log\\LogManager",
+          "path": "src/Illuminate/Log/LogManager.php",
+          "line": 822,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "app",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Foundation\\Application"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function setApplication($app)"
+        },
+        "__call": {
+          "origin": "Illuminate\\Log\\LogManager",
+          "path": "src/Illuminate/Log/LogManager.php",
+          "line": 836,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "method",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "parameters",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function __call($method, $parameters)"
+        }
+      },
+      "documented_methods": {},
+      "mixins": [
+        "Illuminate\\Log\\Logger"
+      ]
+    },
+    "Illuminate\\Log\\LogServiceProvider": {
+      "kind": "class",
+      "path": "src/Illuminate/Log/LogServiceProvider.php",
+      "line": 7,
+      "parents": [
+        "Illuminate\\Support\\ServiceProvider"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "register": {
+          "origin": "Illuminate\\Log\\LogServiceProvider",
+          "path": "src/Illuminate/Log/LogServiceProvider.php",
+          "line": 14,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function register()"
+        }
+      }
+    },
     "Illuminate\\Log\\Logger": {
       "kind": "class",
       "path": "src/Illuminate/Log/Logger.php",
@@ -173092,6 +174507,99 @@
           "return_type": "",
           "doc_return": "mixed",
           "signature": "function __call($method, $parameters)"
+        }
+      }
+    },
+    "Illuminate\\Log\\ParsesLogConfiguration": {
+      "kind": "trait",
+      "path": "src/Illuminate/Log/ParsesLogConfiguration.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "getFallbackChannelName": {
+          "origin": "Illuminate\\Log\\ParsesLogConfiguration",
+          "path": "src/Illuminate/Log/ParsesLogConfiguration.php",
+          "line": 31,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getFallbackChannelName()"
+        },
+        "level": {
+          "origin": "Illuminate\\Log\\ParsesLogConfiguration",
+          "path": "src/Illuminate/Log/ParsesLogConfiguration.php",
+          "line": 41,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "config",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function level(array $config)"
+        },
+        "actionLevel": {
+          "origin": "Illuminate\\Log\\ParsesLogConfiguration",
+          "path": "src/Illuminate/Log/ParsesLogConfiguration.php",
+          "line": 60,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "config",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function actionLevel(array $config)"
+        },
+        "parseChannel": {
+          "origin": "Illuminate\\Log\\ParsesLogConfiguration",
+          "path": "src/Illuminate/Log/ParsesLogConfiguration.php",
+          "line": 77,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "config",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function parseChannel(array $config)"
         }
       }
     },

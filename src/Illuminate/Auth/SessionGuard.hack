@@ -136,7 +136,7 @@ final class SessionGuard<<<__Enforceable>> reify TUser as nonnull>
         if ($result['observed'] && $this->events is nonnull && $user is TUser) {
             // Mark first, so listeners can ask this guard for the current user.
             $eventKey = $this->key($version).':observed';
-            if ($request->context->get($eventKey) !== true) {
+            if ($request->context->getHidden($eventKey) !== true) {
                 $request->context->set($eventKey, true, true);
                 if ($request->sessionWasRecalled()) {
                     await $this->emit(new Login($this->name, $user, true));

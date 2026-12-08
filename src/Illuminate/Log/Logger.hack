@@ -8,6 +8,29 @@ use type Illuminate\Contracts\Support\{Arrayable, Jsonable};
 // message is checked when it is formatted.
 type LogMessage = mixed;
 
+// One message as the channels receive it: Monolog's LogRecord fields.
+// Processors may add "extra" fields, which are written when present.
+type LogRecord = shape(
+    'time' => string,
+    'level' => string,
+    'message' => string,
+    'context' => dict<string, mixed>,
+    ?'extra' => dict<string, mixed>,
+);
+
+// A Monolog processor: given a record, returns the record to write.
+type LogProcessor = (function(LogRecord): LogRecord);
+
+/**
+ * Laravel's Illuminate\Log\Logger. Laravel wraps a Monolog logger; here the
+ * logger writes to its channels (Hacklar\LogChannel: a minimum level, a
+ * format and a writer) itself, and getLogger() returns those channels.
+ * pushProcessor() and getProcessors() are the Monolog methods Laravel
+ * reaches through __call. Listeners registered with listen() are kept on
+ * the logger and run synchronously; when an event dispatcher is set,
+ * listen() registers on it and each MessageLogged is dispatched on it,
+ * waiting for its listeners because the level methods are not async.
+ */
 final class Logger {
     use \Illuminate\Support\Traits\Conditionable;
 
@@ -23,6 +46,10 @@ final class Logger {
         'emergency' => 600,
     ];
     private ?\Illuminate\Log\Context\Repository $scope = null;
+    private vec<LogProcessor> $processors = vec[];
+    // The event dispatcher instance.
+    protected ?\Illuminate\Events\Dispatcher<Events\MessageLogged> $dispatcher =
+        null;
     private vec<\Hacklar\LogChannel> $channels;
     // Shared with clones from withContext and forContext.
     private \HH\Lib\Ref<vec<(function(Events\MessageLogged): void)>> $listeners;
@@ -182,6 +209,13 @@ final class Logger {
     public function listen(
         (function(Events\MessageLogged): void) $callback,
     ): void {
+        $dispatcher = $this->dispatcher;
+        if ($dispatcher is nonnull) {
+            $dispatcher->listen(async $event ==> {
+                $callback($event);
+            });
+            return;
+        }
         $this->listeners->value[] = $callback;
     }
 
@@ -190,8 +224,43 @@ final class Logger {
         string $message,
         dict<string, mixed> $context = dict[],
     ): void {
+        $event = new Events\MessageLogged($level, $message, $context);
         foreach ($this->listeners->value as $listener)
-            $listener(new Events\MessageLogged($level, $message, $context));
+            $listener($event);
+        $dispatcher = $this->dispatcher;
+        if ($dispatcher is nonnull)
+            \HH\Asio\join($dispatcher->dispatch($event));
+    }
+
+    // Get the underlying logger: its channels.
+    public function getLogger(): vec<\Hacklar\LogChannel> {
+        return $this->channels;
+    }
+
+    // Monolog's pushProcessor: run $processor on each record before it
+    // is written.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public function pushProcessor(LogProcessor $processor): this {
+        $this->processors[] = $processor;
+        return $this;
+    }
+
+    // Monolog's getProcessors.
+    public function getProcessors(): vec<LogProcessor> {
+        return $this->processors;
+    }
+
+    // Get the event dispatcher instance.
+    public function getEventDispatcher(
+    ): ?\Illuminate\Events\Dispatcher<Events\MessageLogged> {
+        return $this->dispatcher;
+    }
+
+    // Set the event dispatcher instance.
+    public function setEventDispatcher(
+        \Illuminate\Events\Dispatcher<Events\MessageLogged> $dispatcher,
+    ): void {
+        $this->dispatcher = $dispatcher;
     }
 
     public function log(
@@ -209,6 +278,9 @@ final class Logger {
                 $context,
             ),
         );
+        foreach ($this->processors as $processor)
+            $record = $processor($record);
+        $extra = Shapes::idx($record, 'extra') ?? dict[];
         foreach ($this->channels as $channel) {
             if (self::PRIORITY[$level] < self::PRIORITY[$channel['level']])
                 continue;
@@ -229,6 +301,15 @@ final class Logger {
                         $record['context'],
                         \JSON_PARTIAL_OUTPUT_ON_ERROR,
                     ) as string
+                ).
+                (
+                    C\is_empty($extra)
+                        ? ''
+                        : ' extra='.
+                        (
+                            \json_encode($extra, \JSON_PARTIAL_OUTPUT_ON_ERROR)
+                                as string
+                        )
                 );
             ($channel['write'])($line);
         }

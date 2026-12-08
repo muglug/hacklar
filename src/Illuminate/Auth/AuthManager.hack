@@ -190,7 +190,7 @@ final class AuthManager<<<__Enforceable>> reify TUser as nonnull>
 
     public function getDefaultDriver(?Request $request = null): string {
         if ($request is null) return $this->default;
-        $selected = $request->context->get($this->selectionKey);
+        $selected = $request->context->getHidden($this->selectionKey);
         return $selected is string ? $selected : $this->default;
     }
 

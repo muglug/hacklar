@@ -3854,6 +3854,38 @@
     "Illuminate\\Contracts\\Redis\\Connector": {
       "hack": "src/Illuminate/Contracts/Redis/Connector.hack",
       "php": "src/Illuminate/Contracts/Redis/Connector.php"
+    },
+    "Illuminate\\Log\\LogManager": {
+      "hack": "src/Illuminate/Log/LogManager.hack",
+      "php": "src/Illuminate/Log/LogManager.php"
+    },
+    "Illuminate\\Log\\ParsesLogConfiguration": {
+      "hack": "src/Illuminate/Log/ParsesLogConfiguration.hack",
+      "php": "src/Illuminate/Log/ParsesLogConfiguration.php"
+    },
+    "Illuminate\\Log\\LogServiceProvider": {
+      "hack": "src/Illuminate/Log/LogServiceProvider.hack",
+      "php": "src/Illuminate/Log/LogServiceProvider.php"
+    },
+    "Illuminate\\Log\\Context\\ContextServiceProvider": {
+      "hack": "src/Illuminate/Log/Context/ContextServiceProvider.hack",
+      "php": "src/Illuminate/Log/Context/ContextServiceProvider.php"
+    },
+    "Illuminate\\Log\\Context\\ContextLogProcessor": {
+      "hack": "src/Illuminate/Log/Context/ContextLogProcessor.hack",
+      "php": "src/Illuminate/Log/Context/ContextLogProcessor.php"
+    },
+    "Illuminate\\Log\\Context\\Events\\ContextHydrated": {
+      "hack": "src/Illuminate/Log/Context/Events/ContextHydrated.hack",
+      "php": "src/Illuminate/Log/Context/Events/ContextHydrated.php"
+    },
+    "Illuminate\\Log\\Context\\Events\\ContextDehydrating": {
+      "hack": "src/Illuminate/Log/Context/Events/ContextDehydrating.hack",
+      "php": "src/Illuminate/Log/Context/Events/ContextDehydrating.php"
+    },
+    "Illuminate\\Contracts\\Log\\ContextLogProcessor": {
+      "hack": "src/Illuminate/Contracts/Log/ContextLogProcessor.hack",
+      "php": "src/Illuminate/Contracts/Log/ContextLogProcessor.php"
     }
   },
   "php_dependency_paths": {
@@ -3880,6 +3912,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "6f6f54eb9d5624cd0dc8dd7ad60d0086b1745c7eaef34bc0df7cfeb54cc157ac",
+  "upstream_snapshot_sha256": "0879da2fa6b55fbcbd5965afd675396f18e686d3bb02068d12c83e425bc47458",
   "baseline": "laravel-parity-baseline.json"
 }
