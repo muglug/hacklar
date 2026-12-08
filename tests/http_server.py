@@ -409,10 +409,10 @@ with tempfile.TemporaryDirectory() as directory:
     failed_id = artisan("announce", "retry me").decode().strip()
     with sqlite3.connect(env["DB_DATABASE"]) as db:
         db.execute("UPDATE lara_jobs SET attempts=3, available=0, failed_at=0 WHERE id=?", (failed_id,))
-    assert json.loads(artisan("queue:failed")) == [{"id": failed_id, "name": "announce", "attempts": 3}]
+    assert json.loads(artisan("queue:failed", "--json")) == [{"id": failed_id, "connection": "database", "queue": "default", "class": "announce", "failed_at": "1970-01-01 00:00:00"}]
     artisan("queue:retry", failed_id)
     artisan("queue:work", "--once")
-    assert json.loads(artisan("queue:failed")) == []
+    assert json.loads(artisan("queue:failed", "--json")) == []
     for _ in range(5):
         artisan("announce", "concurrent")
     artisan("queue:work", "--concurrency=4", "--max-jobs=2")
