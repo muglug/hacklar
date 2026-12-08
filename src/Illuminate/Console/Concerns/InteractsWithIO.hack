@@ -160,37 +160,8 @@ trait InteractsWithIO {
         vec<string> $headers,
         vec<vec<string>> $rows,
     ): Awaitable<void> {
-        $all = Vec\concat(vec[$headers], $rows);
-        $columns = Math\max(Vec\map($all, $row ==> C\count($row))) ?? 0;
-        $widths = Vec\map(
-            Vec\range(0, $columns - 1),
-            $column ==> Math\max(
-                Vec\map($all, $row ==> Str\length($row[$column] ?? '')),
-            ) ??
-                0,
-        );
-        $rule = '+'.
-            Str\join(
-                Vec\map($widths, $width ==> Str\repeat('-', $width + 2)),
-                '+',
-            ).
-            '+';
-        $render = (vec<string> $row) ==> '| '.
-            Str\join(
-                Vec\map_with_key(
-                    $widths,
-                    ($column, $width) ==>
-                        Str\pad_right($row[$column] ?? '', $width),
-                ),
-                ' | ',
-            ).
-            ' |';
-        await $this->line($rule);
-        await $this->line($render($headers));
-        await $this->line($rule);
-        foreach ($rows as $row)
-            await $this->line($render($row));
-        await $this->line($rule);
+        foreach (\HackCompat\Console\Components::tableLines($headers, $rows) as $line)
+            await $this->line($line);
     }
 
     public function withProgressBar<T>(

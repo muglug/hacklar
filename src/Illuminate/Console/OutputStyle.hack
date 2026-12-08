@@ -1,7 +1,16 @@
 namespace Illuminate\Console;
 
 use namespace HH\Lib\{C, IO, OS, Str, Vec};
-final class OutputStyle {
+
+// An answer askQuestion() supplies in place of reading one: text, a
+// confirmation, or a multi-select's values.
+case type QuestionAnswer = string | bool | vec<string>;
+
+// Laravel's OutputStyle over Symfony's SymfonyStyle. askQuestion() is the
+// hook Laravel's testing FakeOutputStyle overrides to answer questions;
+// here it returns null to read the answer from the input.
+/* HAKANA_IGNORE[MissingFinalOrAbstract] Illuminate\Testing\Console\FakeOutputStyle extends it. */
+class OutputStyle {
     private IO\BufferedReader $input;
     private \Hacklar\SerialQueue $writes;
     private \Illuminate\Support\Defer\DeferredCallbackCollection $deferred;
@@ -301,12 +310,28 @@ final class OutputStyle {
         $line = await $this->input->readLineAsync();
         return $line is null ? null : Str\strip_suffix($line, "\r");
     }
-    public function ask(
+    public async function ask(
         string $question,
         ?string $default = null,
         ?(function(string): ?string) $validate = null,
     ): Awaitable<string> {
-        return $this->prompt($question, $default, $validate, false);
+        $answer = $this->askQuestion($question);
+        if ($answer is nonnull) return self::answerText($answer);
+        return await $this->prompt($question, $default, $validate, false);
+    }
+
+    // The answer to a question, or null to read it from the input.
+    protected function askQuestion(
+        string $_question,
+        vec<string> $_choices = vec[],
+    ): ?QuestionAnswer {
+        return null;
+    }
+
+    private static function answerText(QuestionAnswer $answer): string {
+        if ($answer is bool) return $answer ? 'yes' : 'no';
+        if ($answer is string) return $answer;
+        return Str\join($answer, ',');
     }
 
     public async function secret(
@@ -314,6 +339,8 @@ final class OutputStyle {
         ?string $default = null,
         ?(function(string): ?string) $validate = null,
     ): Awaitable<string> {
+        $answer = $this->askQuestion($question);
+        if ($answer is nonnull) return self::answerText($answer);
         if (!$this->interactive || $this->scripted)
             return await $this->prompt($question, $default, $validate, true);
         $terminal = $this->terminalInput;
@@ -387,17 +414,20 @@ final class OutputStyle {
         }
         throw new \Hacklar\ConsolePromptCancelled();
     }
-    public function choice(
+    public async function choice(
         string $question,
         vec<string> $choices,
         ?string $default = null,
     ): Awaitable<string> {
         invariant(!C\is_empty($choices), 'Empty choice list');
-        return $this->ask(
+        $answer = $this->askQuestion($question, $choices);
+        if ($answer is nonnull) return self::answerText($answer);
+        return await $this->prompt(
             $question.' ('.Str\join($choices, '/').')',
             $default,
             $answer ==>
                 C\contains($choices, $answer) ? null : 'Select a listed value',
+            false,
         );
     }
     public async function select<T as arraykey>(
@@ -434,6 +464,23 @@ final class OutputStyle {
         bool $required,
     ): Awaitable<vec<T>> {
         invariant($items !== vec[], 'Empty choice list');
+        $supplied = $this->askQuestion(
+            $question,
+            Vec\map($items, $item ==> $item['label']),
+        );
+        if ($supplied is nonnull) {
+            $wanted = $supplied is vec<_>
+                ? $supplied
+                : vec[self::answerText($supplied)];
+            return Vec\map(
+                Vec\filter(
+                    $items,
+                    $item ==> C\contains($wanted, (string)$item['value']) ||
+                        C\contains($wanted, $item['label']),
+                ),
+                $item ==> $item['value'],
+            );
+        }
         $options = dict[];
         $allowed = keyset[];
         $marked = vec[];

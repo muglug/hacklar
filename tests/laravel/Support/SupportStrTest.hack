@@ -1,6 +1,7 @@
 namespace Hacklar\Test\Laravel\Support;
 
-use type Hacklar\Test\Laravel\{DataProvider, TestCase};
+use type Hacklar\Test\Laravel\TestCase;
+use type HackCompat\Testing\DataProvider;
 use type Illuminate\Support\{Collection, Str, StringOrIterable};
 use namespace HH\Lib\Str;
 

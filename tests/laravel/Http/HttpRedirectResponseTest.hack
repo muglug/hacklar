@@ -1,7 +1,8 @@
 namespace Hacklar\Test\Laravel\Http;
 
 use type HackCompat\Http\Cookie;
-use type Hacklar\Test\Laravel\{DataProvider, TestCase};
+use type Hacklar\Test\Laravel\TestCase;
+use type HackCompat\Testing\DataProvider;
 use type Illuminate\Http\{RedirectResponse, Request};
 use type Illuminate\Session\{NullSessionHandler, Store};
 use type Illuminate\Support\{MessageBag, ViewErrorBag};

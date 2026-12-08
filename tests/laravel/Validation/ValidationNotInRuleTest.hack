@@ -1,6 +1,7 @@
 namespace Hacklar\Test\Laravel\Validation;
 
-use type Hacklar\Test\Laravel\{DataProvider, TestCase};
+use type Hacklar\Test\Laravel\TestCase;
+use type HackCompat\Testing\DataProvider;
 use type Illuminate\Support\Collection;
 use type Illuminate\Translation\{ArrayLoader, Translator};
 use type Illuminate\Validation\{Rule, Validator};

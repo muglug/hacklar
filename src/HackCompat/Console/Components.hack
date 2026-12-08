@@ -1,6 +1,6 @@
 namespace HackCompat\Console;
 
-use namespace HH\Lib\{Math, Str};
+use namespace HH\Lib\{C, Math, Str, Vec};
 use type Illuminate\Console\OutputStyle;
 
 /**
@@ -11,6 +11,44 @@ use type Illuminate\Console\OutputStyle;
  * explicit functions.
  */
 final abstract class Components {
+    // The lines of a plain text table with columns padded to their
+    // widest cell, as Command::table() writes it.
+    public static function tableLines(
+        vec<string> $headers,
+        vec<vec<string>> $rows,
+    ): vec<string> {
+        $all = Vec\concat(vec[$headers], $rows);
+        $columns = Math\max(Vec\map($all, $row ==> C\count($row))) ?? 0;
+        $widths = Vec\map(
+            Vec\range(0, $columns - 1),
+            $column ==> Math\max(
+                Vec\map($all, $row ==> Str\length($row[$column] ?? '')),
+            ) ??
+                0,
+        );
+        $rule = '+'.
+            Str\join(
+                Vec\map($widths, $width ==> Str\repeat('-', $width + 2)),
+                '+',
+            ).
+            '+';
+        $render = (vec<string> $row) ==> '| '.
+            Str\join(
+                Vec\map_with_key(
+                    $widths,
+                    ($column, $width) ==>
+                        Str\pad_right($row[$column] ?? '', $width),
+                ),
+                ' | ',
+            ).
+            ' |';
+        return Vec\concat(
+            vec[$rule, $render($headers), $rule],
+            Vec\map($rows, $render),
+            vec[$rule],
+        );
+    }
+
     public static async function info(
         OutputStyle $output,
         string $message,

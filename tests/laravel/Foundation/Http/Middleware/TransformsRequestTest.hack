@@ -1,6 +1,7 @@
 namespace Hacklar\Test\Laravel\Foundation\Http\Middleware;
 
-use type Hacklar\Test\Laravel\{DataProvider, TestCase};
+use type Hacklar\Test\Laravel\TestCase;
+use type HackCompat\Testing\DataProvider;
 use type Illuminate\Foundation\Http\Middleware\{
     ConvertEmptyStringsToNull,
     TransformsRequest,

@@ -2,7 +2,8 @@ namespace Hacklar\Test\Laravel\Console\Scheduling;
 
 use namespace HH\Lib\Regex;
 use type Hacklar\QueuedCommand;
-use type Hacklar\Test\Laravel\{DataProvider, TestCase};
+use type Hacklar\Test\Laravel\TestCase;
+use type HackCompat\Testing\DataProvider;
 use type HH\Lib\Ref;
 use type Illuminate\Console\Events\{ScheduledTaskFailed, ScheduledTaskFinished};
 use type Illuminate\Console\Scheduling\{EventMutex, Schedule, SchedulingMutex};
