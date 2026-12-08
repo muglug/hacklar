@@ -1093,13 +1093,39 @@ final class Validator implements \Illuminate\Contracts\Validation\Validator {
             ? \get_class($rule->invokable())
             : \get_class($rule);
 
-        if ($rule is \Illuminate\Contracts\Validation\ValidatorAwareRule)
+        // The Email, File and Password rules validate the attribute again
+        // with a nested validator, so, as Laravel passes them the
+        // placeholder-encoded attribute, they get the attribute with the
+        // dots inside its data keys escaped, displayed as the original.
+        $ruleAttribute = $attribute;
+        $keys = $this->attributeKeys[$attribute] ?? null;
+        if (
+            $keys is nonnull &&
+            (
+                $rule is Rules\Email ||
+                $rule is Rules\File ||
+                $rule is Rules\Password
+            )
+        ) {
+            $ruleAttribute = Str\join(
+                Vec\map($keys, $key ==> Str\replace((string)$key, '.', '\\.')),
+                '.',
+            );
+        }
+
+        if ($rule is \Illuminate\Contracts\Validation\ValidatorAwareRule) {
+            if ($ruleAttribute !== $attribute)
+                $this->addCustomAttributes(dict[
+                    $ruleAttribute =>
+                        $this->customAttributes[$attribute] ?? $attribute,
+                ]);
             $rule->setValidator($this);
+        }
 
         if ($rule is \Illuminate\Contracts\Validation\DataAwareRule)
             $rule->setData($this->data);
 
-        if ($rule->passes($attribute, $value)) return;
+        if ($rule->passes($ruleAttribute, $value)) return;
 
         $messages = $this->getFromLocalArray($attribute, $ruleClass) ??
             $rule->message();

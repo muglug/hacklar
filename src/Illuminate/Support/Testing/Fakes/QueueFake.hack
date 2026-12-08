@@ -399,9 +399,17 @@ final class QueueFake implements Fake {
         return $this;
     }
 
-    // Get the size of the queue.
+    // Get the size of the queue: the jobs pushed onto exactly that queue.
+    // Laravel's null counts the jobs pushed without a queue, which are
+    // recorded on the default queue here.
     public function size(?string $queue = null): int {
-        return C\count(self::onQueue($this->jobs, $queue));
+        $queue ??= 'default';
+        return C\count(
+            Vec\filter(
+                $this->jobs,
+                $record ==> $record['job']['queue'] === $queue,
+            ),
+        );
     }
 
     // Get the number of pending jobs.

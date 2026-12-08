@@ -137,7 +137,8 @@ async function package_tests(): Awaitable<void> {
     );
     invariant(
         $asset->status === 200 &&
-            ($asset->headers['Content-Type'] ?? '') === 'text/css',
+            ($asset->headers['Content-Type'] ?? '') ===
+                'text/css; charset=utf-8',
         'Declared package asset',
     );
     $response =
