@@ -191,7 +191,9 @@ async function event_broadcast_tests(): Awaitable<void> {
         );
 
         await $events->dispatch(new OrderBroadcast('rejected'));
-        await expect_job_failure<Hacklar\FailJob>($queue);
+        await expect_job_failure<\Illuminate\Queue\ManuallyFailedException>(
+            $queue,
+        );
         $failed = await $queue->failed();
         $retried = await $queue->workOne();
         invariant(

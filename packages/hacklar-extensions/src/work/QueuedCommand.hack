@@ -76,10 +76,14 @@ final class QueuedCommand {
         $name = $fields['name'] ?? null;
         $encoded = $fields['payload'] ?? null;
         if (!($encoded is string))
-            throw new \Hacklar\InvalidJobPayload('Malformed queued command');
+            throw new \Illuminate\Queue\InvalidPayloadException(
+                'Malformed queued command',
+            );
         $payload = \base64_decode($encoded, true);
         if (!($name is string) || !($payload is string))
-            throw new \Hacklar\InvalidJobPayload('Malformed queued command');
+            throw new \Illuminate\Queue\InvalidPayloadException(
+                'Malformed queued command',
+            );
         $command = new QueuedCommand(
             shape('name' => $name, 'payload' => $payload),
             self::optionalString($fields['connection'] ?? null),
@@ -118,7 +122,9 @@ final class QueuedCommand {
             \JSON_UNESCAPED_SLASHES | \JSON_PRESERVE_ZERO_FRACTION,
         );
         if ($error is nonnull || !($json is string))
-            throw new \Hacklar\InvalidJobPayload('Cannot encode queued data');
+            throw new \Illuminate\Queue\InvalidPayloadException(
+                'Cannot encode queued data',
+            );
         return $json;
     }
 
@@ -133,7 +139,9 @@ final class QueuedCommand {
             \JSON_FB_HACK_ARRAYS,
         );
         if ($error is nonnull)
-            throw new \Hacklar\InvalidJobPayload('Malformed queued data');
+            throw new \Illuminate\Queue\InvalidPayloadException(
+                'Malformed queued data',
+            );
         return $value;
     }
 
@@ -142,7 +150,9 @@ final class QueuedCommand {
         if ($value is null) return dict[];
         if ($value is vec<_> && C\is_empty($value)) return dict[];
         if (!($value is dict<_, _>))
-            throw new \Hacklar\InvalidJobPayload('Malformed queued data');
+            throw new \Illuminate\Queue\InvalidPayloadException(
+                'Malformed queued data',
+            );
         $fields = dict[];
         foreach ($value as $key => $field)
             $fields[(string)$key] = $field;
@@ -155,10 +165,14 @@ final class QueuedCommand {
 
     private static function strings(mixed $value): vec<string> {
         if (!($value is vec<_>))
-            throw new \Hacklar\InvalidJobPayload('Malformed queued data');
+            throw new \Illuminate\Queue\InvalidPayloadException(
+                'Malformed queued data',
+            );
         return Vec\map($value, $item ==> {
             if (!($item is string))
-                throw new \Hacklar\InvalidJobPayload('Malformed queued data');
+                throw new \Illuminate\Queue\InvalidPayloadException(
+                    'Malformed queued data',
+                );
             return $item;
         });
     }

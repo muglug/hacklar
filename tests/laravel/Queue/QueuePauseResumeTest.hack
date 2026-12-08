@@ -12,15 +12,15 @@ use type Hacklar\Test\Laravel\TestCase;
  *
  * Laravel's manager keeps pause flags in the cache; here they are rows of
  * a Hacklar\QueuePauseState in an in-memory SQLite database, read through
- * a frozen Hacklar\Clock that stands in for Carbon::setTestNow. Pause
- * events go to the typed dispatcher passed to usePauseState rather than
- * the application's event dispatcher. Manager methods are async.
+ * a frozen Hacklar\Clock that stands in for Carbon::setTestNow. ParsesQueue
+ * takes the queue manager, whose default connection stands in for the
+ * queue.default configuration. Pause events go to the typed dispatcher
+ * passed to usePauseState rather than the application's event dispatcher.
+ * Manager methods are async.
  *
  * Left out:
  * - testPauseChecksDoNotBatchTheGlobalKeyWithQueueKeys: it guards Redis
  *   Cluster key slots in the cache store; pause state is SQL here.
- * - testParsingQueueString: there is no ParsesQueue trait; queue commands
- *   take --connection and --queue options instead of connection:queue.
  */
 final class QueuePauseResumeTest extends TestCase {
     public async function testPauseQueueWithConnection(): Awaitable<void> {
@@ -229,6 +229,28 @@ final class QueuePauseResumeTest extends TestCase {
 
     // A manager whose pause state lives in an in-memory SQLite database
     // read through a frozen clock, with the pause events it dispatched.
+    public function testParsingQueueString(): void {
+        $parser = new PauseQueueParser();
+        $manager = new QueueManager('redis');
+
+        self::assertSame(
+            tuple('redis', 'default'),
+            $parser->parse('', $manager),
+        );
+        self::assertSame(
+            tuple('redis', 'emails'),
+            $parser->parse('emails', $manager),
+        );
+        self::assertSame(
+            tuple('database', 'notifications'),
+            $parser->parse('database:notifications', $manager),
+        );
+        self::assertSame(
+            tuple('redis', 'foo:bar'),
+            $parser->parse('redis:foo:bar', $manager),
+        );
+    }
+
     private static async function manager(
     ): Awaitable<(QueueManager, Clock, Ref<vec<QueuePauseEvent>>)> {
         $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
@@ -246,6 +268,17 @@ final class QueuePauseResumeTest extends TestCase {
         $manager = (new QueueManager('redis'))
             ->usePauseState(new QueuePauseState($db, $clock), $events);
         return tuple($manager, $clock, $observed);
+    }
+}
+
+final class PauseQueueParser {
+    use \Illuminate\Queue\Console\Concerns\ParsesQueue;
+
+    public function parse(
+        string $queue,
+        QueueManager $manager,
+    ): (string, string) {
+        return $this->parseQueue($queue, $manager);
     }
 }
 

@@ -32,7 +32,10 @@ case type QueuePauseEvent = QueuePaused
     | QueuesPaused
     | QueuesResumed;
 
-final class QueueManager {
+final class QueueManager
+    implements
+        \Illuminate\Contracts\Queue\Factory,
+        \Illuminate\Contracts\Queue\Monitor {
     use \Illuminate\Support\InteractsWithTime;
     private ?QueuePauseState $pauseState = null;
     private ?Dispatcher<QueuePauseEvent> $pauseEvents = null;
@@ -44,6 +47,7 @@ final class QueueManager {
             'discard' => tuple(null, null),
         ];
     private QueueRoutes $routes;
+    private dict<string, \Hacklar\ImmediateQueue> $immediate = dict[];
     private keyset<string> $resolved = keyset[];
 
     public function __construct(
@@ -287,6 +291,36 @@ final class QueueManager {
         $this->connections[$name] = tuple($connect, $defaultQueue);
     }
 
+    /**
+     * Add a connection opened by a connector, as Laravel's addConnector
+     * registers a driver's connector. A SyncConnector or NullConnector
+     * connection runs in Hacklar\JobQueue's sync or discard mode.
+     */
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function addConnector(
+        string $name,
+        Connectors\ConnectorInterface $connector,
+        ?string $defaultQueue = null,
+    ): void {
+        $this->add(
+            $name,
+            ($db, $queue, $shortPoll) ==>
+                $connector->connect($db, $queue, $shortPoll),
+            $defaultQueue,
+        );
+        if ($connector is Connectors\SyncConnector)
+            $this->immediate[$name] = \Hacklar\ImmediateQueue::SYNC;
+        else if ($connector is Connectors\NullConnector)
+            $this->immediate[$name] = \Hacklar\ImmediateQueue::DISCARD;
+    }
+
+    // Whether the named connection runs jobs at once or discards them,
+    // rather than queueing them.
+    public function immediateMode(string $name): ?\Hacklar\ImmediateQueue {
+        return
+            $this->immediate[$name] ?? \Hacklar\ImmediateQueue::coerce($name);
+    }
+
     // Whether connection() has resolved the named connection.
     public function connected(?string $name = null): bool {
         return C\contains($this->resolved, $this->getName($name));
@@ -335,7 +369,7 @@ final class QueueManager {
         ?string $connection = null,
         ?string $queue = null,
         bool $shortPoll = false,
-    ): ?\Hacklar\QueueTransport {
+    ): ?\Illuminate\Queue\Queue {
         list($name, $lane) = $this->select($connection, $queue);
         $this->resolved[] = $name;
         $factory = $this->connections[$name][0];

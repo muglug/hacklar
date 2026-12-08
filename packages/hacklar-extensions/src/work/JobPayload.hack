@@ -27,7 +27,7 @@ final class JobPayload<T> {
             \JSON_PRESERVE_ZERO_FRACTION,
         );
         if ($error is nonnull || !($json is string))
-            throw new \Hacklar\InvalidJobPayload(
+            throw new \Illuminate\Queue\InvalidPayloadException(
                 'Cannot encode job input as JSON',
             );
         return $json;
@@ -46,7 +46,9 @@ final class JobPayload<T> {
             \JSON_FB_HACK_ARRAYS,
         );
         if ($error is nonnull)
-            throw new \Hacklar\InvalidJobPayload('Invalid job input JSON');
+            throw new \Illuminate\Queue\InvalidPayloadException(
+                'Invalid job input JSON',
+            );
         return $this->hydrateValue($db, $value);
     }
 }

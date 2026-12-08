@@ -2,7 +2,7 @@ namespace Illuminate\Queue;
 
 use namespace HH\Lib\{C, Math, SecureRandom, Str, Vec};
 use type Hacklar\{FailedJob, FailedJobData, Sql, Value};
-final class SqsQueue extends \Hacklar\QueueTransport {
+final class SqsQueue extends \Illuminate\Queue\Queue {
     use \Illuminate\Support\InteractsWithTime;
     private string $scope;
     private ?string $resolvedUrl = null;
@@ -31,6 +31,31 @@ final class SqsQueue extends \Hacklar\QueueTransport {
     }
     public function outbox(): \Hacklar\QueueOutbox {
         return new \Hacklar\QueueOutbox('lara_sqs_jobs', $this->scope);
+    }
+
+    // Create the job object for a delivery this queue claimed.
+    <<__Override>>
+    public function newJob(
+        \Hacklar\QueueJob $reserved,
+        string $name,
+        string $queue,
+        string $connection,
+        ?\Hacklar\QueuedCommand $command,
+        ?\Hacklar\JobPolicy $policy,
+    ): Jobs\Job {
+        return new Jobs\SqsJob(
+            $reserved['id'],
+            $name,
+            $queue,
+            $reserved['attempts'] ?? 1,
+            $connection,
+            null,
+            $command,
+            $policy,
+            $reserved['payload'],
+            $this,
+            $reserved,
+        );
     }
 
     private static function object(string $json): dict<arraykey, mixed> {
@@ -454,7 +479,7 @@ final class SqsQueue extends \Hacklar\QueueTransport {
             $this->cloud is null,
             'Cloud failures are managed in the dashboard',
         );
-        return await \Hacklar\QueueTransport::removeFailed(
+        return await \Illuminate\Queue\Queue::removeFailed(
             $this->db,
             'lara_sqs_jobs',
             $id,

@@ -429,21 +429,21 @@ async function mail_queue_payload_test(
     $before = $transport->messages()->count();
     $legacy = \json_encode(dict['subject' => 'Plain']) as string;
     await $jobs->push(SendQueuedMailable::JOB, $legacy);
-    await expect_job_failure<Hacklar\InvalidJobPayload>($jobs);
+    await expect_job_failure<\Illuminate\Queue\InvalidPayloadException>($jobs);
     await $jobs->push(
         SendQueuedMailable::JOB,
         Hacklar\QueuedDelivery::PREFIX.$legacy,
     );
-    await expect_job_failure<Hacklar\InvalidJobPayload>($jobs);
+    await expect_job_failure<\Illuminate\Queue\InvalidPayloadException>($jobs);
     $other = new Hacklar\QueuedDelivery(
         \Illuminate\Notifications\SendQueuedNotifications::JOB,
         () ==> $crypt,
     );
     await $jobs->push(SendQueuedMailable::JOB, $other->seal($legacy));
-    await expect_job_failure<Hacklar\InvalidJobPayload>($jobs);
+    await expect_job_failure<\Illuminate\Queue\InvalidPayloadException>($jobs);
     $mine = new Hacklar\QueuedDelivery(SendQueuedMailable::JOB, () ==> $crypt);
     await $jobs->push(SendQueuedMailable::JOB, $mine->seal($legacy));
-    await expect_job_failure<Hacklar\InvalidJobPayload>($jobs);
+    await expect_job_failure<\Illuminate\Queue\InvalidPayloadException>($jobs);
     $failed = await $jobs->failed();
     invariant(
         $transport->messages()->count() === $before && C\count($failed) === 4,

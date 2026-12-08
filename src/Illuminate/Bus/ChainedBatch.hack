@@ -209,7 +209,9 @@ final class ChainedBatch implements \Illuminate\Contracts\Queue\ShouldQueue {
         $jobs = vec[];
         $encoded = $payload['jobs'] ?? null;
         if (!($encoded is vec<_>))
-            throw new \Hacklar\InvalidJobPayload('Malformed chained batch');
+            throw new \Illuminate\Queue\InvalidPayloadException(
+                'Malformed chained batch',
+            );
         foreach ($encoded as $job) {
             if ($job is string) {
                 $jobs[] = \Hacklar\QueuedCommand::unserialize($job);
@@ -220,7 +222,9 @@ final class ChainedBatch implements \Illuminate\Contracts\Queue\ShouldQueue {
                         \Hacklar\QueuedCommand::unserialize($link as string),
                 );
             } else {
-                throw new \Hacklar\InvalidJobPayload('Malformed chained batch');
+                throw new \Illuminate\Queue\InvalidPayloadException(
+                    'Malformed chained batch',
+                );
             }
         }
         $pending = new PendingBatch(Container::getInstance(), $jobs);

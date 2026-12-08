@@ -88,7 +88,9 @@ async function job_policy_tests(): Awaitable<void> {
         );
         await $jobs->push('release', '');
         invariant(await $jobs->workOne(), 'Release first attempt');
-        await expect_job_failure<Hacklar\JobAttemptsExhausted>($jobs);
+        await expect_job_failure<
+            \Illuminate\Queue\MaxAttemptsExceededException,
+        >($jobs);
         invariant(
             ((await $jobs->failed())[0]['attempts'] ?? null) === 2,
             'Release counts towards configured limit',
@@ -138,7 +140,9 @@ async function job_policy_tests(): Awaitable<void> {
         );
         await $jobs->push('timeout', '');
         $start = (float)\microtime(true);
-        await expect_job_failure<Hacklar\JobTimeout>($jobs);
+        await expect_job_failure<\Illuminate\Queue\TimeoutExceededException>(
+            $jobs,
+        );
         invariant(
             (float)\microtime(true) - $start < 2.0,
             'Cooperative timeout interrupts sleep',
@@ -153,10 +157,12 @@ async function job_policy_tests(): Awaitable<void> {
             'Delete skips failure recording',
         );
         $jobs->register('fatal', async $_ ==> {
-            throw new Hacklar\FailJob('permanent');
+            throw new \Illuminate\Queue\ManuallyFailedException('permanent');
         });
         await $jobs->push('fatal', '');
-        await expect_job_failure<Hacklar\FailJob>($jobs);
+        await expect_job_failure<\Illuminate\Queue\ManuallyFailedException>(
+            $jobs,
+        );
         $failed = await $jobs->failed();
         invariant(
             C\any(
@@ -181,7 +187,9 @@ async function job_policy_tests(): Awaitable<void> {
                 'UPDATE lara_jobs SET queued_at=0 WHERE failed_at IS NULL',
             ),
         );
-        await expect_job_failure<Hacklar\JobAttemptsExhausted>($jobs);
+        await expect_job_failure<
+            \Illuminate\Queue\MaxAttemptsExceededException,
+        >($jobs);
         invariant(
             (await $jobs->status())['failed'] === 4,
             'Retry window expires even before first delivery',
@@ -277,14 +285,31 @@ async function attempt_middleware_contract(
                         tuple('after', $attempt->number, $payload);
                 }
             },
-            Hacklar\JobLocks::withoutOverlapping(
-                new \Illuminate\Cache\DatabaseStore($db, 'cache'),
-                $v ==> $v,
-                60,
-                25,
-            ),
+            async (
+                \Illuminate\Queue\Jobs\Job $attempt,
+                string $payload,
+                Hacklar\ManagedJobHandler $next,
+            ) ==> {
+                // The lock key is the payload, under the shared job: prefix.
+                $overlap = (
+                    new \Illuminate\Queue\Middleware\WithoutOverlapping(
+                        $payload,
+                        25,
+                        60,
+                    )
+                )
+                    ->shared()
+                    ->withPrefix('job:');
+                await $overlap->handle($attempt, $payload, $next);
+            },
         ],
     );
+    \Illuminate\Container\Container::getInstance()
+        ->instance<\Illuminate\Cache\Repository>(
+            new \Illuminate\Cache\Repository(
+                new \Illuminate\Cache\DatabaseStore($db, 'cache'),
+            ),
+        );
     $held = new \Illuminate\Cache\DatabaseLock(
         $db,
         'cache_locks',
@@ -507,7 +532,9 @@ async function durable_chain_failure_contract(
         },
     );
     $jobs->register('chain-fatal', async $_ ==> {
-        throw new Hacklar\FailJob('Terminal chain fixture');
+        throw new \Illuminate\Queue\ManuallyFailedException(
+            'Terminal chain fixture',
+        );
     });
     $jobs->register('chain-tail', async $_ ==> {
         invariant_violation('The chain tail must not run');
@@ -516,7 +543,7 @@ async function durable_chain_failure_contract(
         ->chain(vec[test_command('chain-fatal'), test_command('chain-tail')])
         ->catch('test.chain-catch')
         ->dispatch();
-    await expect_job_failure<Hacklar\FailJob>($jobs);
+    await expect_job_failure<\Illuminate\Queue\ManuallyFailedException>($jobs);
     invariant(
         $caught->value === vec['Terminal chain fixture'],
         'Provider rejection runs the chain catch callback once',
@@ -541,7 +568,9 @@ async function durable_batch_retry_contract(
         );
     $jobs->register('batch-retry-item', async $value ==> {
         if ($value === 'retry' && $fail->value)
-            throw new Hacklar\FailJob('First provider delivery fails');
+            throw new \Illuminate\Queue\ManuallyFailedException(
+                'First provider delivery fails',
+            );
         $outputs->value[] = $value;
     });
     $batch = await $bus->batch(vec[
@@ -557,7 +586,7 @@ async function durable_batch_retry_contract(
     for ($i = 0; $i < 2; $i++) {
         try {
             invariant(await $jobs->workOne(), 'Each batch job is delivered');
-        } catch (Hacklar\FailJob $_) {
+        } catch (\Illuminate\Queue\ManuallyFailedException $_) {
             $rejections++;
         }
     }

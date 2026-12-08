@@ -4,7 +4,14 @@ use namespace HH\Lib\{C, SecureRandom, Vec};
 use type HH\Lib\Ref;
 use type Illuminate\Database\Connection;
 use type Illuminate\Database\Migrations\Migrator;
-use type Illuminate\Queue\{RedisQueue, Worker, WorkerOptions, WorkerStopReason};
+use type Illuminate\Queue\{
+    MaxAttemptsExceededException,
+    RedisQueue,
+    TimeoutExceededException,
+    Worker,
+    WorkerOptions,
+    WorkerStopReason,
+};
 use type Illuminate\Queue\Events\{
     JobAttempted,
     JobFailed,
@@ -14,13 +21,7 @@ use type Illuminate\Queue\Events\{
     WorkerStopping,
 };
 use type Hacklar\Testing\ConsoleCommand;
-use type Hacklar\{
-    JobAttemptsExhausted,
-    JobQueue,
-    JobTimeout,
-    Sql,
-    WorkerEvents,
-};
+use type Hacklar\{JobQueue, Sql, WorkerEvents};
 
 <<__EntryPoint>>
 async function queue_worker_timeout_tests(): Awaitable<void> {
@@ -129,7 +130,7 @@ async function cooperative_worker_policy(
             $event->timeout === 0.03 &&
             C\count($failed->value) === 1 &&
             C\is_empty($released->value) &&
-            C\lastx($attempts->value)->exception is JobTimeout,
+            C\lastx($attempts->value)->exception is TimeoutExceededException,
         'Per-job timeout wins and fail-on-timeout exhausts the delivery immediately',
     );
     $entry = await $queue->failedJobs()->find($short);
@@ -180,7 +181,7 @@ async function expect_worker_timeout(
 ): Awaitable<void> {
     try {
         await $run();
-    } catch (JobTimeout $_) {
+    } catch (TimeoutExceededException $_) {
         return;
     }
     invariant_violation('Expected an observed job timeout');
@@ -262,7 +263,7 @@ async function artisan_worker_defaults(
                 Vec\concat($base, vec['--once', '--tries=1']),
             );
             invariant_violation('Expected the Artisan attempt limit to apply');
-        } catch (JobAttemptsExhausted $_) {
+        } catch (MaxAttemptsExceededException $_) {
         }
         $entry = await $queue->failedJobs()->find($id);
         invariant(

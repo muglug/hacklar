@@ -21,7 +21,7 @@ final class QueuedDelivery {
             // Queued versions before encryption wrote a JSON object directly.
             if (Str\starts_with(Str\trim_left($payload), '{'))
                 return shape('payload' => $payload, 'legacy' => true);
-            throw new \Hacklar\InvalidJobPayload(
+            throw new \Illuminate\Queue\InvalidPayloadException(
                 'Unknown queued delivery format',
             );
         }
@@ -31,13 +31,13 @@ final class QueuedDelivery {
                 Str\strip_prefix($payload, self::PREFIX),
             );
         } catch (\Illuminate\Contracts\Encryption\DecryptException $_) {
-            throw new \Hacklar\InvalidJobPayload(
+            throw new \Illuminate\Queue\InvalidPayloadException(
                 'Invalid encrypted queued delivery',
             );
         }
         $domain = $this->domain();
         if (!Str\starts_with($plaintext, $domain))
-            throw new \Hacklar\InvalidJobPayload(
+            throw new \Illuminate\Queue\InvalidPayloadException(
                 'Queued delivery belongs to another job',
             );
         return shape(

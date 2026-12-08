@@ -47,7 +47,9 @@ final class QueuedCommand implements \Illuminate\Contracts\Queue\ShouldQueue {
     public static function fromPayload(string $payload): QueuedCommand {
         $data = \json_decode($payload, true, 512, \JSON_FB_HACK_ARRAYS);
         if (!($data is vec<_>))
-            throw new \Hacklar\InvalidJobPayload('Malformed queued command');
+            throw new \Illuminate\Queue\InvalidPayloadException(
+                'Malformed queued command',
+            );
         return new QueuedCommand(Vec\map($data, $item ==> (string)$item));
     }
 

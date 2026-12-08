@@ -53,8 +53,9 @@ async function verify_job_payload(): Awaitable<void> {
             ),
             async ($source, $wire) ==> {
                 if (!($wire is dict<_, _>))
-                    throw
-                        new Hacklar\InvalidJobPayload('Expected a job object');
+                    throw new \Illuminate\Queue\InvalidPayloadException(
+                        'Expected a job object',
+                    );
                 return shape(
                     'optional' => await $optional->hydrateValue(
                         $source,
@@ -183,7 +184,7 @@ async function expect_invalid_job_payload(
 ): Awaitable<void> {
     try {
         await $operation();
-    } catch (Hacklar\InvalidJobPayload $_) {
+    } catch (\Illuminate\Queue\InvalidPayloadException $_) {
         return;
     }
     invariant_violation('Expected invalid job payload');

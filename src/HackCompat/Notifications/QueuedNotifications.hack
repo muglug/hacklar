@@ -66,7 +66,7 @@ final class QueuedNotifications {
     ): Notification {
         $decode = $this->notificationDecoders[$value['class']] ?? null;
         if ($decode is null)
-            throw new \Hacklar\InvalidJobPayload(
+            throw new \Illuminate\Queue\InvalidPayloadException(
                 'Unregistered queued notification ['.$value['class'].']',
             );
         return $decode($value['data']);
@@ -101,7 +101,7 @@ final class QueuedNotifications {
         }
         $decode = $this->notifiableDecoders[$value['class']] ?? null;
         if ($decode is null)
-            throw new \Hacklar\InvalidJobPayload(
+            throw new \Illuminate\Queue\InvalidPayloadException(
                 'Unregistered queued notifiable ['.$value['class'].']',
             );
         return await $decode($value['data']);

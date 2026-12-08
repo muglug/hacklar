@@ -102,11 +102,15 @@ final class SendQueuedMailable {
         $jobs->register(self::JOB, async $payload ==> {
             $opened = $delivery->open($payload);
             if ($opened['legacy'])
-                throw new \Hacklar\InvalidJobPayload('Unencrypted queued mail');
+                throw new \Illuminate\Queue\InvalidPayloadException(
+                    'Unencrypted queued mail',
+                );
             try {
                 $job = self::fromPayload($opened['payload']);
             } catch (\Throwable $_) {
-                throw new \Hacklar\InvalidJobPayload('Invalid queued mail');
+                throw new \Illuminate\Queue\InvalidPayloadException(
+                    'Invalid queued mail',
+                );
             }
             await $job->handle($mailers());
         });
@@ -203,7 +207,9 @@ final class SendQueuedMailable {
         // An empty object may arrive as [].
         if ($value is vec<_> && C\is_empty($value)) return dict[];
         if (!($value is dict<_, _>))
-            throw new \Hacklar\InvalidJobPayload('Malformed queued mail');
+            throw new \Illuminate\Queue\InvalidPayloadException(
+                'Malformed queued mail',
+            );
         $fields = dict[];
         foreach ($value as $key => $field)
             $fields[(string)$key] = $field;
@@ -212,7 +218,9 @@ final class SendQueuedMailable {
 
     private static function items(mixed $value): vec<mixed> {
         if (!($value is vec<_>))
-            throw new \Hacklar\InvalidJobPayload('Malformed queued mail');
+            throw new \Illuminate\Queue\InvalidPayloadException(
+                'Malformed queued mail',
+            );
         return $value;
     }
 

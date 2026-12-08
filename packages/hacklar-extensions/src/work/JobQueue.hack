@@ -59,7 +59,17 @@ type JobDecision = shape(
 );
 type JobResume = shape('at' => int, 'suspended' => bool);
 
-final class JobQueue {
+/**
+ * The queue an application pushes jobs to and a worker runs them from: a
+ * named handler registry over a driver queue (Illuminate\Queue\Queue), or
+ * over the built-in lara_jobs table, the sync connection or the discard
+ * connection. It is Laravel's Queue contract for one queue name.
+ */
+final class JobQueue
+    implements
+        \Illuminate\Contracts\Queue\Queue,
+        \Illuminate\Contracts\Queue\ClearableQueue {
+    use \Illuminate\Queue\Attributes\ReadsQueueAttributes;
     const string DEBOUNCE_JOB = 'lara.debounced';
     const string WORKFLOW_RETRY_JOB = 'lara.workflow.retry';
     const string WORKFLOW_WAKE_JOB = 'lara.workflow.wake';
@@ -94,7 +104,7 @@ final class JobQueue {
     ): Awaitable<?string>)> $flows = dict[];
     public function __construct(
         private \Illuminate\Database\Connection $db,
-        private ?\Hacklar\QueueTransport $transport = null,
+        private ?\Illuminate\Queue\Queue $transport = null,
         private ?\Illuminate\Log\Logger $logger = null,
         private ?\Hacklar\ImmediateQueue $immediate = null,
         private string $queue = 'default',
@@ -129,7 +139,7 @@ final class JobQueue {
     }
 
     private static function transportName(
-        ?\Hacklar\QueueTransport $transport,
+        ?\Illuminate\Queue\Queue $transport,
     ): string {
         if ($transport is null) return 'database';
         if ($transport is \Illuminate\Queue\RedisQueue) return 'redis';
@@ -297,8 +307,10 @@ final class JobQueue {
         invariant(!$this->registered($name), 'Duplicate job handler');
         foreach (\HH\Lib\Vec\reverse($middleware) as $wrap) {
             $next = $handler;
-            $handler = (\Hacklar\JobAttempt $attempt, string $payload) ==>
-                $wrap($attempt, $payload, $next);
+            $handler = (
+                \Illuminate\Queue\Jobs\Job $attempt,
+                string $payload,
+            ) ==> $wrap($attempt, $payload, $next);
         }
         $this->managed[$name] = $handler;
         $this->policies[$name] = $policy;
@@ -314,7 +326,7 @@ final class JobQueue {
     ): void {
         foreach (\HH\Lib\Vec\reverse($middleware) as $wrap) {
             $next = $handler;
-            $handler = (\Hacklar\JobAttempt $attempt, T $input) ==>
+            $handler = (\Illuminate\Queue\Jobs\Job $attempt, T $input) ==>
                 $wrap($attempt, $input, $next);
         }
         $this->manage(
@@ -329,7 +341,7 @@ final class JobQueue {
             $failed is null
                 ? null
                 : async (
-                    \Hacklar\JobAttempt $attempt,
+                    \Illuminate\Queue\Jobs\Job $attempt,
                     string $wire,
                     \Throwable $failure,
                 ) ==> {
@@ -341,7 +353,7 @@ final class JobQueue {
                             );
                     } catch (\Hacklar\JobModelMissing $_) {
                         return;
-                    } catch (\Hacklar\InvalidJobPayload $_) {
+                    } catch (\Illuminate\Queue\InvalidPayloadException $_) {
                         return;
                     }
                     await $failed($attempt, $input, $failure);
@@ -377,28 +389,60 @@ final class JobQueue {
         );
     }
 
+    // The job object for one attempt: the driver queue's job for a claimed
+    // delivery, a SyncJob on the sync connection, or a DatabaseJob.
     private function attemptFor(
         string $id,
         int $number,
         \Hacklar\QueuedCommand $command,
+        ?\Hacklar\JobPolicy $policy,
+        string $rawBody,
         ?\Hacklar\Transaction $transaction = null,
         ?string $connection = null,
-    ): \Hacklar\JobAttempt {
-        return new \Hacklar\JobAttempt(
+        ?\Hacklar\QueueJob $reserved = null,
+    ): \Illuminate\Queue\Jobs\Job {
+        $connection ??= $this->connection;
+        $name = $command->entry['name'];
+        $transport = $this->transport;
+        if ($reserved is nonnull && $transport is nonnull)
+            return $transport->newJob(
+                $reserved,
+                $name,
+                $this->queue,
+                $connection,
+                $command,
+                $policy,
+            );
+        if ($this->immediate is nonnull || $connection === 'sync')
+            return new \Illuminate\Queue\Jobs\SyncJob(
+                $id,
+                $name,
+                $this->queue,
+                $number,
+                $connection,
+                $transaction,
+                $command,
+                $policy,
+                $rawBody,
+            );
+        return new \Illuminate\Queue\Jobs\DatabaseJob(
             $id,
-            $command->entry['name'],
+            $name,
             $this->queue,
             $number,
-            $connection ?? $this->connection,
+            $connection,
             $transaction,
             $command,
+            $policy,
+            $rawBody,
+            $reserved,
         );
     }
 
     // Laravel's CallQueuedHandler, after a job succeeds or deletes itself:
     // dispatch the next job in its chain, then record the batch success.
     private async function completeQueueable(
-        \Hacklar\JobAttempt $attempt,
+        \Illuminate\Queue\Jobs\Job $attempt,
     ): Awaitable<void> {
         $command = $attempt->command();
         if ($command is null) return;
@@ -410,7 +454,7 @@ final class JobQueue {
     }
 
     private async function recordBatchSuccess(
-        \Hacklar\JobAttempt $attempt,
+        \Illuminate\Queue\Jobs\Job $attempt,
     ): Awaitable<void> {
         $batch = await $attempt->batch();
         if ($batch is nonnull) await $batch->recordSuccessfulJob($attempt->id);
@@ -419,11 +463,14 @@ final class JobQueue {
     // Laravel's CallQueuedHandler::failed: record the batch failure and run
     // the chain's catch callbacks.
     private async function failQueueable(
-        \Hacklar\JobAttempt $attempt,
+        \Illuminate\Queue\Jobs\Job $attempt,
         \Throwable $failure,
     ): Awaitable<void> {
         $command = $attempt->command();
-        if ($command is null || $failure is \Hacklar\InvalidJobPayload) return;
+        if (
+            $command is null ||
+            $failure is \Illuminate\Queue\InvalidPayloadException
+        ) return;
         try {
             $batch = await $attempt->batch();
             if ($batch is nonnull)
@@ -444,7 +491,7 @@ final class JobQueue {
 
     // A job whose models are missing is deleted, and counts as a batch success.
     private async function skipQueueable(
-        \Hacklar\JobAttempt $attempt,
+        \Illuminate\Queue\Jobs\Job $attempt,
     ): Awaitable<void> {
         try {
             await $this->recordBatchSuccess($attempt);
@@ -471,7 +518,7 @@ final class JobQueue {
     }
 
     private async function executeAttempt(
-        \Hacklar\JobAttempt $attempt,
+        \Illuminate\Queue\Jobs\Job $attempt,
         string $payload,
         ?(\Illuminate\Log\Context\Repository, string) $context,
     ): Awaitable<void> {
@@ -492,6 +539,14 @@ final class JobQueue {
             await $managed($attempt, $payload);
         } else await $this->handlers[$name]($payload);
         $attempt->check();
+        // A handler or middleware that called fail(), release() or delete()
+        // on its job settles the delivery as Laravel's worker does.
+        $failure = $attempt->failure();
+        if ($failure is nonnull) throw $failure;
+        $delay = $attempt->releaseDelay;
+        if ($attempt->isReleased() && $delay is nonnull)
+            throw new \Hacklar\ReleaseJob($delay);
+        if ($attempt->isDeleted()) throw new \Hacklar\DeleteJob();
     }
 
     public async function attempt(
@@ -505,16 +560,19 @@ final class JobQueue {
                 !$this->isWorkflow($name),
             'Expected a job and positive attempt number',
         );
-        $attempt = $this->attemptFor(
-            $this->newId($name),
-            $number,
-            new \Hacklar\QueuedCommand(
-                shape('name' => $name, 'payload' => $payload),
-            ),
-        );
+        $id = $this->newId($name);
         $policy = null;
         try {
             $policy = $this->policy($name, $payload);
+            $attempt = $this->attemptFor(
+                $id,
+                $number,
+                new \Hacklar\QueuedCommand(
+                    shape('name' => $name, 'payload' => $payload),
+                ),
+                $policy,
+                $payload,
+            );
             $attempt->begin($policy->timeoutMs ?? 60000);
             await $this->executeAttempt(
                 $attempt,
@@ -568,7 +626,15 @@ final class JobQueue {
         $name = $command->entry['name'];
         $payload = $command->entry['payload'];
         invariant(!$this->isWorkflow($name), 'Expected a registered job');
-        $attempt = $this->attemptFor($id, 1, $command, $tx, $connection);
+        $attempt = $this->attemptFor(
+            $id,
+            1,
+            $command,
+            $policy,
+            $payload,
+            $tx,
+            $connection,
+        );
         $delivery = $this->synchronousDelivery($id, $name, 1);
         if ($delivery is nonnull) await $delivery->processing();
         try {
@@ -1030,7 +1096,7 @@ final class JobQueue {
 
     public async function push(
         string $name,
-        string $payload,
+        string $payload = '',
         int $delay = 0,
     ): Awaitable<string> {
         $transport = $this->transport;
@@ -2211,7 +2277,7 @@ final class JobQueue {
     ): Awaitable<void> {
         $transport = $this->transport;
         if ($transport is null) {
-            await \Hacklar\QueueTransport::removeFailed(
+            await \Illuminate\Queue\Queue::removeFailed(
                 $db,
                 'lara_jobs',
                 $id,
@@ -2561,7 +2627,8 @@ final class JobQueue {
         $queued = \time();
         $number = 1;
         do {
-            $attempt = $this->attemptFor($id, $number, $command);
+            $attempt =
+                $this->attemptFor($id, $number, $command, $policy, $payload);
             $delivery = $this->synchronousDelivery($id, $name, $number);
             if ($delivery is nonnull) await $delivery->processing();
             try {
@@ -2583,9 +2650,10 @@ final class JobQueue {
                         $policy is nonnull &&
                         !$policy->allows($number, $queued, $resume['at'])
                     )
-                        throw new \Hacklar\JobAttemptsExhausted(
-                            'Release exceeded the job retry budget',
-                        );
+                        throw
+                            \Illuminate\Queue\MaxAttemptsExceededException::forJob(
+                                $attempt,
+                            );
                 }
             } catch (\Throwable $failure) {
                 if ($this->settleMissingInline($attempt, $policy, $failure)) {
@@ -2639,6 +2707,67 @@ final class JobQueue {
             ->then(\Hacklar\Sql::raw(') AND '))
             ->then($this->partition());
         return (await $this->db->execute($query))['affected'];
+    }
+
+    // Push a job onto the queue after $delay seconds.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function later(
+        int $delay,
+        string $name,
+        string $payload = '',
+    ): Awaitable<string> {
+        invariant($delay >= 0, 'Invalid job delay');
+        return $this->push($name, $payload, $delay);
+    }
+
+    // The connection name of the queue.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function getConnectionName(): string {
+        return $this->connection;
+    }
+
+    // The ready, delayed and reserved jobs on the queue.
+    public async function size(): Awaitable<int> {
+        $status = await $this->status();
+        return $status['ready'] + $status['delayed'] + $status['reserved'];
+    }
+
+    // The jobs ready to run.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public async function pendingSize(): Awaitable<int> {
+        return (await $this->status())['ready'];
+    }
+
+    // The jobs waiting for their delay.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public async function delayedSize(): Awaitable<int> {
+        return (await $this->status())['delayed'];
+    }
+
+    // The jobs a worker has reserved.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public async function reservedSize(): Awaitable<int> {
+        return (await $this->status())['reserved'];
+    }
+
+    // When the oldest ready job was queued, on the built-in database queue;
+    // driver queues do not report it.
+    public async function creationTimeOfOldestPendingJob(): Awaitable<?int> {
+        if ($this->immediate is nonnull || $this->transport is nonnull)
+            return null;
+        $row = (
+            await $this->db->execute(
+                \Hacklar\Sql::raw(
+                    'SELECT MIN(queued_at) AS oldest FROM lara_jobs WHERE failed_at IS NULL AND reserved = 0 AND available <= ',
+                )
+                    ->then(\Hacklar\Sql::value(\time()))
+                    ->then(\Hacklar\Sql::raw(' AND '))
+                    ->then($this->partition()),
+            )
+        )['rows'][0] ??
+            null;
+        $oldest = $row['oldest'] ?? null;
+        return $oldest is null ? null : \Hacklar\Value::integer($oldest);
     }
 
     public async function status(): Awaitable<\Hacklar\QueueStatus> {
@@ -2760,7 +2889,7 @@ final class JobQueue {
         $transport = $this->transport;
         if ($transport is nonnull)
             return await $transport->forgetFailed($id, $before);
-        return await \Hacklar\QueueTransport::removeFailed(
+        return await \Illuminate\Queue\Queue::removeFailed(
             $this->db,
             'lara_jobs',
             $id,
@@ -2825,8 +2954,9 @@ final class JobQueue {
         string $name,
         string $payload,
         bool $lastAttempt = true,
-        ?\Hacklar\JobAttempt $execution = null,
-        ?(function(\Hacklar\JobAttempt): Awaitable<void>) $complete = null,
+        ?\Illuminate\Queue\Jobs\Job $execution = null,
+        ?(function(\Illuminate\Queue\Jobs\Job): Awaitable<void>) $complete =
+            null,
     ): Awaitable<?\Hacklar\JobResume> {
         $delivery = $id;
         $stored = self::storedWorkflowJob($name);
@@ -2956,16 +3086,17 @@ final class JobQueue {
                 $context = $this->jobContext($name, $payload);
                 if ($context is nonnull) $log = $log?->forContext($context[0]);
                 if ($execution is null) {
+                    $policy = $this->policy($name, $payload);
                     $execution = $this->attemptFor(
                         $id,
                         1,
                         new \Hacklar\QueuedCommand(
                             shape('name' => $name, 'payload' => $payload),
                         ),
+                        $policy,
+                        $payload,
                     );
-                    $execution->begin(
-                        $this->policy($name, $payload)->timeoutMs ?? 60000,
-                    );
+                    $execution->begin($policy->timeoutMs ?? 60000);
                 }
                 await $this->executeAttempt($execution, $payload, $context);
                 if ($complete is nonnull) await $complete($execution);
@@ -3025,7 +3156,7 @@ final class JobQueue {
                     if (
                         $lastAttempt ||
                         $failure is \Laravel\Workflow\PermanentStepFailure ||
-                        $failure is \Hacklar\FailJob
+                        $failure is \Illuminate\Queue\ManuallyFailedException
                     )
                         await $this->failWorkflow(
                             $id,
@@ -3065,7 +3196,7 @@ final class JobQueue {
         string $delivery,
         string $name,
         int $generation,
-        ?\Hacklar\JobAttempt $attempt,
+        ?\Illuminate\Queue\Jobs\Job $attempt,
     ): Awaitable<?\Hacklar\JobResume> {
         $ttl = \Laravel\Workflow\WorkflowLease::DEFAULT_SECONDS;
         $claim = await $driver->claim($id, $delivery, $generation, $ttl);
@@ -3103,7 +3234,7 @@ final class JobQueue {
         \Laravel\Workflow\WorkflowDriver $driver,
         \Laravel\Workflow\DriverRun $run,
         string $lease,
-        ?\Hacklar\JobAttempt $attempt,
+        ?\Illuminate\Queue\Jobs\Job $attempt,
     ): Awaitable<?\Hacklar\JobResume> {
         $id = $run['id'];
         $delivery = $run['physical'];
@@ -3159,8 +3290,8 @@ final class JobQueue {
                 $output = null;
                 if (
                     $error is \Laravel\Workflow\PermanentStepFailure ||
-                    $error is \Hacklar\InvalidJobPayload ||
-                    $error is \Hacklar\FailJob ||
+                    $error is \Illuminate\Queue\InvalidPayloadException ||
+                    $error is \Illuminate\Queue\ManuallyFailedException ||
                     $run['errors'] + 1 >= 3
                 ) {
                     $state = 'failed';
@@ -3407,7 +3538,7 @@ final class JobQueue {
     }
 
     private function emitMissing(
-        \Hacklar\JobAttempt $attempt,
+        \Illuminate\Queue\Jobs\Job $attempt,
         ?\Hacklar\JobModelMissing $failure = null,
     ): void {
         $this->emit(
@@ -3421,7 +3552,7 @@ final class JobQueue {
     }
 
     private function settleMissingInline(
-        \Hacklar\JobAttempt $attempt,
+        \Illuminate\Queue\Jobs\Job $attempt,
         ?\Hacklar\JobPolicy $policy,
         \Throwable $failure,
     ): bool {
@@ -3434,10 +3565,11 @@ final class JobQueue {
 
     private async function decide(
         \Hacklar\QueueJob $job,
-        \Hacklar\JobAttempt $execution,
+        \Illuminate\Queue\Jobs\Job $execution,
         \Hacklar\JobPolicy $policy,
         int $defaultDelay,
-        ?(function(\Hacklar\JobAttempt): Awaitable<void>) $complete = null,
+        ?(function(\Illuminate\Queue\Jobs\Job): Awaitable<void>) $complete =
+            null,
         ?JobDeliveryEvents $events = null,
     ): Awaitable<\Hacklar\JobDecision> {
         if ($events is nonnull) await $events->processing();
@@ -3460,9 +3592,10 @@ final class JobQueue {
             return shape(
                 'disposition' => \Hacklar\JobDisposition::FAILED,
                 'at' => null,
-                'failure' => new \Hacklar\JobAttemptsExhausted(
-                    'Job retry budget exhausted',
-                ),
+                'failure' =>
+                    \Illuminate\Queue\MaxAttemptsExceededException::forJob(
+                        $execution,
+                    ),
             );
         }
         $failure = null;
@@ -3512,10 +3645,14 @@ final class JobQueue {
             $at = \time() + $backoff;
         }
         $terminal = (!$driverJob && !$policy->allows($next, $queuedAt, $at)) ||
-            $failure is \Hacklar\FailJob ||
-            $failure is \Hacklar\InvalidJobPayload ||
+            $failure is \Illuminate\Queue\ManuallyFailedException ||
+            $execution->hasFailed() ||
+            $failure is \Illuminate\Queue\InvalidPayloadException ||
             $failure is \Laravel\Workflow\PermanentStepFailure ||
-            ($failure is JobTimeout && $policy->failOnTimeout);
+            (
+                $failure is \Illuminate\Queue\TimeoutExceededException &&
+                $policy->failOnTimeout
+            );
         $limit = $policy->maxErrors;
         if (!$terminal && $limit is nonnull && $failure is nonnull) {
             $counter = $this->errorCounter();
@@ -3533,8 +3670,8 @@ final class JobQueue {
                 'disposition' => \Hacklar\JobDisposition::FAILED,
                 'at' => null,
                 'failure' => $failure ??
-                    new \Hacklar\JobAttemptsExhausted(
-                        'Release exceeded the job retry budget',
+                    \Illuminate\Queue\MaxAttemptsExceededException::forJob(
+                        $execution,
                     ),
             );
         } else {
@@ -3545,13 +3682,14 @@ final class JobQueue {
             );
             if ($backoff is nonnull) $decision['backoff'] = $backoff;
         }
-        if ($failure is JobTimeout) $decision['timeout_ms'] = $timeout;
+        if ($failure is \Illuminate\Queue\TimeoutExceededException)
+            $decision['timeout_ms'] = $timeout;
         return $decision;
     }
 
     private async function settled(
         \Hacklar\QueueJob $job,
-        \Hacklar\JobAttempt $attempt,
+        \Illuminate\Queue\Jobs\Job $attempt,
         \Hacklar\JobPolicy $policy,
         \Hacklar\JobDecision $decision,
         ?JobDeliveryEvents $events,
@@ -3608,14 +3746,14 @@ final class JobQueue {
     }
 
     private async function reportFailure(
-        \Hacklar\JobAttempt $attempt,
+        \Illuminate\Queue\Jobs\Job $attempt,
         string $payload,
         \Throwable $failure,
     ): Awaitable<void> {
         await $this->failQueueable($attempt, $failure);
         if (
             $failure is \Hacklar\JobModelMissing ||
-            $failure is \Hacklar\InvalidJobPayload
+            $failure is \Illuminate\Queue\InvalidPayloadException
         ) return;
         $failed = $this->onFailed[$attempt->name] ?? null;
         if ($failed is null) return;
@@ -3690,8 +3828,16 @@ final class JobQueue {
                 $job['payload'],
                 $worker,
             );
-            $attempt =
-                $this->attemptFor($job['id'], $job['attempts'] ?? 1, $command);
+            $attempt = $this->attemptFor(
+                $job['id'],
+                $job['attempts'] ?? 1,
+                $command,
+                $policy,
+                $job['payload'],
+                null,
+                null,
+                $job,
+            );
             $visibility = $transport->retryAfter();
             $lease = $this->reservation($policy, $visibility);
             if ($lease > $visibility) await $transport->hold($job, $lease);
@@ -3700,7 +3846,7 @@ final class JobQueue {
                 $attempt,
                 $policy,
                 $visibility,
-                (\Hacklar\JobAttempt $finished) ==>
+                (\Illuminate\Queue\Jobs\Job $finished) ==>
                     $this->completeQueueable($finished),
                 $delivery,
             );
@@ -3780,7 +3926,16 @@ final class JobQueue {
         if ($claimed is null) return false;
         list($job, $policy, $command) = $claimed;
         if ($delivery is nonnull) await $delivery->popped($job);
-        $attempt = $this->attemptFor($job['id'], $job['attempts'], $command);
+        $attempt = $this->attemptFor(
+            $job['id'],
+            $job['attempts'],
+            $command,
+            $policy,
+            $job['payload'],
+            null,
+            null,
+            $job,
+        );
         $lease = \Hacklar\Sql::raw(' WHERE id = ')
             ->then(\Hacklar\Sql::value($job['id']))
             ->then(\Hacklar\Sql::raw(' AND attempts = '))
@@ -3792,7 +3947,7 @@ final class JobQueue {
             $attempt,
             $policy,
             60,
-            (\Hacklar\JobAttempt $finished) ==>
+            (\Illuminate\Queue\Jobs\Job $finished) ==>
                 $this->completeQueueable($finished),
             $delivery,
         );

@@ -223,12 +223,12 @@ with tempfile.TemporaryDirectory() as directory:
     del env["FILESYSTEM_ENCRYPT"]
     job_id = artisan("announce", "test announcement").decode().strip()
     assert len(job_id) == 48
-    artisan("queue:pause")
-    artisan("queue:pause", "--all", "database:default")
+    artisan("queue:pause", "--all")
+    artisan("queue:pause", "--all")
     artisan("queue:work", "--once")
     with sqlite3.connect(env["DB_DATABASE"]) as db:
         assert db.execute("SELECT COUNT(*) FROM lara_jobs").fetchone() == (1,)
-    artisan("queue:resume")
+    artisan("queue:resume", "--all")
     artisan("queue:work", "--max-jobs=1")
     artisan("queue:work", "--stop-when-empty")
     artisan("queue:restart")
@@ -283,14 +283,14 @@ with tempfile.TemporaryDirectory() as directory:
     artisan("announce", "keep default")
     artisan("announce", "clear delayed", "120", "--queue=obsolete")
     artisan("announce", "clear ready", "--queue=obsolete")
-    assert artisan("queue:clear", "--queue=obsolete") == b"2\n"
+    assert b"Cleared 2 jobs from the [obsolete] queue" in artisan("queue:clear", "--queue=obsolete")
     assert json.loads(artisan("queue:status"))["ready"] == 1
     artisan("queue:work", "--once")
     normal = artisan("announce", "normal lane").decode().strip()
     high = artisan("announce", "urgent lane", "--queue=high", "--connection=database").decode().strip()
     paused_lane = artisan("announce", "private lane", "--queue=reports").decode().strip()
     assert json.loads(artisan("queue:status", "--queue=high")) == {"ready": 1, "delayed": 0, "reserved": 0, "failed": 0}
-    artisan("queue:pause", "--queue=high")
+    artisan("queue:pause", "high")
     artisan("queue:work", "--queue=high,default", "--once")
     with sqlite3.connect(env["DB_DATABASE"]) as db:
         assert db.execute("SELECT id FROM lara_jobs WHERE queue_name='high'").fetchone() == (high,)
@@ -302,10 +302,12 @@ with tempfile.TemporaryDirectory() as directory:
         assert sorted(db.execute("SELECT id FROM lara_jobs").fetchall()) == sorted([(normal,), (paused_lane,)])
         assert db.execute("SELECT COUNT(*) FROM cache WHERE value=?", ('s:11:"urgent lane";',)).fetchone() == (1,)
         db.execute("UPDATE lara_jobs SET attempts=3,available=0,failed_at=0 WHERE id=?", (paused_lane,))
-    assert json.loads(artisan("queue:failed")) == []
-    assert json.loads(artisan("queue:failed", "--queue=reports"))[0]["id"] == paused_lane
-    assert artisan("queue:flush") == b"0\n"
-    assert artisan("queue:flush", "--queue=reports") == b"1\n"
+    assert json.loads(artisan("queue:failed", "--json")) == []
+    assert json.loads(artisan("queue:failed", "--queue=reports", "--json"))[0]["id"] == paused_lane
+    assert b"All failed jobs deleted successfully." in artisan("queue:flush")
+    assert json.loads(artisan("queue:failed", "--queue=reports", "--json"))[0]["id"] == paused_lane
+    assert b"All failed jobs on the [reports] queue have been deleted successfully." in artisan("queue:flush", "--queue=reports")
+    assert json.loads(artisan("queue:failed", "--queue=reports", "--json")) == []
     artisan("queue:work", "--queue=high,default", "--once")
     env["SCHEDULE_ANNOUNCEMENT_CRON"] = "* * * * *"
     ready = json.loads(artisan("queue:status"))["ready"]
@@ -407,10 +409,10 @@ with tempfile.TemporaryDirectory() as directory:
     failed_id = artisan("announce", "retry me").decode().strip()
     with sqlite3.connect(env["DB_DATABASE"]) as db:
         db.execute("UPDATE lara_jobs SET attempts=3, available=0, failed_at=0 WHERE id=?", (failed_id,))
-    assert json.loads(artisan("queue:failed")) == [{"id": failed_id, "name": "announce", "attempts": 3}]
+    assert json.loads(artisan("queue:failed", "--json")) == [{"id": failed_id, "connection": "database", "queue": "default", "class": "announce", "failed_at": "1970-01-01 00:00:00"}]
     artisan("queue:retry", failed_id)
     artisan("queue:work", "--once")
-    assert json.loads(artisan("queue:failed")) == []
+    assert json.loads(artisan("queue:failed", "--json")) == []
     for _ in range(5):
         artisan("announce", "concurrent")
     artisan("queue:work", "--concurrency=4", "--max-jobs=2")
@@ -420,10 +422,12 @@ with tempfile.TemporaryDirectory() as directory:
         remaining = [row[0] for row in db.execute("SELECT id FROM lara_jobs")]
         db.execute("UPDATE lara_jobs SET failed_at=? WHERE id=?", (int(time.time()), remaining[0]))
     artisan("queue:forget", remaining[1])
-    assert artisan("queue:flush", "--hours=24") == b"1\n"
+    assert b"failed more than 24 hours ago" in artisan("queue:flush", "--hours=24")
+    with sqlite3.connect(env["DB_DATABASE"]) as db:
+        assert db.execute("SELECT COUNT(*) FROM lara_jobs WHERE failed_at IS NOT NULL").fetchone() == (1,)
     artisan("queue:retry", "all")
     artisan("queue:work", "--concurrency=2", "--stop-when-empty")
-    assert json.loads(artisan("queue:failed")) == []
+    assert json.loads(artisan("queue:failed", "--json")) == []
     routes = json.loads(artisan("route:list"))
     assert any(route["name"] == "workflow.resume" and route["method"] == "POST" for route in routes)
     assert any(route["path"] == "/up" and route["method"] == "GET" for route in routes)

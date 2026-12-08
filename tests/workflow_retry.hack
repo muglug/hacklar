@@ -287,8 +287,10 @@ async function workflow_lifecycle_contract(
             ($run['state'] ?? null) === 'failed' &&
                 $event->run->context->get('hidden') === 7 &&
                 (
-                    $event->error is Hacklar\FailJob ||
-                    $event->error is Hacklar\JobAttemptsExhausted
+                    $event->error
+                        is \Illuminate\Queue\ManuallyFailedException ||
+                    $event->error
+                        is \Illuminate\Queue\MaxAttemptsExceededException
                 ),
             'Failure event follows durable failure and exposes the exception',
         );
@@ -331,7 +333,9 @@ async function workflow_lifecycle_contract(
             if (!$recovered->value) {
                 if ($reentry->value === 1)
                     throw new \DomainException('Transient');
-                throw new Hacklar\FailJob('Do not retry this generation');
+                throw new \Illuminate\Queue\ManuallyFailedException(
+                    'Do not retry this generation',
+                );
             }
             return "output\0bytes";
         },
@@ -369,7 +373,7 @@ async function workflow_lifecycle_contract(
         Hacklar\Sql::raw('UPDATE lara_jobs SET available = 0 WHERE id = ')
             ->then(Hacklar\Sql::value($failed)),
     );
-    await expect_job_failure<Hacklar\FailJob>($queue);
+    await expect_job_failure<\Illuminate\Queue\ManuallyFailedException>($queue);
     invariant(
         $history->value ===
             vec[tuple('hook', $failed, 0), tuple('failed', $failed, 0)],

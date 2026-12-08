@@ -132,7 +132,7 @@ final class SendQueuedNotifications
         $jobs->register(self::JOB, async $payload ==> {
             $opened = $delivery->open($payload);
             if ($opened['legacy'])
-                throw new \Hacklar\InvalidJobPayload(
+                throw new \Illuminate\Queue\InvalidPayloadException(
                     'Unencrypted queued notification',
                 );
             $channels = $manager();
@@ -171,10 +171,12 @@ final class SendQueuedNotifications
                     ? null
                     : Vec\map($channels as vec<_>, $c ==> $c as string),
             );
-        } catch (\Hacklar\InvalidJobPayload $error) {
+        } catch (\Illuminate\Queue\InvalidPayloadException $error) {
             throw $error;
         } catch (\Throwable $_) {
-            throw new \Hacklar\InvalidJobPayload('Invalid queued notification');
+            throw new \Illuminate\Queue\InvalidPayloadException(
+                'Invalid queued notification',
+            );
         }
     }
 
