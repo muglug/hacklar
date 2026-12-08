@@ -2,20 +2,23 @@ namespace Illuminate\Foundation\Providers;
 
 use type Illuminate\Contracts\Foundation\MaintenanceMode;
 use type Illuminate\Foundation\MaintenanceModeManager;
+use type Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 
 /**
  * Laravel's FoundationServiceProvider. What remains to register here is
  * the maintenance mode manager, with MaintenanceMode bound to its default
  * driver (file unless app.maintenance.driver says otherwise; the
- * application binds an array driver until this provider runs). The rest
- * of Laravel's provider has no counterpart or lives elsewhere:
- * - Uri's URL generator resolver is set by the Application constructor.
+ * application binds an array driver until this provider runs), the
+ * console Schedule, resolved from the console kernel, and Uri's URL
+ * generator resolver (which the Application constructor also sets, so
+ * applications without this provider have it). The rest of Laravel's
+ * provider has no counterpart or lives elsewhere:
  * - Request validation and signature macros are Request methods.
  * - The dumper, exception renderer and error views need Symfony's
  *   VarDumper and Blade; errors render through the Handler's XHP pages.
  * - Deferred callbacks belong to each request or console run, which
  *   runs them itself, so no CommandFinished or JobAttempted listener is
- *   needed; the console Schedule is built by the console kernel.
+ *   needed.
  * - The HTTP client factory and Vite are built by the application with
  *   their own configuration (Vite takes its asset root).
  */
@@ -27,7 +30,29 @@ class FoundationServiceProvider
     <<__Override>>
     public function register(): void {
         parent::register();
+        $this->registerConsoleSchedule();
+        $this->registerUriUrlGeneration();
         $this->registerMaintenanceModeManager();
+    }
+
+    // Register the console schedule implementation.
+    public function registerConsoleSchedule(): void {
+        $this->app->withServices($services ==> {
+            $services->singleton<\Illuminate\Console\Scheduling\Schedule>(
+                $container ==> $container->get<ConsoleKernel>()
+                    ->resolveConsoleSchedule(),
+            );
+        });
+    }
+
+    // Register the URL resolver for the URI class.
+    protected function registerUriUrlGeneration(): void {
+        \Illuminate\Support\Uri::setUrlGeneratorResolver(
+            () ==> tuple(
+                $this->app->get<\Illuminate\Routing\UrlGenerator>(),
+                $this->app->router(),
+            ),
+        );
     }
 
     // Register the maintenance mode manager service.

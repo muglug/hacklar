@@ -18,9 +18,10 @@ use type Illuminate\Support\ServiceProvider;
  * connections, so registerConnectors() adds each configured connection
  * (other than the built-in names) with its driver's connector: null,
  * sync, database, redis (over the RedisManager's queue.connections.*.
- * connection) and failover. A configured connection must not also be
- * added by hand. SQS needs a signed HTTP client, so SQS connections are
- * still added with QueueManager::add. The worker is not bound:
+ * connection), sqs (over a SigV4-signed curl client, from the key and
+ * secret when given, else the AWS credential chain; the endpoint
+ * defaults to the region's) and failover. A configured connection must
+ * not also be added by hand. The worker is not bound:
  * Hacklar\JobQueue and WorkCommand's runner build it. Laravel's
  * serializable-closure hooks are not needed, as closures are registered by
  * name (CallQueuedClosure), and the beanstalkd, background and deferred
@@ -73,6 +74,7 @@ class QueueServiceProvider
         $this->registerSyncConnector($manager, $container);
         $this->registerDatabaseConnector($manager, $container);
         $this->registerRedisConnector($manager, $container);
+        $this->registerSqsConnector($manager, $container);
         $this->registerFailoverConnector($manager, $container);
     }
 
@@ -133,6 +135,51 @@ class QueueServiceProvider
                 new Connectors\RedisConnector(
                     $redis->connection($connection),
                     $connection ?? 'default',
+                ),
+                self::field($config, 'queue'),
+            );
+        }
+    }
+
+    // Register the Amazon SQS queue connector. Laravel's connector builds
+    // an SqsClient from the connection's config; the Hack connector takes
+    // a SigV4-signed client for the endpoint.
+    protected function registerSqsConnector(
+        QueueManager $manager,
+        Container $container,
+    ): void {
+        foreach (self::configured($container, 'sqs') as $name => $config) {
+            $region = self::field($config, 'region') ?? 'us-east-1';
+            $endpoint = \HH\Lib\Str\strip_suffix(
+                self::field($config, 'endpoint') ??
+                    'https://sqs.'.$region.'.amazonaws.com',
+                '/',
+            );
+            $signing = shape(
+                'origin' => $endpoint,
+                'region' => $region,
+                'service' => 'sqs',
+            );
+            $key = self::field($config, 'key') ?? '';
+            if ($key !== '') {
+                $signing['access_key'] = $key;
+                $signing['secret'] = self::field($config, 'secret') ?? '';
+                $token = self::field($config, 'token') ?? '';
+                if ($token !== '') $signing['token'] = $token;
+            } else {
+                $signing['credentials'] =
+                    \Hacklar\AwsCredentialChain::configured();
+            }
+            $manager->addConnector(
+                $name,
+                new Connectors\SqsConnector(
+                    new \Hacklar\CurlClient($signing, 60),
+                    $endpoint,
+                    self::field($config, 'prefix') ?? '',
+                    30,
+                    '',
+                    null,
+                    self::field($config, 'suffix') ?? '',
                 ),
                 self::field($config, 'queue'),
             );

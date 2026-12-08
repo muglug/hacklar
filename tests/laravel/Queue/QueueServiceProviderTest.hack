@@ -8,7 +8,7 @@ use type Illuminate\Queue\{QueueManager, QueueServiceProvider};
 /**
  * Hack-only cases for Illuminate\Queue\QueueServiceProvider, which upstream
  * has no unit test for: registerConnectors() adds each configured queue
- * connection with its driver's connector, and leaves the manager's
+ * connection with its driver's connector (sqs included), and leaves the manager's
  * built-in connections alone.
  */
 final class QueueServiceProviderTest extends TestCase {
@@ -21,6 +21,13 @@ final class QueueServiceProviderTest extends TestCase {
                     'now' => dict['driver' => 'sync'],
                     'jobs' => dict['driver' => 'database', 'queue' => 'low'],
                     'database' => dict['driver' => 'database'],
+                    'aws' => dict[
+                        'driver' => 'sqs',
+                        'key' => 'key',
+                        'secret' => 'secret',
+                        'prefix' => 'https://sqs.us-east-1.amazonaws.com/1',
+                        'queue' => 'emails',
+                    ],
                 ],
             ],
         ]));
@@ -45,6 +52,7 @@ final class QueueServiceProviderTest extends TestCase {
             tuple('database', 'default'),
             $manager->select('database'),
         );
+        self::assertSame(tuple('aws', 'emails'), $manager->select('aws'));
     }
 }
 

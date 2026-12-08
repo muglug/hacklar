@@ -16,7 +16,7 @@ use type Illuminate\Translation\{FileLoader, Translator};
  * and addNamespace. publishes() and publishesMigrations() take a vec of
  * groups rather than a string or an array.
  *
- * Added for this port: loadJsonTranslationsFrom, loadRoutesFrom,
+ * Added for this port: loadViewsFrom, loadJsonTranslationsFrom, loadRoutesFrom,
  * mergeConfigFrom, replaceConfigRecursivelyFrom, commands and
  * defaultProviders.
  *
@@ -179,6 +179,25 @@ final class SupportServiceProviderTest extends TestCase {
         self::assertSame(vec[__DIR__.'/json'], $loader->jsonPaths());
     }
 
+    public function testLoadViewsFromWaitsForTheViewFactory(): void {
+        $app = $this->app();
+        $finder = new \Illuminate\View\FileViewFinder(new Filesystem(), vec[]);
+        $app->singleton<\Illuminate\View\Factory>(
+            $_ ==> new \Illuminate\View\Factory(
+                new \Illuminate\View\Engines\EngineResolver(),
+                $finder,
+            ),
+        );
+        $provider = new ServiceProviderForTestingOne($app);
+        $provider->viewsFrom(__DIR__.'/views', 'package');
+        self::assertSame(dict[], $finder->getHints());
+        $app->make<\Illuminate\View\Factory>();
+        self::assertSame(
+            dict['package' => vec[__DIR__.'/views']],
+            $finder->getHints(),
+        );
+    }
+
     public function testLoadRoutesFrom(): void {
         $app = $this->app();
         $provider = new ServiceProviderForTestingOne($app);
@@ -318,6 +337,10 @@ final class ServiceProviderForTestingOne extends ServiceProvider {
         ?string $namespace = null,
     ): void {
         $this->loadTranslationsFrom($path, $namespace);
+    }
+
+    public function viewsFrom(string $path, string $namespace): void {
+        $this->loadViewsFrom($path, $namespace);
     }
 
     public function jsonTranslationsFrom(string $path): void {

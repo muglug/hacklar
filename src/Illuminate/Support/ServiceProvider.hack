@@ -141,6 +141,20 @@ abstract class ServiceProvider {
             $this->app->withRouteFiles(vec[$routes]);
     }
 
+    // Register a view file namespace. An application copy under the view
+    // path's vendor/<namespace> directory is searched first; there is no
+    // view config, so Application::viewPath() stands in for
+    // view.paths.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function loadViewsFrom(string $path, string $namespace): void {
+        $this->callAfterResolving<\Illuminate\View\Factory>(($view, $_) ==> {
+            $appPath = $this->app->viewPath('vendor/'.$namespace);
+            if (\is_dir($appPath)) $view->addNamespace($namespace, $appPath);
+
+            $view->addNamespace($namespace, $path);
+        });
+    }
+
     // Register a translation file namespace, or a path without one.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     protected function loadTranslationsFrom(
