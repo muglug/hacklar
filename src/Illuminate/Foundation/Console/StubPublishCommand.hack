@@ -4,14 +4,15 @@ use namespace HH\Lib\{Str, Vec};
 use type Illuminate\Console\{Application as Artisan, CommandInput};
 use type Illuminate\Filesystem\Filesystem;
 use type Illuminate\Foundation\Application;
+use type Illuminate\Foundation\Events\PublishingStubs;
 use type Hacklar\OptionType;
 
 /**
  * Laravel's stub:publish: copies the generator stubs into the
  * application's stubs/ directory, where the make:* commands look first.
  * The stubs are the Hack stubs in this directory; the database and
- * routing stubs Laravel also publishes are not ported, and the
- * PublishingStubs event is left out.
+ * routing stubs Laravel also publishes are not ported. Listeners of the
+ * PublishingStubs event can add stubs, as in Laravel.
  */
 final class StubPublishCommand extends \Illuminate\Console\Command {
     public function __construct(private Application $laravel) {}
@@ -37,7 +38,10 @@ final class StubPublishCommand extends \Illuminate\Console\Command {
 
         $existing = $this->option('existing') is nonnull;
         $force = $this->option('force') is nonnull;
-        foreach (self::stubs() as $from => $to) {
+        $event = new PublishingStubs(self::stubs());
+        await $event->dispatch();
+
+        foreach ($event->stubs as $from => $to) {
             $to = $stubsPath.
                 \DIRECTORY_SEPARATOR.
                 Str\trim_left($to, \DIRECTORY_SEPARATOR);

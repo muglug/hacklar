@@ -1,0 +1,56 @@
+namespace Illuminate\Foundation\Bus;
+
+use type Illuminate\Bus\Chainable;
+use type Illuminate\Support\Facades\Bus;
+
+/**
+ * Laravel's Dispatchable trait for jobs. Laravel's static
+ * dispatch(...$arguments) builds the job with `new static(...)`; Hack
+ * cannot forward typed constructor arguments, so a job is dispatched once
+ * built: (new ProcessPodcast($podcast))->dispatch(). Jobs here are sent
+ * as bus commands, so the job says how it becomes one
+ * (toQueuedCommand()). dispatchIf/dispatchUnless take a bool and return
+ * null where Laravel returns an empty Fluent.
+ */
+trait Dispatchable {
+    // The bus command that carries this job.
+    abstract public function toQueuedCommand(): \Hacklar\QueuedCommand;
+
+    // Dispatch the job with the given arguments.
+    public function dispatch(): PendingDispatch {
+        return static::newPendingDispatch($this->toQueuedCommand());
+    }
+
+    // Dispatch the job if the given truth test passes.
+    public function dispatchIf(bool $boolean): ?PendingDispatch {
+        return $boolean ? $this->dispatch() : null;
+    }
+
+    // Dispatch the job unless the given truth test passes.
+    public function dispatchUnless(bool $boolean): ?PendingDispatch {
+        return !$boolean ? $this->dispatch() : null;
+    }
+
+    // Dispatch the job in the current process; queued jobs run through
+    // their queue's sync dispatch.
+    public function dispatchSync(): Awaitable<mixed> {
+        return Bus::dispatchSync<mixed>($this->toQueuedCommand());
+    }
+
+    // Dispatch the job after the response is sent to the browser.
+    public function dispatchAfterResponse(): PendingDispatch {
+        return $this->dispatch()->afterResponse();
+    }
+
+    // Set the jobs that should run if this job is successful.
+    public function withChain(vec<Chainable> $chain): PendingChain {
+        return new PendingChain($this->toQueuedCommand(), $chain);
+    }
+
+    // Create a new pending job dispatch instance.
+    protected static function newPendingDispatch(
+        \Hacklar\QueuedCommand $job,
+    ): PendingDispatch {
+        return new PendingDispatch($job);
+    }
+}

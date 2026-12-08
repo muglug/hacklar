@@ -2,10 +2,11 @@ namespace Illuminate\Foundation\Testing\Traits;
 
 /**
  * Laravel's migrate:fresh options for the database testing traits.
- * Laravel reads optional $dropViews, $dropTypes, $seed and $seeder
- * properties and the Seed, Seeder and WithoutMigrationEvents attributes
- * by reflection; here a test case overrides the matching method instead.
- * The options are command-line tokens, as PendingCommand takes them.
+ * The Seed, Seeder and WithoutMigrationEvents class attributes are read
+ * from the test case or its parents, as in Laravel. Laravel also reads
+ * optional $dropViews, $dropTypes, $seed and $seeder properties; here a
+ * test case overrides the matching method instead. The options are
+ * command-line tokens, as PendingCommand takes them.
  */
 trait CanConfigureMigrationCommands {
     // The parameters that should be used when running "migrate:fresh".
@@ -31,16 +32,37 @@ trait CanConfigureMigrationCommands {
 
     // Whether the test database should be seeded.
     protected function shouldSeed(): bool {
-        return false;
+        return $this->nearestTestCaseAttribute(
+            \Illuminate\Foundation\Testing\Attributes\Seed::class,
+        ) is nonnull;
     }
 
     // Whether migration events should be dispatched.
     protected function shouldDispatchMigrationEvents(): bool {
-        return true;
+        return $this->nearestTestCaseAttribute(
+            \Illuminate\Foundation\Testing\Attributes\WithoutMigrationEvents::class,
+        ) is null;
     }
 
     // The seeder to run when refreshing the database, if any.
     protected function seeder(): ?string {
-        return null;
+        return $this->nearestTestCaseAttribute(
+            \Illuminate\Foundation\Testing\Attributes\Seeder::class,
+        )?->class;
+    }
+
+    // The attribute declared on the test case's class or a parent.
+    private function nearestTestCaseAttribute<T as \HH\ClassAttribute>(
+        class<T> $attribute,
+    ): ?T {
+        $class = new \ReflectionClass(static::class);
+        while (true) {
+            /* HAKANA_IGNORE[PossiblyInvalidArgument] T is bounded by ClassAttribute; hh checks the call. */
+            $found = $class->getAttributeClass($attribute);
+            if ($found is nonnull) return $found;
+            $parent = $class->getParentClass();
+            if (!($parent is \ReflectionClass)) return null;
+            $class = $parent;
+        }
     }
 }

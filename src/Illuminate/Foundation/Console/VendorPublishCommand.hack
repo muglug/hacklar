@@ -81,6 +81,8 @@ final class VendorPublishCommand extends \Illuminate\Console\Command {
         );
         foreach ($paths as $from => $to)
             await $this->publishItem($io, $from, $to);
+        await (new \Illuminate\Foundation\Events\VendorTagPublished($tag, $paths))
+            ->dispatch();
     }
 
     protected function pathsToPublish(?string $tag): dict<string, string> {

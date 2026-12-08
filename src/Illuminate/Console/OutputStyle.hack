@@ -10,7 +10,7 @@ case type QuestionAnswer = string | bool | vec<string>;
 // hook Laravel's testing FakeOutputStyle overrides to answer questions;
 // here it returns null to read the answer from the input.
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Illuminate\Testing\Console\FakeOutputStyle extends it. */
-class OutputStyle {
+class OutputStyle implements Contracts\NewLineAware {
     private IO\BufferedReader $input;
     private \Hacklar\SerialQueue $writes;
     private \Illuminate\Support\Defer\DeferredCallbackCollection $deferred;

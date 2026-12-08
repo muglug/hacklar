@@ -12,15 +12,18 @@ type TestScope = (function((function(): Awaitable<void>)): Awaitable<void>);
  *   the application is destroyed. setUp() and tearDown() stay synchronous.
  * - The database traits are found through the interfaces they implement
  *   (HackCompat\Testing\RefreshesDatabase and its siblings), not
- *   class_uses_recursive(). setUp<Trait>/tearDown<Trait> methods and the
- *   SetUp/TearDown attributes are not discovered; register callbacks with
- *   afterApplicationCreated() and beforeApplicationDestroyed() instead.
+ *   class_uses_recursive(). setUp<Trait>/tearDown<Trait> methods are not
+ *   discovered; mark them with the SetUp and TearDown attributes, which
+ *   are read from every method of the test case (Laravel reads only the
+ *   used traits' methods), or register callbacks with
+ *   afterApplicationCreated() and beforeApplicationDestroyed().
  *   beforeApplicationDestroyed() callbacks are async and awaited.
+ * - A test method marked UnitTest runs without the application.
  * - A database transaction cannot outlive its callback here, so
  *   DatabaseTransactions and RefreshDatabase run setUp(), the test and
  *   tearDown() inside one (see wrapTestIn()).
- * - Mockery, WithFaker, parallel testing, deprecation handling and the
- *   cached config/routes traits are not ported.
+ * - Mockery, WithFaker, parallel testing and the cached config/routes
+ *   traits are not ported.
  */
 abstract class TestCase extends \HackCompat\Testing\TestCase {
     use Concerns\InteractsWithContainer;
@@ -33,11 +36,29 @@ abstract class TestCase extends \HackCompat\Testing\TestCase {
     use Concerns\InteractsWithTime;
     use Concerns\InteractsWithTestCaseLifecycle;
     use Concerns\InteractsWithViews;
+    use Concerns\InteractsWithDeprecationHandling;
+
+    // Determine if the test method should boot the framework.
+    protected function withoutBootingFramework(): bool {
+        $name = $this->name();
+        if ($name === '') return false;
+        return (new \ReflectionMethod(static::class, $name))
+            ->getAttributeClass(Attributes\UnitTest::class) is nonnull;
+    }
 
     <<__Override>>
     protected async function runTest(
         (function(): Awaitable<void>) $test,
     ): Awaitable<void> {
+        if ($this->withoutBootingFramework()) {
+            try {
+                $this->setUp();
+                await $test();
+            } finally {
+                $this->tearDown();
+            }
+            return;
+        }
         try {
             await $this->setUpTheTestEnvironment();
             await $this->runInTestScopes(async () ==> {

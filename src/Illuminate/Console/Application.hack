@@ -20,12 +20,24 @@ final class Application {
     private dict<string, (int, int)> $limits = dict[];
     private ?\Hacklar\Ticks $ticks = null;
     private Dispatcher<CommandEvent> $events;
+    private ?\HackCompat\Console\SignalRegistry $signalRegistry = null;
+    private dict<string, string> $descriptions = dict[];
+    private keyset<string> $hiddenCommands = keyset[];
+    private bool $started = false;
+    private Dispatcher<Events\ArtisanStarting> $startingEvents;
 
     public function __construct(
         private ?\Illuminate\Log\Logger $logger = null,
         private ?\Illuminate\Console\OutputStyle $io = null,
     ) {
         $this->events = new Dispatcher<CommandEvent>();
+        $this->startingEvents = new Dispatcher<Events\ArtisanStarting>();
+    }
+
+    // The dispatcher of ArtisanStarting, sent before the first command
+    // runs; Laravel's Artisan::starting() bootstrappers listen here.
+    public function startingEvents(): Dispatcher<Events\ArtisanStarting> {
+        return $this->startingEvents;
     }
 
     // The entry script Artisan subprocesses run, as Laravel's
@@ -87,6 +99,33 @@ final class Application {
 
     public function events(): Dispatcher<CommandEvent> {
         return $this->events;
+    }
+
+    // The registry the commands' signal handlers are registered with, as
+    // Symfony's Application::getSignalRegistry() gives it.
+    public function getSignalRegistry(): \HackCompat\Console\SignalRegistry {
+        $registry = $this->signalRegistry ?? new \HackCompat\Console\SignalRegistry();
+        $this->signalRegistry = $registry;
+        return $registry;
+    }
+
+    // Records a command's description.
+    public function describe(string $name, string $description): void {
+        $this->descriptions[$name] = $description;
+    }
+
+    // A command's description, '' when it has none.
+    public function description(string $name): string {
+        return $this->descriptions[$name] ?? '';
+    }
+
+    // Leaves a registered command out of the command list.
+    public function hide(string $name): void {
+        $this->hiddenCommands[] = $name;
+    }
+
+    public function isHidden(string $name): bool {
+        return C\contains_key($this->hiddenCommands, $name);
     }
 
     public function withTicks(\Hacklar\Ticks $ticks): this {
@@ -230,6 +269,10 @@ final class Application {
             $tokens[] = $token;
         }
         $arguments = $tokens;
+        if (!$this->started) {
+            $this->started = true;
+            await $this->startingEvents->dispatch(new Events\ArtisanStarting($this));
+        }
         $io = $capture;
         if ($io is null) {
             $this->io ??= \Illuminate\Console\OutputStyle::terminal();
@@ -252,7 +295,13 @@ final class Application {
         }
         $handler = $this->handlers[$name] ?? null;
         if ($handler is null) {
-            await $io->line(Str\join($this->usages, "\n"));
+            await $io->line(Str\join(
+                \HH\Lib\Dict\filter_keys(
+                    $this->usages,
+                    $command ==> !C\contains_key($this->hiddenCommands, $command),
+                ),
+                "\n",
+            ));
             return $name === 'help' ? 0 : 2;
         }
         $args = Vec\drop($arguments, 1);
@@ -309,6 +358,10 @@ final class Application {
         } catch (\Hacklar\CommandFailed $failure) {
             $code = $failure->getCode();
             $status = $code !== 0 ? $code : 1;
+            $log?->log(\Hacklar\LogLevel::ERROR, 'Command failed');
+            await $io->error($failure->getMessage());
+        } catch (ManuallyFailedException $failure) {
+            $status = 1;
             $log?->log(\Hacklar\LogLevel::ERROR, 'Command failed');
             await $io->error($failure->getMessage());
         } catch (\Throwable $failure) {

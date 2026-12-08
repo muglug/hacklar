@@ -150,10 +150,11 @@ async function error_reporting_controls(): Awaitable<void> {
         },
     );
     $reported = new \HH\Lib\Ref(vec[]);
-    $handler = (new \Illuminate\Foundation\Exceptions\Handler(false, $logger))
-        ->reportable(($_, $e) ==> {
-            $reported->value[] = \get_class($e);
-        })
+    $handler = new \Illuminate\Foundation\Exceptions\Handler(false, $logger);
+    $handler->reportUsing(($_, $e) ==> {
+        $reported->value[] = \get_class($e);
+    });
+    $handler
         ->renderable(
             ($_, $e) ==> $e is \OverflowException
                 ? new \Illuminate\Http\Response('teapot', 418)

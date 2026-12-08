@@ -161,6 +161,14 @@ final class ApplicationBuilder {
         return $this;
     }
 
+    // Register the application's exception handling callbacks.
+    public function withExceptions(
+        ?(function(Exceptions): void) $using = null,
+    ): this {
+        if ($using is nonnull) $using(new Exceptions($this->app->errors));
+        return $this;
+    }
+
     public function withCors(HandleCors $cors): this {
         $this->app->withCors($cors);
         return $this;

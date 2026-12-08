@@ -17,18 +17,20 @@ final class ClosureCommand extends \Illuminate\Console\Command {
     protected string $description = '';
 
     public function __construct(
-        protected string $signature,
+        private string $usage,
         protected (function(vec<string>): Awaitable<void>) $callback,
-    ) {}
+    ) {
+        $this->signature = $usage;
+    }
 
     // The command name: the first word of the signature.
     public function getName(): string {
-        return Str\split($this->signature, ' ')[0];
+        return Str\split($this->usage, ' ')[0];
     }
 
     public function register(Artisan $artisan): void {
         $this->setApplication($artisan);
-        $artisan->command($this->signature, 0, \PHP_INT_MAX, $this->callback);
+        $artisan->command($this->usage, 0, \PHP_INT_MAX, $this->callback);
     }
 
     // Set the description for the command.

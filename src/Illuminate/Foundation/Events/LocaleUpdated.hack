@@ -1,0 +1,16 @@
+namespace Illuminate\Foundation\Events;
+
+// Dispatched by Application::setLocale().
+final class LocaleUpdated {
+    use Dispatchable;
+
+    public function __construct(
+        public string $locale,
+        public ?string $previousLocale = null,
+    ) {}
+
+    public static function dispatcher(
+    ): \Illuminate\Events\Dispatcher<LocaleUpdated> {
+        return \HackCompat\Foundation\FoundationEvents::instance()->locale;
+    }
+}
