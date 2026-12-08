@@ -364,9 +364,18 @@ class NoteLinks extends \Illuminate\Database\Eloquent\Relations\MorphPivot<NoteL
         return await $this->newFromBuilder($row);
     }
 
-    <<__NeedsConcrete>>
-    public static function query(Hacklar\Executor $db): NoteLinksQuery {
-        return (new static($db))->newQuery();
+    <<__Override, __NeedsConcrete>>
+    public static function query(?Hacklar\Executor $db = null): NoteLinksQuery {
+        return (
+            new static(
+                $db ?? static::resolveConnection(static::connectionFor()),
+            )
+        )->newQuery();
+    }
+
+    <<__Override, __NeedsConcrete>>
+    protected static function forwardedRows(): NoteLinksQuery {
+        return static::query();
     }
 
     <<__NeedsConcrete>>

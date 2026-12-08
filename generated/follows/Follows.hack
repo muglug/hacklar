@@ -328,9 +328,18 @@ class Follows extends \Illuminate\Database\Eloquent\Relations\Pivot<FollowsField
         return await $this->newFromBuilder($row);
     }
 
-    <<__NeedsConcrete>>
-    public static function query(Hacklar\Executor $db): FollowsQuery {
-        return (new static($db))->newQuery();
+    <<__Override, __NeedsConcrete>>
+    public static function query(?Hacklar\Executor $db = null): FollowsQuery {
+        return (
+            new static(
+                $db ?? static::resolveConnection(static::connectionFor()),
+            )
+        )->newQuery();
+    }
+
+    <<__Override, __NeedsConcrete>>
+    protected static function forwardedRows(): FollowsQuery {
+        return static::query();
     }
 
     <<__NeedsConcrete>>

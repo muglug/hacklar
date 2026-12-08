@@ -1,6 +1,7 @@
 namespace Hacklar\Test\Laravel\Database;
 
 use namespace App\Models;
+use namespace HH\Lib\Vec;
 use type Hacklar\Test\Laravel\TestCase;
 use type Illuminate\Database\Connection;
 use type Illuminate\Database\Eloquent\{Collection, ModelNotFoundException};
@@ -22,12 +23,11 @@ use type Illuminate\Database\Eloquent\{Collection, ModelNotFoundException};
  * Left out:
  * - testFindOrFailFindsManyModelsById(ArrayableIds) and
  *   testFindMethodFindsManyModelsById: only() covers several keys.
- * - testLoadMissingWithoutRelationsDoesNotBuildAQuery and
- *   testLoadExistsShouldCastBool: they assert on mocked queries and
- *   loadExists(), which is not ported.
- * - testCanConvertCollectionOfModelsToEloquentQueryBuilder and
- *   testConvertingEmptyCollectionToQueryThrowsException: toQuery() is not
- *   ported.
+ * - testLoadMissingWithoutRelationsDoesNotBuildAQuery: it asserts on a
+ *   mocked query.
+ * - toQuery(), loadExists() and the other aggregate loaders need TModel to
+ *   be a Model, through a where constraint; testLoadExistsShouldCastBool
+ *   checks the typed exists projection.
  * - testCollectionDuplicatesWithKey, testWithNonScalarKey, testPluck,
  *   testMultiply and testNonModelRelatedMethods: Support\Collection
  *   behaviour covered by its own tests.
@@ -295,6 +295,62 @@ final class DatabaseEloquentCollectionTest extends TestCase {
         self::assertCount(0, await $c->fresh());
     }
 
+    public function testConvertingEmptyCollectionToQueryThrowsException(
+    ): void {
+        $c = new Collection<Models\RelUser>();
+        self::assertThrows(\LogicException::class, () ==> $c->toQuery());
+    }
+
+    public async function testCanConvertCollectionOfModelsToEloquentQueryBuilder(
+    ): Awaitable<void> {
+        $db = await relation_database();
+        $one = self::user($db, 1);
+        $two = self::user($db, 2);
+        $three = self::user($db, 3);
+        await $one->save();
+        await $two->save();
+        await $three->save();
+        $query = (new Collection(vec[$one, $three]))->toQuery();
+        self::assertSame(
+            vec[1, 3],
+            Vec\sort(Vec\map(await $query->get(), $user ==> $user->id)),
+        );
+    }
+
+    public async function testLoadExistsShouldCastBool(): Awaitable<void> {
+        $db = await relation_database();
+        $users = vec[self::user($db, 1), self::user($db, 2)];
+        foreach ($users as $user)
+            await $user->save();
+        await Models\RelPost::create(
+            $db,
+            shape('id' => 1, 'user_id' => 1, 'title' => 'Post'),
+        );
+        $collection = new Collection($users);
+        await $collection->loadExists(Models\RelUserRelations::posts);
+        self::assertSame(
+            vec[true, false],
+            Vec\map($users, $user ==> idx($user->toArray(), 'posts_exists')),
+        );
+        await $collection->loadCount(Models\RelUserRelations::posts);
+        self::assertSame(
+            vec[1, 0],
+            Vec\map($users, $user ==> idx($user->toArray(), 'posts_count')),
+        );
+    }
+
+    public async function testGetDictionaryKeyAndQueueableModelClass(
+    ): Awaitable<void> {
+        $db = await relation_database();
+        $c = new KeyProbeCollection(vec[self::user($db, 1)]);
+        self::assertSame(1, $c->dictionaryKey(1));
+        self::assertSame('1.5', $c->dictionaryKey(1.5));
+        self::assertSame(
+            'App\\Models\\RelUser',
+            $c->modelClass(self::user($db, 2)),
+        );
+    }
+
     private static function user(Connection $db, int $id): Models\RelUser {
         return new Models\RelUser($db, shape(
             'id' => $id,
@@ -302,6 +358,16 @@ final class DatabaseEloquentCollectionTest extends TestCase {
             'country_id' => 0,
             'position_id' => 0,
         ));
+    }
+}
+
+final class KeyProbeCollection extends Collection<Models\RelUser> {
+    public function dictionaryKey(mixed $key): arraykey {
+        return $this->getDictionaryKey($key);
+    }
+
+    public function modelClass(Models\RelUser $model): string {
+        return $this->getQueueableModelClass($model);
     }
 }
 

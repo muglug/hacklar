@@ -7,6 +7,12 @@ trait GuardsAttributes {
     private ?vec<string> $guarded = null;
     protected static bool $unguarded = false;
 
+    // Laravel's initializeGuardsAttributes fills $fillable and $guarded from
+    // the Fillable, Guarded and Unguarded attributes; generated models
+    // declare those through defaultFillable() and defaultGuarded(), which
+    // the accessors read, so there is nothing to initialize.
+    public function initializeGuardsAttributes(): void {}
+
     protected function defaultFillable(): vec<string> {
         return vec[];
     }

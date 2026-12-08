@@ -364,9 +364,18 @@ class RelPost extends \Illuminate\Database\Eloquent\Model<RelPostFields, RelPost
         return await $this->newFromBuilder($row);
     }
 
-    <<__NeedsConcrete>>
-    public static function query(Hacklar\Executor $db): RelPostQuery {
-        return (new static($db))->newQuery();
+    <<__Override, __NeedsConcrete>>
+    public static function query(?Hacklar\Executor $db = null): RelPostQuery {
+        return (
+            new static(
+                $db ?? static::resolveConnection(static::connectionFor()),
+            )
+        )->newQuery();
+    }
+
+    <<__Override, __NeedsConcrete>>
+    protected static function forwardedRows(): RelPostQuery {
+        return static::query();
     }
 
     <<__NeedsConcrete>>

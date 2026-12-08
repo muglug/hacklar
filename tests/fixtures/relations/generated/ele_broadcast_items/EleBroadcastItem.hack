@@ -402,31 +402,42 @@ class EleBroadcastItem extends \Illuminate\Database\Eloquent\Model<EleBroadcastI
         return await $this->newFromBuilder($row);
     }
 
-    <<__NeedsConcrete>>
-    public static function query(Hacklar\Executor $db): EleBroadcastItemQuery {
-        return (new static($db))->newQuery();
+    <<__Override, __NeedsConcrete>>
+    public static function query(
+        ?Hacklar\Executor $db = null,
+    ): EleBroadcastItemQuery {
+        return (
+            new static(
+                $db ?? static::resolveConnection(static::connectionFor()),
+            )
+        )->newQuery();
     }
 
-    <<__NeedsConcrete>>
+    <<__Override, __NeedsConcrete>>
+    protected static function forwardedRows(): EleBroadcastItemQuery {
+        return static::query();
+    }
+
+    <<__Override, __NeedsConcrete>>
     public static function withTrashed(
-        Hacklar\Executor $db,
         bool $withTrashed = true,
     ): EleBroadcastItemQuery {
-        return static::query($db)->withTrashed($withTrashed);
+        return static::query()->withTrashed($withTrashed);
     }
 
-    <<__NeedsConcrete>>
-    public static function withoutTrashed(
-        Hacklar\Executor $db,
-    ): EleBroadcastItemQuery {
-        return static::query($db)->withoutTrashed();
+    <<__Override, __NeedsConcrete>>
+    public static function withoutTrashed(): EleBroadcastItemQuery {
+        return static::query()->withoutTrashed();
     }
 
-    <<__NeedsConcrete>>
-    public static function onlyTrashed(
-        Hacklar\Executor $db,
-    ): EleBroadcastItemQuery {
-        return static::query($db)->onlyTrashed();
+    <<__Override, __NeedsConcrete>>
+    public static function onlyTrashed(): EleBroadcastItemQuery {
+        return static::query()->onlyTrashed();
+    }
+
+    <<__Override, __NeedsConcrete>>
+    protected static function forwardedTrashedRows(): EleBroadcastItemQuery {
+        return static::query()->withTrashed();
     }
 
     <<__NeedsConcrete>>

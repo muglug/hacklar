@@ -351,9 +351,20 @@ class RelPosition extends \Illuminate\Database\Eloquent\Model<RelPositionFields,
         return await $this->newFromBuilder($row);
     }
 
-    <<__NeedsConcrete>>
-    public static function query(Hacklar\Executor $db): RelPositionQuery {
-        return (new static($db))->newQuery();
+    <<__Override, __NeedsConcrete>>
+    public static function query(
+        ?Hacklar\Executor $db = null,
+    ): RelPositionQuery {
+        return (
+            new static(
+                $db ?? static::resolveConnection(static::connectionFor()),
+            )
+        )->newQuery();
+    }
+
+    <<__Override, __NeedsConcrete>>
+    protected static function forwardedRows(): RelPositionQuery {
+        return static::query();
     }
 
     <<__NeedsConcrete>>

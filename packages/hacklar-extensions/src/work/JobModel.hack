@@ -114,7 +114,18 @@ final class JobModel<TModel as nonnull, TKey as nonnull> {
         mixed $input,
     ): Awaitable<TModel> {
         list($value, $relations) = $this->decodeIdentifier('id', $input);
-        $key = $this->parseKey($value);
+        return await $this->restore($db, $value, $relations);
+    }
+
+    // The model with the queued key, with the relation paths reloaded;
+    // Illuminate\Queue\SerializesAndRestoresModelIdentifiers restores
+    // ModelIdentifiers through this.
+    public async function restore(
+        \Hacklar\Executor $db,
+        mixed $id,
+        vec<string> $relations = vec[],
+    ): Awaitable<TModel> {
+        $key = $this->parseKey($id);
         $model = await ($this->load)($db, $key);
         if ($model is null)
             throw new \Hacklar\JobModelMissing($this->name, $key);
@@ -192,6 +203,16 @@ final class JobModel<TModel as nonnull, TKey as nonnull> {
             throw new \Illuminate\Queue\InvalidPayloadException(
                 'Expected a list of queued model keys',
             );
+        return await $this->restoreMany($db, $values, $relations);
+    }
+
+    // The models with the queued keys, in key order and without the missing
+    // ones, with the relation paths reloaded.
+    public async function restoreMany(
+        \Hacklar\Executor $db,
+        vec<mixed> $values,
+        vec<string> $relations = vec[],
+    ): Awaitable<vec<TModel>> {
         $keys = Vec\map($values, $value ==> $this->parseKey($value));
         if (C\is_empty($keys)) return vec[];
 

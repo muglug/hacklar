@@ -652,6 +652,17 @@ abstract class Builder<TFields, TModel>
                     $model->preventsLazyLoading = true;
             }
         }
+        if (
+            \Illuminate\Database\Eloquent\Model::isAutomaticallyEagerLoadingRelationships()
+        ) {
+            $autoloading = vec[];
+            foreach ($models as $model) {
+                if ($model is \HackCompat\Database\EloquentModel)
+                    $autoloading[] = $model;
+            }
+            (new \Illuminate\Database\Eloquent\Collection($autoloading))
+                ->withRelationshipAutoloading();
+        }
         return $models;
     }
 

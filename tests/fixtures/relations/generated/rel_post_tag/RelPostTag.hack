@@ -385,9 +385,20 @@ class RelPostTag extends \Illuminate\Database\Eloquent\Relations\Pivot<RelPostTa
         return await $this->newFromBuilder($row);
     }
 
-    <<__NeedsConcrete>>
-    public static function query(Hacklar\Executor $db): RelPostTagQuery {
-        return (new static($db))->newQuery();
+    <<__Override, __NeedsConcrete>>
+    public static function query(
+        ?Hacklar\Executor $db = null,
+    ): RelPostTagQuery {
+        return (
+            new static(
+                $db ?? static::resolveConnection(static::connectionFor()),
+            )
+        )->newQuery();
+    }
+
+    <<__Override, __NeedsConcrete>>
+    protected static function forwardedRows(): RelPostTagQuery {
+        return static::query();
     }
 
     <<__NeedsConcrete>>

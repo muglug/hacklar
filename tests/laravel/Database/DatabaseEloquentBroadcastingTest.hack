@@ -99,6 +99,20 @@ final class DatabaseEloquentBroadcastingTest extends TestCase {
             'private-App.Models.EleBroadcastItem.2',
             $event->broadcastOn()[0]->name,
         );
+        // Added: the trashed model is found only through the static
+        // trashed scopes.
+        self::assertSame(
+            1,
+            await Models\EleBroadcastItem::withTrashed()->count(),
+        );
+        self::assertSame(
+            1,
+            await Models\EleBroadcastItem::onlyTrashed()->count(),
+        );
+        self::assertSame(
+            0,
+            await Models\EleBroadcastItem::withoutTrashed()->count(),
+        );
     }
 
     public async function testBroadcastingForSpecificEventsOnly(

@@ -341,9 +341,18 @@ class RelTag extends \Illuminate\Database\Eloquent\Model<RelTagFields, RelTagIns
         return await $this->newFromBuilder($row);
     }
 
-    <<__NeedsConcrete>>
-    public static function query(Hacklar\Executor $db): RelTagQuery {
-        return (new static($db))->newQuery();
+    <<__Override, __NeedsConcrete>>
+    public static function query(?Hacklar\Executor $db = null): RelTagQuery {
+        return (
+            new static(
+                $db ?? static::resolveConnection(static::connectionFor()),
+            )
+        )->newQuery();
+    }
+
+    <<__Override, __NeedsConcrete>>
+    protected static function forwardedRows(): RelTagQuery {
+        return static::query();
     }
 
     <<__NeedsConcrete>>

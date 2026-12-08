@@ -11,11 +11,16 @@ use type HackCompat\Database\EloquentModel;
  *   newCollection(), or new Collection($models).
  * - find() takes one key or model; findMany-style lookups use only().
  * - load() and loadMissing() take the models' typed relation labels and
- *   load them in one batch for the whole collection. The aggregate and
- *   morph loaders (loadCount, loadSum, loadMorph and so on) are left out:
- *   aggregates are projected by the builder's typed withCount/withSum.
+ *   load them in one batch for the whole collection. The morph loaders
+ *   (loadMorph, loadMorphCount) are left out.
+ * - The aggregate loaders (loadCount, loadSum and so on) take the models'
+ *   typed aggregate projections and are available when TModel is a
+ *   Model; each model loads its aggregates with Model::loadAggregate().
  * - fresh() reloads each model by its key on its own connection.
- * - toQuery() is left out: a collection of TModel has no typed query.
+ * - toQuery() is available when TModel is a Model, through a where
+ *   constraint, since Hack cannot bound TModel by Model<_, _, _, _>.
+ * - Relationship autoloading takes the relation's name: the typed
+ *   relations load by name through loadMissingRelationPaths().
  */
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Models name their own collection subclasses with CollectedBy. */
 class Collection<TModel as EloquentModel>
@@ -80,6 +85,179 @@ class Collection<TModel as EloquentModel>
             vec($this->items),
             $relations,
         );
+    }
+
+    // Laravel's loadAggregate: each model's relation aggregates.
+    public async function loadAggregate<TFields, TInsert, TUpdate, TSelf>(
+        \Hacklar\RelationAggregate<TSelf, mixed> ...$projections
+    ): Awaitable<this> where TModel as Model<TFields, TInsert, TUpdate, TSelf> {
+        foreach ($this->items as $model)
+            await $model->loadAggregate(...$projections);
+        return $this;
+    }
+
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public function loadCount<TFields, TInsert, TUpdate, TSelf>(
+        \Hacklar\AggregateRelation<TSelf> ...$relations
+    ): Awaitable<this> where TModel as Model<TFields, TInsert, TUpdate, TSelf> {
+        return $this->loadAggregate<TFields, TInsert, TUpdate, TSelf>(
+            ...Vec\map($relations, $relation ==> $relation->count())
+        );
+    }
+
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public function loadExists<TFields, TInsert, TUpdate, TSelf>(
+        \Hacklar\AggregateRelation<TSelf> ...$relations
+    ): Awaitable<this> where TModel as Model<TFields, TInsert, TUpdate, TSelf> {
+        return $this->loadAggregate<TFields, TInsert, TUpdate, TSelf>(
+            ...Vec\map($relations, $relation ==> $relation->exists())
+        );
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function loadSum<
+        TFields,
+        TInsert,
+        TUpdate,
+        TSelf,
+        TRelatedFields,
+        TRelated,
+        TResult,
+        T as ?num,
+    >(
+        \Hacklar\AggregateRelationLabel<
+            TSelf,
+            TRelatedFields,
+            TRelated,
+            TResult,
+        > $relations,
+        \HH\MemberOf<TRelatedFields, \Hacklar\Column<T>> $column,
+    ): Awaitable<this> where TModel as Model<TFields, TInsert, TUpdate, TSelf> {
+        return $this->loadAggregate<TFields, TInsert, TUpdate, TSelf>(
+            $relations->sum($column),
+        );
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function loadAvg<
+        TFields,
+        TInsert,
+        TUpdate,
+        TSelf,
+        TRelatedFields,
+        TRelated,
+        TResult,
+        T as ?num,
+    >(
+        \Hacklar\AggregateRelationLabel<
+            TSelf,
+            TRelatedFields,
+            TRelated,
+            TResult,
+        > $relations,
+        \HH\MemberOf<TRelatedFields, \Hacklar\Column<T>> $column,
+    ): Awaitable<this> where TModel as Model<TFields, TInsert, TUpdate, TSelf> {
+        return $this->loadAggregate<TFields, TInsert, TUpdate, TSelf>(
+            $relations->avg($column),
+        );
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function loadMin<
+        TFields,
+        TInsert,
+        TUpdate,
+        TSelf,
+        TRelatedFields,
+        TRelated,
+        TResult,
+        T as \HackCompat\Scalar,
+    >(
+        \Hacklar\AggregateRelationLabel<
+            TSelf,
+            TRelatedFields,
+            TRelated,
+            TResult,
+        > $relations,
+        \HH\MemberOf<TRelatedFields, \Hacklar\Column<T>> $column,
+    ): Awaitable<this> where TModel as Model<TFields, TInsert, TUpdate, TSelf> {
+        return $this->loadAggregate<TFields, TInsert, TUpdate, TSelf>(
+            $relations->min($column),
+        );
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function loadMax<
+        TFields,
+        TInsert,
+        TUpdate,
+        TSelf,
+        TRelatedFields,
+        TRelated,
+        TResult,
+        T as \HackCompat\Scalar,
+    >(
+        \Hacklar\AggregateRelationLabel<
+            TSelf,
+            TRelatedFields,
+            TRelated,
+            TResult,
+        > $relations,
+        \HH\MemberOf<TRelatedFields, \Hacklar\Column<T>> $column,
+    ): Awaitable<this> where TModel as Model<TFields, TInsert, TUpdate, TSelf> {
+        return $this->loadAggregate<TFields, TInsert, TUpdate, TSelf>(
+            $relations->max($column),
+        );
+    }
+
+    // Laravel's toQuery: a query for the collection's models by key.
+    public function toQuery<TFields, TInsert, TUpdate, TSelf>(): Builder<
+        TFields,
+        TSelf,
+    > where TModel as Model<TFields, TInsert, TUpdate, TSelf> {
+        $first = C\first($this->items);
+        if ($first is null)
+            throw new \LogicException(
+                'Unable to create query for empty collection.',
+            );
+        $class = \get_class($first);
+        if (C\any($this->items, $model ==> \get_class($model) !== $class))
+            throw new \LogicException(
+                'Unable to create query for collection with mixed types.',
+            );
+        return $first->newModelQuery()->whereRaw(\Hacklar\Sql::inList(
+            $first->getKeyName(),
+            Vec\map($this->modelKeys(), $key ==> \Hacklar\Value::scalar($key)),
+        ));
+    }
+
+    // Laravel's withRelationshipAutoloading: a lazy relation read on any of
+    // the models loads that relation for all of them.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public function withRelationshipAutoloading(): this {
+        $context = \spl_object_hash($this) as string;
+        $callback = (string $relation) ==>
+            $this->loadMissingRelationshipChain(vec[$relation]);
+        foreach ($this->items as $model) {
+            if (!$model->hasRelationAutoloadCallback())
+                $model->autoloadRelationsUsing($callback, $context);
+        }
+        return $this;
+    }
+
+    // Loads the dotted relation paths on the models that do not have them.
+    public async function loadMissingRelationshipChain(
+        vec<string> $paths,
+    ): Awaitable<void> {
+        $first = C\first($this->items);
+        if ($first is null) return;
+        await $first->loadMissingRelationPaths(vec($this->items), $paths);
+    }
+
+    // Laravel's loadMissingRelation: one dotted relation path.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function loadMissingRelation(string $path): Awaitable<void> {
+        return $this->loadMissingRelationshipChain(vec[$path]);
     }
 
     <<__Override>>
@@ -279,6 +457,17 @@ class Collection<TModel as EloquentModel>
             );
         $connection = C\first($connections);
         return $connection === '' ? null : $connection;
+    }
+
+    // Laravel's getQueueableModelClass: the class a queued model is
+    // restored as.
+    protected function getQueueableModelClass(EloquentModel $model): string {
+        return \get_class($model);
+    }
+
+    // Laravel's getDictionaryKey: the dictionary key for a model key.
+    protected function getDictionaryKey(mixed $attribute): arraykey {
+        return self::keyOf($attribute);
     }
 
     private static function key(EloquentModel $model): arraykey {

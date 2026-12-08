@@ -12,7 +12,7 @@ use type HackCompat\{Scalar};
 case type AttributeSelection = null | string | vec<string>;
 case type AttributeAccessor = (function(): mixed) | Attribute<mixed>;
 newtype AttributeSetter<TFields> =
-    (Label<TFields, NamedColumn>, (function(mixed): Scalar));
+    (Label<TFields, NamedColumn>, string, (function(mixed): Scalar));
 newtype CastColumns<TFields, TStored> = shape(
     'names' => keyset<string>,
     'read' => (function(dict<string, Scalar>): TStored),
@@ -180,7 +180,7 @@ trait HasAttributes<TFields> {
         T $value,
     ): this {
         $column = $this->column($key);
-        foreach ($this->attributeSetters() as list($field, $setter)) {
+        foreach ($this->attributeSetters() as list($field, $_, $setter)) {
             if ($field !== $key) continue;
             $this->setRawAttribute($column->name(), $setter($value));
             return $this;
@@ -198,8 +198,11 @@ trait HasAttributes<TFields> {
         (function(TValue): TValue) $setter,
     ): AttributeSetter<TFields> {
         $column = $this->column($key);
-        return
-            tuple($key, $value ==> $column->write($setter($value as TValue)));
+        return tuple(
+            $key,
+            $column->name(),
+            $value ==> $column->write($setter($value as TValue)),
+        );
     }
 
     protected function getClassCastableAttributeValue<
@@ -456,21 +459,13 @@ trait HasAttributes<TFields> {
     }
 
     public function attributesToArray(): dict<string, mixed> {
-        $casts = $this->getCasts();
         $attributes = $this->getArrayableAttributes();
         $accessors = $this->attributeAccessors();
         if (C\any($accessors, $accessor ==> $accessor is Attribute<_>))
             $this->refreshAttributeCastCache();
-        foreach ($attributes as $key => $value) {
-            $accessor = $accessors[$key] ?? null;
-            if ($accessor is nonnull) {
-                $attributes[$key] =
-                    $this->serializeAttributeAccessor($key, $accessor);
-            } else if (C\contains_key($casts, $key)) {
-                $attributes[$key] =
-                    $this->serializeCastAttribute($key, $value, $casts[$key]);
-            }
-        }
+        $mutated = Vec\keys($accessors);
+        $attributes = $this->addMutatedAttributesToArray($attributes, $mutated);
+        $attributes = $this->addCastAttributesToArray($attributes, $mutated);
         foreach (
             $this->getArrayableItems($this->relationAggregateValues) as
                 $alias => $aggregate
@@ -710,6 +705,441 @@ trait HasAttributes<TFields> {
 
     protected function attributeAccessors(): dict<string, AttributeAccessor> {
         return dict[];
+    }
+
+    const vec<string> PRIMITIVE_CAST_TYPES = vec[
+        'array',
+        'bool',
+        'boolean',
+        'collection',
+        'custom_datetime',
+        'date',
+        'datetime',
+        'decimal',
+        'double',
+        'encrypted',
+        'encrypted:array',
+        'encrypted:collection',
+        'encrypted:json',
+        'encrypted:object',
+        'float',
+        'hashed',
+        'immutable_date',
+        'immutable_datetime',
+        'immutable_custom_datetime',
+        'int',
+        'integer',
+        'json',
+        'json:unicode',
+        'object',
+        'real',
+        'string',
+        'timestamp',
+    ];
+
+    // Laravel's addDateAttributesToArray: the date attributes serialized
+    // with serializeDate().
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function addDateAttributesToArray(
+        dict<string, mixed> $attributes,
+    ): dict<string, mixed> {
+        foreach ($this->getDates() as $key) {
+            if ($key is null) continue;
+            $value = $attributes[$key] ?? null;
+            if ($value is null) continue;
+            $attributes[$key] = $this->serializeDate($this->asDateTime($value));
+        }
+        return $attributes;
+    }
+
+    // Laravel's addMutatedAttributesToArray: each present accessor-backed
+    // attribute replaced by its serialized accessor value.
+    protected function addMutatedAttributesToArray(
+        dict<string, mixed> $attributes,
+        vec<string> $mutatedAttributes,
+    ): dict<string, mixed> {
+        $accessors = $this->attributeAccessors();
+        foreach ($mutatedAttributes as $key) {
+            $accessor = $accessors[$key] ?? null;
+            if ($accessor is null || !C\contains_key($attributes, $key))
+                continue;
+            $attributes[$key] =
+                $this->serializeAttributeAccessor($key, $accessor);
+        }
+        return $attributes;
+    }
+
+    // Laravel's addCastAttributesToArray: each present cast attribute that
+    // has no accessor, cast and serialized.
+    protected function addCastAttributesToArray(
+        dict<string, mixed> $attributes,
+        vec<string> $mutatedAttributes,
+    ): dict<string, mixed> {
+        foreach ($this->getCasts() as $key => $cast) {
+            if (
+                !C\contains_key($attributes, $key) ||
+                C\contains($mutatedAttributes, $key)
+            )
+                continue;
+            $attributes[$key] =
+                $this->serializeCastAttribute($key, $attributes[$key], $cast);
+        }
+        return $attributes;
+    }
+
+    private static dict<string, vec<string>> $mutatorCache = dict[];
+    private static dict<string, vec<string>> $attributeMutatorCache = dict[];
+
+    // Laravel's cacheMutatedAttributes. Laravel finds get*Attribute methods
+    // and Attribute-returning methods by reflection on a class; here the
+    // accessors are the typed attributeAccessors() table, an instance
+    // method, so this caches the table's names for this model's class.
+    public function cacheMutatedAttributes(): void {
+        $accessors = $this->attributeAccessors();
+        self::$mutatorCache[nameof static] = Vec\keys(
+            Dict\filter($accessors, $accessor ==> !($accessor is Attribute<_>)),
+        );
+        self::$attributeMutatorCache[nameof static] = Vec\keys(
+            Dict\filter($accessors, $accessor ==> $accessor is Attribute<_>),
+        );
+    }
+
+    // The accessor-function names cached for the class, as Laravel's
+    // get*Attribute mutator methods.
+    protected static function getMutatorMethods(string $class): vec<string> {
+        return self::$mutatorCache[$class] ?? vec[];
+    }
+
+    // The Attribute accessor names cached for the class.
+    protected static function getAttributeMarkedMutatorMethods(
+        string $class,
+    ): vec<string> {
+        return self::$attributeMutatorCache[$class] ?? vec[];
+    }
+
+    public function getMutatedAttributes(): vec<string> {
+        if (!C\contains_key(self::$mutatorCache, nameof static))
+            $this->cacheMutatedAttributes();
+        return Vec\concat(
+            static::getMutatorMethods(nameof static),
+            static::getAttributeMarkedMutatorMethods(nameof static),
+        );
+    }
+
+    // Whether the attribute has a plain accessor function, Laravel's
+    // get{Key}Attribute.
+    public function hasGetMutator(string $key): bool {
+        $accessor = $this->attributeAccessors()[$key] ?? null;
+        return $accessor is nonnull && !($accessor is Attribute<_>);
+    }
+
+    public function hasAttributeMutator(string $key): bool {
+        return ($this->attributeAccessors()[$key] ?? null) is Attribute<_>;
+    }
+
+    // Hack Attributes always carry a getter.
+    public function hasAttributeGetMutator(string $key): bool {
+        return $this->hasAttributeMutator($key);
+    }
+
+    public function hasAnyGetMutator(string $key): bool {
+        return C\contains_key($this->attributeAccessors(), $key);
+    }
+
+    // Whether attributeSetters() declares a setter for the attribute,
+    // Laravel's set{Key}Attribute.
+    public function hasSetMutator(string $key): bool {
+        return
+            C\any($this->attributeSetters(), $setter ==> $setter[1] === $key);
+    }
+
+    // Hack Attributes are read-only accessors; setters are declared with
+    // attributeSetters(), which hasSetMutator() reports.
+    public function hasAttributeSetMutator(string $_key): bool {
+        return false;
+    }
+
+    // Laravel's mutateAttribute: the plain accessor's value. Hack accessors
+    // read the model themselves, so the raw value is not passed in.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function mutateAttribute(string $key, mixed $_value): mixed {
+        $accessor = $this->attributeAccessors()[$key] ?? null;
+        if ($accessor is null || $accessor is Attribute<_>)
+            throw new \LogicException('No get mutator declared for '.$key);
+        return $accessor();
+    }
+
+    // Laravel's transformModelValue: an accessor's value, else the cast
+    // value, else a date for date attributes, else the value itself.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function transformModelValue(string $key, mixed $value): mixed {
+        $accessor = $this->attributeAccessors()[$key] ?? null;
+        if ($accessor is Attribute<_>)
+            return $this->mutateAttributeMarkedAttribute($key, $accessor);
+        if ($accessor is nonnull) return $accessor();
+        if ($this->hasCast($key)) return $this->castAttribute($key, $value);
+        if ($value is nonnull && C\contains($this->getDates(), $key))
+            return $this->asDateTime($value);
+        return $value;
+    }
+
+    // Laravel's setMutatedAttributeValue: writes the value through the
+    // attribute's declared setter.
+    protected function setMutatedAttributeValue(
+        string $key,
+        mixed $value,
+    ): this {
+        foreach ($this->attributeSetters() as list($_, $name, $setter)) {
+            if ($name !== $key) continue;
+            $this->setRawAttribute($name, $setter($value));
+            return $this;
+        }
+        throw new \LogicException('No set mutator declared for '.$key);
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function setAttributeMarkedMutatedAttributeValue(
+        string $key,
+        mixed $value,
+    ): this {
+        return $this->setMutatedAttributeValue($key, $value);
+    }
+
+    // Laravel's fillJsonAttribute: sets "column->path" inside the column's
+    // JSON document.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public function fillJsonAttribute(string $key, mixed $value): this {
+        $parts = Str\split($key, '->', 2);
+        invariant(
+            C\count($parts) === 2,
+            'JSON attribute keys are column->path',
+        );
+        $column = $parts[0];
+        $this->mergeAttributeFromCachedCasts($column);
+        $json = $this->castAttributeAsJson(
+            $column,
+            $this->getArrayAttributeWithValue($parts[1], $column, $value),
+        );
+        $this->setRawAttribute(
+            $column,
+            $this->isEncryptedCastable($column)
+                ? $this->castAttributeAsEncryptedString($column, $json)
+                : $json,
+        );
+        return $this;
+    }
+
+    protected function getArrayAttributeWithValue(
+        string $path,
+        string $key,
+        mixed $value,
+    ): dict<arraykey, mixed> {
+        return self::withJsonPath(
+            $this->getArrayAttributeByKey($key),
+            Str\split($path, '->'),
+            $value,
+        );
+    }
+
+    private static function withJsonPath(
+        dict<arraykey, mixed> $array,
+        vec<string> $segments,
+        mixed $value,
+    ): dict<arraykey, mixed> {
+        $segment = $segments[0];
+        if (C\count($segments) === 1) {
+            $array[$segment] = $value;
+            return $array;
+        }
+        $child = $array[$segment] ?? null;
+        $array[$segment] = self::withJsonPath(
+            $child is KeyedContainer<_, _> ? self::jsonDict($child) : dict[],
+            Vec\drop($segments, 1),
+            $value,
+        );
+        return $array;
+    }
+
+    private static function jsonDict(
+        KeyedContainer<arraykey, mixed> $value,
+    ): dict<arraykey, mixed> {
+        $array = dict[];
+        foreach ($value as $key => $item)
+            $array[$key] = $item;
+        return $array;
+    }
+
+    // The column's JSON document as an array, decrypting encrypted columns.
+    protected function getArrayAttributeByKey(
+        string $key,
+    ): dict<arraykey, mixed> {
+        $raw = $this->getAttributes()[$key] ?? null;
+        if ($raw is null) return dict[];
+        $json = $this->isEncryptedCastable($key)
+            ? $this->fromEncryptedString((string)$raw)
+            : (string)$raw;
+        $decoded = $this->fromJson($json);
+        return $decoded is KeyedContainer<_, _>
+            ? self::jsonDict($decoded)
+            : dict[];
+    }
+
+    // Laravel's mergeAttributesFromCachedCasts: writes the pending values of
+    // cached value casts back to the raw attributes.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function mergeAttributesFromCachedCasts(): void {
+        $uncast = $this->getUncastAttributes();
+        $merged = $this->mergeAttributesFromClassCasts(
+            $uncast,
+            \spl_object_hash($this) as string,
+        );
+        foreach ($merged as $name => $value) {
+            if ($value !== ($uncast[$name] ?? null))
+                $this->writeRawAttribute($name, $value);
+        }
+        $this->mergeAttributesFromAttributeCasts();
+    }
+
+    protected function mergeAttributeFromCachedCasts(string $key): void {
+        $this->mergeAttributeFromClassCasts($key);
+        $this->mergeAttributeFromAttributeCasts($key);
+    }
+
+    protected function mergeAttributeFromClassCasts(string $key): void {
+        $uncast = $this->getUncastAttributes();
+        $merged = $this->mergeAttributesFromClassCasts(
+            $uncast,
+            \spl_object_hash($this) as string,
+        );
+        if (
+            C\contains_key($merged, $key) &&
+            $merged[$key] !== ($uncast[$key] ?? null)
+        )
+            $this->writeRawAttribute($key, $merged[$key]);
+    }
+
+    // Hack Attribute accessors have no setter, so attribute casts hold no
+    // pending writes.
+    protected function mergeAttributesFromAttributeCasts(): void {}
+
+    protected function mergeAttributeFromAttributeCasts(string $_key): void {}
+
+    // Laravel's ensureCastsAreStringValues: casts given as a vec join their
+    // arguments after a colon, and Stringish cast objects become strings.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function ensureCastsAreStringValues(
+        dict<string, mixed> $casts,
+    ): dict<string, string> {
+        return Dict\map_with_key($casts, ($attribute, $cast) ==> {
+            if ($cast is string) return $cast;
+            if ($cast is Traversable<_>) {
+                $parts = Vec\map($cast, $part ==> $part as string);
+                return C\count($parts) === 1
+                    ? $parts[0]
+                    : $parts[0].':'.Str\join(Vec\drop($parts, 1), ',');
+            }
+            if ($cast is \StringishObject) return $cast->__toString();
+            throw new \InvalidArgumentException(
+                'The cast object for the '.
+                $attribute.
+                ' attribute must implement Stringable.',
+            );
+        });
+    }
+
+    // The cast's class name without its ":arguments".
+    protected function parseCasterClass(string $class): string {
+        return Str\split($class, ':', 2)[0];
+    }
+
+    // Laravel's isClassCastable: whether the cast names a class rather than
+    // a primitive cast type. Hack value casts are bound with castColumn();
+    // this reads the cast strings from getCasts().
+    protected function isClassCastable(string $key): bool {
+        $cast = $this->getCasts()[$key] ?? null;
+        if ($cast is null) return false;
+        $class = $this->parseCasterClass($cast);
+        if (C\contains(static::PRIMITIVE_CAST_TYPES, $class)) return false;
+        if (\class_exists($class) || \interface_exists($class)) return true;
+        throw new \Illuminate\Database\Eloquent\InvalidCastException(
+            $this,
+            $key,
+            $class,
+        );
+    }
+
+    protected function isEnumCastable(string $key): bool {
+        $cast = $this->getCasts()[$key] ?? null;
+        if ($cast is null) return false;
+        $class = $this->parseCasterClass($cast);
+        return !C\contains(static::PRIMITIVE_CAST_TYPES, $class) &&
+            \enum_exists($class);
+    }
+
+    private function castClassIs(string $key, string $interface): bool {
+        if ($this->isEnumCastable($key) || !$this->isClassCastable($key))
+            return false;
+        $implemented =
+            \class_implements($this->parseCasterClass($this->getCasts()[$key]));
+        return $implemented is KeyedContainer<_, _> &&
+            C\contains_key($implemented, $interface);
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function isClassComparable(string $key): bool {
+        return $this->castClassIs(
+            $key,
+            nameof \Illuminate\Contracts\Database\Eloquent\ComparesCastableAttributes,
+        );
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function isClassDeviable(string $key): bool {
+        return $this->castClassIs(
+            $key,
+            nameof \Illuminate\Contracts\Database\Eloquent\DeviatesCastableAttributes,
+        );
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function isClassSerializable(string $key): bool {
+        return $this->castClassIs(
+            $key,
+            nameof \Illuminate\Contracts\Database\Eloquent\SerializesCastableAttributes,
+        );
+    }
+
+    // Laravel's AsEncryptedArrayObject and AsEncryptedCollection casts,
+    // matched by name.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function isEncryptedClassCastable(string $key): bool {
+        if (!$this->isClassCastable($key)) return false;
+        $cast = $this->getCasts()[$key];
+        return Str\starts_with(
+            $cast,
+            'Illuminate\\Database\\Eloquent\\Casts\\AsEncryptedArrayObject',
+        ) ||
+            Str\starts_with(
+                $cast,
+                'Illuminate\\Database\\Eloquent\\Casts\\AsEncryptedCollection',
+            );
+    }
+
+    // Laravel's "hashed" cast: hashes a plain value and checks that an
+    // already hashed one matches the hasher's configuration.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function castAttributeAsHashedString(
+        string $_key,
+        ?string $value,
+    ): ?string {
+        if ($value is null) return null;
+        $hasher = \Illuminate\Support\Facades\Hash::getFacadeRoot();
+        if (!$hasher->isHashed($value)) return $hasher->make($value);
+        if (!$hasher->verifyConfiguration($value))
+            throw new \RuntimeException(
+                "Could not verify the hashed value's configuration.",
+            );
+        return $value;
     }
 
     private function refreshAttributeCastCache(): void {

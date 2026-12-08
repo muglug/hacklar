@@ -4,10 +4,16 @@ namespace HackCompat\Database;
 // Typed stand-ins for the static builder calls Laravel models forward
 // through __callStatic, such as Users::where(...). Each starts a query on
 // the model's resolved connection; see Model::setConnectionResolver().
-trait ForwardsModelQueries<TFields, TModel> {
+trait ForwardsModelQueries<TFields, TModel, TInsert, TUpdate> {
     <<__NeedsConcrete>>
     abstract protected static function forwardedQuery(
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel>;
+
+    // The class's query as the generated row shapes' interface, for the
+    // builder methods that take TInsert and TUpdate rows.
+    <<__NeedsConcrete>>
+    abstract protected static function forwardedRows(
+    ): \HackCompat\Database\RowWrites<TFields, TModel, TInsert, TUpdate>;
 
     <<__NeedsConcrete>>
     public static function addNestedHavingQuery(
@@ -214,6 +220,20 @@ trait ForwardsModelQueries<TFields, TModel> {
     }
 
     <<__NeedsConcrete>>
+    public static function createOrFirst(
+        TInsert $attributes,
+    ): Awaitable<TModel> {
+        return static::forwardedRows()->createOrFirst($attributes);
+    }
+
+    <<__NeedsConcrete>>
+    public static function createQuietly(
+        TInsert $attributes,
+    ): Awaitable<TModel> {
+        return static::forwardedRows()->createQuietly($attributes);
+    }
+
+    <<__NeedsConcrete>>
     public static function crossJoin<TJoined>(
         \Illuminate\Database\Query\Builder<TJoined> $table,
         ?(function(
@@ -357,6 +377,32 @@ trait ForwardsModelQueries<TFields, TModel> {
     }
 
     <<__NeedsConcrete>>
+    public static function fillAndInsert(
+        vec<TInsert> $values,
+    ): Awaitable<bool> {
+        return static::forwardedRows()->fillAndInsert($values);
+    }
+
+    <<__NeedsConcrete>>
+    public static function fillAndInsertGetId(TInsert $values): Awaitable<int> {
+        return static::forwardedRows()->fillAndInsertGetId($values);
+    }
+
+    <<__NeedsConcrete>>
+    public static function fillAndInsertOrIgnore(
+        vec<TInsert> $values,
+    ): Awaitable<int> {
+        return static::forwardedRows()->fillAndInsertOrIgnore($values);
+    }
+
+    <<__NeedsConcrete>>
+    public static function fillForInsert(
+        vec<TInsert> $values,
+    ): vec<dict<string, \HackCompat\Scalar>> {
+        return static::forwardedRows()->fillForInsert($values);
+    }
+
+    <<__NeedsConcrete>>
     public static function findSole(\HackCompat\Scalar $id): Awaitable<TModel> {
         return static::forwardedQuery()->findSole($id);
     }
@@ -374,8 +420,24 @@ trait ForwardsModelQueries<TFields, TModel> {
     }
 
     <<__NeedsConcrete>>
+    public static function firstOrCreate(
+        TInsert $attributes,
+        ?TUpdate $values = null,
+    ): Awaitable<TModel> {
+        return static::forwardedRows()->firstOrCreate($attributes, $values);
+    }
+
+    <<__NeedsConcrete>>
     public static function firstOrFail(): Awaitable<TModel> {
         return static::forwardedQuery()->firstOrFail();
+    }
+
+    <<__NeedsConcrete>>
+    public static function firstOrNew(
+        TInsert $attributes,
+        ?TUpdate $values = null,
+    ): Awaitable<TModel> {
+        return static::forwardedRows()->firstOrNew($attributes, $values);
     }
 
     <<__NeedsConcrete>>
@@ -432,6 +494,18 @@ trait ForwardsModelQueries<TFields, TModel> {
             $lastId,
             $column,
         );
+    }
+
+    <<__NeedsConcrete>>
+    public static function forceCreate(TInsert $attributes): Awaitable<TModel> {
+        return static::forwardedRows()->forceCreate($attributes);
+    }
+
+    <<__NeedsConcrete>>
+    public static function forceCreateQuietly(
+        TInsert $attributes,
+    ): Awaitable<TModel> {
+        return static::forwardedRows()->forceCreateQuietly($attributes);
     }
 
     <<__NeedsConcrete>>
@@ -691,6 +765,49 @@ trait ForwardsModelQueries<TFields, TModel> {
     }
 
     <<__NeedsConcrete>>
+    public static function incrementOrCreate<T as ?num>(
+        TInsert $attributes,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        num $step = 1,
+        ?TUpdate $values = null,
+    ): Awaitable<TModel> {
+        return static::forwardedRows()->incrementOrCreate<T>(
+            $attributes,
+            $column,
+            $step,
+            $values,
+        );
+    }
+
+    <<__NeedsConcrete>>
+    public static function insertGetId(
+        TInsert $values,
+        ?string $sequence = null,
+    ): Awaitable<int> {
+        return static::forwardedRows()->insertGetId($values, $sequence);
+    }
+
+    <<__NeedsConcrete>>
+    public static function insertOrIgnore(
+        vec<TInsert> $values,
+    ): Awaitable<int> {
+        return static::forwardedRows()->insertOrIgnore($values);
+    }
+
+    <<__NeedsConcrete>>
+    public static function insertOrIgnoreReturning(
+        vec<TInsert> $values,
+        ?vec<\HH\MemberOf<TFields, \Hacklar\NamedColumn>> $returning = null,
+        ?vec<\HH\MemberOf<TFields, \Hacklar\NamedColumn>> $uniqueBy = null,
+    ): Awaitable<vec<\HackCompat\RawRow>> {
+        return static::forwardedRows()->insertOrIgnoreReturning(
+            $values,
+            $returning,
+            $uniqueBy,
+        );
+    }
+
+    <<__NeedsConcrete>>
     public static function insertOrIgnoreUsing<TOther>(
         vec<\HH\MemberOf<TFields, \Hacklar\NamedColumn>> $columns,
         \Illuminate\Database\Query\Builder<TOther> $query,
@@ -871,6 +988,11 @@ trait ForwardsModelQueries<TFields, TModel> {
     public static function lockForUpdate(
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
         return static::forwardedQuery()->lockForUpdate();
+    }
+
+    <<__NeedsConcrete>>
+    public static function make(TInsert $attributes): TModel {
+        return static::forwardedRows()->make($attributes);
     }
 
     <<__NeedsConcrete>>
@@ -2190,6 +2312,27 @@ trait ForwardsModelQueries<TFields, TModel> {
         \Illuminate\Database\Query\Builder<TOther> $query,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
         return static::forwardedQuery()->unionAll<TOther>($query);
+    }
+
+    <<__NeedsConcrete>>
+    public static function updateFrom(TUpdate $values): Awaitable<int> {
+        return static::forwardedRows()->updateFrom($values);
+    }
+
+    <<__NeedsConcrete>>
+    public static function updateOrCreate(
+        TInsert $attributes,
+        TUpdate $values,
+    ): Awaitable<TModel> {
+        return static::forwardedRows()->updateOrCreate($attributes, $values);
+    }
+
+    <<__NeedsConcrete>>
+    public static function updateOrInsert(
+        TInsert $attributes,
+        ?TUpdate $values = null,
+    ): Awaitable<bool> {
+        return static::forwardedRows()->updateOrInsert($attributes, $values);
     }
 
     <<__NeedsConcrete>>

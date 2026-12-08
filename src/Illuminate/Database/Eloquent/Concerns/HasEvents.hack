@@ -96,6 +96,24 @@ trait HasEvents<TModel> {
         self::registerObservers($classes is vec<_> ? $classes : vec[$classes]);
     }
 
+    // Laravel's registerObserver: registers one observer for the class.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    <<__NeedsConcrete>>
+    protected static function registerObserver(
+        ModelObserverDefinition<TModel> $observer,
+    ): void {
+        self::registerObservers(vec[$observer]);
+    }
+
+    // Laravel's filterModelEventResults: the listener responses without the
+    // listeners that returned nothing.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function filterModelEventResults(
+        vec<?EventDecision> $results,
+    ): vec<EventDecision> {
+        return Vec\filter_nulls($results);
+    }
+
     <<__NeedsConcrete>>
     private static function registerObservers(
         vec<ModelObserverDefinition<TModel>> $observers,

@@ -72,6 +72,28 @@ trait PreventsCircularRecursion {
         }
     }
 
+    // Laravel's getRecursionCache: the running calls of each object, keyed
+    // by object identity.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected static function getRecursionCache(
+    ): dict<string, keyset<string>> {
+        return self::$recursionCache;
+    }
+
+    // Laravel's setRecursiveCallValue: marks the call as running on the
+    // object. Laravel also stores the default's value; here the default
+    // callback runs again on each repeated call.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected static function setRecursiveCallValue(
+        nonnull $object,
+        string $hash,
+    ): void {
+        $key = \spl_object_hash($object) as string;
+        $stack = self::$recursionCache[$key] ?? keyset[];
+        $stack[] = $hash;
+        self::$recursionCache[$key] = $stack;
+    }
+
     protected static function getRecursiveCallStack(
         nonnull $object,
     ): keyset<string> {

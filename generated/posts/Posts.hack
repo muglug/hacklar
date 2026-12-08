@@ -405,9 +405,18 @@ class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert
         return await $this->newFromBuilder($row);
     }
 
-    <<__NeedsConcrete>>
-    public static function query(Hacklar\Executor $db): PostsQuery {
-        return (new static($db))->newQuery();
+    <<__Override, __NeedsConcrete>>
+    public static function query(?Hacklar\Executor $db = null): PostsQuery {
+        return (
+            new static(
+                $db ?? static::resolveConnection(static::connectionFor()),
+            )
+        )->newQuery();
+    }
+
+    <<__Override, __NeedsConcrete>>
+    protected static function forwardedRows(): PostsQuery {
+        return static::query();
     }
 
     <<__NeedsConcrete>>

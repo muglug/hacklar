@@ -373,9 +373,20 @@ class RelTaggable extends \Illuminate\Database\Eloquent\Relations\MorphPivot<Rel
         return await $this->newFromBuilder($row);
     }
 
-    <<__NeedsConcrete>>
-    public static function query(Hacklar\Executor $db): RelTaggableQuery {
-        return (new static($db))->newQuery();
+    <<__Override, __NeedsConcrete>>
+    public static function query(
+        ?Hacklar\Executor $db = null,
+    ): RelTaggableQuery {
+        return (
+            new static(
+                $db ?? static::resolveConnection(static::connectionFor()),
+            )
+        )->newQuery();
+    }
+
+    <<__Override, __NeedsConcrete>>
+    protected static function forwardedRows(): RelTaggableQuery {
+        return static::query();
     }
 
     <<__NeedsConcrete>>

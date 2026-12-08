@@ -70,11 +70,12 @@ final class EloquentPrunableTest extends TestCase {
         self::assertSame(0, await Models\EleSoftPrunable::query($db)->count());
         self::assertSame(
             200,
-            await Models\EleSoftPrunable::withTrashed($db)->count(),
+            await Models\EleSoftPrunable::query($db)->withTrashed()->count(),
         );
         self::assertSame(
             0,
-            await Models\EleSoftPrunable::withTrashed($db, false)->count(),
+            await Models\EleSoftPrunable::query($db)->withTrashed(false)
+                ->count(),
         );
         self::assertCount(3, $events->value);
     }

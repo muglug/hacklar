@@ -62,6 +62,17 @@ interface EloquentModel extends \JsonSerializable {
     ): vec<\Illuminate\Database\Eloquent\ModelRelationInfo>;
     public function getDispatchedEventNames(): vec<string>;
     public function getQueueableRelations(): vec<string>;
+    // Relationship autoloading; see Collection::withRelationshipAutoloading.
+    public function hasRelationAutoloadCallback(): bool;
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public function autoloadRelationsUsing(
+        (function(string): Awaitable<void>) $callback,
+        ?string $context = null,
+    ): this;
+    public function loadMissingRelationPaths(
+        vec<mixed> $models,
+        vec<string> $paths,
+    ): Awaitable<void>;
     public function getEventListenerCounts(): dict<string, int>;
     public function toResource(
         /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
