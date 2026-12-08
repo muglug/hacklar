@@ -94,7 +94,7 @@ final class Worker {
     protected ?QueueManager $manager = null;
 
     // The cache repository implementation.
-    protected ?\Illuminate\Cache\Repository $cache = null;
+    protected ?\Illuminate\Contracts\Cache\Repository $cache = null;
 
     // The number of jobs processed since the worker started.
     protected int $jobsProcessed = 0;
@@ -1309,7 +1309,7 @@ final class Worker {
 
     // Set the cache repository implementation.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function setCache(\Illuminate\Cache\Repository $cache): this {
+    public function setCache(\Illuminate\Contracts\Cache\Repository $cache): this {
         $this->cache = $cache;
         return $this;
     }

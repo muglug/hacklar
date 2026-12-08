@@ -6,7 +6,7 @@ use type HackCompat\Mailer\Transport\{
     RoundRobinTransport,
     TransportInterface,
 };
-use type Illuminate\Container\Container;
+use type Illuminate\Contracts\Container\Container;
 use type Illuminate\Events\Dispatcher;
 use type Illuminate\Mail\Transport\{
     ArrayTransport,

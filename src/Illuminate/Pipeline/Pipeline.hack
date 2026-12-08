@@ -1,7 +1,7 @@
 namespace Illuminate\Pipeline;
 
 use namespace HH\Lib\Vec;
-use type Illuminate\Container\Container;
+use type Illuminate\Contracts\Container\Container;
 use type Illuminate\Contracts\Pipeline\{Destination, Pipe};
 use type Illuminate\Contracts\Pipeline\Pipeline as PipelineContract;
 

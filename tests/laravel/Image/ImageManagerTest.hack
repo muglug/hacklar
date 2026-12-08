@@ -70,7 +70,10 @@ final class ImageManagerTest extends TestCase {
         $mockDriver = new ImageManagerTestDriverStub();
 
         $manager = new ImageManager($app);
-        $manager->extend('custom', (Container $_app) ==> $mockDriver);
+        $manager->extend(
+            'custom',
+            (\Illuminate\Contracts\Container\Container $_app) ==> $mockDriver,
+        );
 
         self::assertSame($mockDriver, $manager->driver('custom'));
     }
@@ -81,7 +84,10 @@ final class ImageManagerTest extends TestCase {
         $mockDriver = new ImageManagerTestDriverStub();
 
         $manager = new ImageManager($app);
-        $manager->extend('custom', (Container $_app) ==> $mockDriver);
+        $manager->extend(
+            'custom',
+            (\Illuminate\Contracts\Container\Container $_app) ==> $mockDriver,
+        );
 
         $first = $manager->driver('custom');
         $second = $manager->driver('custom');
@@ -402,8 +408,14 @@ final class ImageManagerTest extends TestCase {
         $secondDriver = new ImageManagerTestDriverStub();
 
         $manager = new ImageManager($app);
-        $manager->extend('custom', (Container $_app) ==> $firstDriver);
-        $manager->extend('custom', (Container $_app) ==> $secondDriver);
+        $manager->extend(
+            'custom',
+            (\Illuminate\Contracts\Container\Container $_app) ==> $firstDriver,
+        );
+        $manager->extend(
+            'custom',
+            (\Illuminate\Contracts\Container\Container $_app) ==> $secondDriver,
+        );
 
         self::assertSame($secondDriver, $manager->driver('custom'));
     }
@@ -415,8 +427,14 @@ final class ImageManagerTest extends TestCase {
         $driver2 = new ImageManagerTestDriverStub();
 
         $manager = new ImageManager($app);
-        $manager->extend('one', (Container $_app) ==> $driver1);
-        $manager->extend('two', (Container $_app) ==> $driver2);
+        $manager->extend(
+            'one',
+            (\Illuminate\Contracts\Container\Container $_app) ==> $driver1,
+        );
+        $manager->extend(
+            'two',
+            (\Illuminate\Contracts\Container\Container $_app) ==> $driver2,
+        );
 
         self::assertSame($driver1, $manager->driver('one'));
         self::assertSame($driver2, $manager->driver('two'));
@@ -433,7 +451,10 @@ final class ImageManagerTest extends TestCase {
         ) ==> $image;
 
         $manager = new ImageManager($app);
-        $manager->extend('custom', (Container $_app) ==> $driver);
+        $manager->extend(
+            'custom',
+            (\Illuminate\Contracts\Container\Container $_app) ==> $driver,
+        );
         $manager->transformUsing(
             'custom',
             ImageManagerTestTransformation::class,
@@ -459,7 +480,10 @@ final class ImageManagerTest extends TestCase {
         ) ==> $image;
 
         $manager = new ImageManager($app);
-        $manager->extend('custom', (Container $_app) ==> $driver);
+        $manager->extend(
+            'custom',
+            (\Illuminate\Contracts\Container\Container $_app) ==> $driver,
+        );
         $manager->driver('custom');
         $manager->transformUsing(
             'custom',

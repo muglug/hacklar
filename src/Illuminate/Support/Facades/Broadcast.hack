@@ -105,7 +105,8 @@ final class Broadcast extends Facade {
         return static::getFacadeRoot()->forgetDrivers();
     }
 
-    public static function getApplication(): \Illuminate\Container\Container {
+    public static function getApplication(
+    ): \Illuminate\Contracts\Container\Container {
         return static::getFacadeRoot()->getApplication();
     }
 
@@ -228,7 +229,7 @@ final class Broadcast extends Facade {
     }
 
     public static function setApplication(
-        \Illuminate\Container\Container $app,
+        \Illuminate\Contracts\Container\Container $app,
     ): \Illuminate\Broadcasting\BroadcastManager {
         return static::getFacadeRoot()->setApplication($app);
     }
@@ -245,7 +246,7 @@ final class Broadcast extends Facade {
 
     public static function socketFrom(
         ?\Illuminate\Http\Request $request,
-        ?\Illuminate\Container\Container $app = null,
+        ?\Illuminate\Contracts\Container\Container $app = null,
     ): ?string {
         return \Illuminate\Broadcasting\BroadcastManager::socketFrom(
             $request,

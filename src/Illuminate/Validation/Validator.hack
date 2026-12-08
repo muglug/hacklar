@@ -41,7 +41,7 @@ final class Validator implements \Illuminate\Contracts\Validation\Validator {
     private ?PresenceVerifierInterface $presenceVerifier = null;
     // The container instance.
     /* HAKANA_IGNORE[UnusedPrivateProperty] Laravel API: held for class-based extensions. */
-    private ?\Illuminate\Container\Container $container = null;
+    private ?\Illuminate\Contracts\Container\Container $container = null;
     use Concerns\FormatsMessages, Concerns\ValidatesAttributes;
 
     private dict<string, vec<string>> $errors = dict[];
@@ -1740,7 +1740,7 @@ final class Validator implements \Illuminate\Contracts\Validation\Validator {
 
     // Set the IoC container instance.
     public function setContainer(
-        \Illuminate\Container\Container $container,
+        \Illuminate\Contracts\Container\Container $container,
     ): void {
         $this->container = $container;
     }

@@ -2,7 +2,7 @@ namespace Illuminate\Image;
 
 use namespace HH\Lib\C;
 use type Illuminate\Config\Repository;
-use type Illuminate\Container\Container;
+use type Illuminate\Contracts\Container\Container;
 use type Illuminate\Contracts\Image\{
     Driver,
     Transformation,

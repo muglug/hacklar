@@ -55,7 +55,7 @@ final class EventTestCountingEvent extends Event {
 
     <<__Override>>
     protected async function execute(
-        \Illuminate\Container\Container $_container,
+        \Illuminate\Contracts\Container\Container $_container,
     ): Awaitable<int> {
         $this->executions++;
         return 0;

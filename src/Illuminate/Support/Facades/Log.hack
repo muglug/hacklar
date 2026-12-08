@@ -126,7 +126,7 @@ final class Log extends Facade {
     }
 
     public static function setApplication(
-        \Illuminate\Container\Container $app,
+        \Illuminate\Contracts\Container\Container $app,
     ): \Illuminate\Log\LogManager {
         return static::getFacadeRoot()->setApplication($app);
     }

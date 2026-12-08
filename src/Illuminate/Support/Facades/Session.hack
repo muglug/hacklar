@@ -106,7 +106,7 @@ final class Session extends Facade {
     public static function extend(
         string $driver,
         (function(
-            \Illuminate\Container\Container,
+            \Illuminate\Contracts\Container\Container,
         ): \HackCompat\Session\SessionHandlerInterface) $callback,
     ): \Illuminate\Session\SessionManager {
         return static::getFacadeRoot()->extend($driver, $callback);
@@ -142,7 +142,8 @@ final class Session extends Facade {
         return static::store()->get($key, $default);
     }
 
-    public static function getContainer(): \Illuminate\Container\Container {
+    public static function getContainer(
+    ): \Illuminate\Contracts\Container\Container {
         return static::getFacadeRoot()->getContainer();
     }
 
@@ -319,7 +320,7 @@ final class Session extends Facade {
     }
 
     public static function setContainer(
-        \Illuminate\Container\Container $container,
+        \Illuminate\Contracts\Container\Container $container,
     ): \Illuminate\Session\SessionManager {
         return static::getFacadeRoot()->setContainer($container);
     }

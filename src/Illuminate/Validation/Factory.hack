@@ -1,6 +1,6 @@
 namespace Illuminate\Validation;
 
-use type Illuminate\Container\Container;
+use type Illuminate\Contracts\Container\Container;
 use type Illuminate\Contracts\Translation\Translator;
 
 // Builds a validator in place of the factory's default constructor call.

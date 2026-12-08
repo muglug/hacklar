@@ -14,7 +14,7 @@ case type SeederClasses = Seeder | vec<Seeder>;
  */
 abstract class Seeder {
     protected ?\Illuminate\Console\Command $command = null;
-    protected ?\Illuminate\Container\Container $container = null;
+    protected ?\Illuminate\Contracts\Container\Container $container = null;
     protected static keyset<string> $called = keyset[];
 
     abstract public function run(\Hacklar\Transaction $tx): Awaitable<void>;
@@ -99,7 +99,7 @@ abstract class Seeder {
 
     /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function setContainer(
-        \Illuminate\Container\Container $container,
+        \Illuminate\Contracts\Container\Container $container,
     ): this {
         $this->container = $container;
         return $this;

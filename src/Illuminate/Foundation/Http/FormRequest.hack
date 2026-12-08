@@ -64,7 +64,7 @@ abstract class FormRequest<+T>
 
     private ?Request $request = null;
     private ?Validator $validator = null;
-    protected ?\Illuminate\Container\Container $container = null;
+    protected ?\Illuminate\Contracts\Container\Container $container = null;
     protected ?\Illuminate\Routing\Redirector $redirector = null;
 
     protected ?string $errorBag = null;
@@ -305,7 +305,7 @@ abstract class FormRequest<+T>
     // router from it, else from the global container.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function setContainer(
-        \Illuminate\Container\Container $container,
+        \Illuminate\Contracts\Container\Container $container,
     ): this {
         $this->container = $container;
         return $this;

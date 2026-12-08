@@ -21,7 +21,7 @@ final class UniqueJobEvents {
 
     // Dispatch the event when a holder is bound.
     public static async function skipped(
-        \Illuminate\Container\Container $container,
+        \Illuminate\Contracts\Container\Container $container,
         \HackCompat\Bus\UniqueJob $job,
     ): Awaitable<void> {
         if (!$container->bound<UniqueJobEvents>()) return;

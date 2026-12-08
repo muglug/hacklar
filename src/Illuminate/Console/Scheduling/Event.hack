@@ -2,7 +2,7 @@ namespace Illuminate\Console\Scheduling;
 
 use namespace HH\Lib\{C, File, Str};
 use type Illuminate\Console\Application;
-use type Illuminate\Container\Container;
+use type Illuminate\Contracts\Container\Container;
 use type HackCompat\Foundation\ApplicationEnvironment as ApplicationContract;
 use type Illuminate\Support\Stringable;
 use type HackCompat\Cron\CronExpression;

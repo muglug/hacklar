@@ -1,6 +1,6 @@
 namespace Illuminate\Foundation;
 
-use type Illuminate\Cache\Repository;
+use type Illuminate\Contracts\Cache\Repository;
 use type Illuminate\Contracts\Foundation\{
     MaintenanceMode,
     MaintenanceModePayload,

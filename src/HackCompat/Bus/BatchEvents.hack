@@ -21,7 +21,7 @@ final class BatchEvents {
 
     // The bound batch event dispatcher, if any.
     public static function resolve(
-        \Illuminate\Container\Container $container,
+        \Illuminate\Contracts\Container\Container $container,
     ): ?Dispatcher<\Illuminate\Bus\BatchEvent> {
         return $container->bound<BatchEvents>()
             ? $container->get<BatchEvents>()->dispatcher

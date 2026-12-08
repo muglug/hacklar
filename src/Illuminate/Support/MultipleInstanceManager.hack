@@ -1,7 +1,7 @@
 namespace Illuminate\Support;
 
 use namespace HH\Lib\C;
-use type Illuminate\Container\Container;
+use type Illuminate\Contracts\Container\Container;
 use type Illuminate\Contracts\Config\Repository as ConfigRepository;
 
 // An instance's config, with the driver under the manager's driver key.

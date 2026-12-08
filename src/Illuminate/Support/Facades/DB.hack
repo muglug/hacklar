@@ -529,7 +529,7 @@ final class DB extends Facade {
     }
 
     public static function setApplication(
-        \Illuminate\Container\Container $app,
+        \Illuminate\Contracts\Container\Container $app,
     ): \Illuminate\Database\DatabaseManager {
         return static::getFacadeRoot()->setApplication($app);
     }

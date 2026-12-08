@@ -116,7 +116,8 @@ final class Notification extends Facade {
         return static::getFacadeRoot()->forgetDrivers();
     }
 
-    public static function getContainer(): \Illuminate\Container\Container {
+    public static function getContainer(
+    ): \Illuminate\Contracts\Container\Container {
         return static::getFacadeRoot()->getContainer();
     }
 

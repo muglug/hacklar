@@ -2,7 +2,7 @@ namespace Illuminate\Bus;
 
 use namespace HH\Lib\Math;
 use type HackCompat\Bus\DebouncedJob;
-use type Illuminate\Cache\Repository as Cache;
+use type Illuminate\Contracts\Cache\Repository as Cache;
 use type Illuminate\Support\Str;
 
 // The owner token a debounce acquisition stores.

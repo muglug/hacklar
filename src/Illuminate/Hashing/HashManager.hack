@@ -2,7 +2,7 @@ namespace Illuminate\Hashing;
 
 use namespace HH\Lib\C;
 use type Illuminate\Config\Repository;
-use type Illuminate\Container\Container;
+use type Illuminate\Contracts\Container\Container;
 use type Illuminate\Contracts\Hashing\Hasher;
 
 // A custom hashing driver creator, given the container.
