@@ -15,9 +15,10 @@ use type Illuminate\Testing\Constraints\{
  * - The assertions query the database, so they are async and must be
  *   awaited.
  * - Tables are named by string, and data values are scalars; the model
- *   forms (a model as the table, assertModelExists/Missing, newModelFor)
- *   are not ported, since a model's table and key come from its typed
- *   records. getTable(), getTableConnection() and getDeletedAtColumn()
+ *   forms (a model as the table, newModelFor) are not ported, since a
+ *   model class cannot be built from its name. assertModelExists() and
+ *   assertModelMissing() take a model and check its table, key and
+ *   connection. getTable(), getTableConnection() and getDeletedAtColumn()
  *   take the table name. Several tables or rows are checked with a loop.
  * - The connection is resolved from the container's DatabaseManager by
  *   name, or is the bound Connection.
@@ -46,6 +47,47 @@ trait InteractsWithDatabase {
                 ->load($table);
         static::assertThat($table, $constraint);
         return $this;
+    }
+
+    // Assert the given model exists in the database.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    protected function assertModelExists<TFields, TInsert, TUpdate, TModel>(
+        \Illuminate\Database\Eloquent\Model<TFields, TInsert, TUpdate, TModel>
+            $model,
+    ): Awaitable<this> {
+        return $this->assertDatabaseHas(
+            $model->getTable(),
+            self::modelKey($model),
+            $model->getConnectionName(),
+        );
+    }
+
+    // Assert the given model does not exist in the database.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    protected function assertModelMissing<TFields, TInsert, TUpdate, TModel>(
+        \Illuminate\Database\Eloquent\Model<TFields, TInsert, TUpdate, TModel>
+            $model,
+    ): Awaitable<this> {
+        return $this->assertDatabaseMissing(
+            $model->getTable(),
+            self::modelKey($model),
+            $model->getConnectionName(),
+        );
+    }
+
+    // The where condition that finds the model: its key column and value.
+    private static function modelKey<TFields, TInsert, TUpdate, TModel>(
+        \Illuminate\Database\Eloquent\Model<TFields, TInsert, TUpdate, TModel>
+            $model,
+    ): dict<string, Scalar> {
+        $key = $model->getKey();
+        invariant(
+            $key is null || $key is arraykey || $key is float,
+            'The model key must be a scalar',
+        );
+        return dict[$model->getKeyName() => $key];
     }
 
     // Assert that a given where condition does not exist in the database.

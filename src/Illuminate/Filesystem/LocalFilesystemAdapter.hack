@@ -5,16 +5,32 @@ final class LocalFilesystemAdapter
     extends FilesystemAdapter
     implements \Hacklar\ConditionalDisk {
 
+    // The directory keys are stored under: the root, and the configured
+    // prefix below it, as Laravel's PathPrefixedAdapter applies it.
+    private string $base;
+
     // Laravel's local driver is built from the disk config; here the root
     // is given and the rest of the config (url, prefix, throw, report,
     // visibility) follows it.
     public function __construct(
-        private string $root,
+        string $root,
         dict<string, mixed> $config = dict[],
     ) {
         invariant(\is_dir($root), 'Storage root must exist');
         $config['root'] = $root;
         parent::__construct($config);
+        $prefix = $config['prefix'] ?? null;
+        $prefix = $prefix is string ? Str\trim($prefix, '/') : '';
+        invariant(
+            $prefix === '' || self::validKey($prefix),
+            'Invalid storage prefix',
+        );
+        $this->base = $prefix === '' ? $root : $root.'/'.$prefix;
+        if (!\is_dir($this->base))
+            invariant(
+                \mkdir($this->base, 0755, true) || \is_dir($this->base),
+                'Cannot create storage directory',
+            );
     }
     private static function validSegment(string $name): bool {
         return Regex\matches($name, re'/^[A-Za-z0-9][A-Za-z0-9_.-]{0,190}$/D');
@@ -31,7 +47,7 @@ final class LocalFilesystemAdapter
         $path = Str\trim_left($path, '/');
         invariant(self::validKey($path), 'Invalid storage key');
         $parts = Str\split($path, '/');
-        $directory = $this->root;
+        $directory = $this->base;
         foreach (Vec\take($parts, C\count($parts) - 1) as $part) {
             $directory .= '/'.$part;
             if (\is_link($directory))
@@ -50,12 +66,7 @@ final class LocalFilesystemAdapter
     /* HAKANA_IGNORE[UnusedInheritedMethod] Laravel API. */
     <<__Override>>
     public function path(string $path): string {
-        $prefix = $this->config['prefix'] ?? null;
-        return $this->location(
-            $prefix is string && $prefix !== ''
-                ? Str\trim($prefix, '/').'/'.Str\trim_left($path, '/')
-                : Str\trim_left($path, '/'),
-        );
+        return $this->location($path);
     }
 
     // A synchronous write, for callers outside async code (maintenance
@@ -229,7 +240,7 @@ final class LocalFilesystemAdapter
         $dirs = vec[$directory];
         for ($i = 0; $i < C\count($dirs); $i++) {
             $dir = $dirs[$i];
-            $path = $dir === '' ? $this->root : $this->location($dir);
+            $path = $dir === '' ? $this->base : $this->location($dir);
             if (\is_link($path) || !\is_dir($path)) continue;
             foreach (self::names($path) as $entry) {
                 if (!self::validSegment($entry))

@@ -10,6 +10,8 @@ final class AskWithCompletion extends Component {
         vec<string> $choices,
         ?string $default = null,
     ): Awaitable<string> {
-        return $this->output->ask($question, $default);
+        return $this->usingQuestionHelper(
+            () ==> $this->output->ask($question, $default),
+        );
     }
 }

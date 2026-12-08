@@ -202,6 +202,12 @@ final class Storage extends Facade {
         return static::getFacadeRoot()->createS3Driver($config);
     }
 
+    public static function createScopedDriver(
+        \Illuminate\Filesystem\DiskConfig $config,
+    ): \Illuminate\Contracts\Filesystem\Filesystem {
+        return static::getFacadeRoot()->createScopedDriver($config);
+    }
+
     public static function delete(string $key): Awaitable<void> {
         return static::getFacadeRoot()->disk()->delete($key);
     }

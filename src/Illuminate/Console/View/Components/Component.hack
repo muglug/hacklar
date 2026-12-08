@@ -1,22 +1,24 @@
 namespace Illuminate\Console\View\Components;
 
-use namespace HH\Lib\{C, Regex, Str, Vec};
+use namespace HH\Lib\{C, Math, Regex, Str, Vec};
 use type Illuminate\Console\OutputStyle;
 
 /**
  * The base of Laravel's console view components.
  *
  * Laravel compiles a PHP view per component and renders its HTML with
- * Termwind. Each component here builds its lines directly: renderView()
- * takes the rendered text, turns the Symfony style tags the mutators add
+ * Termwind. Here compile() renders the same four views (alert,
+ * bullet-list, line and two-column-detail) as styled text from their data,
+ * and renderView() turns the Symfony style tags the views and mutators add
  * (<options=bold>, <fg=gray> and the like) into ANSI sequences when the
  * output is a decorated terminal, strips them otherwise, and writes the
  * text with the given verbosity. Mutators are passed as callbacks rather
  * than class names, since Hack does not construct classes by name, and
  * each mutator's __invoke is its apply() method, since Hack objects are
  * not callable.
- * usingQuestionHelper() is not ported: questions go through OutputStyle's
- * prompts, which have no Symfony question helper to swap.
+ * usingQuestionHelper() runs the question as Laravel does, but has no
+ * helper to swap: OutputStyle's prompts already render questions the way
+ * Laravel's QuestionHelper does.
  */
 abstract class Component {
     const dict<string, int> COLORS = dict[
@@ -41,12 +43,146 @@ abstract class Component {
 
     public function __construct(protected OutputStyle $output) {}
 
-    // Writes the rendered view, formatting its style tags for the output.
+    // Renders the given view, formatting its style tags for the output.
     protected function renderView(
-        string $rendered,
+        string $view,
+        dict<string, mixed> $data,
         int $verbosity,
     ): Awaitable<void> {
-        return $this->output->writeln($this->format($rendered), $verbosity);
+        return $this->output
+            ->writeln($this->format($this->compile($view, $data)), $verbosity);
+    }
+
+    // Compile the given view contents: the view's text with style tags.
+    // Laravel includes resources/views/components/<view>.php with the data
+    // extracted; the views are rendered here by Hack code from the same
+    // data keys.
+    protected function compile(
+        string $view,
+        dict<string, mixed> $data,
+    ): string {
+        switch ($view) {
+            case 'alert':
+                return self::alertView(self::viewString($data, 'content'));
+            case 'bullet-list':
+                $elements = $data['elements'] ?? null;
+                return $this->bulletListView(
+                    $elements is vec<_>
+                        ? Vec\map($elements, $element ==> (string)$element)
+                        : vec[],
+                );
+            case 'line':
+                return $this->lineView(
+                    (int)($data['marginTop'] ?? 0),
+                    self::viewString($data, 'bgColor'),
+                    self::viewString($data, 'fgColor'),
+                    self::viewString($data, 'title'),
+                    self::viewString($data, 'content'),
+                );
+            case 'two-column-detail':
+                return $this->twoColumnDetailView(
+                    self::viewString($data, 'first'),
+                    self::viewString($data, 'second'),
+                );
+            default:
+                throw new \InvalidArgumentException(
+                    'View ['.$view.'] not found.',
+                );
+        }
+    }
+
+    // Run the given callable with Laravel's question helper. OutputStyle's
+    // prompts already format questions as Laravel's helper does, so the
+    // callable runs as it is.
+    protected function usingQuestionHelper<T>((function(): T) $callable): T {
+        return $callable();
+    }
+
+    private static function viewString(
+        dict<string, mixed> $data,
+        string $key,
+    ): string {
+        $value = $data[$key] ?? '';
+        return $value is string ? $value : (string)($value as arraykey);
+    }
+
+    // alert.php: a full-width yellow banner with the uppercased content
+    // centred between padding lines.
+    private static function alertView(string $content): string {
+        $content = self::uppercase($content);
+        $width =
+            Math\maxva(self::terminalWidth() - 4, self::displayWidth($content));
+        $left = Math\int_div($width - self::displayWidth($content), 2);
+        $right = $width - self::displayWidth($content) - $left;
+        $padding = '<bg=yellow;fg=black>'.Str\repeat(' ', $width).'</>';
+        $text = '<bg=yellow;fg=black>'.
+            Str\repeat(' ', $left).
+            $content.
+            Str\repeat(' ', $right).
+            '</>';
+        return "\n  ".$padding."\n  ".$text."\n  ".$padding;
+    }
+
+    // Uppercases the text outside the style tags, as Termwind's uppercase
+    // class does.
+    private static function uppercase(string $text): string {
+        $parts = Regex\split($text, re'/(<[^>]*>)/');
+        $tags = Regex\every_match($text, re'/<[^>]*>/');
+        $out = '';
+        foreach ($parts as $index => $part) {
+            $out .= Str\uppercase($part);
+            $tag = $tags[$index] ?? null;
+            if ($tag is nonnull) $out .= $tag[0];
+        }
+        return $out;
+    }
+
+    // bullet-list.php: each element on its own gray line after a "⇂".
+    private function bulletListView(vec<string> $elements): string {
+        return Str\join(
+            Vec\map(
+                $elements,
+                $element ==> '  '.$this->style('⇂ '.$element, 'fg=gray'),
+            ),
+            "\n",
+        );
+    }
+
+    // line.php: the uppercased title on its background colour, the
+    // content, and a blank line after, below marginTop blank lines.
+    private function lineView(
+        int $marginTop,
+        string $bgColor,
+        string $fgColor,
+        string $title,
+        string $content,
+    ): string {
+        $badge = $title === ''
+            ? ''
+            : $this->style(
+                ' '.Str\uppercase($title).' ',
+                'bg='.$bgColor.';fg='.$fgColor,
+            ).
+            ' ';
+        return Str\repeat("\n", $marginTop).'  '.$badge.$content."\n";
+    }
+
+    // two-column-detail.php: the first value, a gray dotted leader and the
+    // second value, filling the terminal up to 150 columns.
+    private function twoColumnDetailView(
+        string $first,
+        string $second,
+    ): string {
+        $width = Math\minva(self::terminalWidth(), 150) - 4;
+        $used = self::displayWidth($first) +
+            1 +
+            ($second === '' ? 0 : self::displayWidth($second) + 1);
+        $dots = Math\maxva($width - $used, 0);
+        return '  '.
+            $first.
+            ' '.
+            $this->style(Str\repeat('.', $dots), 'fg=gray').
+            ($second === '' ? '' : ' '.$second);
     }
 
     // Symfony's formatter for the subset of tags the components use: each

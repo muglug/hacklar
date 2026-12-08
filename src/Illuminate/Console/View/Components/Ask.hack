@@ -7,6 +7,8 @@ final class Ask extends Component {
         string $question,
         ?string $default = null,
     ): Awaitable<string> {
-        return $this->output->ask($question, $default);
+        return $this->usingQuestionHelper(
+            () ==> $this->output->ask($question, $default),
+        );
     }
 }
