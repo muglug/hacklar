@@ -3886,6 +3886,18 @@
     "Illuminate\\Contracts\\Log\\ContextLogProcessor": {
       "hack": "src/Illuminate/Contracts/Log/ContextLogProcessor.hack",
       "php": "src/Illuminate/Contracts/Log/ContextLogProcessor.php"
+    },
+    "Illuminate\\Events\\QueuedClosure": {
+      "hack": "src/Illuminate/Events/QueuedClosure.hack",
+      "php": "src/Illuminate/Events/QueuedClosure.php"
+    },
+    "Illuminate\\Events\\InvokeQueuedClosure": {
+      "hack": "src/Illuminate/Events/InvokeQueuedClosure.hack",
+      "php": "src/Illuminate/Events/InvokeQueuedClosure.php"
+    },
+    "Illuminate\\Events\\EventServiceProvider": {
+      "hack": "src/Illuminate/Events/EventServiceProvider.hack",
+      "php": "src/Illuminate/Events/EventServiceProvider.php"
     }
   },
   "php_dependency_paths": {
@@ -3912,6 +3924,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "0879da2fa6b55fbcbd5965afd675396f18e686d3bb02068d12c83e425bc47458",
+  "upstream_snapshot_sha256": "680894cbf3e5e34ec616eb736365a711e1ad4b0bfb3b0ec7c1ed9e28db4ee169",
   "baseline": "laravel-parity-baseline.json"
 }

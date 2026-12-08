@@ -1967,9 +1967,21 @@
       "git_blob": "da8c87536cc6dceac56ab623af3cf44c9a0811d6",
       "sha256": "2b162bc6a32c255c8c5a9d9c862367114b938b6d445bb70bca5e17e5e1c4c1fe"
     },
+    "src/Illuminate/Events/EventServiceProvider.php": {
+      "git_blob": "bbccfa1147d086b853c7fd893eaed43d78f730c3",
+      "sha256": "ea3581fc74feb8adbc23461131b69ecd323ce5007ce92dbc8e131b83049d58f6"
+    },
+    "src/Illuminate/Events/InvokeQueuedClosure.php": {
+      "git_blob": "aa7f1e5e523493c54e46f1f4a771efdf367071ce",
+      "sha256": "a2ef1e86f36bcf524d183cc316f75e83d3935a569bf953ceba7f7cea63ece532"
+    },
     "src/Illuminate/Events/NullDispatcher.php": {
       "git_blob": "b0c9cdf8ef6fe3ebd4c32abc002c5600b15dd156",
       "sha256": "b38cb1a4042d4a47bf57bdaccf0ddc2fa34c59e2447fcb20b293a1fa58a502f6"
+    },
+    "src/Illuminate/Events/QueuedClosure.php": {
+      "git_blob": "5c5f4f544635a622fe60b8f209ea734cda22938c",
+      "sha256": "c50d8ed108c10704e0a79eb0f5a8e0e61a1fff5dcab1909d55caaa77a354e340"
     },
     "src/Illuminate/Filesystem/AwsS3V3Adapter.php": {
       "git_blob": "a4e09d3cb1f08728115dae4f5a70f9e73fc0fc74",
@@ -129487,6 +129499,125 @@
         }
       }
     },
+    "Illuminate\\Events\\EventServiceProvider": {
+      "kind": "class",
+      "path": "src/Illuminate/Events/EventServiceProvider.php",
+      "line": 8,
+      "parents": [
+        "Illuminate\\Support\\ServiceProvider"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "register": {
+          "origin": "Illuminate\\Events\\EventServiceProvider",
+          "path": "src/Illuminate/Events/EventServiceProvider.php",
+          "line": 15,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function register()"
+        }
+      }
+    },
+    "Illuminate\\Events\\InvokeQueuedClosure": {
+      "kind": "class",
+      "path": "src/Illuminate/Events/InvokeQueuedClosure.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "handle": {
+          "origin": "Illuminate\\Events\\InvokeQueuedClosure",
+          "path": "src/Illuminate/Events/InvokeQueuedClosure.php",
+          "line": 16,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "closure",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Laravel\\SerializableClosure\\SerializableClosure"
+            },
+            {
+              "name": "arguments",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function handle($closure, array $arguments)"
+        },
+        "failed": {
+          "origin": "Illuminate\\Events\\InvokeQueuedClosure",
+          "path": "src/Illuminate/Events/InvokeQueuedClosure.php",
+          "line": 30,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "closure",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Laravel\\SerializableClosure\\SerializableClosure"
+            },
+            {
+              "name": "arguments",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "catchCallbacks",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "exception",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Throwable"
+            }
+          ],
+          "required": 4,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function failed($closure, array $arguments, array $catchCallbacks, $exception)"
+        }
+      }
+    },
     "Illuminate\\Events\\NullDispatcher": {
       "kind": "class",
       "path": "src/Illuminate/Events/NullDispatcher.php",
@@ -129796,6 +129927,191 @@
           "return_type": "",
           "doc_return": "mixed",
           "signature": "function __call($method, $parameters)"
+        }
+      }
+    },
+    "Illuminate\\Events\\QueuedClosure": {
+      "kind": "class",
+      "path": "src/Illuminate/Events/QueuedClosure.php",
+      "line": 11,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Events\\QueuedClosure",
+          "path": "src/Illuminate/Events/QueuedClosure.php",
+          "line": 67,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "closure",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(Closure $closure)"
+        },
+        "onConnection": {
+          "origin": "Illuminate\\Events\\QueuedClosure",
+          "path": "src/Illuminate/Events/QueuedClosure.php",
+          "line": 78,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "connection",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\UnitEnum|string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function onConnection($connection)"
+        },
+        "onQueue": {
+          "origin": "Illuminate\\Events\\QueuedClosure",
+          "path": "src/Illuminate/Events/QueuedClosure.php",
+          "line": 91,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "queue",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\UnitEnum|string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function onQueue($queue)"
+        },
+        "onGroup": {
+          "origin": "Illuminate\\Events\\QueuedClosure",
+          "path": "src/Illuminate/Events/QueuedClosure.php",
+          "line": 106,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "group",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\UnitEnum|string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function onGroup($group)"
+        },
+        "withDeduplicator": {
+          "origin": "Illuminate\\Events\\QueuedClosure",
+          "path": "src/Illuminate/Events/QueuedClosure.php",
+          "line": 121,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "deduplicator",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function withDeduplicator($deduplicator)"
+        },
+        "delay": {
+          "origin": "Illuminate\\Events\\QueuedClosure",
+          "path": "src/Illuminate/Events/QueuedClosure.php",
+          "line": 136,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "delay",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\DateTimeInterface|\\DateInterval|int|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function delay($delay)"
+        },
+        "catch": {
+          "origin": "Illuminate\\Events\\QueuedClosure",
+          "path": "src/Illuminate/Events/QueuedClosure.php",
+          "line": 149,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "closure",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function catch(Closure $closure)"
+        },
+        "resolve": {
+          "origin": "Illuminate\\Events\\QueuedClosure",
+          "path": "src/Illuminate/Events/QueuedClosure.php",
+          "line": 161,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "Closure",
+          "signature": "function resolve()"
         }
       }
     },
