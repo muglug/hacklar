@@ -67,6 +67,7 @@ abstract class Manager<TDriver as nonnull> {
     }
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function extend(
         string $driver,
         (function(Container): TDriver) $callback,

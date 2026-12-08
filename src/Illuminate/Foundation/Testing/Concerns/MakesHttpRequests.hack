@@ -233,7 +233,9 @@ trait MakesHttpRequests {
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function post(
         string $uri,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         dict<arraykey, mixed> $data = dict[],
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         dict<string, string> $headers = dict[],
     ): Awaitable<TestResponse> {
         return $this->call(
@@ -262,7 +264,9 @@ trait MakesHttpRequests {
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function put(
         string $uri,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         dict<arraykey, mixed> $data = dict[],
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         dict<string, string> $headers = dict[],
     ): Awaitable<TestResponse> {
         return $this->call(
@@ -290,7 +294,9 @@ trait MakesHttpRequests {
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function patch(
         string $uri,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         dict<arraykey, mixed> $data = dict[],
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         dict<string, string> $headers = dict[],
     ): Awaitable<TestResponse> {
         return $this->call(
@@ -318,7 +324,9 @@ trait MakesHttpRequests {
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function delete(
         string $uri,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         dict<arraykey, mixed> $data = dict[],
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         dict<string, string> $headers = dict[],
     ): Awaitable<TestResponse> {
         return $this->call(

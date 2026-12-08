@@ -6,7 +6,7 @@ type DeferredWork = (function(): Awaitable<void>);
 
 // Owned by a request or CLI operation. Keys coalesce duplicate refreshes:
 // named callbacks are keyed by name, others by insertion number.
-final class DeferredCallbackCollection {
+final class DeferredCallbackCollection implements \Countable {
     private dict<arraykey, DeferredWork> $work = dict[];
     private int $next = 0;
 
