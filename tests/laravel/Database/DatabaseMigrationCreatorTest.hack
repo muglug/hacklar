@@ -109,8 +109,15 @@ final class DatabaseMigrationCreatorTest extends TestCase {
         $creator = $this->creator();
         $first = $creator->create('create_bs_table', $this->path, 'bs', true);
         $second = $creator->create('create_as_table', $this->path, 'as', true);
-        $prefix = (string $file) ==> (int)Str\slice(\basename($file), 0, 14);
-        self::assertSame($prefix($first) + 1, $prefix($second));
+        // Compare as times: one second past :59 rolls the minute over.
+        $time = (string $file) ==> {
+            $date = \DateTimeImmutable::createFromFormat(
+                'YmdHis',
+                Str\slice(\basename($file), 0, 14),
+            );
+            return $date is \DateTimeImmutable ? $date->getTimestamp() : null;
+        };
+        self::assertSame(($time($first) ?? 0) + 1, $time($second));
     }
 
     // Added: the default stubs define the up and down functions the
