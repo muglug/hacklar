@@ -20,7 +20,7 @@ use type Illuminate\Database\Migrations\DatabaseMigrationRepository;
 final class DatabaseMigrationRefreshCommandTest extends TestCase {
     public async function testRefreshCommandCallsCommandsWithProperArguments(
     ): Awaitable<void> {
-        $db = await SQLiteConnector::connect(':memory:');
+        $db = await SQLiteConnector::open(':memory:');
         $artisan = migration_artisan($db, migrations_one());
         await run_artisan($artisan, vec['migrate', '--step']);
         list($code, $output) =
@@ -40,7 +40,7 @@ final class DatabaseMigrationRefreshCommandTest extends TestCase {
 
     public async function testRefreshCommandCallsCommandsWithStep(
     ): Awaitable<void> {
-        $db = await SQLiteConnector::connect(':memory:');
+        $db = await SQLiteConnector::open(':memory:');
         $artisan = migration_artisan($db, migrations_one());
         await run_artisan($artisan, vec['migrate', '--step']);
         await run_artisan($artisan, vec['migrate:refresh', '--step=1']);

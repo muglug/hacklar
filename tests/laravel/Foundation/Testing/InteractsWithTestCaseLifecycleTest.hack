@@ -20,7 +20,7 @@ use type Illuminate\Foundation\Application;
 final class InteractsWithTestCaseLifecycleTest extends TestCase {
     public async function testDatabaseConnectionsAreDisconnectedWhenTheTestEnvironmentIsTornDown(
     ): Awaitable<void> {
-        $connection = await SQLiteConnector::connect(':memory:');
+        $connection = await SQLiteConnector::open(':memory:');
         await $connection->select(\Hacklar\Sql::raw('SELECT 1'));
         $testCase = new LifecycleTestCase($connection);
         await $testCase->setUpEnvironment();
@@ -33,7 +33,7 @@ final class InteractsWithTestCaseLifecycleTest extends TestCase {
 
     public async function testCallbacksRunAroundTheApplication(
     ): Awaitable<void> {
-        $connection = await SQLiteConnector::connect(':memory:');
+        $connection = await SQLiteConnector::open(':memory:');
         $testCase = new LifecycleTestCase($connection);
         $created = new \HH\Lib\Ref(0);
         $testCase->afterApplicationCreated(() ==> {

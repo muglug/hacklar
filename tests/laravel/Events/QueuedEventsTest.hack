@@ -151,9 +151,8 @@ final class QueuedEventsTest extends TestCase {
 
     private static function database(
     ): Awaitable<\Illuminate\Database\Connection> {
-        return \Illuminate\Database\Connectors\SQLiteConnector::connect(
-            ':memory:',
-        );
+        return
+            \Illuminate\Database\Connectors\SQLiteConnector::open(':memory:');
     }
 }
 

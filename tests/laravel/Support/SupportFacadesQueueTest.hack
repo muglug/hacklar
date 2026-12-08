@@ -27,7 +27,7 @@ final class SupportFacadesQueueTest extends TestCase {
     }
 
     private async function queue(): Awaitable<(JobQueue, Connection)> {
-        $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
+        $db = await \Illuminate\Database\Connectors\SQLiteConnector::open(
             ':memory:',
         );
         await \Illuminate\Database\Migrations\Migrator::run(

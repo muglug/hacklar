@@ -8,7 +8,7 @@ use type Hacklar\Sql;
 
 <<__EntryPoint>>
 async function database_connection_tests(): Awaitable<void> {
-    $db = await SQLiteConnector::connect(':memory:');
+    $db = await SQLiteConnector::open(':memory:');
     try {
         await connection_queries($db);
         await connection_logging($db);

@@ -47,7 +47,7 @@ final class DatabaseSqliteSchemaStateTest extends TestCase {
         );
         $file->close();
 
-        $connection = await SQLiteConnector::connect(':memory:');
+        $connection = await SQLiteConnector::open(':memory:');
         try {
             await (new SqliteSchemaState($connection))->load($path);
             self::assertTrue(
@@ -59,7 +59,7 @@ final class DatabaseSqliteSchemaStateTest extends TestCase {
     }
 
     public async function testDumpRemovesShadowTables(): Awaitable<void> {
-        $connection = await SQLiteConnector::connect(':memory:');
+        $connection = await SQLiteConnector::open(':memory:');
         await $connection->statement(
             Sql::raw('create virtual table posts using fts5(body)'),
         );
@@ -83,7 +83,7 @@ final class DatabaseSqliteSchemaStateTest extends TestCase {
                 await self::read($path),
             );
 
-            $copy = await SQLiteConnector::connect(':memory:');
+            $copy = await SQLiteConnector::open(':memory:');
             await (new SqliteSchemaState($copy))->load($path);
             $schema = $copy->getSchemaBuilder();
             self::assertTrue(await $schema->hasTable('posts'));
@@ -94,7 +94,7 @@ final class DatabaseSqliteSchemaStateTest extends TestCase {
     }
 
     public async function testDumpIncludesMigrationRows(): Awaitable<void> {
-        $connection = await SQLiteConnector::connect(':memory:');
+        $connection = await SQLiteConnector::open(':memory:');
         await $connection->statement(Sql::raw(
             'create table "lara_migrations" ("id" integer primary key autoincrement, "migration" varchar not null, "batch" integer not null)',
         ));

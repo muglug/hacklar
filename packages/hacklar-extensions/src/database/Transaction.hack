@@ -88,6 +88,7 @@ final class Transaction
                 ->execute(\Hacklar\Sql::raw('SAVEPOINT ')->then($name));
             $inner = new \Hacklar\Transaction($this->driver);
             $inner->parentSavepoint = $this;
+            $inner->errorMapper = $this->errorMapper;
             try {
                 try {
                     $result = await \Hacklar\ConnectionContext::using(
@@ -126,6 +127,16 @@ final class Transaction
         foreach ($committed as $callback)
             await $callback();
         return $result;
+    }
+
+    // The number of after-commit callbacks registered so far, so a manual
+    // savepoint rollback can discard the ones registered after it.
+    public function afterCommitMark(): int {
+        return \HH\Lib\C\count($this->onCommit);
+    }
+
+    public function discardAfterCommitSince(int $mark): void {
+        $this->onCommit = \HH\Lib\Vec\take($this->onCommit, $mark);
     }
 
     public function afterCommit((function(): Awaitable<void>) $action): void {

@@ -36,7 +36,7 @@ abstract class DatabaseApplicationTestCase extends ApplicationTestCase {
     <<__Override>>
     public async function createApplication(): Awaitable<Application> {
         $app = await parent::createApplication();
-        $db = await SQLiteConnector::connect(':memory:');
+        $db = await SQLiteConnector::open(':memory:');
         $manager = new DatabaseManager();
         $manager->add('default', $db, null);
         $app->instance<DatabaseManager>($manager);

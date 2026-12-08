@@ -21,7 +21,7 @@ final class DatabaseSchemaBuilderIntegrationTest extends TestCase {
     private static async function schemaBuilder(
         GrammarConfig $config = shape(),
     ): Awaitable<SQLiteBuilder> {
-        $connection = await SQLiteConnector::connect(':memory:');
+        $connection = await SQLiteConnector::open(':memory:');
         return new SQLiteBuilder($connection, new SQLiteGrammar($config));
     }
 

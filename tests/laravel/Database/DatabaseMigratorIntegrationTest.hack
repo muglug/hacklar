@@ -47,7 +47,7 @@ final class DatabaseMigratorIntegrationTest extends TestCase {
                 await $db->getSchemaBuilder()
                     ->dropIfExists(self::$prefix.$table);
         } else {
-            $db = await SQLiteConnector::connect(':memory:');
+            $db = await SQLiteConnector::open(':memory:');
             self::$prefix = '';
         }
         self::$dialect = $db->dialect();

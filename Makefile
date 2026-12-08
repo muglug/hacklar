@@ -529,6 +529,16 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Broadcasting/MercureBroadcasterTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/CacheStorageStoreTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Session/SessionServiceProviderTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseTransactionsManagerTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseTransactionsTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseQueryExceptionTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseConnectionFactoryTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseQueryGrammarTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseSQLiteQueryGrammarTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseMySqlQueryGrammarTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseMariaDbQueryGrammarTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/DatabaseTransactionsTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Generators/FactoryMakeCommandTest.hack
 
 test-http: hhbc
 	python3 tests/http_server.py

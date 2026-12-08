@@ -37,7 +37,7 @@ final class MigratorEventsTest extends TestCase {
     private static async function artisan(
         vec<\HackCompat\Migration> $migrations,
     ): Awaitable<(Artisan, EventFake<MigrationEvent>)> {
-        $db = await SQLiteConnector::connect(':memory:');
+        $db = await SQLiteConnector::open(':memory:');
         $events = new EventFake<MigrationEvent>();
         $migrator =
             new Migrator(new DatabaseMigrationRepository($db), $db, $events);

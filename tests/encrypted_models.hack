@@ -7,7 +7,7 @@ use namespace App\Models;
 async function encrypted_models_test(): Awaitable<void> {
     $connection = \App\setting('DB_CONNECTION', 'sqlite') === 'mysql'
         ? \App\connect()
-        : \Illuminate\Database\Connectors\SQLiteConnector::connect(':memory:');
+        : \Illuminate\Database\Connectors\SQLiteConnector::open(':memory:');
     $db = await $connection;
     try {
         await $db->execute(Hacklar\Sql::raw(

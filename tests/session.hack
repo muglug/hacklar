@@ -3578,7 +3578,7 @@ async function session_tests(): Awaitable<void> {
     $mysql = \App\setting('DB_CONNECTION', 'sqlite') === 'mysql';
     $connection = $mysql
         ? \App\connect()
-        : \Illuminate\Database\Connectors\SQLiteConnector::connect(':memory:');
+        : \Illuminate\Database\Connectors\SQLiteConnector::open(':memory:');
     $db = await $connection;
     try {
         if ($mysql) {

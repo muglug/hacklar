@@ -274,7 +274,7 @@ final class DatabaseFailedJobProviderTest extends TestCase {
     private static async function provider(
         int $now = 1714305600,
     ): Awaitable<(DatabaseFailedJobProvider, Connection, Clock)> {
-        $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
+        $db = await \Illuminate\Database\Connectors\SQLiteConnector::open(
             ':memory:',
         );
         await $db->execute(Sql::raw(

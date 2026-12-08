@@ -77,7 +77,7 @@ final class PruneBatchesCommandTest extends TestCase {
     // each created an hour ago, and their IDs.
     private static async function repository(
     ): Awaitable<(DatabaseBatchRepository, dict<string, string>)> {
-        $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
+        $db = await \Illuminate\Database\Connectors\SQLiteConnector::open(
             ':memory:',
         );
         foreach (\App\Migrations\m_052_job_batches($db->dialect()) as $sql)

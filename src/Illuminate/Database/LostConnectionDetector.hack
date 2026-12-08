@@ -2,7 +2,6 @@ namespace Illuminate\Database;
 
 use namespace HH\Lib\{C, Str};
 
-/* HAKANA_IGNORE[UnusedClass] Laravel API. */
 final class LostConnectionDetector
     implements \Illuminate\Contracts\Database\LostConnectionDetector {
     // An extra check, as Laravel's detectUsing() registers.

@@ -557,7 +557,7 @@ async function laravel_parity_tests(): Awaitable<void> {
     }
     invariant(!$ordinary->value, 'Broadcast failures stop listener dispatch');
 
-    $db = await Database\Connectors\SQLiteConnector::connect(':memory:');
+    $db = await Database\Connectors\SQLiteConnector::open(':memory:');
     try {
         await Database\Migrations\Migrator::run($db, \App\migrations());
         await \App\Models\Users::insert(

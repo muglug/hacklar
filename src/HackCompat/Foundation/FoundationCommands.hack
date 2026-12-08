@@ -63,5 +63,11 @@ abstract final class FoundationCommands {
         (new Console\TestMakeCommand($files, $app))->register($console);
         (new Console\TraitMakeCommand($files, $app))->register($console);
         (new Console\ViewMakeCommand($files, $app))->register($console);
+        (
+            new \Illuminate\Database\Console\Factories\FactoryMakeCommand(
+                $files,
+                $app,
+            )
+        )->register($console);
     }
 }

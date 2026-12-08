@@ -4,9 +4,8 @@ use namespace Hacklar;
 
 <<__EntryPoint>>
 async function search_engine_test(): Awaitable<void> {
-    $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
-        ':memory:',
-    );
+    $db =
+        await \Illuminate\Database\Connectors\SQLiteConnector::open(':memory:');
     try {
         await \Illuminate\Database\Migrations\Migrator::run(
             $db,

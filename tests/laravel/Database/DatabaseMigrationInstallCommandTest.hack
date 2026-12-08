@@ -14,7 +14,7 @@ use type Illuminate\Database\Connectors\SQLiteConnector;
  */
 final class DatabaseMigrationInstallCommandTest extends TestCase {
     public async function testFireCallsRepositoryToInstall(): Awaitable<void> {
-        $db = await SQLiteConnector::connect(':memory:');
+        $db = await SQLiteConnector::open(':memory:');
         list($code, $output) = await run_artisan(
             migration_artisan($db, vec[]),
             vec['migrate:install', '--database=foo'],
@@ -31,7 +31,7 @@ final class DatabaseMigrationInstallCommandTest extends TestCase {
 
     public async function testFireCallsRepositoryToInstallExists(
     ): Awaitable<void> {
-        $db = await SQLiteConnector::connect(':memory:');
+        $db = await SQLiteConnector::open(':memory:');
         $artisan = migration_artisan($db, vec[]);
         await run_artisan($artisan, vec['migrate:install']);
         list($code, $output) =

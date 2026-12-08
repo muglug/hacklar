@@ -289,7 +289,7 @@ async function connect(
 ): Awaitable<\Illuminate\Database\Connection> {
     $driver = setting('DB_CONNECTION', 'sqlite');
     if ($driver === 'mysql') {
-        return await \Illuminate\Database\Connectors\MySqlConnector::connect(
+        return await \Illuminate\Database\Connectors\MySqlConnector::open(
             $host ?? setting('DB_HOST', '127.0.0.1'),
             \Illuminate\Support\Env::integer('DB_PORT', 3306),
             setting('DB_DATABASE', 'larahack'),
@@ -298,7 +298,7 @@ async function connect(
         );
     }
     invariant($driver === 'sqlite', 'Unknown DB_CONNECTION %s', $driver);
-    return await \Illuminate\Database\Connectors\SQLiteConnector::connect(
+    return await \Illuminate\Database\Connectors\SQLiteConnector::open(
         $file ?? setting('DB_DATABASE', __DIR__.'/app.sqlite'),
     );
 }
@@ -357,7 +357,7 @@ async function openWorkflowStore(
         'Set DB_WORKFLOW_DATABASE for the SQL workflow store',
     );
     if ($driver === 'mysql') {
-        $db = await \Illuminate\Database\Connectors\MySqlConnector::connect(
+        $db = await \Illuminate\Database\Connectors\MySqlConnector::open(
             setting('DB_WORKFLOW_HOST', setting('DB_HOST', '127.0.0.1')),
             \Illuminate\Support\Env::integer(
                 'DB_WORKFLOW_PORT',
@@ -377,7 +377,7 @@ async function openWorkflowStore(
             $database !== ':memory:',
             'Set a SQLite file for the SQL workflow store',
         );
-        $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
+        $db = await \Illuminate\Database\Connectors\SQLiteConnector::open(
             $database,
         );
     }

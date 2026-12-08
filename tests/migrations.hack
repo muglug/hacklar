@@ -8,12 +8,10 @@ use namespace Hacklar;
 async function migration_tests(): Awaitable<void> {
     using $temporary = File\temporary_file('lara-test-');
     $file = $temporary->getHandle()->getPath();
-    $left =
-        await \Illuminate\Database\Connectors\SQLiteConnector::connect($file);
+    $left = await \Illuminate\Database\Connectors\SQLiteConnector::open($file);
     try {
-        $right = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
-            $file,
-        );
+        $right =
+            await \Illuminate\Database\Connectors\SQLiteConnector::open($file);
         try {
             concurrent {
                 $a = await \Illuminate\Database\Migrations\Migrator::run(

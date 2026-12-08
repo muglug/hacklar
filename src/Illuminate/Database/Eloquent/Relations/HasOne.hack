@@ -11,7 +11,10 @@ final class HasOne<
     TCreate,
 >
     extends
-        HasOneOrMany<TFields, TModel, TParent, TQuery, TKey, TCreate, ?TModel> {
+        HasOneOrMany<TFields, TModel, TParent, TQuery, TKey, TCreate, ?TModel>
+    implements \Illuminate\Contracts\Database\Eloquent\SupportsPartialRelations<
+        TFields,
+    > {
     use Concerns\CanBeOneOfMany<
         TFields,
         TModel,

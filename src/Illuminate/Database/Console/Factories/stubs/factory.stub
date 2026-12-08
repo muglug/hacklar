@@ -1,0 +1,19 @@
+namespace {{ factoryNamespace }};
+
+use type {{ namespacedModel }};
+
+final class {{ factory }}Factory
+    extends \Illuminate\Database\Eloquent\Factories\Factory<{{ model }}> {
+    // Define the model's default state.
+    <<__Override>>
+    public function definition(): dict<string, mixed> {
+        return dict[
+            //
+        ];
+    }
+
+    <<__Override>>
+    public function modelName(): class<{{ model }}> {
+        return {{ model }}::class;
+    }
+}

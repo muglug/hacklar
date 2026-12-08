@@ -169,7 +169,7 @@ final class AuthDatabaseTokenRepositoryTest extends TestCase {
         ?Clock $clock = null,
     ): Awaitable<DatabaseTokenRepository> {
         $connection =
-            await \Illuminate\Database\Connectors\SQLiteConnector::connect(
+            await \Illuminate\Database\Connectors\SQLiteConnector::open(
                 ':memory:',
             );
         await $connection->execute(

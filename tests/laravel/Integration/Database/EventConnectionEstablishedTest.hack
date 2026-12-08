@@ -21,8 +21,7 @@ final class EventConnectionEstablishedTest extends TestCase {
 
         $events->assertNotDispatched<ConnectionEstablished>();
 
-        $connection =
-            await SQLiteConnector::connect(':memory:', 'hhvm', $events);
+        $connection = await SQLiteConnector::open(':memory:', 'hhvm', $events);
 
         $events->assertDispatched<ConnectionEstablished>(
             $event ==> $event->connection === $connection,

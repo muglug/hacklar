@@ -152,9 +152,7 @@ async function model_event_tests(): Awaitable<void> {
     $db = await (
         \App\setting('DB_CONNECTION', 'sqlite') === 'mysql'
             ? \App\connect()
-            : \Illuminate\Database\Connectors\SQLiteConnector::connect(
-                ':memory:',
-            )
+            : \Illuminate\Database\Connectors\SQLiteConnector::open(':memory:')
     );
     try {
         await $db->execute(Hacklar\Sql::raw(

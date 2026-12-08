@@ -209,7 +209,7 @@ final class NotificationChannelManagerTest extends TestCase {
     }
 
     public async function testNotificationCanBeQueued(): Awaitable<void> {
-        $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
+        $db = await \Illuminate\Database\Connectors\SQLiteConnector::open(
             ':memory:',
         );
         try {

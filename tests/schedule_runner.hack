@@ -10,9 +10,8 @@ use type Illuminate\Console\Scheduling\{Schedule, ScheduleInterruptCommand};
 // tests/schedule.hack.
 <<__EntryPoint>>
 async function schedule_runner_tests(): Awaitable<void> {
-    $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
-        ':memory:',
-    );
+    $db =
+        await \Illuminate\Database\Connectors\SQLiteConnector::open(':memory:');
     try {
         await \Illuminate\Database\Migrations\Migrator::run(
             $db,

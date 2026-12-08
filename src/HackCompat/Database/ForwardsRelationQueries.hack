@@ -299,6 +299,10 @@ trait ForwardsRelationQueries<
         return $this->getQuery()->getEagerLoads();
     }
 
+    public function getGrammar(): \Illuminate\Database\Query\Grammars\Grammar {
+        return $this->getQuery()->getGrammar();
+    }
+
     public function getLimit(): ?int {
         return $this->getQuery()->getLimit();
     }

@@ -31,9 +31,7 @@ async function query_builder_tests(): Awaitable<void> {
     $db = await (
         $mysql
             ? \App\connect()
-            : \Illuminate\Database\Connectors\SQLiteConnector::connect(
-                ':memory:',
-            )
+            : \Illuminate\Database\Connectors\SQLiteConnector::open(':memory:')
     );
     await $db->execute(Hacklar\Sql::raw(
         'CREATE TEMPORARY TABLE users (id BIGINT PRIMARY KEY, name VARCHAR(120) NOT NULL, email VARCHAR(255) NOT NULL, bio TEXT, score INTEGER NOT NULL DEFAULT 0)',

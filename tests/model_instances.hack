@@ -766,9 +766,7 @@ async function model_instance_tests(): Awaitable<void> {
     $db = await (
         \App\setting('DB_CONNECTION', 'sqlite') === 'mysql'
             ? \App\connect()
-            : \Illuminate\Database\Connectors\SQLiteConnector::connect(
-                ':memory:',
-            )
+            : \Illuminate\Database\Connectors\SQLiteConnector::open(':memory:')
     );
     try {
         model_attribute_visibility($db);
@@ -1099,7 +1097,7 @@ async function model_instance_tests(): Awaitable<void> {
         );
         if ($db->dialect() === Hacklar\Dialect::SQLITE) {
             $replica =
-                await \Illuminate\Database\Connectors\SQLiteConnector::connect(
+                await \Illuminate\Database\Connectors\SQLiteConnector::open(
                     ':memory:',
                 );
             try {

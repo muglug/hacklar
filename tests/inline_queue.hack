@@ -4,9 +4,8 @@ use namespace Hacklar;
 
 <<__EntryPoint>>
 async function inline_queue_test(): Awaitable<void> {
-    $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
-        ':memory:',
-    );
+    $db =
+        await \Illuminate\Database\Connectors\SQLiteConnector::open(':memory:');
     try {
         await $db->execute(
             Hacklar\Sql::raw('CREATE TABLE effects (id TEXT PRIMARY KEY)'),

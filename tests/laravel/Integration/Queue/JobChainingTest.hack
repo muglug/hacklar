@@ -368,7 +368,7 @@ final class JobChainingTest extends TestCase {
     // The bus over a fresh database queue, with the batch repository and the
     // bus bound on the global container.
     private async function bus(): Awaitable<Dispatcher> {
-        $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
+        $db = await \Illuminate\Database\Connectors\SQLiteConnector::open(
             ':memory:',
         );
         await \Illuminate\Database\Migrations\Migrator::run(

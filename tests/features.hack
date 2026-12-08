@@ -48,9 +48,8 @@ async function feature_tests(): Awaitable<void> {
             new \Laravel\Feature\MemoryFeatureStore(),
         ),
     );
-    $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
-        ':memory:',
-    );
+    $db =
+        await \Illuminate\Database\Connectors\SQLiteConnector::open(':memory:');
     try {
         await \Illuminate\Database\Migrations\Migrator::run(
             $db,

@@ -544,19 +544,13 @@ async function model_static_queries(Executor $db): Awaitable<void> {
     $managed = new DatabaseManager();
     $managed->add(
         'main',
-        await \Illuminate\Database\Connectors\SQLiteConnector::connect(
-            ':memory:',
-        ),
+        await \Illuminate\Database\Connectors\SQLiteConnector::open(':memory:'),
         null,
     );
     $managed->add(
         'side',
-        await \Illuminate\Database\Connectors\SQLiteConnector::connect(
-            ':memory:',
-        ),
-        await \Illuminate\Database\Connectors\SQLiteConnector::connect(
-            ':memory:',
-        ),
+        await \Illuminate\Database\Connectors\SQLiteConnector::open(':memory:'),
+        await \Illuminate\Database\Connectors\SQLiteConnector::open(':memory:'),
     );
     $inside = await $managed->usingConnection(
         'side',
@@ -954,7 +948,7 @@ async function test_model_lookup(): Awaitable<void> {
     $db = await (
         \App\setting('DB_CONNECTION', 'sqlite') === 'mysql'
             ? \App\connect()
-            : SQLiteConnector::connect(':memory:')
+            : SQLiteConnector::open(':memory:')
     );
     try {
         await $db->execute(Sql::raw(

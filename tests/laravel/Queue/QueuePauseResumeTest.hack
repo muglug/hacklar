@@ -253,7 +253,7 @@ final class QueuePauseResumeTest extends TestCase {
 
     private static async function manager(
     ): Awaitable<(QueueManager, Clock, Ref<vec<QueuePauseEvent>>)> {
-        $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
+        $db = await \Illuminate\Database\Connectors\SQLiteConnector::open(
             ':memory:',
         );
         await $db->execute(Sql::raw(

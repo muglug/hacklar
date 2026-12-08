@@ -106,9 +106,8 @@ async function event_dispatcher_test(): Awaitable<void> {
     $held = await $halted->defer(async () ==> await $halted->until('held'));
     invariant($held is null, 'A deferred until() returns null');
 
-    $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
-        ':memory:',
-    );
+    $db =
+        await \Illuminate\Database\Connectors\SQLiteConnector::open(':memory:');
     $committed = new Dispatcher<EventDispatcherCommitEvent>();
     $heardCommit = new Ref(vec[]);
     $committed->listen(async $event ==> {

@@ -16,7 +16,7 @@ final class ConnectionThreadsCountTest extends TestCase {
             self::assertGreaterThan(0, $count as nonnull);
             return;
         }
-        $count = await (await SQLiteConnector::connect(':memory:'))
+        $count = await (await SQLiteConnector::open(':memory:'))
             ->threadCount();
         // SQLite does not support connection count.
         self::assertNull($count);

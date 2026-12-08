@@ -1,5 +1,7 @@
 namespace Illuminate\Database;
 
+use namespace HH\Lib\{C, Str, Vec};
+
 type QueryLogEntry = shape(
     'query' => string,
     'bindings' => vec<\HackCompat\Scalar>,
@@ -7,15 +9,54 @@ type QueryLogEntry = shape(
 );
 type RawQueryLogEntry = shape('raw_query' => string, 'time' => float);
 type TransactionDurationHandler = (function(Connection, bool, float): void);
+// Laravel's connection configuration array, as config/database.php and
+// ConfigurationUrlParser give it.
+type ConnectionConfig = dict<string, mixed>;
+// Builds the connection for a driver, as Connection::resolverFor() takes.
+type ConnectionResolverCallback = (function(
+    \Hacklar\Driver,
+    string,
+    string,
+    ConnectionConfig,
+): Connection);
+// Re-opens a connection whose link was lost, as setReconnector() takes.
+type Reconnector = (function(Connection): Awaitable<void>);
 // The events a connection dispatches, as Laravel's connection fires them
 // on the application dispatcher.
 case type ConnectionDispatchedEvent = Events\QueryExecuted
     | Events\StatementPrepared
     | Events\ConnectionEvent;
 
-final class Connection
-    implements \Hacklar\SavepointExecutor, \Hacklar\TransactionAwareExecutor {
+/**
+ * Laravel's Connection, over a \Hacklar\Driver (the async MySQL client or
+ * PDO SQLite) in place of a PDO. Statements are checked \Hacklar\Sql
+ * values that carry their bindings, so the methods take one argument
+ * where Laravel's take a query string and bindings, and they are async.
+ * MySqlConnection, MariaDbConnection and SQLiteConnection supply the
+ * driver-specific parts.
+ *
+ * Driver errors are thrown as QueryException, or
+ * UniqueConstraintViolationException for a unique key, with the driver's
+ * exception as the previous one. Read and write handles are separate
+ * connections that DatabaseManager pairs in a \Hacklar\ReadWriteConnection,
+ * so the read-PDO methods return this connection's own driver.
+ *
+ * Left out: table() and query(), as the typed query builders are made per
+ * model; macros, which need __call; the PostgreSQL direct (pooled)
+ * connection, so hasDirectConnection() is always false; cursor fetch
+ * modes and selectResultSets(), which PDO alone has.
+ */
+/* HAKANA_IGNORE[MissingFinalOrAbstract] Laravel's base connection, used directly and by the driver connections. */
+class Connection
+    implements
+        ConnectionInterface,
+        \Hacklar\SavepointExecutor,
+        \Hacklar\TransactionAwareExecutor {
     use \Illuminate\Support\InteractsWithTime;
+    use DetectsConcurrencyErrors;
+    use DetectsLostConnections;
+    use Concerns\ManagesTransactions;
+
     private \Hacklar\SerialQueue $queue;
     private ?Awaitable<void> $closing = null;
     private bool $broken = false;
@@ -26,8 +67,6 @@ final class Connection
         vec[];
     private ?vec<QueryLogEntry> $pretended = null;
     private float $totalQueryDuration = 0.0;
-    private vec<(num, TransactionDurationHandler)>
-        $transactionDurationHandlers = vec[];
     private bool $recordsModified = false;
     private vec<shape(
         'threshold' => float,
@@ -36,25 +75,303 @@ final class Connection
     )> $durationHandlers = vec[];
     private ?\Illuminate\Events\Dispatcher<ConnectionDispatchedEvent> $events =
         null;
-    // Laravel reads the name from the connection's configuration; a
-    // connection here is built from a driver, so the name defaults to the
-    // driver's and DatabaseManager::add() sets the registered name.
+    protected ?Query\Grammars\Grammar $queryGrammar = null;
+    protected ?Schema\Grammars\Grammar $schemaGrammar = null;
+    protected ?Query\Processors\Processor $postProcessor = null;
+    protected ?Reconnector $reconnector = null;
+    protected bool $reconnecting = false;
+    protected ?string $readWriteType = null;
+    protected ?string $latestReadWriteTypeUsed = null;
+    protected static dict<string, ConnectionResolverCallback> $resolvers =
+        dict[];
+
+    // Laravel takes the PDO, database name, table prefix and configuration;
+    // the name is the configuration's, as in Laravel, defaulting to the
+    // driver's, and DatabaseManager::add() sets the registered name.
     public function __construct(
         private \Hacklar\Driver $driver,
-        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
-        private ?string $name = null,
+        protected string $database = '',
+        protected string $tablePrefix = '',
+        protected ConnectionConfig $config = dict[],
     ) {
         $this->queue = new \Hacklar\SerialQueue();
     }
 
     public function getName(): string {
-        return $this->name ?? $this->getDriverName();
+        $name = $this->config['name'] ?? null;
+        return $name is string ? $name : $this->getDriverName();
+    }
+
+    // The name, with "::read" or "::write" when the type is set.
+    public function getNameWithReadWriteType(): string {
+        $type = $this->readWriteType;
+        return $type is null ? $this->getName() : $this->getName().'::'.$type;
     }
 
     /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function setName(string $name): this {
-        $this->name = $name;
+        $this->config['name'] = $name;
         return $this;
+    }
+
+    // One configuration option, or null.
+    // One configuration option, or the whole configuration when null.
+    public function getConfig(?string $option = null): mixed {
+        if ($option is null) return $this->config;
+        return $this->config[$option] ?? null;
+    }
+
+    public function getConnectionDetails(): ConnectionDetails {
+        $port = $this->config['port'] ?? null;
+        $host = $this->config['host'] ?? null;
+        $socket = $this->config['unix_socket'] ?? null;
+        return shape(
+            'driver' => $this->getDriverName(),
+            'name' => $this->getNameWithReadWriteType(),
+            'host' =>
+                $host is string || $host is vec<_> ? self::hosts($host) : null,
+            'port' => $port is arraykey ? $port : null,
+            'database' => $this->getDatabaseName(),
+            'unix_socket' => $socket is string ? $socket : null,
+        );
+    }
+
+    private static function hosts(mixed $host): ConnectionHost {
+        return $host is string
+            ? $host
+            : Vec\map($host as vec<_>, $item ==> (string)$item);
+    }
+
+    public function getDatabaseName(): string {
+        return $this->database;
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function setDatabaseName(string $database): this {
+        $this->database = $database;
+        return $this;
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function getTablePrefix(): string {
+        return $this->tablePrefix;
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function setTablePrefix(string $prefix): this {
+        $this->tablePrefix = $prefix;
+        return $this;
+    }
+
+    // Runs $callback with no table prefix, then restores it.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public async function withoutTablePrefix<T>(
+        (function(Connection): Awaitable<T>) $callback,
+    ): Awaitable<T> {
+        $prefix = $this->tablePrefix;
+        $this->tablePrefix = '';
+        try {
+            return await $callback($this);
+        } finally {
+            $this->tablePrefix = $prefix;
+        }
+    }
+
+    // "read" or "write" for one side of a read/write pair.
+    public function setReadWriteType(?string $readWriteType): this {
+        $this->readWriteType = $readWriteType;
+        return $this;
+    }
+
+    public function latestReadWriteTypeUsed(): ?string {
+        return $this->latestReadWriteTypeUsed;
+    }
+
+    // Laravel's PDO accessors return the driver handle here.
+    public function getPdo(): \Hacklar\Driver {
+        return $this->driver;
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function getRawPdo(): \Hacklar\Driver {
+        return $this->driver;
+    }
+
+    public function getReadPdo(): \Hacklar\Driver {
+        return $this->driver;
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function getRawReadPdo(): \Hacklar\Driver {
+        return $this->driver;
+    }
+
+    // A new driver: the transaction levels of the old one are forgotten.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function setPdo(\Hacklar\Driver $driver): this {
+        $this->driver = $driver;
+        $this->broken = false;
+        $this->closing = null;
+        $this->manualTransaction = null;
+        $this->manualSavepoints = vec[];
+        return $this;
+    }
+
+    // PostgreSQL alone has a direct connection beside a pooled one.
+    public function hasDirectConnection(): bool {
+        return false;
+    }
+
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public function setReconnector(Reconnector $reconnector): this {
+        $this->reconnector = $reconnector;
+        return $this;
+    }
+
+    public async function reconnect(): Awaitable<void> {
+        $reconnector = $this->reconnector;
+        if ($reconnector is null)
+            throw new LostConnectionException(
+                'Lost connection and no reconnector available.',
+            );
+        await $reconnector($this);
+    }
+
+    public function getQueryGrammar(): Query\Grammars\Grammar {
+        $grammar = $this->queryGrammar;
+        if ($grammar is null) {
+            $grammar = $this->getDefaultQueryGrammar();
+            $this->queryGrammar = $grammar;
+        }
+        return $grammar;
+    }
+
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public function setQueryGrammar(Query\Grammars\Grammar $grammar): this {
+        $this->queryGrammar = $grammar;
+        return $this;
+    }
+
+    public function useDefaultQueryGrammar(): void {
+        $this->queryGrammar = $this->getDefaultQueryGrammar();
+    }
+
+    protected function getDefaultQueryGrammar(): Query\Grammars\Grammar {
+        return Query\Grammars\Grammar::for($this->dialect())
+            ->setTablePrefix($this->tablePrefix);
+    }
+
+    public function getSchemaGrammar(): Schema\Grammars\Grammar {
+        $grammar = $this->schemaGrammar;
+        if ($grammar is null) {
+            $grammar = $this->getDefaultSchemaGrammar();
+            $this->schemaGrammar = $grammar;
+        }
+        return $grammar;
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function setSchemaGrammar(Schema\Grammars\Grammar $grammar): this {
+        $this->schemaGrammar = $grammar;
+        return $this;
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function useDefaultSchemaGrammar(): void {
+        $this->schemaGrammar = $this->getDefaultSchemaGrammar();
+    }
+
+    protected function getDefaultSchemaGrammar(): Schema\Grammars\Grammar {
+        return Schema\Grammars\Grammar::for($this->dialect());
+    }
+
+    public function getPostProcessor(): Query\Processors\Processor {
+        $processor = $this->postProcessor;
+        if ($processor is null) {
+            $processor = $this->getDefaultPostProcessor();
+            $this->postProcessor = $processor;
+        }
+        return $processor;
+    }
+
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public function setPostProcessor(
+        Query\Processors\Processor $processor,
+    ): this {
+        $this->postProcessor = $processor;
+        return $this;
+    }
+
+    public function useDefaultPostProcessor(): void {
+        $this->postProcessor = $this->getDefaultPostProcessor();
+    }
+
+    protected function getDefaultPostProcessor(): Query\Processors\Processor {
+        return $this->dialect() === \Hacklar\Dialect::MYSQL
+            ? new Query\Processors\MySqlProcessor()
+            : new Query\Processors\SQLiteProcessor();
+    }
+
+    // A raw expression, as DB::raw() makes.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function raw(\Hacklar\Sql $value): Query\Expression {
+        return new Query\Expression($value);
+    }
+
+    // Bindings as the driver takes them: booleans as integers and dates in
+    // the grammar's format.
+    public function prepareBindings(
+        vec<mixed> $bindings,
+    ): vec<\HackCompat\Scalar> {
+        $grammar = $this->getQueryGrammar();
+        return Vec\map($bindings, $value ==> {
+            if ($value is \DateTimeInterface)
+                return (string)$value->format($grammar->getDateFormat());
+            if ($value is bool) return $value ? 1 : 0;
+            return \Hacklar\Value::scalar($value);
+        });
+    }
+
+    // The driver that builds connections of a driver name, if registered.
+    public static function getResolver(
+        string $driver,
+    ): ?ConnectionResolverCallback {
+        return static::$resolvers[$driver] ?? null;
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public static function resolverFor(
+        string $driver,
+        ConnectionResolverCallback $callback,
+    ): void {
+        static::$resolvers[$driver] = $callback;
+    }
+
+    // Laravel's commit IDs are MySQL GTIDs; other drivers have none.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public async function getLastCommitId(): Awaitable<?string> {
+        throw new \RuntimeException(
+            'Commit IDs are not supported by this database connection.',
+        );
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public async function mergeCommitIds(
+        vec<string> $_values,
+    ): Awaitable<string> {
+        throw new \RuntimeException(
+            'Commit IDs are not supported by this database connection.',
+        );
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public async function hasCommitId(
+        string $_value,
+        int $_wait = 0,
+    ): Awaitable<bool> {
+        throw new \RuntimeException(
+            'Commit IDs are not supported by this database connection.',
+        );
     }
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
@@ -89,6 +406,7 @@ final class Connection
     ): Awaitable<void> {
         return $this->event($event);
     }
+
     public function dialect(): \Hacklar\Dialect {
         return $this->driver->dialect();
     }
@@ -97,12 +415,7 @@ final class Connection
         return $tx->usesDriver($this->driver);
     }
 
-    public function currentTransaction(): ?\Hacklar\Transaction {
-        $scope = \Hacklar\ConnectionContext::current($this->driver);
-        return $scope is \Hacklar\Transaction ? $scope : null;
-    }
-
-    private function schedule<T>(
+    protected function schedule<T>(
         (function(): Awaitable<T>) $work,
     ): Awaitable<T> {
         invariant($this->closing is null, 'Database is closing');
@@ -113,6 +426,24 @@ final class Connection
             );
             return await $work();
         });
+    }
+
+    protected function connection(): Connection {
+        return $this;
+    }
+
+    protected function markBroken(): void {
+        $this->broken = true;
+    }
+
+    // A transaction on this connection's driver whose driver errors become
+    // query exceptions.
+    protected function newTransactionScope(): \Hacklar\Transaction {
+        $tx = new \Hacklar\Transaction($this->driver);
+        $tx->mapErrorsWith(
+            ($sql, $error) ==> $this->toQueryException($sql, $error),
+        );
+        return $tx;
     }
 
     // Runs a statement on the connection, or in the transaction or scope
@@ -131,13 +462,7 @@ final class Connection
         if ($this->events is nonnull)
             await $this->event(new Events\StatementPrepared($this, $sql));
         $started = (float)\microtime(true);
-        $scope = \Hacklar\ConnectionContext::current($this->driver);
-        if ($scope is nonnull) {
-            $result = await $scope->execute($sql);
-        } else {
-            $result =
-                await $this->schedule(() ==> $this->driver->execute($sql));
-        }
+        $result = await $this->run($sql);
         $elapsed = $this->getElapsedTime($started);
         $this->logQuery($sql, $elapsed);
         if ($this->events is nonnull)
@@ -148,6 +473,106 @@ final class Connection
                 $this,
             ));
         return $result;
+    }
+
+    // Runs the statement, mapping driver errors, and retries it once on a
+    // fresh link when the connection was lost outside a transaction.
+    protected async function run(
+        \Hacklar\Sql $sql,
+    ): Awaitable<\HackCompat\QueryResult> {
+        $this->latestReadWriteTypeUsed = $this->readWriteType ?? 'write';
+        try {
+            return await $this->runQueryCallback($sql);
+        } catch (QueryException $e) {
+            return await $this->handleQueryException($e, $sql);
+        }
+    }
+
+    protected async function runQueryCallback(
+        \Hacklar\Sql $sql,
+    ): Awaitable<\HackCompat\QueryResult> {
+        $scope = \Hacklar\ConnectionContext::current($this->driver) ??
+            $this->manualTransaction?->currentTransaction();
+        try {
+            if ($scope is nonnull) return await $scope->execute($sql);
+            $driver = $this->driver;
+            return await $this->schedule(() ==> $driver->execute($sql));
+        } catch (\Throwable $error) {
+            throw $this->toQueryException($sql, $error);
+        }
+    }
+
+    // A driver error as Laravel's exception; other errors pass through.
+    protected function toQueryException(
+        \Hacklar\Sql $sql,
+        \Throwable $error,
+    ): \Throwable {
+        if (
+            $error is QueryException ||
+            !($error is \PDOException || $error is \AsyncMysqlException)
+        ) return $error;
+        $details = $this->getConnectionDetails();
+        $mask = (
+            $this->config['mask_bindings_in_exception_messages'] ?? false
+        ) ===
+            true;
+        if ($this->isUniqueConstraintError($error)) {
+            $parsed = $this->parseUniqueConstraintViolation($error);
+            return (
+                new UniqueConstraintViolationException(
+                    $this->getNameWithReadWriteType(),
+                    $sql->text(),
+                    $sql->bindings(),
+                    $error,
+                    $details,
+                    $this->latestReadWriteTypeUsed,
+                    $mask,
+                )
+            )->setColumns($parsed['columns'])
+                ->setIndex($parsed['index']);
+        }
+        return new QueryException(
+            $this->getNameWithReadWriteType(),
+            $sql->text(),
+            $sql->bindings(),
+            $error,
+            $details,
+            $this->latestReadWriteTypeUsed,
+            $mask,
+        );
+    }
+
+    protected async function handleQueryException(
+        QueryException $e,
+        \Hacklar\Sql $sql,
+    ): Awaitable<\HackCompat\QueryResult> {
+        if ($this->transactionLevel() >= 1) throw $e;
+        return await $this->tryAgainIfCausedByLostConnection($e, $sql);
+    }
+
+    protected async function tryAgainIfCausedByLostConnection(
+        QueryException $e,
+        \Hacklar\Sql $sql,
+    ): Awaitable<\HackCompat\QueryResult> {
+        // Queries run while reconnecting (from a reconnector or a
+        // ConnectionEstablished listener) must not reconnect again.
+        if ($this->reconnecting || !$this->causedByLostConnection($e))
+            throw $e;
+        $this->reconnecting = true;
+        try {
+            await $this->reconnect();
+        } finally {
+            $this->reconnecting = false;
+        }
+        return await $this->runQueryCallback($sql);
+    }
+
+    // The unique index or columns a violation names, when the driver's
+    // message says.
+    protected function parseUniqueConstraintViolation(
+        \Throwable $_exception,
+    ): shape('columns' => vec<string>, 'index' => ?string) {
+        return shape('columns' => vec[], 'index' => null);
     }
 
     // Milliseconds since a microtime(true) start, to two places.
@@ -421,6 +846,16 @@ final class Connection
         return $this->select($query);
     }
 
+    // Streams the rows of a query. The driver returns the whole result,
+    // so the rows are read before the first is yielded.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public async function cursor(
+        \Hacklar\Sql $query,
+    ): AsyncGenerator<int, \HackCompat\RawRow, void> {
+        foreach (await $this->select($query) as $index => $row)
+            yield $index => $row;
+    }
+
     public async function selectOne(
         \Hacklar\Sql $query,
     ): Awaitable<?\HackCompat\RawRow> {
@@ -470,25 +905,12 @@ final class Connection
         return $this->statement($query);
     }
 
+    // The configured driver name, or the dialect's.
     public function getDriverName(): string {
+        $driver = $this->config['driver'] ?? null;
+        if ($driver is string) return $driver;
         return
             $this->dialect() === \Hacklar\Dialect::MYSQL ? 'mysql' : 'sqlite';
-    }
-
-    public function transactionLevel(): int {
-        return $this->currentTransaction()?->level() ?? 0;
-    }
-
-    // Runs $callback after the current transaction commits, or now.
-    public async function afterCommit(
-        (function(): Awaitable<void>) $callback,
-    ): Awaitable<void> {
-        $current = $this->currentTransaction();
-        if ($current is nonnull && !$current->isTestBaseline()) {
-            $current->afterCommit($callback);
-            return;
-        }
-        await $callback();
     }
 
     private static async function scoped<TScope as \Hacklar\ConnectionScope, T>(
@@ -507,10 +929,14 @@ final class Connection
     public function withConnection<T>(
         (function(\Hacklar\ConnectionScope): Awaitable<T>) $callback,
     ): Awaitable<T> {
-        $current = \Hacklar\ConnectionContext::current($this->driver);
+        $current = \Hacklar\ConnectionContext::current($this->driver) ??
+            $this->manualTransaction?->currentTransaction();
         if ($current is nonnull) return $callback($current);
         return $this->schedule(() ==> {
-            $scope = new \Hacklar\ConnectionScope($this->driver);
+            $scope = (new \Hacklar\ConnectionScope($this->driver))
+                ->mapErrorsWith(
+                    ($sql, $error) ==> $this->toQueryException($sql, $error),
+                );
             return \Hacklar\ConnectionContext::using(
                 $this->driver,
                 $scope,
@@ -519,164 +945,13 @@ final class Connection
         });
     }
 
-    public function withSavepointIfNeeded<T>(
-        (function(): Awaitable<T>) $work,
-    ): Awaitable<T> {
-        $current = $this->currentTransaction();
-        return $current is nonnull
-            ? $current->withSavepointIfNeeded($work)
-            : $work();
-    }
-
-    public async function transaction<T>(
-        (function(\Hacklar\Transaction): Awaitable<T>) $callback,
-        int $attempts = 1,
-        bool $immediate = false,
-    ): Awaitable<T> {
-        invariant($attempts > 0, 'Transaction attempts must be positive');
-        invariant(
-            !$immediate || $this->dialect() === \Hacklar\Dialect::SQLITE,
-            'BEGIN IMMEDIATE needs SQLite',
-        );
-        $current = $this->currentTransaction();
-        if ($current is nonnull) {
-            await $this->fireConnectionEvent(
-                new Events\TransactionBeginning($this),
-            );
-            try {
-                $nested = await $current->savepoint($callback);
-            } catch (\Throwable $error) {
-                await $this->fireConnectionEvent(
-                    new Events\TransactionRolledBack($this),
-                );
-                throw $error;
-            }
-            await $this->fireConnectionEvent(
-                new Events\TransactionCommitted($this),
-            );
-            return $nested;
-        }
-        // Rollback events wait until the connection is released, so their
-        // listeners may query it.
-        $rollbacks = new \HH\Lib\Ref(0);
-        try {
-            $result = await $this->runTransaction(
-                $callback,
-                $attempts,
-                $immediate,
-                $rollbacks,
-            );
-        } finally {
-            for ($i = 0; $i < $rollbacks->value; $i++)
-                await $this->fireConnectionEvent(
-                    new Events\TransactionRolledBack($this),
-                );
-        }
-        // Release the connection before callbacks run, so a handler may start a
-        // transaction of its own. A callback failure cannot roll back a commit.
-        list($value, $committed) = $result;
-        foreach ($committed->committedActions() as $action)
-            await $action();
-        await $this->fireConnectionEvent(
-            new Events\TransactionCommitted($this),
-        );
-        return $value;
-    }
-
-    private function runTransaction<T>(
-        (function(\Hacklar\Transaction): Awaitable<T>) $callback,
-        int $attempts,
-        bool $immediate,
-        \HH\Lib\Ref<int> $rollbacks,
-    ): Awaitable<(T, \Hacklar\Transaction)> {
-        return $this->schedule(async () ==> {
-            for ($attempt = 1; ; $attempt++) {
-                $tx = new \Hacklar\Transaction($this->driver);
-                $startedAt = (float)\microtime(true);
-                await $this->driver->execute(
-                    $immediate
-                        ? \Hacklar\Sql::raw('BEGIN IMMEDIATE')
-                        : \Hacklar\Sql::raw('BEGIN'),
-                );
-                try {
-                    // Listeners on the connection's own transaction events
-                    // run inside the transaction, so their queries join it.
-                    $value = await \Hacklar\ConnectionContext::using(
-                        $this->driver,
-                        $tx,
-                        () ==> self::scoped($tx, async $scope ==> {
-                            await $this->fireConnectionEvent(
-                                new Events\TransactionBeginning($this),
-                            );
-                            $inner = await $callback($scope);
-                            await $this->fireConnectionEvent(
-                                new Events\TransactionCommitting($this),
-                            );
-                            return $inner;
-                        }),
-                    );
-                    await $this->driver->execute(\Hacklar\Sql::raw('COMMIT'));
-                    $this->transactionFinished($startedAt, true);
-                    return tuple($value, $tx);
-                } catch (\Throwable $error) {
-                    try {
-                        await $this->driver
-                            ->execute(\Hacklar\Sql::raw('ROLLBACK'));
-                    } catch (\Throwable $rollback) {
-                        $this->broken = true;
-                        throw $rollback;
-                    }
-                    $rollbacks->value++;
-                    $this->transactionFinished($startedAt, false);
-                    if (
-                        $attempt >= $attempts ||
-                        !$this->causedByConcurrencyError($error)
-                    )
-                        throw $error;
-                }
-            }
-        });
-    }
-
-    // Calls $handler when a top-level transaction attempt commits or rolls
-    // back after more than $threshold milliseconds, with the connection,
-    // whether it committed, and its duration in milliseconds.
-    public function whenTransactionRunsLongerThan(
-        num $threshold,
-        TransactionDurationHandler $handler,
-    ): void {
-        $this->transactionDurationHandlers[] = tuple($threshold, $handler);
-    }
-
-    private function transactionFinished(
-        float $startedAt,
-        bool $committed,
-    ): void {
-        if (\HH\Lib\C\is_empty($this->transactionDurationHandlers)) return;
-        $duration = $this->getElapsedTime($startedAt);
-        foreach (
-            $this->transactionDurationHandlers as list($threshold, $handler)
-        )
-            if ($duration > $threshold) $handler($this, $committed, $duration);
-    }
-
-    protected function causedByConcurrencyError(\Throwable $e): bool {
-        if ((new ConcurrencyErrorDetector())->causedByConcurrencyError($e))
-            return true;
-        $message = \HH\Lib\Str\lowercase($e->getMessage());
-        return \HH\Lib\C\any(
-            vec[
-                'deadlock',
-                'database is locked',
-                'database table is locked',
-                'lock wait timeout exceeded',
-            ],
-            $text ==> \HH\Lib\Str\contains($message, $text),
-        );
-    }
-
-    public function disconnect(): Awaitable<void> {
-        return $this->close();
+    // Forgets the open transaction levels, as Laravel's does when it drops
+    // the PDO, and closes the driver.
+    public async function disconnect(): Awaitable<void> {
+        await $this->transactionsManager?->rollback($this->getName(), 0);
+        $this->manualTransaction = null;
+        $this->manualSavepoints = vec[];
+        await $this->close();
     }
 
     // The number of open connections to the server; SQLite has none.
@@ -706,16 +981,6 @@ final class Connection
         return $this->dialect() === \Hacklar\Dialect::MYSQL
             ? new Schema\MySqlBuilder($this)
             : new Schema\SQLiteBuilder($this);
-    }
-
-    public function getSchemaGrammar(): Schema\Grammars\Grammar {
-        return Schema\Grammars\Grammar::for($this->dialect());
-    }
-
-    public function getPostProcessor(): Query\Processors\Processor {
-        return $this->dialect() === \Hacklar\Dialect::MYSQL
-            ? new Query\Processors\MySqlProcessor()
-            : new Query\Processors\SQLiteProcessor();
     }
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */

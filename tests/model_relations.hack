@@ -10,9 +10,7 @@ async function model_relationship_tests(): Awaitable<void> {
     $db = await (
         \App\setting('DB_CONNECTION', 'sqlite') === 'mysql'
             ? \App\connect()
-            : \Illuminate\Database\Connectors\SQLiteConnector::connect(
-                ':memory:',
-            )
+            : \Illuminate\Database\Connectors\SQLiteConnector::open(':memory:')
     );
     try {
         await $db->execute(Hacklar\Sql::raw(
@@ -179,7 +177,7 @@ function relation_morph_map(): void {
     $missing = false;
     try {
         Relation::getMorphAlias(Models\Posts::class);
-    } catch (\LogicException $_) {
+    } catch (\Illuminate\Database\ClassMorphViolationException $_) {
         $missing = true;
     }
     invariant(

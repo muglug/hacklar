@@ -27,8 +27,8 @@ final class WholeWriteUser extends Models\Users {
 
 <<__EntryPoint>>
 async function model_whole_write_tests(): Awaitable<void> {
-    $primary = await SQLiteConnector::connect(':memory:');
-    $replica = await SQLiteConnector::connect(':memory:');
+    $primary = await SQLiteConnector::open(':memory:');
+    $replica = await SQLiteConnector::open(':memory:');
     try {
         foreach (vec[$primary, $replica] as $connection) {
             await $connection->execute(Hacklar\Sql::raw(

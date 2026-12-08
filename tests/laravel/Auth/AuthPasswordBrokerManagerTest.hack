@@ -57,7 +57,7 @@ final class AuthPasswordBrokerManagerTest extends TestCase {
 
     private static async function getManager(
     ): Awaitable<PasswordBrokerManager<PasswordBrokerTestUser>> {
-        $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
+        $db = await \Illuminate\Database\Connectors\SQLiteConnector::open(
             ':memory:',
         );
         return new PasswordBrokerManager<PasswordBrokerTestUser>(

@@ -192,7 +192,7 @@ final class DatabaseUuidFailedJobProviderTest extends TestCase {
     private static async function getFailedJobProvider(
         int $now = 1714305600,
     ): Awaitable<DatabaseUuidFailedJobProvider> {
-        $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
+        $db = await \Illuminate\Database\Connectors\SQLiteConnector::open(
             ':memory:',
         );
         await $db->execute(Sql::raw(

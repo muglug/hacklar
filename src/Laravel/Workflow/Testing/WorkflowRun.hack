@@ -28,7 +28,7 @@ final class WorkflowRun implements \IAsyncDisposable {
     ): Awaitable<\Laravel\Workflow\Testing\WorkflowRun> {
         $clock = new \Hacklar\Clock('UTC', $options['at'] ?? \time());
         $driver = new \Laravel\Workflow\MemoryWorkflowDriver($clock);
-        $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
+        $db = await \Illuminate\Database\Connectors\SQLiteConnector::open(
             ':memory:',
         );
         try {

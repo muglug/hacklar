@@ -5,9 +5,8 @@ use namespace Hacklar;
 
 <<__EntryPoint>>
 async function telemetry_tests(): Awaitable<void> {
-    $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
-        ':memory:',
-    );
+    $db =
+        await \Illuminate\Database\Connectors\SQLiteConnector::open(':memory:');
     try {
         $lines = new \HH\Lib\Ref<vec<string>>(vec[]);
         $logger = new \Illuminate\Log\Logger(Hacklar\LogLevel::INFO, $line ==> {

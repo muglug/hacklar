@@ -10,7 +10,7 @@ use type Illuminate\Database\Connectors\SQLiteConnector;
  * tests/fixtures/relations/generated.
  */
 async function relation_database(): Awaitable<Connection> {
-    $db = await SQLiteConnector::connect(':memory:');
+    $db = await SQLiteConnector::open(':memory:');
     await $db->execute(Sql::raw(
         'CREATE TABLE rel_countries (id BIGINT NOT NULL PRIMARY KEY, name VARCHAR(120) NOT NULL, shortname VARCHAR(20) NOT NULL)',
     ));

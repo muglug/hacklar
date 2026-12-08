@@ -1544,7 +1544,7 @@ async function run_integration(): Awaitable<void> {
     if (\App\setting('DB_CONNECTION', 'sqlite') === 'mysql')
         $db = await \App\connect();
     else
-        $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
+        $db = await \Illuminate\Database\Connectors\SQLiteConnector::open(
             ':memory:',
             '/unused/no-hhvm-worker',
         );
