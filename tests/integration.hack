@@ -16,7 +16,10 @@ async function integration(
     \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
     await $db->execute(Hacklar\Sql::raw(
-        'CREATE TEMPORARY TABLE lara_accounts (id CHAR(64) PRIMARY KEY, password_hash VARCHAR(255), token_hash CHAR(64), expires BIGINT)',
+        'CREATE TEMPORARY TABLE lara_accounts (email VARCHAR(254) NOT NULL PRIMARY KEY, password VARCHAR(255) NOT NULL, email_verified_at TIMESTAMP NULL, created_at TIMESTAMP NULL, updated_at TIMESTAMP NULL)',
+    ));
+    await $db->execute(Hacklar\Sql::raw(
+        'CREATE TEMPORARY TABLE password_reset_tokens (email VARCHAR(255) NOT NULL PRIMARY KEY, token VARCHAR(255) NOT NULL, created_at TIMESTAMP NULL)',
     ));
     await $db->execute(Hacklar\Sql::raw(
         'CREATE TEMPORARY TABLE lara_sessions (id CHAR(64) PRIMARY KEY, identity_hash CHAR(64) NOT NULL, principal TEXT NOT NULL, csrf CHAR(64) NOT NULL, expires BIGINT NOT NULL)',
@@ -25,7 +28,7 @@ async function integration(
         'CREATE TEMPORARY TABLE lara_remember (id CHAR(64) PRIMARY KEY, session_id CHAR(64) NOT NULL UNIQUE, salt CHAR(32) NOT NULL, identity_hash CHAR(64) NOT NULL, principal TEXT NOT NULL, expires BIGINT NOT NULL)',
     ));
     await $db->execute(Hacklar\Sql::raw(
-        'CREATE TEMPORARY TABLE lara_account_email_changes (id CHAR(64) PRIMARY KEY, email_hash CHAR(64) NOT NULL, token_hash CHAR(64) NOT NULL, expires BIGINT NOT NULL)',
+        'CREATE TEMPORARY TABLE lara_account_email_changes (email VARCHAR(254) NOT NULL PRIMARY KEY, new_email VARCHAR(254) NOT NULL, token_hash CHAR(64) NOT NULL, expires BIGINT NOT NULL)',
     ));
     await $db->execute(Hacklar\Sql::raw(
         'CREATE TEMPORARY TABLE lara_api_tokens (id CHAR(32) PRIMARY KEY, principal TEXT NOT NULL)',
@@ -33,69 +36,78 @@ async function integration(
     await $db->execute(Hacklar\Sql::raw(
         'CREATE TEMPORARY TABLE lara_session_data (id VARCHAR(255) PRIMARY KEY, user_id VARCHAR(255), ip_address VARCHAR(45), user_agent TEXT, payload TEXT NOT NULL, last_activity BIGINT NOT NULL)',
     ));
-    $accounts = new Hacklar\Accounts($db);
-    $email = 'new@example.org';
-    $verify = await $accounts->issue(Hacklar\AccountAction::VERIFY, $email);
-    invariant($verify is nonnull, 'New account receives code');
-    await $accounts->finish(
-        Hacklar\AccountAction::VERIFY,
-        $email,
-        $verify,
-        'original fixture password',
+    $accounts = new \App\AccountProvider($db, \Hacklar\Hashing::configured());
+    $guard = \Illuminate\Auth\SessionGuard::withProvider<\App\Account>(
+        new Hacklar\BrowserAuth($db),
+        $accounts,
+        $account ==> $account->email,
     );
-    $session = await $accounts->login(
+    $email = 'new@example.org';
+    await Hacklar\Writes::insert($db, 'lara_accounts', vec[dict[
+        'email' => $email,
+        'password' => $accounts->getHasher()->make('original fixture password'),
+        'email_verified_at' => '2026-01-01 00:00:00',
+    ]]);
+    $session = await $guard->attempt(
         new \Illuminate\Http\Request('POST', '/login'),
-        $email,
-        'original fixture password',
+        dict['email' => $email, 'password' => 'original fixture password'],
         true,
     );
-    check($session->status === 200, 'Verified user login');
+    check($session?->status === 200, 'Verified user login');
     $obsolete = (
         new \Illuminate\Hashing\BcryptHasher(dict['rounds' => 4])
     )->make('original fixture password');
     await $db->execute(
-        Hacklar\Sql::raw('UPDATE lara_accounts SET password_hash = ')->then(
+        Hacklar\Sql::raw('UPDATE lara_accounts SET password = ')->then(
             Hacklar\Sql::value($obsolete),
         ),
     );
-    await $accounts->login(
+    await $guard->attempt(
         new \Illuminate\Http\Request('POST', '/login'),
-        $email,
-        'original fixture password',
+        dict['email' => $email, 'password' => 'original fixture password'],
     );
     $changed = (
         await $db->execute(
-            Hacklar\Sql::raw('SELECT password_hash FROM lara_accounts'),
+            Hacklar\Sql::raw('SELECT password FROM lara_accounts'),
         )
     )['rows'][0];
     check(
         !\Hacklar\Hashing::configured()->needsRehash(
-            ($changed['password_hash'] ?? null) as string,
+            ($changed['password'] ?? null) as string,
         ),
         'Rehashed after login',
     );
-    $devices =
-        await $db->execute(Hacklar\Sql::raw('SELECT id FROM lara_remember'));
-    check($devices['rows'] === vec[], 'Rehash revokes other devices');
-    $reset = await $accounts->issue(Hacklar\AccountAction::RESET, $email);
-    await $accounts->finish(
-        Hacklar\AccountAction::RESET,
-        $email,
-        $reset,
-        'replacement fixture password',
+    $broker = \App\accountPasswords($db, $accounts)->broker();
+    $account = await $accounts->retrieveById($email) as nonnull;
+    $reset = await $broker->createToken($account);
+    $status = await $broker->reset(
+        dict[
+            'email' => $email,
+            'token' => $reset,
+            'password' => 'replacement fixture password',
+        ],
+        ($user, $password) ==> \App\resetAccountPassword(
+            $db,
+            new \App\AccountEvents(),
+            $accounts->getHasher(),
+            $user,
+            $reset,
+            $password,
+        ),
     );
-    $remaining = await $db->execute(
-        Hacklar\Sql::raw('SELECT COUNT(*) AS total FROM lara_sessions'),
-    );
+    $remaining = await $db->execute(Hacklar\Sql::raw(
+        'SELECT (SELECT COUNT(*) FROM lara_sessions) + (SELECT COUNT(*) FROM lara_remember) + (SELECT COUNT(*) FROM password_reset_tokens) AS total',
+    ));
     check(
-        Hacklar\Value::integer($remaining['rows'][0]['total'] ?? null) === 0,
-        'Password reset invalidates sessions',
+        $status === \Illuminate\Contracts\Auth\PasswordBroker::PASSWORD_RESET &&
+            Hacklar\Value::integer($remaining['rows'][0]['total'] ?? null) ===
+                0,
+        'Password reset invalidates sessions and the token',
     );
-    $current = await $accounts->login(
+    $current = await $guard->attempt(
         new \Illuminate\Http\Request('POST', '/login'),
-        $email,
-        'replacement fixture password',
-    );
+        dict['email' => $email, 'password' => 'replacement fixture password'],
+    ) as nonnull;
     $cookie = session_request($current)->cookies;
     $csrf = (
         (
@@ -113,24 +125,31 @@ async function integration(
     );
     $code = new \HH\Lib\Ref('');
     $newAddress = 'confirmed@example.test';
-    await $accounts->requestEmailChange(
-        $request,
+    $account = await $accounts->retrieveById($email) as nonnull;
+    await \App\requestAccountEmailChange(
+        $db,
+        $accounts,
+        $account,
         $newAddress,
         'replacement fixture password',
         async ($_tx, $token) ==> {
             $code->value = $token;
         },
     );
-    await $accounts->checkEmailChange($email, $newAddress, $code->value);
-    $changed = await $accounts->confirmEmailChange(
+    await \App\assertAccountEmailChange($db, $email, $newAddress, $code->value);
+    $changed = await \App\confirmAccountEmailChange(
+        $db,
+        $guard,
         $request,
+        $account,
         $newAddress,
         $code->value,
     );
-    $verified = await $accounts->verified($newAddress);
-    $past = await $accounts->verified($email);
+    $verified =
+        (await $accounts->retrieveById($newAddress))?->hasVerifiedEmail();
+    $past = await $accounts->retrieveById($email);
     check(
-        $changed->status === 200 && $verified && !$past,
+        $changed->status === 200 && $verified === true && $past is null,
         'Email change moves verified ownership and rotates session',
     );
     // A temporary table shadows any application table on the test connection.

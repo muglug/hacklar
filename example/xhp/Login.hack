@@ -39,9 +39,9 @@ final xhp class login extends Core\element {
                     <button>Sign in</button>
                 </form>
                 <p>
-                    <a href="/account/reset/request">Forgot your password?</a>
+                    <a href="/forgot-password">Forgot your password?</a>
                 </p>
-                <p><a href="/account/verify/request">Create an account</a></p>
+                <p><a href="/register">Create an account</a></p>
             </main>;
         foreach ($this->:providers as $provider => $label)
             $view->appendChild(

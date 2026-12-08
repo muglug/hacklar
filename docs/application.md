@@ -38,6 +38,6 @@ Use `alias<TTarget, TAlias>()` to expose a service through a supertype. Lookups 
 
 ## Packages
 
-Install reusable application packages in `App\packages()`. A package can register service bindings, routes, middleware, exception renderers, commands, jobs, scheduled tasks, migrations, seeders, and explicitly named resources. Package migrations and seeders have qualified names. The optional `check` callback validates configuration at registration. Packages can ship namespaced XHP components and expose individual `assets` with an explicit file and media type at `/vendor/<package>/<path>`. Service bindings from all packages are available before package routes register. The example account package supplies the account routes, queued mail handlers, and token commands.
+Install reusable application packages in `App\packages()`. A package can register service bindings, routes, middleware, exception renderers, commands, jobs, scheduled tasks, migrations, seeders, and explicitly named resources. Package migrations and seeders have qualified names. The optional `check` callback validates configuration at registration. Packages can ship namespaced XHP components and expose individual `assets` with an explicit file and media type at `/vendor/<package>/<path>`. Service bindings from all packages are available before package routes register. The example account package supplies the account routes and the token and reset-cleanup commands.
 
 [Back to the documentation index](README.md)

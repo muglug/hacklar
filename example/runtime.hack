@@ -524,16 +524,17 @@ function runtimeRoutes(
         ) {
             if (!($password is string))
                 throw new Hacklar\HttpError(401, 'Invalid credentials');
-            $response = await (
-                new Hacklar\Accounts(
-                    $services->get<\Illuminate\Database\Connection>(),
-                )
-            )->login(
-                $r,
-                Hacklar\Accounts::email($input['email'] ?? null),
-                $password,
-                $remember,
-            );
+            $response = await accountGuard($services)
+                ->attempt(
+                    $r,
+                    dict[
+                        'email' => accountEmail($input['email'] ?? null),
+                        'password' => $password,
+                    ],
+                    $remember,
+                );
+            if ($response is null)
+                throw new Hacklar\HttpError(401, 'Invalid credentials');
         } else {
             $hash = setting('EXAMPLE_PASSWORD_HASH', '');
             if (

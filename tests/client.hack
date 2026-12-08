@@ -10,22 +10,52 @@ async function feature_client_tests(): Awaitable<void> {
         $db ==> \App\application($db),
     );
     try {
-        $fakeQueue = $client->fakeQueue(keyset['account.reset'], keyset[]);
-        $sent = await $client->json(
+        // The broker's reset link and the queued mail are signed and
+        // sealed with the application key.
+        \putenv('APP_KEY=base64:'.\base64_encode(\HH\Lib\Str\repeat('k', 32)));
+        $client->fakeMailer();
+        $email = 'test@example.test';
+        await Hacklar\Writes::insert(
+            $client->db,
+            'lara_accounts',
+            vec[dict[
+                'email' => $email,
+                'password' => \Hacklar\Hashing::configured()
+                    ->make('fixture account password'),
+                'email_verified_at' => '2026-01-01 00:00:00',
+            ]],
+        );
+        $requested = await $client->json(
             'POST',
-            '/account/reset/request',
-            dict['email' => 'test@example.test'],
+            '/forgot-password',
+            dict['email' => $email],
             dict['X-Lara-Login' => '1'],
         );
-        $fakeQueue->assertPushed('account.reset', 1);
+        invariant($requested->status() === 202, 'Reset link requested');
+        await $client->assertDatabaseHas(
+            'password_reset_tokens',
+            dict['email' => $email],
+        );
+        await $client->loginAs(new Hacklar\BrowserAuth($client->db), $email);
+        $fakeQueue = $client->fakeQueue(keyset['mail.send'], keyset[]);
+        $sent = await $client->json(
+            'POST',
+            '/account/email',
+            dict[
+                'email' => 'next@example.test',
+                'current_password' => 'fixture account password',
+            ],
+        );
+        $fakeQueue->assertPushed('mail.send', 1);
         $stored = await $client->db
             ->execute(Hacklar\Sql::raw('SELECT id FROM lara_jobs'));
         invariant(
-            $sent->status() === 202 &&
-                $fakeQueue->jobs('account.reset')[0]['payload'] ===
-                    'test@example.test' &&
-                $stored['rows'] === vec[],
+            $sent->status() === 202 && $stored['rows'] === vec[],
             'HTTP client can observe the app queue without dispatching to a worker',
+        );
+        invariant(
+            (await $client->json('POST', '/logout'))->status() === 204,
+            'Account signed out',
         );
         $live = shape(
             'listeners' => vec[shape(

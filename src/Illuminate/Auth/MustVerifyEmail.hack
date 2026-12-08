@@ -18,6 +18,7 @@ trait MustVerifyEmail implements \Illuminate\Contracts\Auth\MustVerifyEmail {
 
     abstract public function hasVerifiedEmail(): bool;
     abstract public function markEmailAsVerified(): Awaitable<bool>;
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     abstract public function markEmailAsUnverified(): Awaitable<bool>;
     abstract public function getEmailForVerification(): string;
 

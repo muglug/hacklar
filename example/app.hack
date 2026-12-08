@@ -687,8 +687,9 @@ function application(
         $services->singleton<Hacklar\BrowserAuth>(
             $s ==> new Hacklar\BrowserAuth($s->get<\Illuminate\Database\Connection>()),
         );
+        accountServices($services);
         $services->singleton<\Illuminate\Auth\SessionGuard<BrowserUser>>($s ==> {
-            $accounts = new Hacklar\Accounts($s->get<\Illuminate\Database\Connection>());
+            $accounts = $s->get<AccountProvider>();
             return new \Illuminate\Auth\SessionGuard<BrowserUser>(
                 $s->get<Hacklar\BrowserAuth>(),
                 $identity ==> BrowserUser::find($accounts, $identity),

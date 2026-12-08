@@ -120,5 +120,10 @@ function registered(Hacklar\Dialect $dialect): vec<\HackCompat\Migration> {
             'id' => '20261208053909422556_notifications',
             'statements' => m_20261208053909422556_notifications($dialect),
         ),
+        shape(
+            'id' => '20261208091245495607_account_users',
+            'statements' => m_20261208091245495607_account_users($dialect),
+            'down' => m_20261208091245495607_account_users_down($dialect),
+        ),
     ];
 }
