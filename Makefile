@@ -511,6 +511,7 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Broadcasting/CachingTokenProviderTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Broadcasting/MercureBroadcasterTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/CacheStorageStoreTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Session/SessionServiceProviderTest.hack
 
 test-http: hhbc
 	python3 tests/http_server.py

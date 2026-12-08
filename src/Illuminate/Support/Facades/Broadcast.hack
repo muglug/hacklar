@@ -37,6 +37,12 @@ final class Broadcast extends Facade {
         );
     }
 
+    public static function ably(
+        \Illuminate\Broadcasting\BroadcastConnectionConfig $config,
+    ): \HackCompat\Broadcasting\Ably {
+        return static::getFacadeRoot()->ably($config);
+    }
+
     public static function auth(
         \Illuminate\Http\Request $request,
     ): Awaitable<mixed> {
@@ -105,6 +111,12 @@ final class Broadcast extends Facade {
 
     public static function getDefaultDriver(): string {
         return static::getFacadeRoot()->getDefaultDriver();
+    }
+
+    public static function mercure(
+        \Illuminate\Broadcasting\BroadcastConnectionConfig $config,
+    ): \HackCompat\Broadcasting\MercureHub {
+        return static::getFacadeRoot()->mercure($config);
     }
 
     public static function on(

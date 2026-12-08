@@ -94,7 +94,8 @@ final class MercureBroadcaster extends Broadcaster {
                     vec[$this->channelTopic($channelName)],
                     vec[$this->subscriptionPattern($channelName)],
                     dict[
-                        'user_id' => self::broadcastIdentifier($channelUser),
+                        'user_id' =>
+                            $this->broadcastingIdentifier($channelUser),
                         'user_info' => $result,
                     ],
                 );
@@ -260,7 +261,8 @@ final class MercureBroadcaster extends Broadcaster {
     ): \HackCompat\Http\Cookie {
         $claims = dict[];
         $user ??= $request->user<nonnull>();
-        if ($user is nonnull) $claims['sub'] = self::broadcastIdentifier($user);
+        if ($user is nonnull)
+            $claims['sub'] = $this->broadcastingIdentifier($user);
         try {
             return (new MercureAuthorization($this->hub, $this->expiration))
                 ->createCookie($request, $grants, $claims);
@@ -276,6 +278,11 @@ final class MercureBroadcaster extends Broadcaster {
                 $e,
             );
         }
+    }
+
+    // Get the broadcasting identifier for the given user.
+    protected function broadcastingIdentifier(nonnull $user): string {
+        return self::broadcastIdentifier($user);
     }
 
     // Get the Mercure topic for the given channel.

@@ -131,12 +131,17 @@ final class StorageStore implements \HackCompat\Cache\AddsItems {
             return $this->emptyPayload();
         }
         $serialized = Str\slice($contents, 10);
-        $data = \unserialize($serialized);
+        $data = $this->unserialize($serialized);
         if ($data === false && $serialized !== \serialize(false)) {
             await $this->forget($key);
             return $this->emptyPayload();
         }
         return shape('data' => $data, 'time' => $expire - $this->currentTime());
+    }
+
+    // Unserialize the given value.
+    protected function unserialize(string $value): mixed {
+        return \unserialize($value);
     }
 
     // Get a default empty payload for the cache.
