@@ -1,6 +1,6 @@
 namespace Illuminate\Support;
 
-use namespace HH\Lib\{C, Dict, Vec};
+use namespace HH\Lib\{C, Dict, Str, Vec};
 
 // One callback, or callbacks by name.
 case type BenchmarkBenchmarkables = (function(): mixed)
@@ -37,7 +37,7 @@ final abstract class Benchmark {
         BenchmarkBenchmarkables $benchmarkables,
         int $iterations = 1,
     ): noreturn {
-        $format = (float $average) ==> \number_format($average, 3).'ms';
+        $format = (float $average) ==> Str\format_number($average, 3).'ms';
         $result = self::measure($benchmarkables, $iterations);
         \var_dump(
             $result is float ? $format($result) : Dict\map($result, $format),

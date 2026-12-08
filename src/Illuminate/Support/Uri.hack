@@ -446,6 +446,7 @@ final class Uri
     public function when(
         mixed $value = null,
         ?(function(Uri, mixed): ?Uri) $callback = null,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         ?(function(Uri, mixed): ?Uri) $default = null,
     ): Uri {
         $run = self::truthy($value) ? $callback : $default;

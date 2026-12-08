@@ -175,11 +175,15 @@ class Collection<Tk as arraykey, Tv>
     }
 
     public function has(Tk ...$key): bool {
-        return C\every($key, $entryKey ==> C\contains_key($this->items, $entryKey));
+        return C\every(
+            $key,
+            $entryKey ==> C\contains_key($this->items, $entryKey),
+        );
     }
 
     public function hasAny(Tk ...$key): bool {
-        return C\any($key, $entryKey ==> C\contains_key($this->items, $entryKey));
+        return
+            C\any($key, $entryKey ==> C\contains_key($this->items, $entryKey));
     }
 
     public function first(

@@ -593,6 +593,12 @@ trait EnumeratesValues<Tk as arraykey, Tv> {
         return $item ==> $item === $value;
     }
 
+    // A callback returning its argument.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function identity<T>(): (function(T): T) {
+        return $value ==> $value;
+    }
+
     private static function inValues(
         mixed $value,
         vec<mixed> $values,
