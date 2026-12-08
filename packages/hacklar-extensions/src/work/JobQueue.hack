@@ -1266,6 +1266,11 @@ final class JobQueue
         $this->interceptor = $interceptor;
     }
 
+    // Removes the dispatch interceptor, as when a queue fake is done.
+    public function stopIntercepting(): void {
+        $this->interceptor = null;
+    }
+
     public function interceptWorkflowStarts(
         \Hacklar\WorkflowStartInterceptor $interceptor,
     ): void {

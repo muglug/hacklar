@@ -2,20 +2,20 @@ namespace Illuminate\Support\Defer;
 
 use namespace HH\Lib\{C, Dict};
 
-type DeferredCallback = (function(): Awaitable<void>);
+type DeferredWork = (function(): Awaitable<void>);
 
 // Owned by a request or CLI operation. Keys coalesce duplicate refreshes:
 // named callbacks are keyed by name, others by insertion number.
 final class DeferredCallbackCollection {
-    private dict<arraykey, DeferredCallback> $work = dict[];
+    private dict<arraykey, DeferredWork> $work = dict[];
     private int $next = 0;
 
-    public function push(DeferredCallback $work): void {
+    public function push(DeferredWork $work): void {
         $this->work[$this->next] = $work;
         $this->next++;
     }
 
-    public function once(string $name, DeferredCallback $work): void {
+    public function once(string $name, DeferredWork $work): void {
         if (!C\contains_key($this->work, $name)) $this->work[$name] = $work;
     }
 
@@ -23,7 +23,7 @@ final class DeferredCallbackCollection {
         return $this->invokeWhen();
     }
 
-    public function first(): ?DeferredCallback {
+    public function first(): ?DeferredWork {
         return C\first($this->work);
     }
 
@@ -34,7 +34,7 @@ final class DeferredCallbackCollection {
     // Runs and removes the callbacks the filter accepts (all by default),
     // logging failures so one callback cannot stop the rest.
     public async function invokeWhen(
-        ?(function(arraykey, DeferredCallback): bool) $when = null,
+        ?(function(arraykey, DeferredWork): bool) $when = null,
     ): Awaitable<void> {
         $pending = $this->forgetDuplicates()->work;
         $run = $when is null
@@ -67,15 +67,12 @@ final class DeferredCallbackCollection {
         return C\contains_key($this->work, $offset);
     }
 
-    public function offsetGet(arraykey $offset): ?DeferredCallback {
+    public function offsetGet(arraykey $offset): ?DeferredWork {
         return $this->work[$offset] ?? null;
     }
 
     // A null offset appends, like push.
-    public function offsetSet(
-        ?arraykey $offset,
-        DeferredCallback $value,
-    ): void {
+    public function offsetSet(?arraykey $offset, DeferredWork $value): void {
         if ($offset is null) {
             $this->push($value);
         } else {

@@ -11,7 +11,8 @@
       "tests/**"
     ],
     "UnusedClass": [
-      "third-party/xhp-lib/**"
+      "third-party/xhp-lib/**",
+      "src/Illuminate/Support/Facades/**"
     ],
     "UnusedFunction": [
       "third-party/xhp-lib/**"
@@ -28,6 +29,7 @@
     ],
     "UnusedPublicOrProtectedMethod": [
       "generated/**",
+      "src/Illuminate/Support/Facades/**",
       "src/HackCompat/Console/ForwardsPendingEventAttributes.hack",
       "src/HackCompat/Database/ForwardsModelQueries.hack",
       "src/HackCompat/Database/ForwardsRelationQueries.hack",
@@ -41,6 +43,7 @@
     ],
     "UnusedReturnValue": [
       "generated/**",
+      "src/Illuminate/Support/Facades/**",
       "src/HackCompat/Console/ForwardsPendingEventAttributes.hack",
       "src/HackCompat/Database/ForwardsRelationQueries.hack",
       "src/HackCompat/Foundation/ForwardsContainerCalls.hack",
@@ -52,10 +55,14 @@
     ],
     "UnusedOptionalParameter": [
       "generated/**",
+      "src/Illuminate/Support/Facades/**",
       "src/HackCompat/Console/ForwardsPendingEventAttributes.hack",
       "src/HackCompat/Database/ForwardsModelQueries.hack",
       "src/HackCompat/Database/ForwardsRelationQueries.hack",
       "src/HackCompat/Foundation/ForwardsContainerCalls.hack"
+    ],
+    "PossiblyInvalidArgument": [
+      "src/Illuminate/Support/Facades/Request.hack"
     ]
   }
 }

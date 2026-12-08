@@ -6,7 +6,8 @@ use type Illuminate\Contracts\Mail\{
     MailQueue,
 };
 
-final class PendingMail {
+<<__Sealed(\Illuminate\Support\Testing\Fakes\PendingMailFake::class)>>
+class PendingMail {
     use \Illuminate\Support\Traits\Conditionable;
 
     // The locale of the message.

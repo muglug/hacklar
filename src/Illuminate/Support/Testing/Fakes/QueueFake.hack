@@ -2,12 +2,12 @@ namespace Illuminate\Support\Testing\Fakes;
 
 use namespace HH\Lib\{C, Dict, Vec};
 use namespace Hacklar;
-final class QueueFake {
+final class QueueFake implements Fake {
     use \Illuminate\Support\InteractsWithTime;
     private vec<\Hacklar\QueueDispatch> $captured = vec[];
 
     public function __construct(
-        \Hacklar\JobQueue $queue,
+        private \Hacklar\JobQueue $queue,
         ?keyset<string> $only = null,
         keyset<string> $except = keyset[],
     ) {
@@ -21,6 +21,12 @@ final class QueueFake {
                 $this->captured[] = $job;
             };
         });
+    }
+
+    // Hack-only: lets the queue run jobs again, as when Laravel's
+    // Queue::fakeFor() restores the manager.
+    public function stopIntercepting(): void {
+        $this->queue->stopIntercepting();
     }
 
     public function jobs(?string $name = null): vec<\Hacklar\QueueDispatch> {

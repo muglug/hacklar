@@ -4306,6 +4306,258 @@
     "Illuminate\\Routing\\RedirectController": {
       "hack": "src/Illuminate/Routing/RedirectController.hack",
       "php": "src/Illuminate/Routing/RedirectController.php"
+    },
+    "Illuminate\\Support\\Facades\\App": {
+      "hack": "src/Illuminate/Support/Facades/App.hack",
+      "php": "src/Illuminate/Support/Facades/App.php"
+    },
+    "Illuminate\\Support\\Facades\\Artisan": {
+      "hack": "src/Illuminate/Support/Facades/Artisan.hack",
+      "php": "src/Illuminate/Support/Facades/Artisan.php"
+    },
+    "Illuminate\\Support\\Facades\\Auth": {
+      "hack": "src/Illuminate/Support/Facades/Auth.hack",
+      "php": "src/Illuminate/Support/Facades/Auth.php"
+    },
+    "Illuminate\\Support\\Facades\\Broadcast": {
+      "hack": "src/Illuminate/Support/Facades/Broadcast.hack",
+      "php": "src/Illuminate/Support/Facades/Broadcast.php"
+    },
+    "Illuminate\\Support\\Facades\\Bus": {
+      "hack": "src/Illuminate/Support/Facades/Bus.hack",
+      "php": "src/Illuminate/Support/Facades/Bus.php"
+    },
+    "Illuminate\\Support\\Facades\\Cache": {
+      "hack": "src/Illuminate/Support/Facades/Cache.hack",
+      "php": "src/Illuminate/Support/Facades/Cache.php"
+    },
+    "Illuminate\\Support\\Facades\\Config": {
+      "hack": "src/Illuminate/Support/Facades/Config.hack",
+      "php": "src/Illuminate/Support/Facades/Config.php"
+    },
+    "Illuminate\\Support\\Facades\\Context": {
+      "hack": "src/Illuminate/Support/Facades/Context.hack",
+      "php": "src/Illuminate/Support/Facades/Context.php"
+    },
+    "Illuminate\\Support\\Facades\\Cookie": {
+      "hack": "src/Illuminate/Support/Facades/Cookie.hack",
+      "php": "src/Illuminate/Support/Facades/Cookie.php"
+    },
+    "Illuminate\\Support\\Facades\\Crypt": {
+      "hack": "src/Illuminate/Support/Facades/Crypt.hack",
+      "php": "src/Illuminate/Support/Facades/Crypt.php"
+    },
+    "Illuminate\\Support\\Facades\\DB": {
+      "hack": "src/Illuminate/Support/Facades/DB.hack",
+      "php": "src/Illuminate/Support/Facades/DB.php"
+    },
+    "Illuminate\\Support\\Facades\\Event": {
+      "hack": "src/Illuminate/Support/Facades/Event.hack",
+      "php": "src/Illuminate/Support/Facades/Event.php"
+    },
+    "Illuminate\\Support\\Facades\\Exceptions": {
+      "hack": "src/Illuminate/Support/Facades/Exceptions.hack",
+      "php": "src/Illuminate/Support/Facades/Exceptions.php"
+    },
+    "Illuminate\\Support\\Facades\\Facade": {
+      "hack": "src/Illuminate/Support/Facades/Facade.hack",
+      "php": "src/Illuminate/Support/Facades/Facade.php"
+    },
+    "Illuminate\\Support\\Facades\\File": {
+      "hack": "src/Illuminate/Support/Facades/File.hack",
+      "php": "src/Illuminate/Support/Facades/File.php"
+    },
+    "Illuminate\\Support\\Facades\\Gate": {
+      "hack": "src/Illuminate/Support/Facades/Gate.hack",
+      "php": "src/Illuminate/Support/Facades/Gate.php"
+    },
+    "Illuminate\\Support\\Facades\\Hash": {
+      "hack": "src/Illuminate/Support/Facades/Hash.hack",
+      "php": "src/Illuminate/Support/Facades/Hash.php"
+    },
+    "Illuminate\\Support\\Facades\\Http": {
+      "hack": "src/Illuminate/Support/Facades/Http.hack",
+      "php": "src/Illuminate/Support/Facades/Http.php"
+    },
+    "Illuminate\\Support\\Facades\\Image": {
+      "hack": "src/Illuminate/Support/Facades/Image.hack",
+      "php": "src/Illuminate/Support/Facades/Image.php"
+    },
+    "Illuminate\\Support\\Facades\\Lang": {
+      "hack": "src/Illuminate/Support/Facades/Lang.hack",
+      "php": "src/Illuminate/Support/Facades/Lang.php"
+    },
+    "Illuminate\\Support\\Facades\\Log": {
+      "hack": "src/Illuminate/Support/Facades/Log.hack",
+      "php": "src/Illuminate/Support/Facades/Log.php"
+    },
+    "Illuminate\\Support\\Facades\\Mail": {
+      "hack": "src/Illuminate/Support/Facades/Mail.hack",
+      "php": "src/Illuminate/Support/Facades/Mail.php"
+    },
+    "Illuminate\\Support\\Facades\\Notification": {
+      "hack": "src/Illuminate/Support/Facades/Notification.hack",
+      "php": "src/Illuminate/Support/Facades/Notification.php"
+    },
+    "Illuminate\\Support\\Facades\\Pipeline": {
+      "hack": "src/Illuminate/Support/Facades/Pipeline.hack",
+      "php": "src/Illuminate/Support/Facades/Pipeline.php"
+    },
+    "Illuminate\\Support\\Facades\\Process": {
+      "hack": "src/Illuminate/Support/Facades/Process.hack",
+      "php": "src/Illuminate/Support/Facades/Process.php"
+    },
+    "Illuminate\\Support\\Facades\\Queue": {
+      "hack": "src/Illuminate/Support/Facades/Queue.hack",
+      "php": "src/Illuminate/Support/Facades/Queue.php"
+    },
+    "Illuminate\\Support\\Facades\\RateLimiter": {
+      "hack": "src/Illuminate/Support/Facades/RateLimiter.hack",
+      "php": "src/Illuminate/Support/Facades/RateLimiter.php"
+    },
+    "Illuminate\\Support\\Facades\\Redirect": {
+      "hack": "src/Illuminate/Support/Facades/Redirect.hack",
+      "php": "src/Illuminate/Support/Facades/Redirect.php"
+    },
+    "Illuminate\\Support\\Facades\\Redis": {
+      "hack": "src/Illuminate/Support/Facades/Redis.hack",
+      "php": "src/Illuminate/Support/Facades/Redis.php"
+    },
+    "Illuminate\\Support\\Facades\\Request": {
+      "hack": "src/Illuminate/Support/Facades/Request.hack",
+      "php": "src/Illuminate/Support/Facades/Request.php"
+    },
+    "Illuminate\\Support\\Facades\\Route": {
+      "hack": "src/Illuminate/Support/Facades/Route.hack",
+      "php": "src/Illuminate/Support/Facades/Route.php"
+    },
+    "Illuminate\\Support\\Facades\\Schedule": {
+      "hack": "src/Illuminate/Support/Facades/Schedule.hack",
+      "php": "src/Illuminate/Support/Facades/Schedule.php"
+    },
+    "Illuminate\\Support\\Facades\\Schema": {
+      "hack": "src/Illuminate/Support/Facades/Schema.hack",
+      "php": "src/Illuminate/Support/Facades/Schema.php"
+    },
+    "Illuminate\\Support\\Facades\\Session": {
+      "hack": "src/Illuminate/Support/Facades/Session.hack",
+      "php": "src/Illuminate/Support/Facades/Session.php"
+    },
+    "Illuminate\\Support\\Facades\\Storage": {
+      "hack": "src/Illuminate/Support/Facades/Storage.hack",
+      "php": "src/Illuminate/Support/Facades/Storage.php"
+    },
+    "Illuminate\\Support\\Facades\\URL": {
+      "hack": "src/Illuminate/Support/Facades/URL.hack",
+      "php": "src/Illuminate/Support/Facades/URL.php"
+    },
+    "Illuminate\\Support\\Facades\\View": {
+      "hack": "src/Illuminate/Support/Facades/View.hack",
+      "php": "src/Illuminate/Support/Facades/View.php"
+    },
+    "Illuminate\\Support\\Testing\\Fakes\\Fake": {
+      "hack": "src/Illuminate/Support/Testing/Fakes/Fake.hack",
+      "php": "src/Illuminate/Support/Testing/Fakes/Fake.php"
+    },
+    "Illuminate\\Support\\Testing\\Fakes\\BusFake": {
+      "hack": "src/Illuminate/Support/Testing/Fakes/BusFake.hack",
+      "php": "src/Illuminate/Support/Testing/Fakes/BusFake.php"
+    },
+    "Illuminate\\Support\\Testing\\Fakes\\NotificationFake": {
+      "hack": "src/Illuminate/Support/Testing/Fakes/NotificationFake.hack",
+      "php": "src/Illuminate/Support/Testing/Fakes/NotificationFake.php"
+    },
+    "Illuminate\\Support\\Testing\\Fakes\\ExceptionHandlerFake": {
+      "hack": "src/Illuminate/Support/Testing/Fakes/ExceptionHandlerFake.hack",
+      "php": "src/Illuminate/Support/Testing/Fakes/ExceptionHandlerFake.php"
+    },
+    "Illuminate\\Support\\Testing\\Fakes\\PendingBatchFake": {
+      "hack": "src/Illuminate/Support/Testing/Fakes/PendingBatchFake.hack",
+      "php": "src/Illuminate/Support/Testing/Fakes/PendingBatchFake.php"
+    },
+    "Illuminate\\Support\\Testing\\Fakes\\PendingChainFake": {
+      "hack": "src/Illuminate/Support/Testing/Fakes/PendingChainFake.hack",
+      "php": "src/Illuminate/Support/Testing/Fakes/PendingChainFake.php"
+    },
+    "Illuminate\\Support\\Testing\\Fakes\\PendingMailFake": {
+      "hack": "src/Illuminate/Support/Testing/Fakes/PendingMailFake.hack",
+      "php": "src/Illuminate/Support/Testing/Fakes/PendingMailFake.php"
+    },
+    "Illuminate\\Support\\Testing\\Fakes\\ChainedBatchTruthTest": {
+      "hack": "src/Illuminate/Support/Testing/Fakes/ChainedBatchTruthTest.hack",
+      "php": "src/Illuminate/Support/Testing/Fakes/ChainedBatchTruthTest.php"
+    },
+    "Illuminate\\Support\\AggregateServiceProvider": {
+      "hack": "src/Illuminate/Support/AggregateServiceProvider.hack",
+      "php": "src/Illuminate/Support/AggregateServiceProvider.php"
+    },
+    "Illuminate\\Support\\Contracts\\NodePackageManager": {
+      "hack": "src/Illuminate/Support/Contracts/NodePackageManager.hack",
+      "php": "src/Illuminate/Support/Contracts/NodePackageManager.php"
+    },
+    "Illuminate\\Support\\DefaultProviders": {
+      "hack": "src/Illuminate/Support/DefaultProviders.hack",
+      "php": "src/Illuminate/Support/DefaultProviders.php"
+    },
+    "Illuminate\\Support\\Defer\\DeferredCallback": {
+      "hack": "src/Illuminate/Support/Defer/DeferredCallback.hack",
+      "php": "src/Illuminate/Support/Defer/DeferredCallback.php"
+    },
+    "Illuminate\\Support\\EncodedHtmlString": {
+      "hack": "src/Illuminate/Support/EncodedHtmlString.hack",
+      "php": "src/Illuminate/Support/EncodedHtmlString.php"
+    },
+    "Illuminate\\Support\\Manager": {
+      "hack": "src/Illuminate/Support/Manager.hack",
+      "php": "src/Illuminate/Support/Manager.php"
+    },
+    "Illuminate\\Support\\MultipleInstanceManager": {
+      "hack": "src/Illuminate/Support/MultipleInstanceManager.hack",
+      "php": "src/Illuminate/Support/MultipleInstanceManager.php"
+    },
+    "Illuminate\\Support\\NodePackageManager": {
+      "hack": "src/Illuminate/Support/NodePackageManager.hack",
+      "php": "src/Illuminate/Support/NodePackageManager.php"
+    },
+    "Illuminate\\Support\\NodePackageManagers\\Bun": {
+      "hack": "src/Illuminate/Support/NodePackageManagers/Bun.hack",
+      "php": "src/Illuminate/Support/NodePackageManagers/Bun.php"
+    },
+    "Illuminate\\Support\\NodePackageManagers\\Npm": {
+      "hack": "src/Illuminate/Support/NodePackageManagers/Npm.hack",
+      "php": "src/Illuminate/Support/NodePackageManagers/Npm.php"
+    },
+    "Illuminate\\Support\\NodePackageManagers\\Pnpm": {
+      "hack": "src/Illuminate/Support/NodePackageManagers/Pnpm.hack",
+      "php": "src/Illuminate/Support/NodePackageManagers/Pnpm.php"
+    },
+    "Illuminate\\Support\\NodePackageManagers\\Yarn": {
+      "hack": "src/Illuminate/Support/NodePackageManagers/Yarn.hack",
+      "php": "src/Illuminate/Support/NodePackageManagers/Yarn.php"
+    },
+    "Illuminate\\Support\\Once": {
+      "hack": "src/Illuminate/Support/Once.hack",
+      "php": "src/Illuminate/Support/Once.php"
+    },
+    "Illuminate\\Support\\Onceable": {
+      "hack": "src/Illuminate/Support/Onceable.hack",
+      "php": "src/Illuminate/Support/Onceable.php"
+    },
+    "Illuminate\\Support\\Queue\\Concerns\\ResolvesQueueRoutes": {
+      "hack": "src/Illuminate/Support/Queue/Concerns/ResolvesQueueRoutes.hack",
+      "php": "src/Illuminate/Support/Queue/Concerns/ResolvesQueueRoutes.php"
+    },
+    "Illuminate\\Support\\Sleep": {
+      "hack": "src/Illuminate/Support/Sleep.hack",
+      "php": "src/Illuminate/Support/Sleep.php"
+    },
+    "Illuminate\\Support\\Traits\\Localizable": {
+      "hack": "src/Illuminate/Support/Traits/Localizable.hack",
+      "php": "src/Illuminate/Support/Traits/Localizable.php"
+    },
+    "Illuminate\\Support\\UndefinedValue": {
+      "hack": "src/Illuminate/Support/UndefinedValue.hack",
+      "php": "src/Illuminate/Support/UndefinedValue.php"
     }
   },
   "php_dependency_paths": {
@@ -4332,6 +4584,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "1a5443a99496e04bf23491bf6d329c2b351ad5b9f0e49fd2b9db5ed6db98d479",
+  "upstream_snapshot_sha256": "eb140006377c94802384febb53f6c4f7155cad97f6bb56f2ad2eff499425cde3",
   "baseline": "laravel-parity-baseline.json"
 }

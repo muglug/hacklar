@@ -13,7 +13,8 @@ use type Illuminate\Contracts\Bus\{DispatchResult, Dispatcher};
  * app() does. dispatchIf/dispatchUnless take a bool, and the
  * Conditionable trait is not ported.
  */
-final class PendingChain {
+<<__Sealed(\Illuminate\Support\Testing\Fakes\PendingChainFake::class)>>
+class PendingChain {
     // The job to be dispatched first.
     public ?\Hacklar\QueuedCommand $job;
 
