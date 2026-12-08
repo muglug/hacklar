@@ -454,6 +454,14 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/Testing/Traits/CanConfigureMigrationCommandsTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/Testing/WormholeTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Testing/ArtisanCommandTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Auth/AuthPasswordBrokerTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Auth/AuthDatabaseTokenRepositoryTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Auth/AuthPasswordBrokerManagerTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Auth/AuthListenersSendEmailVerificationNotificationHandleFunctionTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Http/Middleware/PrefersJsonResponsesTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Http/Middleware/CacheTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/Http/Middleware/ValidatePathEncodingTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Routing/RouteRedirectTest.hack
 	python3 tests/console.py
 	python3 tests/ticks.py
 	python3 tests/aws_credentials.py

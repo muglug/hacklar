@@ -26,7 +26,18 @@ type ValidationRedirectRenderer = (function(
     ValidationException,
 ): Awaitable<?\Illuminate\Http\Response>);
 
+// The events the router dispatches to the dispatcher it is constructed
+// with; RouteMatched has its own listeners, registered with matched().
+case type RouterEvent = Events\Routing
+    | Events\PreparingResponse
+    | Events\ResponsePrepared;
+
 final class Router {
+    public function __construct(
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        protected ?\Illuminate\Events\Dispatcher<RouterEvent> $events = null,
+    ) {}
+
     private ?\Illuminate\Events\Dispatcher<Events\RouteMatched> $matchedEvents =
         null;
     const vec<string> API_RESOURCE_ACTIONS =
@@ -812,8 +823,8 @@ final class Router {
         );
     }
 
-    // Laravel routes these to its RedirectController; here the route's
-    // handler builds the redirect response.
+    // Routes to RedirectController, as Laravel does; the destination and
+    // status are passed to it rather than set as route defaults.
     public function redirect(
         string $uri,
         string $destination,
@@ -821,8 +832,8 @@ final class Router {
     ): Route {
         return $this->any(
             $uri,
-            async $_ ==>
-                new \Illuminate\Http\RedirectResponse($destination, $status),
+            async $request ==> (new RedirectController())
+                ->redirect($request, $destination, $status),
         );
     }
 
@@ -1021,6 +1032,7 @@ final class Router {
         \Illuminate\Http\Request $request,
         ?ValidationRedirectRenderer $renderValidationRedirect = null,
     ): Awaitable<\Illuminate\Http\Response> {
+        await $this->events?->dispatch(new Events\Routing($request));
         $request->setRouteResolver(() ==> null);
         $request->middlewareStack->selectRoute(vec[]);
         $allowed = keyset[];
@@ -1227,6 +1239,23 @@ final class Router {
         return $resolved;
     }
 
+    // Laravel converts the route's return value to a response here; route
+    // actions already return responses, so only the events remain.
+    public async function prepareResponse(
+        \Illuminate\Http\Request $request,
+        \Illuminate\Http\Response $response,
+    ): Awaitable<\Illuminate\Http\Response> {
+        $events = $this->events;
+        if ($events is null) return $response;
+        await $events->dispatch(
+            new Events\PreparingResponse($request, $response),
+        );
+        await $events->dispatch(
+            new Events\ResponsePrepared($request, $response),
+        );
+        return $response;
+    }
+
     protected function runRouteWithinStack(
         Route $route,
         \Illuminate\Http\Request $request,
@@ -1238,7 +1267,7 @@ final class Router {
             \Illuminate\Http\Request $r,
         ): Awaitable<\Illuminate\Http\Response> ==> {
             try {
-                return await $route->run($r);
+                return await $this->prepareResponse($r, await $route->run($r));
             } catch (HttpResponseException $error) {
                 if ($r->isPrecognitive()) return $error->getResponse();
                 throw $error;

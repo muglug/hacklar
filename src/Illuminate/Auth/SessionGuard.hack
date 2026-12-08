@@ -29,7 +29,9 @@ type SessionGuardIdentity = shape(
 );
 
 final class SessionGuard<<<__Enforceable>> reify TUser as nonnull>
-    implements StatefulGuard<TUser> {
+    implements
+        StatefulGuard<TUser>,
+        \Illuminate\Contracts\Auth\SupportsBasicAuth {
     private string $memo;
     private ?UserProvider<TUser> $provider = null;
     private ?(function(TUser): string) $principal = null;

@@ -10,7 +10,8 @@ use type Hacklar\{View};
 use type HackCompat\{Handler};
 use type Laravel\Head\Head;
 
-final class PreventRequestsDuringMaintenance {
+/* HAKANA_IGNORE[MissingFinalOrAbstract] CheckForMaintenanceMode extends it, as in Laravel. */
+class PreventRequestsDuringMaintenance {
     private static vec<string> $neverPrevent = vec[];
 
     public function __construct(

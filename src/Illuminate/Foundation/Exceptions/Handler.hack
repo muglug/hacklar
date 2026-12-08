@@ -30,6 +30,7 @@ final class Handler {
     private vec<classname<\Throwable>> $internalDontReport = vec[
         HttpResponseException::class,
         AuthorizationException::class,
+        \Illuminate\Auth\AuthenticationException::class,
         RecordsNotFoundException::class,
         ValidationException::class,
         ThrottleRequestsException::class,
@@ -346,6 +347,7 @@ final class Handler {
         if ($error is HttpResponseException)
             return $error->getResponse()->status;
         if ($error is AuthorizationException) return $error->status() ?? 403;
+        if ($error is \Illuminate\Auth\AuthenticationException) return 401;
         if ($error is RecordsNotFoundException) return 404;
         if ($error is ValidationException)
             return $error->getResponse()?->status ?? $error->status;
@@ -448,6 +450,19 @@ final class Handler {
     ): Awaitable<\Illuminate\Http\Response> {
         if ($error is HttpResponseException) return $error->getResponse();
         $html = !$this->shouldReturnJson($request, $error);
+        if ($error is \Illuminate\Auth\AuthenticationException) {
+            // Laravel's unauthenticated(): browsers go to the login page,
+            // remembering the intended URL.
+            $redirect = $error->redirectTo($request);
+            if ($redirect is nonnull && $html && !$request->expectsJson())
+                return \Illuminate\Routing\UrlGenerator::localTarget(
+                    $request,
+                    $redirect,
+                ) ===
+                    $redirect
+                    ? \Hacklar\BrowserAuth::redirect($request, $redirect, true)
+                    : new \Illuminate\Http\RedirectResponse($redirect, 302);
+        }
         if ($error is ValidationException) {
             $response = $error->getResponse();
             if ($response is nonnull) return $response;

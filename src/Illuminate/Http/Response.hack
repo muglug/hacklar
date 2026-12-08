@@ -1,6 +1,6 @@
 namespace Illuminate\Http;
 
-use namespace HH\Lib\IO;
+use namespace HH\Lib\{C, Dict, IO, Str, Vec};
 use type Illuminate\Contracts\Support\{Arrayable, Jsonable};
 
 // Laravel's Response over Symfony's: the constructor takes the content,
@@ -160,6 +160,12 @@ class Response {
         return $encoded;
     }
 
+    // Whether the body is streamed from chunks or a handle, as Symfony's
+    // StreamedResponse and BinaryFileResponse are, rather than held.
+    public function isStreamed(): bool {
+        return $this->chunks is nonnull || $this->source is nonnull;
+    }
+
     // The chunk producer of a streamed response.
     public function getCallback(): ?(function(): Traversable<string>) {
         return $this->chunks;
@@ -208,5 +214,281 @@ class Response {
                 echo $chunk;
                 \flush();
             }
+    }
+
+    // Symfony Response's HTTP cache API, which Laravel's Response inherits:
+    // the Cache-Control directives, ETag and Last-Modified validators and
+    // the conditional-request check. Cache-Control is written with its
+    // directives sorted, as Symfony's header bag renders it.
+
+    // Whether the response is successful (2xx).
+    public function isSuccessful(): bool {
+        return $this->status >= 200 && $this->status < 300;
+    }
+
+    private function headerValue(string $name): ?string {
+        $wanted = Str\lowercase($name);
+        foreach ($this->headers as $key => $value)
+            if (Str\lowercase($key) === $wanted) return $value;
+        return null;
+    }
+
+    // The Cache-Control directives, as name => value (true when bare).
+    public function getCacheControlDirectives(): dict<string, arraykey> {
+        $header = $this->headerValue('Cache-Control');
+        if ($header is null) return dict[];
+        $directives = dict[];
+        foreach (Str\split($header, ',') as $part) {
+            $part = Str\trim($part);
+            if ($part === '') continue;
+            $pair = Str\split($part, '=', 2);
+            $directives[Str\lowercase(Str\trim($pair[0]))] =
+                C\count($pair) === 2 ? Str\trim($pair[1], ' "') : 1;
+        }
+        return $directives;
+    }
+
+    private function writeCacheControl(
+        dict<string, arraykey> $directives,
+    ): void {
+        if (C\is_empty($directives)) {
+            $this->withoutHeader('Cache-Control');
+            return;
+        }
+        $parts = vec[];
+        foreach (Dict\sort_by_key($directives) as $name => $value)
+            $parts[] = $value === 1 &&
+                !C\contains_key(
+                    keyset[
+                        'max-age',
+                        's-maxage',
+                        'stale-if-error',
+                        'stale-while-revalidate',
+                    ],
+                    $name,
+                )
+                ? $name
+                : $name.'='.(string)$value;
+        $this->header('Cache-Control', Str\join($parts, ', '));
+    }
+
+    public function addCacheControlDirective(
+        string $key,
+        arraykey $value = 1,
+    ): this {
+        $directives = $this->getCacheControlDirectives();
+        $directives[$key] = $value;
+        $this->writeCacheControl($directives);
+        return $this;
+    }
+
+    public function removeCacheControlDirective(string $key): this {
+        $directives = $this->getCacheControlDirectives();
+        unset($directives[$key]);
+        $this->writeCacheControl($directives);
+        return $this;
+    }
+
+    // Marks the response as cacheable by shared caches.
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent, as in Laravel. */
+    public function setPublic(): this {
+        $this->addCacheControlDirective('public');
+        return $this->removeCacheControlDirective('private');
+    }
+
+    // Marks the response as cacheable by private caches only.
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent, as in Laravel. */
+    public function setPrivate(): this {
+        $this->removeCacheControlDirective('public');
+        return $this->addCacheControlDirective('private');
+    }
+
+    // The number of seconds the response stays fresh.
+    public function getMaxAge(): ?int {
+        $directives = $this->getCacheControlDirectives();
+        $age = $directives['s-maxage'] ?? $directives['max-age'] ?? null;
+        return $age is null ? null : (int)$age;
+    }
+
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent, as in Laravel. */
+    public function setMaxAge(int $value): this {
+        return $this->addCacheControlDirective('max-age', $value);
+    }
+
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent, as in Laravel. */
+    public function setSharedMaxAge(int $value): this {
+        $this->setPublic();
+        return $this->addCacheControlDirective('s-maxage', $value);
+    }
+
+    public function getEtag(): ?string {
+        return $this->headerValue('ETag');
+    }
+
+    // Sets the ETag, quoting it when needed; null removes it.
+    /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+    public function setEtag(?string $etag = null, bool $weak = false): this {
+        if ($etag is null) {
+            $this->withoutHeader('ETag');
+            return $this;
+        }
+        if (!Str\starts_with($etag, '"')) $etag = '"'.$etag.'"';
+        $this->header('ETag', ($weak ? 'W/' : '').$etag);
+        return $this;
+    }
+
+    public function getLastModified(): ?\DateTimeImmutable {
+        $value = $this->headerValue('Last-Modified');
+        if ($value is null) return null;
+        $timestamp = \strtotime($value);
+        return $timestamp is int
+            ? new \DateTimeImmutable('@'.(string)$timestamp)
+            : null;
+    }
+
+    // Sets Last-Modified as an HTTP date; null removes it.
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent, as in Laravel. */
+    public function setLastModified(?\DateTimeInterface $date = null): this {
+        if ($date is null) {
+            $this->withoutHeader('Last-Modified');
+            return $this;
+        }
+        $this->header(
+            'Last-Modified',
+            (string)\gmdate('D, d M Y H:i:s', (int)$date->getTimestamp()).
+            ' GMT',
+        );
+        return $this;
+    }
+
+    // Symfony's setCache(): etag, last_modified, max_age, s_maxage,
+    // stale_if_error, stale_while_revalidate and the boolean directives.
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent, as in Laravel. */
+    public function setCache(dict<string, mixed> $options): this {
+        $known = keyset[
+            'must_revalidate',
+            'no_cache',
+            'no_store',
+            'no_transform',
+            'public',
+            'private',
+            'proxy_revalidate',
+            'max_age',
+            's_maxage',
+            'stale_if_error',
+            'stale_while_revalidate',
+            'immutable',
+            'last_modified',
+            'etag',
+        ];
+        $unknown = Vec\filter(
+            Vec\keys($options),
+            $key ==> !C\contains_key($known, $key),
+        );
+        if (!C\is_empty($unknown))
+            throw new \InvalidArgumentException(
+                'Response does not support the following options: "'.
+                Str\join($unknown, '", "').
+                '".',
+            );
+        $etag = $options['etag'] ?? null;
+        if ($etag is string) $this->setEtag($etag);
+        $modified = $options['last_modified'] ?? null;
+        if ($modified is \DateTimeInterface) $this->setLastModified($modified);
+        $maxAge = $options['max_age'] ?? null;
+        if ($maxAge is nonnull) $this->setMaxAge((int)($maxAge as arraykey));
+        $sharedMaxAge = $options['s_maxage'] ?? null;
+        if ($sharedMaxAge is nonnull)
+            $this->setSharedMaxAge((int)($sharedMaxAge as arraykey));
+        foreach (
+            dict[
+                'stale_if_error' => 'stale-if-error',
+                'stale_while_revalidate' => 'stale-while-revalidate',
+            ] as $option => $directive
+        ) {
+            $value = $options[$option] ?? null;
+            if ($value is nonnull)
+                $this->addCacheControlDirective(
+                    $directive,
+                    (int)($value as arraykey),
+                );
+        }
+        foreach (
+            vec[
+                'must_revalidate',
+                'no_cache',
+                'no_store',
+                'no_transform',
+                'proxy_revalidate',
+                'immutable',
+            ] as $option
+        ) {
+            if (!C\contains_key($options, $option)) continue;
+            $directive = Str\replace($option, '_', '-');
+            if ($options[$option] === false)
+                $this->removeCacheControlDirective($directive);
+            else
+                $this->addCacheControlDirective($directive);
+        }
+        if (C\contains_key($options, 'public')) {
+            if ($options['public'] === false) $this->setPrivate();
+            else $this->setPublic();
+        }
+        if (C\contains_key($options, 'private')) {
+            if ($options['private'] === false) $this->setPublic();
+            else $this->setPrivate();
+        }
+        return $this;
+    }
+
+    // Makes the response a 304 Not Modified without a body.
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent, as in Laravel. */
+    public function setNotModified(): this {
+        $this->setStatusCode(304);
+        $this->withoutBody();
+        $this->withoutHeader(vec[
+            'Allow',
+            'Content-Encoding',
+            'Content-Language',
+            'Content-Length',
+            'Content-MD5',
+            'Content-Type',
+            'Last-Modified',
+        ]);
+        return $this;
+    }
+
+    // Whether the request's validators match this response; if they do,
+    // the response becomes a 304.
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent, as in Laravel. */
+    public function isNotModified(\Illuminate\Http\Request $request): bool {
+        if ($request->method !== 'GET' && $request->method !== 'HEAD')
+            return false;
+        $notModified = false;
+        $lastModified = $this->headerValue('Last-Modified');
+        $modifiedSince = $request->header('If-Modified-Since');
+        $ifNoneMatch = $request->header('If-None-Match');
+        $etag = $this->getEtag();
+        if (
+            $ifNoneMatch is nonnull && $ifNoneMatch !== '' && $etag is nonnull
+        ) {
+            if (Str\starts_with($etag, 'W/')) $etag = Str\slice($etag, 2);
+            foreach (Str\split($ifNoneMatch, ',') as $candidate) {
+                $candidate = Str\trim($candidate);
+                if (Str\starts_with($candidate, 'W/'))
+                    $candidate = Str\slice($candidate, 2);
+                if ($candidate === $etag || $candidate === '*') {
+                    $notModified = true;
+                    break;
+                }
+            }
+        } else if ($modifiedSince is nonnull && $lastModified is nonnull) {
+            $since = \strtotime($modifiedSince);
+            $modified = \strtotime($lastModified);
+            $notModified =
+                $since is int && $modified is int && $since >= $modified;
+        }
+        if ($notModified) $this->setNotModified();
+        return $notModified;
     }
 }

@@ -3898,6 +3898,218 @@
     "Illuminate\\Testing\\TestView": {
       "hack": "src/Illuminate/Testing/TestView.hack",
       "php": "src/Illuminate/Testing/TestView.php"
+    },
+    "Illuminate\\Auth\\AuthenticationException": {
+      "hack": "src/Illuminate/Auth/AuthenticationException.hack",
+      "php": "src/Illuminate/Auth/AuthenticationException.php"
+    },
+    "Illuminate\\Auth\\Console\\ClearResetsCommand": {
+      "hack": "src/Illuminate/Auth/Console/ClearResetsCommand.hack",
+      "php": "src/Illuminate/Auth/Console/ClearResetsCommand.php"
+    },
+    "Illuminate\\Auth\\Events\\CurrentDeviceLogout": {
+      "hack": "src/Illuminate/Auth/Events/CurrentDeviceLogout.hack",
+      "php": "src/Illuminate/Auth/Events/CurrentDeviceLogout.php"
+    },
+    "Illuminate\\Auth\\Events\\Lockout": {
+      "hack": "src/Illuminate/Auth/Events/Lockout.hack",
+      "php": "src/Illuminate/Auth/Events/Lockout.php"
+    },
+    "Illuminate\\Auth\\Events\\OtherDeviceLogout": {
+      "hack": "src/Illuminate/Auth/Events/OtherDeviceLogout.hack",
+      "php": "src/Illuminate/Auth/Events/OtherDeviceLogout.php"
+    },
+    "Illuminate\\Auth\\Events\\PasswordReset": {
+      "hack": "src/Illuminate/Auth/Events/PasswordReset.hack",
+      "php": "src/Illuminate/Auth/Events/PasswordReset.php"
+    },
+    "Illuminate\\Auth\\Events\\PasswordResetLinkSent": {
+      "hack": "src/Illuminate/Auth/Events/PasswordResetLinkSent.hack",
+      "php": "src/Illuminate/Auth/Events/PasswordResetLinkSent.php"
+    },
+    "Illuminate\\Auth\\Events\\Registered": {
+      "hack": "src/Illuminate/Auth/Events/Registered.hack",
+      "php": "src/Illuminate/Auth/Events/Registered.php"
+    },
+    "Illuminate\\Auth\\Events\\Verified": {
+      "hack": "src/Illuminate/Auth/Events/Verified.hack",
+      "php": "src/Illuminate/Auth/Events/Verified.php"
+    },
+    "Illuminate\\Auth\\Listeners\\SendEmailVerificationNotification": {
+      "hack": "src/Illuminate/Auth/Listeners/SendEmailVerificationNotification.hack",
+      "php": "src/Illuminate/Auth/Listeners/SendEmailVerificationNotification.php"
+    },
+    "Illuminate\\Auth\\Middleware\\AuthenticateWithBasicAuth": {
+      "hack": "src/Illuminate/Auth/Middleware/AuthenticateWithBasicAuth.hack",
+      "php": "src/Illuminate/Auth/Middleware/AuthenticateWithBasicAuth.php"
+    },
+    "Illuminate\\Auth\\Middleware\\Authorize": {
+      "hack": "src/Illuminate/Auth/Middleware/Authorize.hack",
+      "php": "src/Illuminate/Auth/Middleware/Authorize.php"
+    },
+    "Illuminate\\Auth\\Middleware\\RequirePassword": {
+      "hack": "src/Illuminate/Auth/Middleware/RequirePassword.hack",
+      "php": "src/Illuminate/Auth/Middleware/RequirePassword.php"
+    },
+    "Illuminate\\Auth\\MustVerifyEmail": {
+      "hack": "src/Illuminate/Auth/MustVerifyEmail.hack",
+      "php": "src/Illuminate/Auth/MustVerifyEmail.php"
+    },
+    "Illuminate\\Auth\\Notifications\\ResetPassword": {
+      "hack": "src/Illuminate/Auth/Notifications/ResetPassword.hack",
+      "php": "src/Illuminate/Auth/Notifications/ResetPassword.php"
+    },
+    "Illuminate\\Auth\\Notifications\\VerifyEmail": {
+      "hack": "src/Illuminate/Auth/Notifications/VerifyEmail.hack",
+      "php": "src/Illuminate/Auth/Notifications/VerifyEmail.php"
+    },
+    "Illuminate\\Auth\\Passwords\\CacheTokenRepository": {
+      "hack": "src/Illuminate/Auth/Passwords/CacheTokenRepository.hack",
+      "php": "src/Illuminate/Auth/Passwords/CacheTokenRepository.php"
+    },
+    "Illuminate\\Auth\\Passwords\\CanResetPassword": {
+      "hack": "src/Illuminate/Auth/Passwords/CanResetPassword.hack",
+      "php": "src/Illuminate/Auth/Passwords/CanResetPassword.php"
+    },
+    "Illuminate\\Auth\\Passwords\\DatabaseTokenRepository": {
+      "hack": "src/Illuminate/Auth/Passwords/DatabaseTokenRepository.hack",
+      "php": "src/Illuminate/Auth/Passwords/DatabaseTokenRepository.php"
+    },
+    "Illuminate\\Auth\\Passwords\\PasswordBroker": {
+      "hack": "src/Illuminate/Auth/Passwords/PasswordBroker.hack",
+      "php": "src/Illuminate/Auth/Passwords/PasswordBroker.php"
+    },
+    "Illuminate\\Auth\\Passwords\\PasswordBrokerManager": {
+      "hack": "src/Illuminate/Auth/Passwords/PasswordBrokerManager.hack",
+      "php": "src/Illuminate/Auth/Passwords/PasswordBrokerManager.php"
+    },
+    "Illuminate\\Auth\\Passwords\\TokenRepositoryInterface": {
+      "hack": "src/Illuminate/Auth/Passwords/TokenRepositoryInterface.hack",
+      "php": "src/Illuminate/Auth/Passwords/TokenRepositoryInterface.php"
+    },
+    "Illuminate\\Auth\\Recaller": {
+      "hack": "src/Illuminate/Auth/Recaller.hack",
+      "php": "src/Illuminate/Auth/Recaller.php"
+    },
+    "Illuminate\\Contracts\\Auth\\CanResetPassword": {
+      "hack": "src/Illuminate/Contracts/Auth/CanResetPassword.hack",
+      "php": "src/Illuminate/Contracts/Auth/CanResetPassword.php"
+    },
+    "Illuminate\\Contracts\\Auth\\Middleware\\AuthenticatesRequests": {
+      "hack": "src/Illuminate/Contracts/Auth/Middleware/AuthenticatesRequests.hack",
+      "php": "src/Illuminate/Contracts/Auth/Middleware/AuthenticatesRequests.php"
+    },
+    "Illuminate\\Contracts\\Auth\\MustVerifyEmail": {
+      "hack": "src/Illuminate/Contracts/Auth/MustVerifyEmail.hack",
+      "php": "src/Illuminate/Contracts/Auth/MustVerifyEmail.php"
+    },
+    "Illuminate\\Contracts\\Auth\\PasswordBroker": {
+      "hack": "src/Illuminate/Contracts/Auth/PasswordBroker.hack",
+      "php": "src/Illuminate/Contracts/Auth/PasswordBroker.php"
+    },
+    "Illuminate\\Contracts\\Auth\\PasswordBrokerFactory": {
+      "hack": "src/Illuminate/Contracts/Auth/PasswordBrokerFactory.hack",
+      "php": "src/Illuminate/Contracts/Auth/PasswordBrokerFactory.php"
+    },
+    "Illuminate\\Contracts\\Auth\\SupportsBasicAuth": {
+      "hack": "src/Illuminate/Contracts/Auth/SupportsBasicAuth.hack",
+      "php": "src/Illuminate/Contracts/Auth/SupportsBasicAuth.php"
+    },
+    "Illuminate\\Foundation\\Http\\Middleware\\CheckForMaintenanceMode": {
+      "hack": "src/Illuminate/Foundation/Http/Middleware/CheckForMaintenanceMode.hack",
+      "php": "src/Illuminate/Foundation/Http/Middleware/CheckForMaintenanceMode.php"
+    },
+    "Illuminate\\Foundation\\Http\\Middleware\\Concerns\\ExcludesPaths": {
+      "hack": "src/Illuminate/Foundation/Http/Middleware/Concerns/ExcludesPaths.hack",
+      "php": "src/Illuminate/Foundation/Http/Middleware/Concerns/ExcludesPaths.php"
+    },
+    "Illuminate\\Foundation\\Http\\Middleware\\ValidateCsrfToken": {
+      "hack": "src/Illuminate/Foundation/Http/Middleware/ValidateCsrfToken.hack",
+      "php": "src/Illuminate/Foundation/Http/Middleware/ValidateCsrfToken.php"
+    },
+    "Illuminate\\Foundation\\Http\\Middleware\\ValidatePostSize": {
+      "hack": "src/Illuminate/Foundation/Http/Middleware/ValidatePostSize.hack",
+      "php": "src/Illuminate/Foundation/Http/Middleware/ValidatePostSize.php"
+    },
+    "Illuminate\\Foundation\\Http\\Middleware\\VerifyCsrfToken": {
+      "hack": "src/Illuminate/Foundation/Http/Middleware/VerifyCsrfToken.hack",
+      "php": "src/Illuminate/Foundation/Http/Middleware/VerifyCsrfToken.php"
+    },
+    "Illuminate\\Http\\Client\\Events\\ConnectionFailed": {
+      "hack": "src/Illuminate/Http/Client/Events/ConnectionFailed.hack",
+      "php": "src/Illuminate/Http/Client/Events/ConnectionFailed.php"
+    },
+    "Illuminate\\Http\\Client\\Events\\RequestSending": {
+      "hack": "src/Illuminate/Http/Client/Events/RequestSending.hack",
+      "php": "src/Illuminate/Http/Client/Events/RequestSending.php"
+    },
+    "Illuminate\\Http\\Client\\Events\\ResponseReceived": {
+      "hack": "src/Illuminate/Http/Client/Events/ResponseReceived.hack",
+      "php": "src/Illuminate/Http/Client/Events/ResponseReceived.php"
+    },
+    "Illuminate\\Http\\Exceptions\\MalformedUrlException": {
+      "hack": "src/Illuminate/Http/Exceptions/MalformedUrlException.hack",
+      "php": "src/Illuminate/Http/Exceptions/MalformedUrlException.php"
+    },
+    "Illuminate\\Http\\Exceptions\\OriginMismatchException": {
+      "hack": "src/Illuminate/Http/Exceptions/OriginMismatchException.hack",
+      "php": "src/Illuminate/Http/Exceptions/OriginMismatchException.php"
+    },
+    "Illuminate\\Http\\Middleware\\AddLinkHeadersForPreloadedAssets": {
+      "hack": "src/Illuminate/Http/Middleware/AddLinkHeadersForPreloadedAssets.hack",
+      "php": "src/Illuminate/Http/Middleware/AddLinkHeadersForPreloadedAssets.php"
+    },
+    "Illuminate\\Http\\Middleware\\CheckResponseForModifications": {
+      "hack": "src/Illuminate/Http/Middleware/CheckResponseForModifications.hack",
+      "php": "src/Illuminate/Http/Middleware/CheckResponseForModifications.php"
+    },
+    "Illuminate\\Http\\Middleware\\FrameGuard": {
+      "hack": "src/Illuminate/Http/Middleware/FrameGuard.hack",
+      "php": "src/Illuminate/Http/Middleware/FrameGuard.php"
+    },
+    "Illuminate\\Http\\Middleware\\PrefersJsonResponses": {
+      "hack": "src/Illuminate/Http/Middleware/PrefersJsonResponses.hack",
+      "php": "src/Illuminate/Http/Middleware/PrefersJsonResponses.php"
+    },
+    "Illuminate\\Http\\Middleware\\SetCacheHeaders": {
+      "hack": "src/Illuminate/Http/Middleware/SetCacheHeaders.hack",
+      "php": "src/Illuminate/Http/Middleware/SetCacheHeaders.php"
+    },
+    "Illuminate\\Http\\Middleware\\ValidatePathEncoding": {
+      "hack": "src/Illuminate/Http/Middleware/ValidatePathEncoding.hack",
+      "php": "src/Illuminate/Http/Middleware/ValidatePathEncoding.php"
+    },
+    "Illuminate\\Http\\Middleware\\ValidatePostSize": {
+      "hack": "src/Illuminate/Http/Middleware/ValidatePostSize.hack",
+      "php": "src/Illuminate/Http/Middleware/ValidatePostSize.php"
+    },
+    "Illuminate\\Routing\\Events\\PreparingResponse": {
+      "hack": "src/Illuminate/Routing/Events/PreparingResponse.hack",
+      "php": "src/Illuminate/Routing/Events/PreparingResponse.php"
+    },
+    "Illuminate\\Routing\\Events\\ResponsePrepared": {
+      "hack": "src/Illuminate/Routing/Events/ResponsePrepared.hack",
+      "php": "src/Illuminate/Routing/Events/ResponsePrepared.php"
+    },
+    "Illuminate\\Routing\\Events\\Routing": {
+      "hack": "src/Illuminate/Routing/Events/Routing.hack",
+      "php": "src/Illuminate/Routing/Events/Routing.php"
+    },
+    "Illuminate\\Routing\\Exceptions\\BackedEnumCaseNotFoundException": {
+      "hack": "src/Illuminate/Routing/Exceptions/BackedEnumCaseNotFoundException.hack",
+      "php": "src/Illuminate/Routing/Exceptions/BackedEnumCaseNotFoundException.php"
+    },
+    "Illuminate\\Routing\\Exceptions\\StreamedResponseException": {
+      "hack": "src/Illuminate/Routing/Exceptions/StreamedResponseException.hack",
+      "php": "src/Illuminate/Routing/Exceptions/StreamedResponseException.php"
+    },
+    "Illuminate\\Routing\\Exceptions\\UrlGenerationException": {
+      "hack": "src/Illuminate/Routing/Exceptions/UrlGenerationException.hack",
+      "php": "src/Illuminate/Routing/Exceptions/UrlGenerationException.php"
+    },
+    "Illuminate\\Routing\\RedirectController": {
+      "hack": "src/Illuminate/Routing/RedirectController.hack",
+      "php": "src/Illuminate/Routing/RedirectController.php"
     }
   },
   "php_dependency_paths": {
@@ -3924,6 +4136,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "92fd1e877db0198169224faa5333e220e2db29f8798d260c932bc1c158ca6269",
+  "upstream_snapshot_sha256": "590d7fdb5369e1f20044958f24f936b8b38bfb98cc6b68c89ad8e0563fb9bdf0",
   "baseline": "laravel-parity-baseline.json"
 }
