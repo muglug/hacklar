@@ -432,6 +432,7 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Broadcasting/PusherBroadcasterTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Broadcasting/RedisBroadcasterTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Broadcasting/BroadcastManagerTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Mail/MailManagerTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Broadcasting/UsePusherChannelsNamesTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Notifications/NotificationActionTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Notifications/NotificationBroadcastChannelTest.hack

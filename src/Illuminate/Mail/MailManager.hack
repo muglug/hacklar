@@ -81,9 +81,7 @@ final class MailManager implements \Illuminate\Contracts\Mail\Factory {
 
     public function mailer(?string $name = null): Mailer {
         $name ??= $this->getDefaultDriver();
-        $mailer = $this->mailers[$name] ?? null;
-        if ($mailer is nonnull) return $mailer;
-        $mailer = $this->resolve($name);
+        $mailer = $this->get($name);
         $this->mailers[$name] = $mailer;
         return $mailer;
     }
@@ -102,6 +100,11 @@ final class MailManager implements \Illuminate\Contracts\Mail\Factory {
         );
         $this->configureMailer($mailer, $config);
         return $mailer;
+    }
+
+    // Attempt to get the mailer from the local cache.
+    protected function get(string $name): Mailer {
+        return $this->mailers[$name] ?? $this->resolve($name);
     }
 
     protected function resolve(string $name): Mailer {
@@ -151,7 +154,7 @@ final class MailManager implements \Illuminate\Contracts\Mail\Factory {
             case 'log':
                 return $this->createLogTransport();
             case 'array':
-                return new ArrayTransport();
+                return $this->createArrayTransport();
             default:
                 throw new \InvalidArgumentException(
                     'Unsupported mail transport ['.$transport.'].',
@@ -162,7 +165,8 @@ final class MailManager implements \Illuminate\Contracts\Mail\Factory {
     protected function createSesTransport(MailerConfig $config): SesTransport {
         $endpoint = $this->sesEndpoint($config);
         return new SesTransport(
-            $config['client'] ?? $this->awsClient($config, $endpoint),
+            $this->getHttpClient($config) ??
+                $this->awsClient($config, $endpoint),
             $config['options'] ?? dict[],
             $endpoint,
         );
@@ -173,7 +177,8 @@ final class MailManager implements \Illuminate\Contracts\Mail\Factory {
     ): SesV2Transport {
         $endpoint = $this->sesEndpoint($config);
         return new SesV2Transport(
-            $config['client'] ?? $this->awsClient($config, $endpoint),
+            $this->getHttpClient($config) ??
+                $this->awsClient($config, $endpoint),
             $config['options'] ?? dict[],
             $endpoint,
         );
@@ -187,34 +192,62 @@ final class MailManager implements \Illuminate\Contracts\Mail\Factory {
             '.amazonaws.com';
     }
 
-    // A curl client that signs requests with SigV4: from the configured
-    // key and secret when given, otherwise from the AWS credential chain.
+    // A curl client that signs requests with SigV4 for the endpoint.
     private function awsClient(
         MailerConfig $config,
         string $endpoint,
     ): \Hacklar\HttpClient {
-        $signing = shape(
-            'origin' => $endpoint,
-            'region' => $config['region'] ?? 'us-east-1',
-            'service' => 'ses',
+        return new \Hacklar\CurlClient(
+            $this->addSesCredentials(
+                $config,
+                shape(
+                    'origin' => $endpoint,
+                    'region' => $config['region'] ?? 'us-east-1',
+                    'service' => 'ses',
+                ),
+            ),
         );
+    }
+
+    // Add the SES credentials to the signing configuration: the configured
+    // key, secret and token when given, otherwise the AWS credential chain.
+    // Laravel adds them to the SES client's config array.
+    protected function addSesCredentials(
+        MailerConfig $config,
+        \Hacklar\AwsSigning $signing,
+    ): \Hacklar\AwsSigning {
         $key = $config['key'] ?? '';
-        if ($key !== '') {
+        $secret = $config['secret'] ?? '';
+        if ($key !== '' && $secret !== '') {
             $signing['access_key'] = $key;
-            $signing['secret'] = $config['secret'] ?? '';
+            $signing['secret'] = $secret;
             $token = $config['token'] ?? '';
             if ($token !== '') $signing['token'] = $token;
         } else {
             $signing['credentials'] = \Hacklar\AwsCredentialChain::configured();
         }
-        return new \Hacklar\CurlClient($signing);
+        return $signing;
+    }
+
+    // The HTTP client the API transports use: the configured one, else
+    // null for the transport's default. Laravel builds a Symfony client
+    // from the client options.
+    protected function getHttpClient(
+        MailerConfig $config,
+    ): ?\Hacklar\HttpClient {
+        return $config['client'] ?? null;
+    }
+
+    // Create an instance of the Array transport driver.
+    protected function createArrayTransport(): ArrayTransport {
+        return new ArrayTransport();
     }
 
     protected function createResendTransport(
         MailerConfig $config,
     ): ResendTransport {
         $endpoint = $config['endpoint'] ?? null;
-        $client = $config['client'] ?? new \Hacklar\CurlClient();
+        $client = $this->getHttpClient($config) ?? new \Hacklar\CurlClient();
         $key = $config['key'] ?? '';
         return $endpoint is null
             ? new ResendTransport($client, $key)
@@ -231,34 +264,39 @@ final class MailManager implements \Illuminate\Contracts\Mail\Factory {
         return new CloudflareTransport(
             $config['account_id'] ?? '',
             $config['token'] ?? $config['key'] ?? '',
-            $config['client'] ?? null,
+            $this->getHttpClient($config),
         );
     }
 
     protected function createFailoverTransport(
         MailerConfig $config,
     ): FailoverTransport {
-        return new FailoverTransport(
-            $this->transportsFor($config),
-            $config['retry_after'] ?? 60,
+        return $this->createRoundrobinTransportOfClass(
+            $config,
+            ($transports, $retryAfter) ==>
+                new FailoverTransport($transports, $retryAfter),
         );
     }
 
     protected function createRoundrobinTransport(
         MailerConfig $config,
     ): RoundRobinTransport {
-        return new RoundRobinTransport(
-            $this->transportsFor($config),
-            $config['retry_after'] ?? 60,
+        return $this->createRoundrobinTransportOfClass(
+            $config,
+            ($transports, $retryAfter) ==>
+                new RoundRobinTransport($transports, $retryAfter),
         );
     }
 
-    // The failover and roundrobin mailers' transports, each built from
-    // its own mailer config, as Laravel does.
-    private function transportsFor(
+    // Create a failover or roundrobin transport over the configured mailers'
+    // transports, each built from its own mailer config. Laravel takes the
+    // transport's class name; Hack builds it with a typed factory, as it
+    // does not construct classes by name.
+    protected function createRoundrobinTransportOfClass<T>(
         MailerConfig $config,
-    ): vec<TransportInterface> {
-        return Vec\map(
+        (function(vec<TransportInterface>, int): T) $class,
+    ): T {
+        $transports = Vec\map(
             $config['mailers'] ?? vec[],
             $name ==> {
                 $mailer = $this->getConfig($name);
@@ -269,6 +307,7 @@ final class MailManager implements \Illuminate\Contracts\Mail\Factory {
                 return $this->createSymfonyTransport($mailer);
             },
         );
+        return $class($transports, $config['retry_after'] ?? 60);
     }
 
     protected function createLogTransport(): LogTransport {
