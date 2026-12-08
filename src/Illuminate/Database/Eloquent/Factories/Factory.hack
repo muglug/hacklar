@@ -85,6 +85,7 @@ abstract class Factory<TModel as EloquentModel> {
     // The expanded attributes for one model.
     public async function raw(
         dict<string, mixed> $attributes = dict[],
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         ?EloquentModel $parent = null,
     ): Awaitable<dict<string, mixed>> {
         return await $this->state($attributes)->getExpandedAttributes($parent);
@@ -97,6 +98,7 @@ abstract class Factory<TModel as EloquentModel> {
         return C\firstx($models->all());
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function createOneQuietly(
         dict<string, mixed> $attributes = dict[],
     ): Awaitable<TModel> {
@@ -115,6 +117,7 @@ abstract class Factory<TModel as EloquentModel> {
         return new Collection($models);
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function createManyQuietly(
         ?vec<dict<string, mixed>> $records = null,
     ): Awaitable<Collection<TModel>> {
@@ -133,6 +136,7 @@ abstract class Factory<TModel as EloquentModel> {
         return $results;
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function createQuietly(
         dict<string, mixed> $attributes = dict[],
         ?EloquentModel $parent = null,
@@ -141,13 +145,17 @@ abstract class Factory<TModel as EloquentModel> {
     }
 
     public function lazy(
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         dict<string, mixed> $attributes = dict[],
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         ?EloquentModel $parent = null,
     ): (function(): Awaitable<Collection<TModel>>) {
         return () ==> $this->create($attributes, $parent);
     }
 
-    protected async function store(Collection<TModel> $results): Awaitable<void> {
+    protected async function store(
+        Collection<TModel> $results,
+    ): Awaitable<void> {
         foreach ($results as $model) {
             await $model->save();
             await $this->createChildren($model);
@@ -155,7 +163,8 @@ abstract class Factory<TModel as EloquentModel> {
     }
 
     protected async function createChildren(TModel $model): Awaitable<void> {
-        foreach ($this->has as $has) await $has($model);
+        foreach ($this->has as $has)
+            await $has($model);
     }
 
     public async function makeOne(
@@ -210,7 +219,8 @@ abstract class Factory<TModel as EloquentModel> {
     ): Awaitable<dict<string, mixed>> {
         $attributes = $this->definition();
         if (!C\is_empty($this->for))
-            $attributes = Dict\merge($attributes, await $this->parentResolvers());
+            $attributes =
+                Dict\merge($attributes, await $this->parentResolvers());
         foreach ($this->states as $state)
             $attributes = Dict\merge($attributes, $state($attributes, $parent));
         return $attributes;
@@ -244,19 +254,19 @@ abstract class Factory<TModel as EloquentModel> {
                     // attributes of a non-null key column reject null.
                     continue;
                 } else {
-                    $recycled = $this->getRandomRecycledModel(
-                        $attribute->modelName(),
-                    );
-                    $model = $recycled ??
-                        await $attribute->recycle($this->recycle)
+                    $recycled =
+                        $this->getRandomRecycledModel($attribute->modelName());
+                    $model = $recycled;
+                    if ($model is null)
+                        $model = await $attribute->recycle($this->recycle)
                             ->onExecutor($this->executor)
                             ->createOne();
-                    $attribute = $model->getAttributeByName($model->getKeyName());
+                    $attribute =
+                        $model->getAttributeByName($model->getKeyName());
                 }
             } else if ($attribute is EloquentModel) {
-                $attribute = $attribute->getAttributeByName(
-                    $attribute->getKeyName(),
-                );
+                $attribute =
+                    $attribute->getAttributeByName($attribute->getKeyName());
             }
             $expanded[$key] = $attribute;
         }
@@ -269,6 +279,7 @@ abstract class Factory<TModel as EloquentModel> {
     public function when(
         mixed $value,
         (function(this, mixed): this) $callback,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         ?(function(this, mixed): this) $default = null,
     ): this {
         if (self::truthy($value)) return $callback($this, $value);
@@ -278,6 +289,7 @@ abstract class Factory<TModel as EloquentModel> {
     public function unless(
         mixed $value,
         (function(this, mixed): this) $callback,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         ?(function(this, mixed): this) $default = null,
     ): this {
         if (!self::truthy($value)) return $callback($this, $value);
@@ -295,7 +307,9 @@ abstract class Factory<TModel as EloquentModel> {
 
     public function state(FactoryState $state): this {
         if ($state is Sequence)
-            return $this->stateUsing(($attributes, $parent) ==> $state->next($attributes, $parent));
+            return $this->stateUsing(
+                ($attributes, $parent) ==> $state->next($attributes, $parent),
+            );
         return $this->stateUsing(($_, $_) ==> $state);
     }
 
@@ -305,10 +319,14 @@ abstract class Factory<TModel as EloquentModel> {
         return $factory;
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function prependState(FactoryState $state): this {
         $factory = $this->state($state);
         $last = C\lastx($factory->states);
-        $factory->states = Vec\concat(vec[$last], Vec\take($factory->states, C\count($factory->states) - 1));
+        $factory->states = Vec\concat(
+            vec[$last],
+            Vec\take($factory->states, C\count($factory->states) - 1),
+        );
         return $factory;
     }
 
@@ -321,10 +339,13 @@ abstract class Factory<TModel as EloquentModel> {
     }
 
     public function forEachSequence(dict<string, mixed> ...$sequence): this {
-        return $this->state(new Sequence(...$sequence))->count(C\count($sequence));
+        return
+            $this->state(new Sequence(...$sequence))->count(C\count($sequence));
     }
 
-    public function crossJoinSequence(vec<dict<string, mixed>> ...$sequence): this {
+    public function crossJoinSequence(
+        vec<dict<string, mixed>> ...$sequence
+    ): this {
         return $this->state(new CrossJoinSequence(...$sequence));
     }
 
@@ -337,13 +358,19 @@ abstract class Factory<TModel as EloquentModel> {
     ): this {
         $relation = new Relationship($factory, $relationship);
         $copy = clone $this;
-        $copy->has[] = $model ==> $relation->recycle($copy->recycle, $copy->executor)->createFor($model);
+        $copy->has[] = $model ==> $relation
+            ->recycle($copy->recycle, $copy->executor)
+            ->createFor($model);
         return $copy;
     }
 
     // Attaches related models, made by the factory or given, through the
     // parent's belongs-to-many label with the pivot attributes.
-    public function hasAttached<TRelatedFields, TRelated as EloquentModel, TResult>(
+    public function hasAttached<
+        TRelatedFields,
+        TRelated as EloquentModel,
+        TResult,
+    >(
         Factory<TRelated> $factory,
         AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
             $relationship,
@@ -352,17 +379,27 @@ abstract class Factory<TModel as EloquentModel> {
         return $this->hasAttachedUsing($factory, $relationship, $_ ==> $pivot);
     }
 
-    public function hasAttachedUsing<TRelatedFields, TRelated as EloquentModel, TResult>(
+    public function hasAttachedUsing<
+        TRelatedFields,
+        TRelated as EloquentModel,
+        TResult,
+    >(
         Factory<TRelated> $factory,
         AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
             $relationship,
         (function(TModel): dict<string, mixed>) $pivot,
         vec<TRelated> $models = vec[],
     ): this {
-        $relation =
-            new BelongsToManyRelationship($factory, $pivot, $relationship, $models);
+        $relation = new BelongsToManyRelationship(
+            $factory,
+            $pivot,
+            $relationship,
+            $models,
+        );
         $copy = clone $this;
-        $copy->has[] = $model ==> $relation->recycle($copy->recycle, $copy->executor)->createFor($model);
+        $copy->has[] = $model ==> $relation
+            ->recycle($copy->recycle, $copy->executor)
+            ->createFor($model);
         return $copy;
     }
 
@@ -376,8 +413,9 @@ abstract class Factory<TModel as EloquentModel> {
     ): this {
         $relation = new BelongsToRelationship($factory, $relationship, $model);
         $copy = clone $this;
-        $copy->for[] = $prototype ==>
-            $relation->recycle($copy->recycle, $copy->executor)->attributesFor($prototype);
+        $copy->for[] = $prototype ==> $relation
+            ->recycle($copy->recycle, $copy->executor)
+            ->attributesFor($prototype);
         return $copy;
     }
 
@@ -406,7 +444,8 @@ abstract class Factory<TModel as EloquentModel> {
     public function getRandomRecycledModel(
         class<EloquentModel> $modelClassName,
     ): ?EloquentModel {
-        $models = $this->recycle[\HH\class_to_classname($modelClassName)] ?? vec[];
+        $models =
+            $this->recycle[\HH\class_to_classname($modelClassName)] ?? vec[];
         if (C\is_empty($models)) return null;
         $model = $models[PseudoRandom\int(0, C\count($models) - 1)];
         return $model;
@@ -477,6 +516,7 @@ abstract class Factory<TModel as EloquentModel> {
         return $copy;
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function getConnectionName(): ?string {
         return $this->connection;
     }
@@ -511,7 +551,9 @@ abstract class Factory<TModel as EloquentModel> {
         return $class::unguarded(() ==> $model->newInstance($attributes));
     }
 
-    private function withoutEvents<T>((function(): Awaitable<T>) $callback): Awaitable<T> {
+    private function withoutEvents<T>(
+        (function(): Awaitable<T>) $callback,
+    ): Awaitable<T> {
         $class = $this->modelName();
         return $class::withoutEvents($callback);
     }

@@ -9,7 +9,8 @@ final class Touches implements \HH\ClassAttribute {
         AppendSelection $relations,
         string ...$more
     )[write_props] {
-        $this->relations =
-            $relations is string ? Vec\concat(vec[$relations], $more) : $relations;
+        $this->relations = $relations is string
+            ? Vec\concat(vec[$relations], $more)
+            : $relations;
     }
 }

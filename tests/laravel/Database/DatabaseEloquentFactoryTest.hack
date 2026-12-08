@@ -91,17 +91,17 @@ final class DatabaseEloquentFactoryTest extends TestCase {
         self::assertTrue(C\contains_key($user, 'email'));
         $user = await RelUserFactory::new()
             ->raw(dict['email' => 'taylor@laravel.com']);
-        self::assertSame('taylor@laravel.com', $user['email']);
+        self::assertSame('taylor@laravel.com', ($user['email'] ?? null));
     }
 
     public async function test_expanded_model_attributes_can_be_created(
     ): Awaitable<void> {
         $db = await eloquent_database();
         $post = await RelPostFactory::new()->raw();
-        self::assertTrue($post['user_id'] is int);
+        self::assertTrue(($post['user_id'] ?? null) is int);
         self::assertSame(1, await Models\RelUser::query($db)->count());
         $post = await RelPostFactory::new()->raw(dict['title' => 'Test Title']);
-        self::assertSame('Test Title', $post['title']);
+        self::assertSame('Test Title', ($post['title'] ?? null));
     }
 
     public async function test_lazy_model_attributes_can_be_created(
@@ -210,7 +210,8 @@ final class DatabaseEloquentFactoryTest extends TestCase {
             ->create();
         self::assertCount(3, $posts);
         self::assertSame(1, await Models\RelUser::query($db)->count());
-        foreach ($posts as $post) self::assertSame($user->id, $post->user_id);
+        foreach ($posts as $post)
+            self::assertSame($user->id, $post->user_id);
     }
 
     public async function test_belongs_to_many_relationship(): Awaitable<void> {
@@ -237,7 +238,7 @@ final class DatabaseEloquentFactoryTest extends TestCase {
                             $posts->offsetGet(0)->id,
                         )),
                 ),
-                $row ==> $row['flag'],
+                $row ==> $row['flag'] ?? null,
             ),
         );
     }
@@ -282,7 +283,11 @@ final class DatabaseEloquentFactoryTest extends TestCase {
             ))
             ->make();
         self::assertSame(
-            vec['index-0@laravel.com', 'index-1@laravel.com', 'index-2@laravel.com'],
+            vec[
+                'index-0@laravel.com',
+                'index-1@laravel.com',
+                'index-2@laravel.com',
+            ],
             Vec\map($users, $user ==> $user->email),
         );
     }
@@ -303,7 +308,10 @@ final class DatabaseEloquentFactoryTest extends TestCase {
     ): Awaitable<void> {
         $db = await eloquent_database();
         await RelUserFactory::times(2)
-            ->sequence(dict['email' => 'a@laravel.com'], dict['email' => 'b@laravel.com'])
+            ->sequence(
+                dict['email' => 'a@laravel.com'],
+                dict['email' => 'b@laravel.com'],
+            )
             ->has(
                 RelPostFactory::times(3)->sequence(
                     dict['title' => 'One'],
@@ -314,7 +322,9 @@ final class DatabaseEloquentFactoryTest extends TestCase {
             ->create();
         self::assertSame(
             vec['One', 'Two', 'One'],
-            await Models\RelPost::query($db)->orderBy(#id)->limit(3)->pluck(#title),
+            await Models\RelPost::query($db)->orderBy(#id)
+                ->limit(3)
+                ->pluck(#title),
         );
     }
 
@@ -341,10 +351,18 @@ final class DatabaseEloquentFactoryTest extends TestCase {
             EleAttributedItemFactory::class,
             Models\EleAttributedItem::factory(),
         );
-        $items = await Models\EleAttributedItem::factory(3, dict['secret' => 's'])
-            ->make();
+        $items =
+            await Models\EleAttributedItem::factory(3, dict['secret' => 's'])
+                ->make();
         self::assertCount(3, $items);
-        self::assertInstanceOf(EleItemCollection::class, $items->offsetGet(0)->newCollection());
+        self::assertInstanceOf(
+            EleItemCollection::class,
+            $items->offsetGet(0)->newCollection(),
+        );
+        self::assertCount(
+            3,
+            $items->offsetGet(0)->newCollection(vec($items->all())),
+        );
         self::assertSame('s', $items->offsetGet(2)->secret);
     }
 
@@ -352,8 +370,14 @@ final class DatabaseEloquentFactoryTest extends TestCase {
     ): Awaitable<void> {
         await eloquent_database();
         $user = await RelUserFactory::new()
-            ->when(true, ($factory, $_) ==> $factory->set('email', 'when@laravel.com'))
-            ->unless(true, ($factory, $_) ==> $factory->set('email', 'unless@laravel.com'))
+            ->when(
+                true,
+                ($factory, $_) ==> $factory->set('email', 'when@laravel.com'),
+            )
+            ->unless(
+                true,
+                ($factory, $_) ==> $factory->set('email', 'unless@laravel.com'),
+            )
             ->makeOne();
         self::assertSame('when@laravel.com', $user->email);
     }
@@ -362,7 +386,8 @@ final class DatabaseEloquentFactoryTest extends TestCase {
     ): Awaitable<void> {
         $db = await eloquent_database();
         $user = await RelUserFactory::new()->createOne();
-        $post = await RelPostFactory::new()->createOne(dict['user_id' => $user]);
+        $post =
+            await RelPostFactory::new()->createOne(dict['user_id' => $user]);
         self::assertSame($user->id, $post->user_id);
         self::assertSame(1, await Models\RelUser::query($db)->count());
     }
@@ -372,7 +397,8 @@ final class DatabaseEloquentFactoryTest extends TestCase {
         $user = await RelUserFactory::new()->createOne();
         $posts = await RelPostFactory::times(3)->recycle($user)->create();
         self::assertSame(1, await Models\RelUser::query($db)->count());
-        foreach ($posts as $post) self::assertSame($user->id, $post->user_id);
+        foreach ($posts as $post)
+            self::assertSame($user->id, $post->user_id);
     }
 
     public async function test_multiple_models_can_be_provided_to_recycle(

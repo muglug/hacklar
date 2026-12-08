@@ -13,6 +13,7 @@ use type Illuminate\Http\Resources\Json\JsonResource;
  */
 trait TransformsToResource {
     public function toResource(
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         ?class<JsonResource> $resourceClass = null,
     ): JsonResource {
         if ($resourceClass is null) return $this->guessResource();
@@ -28,6 +29,7 @@ trait TransformsToResource {
         ));
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public static function guessResourceName(): vec<string> {
         $modelClass = static::class;
         if (!Str\contains($modelClass, '\\Models\\')) return vec[];

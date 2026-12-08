@@ -49,11 +49,11 @@ trait Prunable<TFields, TModel as EloquentModel> {
         return $total->value;
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public async function prune(): Awaitable<?bool> {
         await $this->pruning();
-        return $this->isSoftDeletable()
-            ? await $this->forceDelete()
-            : await $this->delete();
+        if ($this->isSoftDeletable()) return await $this->forceDelete();
+        return await $this->delete();
     }
 
     protected async function pruning(): Awaitable<void> {}
@@ -67,9 +67,13 @@ trait Prunable<TFields, TModel as EloquentModel> {
         }
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function pruneRegistration(): PrunableModel {
         return shape(
-            'prune' => ($chunk, $pruned) ==> $this->pruneAll($chunk, $pruned),
+            'prune' => (
+                int $chunk,
+                (function(int): Awaitable<void>) $pruned,
+            ) ==> $this->pruneAll($chunk, $pruned),
             'count' => () ==> $this->prunable()->count(),
         );
     }

@@ -10,17 +10,27 @@ use type Hacklar\AggregateRelationLabel;
  * the relationship method by name. Morph relations are left out, since
  * their type column lives in the label's query.
  */
-final class Relationship<TParent as EloquentModel, TRelatedFields, TChild as EloquentModel, TResult> {
+final class Relationship<
+    TParent as EloquentModel,
+    TRelatedFields,
+    TChild as EloquentModel,
+    TResult,
+> {
     public function __construct(
         protected Factory<TChild> $factory,
-        protected AggregateRelationLabel<TParent, TRelatedFields, TChild, TResult>
-            $relationship,
+        protected AggregateRelationLabel<
+            TParent,
+            TRelatedFields,
+            TChild,
+            TResult,
+        > $relationship,
     ) {}
 
     public async function createFor(TParent $parent): Awaitable<void> {
         $join = $this->relationship->getJoin();
-        $parentKey =
-            $parent->getAttributeByName($this->relationship->getParentKeyName());
+        $parentKey = $parent->getAttributeByName(
+            $this->relationship->getParentKeyName(),
+        );
         if ($join is null) {
             await $this->factory
                 ->set($this->relationship->getRelatedKeyName(), $parentKey)
@@ -44,7 +54,8 @@ final class Relationship<TParent as EloquentModel, TRelatedFields, TChild as Elo
         ?\Hacklar\Executor $executor = null,
     ): this {
         $relationship = clone $this;
-        $relationship->factory = $this->factory->recycle($recycle)->onExecutor($executor);
+        $relationship->factory =
+            $this->factory->recycle($recycle)->onExecutor($executor);
         return $relationship;
     }
 }

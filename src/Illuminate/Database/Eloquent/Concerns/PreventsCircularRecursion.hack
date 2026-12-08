@@ -13,6 +13,7 @@ use namespace HH\Lib\C;
 trait PreventsCircularRecursion {
     private static dict<string, keyset<string>> $recursionCache = dict[];
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     protected function withoutRecursion<T>(
         string $hash,
         (function(): T) $callback,
@@ -32,6 +33,7 @@ trait PreventsCircularRecursion {
 
     // withoutRecursion for an async callback: the call stays marked until
     // the callback's awaitable finishes.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     protected async function withoutRecursionAsync<T>(
         string $hash,
         (function(): Awaitable<T>) $callback,
@@ -49,6 +51,7 @@ trait PreventsCircularRecursion {
         }
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     protected static function clearRecursiveCallValue(
         nonnull $object,
         string $hash,

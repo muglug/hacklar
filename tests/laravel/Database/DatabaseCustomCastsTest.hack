@@ -71,12 +71,17 @@ final class DatabaseCustomCastsTest extends TestCase {
 
         $model = (await CastItem::find($db, 1)) as CastItem;
         self::assertEquals(
-            dict['name' => 'Taylor', 'age' => 34, 'meta' => dict['title' => 'Developer']],
+            dict[
+                'name' => 'Taylor',
+                'age' => 34,
+                'meta' => dict['title' => 'Developer'],
+            ],
             $model->arrayObject()->toArray(),
         );
     }
 
-    public async function test_custom_casting_nullable_values(): Awaitable<void> {
+    public async function test_custom_casting_nullable_values(
+    ): Awaitable<void> {
         $db = await eloquent_database();
         $model = new CastItem($db);
         $model->id = 2;
@@ -97,7 +102,10 @@ final class DatabaseCustomCastsTest extends TestCase {
             vec[CastStatus::Draft, CastStatus::Published],
             vec($model->enumCollection()->all()),
         );
-        self::assertSame(CastStatus::Published, $model->enumArrayObject()->offsetGet(1));
+        self::assertSame(
+            CastStatus::Published,
+            $model->enumArrayObject()->offsetGet(1),
+        );
         $model->setEnumCollection(new Collection(vec[CastStatus::Published]));
         self::assertSame('["published"]', $model->enums);
     }
@@ -119,7 +127,7 @@ final class DatabaseCustomCastsTest extends TestCase {
     }
 
     public function test_json_encoder_can_be_replaced(): void {
-        Json::encodeUsing(($value, $_) ==> 'custom');
+        Json::encodeUsing(($_value, $_flags) ==> 'custom');
         try {
             self::assertSame('custom', Json::encode(dict['a' => 1]));
         } finally {
@@ -135,6 +143,7 @@ final class CastItem extends Models\EleCastItem {
         return AsArrayObject::castUsing()->get($this->array_object);
     }
 
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent setter. */
     public function setArrayObject(ArrayObject<arraykey, mixed> $value): this {
         return $this->setClassCastableAttribute(
             #array_object,
@@ -147,6 +156,7 @@ final class CastItem extends Models\EleCastItem {
         return AsCollection::castUsing()->get($this->collection);
     }
 
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent setter. */
     public function setCollection(Collection<arraykey, mixed> $value): this {
         return $this->setClassCastableAttribute(
             #collection,
@@ -162,6 +172,7 @@ final class CastItem extends Models\EleCastItem {
         );
     }
 
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent setter. */
     public function setStringable(Stringable $value): this {
         return $this->setClassCastableAttribute(
             #stringable,
@@ -174,7 +185,10 @@ final class CastItem extends Models\EleCastItem {
         return AsEnumCollection::of(CastStatus::class)->get($this->enums);
     }
 
-    public function setEnumCollection(Collection<arraykey, CastStatus> $value): this {
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent setter. */
+    public function setEnumCollection(
+        Collection<arraykey, CastStatus> $value,
+    ): this {
         return $this->setClassCastableAttribute(
             #enums,
             AsEnumCollection::of(CastStatus::class),
@@ -193,9 +207,13 @@ final class CastItem extends Models\EleCastItem {
         );
     }
 
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent setter. */
     public function setFluent(Fluent $value): this {
-        return
-            $this->setClassCastableAttribute(#fluent, AsFluent::castUsing(), $value);
+        return $this->setClassCastableAttribute(
+            #fluent,
+            AsFluent::castUsing(),
+            $value,
+        );
     }
 
     public function uri(): Uri {
@@ -205,14 +223,17 @@ final class CastItem extends Models\EleCastItem {
         );
     }
 
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent setter. */
     public function setUri(Uri $value): this {
-        return $this->setClassCastableAttribute(#uri, AsUri::castUsing(), $value);
+        return
+            $this->setClassCastableAttribute(#uri, AsUri::castUsing(), $value);
     }
 
     public function embedding(): vec<float> {
         return AsVector::castUsing()->get($this->embedding);
     }
 
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent setter. */
     public function setEmbedding(vec<float> $value): this {
         return $this->setClassCastableAttribute(
             #embedding,

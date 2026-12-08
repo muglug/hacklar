@@ -32,11 +32,15 @@ final abstract class AsBinary {
         return new ValueCast(
             (?string $value) ==> {
                 if ($value is null || $value === '') return '';
-                return $uuid ? self::uuidFromBinary($value) : self::ulidFromBinary($value);
+                return $uuid
+                    ? self::uuidFromBinary($value)
+                    : self::ulidFromBinary($value);
             },
             (string $value)[] ==> {
                 if ($value === '') return null;
-                return $uuid ? self::uuidToBinary($value) : self::ulidToBinary($value);
+                return $uuid
+                    ? self::uuidToBinary($value)
+                    : self::ulidToBinary($value);
             },
         );
     }
@@ -49,7 +53,9 @@ final abstract class AsBinary {
         return self::castUsing(vec['ulid']);
     }
 
-    public static function of(string $format): CastsAttributes<?string, string> {
+    public static function of(
+        string $format,
+    ): CastsAttributes<?string, string> {
         return self::castUsing(vec[$format]);
     }
 
@@ -81,7 +87,8 @@ final abstract class AsBinary {
             $bits .= Str\pad_left(\decbin(\ord($binary[$i])), 8, '0');
         $ulid = '';
         for ($i = 0; $i < 26; $i++)
-            $ulid .= self::CROCKFORD[\bindec(Str\slice($bits, $i * 5, 5)) as int];
+            $ulid .=
+                self::CROCKFORD[\bindec(Str\slice($bits, $i * 5, 5)) as int];
         return $ulid;
     }
 

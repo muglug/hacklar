@@ -3,7 +3,8 @@ namespace Illuminate\Database\Eloquent\Concerns;
 trait HasUniqueIds {
     public bool $usesUniqueIds = false;
 
-    abstract public function getAttributes()[]: dict<string, \HackCompat\Scalar>;
+    abstract public function getAttributes(
+    )[]: dict<string, \HackCompat\Scalar>;
     abstract protected function setRawAttribute(
         string $name,
         \HackCompat\Scalar $value,

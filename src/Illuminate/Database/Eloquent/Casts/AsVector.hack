@@ -11,6 +11,7 @@ use type Illuminate\Contracts\Database\Eloquent\CastsAttributes;
  */
 final abstract class AsVector {
     public static function castUsing(
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         vec<string> $_arguments = vec[],
     ): CastsAttributes<?string, vec<float>> {
         return new ValueCast(

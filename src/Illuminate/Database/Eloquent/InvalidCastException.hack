@@ -1,5 +1,6 @@
 namespace Illuminate\Database\Eloquent;
 
+/* HAKANA_IGNORE[UnusedClass] Laravel API. */
 final class InvalidCastException extends \RuntimeException {
     public string $model;
 

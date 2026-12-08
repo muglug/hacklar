@@ -25,6 +25,7 @@ trait HasFactory<TModel as EloquentModel, TFactory as Factory<TModel>> {
         return C\is_empty($state) ? $factory : $factory->state($state);
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     protected static function getUseFactoryAttribute(): ?string {
         return (new \ReflectionClass(static::class))
             ->getAttributeClass(UseFactory::class)

@@ -19,6 +19,7 @@ trait SupportsPivotInverseRelations<TParent, TModel, TPivot> {
         null;
     private ?(function(TPivot, TModel): void) $relatedInverseAssignment = null;
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function chaperone<TDeclaring super TParent, TRelated super TModel>(
         ?RelationLabel<TPivot, TDeclaring> $declaring = null,
         ?RelationLabel<TPivot, TRelated> $related = null,
@@ -38,6 +39,7 @@ trait SupportsPivotInverseRelations<TParent, TModel, TPivot> {
         return $this;
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function withoutChaperone(): this {
         $this->declaringInverseRelationship = null;
         $this->relatedInverseRelationship = null;
@@ -47,6 +49,7 @@ trait SupportsPivotInverseRelations<TParent, TModel, TPivot> {
     }
 
     // The pivot relations chaperone() set, as Laravel's properties hold.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function getPivotInverseRelationships(): (?string, ?string) {
         return tuple(
             $this->declaringInverseRelationship,
@@ -57,11 +60,13 @@ trait SupportsPivotInverseRelations<TParent, TModel, TPivot> {
     protected function applyChaperonesToPivot(
         TPivot $pivot,
         TParent $declaring,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         ?TModel $related = null,
     ): void {
         $assign = $this->declaringInverseAssignment;
         if ($assign is nonnull) $assign($pivot, $declaring);
         $assign = $this->relatedInverseAssignment;
-        if ($assign is nonnull && $related is nonnull) $assign($pivot, $related);
+        if ($assign is nonnull && $related is nonnull)
+            $assign($pivot, $related);
     }
 }

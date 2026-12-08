@@ -71,8 +71,10 @@ final class EloquentUniqueStringPrimaryKeysTest extends TestCase {
     public async function testGivenKeyIsKept(): Awaitable<void> {
         $db = await eloquent_database();
         $id = Str::uuid7();
-        $item =
-            await Models\EleUuidItem::create($db, shape('id' => $id, 'name' => 'a'));
+        $item = await Models\EleUuidItem::create(
+            $db,
+            shape('id' => $id, 'name' => 'a'),
+        );
         self::assertSame($id, $item->id);
     }
 

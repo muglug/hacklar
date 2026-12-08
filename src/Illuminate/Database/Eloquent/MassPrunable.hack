@@ -35,9 +35,13 @@ trait MassPrunable<TFields, TModel as EloquentModel> {
         return $total;
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function pruneRegistration(): PrunableModel {
         return shape(
-            'prune' => ($chunk, $pruned) ==> $this->pruneAll($chunk, $pruned),
+            'prune' => (
+                int $chunk,
+                (function(int): Awaitable<void>) $pruned,
+            ) ==> $this->pruneAll($chunk, $pruned),
             'count' => () ==> $this->prunable()->count(),
         );
     }

@@ -89,7 +89,9 @@ trait QueriesRelationships<TFields, TModel> {
     public function whereHas<TRelatedFields, TRelated, TResult>(
         AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
             $relation,
-        ?(function(\Illuminate\Database\Eloquent\Builder<TRelatedFields, TRelated>): mixed) $callback = null,
+        ?(function(
+            \Illuminate\Database\Eloquent\Builder<TRelatedFields, TRelated>,
+        ): mixed) $callback = null,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::GTE,
         int $count = 1,
     ): this {
@@ -105,7 +107,9 @@ trait QueriesRelationships<TFields, TModel> {
     public function orWhereHas<TRelatedFields, TRelated, TResult>(
         AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
             $relation,
-        ?(function(\Illuminate\Database\Eloquent\Builder<TRelatedFields, TRelated>): mixed) $callback = null,
+        ?(function(
+            \Illuminate\Database\Eloquent\Builder<TRelatedFields, TRelated>,
+        ): mixed) $callback = null,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::GTE,
         int $count = 1,
     ): this {
@@ -121,7 +125,9 @@ trait QueriesRelationships<TFields, TModel> {
     public function whereDoesntHave<TRelatedFields, TRelated, TResult>(
         AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
             $relation,
-        ?(function(\Illuminate\Database\Eloquent\Builder<TRelatedFields, TRelated>): mixed) $callback = null,
+        ?(function(
+            \Illuminate\Database\Eloquent\Builder<TRelatedFields, TRelated>,
+        ): mixed) $callback = null,
     ): this {
         return
             $this->whereHas($relation, $callback, \Hacklar\Comparison::LT, 1);
@@ -130,7 +136,9 @@ trait QueriesRelationships<TFields, TModel> {
     public function orWhereDoesntHave<TRelatedFields, TRelated, TResult>(
         AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
             $relation,
-        ?(function(\Illuminate\Database\Eloquent\Builder<TRelatedFields, TRelated>): mixed) $callback = null,
+        ?(function(
+            \Illuminate\Database\Eloquent\Builder<TRelatedFields, TRelated>,
+        ): mixed) $callback = null,
     ): this {
         return
             $this->orWhereHas($relation, $callback, \Hacklar\Comparison::LT, 1);

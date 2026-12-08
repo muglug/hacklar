@@ -25,7 +25,9 @@ class Collection<TModel as EloquentModel>
         parent::__construct(vec($items));
     }
 
-    private function newEloquent(Traversable<TModel> $items): \Illuminate\Database\Eloquent\Collection<TModel> {
+    private function newEloquent(
+        Traversable<TModel> $items,
+    ): \Illuminate\Database\Eloquent\Collection<TModel> {
         return new \Illuminate\Database\Eloquent\Collection($items);
     }
 
@@ -45,14 +47,12 @@ class Collection<TModel as EloquentModel>
         $exception = new ModelNotFoundException();
         $first = C\first($this->items);
         if ($first is nonnull) {
-            $exception->setModel(
-                \get_class($first),
-                vec[self::keyOf($key)],
-            );
+            $exception->setModel(\get_class($first), vec[self::keyOf($key)]);
         }
         throw $exception;
     }
 
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public async function load(
         \Hacklar\EagerLoad<TModel> ...$relations
     ): Awaitable<this> {
@@ -60,6 +60,7 @@ class Collection<TModel as EloquentModel>
         return $this;
     }
 
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public async function loadMissing(
         \Hacklar\EagerLoad<TModel> ...$relations
     ): Awaitable<this> {
@@ -103,7 +104,8 @@ class Collection<TModel as EloquentModel>
     }
 
     // Each model reloaded from the database; missing models are dropped.
-    public async function fresh(): Awaitable<\Illuminate\Database\Eloquent\Collection<TModel>> {
+    public async function fresh(
+    ): Awaitable<\Illuminate\Database\Eloquent\Collection<TModel>> {
         $fresh = vec[];
         foreach ($this->items as $model) {
             $reloaded = await $model->fresh();
@@ -113,7 +115,9 @@ class Collection<TModel as EloquentModel>
     }
 
     <<__Override>>
-    public function diff(Traversable<TModel> $items): \Illuminate\Database\Eloquent\Collection<TModel> {
+    public function diff(
+        Traversable<TModel> $items,
+    ): \Illuminate\Database\Eloquent\Collection<TModel> {
         $dictionary = $this->getDictionary($items);
         return $this->newEloquent(Vec\filter(
             $this->items,
@@ -122,7 +126,9 @@ class Collection<TModel as EloquentModel>
     }
 
     <<__Override>>
-    public function intersect(Traversable<TModel> $items): \Illuminate\Database\Eloquent\Collection<TModel> {
+    public function intersect(
+        Traversable<TModel> $items,
+    ): \Illuminate\Database\Eloquent\Collection<TModel> {
         $dictionary = $this->getDictionary($items);
         return $this->newEloquent(Vec\filter(
             $this->items,
@@ -142,7 +148,9 @@ class Collection<TModel as EloquentModel>
 
     // The models with the given keys, as Laravel's only($keys).
     <<__Override>>
-    public function only(Traversable<mixed> $keys): \Illuminate\Database\Eloquent\Collection<TModel> {
+    public function only(
+        Traversable<mixed> $keys,
+    ): \Illuminate\Database\Eloquent\Collection<TModel> {
         $wanted = keyset(Vec\map($keys, $key ==> self::keyOf($key)));
         return $this->newEloquent(Vec\filter(
             $this->items,
@@ -151,7 +159,9 @@ class Collection<TModel as EloquentModel>
     }
 
     <<__Override>>
-    public function except(Traversable<mixed> $keys): \Illuminate\Database\Eloquent\Collection<TModel> {
+    public function except(
+        Traversable<mixed> $keys,
+    ): \Illuminate\Database\Eloquent\Collection<TModel> {
         $skip = keyset(Vec\map($keys, $key ==> self::keyOf($key)));
         return $this->newEloquent(Vec\filter(
             $this->items,
@@ -159,48 +169,61 @@ class Collection<TModel as EloquentModel>
         ));
     }
 
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function makeHidden(
         Concerns\VisibilityAttributes $attributes,
     ): this {
-        foreach ($this->items as $model) $model->makeHidden($attributes);
+        foreach ($this->items as $model)
+            $model->makeHidden($attributes);
         return $this;
     }
 
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function mergeHidden(vec<string> $attributes): this {
-        foreach ($this->items as $model) $model->mergeHidden($attributes);
+        foreach ($this->items as $model)
+            $model->mergeHidden($attributes);
         return $this;
     }
 
     public function setHidden(vec<string> $hidden): this {
-        foreach ($this->items as $model) $model->setHidden($hidden);
+        foreach ($this->items as $model)
+            $model->setHidden($hidden);
         return $this;
     }
 
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function makeVisible(
         Concerns\VisibilityAttributes $attributes,
     ): this {
-        foreach ($this->items as $model) $model->makeVisible($attributes);
+        foreach ($this->items as $model)
+            $model->makeVisible($attributes);
         return $this;
     }
 
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function mergeVisible(vec<string> $attributes): this {
-        foreach ($this->items as $model) $model->mergeVisible($attributes);
+        foreach ($this->items as $model)
+            $model->mergeVisible($attributes);
         return $this;
     }
 
     public function setVisible(vec<string> $visible): this {
-        foreach ($this->items as $model) $model->setVisible($visible);
+        foreach ($this->items as $model)
+            $model->setVisible($visible);
         return $this;
     }
 
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function append(Attributes\AppendSelection $attributes): this {
         $names = $attributes is string ? vec[$attributes] : $attributes;
-        foreach ($this->items as $model) $model->mergeAppends($names);
+        foreach ($this->items as $model)
+            $model->mergeAppends($names);
         return $this;
     }
 
     public function setAppends(vec<string> $appends): this {
-        foreach ($this->items as $model) $model->setAppends($appends);
+        foreach ($this->items as $model)
+            $model->setAppends($appends);
         return $this;
     }
 
@@ -220,7 +243,8 @@ class Collection<TModel as EloquentModel>
 
     public function getQueueableClass(): ?string {
         $classes = keyset[];
-        foreach ($this->items as $model) $classes[] = \get_class($model);
+        foreach ($this->items as $model)
+            $classes[] = \get_class($model);
         if (C\count($classes) > 1)
             throw new \LogicException(
                 'Queueing collections with multiple model types is not supported.',
@@ -244,6 +268,7 @@ class Collection<TModel as EloquentModel>
         return $relations ?? vec[];
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function getQueueableConnection(): ?string {
         $connections = keyset[];
         foreach ($this->items as $model)

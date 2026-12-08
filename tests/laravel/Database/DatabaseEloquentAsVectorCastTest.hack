@@ -37,7 +37,10 @@ final class DatabaseEloquentAsVectorCastTest extends TestCase {
 
     public function testSetAcceptsArrayable(): void {
         $values = new Collection(vec[1.0, 2.5]);
-        self::assertSame('[1.0,2.5]', AsVector::castUsing()->set(vec($values->all())));
+        self::assertSame(
+            '[1.0,2.5]',
+            AsVector::castUsing()->set(vec($values->all())),
+        );
     }
 
     public function testVectorCanBeReadBackBeforeSavingOnPostgres(): void {
@@ -50,6 +53,7 @@ final class DatabaseEloquentAsVectorCastTest extends TestCase {
 }
 
 <<__EntryPoint>>
-async function laravel_database_eloquent_as_vector_cast_test(): Awaitable<void> {
+async function laravel_database_eloquent_as_vector_cast_test(
+): Awaitable<void> {
     await (new DatabaseEloquentAsVectorCastTest())->run();
 }

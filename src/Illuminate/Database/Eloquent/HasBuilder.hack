@@ -7,4 +7,5 @@ namespace Illuminate\Database\Eloquent;
  * the model's "builder" option, with the UseEloquentBuilder attribute), so
  * the trait has nothing to add and is kept for models that name it.
  */
+/* HAKANA_IGNORE[UnusedTrait] Laravel API. */
 trait HasBuilder {}

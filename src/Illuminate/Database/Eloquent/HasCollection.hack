@@ -11,10 +11,14 @@ use type Illuminate\Database\Eloquent\Attributes\CollectedBy;
  * resolveCollectionFromAttribute().
  */
 trait HasCollection<TModel as EloquentModel> {
-    public function newCollection(vec<TModel> $models = vec[]): \Illuminate\Database\Eloquent\Collection<TModel> {
+    public function newCollection(
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        vec<TModel> $models = vec[],
+    ): \Illuminate\Database\Eloquent\Collection<TModel> {
         return new \Illuminate\Database\Eloquent\Collection($models);
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function resolveCollectionFromAttribute(): ?string {
         $reflection = new \ReflectionClass(static::class);
         while ($reflection is \ReflectionClass) {

@@ -253,6 +253,7 @@ trait HasRelationships<TModel> {
     // A key attribute for a relation, or null while it is unset.
     // Laravel's through(): a has-many-through relation built from this
     // relation and one on its related model, with has().
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function through<
         TIntermediateFields,
         TIntermediate as \HackCompat\Database\EloquentModel,
@@ -302,6 +303,7 @@ trait HasRelationships<TModel> {
         return $this->touches;
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function setTouchedRelations(vec<string> $touches): this {
         $this->touches = $touches;
         return $this;

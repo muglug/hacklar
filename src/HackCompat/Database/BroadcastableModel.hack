@@ -10,21 +10,29 @@ use type Illuminate\Broadcasting\{Channel, PendingBroadcast};
  * properties or methods; Hack declares them here, with the trait giving
  * the defaults.
  */
+/* HAKANA_IGNORE[InterfaceSingleImplementor] Stands in for Laravel's method_exists probes on broadcasting models. */
 interface BroadcastableModel
-    extends EloquentModel, \Illuminate\Contracts\Broadcasting\HasBroadcastChannel {
+    extends
+        EloquentModel,
+        \Illuminate\Contracts\Broadcasting\HasBroadcastChannel {
     public function broadcastCreated(
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         ?vec<Channel> $channels = null,
     ): ?PendingBroadcast;
     public function broadcastUpdated(
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         ?vec<Channel> $channels = null,
     ): ?PendingBroadcast;
     public function broadcastTrashed(
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         ?vec<Channel> $channels = null,
     ): ?PendingBroadcast;
     public function broadcastRestored(
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         ?vec<Channel> $channels = null,
     ): ?PendingBroadcast;
     public function broadcastDeleted(
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         ?vec<Channel> $channels = null,
     ): ?PendingBroadcast;
     public function broadcastOn(string $event): vec<Channel>;

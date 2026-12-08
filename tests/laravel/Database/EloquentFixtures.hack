@@ -49,7 +49,8 @@ async function eloquent_database(): Awaitable<Connection> {
 // The collection class EleAttributedItem names with its "collection"
 // option.
 final class EleItemCollection
-    extends \Illuminate\Database\Eloquent\Collection<Models\EleAttributedItem> {}
+    extends
+        \Illuminate\Database\Eloquent\Collection<Models\EleAttributedItem> {}
 
 // EleAttributedItem's "policy" option names this class.
 /* HAKANA_IGNORE[UnusedClass] Named by the fixture model's UsePolicy attribute. */

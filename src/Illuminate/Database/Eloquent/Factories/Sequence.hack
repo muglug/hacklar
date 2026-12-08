@@ -24,7 +24,8 @@ class Sequence implements \Countable {
     public int $index = 0;
 
     public function __construct(dict<string, mixed> ...$sequence) {
-        $this->sequence = Vec\map($sequence, $state ==> ($_, $_, $_) ==> $state);
+        $this->sequence =
+            Vec\map($sequence, $state ==> ($_, $_, $_) ==> $state);
         $this->count = C\count($sequence);
     }
 

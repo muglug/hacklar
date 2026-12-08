@@ -11,6 +11,7 @@ use type Illuminate\Contracts\Queue\EntityNotFoundException;
  * connection (Model::setConnectionResolver) by refreshing a keyed
  * instance.
  */
+/* HAKANA_IGNORE[UnusedClass] Laravel API. */
 final class QueueEntityResolver
     implements \Illuminate\Contracts\Queue\EntityResolver {
     private dict<string, class<EloquentModel>> $models = dict[];

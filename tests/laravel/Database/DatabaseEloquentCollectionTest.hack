@@ -66,7 +66,8 @@ final class DatabaseEloquentCollectionTest extends TestCase {
     public async function testContainsIndicatesIfKeyedModelInArray(
     ): Awaitable<void> {
         $db = await relation_database();
-        $collection = new Collection(vec[self::user($db, 1), self::user($db, 2)]);
+        $collection =
+            new Collection(vec[self::user($db, 1), self::user($db, 2)]);
         self::assertTrue($collection->contains(1));
         self::assertTrue($collection->contains('2'));
         self::assertFalse($collection->contains(3));
@@ -75,7 +76,8 @@ final class DatabaseEloquentCollectionTest extends TestCase {
     public async function testContainsClosureIndicatesIfModelInArray(
     ): Awaitable<void> {
         $db = await relation_database();
-        $collection = new Collection(vec[self::user($db, 1), self::user($db, 2)]);
+        $collection =
+            new Collection(vec[self::user($db, 1), self::user($db, 2)]);
         self::assertTrue($collection->some(($model, $_) ==> $model->id === 2));
         self::assertFalse($collection->some(($model, $_) ==> $model->id === 5));
     }
@@ -110,8 +112,8 @@ final class DatabaseEloquentCollectionTest extends TestCase {
         );
     }
 
-    public async function testFindOrFailThrowsExceptionWithoutMessageWhenOtherModelsAreNotPresent(
-    ): Awaitable<void> {
+    public function testFindOrFailThrowsExceptionWithoutMessageWhenOtherModelsAreNotPresent(
+    ): void {
         $collection = new Collection<Models\RelUser>();
         self::assertThrows(
             ModelNotFoundException::class,
@@ -135,7 +137,9 @@ final class DatabaseEloquentCollectionTest extends TestCase {
         ]);
         await $collection->load(Models\RelUserRelations::posts);
         $loaded = $collection->offsetGet(0);
-        self::assertTrue($loaded->relationLoaded(Models\RelUserRelations::posts));
+        self::assertTrue(
+            $loaded->relationLoaded(Models\RelUserRelations::posts),
+        );
         self::assertCount(
             1,
             $loaded->getRelation(Models\RelUserRelations::posts),
@@ -150,7 +154,10 @@ final class DatabaseEloquentCollectionTest extends TestCase {
         $one = self::user($db, 1);
         $two = self::user($db, 2);
         $collection = new Collection(vec[$one, $two]);
-        self::assertSame(dict[1 => $one, 2 => $two], $collection->getDictionary());
+        self::assertSame(
+            dict[1 => $one, 2 => $two],
+            $collection->getDictionary(),
+        );
     }
 
     public async function testCollectionDiffsWithGivenCollection(
@@ -242,7 +249,10 @@ final class DatabaseEloquentCollectionTest extends TestCase {
         $c = new Collection(vec[self::user($db, 1)]);
         $c->setVisible(vec['id'])->mergeVisible(vec['email']);
         self::assertSame(vec['id', 'email'], $c->offsetGet(0)->getVisible());
-        self::assertSame(vec['id', 'email'], \HH\Lib\Vec\keys($c->offsetGet(0)->toArray()));
+        self::assertSame(
+            vec['id', 'email'],
+            \HH\Lib\Vec\keys($c->offsetGet(0)->toArray()),
+        );
     }
 
     public async function testSetAppendsSetsAppendedPropertiesOnEntireCollection(

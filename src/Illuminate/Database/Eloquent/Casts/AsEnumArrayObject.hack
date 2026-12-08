@@ -15,18 +15,21 @@ final abstract class AsEnumArrayObject {
         \HH\enumname<TEnum> $enumName,
     ): CastsAttributes<?string, ArrayObject<arraykey, TEnum>> {
         $enum = \HH\classname_to_class($enumName);
+        /* HAKANA_IGNORE[MixedAnyReturnStatement] assert() returns the enum's TEnum. */
+        $member = (mixed $item): TEnum ==> $enum::assert($item);
         return new ValueCast(
             (?string $value) ==> {
                 $data = Json::decode($value);
                 $items = dict[];
                 if ($data is KeyedContainer<_, _>) {
                     foreach ($data as $key => $item)
-                        $items[$key] = $enum::assert($item);
+                        $items[$key] = $member($item);
                 }
                 return new ArrayObject($items);
             },
-            (ArrayObject<arraykey, TEnum> $value)[] ==>
-                PureJson::encode(Vec\map($value->getArrayCopy(), $item ==> $item)),
+            (ArrayObject<arraykey, TEnum> $value)[] ==> PureJson::encode(
+                Vec\map($value->getArrayCopy(), $item ==> $item),
+            ),
         );
     }
 }

@@ -11,12 +11,15 @@ use type Illuminate\Contracts\Database\Eloquent\CastsAttributes;
  */
 final abstract class AsArrayObject {
     public static function castUsing(
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         vec<string> $_arguments = vec[],
     ): CastsAttributes<?string, ArrayObject<arraykey, mixed>> {
         return new ValueCast(
             (?string $value) ==> {
                 $data = Json::decode($value);
-                return new ArrayObject($data is KeyedContainer<_, _> ? dict($data) : dict[]);
+                return new ArrayObject(
+                    $data is KeyedContainer<_, _> ? dict($data) : dict[],
+                );
             },
             (ArrayObject<arraykey, mixed> $value)[] ==>
                 PureJson::encode($value->getArrayCopy()),

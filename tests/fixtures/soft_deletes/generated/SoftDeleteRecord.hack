@@ -3,9 +3,14 @@ namespace App\Models;
 
 use namespace Hacklar;
 
-<<__ConsistentConstruct>>
+<<
+    __ConsistentConstruct,
+    \Illuminate\Database\Eloquent\Attributes\Table('soft_delete_records'),
+>>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
 class SoftDeleteRecord extends \Illuminate\Database\Eloquent\Model<SoftDeleteRecordFields, SoftDeleteRecordInsert, SoftDeleteRecordUpdate, SoftDeleteRecord> {
+    use \Illuminate\Database\Eloquent\HasCollection<SoftDeleteRecord>;
+
     use \Illuminate\Database\Eloquent\SoftDeletes<
         SoftDeleteRecordFields,
         SoftDeleteRecordInsert,
@@ -290,6 +295,25 @@ class SoftDeleteRecord extends \Illuminate\Database\Eloquent\Model<SoftDeleteRec
                 }
             },
         );
+    }
+
+    <<__Override>>
+    public function newInstance(
+        dict<string, mixed> $attributes = dict[],
+        bool $exists = false,
+    ): this {
+        $model = new static($this->connection);
+        $model->exists = $exists;
+        $model->assignAttributes(
+            $attributes as shape(
+                ?'id' => int,
+                ?'name' => string,
+                ?'archived_at' => ?string,
+                ?'updated_at' => ?string,
+            ),
+        );
+        if ($exists) $model->syncOriginal();
+        return $model;
     }
 
     public function newQueryForRestoration(

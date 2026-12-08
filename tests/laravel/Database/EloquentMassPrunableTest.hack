@@ -53,7 +53,8 @@ final class EloquentMassPrunableTest extends TestCase {
             $db,
             Vec\map(
                 Vec\range(1, 500),
-                $id ==> shape('id' => $id, 'deleted_at' => '2024-01-01 00:00:00'),
+                $id ==>
+                    shape('id' => $id, 'deleted_at' => '2024-01-01 00:00:00'),
             ),
         );
         $events = new \HH\Lib\Ref(vec<int>[]);

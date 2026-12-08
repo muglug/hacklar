@@ -64,6 +64,7 @@ interface EloquentModel extends \JsonSerializable {
     public function getQueueableRelations(): vec<string>;
     public function getEventListenerCounts(): dict<string, int>;
     public function toResource(
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         ?class<\Illuminate\Http\Resources\Json\JsonResource> $resourceClass =
             null,
     ): \Illuminate\Http\Resources\Json\JsonResource;

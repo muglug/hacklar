@@ -11,12 +11,21 @@ use type Hacklar\{AggregateRelationLabel, RelationAggregateJoin};
  * named by the parent's typed belongs-to-many label, with the pivot
  * attributes or the callback's attributes for the parent.
  */
-final class BelongsToManyRelationship<TParent as EloquentModel, TRelatedFields, TRelated as EloquentModel, TResult> {
+final class BelongsToManyRelationship<
+    TParent as EloquentModel,
+    TRelatedFields,
+    TRelated as EloquentModel,
+    TResult,
+> {
     public function __construct(
         protected Factory<TRelated> $factory,
         protected (function(TParent): dict<string, mixed>) $pivot,
-        protected AggregateRelationLabel<TParent, TRelatedFields, TRelated, TResult>
-            $relationship,
+        protected AggregateRelationLabel<
+            TParent,
+            TRelatedFields,
+            TRelated,
+            TResult,
+        > $relationship,
         protected vec<TRelated> $models = vec[],
     ) {}
 
@@ -26,9 +35,9 @@ final class BelongsToManyRelationship<TParent as EloquentModel, TRelatedFields, 
             $join is nonnull,
             'hasAttached() needs a belongs-to-many relation',
         );
-        $related = C\is_empty($this->models)
-            ? vec(await $this->factory->create(dict[], $model))
-            : $this->models;
+        $related = $this->models;
+        if (C\is_empty($related))
+            $related = vec(await $this->factory->create(dict[], $model));
         await self::attach(
             $model,
             $model->getAttributes()[$this->relationship->getParentKeyName()] ??
@@ -55,15 +64,20 @@ final class BelongsToManyRelationship<TParent as EloquentModel, TRelatedFields, 
             foreach ($pivot as $column => $value)
                 $row[$column] = \Hacklar\Value::scalar($value);
             $row[$join['local']] = \Hacklar\Value::scalar($parentKey);
-            $row[$join['foreign']] =
-                \Hacklar\Value::scalar($item->getAttributes()[$relatedKey] ?? null);
+            $row[$join['foreign']] = \Hacklar\Value::scalar(
+                $item->getAttributes()[$relatedKey] ?? null,
+            );
             $discriminator = $join['discriminator'] ?? null;
             if ($discriminator is nonnull)
                 $row[$discriminator[0]] = $discriminator[1];
             $rows[] = $row;
         }
         foreach ($rows as $row)
-            await \Hacklar\Writes::insert($parent->getConnection(), $join['table'], vec[$row]);
+            await \Hacklar\Writes::insert(
+                $parent->getConnection(),
+                $join['table'],
+                vec[$row],
+            );
     }
 
     public function recycle(
@@ -71,7 +85,8 @@ final class BelongsToManyRelationship<TParent as EloquentModel, TRelatedFields, 
         ?\Hacklar\Executor $executor = null,
     ): this {
         $relationship = clone $this;
-        $relationship->factory = $this->factory->recycle($recycle)->onExecutor($executor);
+        $relationship->factory =
+            $this->factory->recycle($recycle)->onExecutor($executor);
         return $relationship;
     }
 }

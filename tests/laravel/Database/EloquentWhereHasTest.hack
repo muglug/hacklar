@@ -28,7 +28,9 @@ use type Illuminate\Database\Eloquent\Builder;
 final class EloquentWhereHasTest extends TestCase {
     public async function testWhereRelationCallback(): Awaitable<void> {
         $db = await self::seeded();
-        foreach (vec[tuple('public', 1), tuple('private', 2)] as list($title, $id)) {
+        foreach (
+            vec[tuple('public', 1), tuple('private', 2)] as list($title, $id)
+        ) {
             $whereRelation = Models\RelUser::query($db)
                 ->whereRelation(Models\RelUserRelations::posts, #title, $title);
             $whereHas = Models\RelUser::query($db)->whereHas(
@@ -96,7 +98,11 @@ final class EloquentWhereHasTest extends TestCase {
         self::assertSame(
             vec[1],
             await Models\RelUser::query($db)
-                ->whereRelation(Models\RelUserRelations::posts, #title, 'public')
+                ->whereRelation(
+                    Models\RelUserRelations::posts,
+                    #title,
+                    'public',
+                )
                 ->pluck(#id),
         );
     }
@@ -106,7 +112,11 @@ final class EloquentWhereHasTest extends TestCase {
         self::assertSame(
             vec[1, 2],
             await Models\RelUser::query($db)
-                ->whereRelation(Models\RelUserRelations::posts, #title, 'public')
+                ->whereRelation(
+                    Models\RelUserRelations::posts,
+                    #title,
+                    'public',
+                )
                 ->orWhereRelation(
                     Models\RelUserRelations::posts,
                     #title,
@@ -224,19 +234,19 @@ final class EloquentWhereHasTest extends TestCase {
         self::assertCount(2, $users);
     }
 
-    private static function tagged(
-        string $name,
-    ): (function(Builder<Models\RelPostFields, Models\RelPost>): mixed) {
-        return $posts ==> $posts->whereRelation(
-            Models\RelPostRelations::tags,
-            #name,
-            $name,
-        );
+    private static function tagged(string $name): (function(
+        Builder<Models\RelPostFields, Models\RelPost>,
+    ): mixed) {
+        return (Builder<Models\RelPostFields, Models\RelPost> $posts) ==>
+            $posts->whereRelation(Models\RelPostRelations::tags, #name, $name);
     }
 
     private static async function seeded(): Awaitable<Connection> {
         $db = await relation_database();
-        foreach (vec[tuple(1, 'public', 'test'), tuple(2, 'private', 'test2')] as list($id, $title, $tag)) {
+        foreach (
+            vec[tuple(1, 'public', 'test'), tuple(2, 'private', 'test2')] as
+                list($id, $title, $tag)
+        ) {
             $user = await Models\RelUser::create($db, shape(
                 'id' => $id,
                 'email' => 'user'.$id.'@example.com',
@@ -245,7 +255,10 @@ final class EloquentWhereHasTest extends TestCase {
             ));
             $post = await $user->posts()
                 ->create(shape('id' => $id, 'title' => $title));
-            await Models\RelTag::create($db, shape('id' => $id, 'name' => $tag));
+            await Models\RelTag::create(
+                $db,
+                shape('id' => $id, 'name' => $tag),
+            );
             await $post->tags()->attach($db, keyset[$id]);
         }
         return $db;

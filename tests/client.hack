@@ -563,7 +563,8 @@ async function feature_client_tests(): Awaitable<void> {
                 ->create(),
         );
         invariant(
-            $createdRows->offsetGet(1)->id === 20002 && $createdRows->offsetGet(1)->exists,
+            $createdRows->offsetGet(1)->id === 20002 &&
+                $createdRows->offsetGet(1)->exists,
             'Factory persists typed models',
         );
         $ability = new Hacklar\Ability<string, int>(

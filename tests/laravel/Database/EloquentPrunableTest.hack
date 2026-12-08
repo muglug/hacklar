@@ -32,7 +32,8 @@ final class EloquentPrunableTest extends TestCase {
         $db = await eloquent_database();
         await self::assertThrowsAsync(
             \LogicException::class,
-            () ==> (new PrunableTestModelMissingPrunableMethod($db))->pruneAll(),
+            () ==>
+                (new PrunableTestModelMissingPrunableMethod($db))->pruneAll(),
             'Please implement the prunable method on your model.',
         );
     }
@@ -56,7 +57,8 @@ final class EloquentPrunableTest extends TestCase {
             $db,
             Vec\map(
                 Vec\range(1, 500),
-                $id ==> shape('id' => $id, 'deleted_at' => '2024-01-01 00:00:00'),
+                $id ==>
+                    shape('id' => $id, 'deleted_at' => '2024-01-01 00:00:00'),
             ),
         );
         $events = new \HH\Lib\Ref(vec<int>[]);
@@ -69,6 +71,10 @@ final class EloquentPrunableTest extends TestCase {
         self::assertSame(
             200,
             await Models\EleSoftPrunable::withTrashed($db)->count(),
+        );
+        self::assertSame(
+            0,
+            await Models\EleSoftPrunable::withTrashed($db, false)->count(),
         );
         self::assertCount(3, $events->value);
     }

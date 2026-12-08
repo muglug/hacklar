@@ -30,6 +30,7 @@ use type Illuminate\Database\Eloquent\Attributes\{
  */
 final class ModelInspector {
     public function __construct(
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         private ?(function(string): mixed) $policyFor = null,
     ) {}
 
@@ -49,16 +50,11 @@ final class ModelInspector {
             $model->getTable(),
             $this->getPolicy($model),
             await $this->getAttributes($model, $db),
-            $model->relationDefinitions(),
-            Vec\map(
-                $model->getDispatchedEventNames(),
-                $event ==> shape('event' => $event, 'class' => 'Closure'),
-            ),
+            $this->getRelations($model),
+            $this->getEvents($model),
             $this->getObservers($model),
-            self::classAttribute<CollectedBy>($model)?->collectionClass ??
-                nameof \Illuminate\Database\Eloquent\Collection,
-            self::classAttribute<UseEloquentBuilder>($model)?->builderClass ??
-                \get_class($model->newQuery()),
+            $this->getCollectedBy($model),
+            $this->getBuilder($model),
             $this->getResource($model),
         );
     }
@@ -85,9 +81,44 @@ final class ModelInspector {
                 'fillable' => $model->isFillable($column['name']),
                 'hidden' => self::attributeIsHidden($column['name'], $model),
                 'appended' => null,
-                'cast' => self::castOf($casts[$column['name']] ?? null),
+                'cast' => $this->getCastType($column['name'], $casts),
             ),
         );
+    }
+
+    protected function getRelations(
+        EloquentModel $model,
+    ): vec<ModelRelationInfo> {
+        return $model->relationDefinitions();
+    }
+
+    protected function getEvents(EloquentModel $model): vec<ModelEventInfo> {
+        return Vec\map(
+            $model->getDispatchedEventNames(),
+            $event ==> shape('event' => $event, 'class' => 'Closure'),
+        );
+    }
+
+    protected function getCollectedBy(EloquentModel $model): string {
+        return self::classAttribute<CollectedBy>($model)?->collectionClass ??
+            nameof \Illuminate\Database\Eloquent\Collection;
+    }
+
+    protected function getBuilder(EloquentModel $model): string {
+        return
+            self::classAttribute<UseEloquentBuilder>($model)?->builderClass ??
+            \get_class($model->newQuery());
+    }
+
+    // Generated models cast every column from its schema type; a string
+    // column needs no cast, so it reports none, as an uncast Laravel
+    // attribute does.
+    protected function getCastType(
+        string $column,
+        dict<string, string> $casts,
+    ): ?string {
+        $cast = $casts[$column] ?? null;
+        return $cast === 'string' ? null : $cast;
     }
 
     protected function getPolicy(EloquentModel $model): ?string {
@@ -132,13 +163,6 @@ final class ModelInspector {
         );
     }
 
-    // Generated models cast every column from its schema type; a string
-    // column needs no cast, so it reports none, as an uncast Laravel
-    // attribute does.
-    private static function castOf(?string $cast): ?string {
-        return $cast === 'string' ? null : $cast;
-    }
-
     protected static function attributeIsHidden(
         string $attribute,
         EloquentModel $model,
@@ -178,6 +202,7 @@ final class ModelInspector {
         <<__Enforceable>> reify TAttribute as \HH\ClassAttribute,
     >(EloquentModel $model): ?TAttribute {
         return (new \ReflectionObject($model))->getAttributeClass(
+            /* HAKANA_IGNORE[InvalidArgument] A reified ClassAttribute class is a class attribute class. */
             \HH\ReifiedGenerics\get_class_from_type<TAttribute>(),
         );
     }

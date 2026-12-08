@@ -21,6 +21,8 @@ ROOT = Path(__file__).resolve().parent.parent
 SOURCES = [
     ROOT / "src/Illuminate/Database/Query/Builder.hack",
     ROOT / "src/Illuminate/Database/Eloquent/Builder.hack",
+    # Builder's relation-existence methods live in this trait.
+    ROOT / "src/Illuminate/Database/Eloquent/Concerns/QueriesRelationships.hack",
 ]
 RELATIONS = ROOT / "src/Illuminate/Database/Eloquent/Relations"
 TARGET = ROOT / "src/HackCompat/Database/ForwardsRelationQueries.hack"
@@ -28,7 +30,8 @@ MODEL_TARGET = ROOT / "src/HackCompat/Database/ForwardsModelQueries.hack"
 MODEL_SOURCES = [
     ROOT / "src/Illuminate/Database/Eloquent/Model.hack",
     ROOT / "src/Illuminate/Database/Eloquent/SoftDeletes.hack",
-    *sorted((ROOT / "src/Illuminate/Database/Eloquent/Concerns").glob("*.hack")),
+    *sorted(p for p in (ROOT / "src/Illuminate/Database/Eloquent/Concerns").glob("*.hack")
+            if p not in SOURCES),
     *sorted((ROOT / "generated").rglob("*.hack")),
     # The ported laravel/framework tests define no models, and their
     # helper classes' method names must not suppress forwarders.

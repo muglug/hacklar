@@ -68,7 +68,10 @@ final class DatabaseEloquentBroadcastingTest extends TestCase {
             'private-App.Models.EleBroadcastItem.1',
             $channels[0]->name,
         );
-        self::assertSame('Taylor', ($event->model as Models\EleBroadcastItem)->name);
+        self::assertSame(
+            'Taylor',
+            ($event->model as Models\EleBroadcastItem)->name,
+        );
     }
 
     public async function testChannelRouteFormatting(): Awaitable<void> {
@@ -88,7 +91,10 @@ final class DatabaseEloquentBroadcastingTest extends TestCase {
         await $model->delete();
 
         $event = $this->dispatched($event ==> $event->event() === 'trashed');
-        self::assertSame('Bean', ($event->model as Models\EleBroadcastItem)->name);
+        self::assertSame(
+            'Bean',
+            ($event->model as Models\EleBroadcastItem)->name,
+        );
         self::assertSame(
             'private-App.Models.EleBroadcastItem.2',
             $event->broadcastOn()[0]->name,
@@ -110,10 +116,9 @@ final class DatabaseEloquentBroadcastingTest extends TestCase {
 
         $model->name = 'Graham';
         await $model->save();
-        self::assertFalse(C\any(
-            $this->events(),
-            $event ==> $event->event() === 'updated',
-        ));
+        self::assertFalse(
+            C\any($this->events(), $event ==> $event->event() === 'updated'),
+        );
     }
 
     public async function testBroadcastNameDefault(): Awaitable<void> {
@@ -239,7 +244,9 @@ final class DatabaseEloquentBroadcastingTest extends TestCase {
 final class RecordingModelBroadcaster implements Broadcaster {
     public vec<(vec<string>, string, dict<string, mixed>)> $broadcasts = vec[];
 
-    public async function auth(\Illuminate\Http\Request $_request): Awaitable<mixed> {
+    public async function auth(
+        \Illuminate\Http\Request $_request,
+    ): Awaitable<mixed> {
         return null;
     }
 

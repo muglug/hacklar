@@ -24,8 +24,14 @@ final class ModelInspectorTest extends TestCase {
         $info = await (new ModelInspector())
             ->inspect(Models\EleAttributedItem::class);
         self::assertModelInfo($info->toArray(), $db->getName());
-        self::assertSame(nameof EleItemCollection, $info->offsetGet('collection'));
-        self::assertSame(nameof Models\EleAttributedItemQuery, $info->offsetGet('builder'));
+        self::assertSame(
+            nameof EleItemCollection,
+            $info->offsetGet('collection'),
+        );
+        self::assertSame(
+            nameof Models\EleAttributedItemQuery,
+            $info->offsetGet('builder'),
+        );
         self::assertNull($info->offsetGet('resource'));
         self::assertSame(vec[], $info->relations);
         self::assertThrows(
@@ -53,7 +59,10 @@ final class ModelInspectorTest extends TestCase {
             ],
             $info->relations,
         );
-        self::assertSame(nameof \Illuminate\Database\Eloquent\Collection, $info->collection);
+        self::assertSame(
+            nameof \Illuminate\Database\Eloquent\Collection,
+            $info->collection,
+        );
         self::assertNull($info->policy);
     }
 
@@ -88,32 +97,37 @@ final class ModelInspectorTest extends TestCase {
         dict<arraykey, mixed> $info,
         string $database,
     ): void {
-        self::assertSame(nameof Models\EleAttributedItem, $info['class']);
-        self::assertSame($database, $info['database']);
-        self::assertSame('ele_attributed_items', $info['table']);
-        self::assertSame(nameof EleItemPolicy, $info['policy']);
-        $attributes = vec($info['attributes'] as KeyedContainer<_, _>);
+        self::assertSame(nameof Models\EleAttributedItem, (
+            $info['class'] ?? null
+        ));
+        self::assertSame($database, ($info['database'] ?? null));
+        self::assertSame('ele_attributed_items', ($info['table'] ?? null));
+        self::assertSame(nameof EleItemPolicy, ($info['policy'] ?? null));
+        $attributes =
+            vec(($info['attributes'] ?? null) as KeyedContainer<_, _>);
         self::assertCount(4, $attributes);
         $byName = dict[];
         foreach ($attributes as $attribute) {
             $attribute = $attribute as KeyedContainer<_, _>;
             $byName[(string)$attribute['name']] = $attribute;
         }
-        self::assertSame(vec['id', 'name', 'secret', 'slug'], Vec\keys($byName));
-        self::assertFalse($byName['id']['fillable'] as bool);
-        self::assertFalse($byName['id']['nullable'] as bool);
-        self::assertTrue($byName['name']['fillable'] as bool);
-        self::assertFalse($byName['name']['unique'] as bool);
-        self::assertTrue($byName['secret']['nullable'] as bool);
-        self::assertTrue($byName['secret']['hidden'] as bool);
-        self::assertFalse($byName['secret']['fillable'] as bool);
-        self::assertTrue($byName['slug']['unique'] as bool);
-        self::assertNull($byName['slug']['cast']);
-        self::assertNull($byName['slug']['appended']);
-        self::assertTrue(C\every(
-            $byName,
-            $attribute ==> $attribute['type'] is string,
-        ));
+        self::assertSame(
+            vec['id', 'name', 'secret', 'slug'],
+            Vec\keys($byName),
+        );
+        self::assertFalse(($byName['id']['fillable'] ?? null) as bool);
+        self::assertFalse(($byName['id']['nullable'] ?? null) as bool);
+        self::assertTrue(($byName['name']['fillable'] ?? null) as bool);
+        self::assertFalse(($byName['name']['unique'] ?? null) as bool);
+        self::assertTrue(($byName['secret']['nullable'] ?? null) as bool);
+        self::assertTrue(($byName['secret']['hidden'] ?? null) as bool);
+        self::assertFalse(($byName['secret']['fillable'] ?? null) as bool);
+        self::assertTrue(($byName['slug']['unique'] ?? null) as bool);
+        self::assertNull(($byName['slug']['cast'] ?? null));
+        self::assertNull(($byName['slug']['appended'] ?? null));
+        self::assertTrue(
+            C\every($byName, $attribute ==> $attribute['type'] is string),
+        );
     }
 }
 

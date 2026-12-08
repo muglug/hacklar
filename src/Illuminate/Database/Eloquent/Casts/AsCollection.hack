@@ -11,6 +11,7 @@ use type Illuminate\Support\Collection;
  */
 final abstract class AsCollection {
     public static function castUsing(
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         vec<string> $_arguments = vec[],
     ): CastsAttributes<?string, Collection<arraykey, mixed>> {
         return self::map(($item) ==> $item, ($item)[] ==> $item);
@@ -26,13 +27,15 @@ final abstract class AsCollection {
                 $data = Json::decode($value);
                 $items = dict[];
                 if ($data is KeyedContainer<_, _>) {
-                    foreach ($data as $key => $item) $items[$key] = $from($item);
+                    foreach ($data as $key => $item)
+                        $items[$key] = $from($item);
                 }
                 return new Collection($items);
             },
             (Collection<arraykey, T> $value)[] ==> {
                 $items = dict[];
-                foreach ($value->all() as $key => $item) $items[$key] = $to($item);
+                foreach ($value->all() as $key => $item)
+                    $items[$key] = $to($item);
                 return PureJson::encode($items);
             },
         );

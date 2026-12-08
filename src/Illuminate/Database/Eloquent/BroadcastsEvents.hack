@@ -77,13 +77,15 @@ trait BroadcastsEvents<TFields, TInsert, TUpdate, TModel as BroadcastableModel>
         if ($broadcast is null) return;
         $connection = $model->getConnection();
         await $broadcast->dispatch(
-            $model->broadcastAfterCommit() && $connection is \Hacklar\Transaction
+            $model->broadcastAfterCommit() &&
+            $connection is \Hacklar\Transaction
                 ? $connection
                 : null,
         );
     }
 
     public function broadcastCreated(
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         ?vec<Channel> $channels = null,
     ): ?PendingBroadcast {
         return $this->broadcastIfBroadcastChannelsExistForEvent(
@@ -94,6 +96,7 @@ trait BroadcastsEvents<TFields, TInsert, TUpdate, TModel as BroadcastableModel>
     }
 
     public function broadcastUpdated(
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         ?vec<Channel> $channels = null,
     ): ?PendingBroadcast {
         return $this->broadcastIfBroadcastChannelsExistForEvent(
@@ -104,6 +107,7 @@ trait BroadcastsEvents<TFields, TInsert, TUpdate, TModel as BroadcastableModel>
     }
 
     public function broadcastTrashed(
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         ?vec<Channel> $channels = null,
     ): ?PendingBroadcast {
         return $this->broadcastIfBroadcastChannelsExistForEvent(
@@ -114,6 +118,7 @@ trait BroadcastsEvents<TFields, TInsert, TUpdate, TModel as BroadcastableModel>
     }
 
     public function broadcastRestored(
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         ?vec<Channel> $channels = null,
     ): ?PendingBroadcast {
         return $this->broadcastIfBroadcastChannelsExistForEvent(
@@ -124,6 +129,7 @@ trait BroadcastsEvents<TFields, TInsert, TUpdate, TModel as BroadcastableModel>
     }
 
     public function broadcastDeleted(
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         ?vec<Channel> $channels = null,
     ): ?PendingBroadcast {
         return $this->broadcastIfBroadcastChannelsExistForEvent(

@@ -1,5 +1,6 @@
 namespace Hacklar\Test\Laravel\Database;
 
+use namespace HH\Lib\Str;
 use type Hacklar\Test\Laravel\TestCase;
 use type Illuminate\Database\Eloquent\Casts\AsBinary;
 
@@ -47,7 +48,7 @@ final class DatabaseEloquentAsBinaryCastTest extends TestCase {
     public function testGetDecodesUlidFromBinary(): void {
         $cast = AsBinary::ulid();
         self::assertSame(self::ULID, $cast->get($cast->set(self::ULID)));
-        self::assertSame(16, \strlen((string)$cast->set(self::ULID)));
+        self::assertSame(16, Str\length((string)$cast->set(self::ULID)));
     }
 
     public function testSetEncodesUlidToBinary(): void {
@@ -78,6 +79,7 @@ final class DatabaseEloquentAsBinaryCastTest extends TestCase {
 }
 
 <<__EntryPoint>>
-async function laravel_database_eloquent_as_binary_cast_test(): Awaitable<void> {
+async function laravel_database_eloquent_as_binary_cast_test(
+): Awaitable<void> {
     await (new DatabaseEloquentAsBinaryCastTest())->run();
 }

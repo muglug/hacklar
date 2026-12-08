@@ -8,14 +8,23 @@ use type Hacklar\AggregateRelationLabel;
  * from a factory (or a recycled model) or a given model, and supplies the
  * foreign key attribute named by the child's typed belongs-to label.
  */
-final class BelongsToRelationship<TModel as EloquentModel, TRelatedFields, TParent as EloquentModel, TResult> {
+final class BelongsToRelationship<
+    TModel as EloquentModel,
+    TRelatedFields,
+    TParent as EloquentModel,
+    TResult,
+> {
     protected ?mixed $resolved = null;
     private bool $isResolved = false;
 
     public function __construct(
         protected Factory<TParent> $factory,
-        protected AggregateRelationLabel<TModel, TRelatedFields, TParent, TResult>
-            $relationship,
+        protected AggregateRelationLabel<
+            TModel,
+            TRelatedFields,
+            TParent,
+            TResult,
+        > $relationship,
         protected ?TParent $model = null,
     ) {}
 
@@ -23,9 +32,8 @@ final class BelongsToRelationship<TModel as EloquentModel, TRelatedFields, TPare
         TModel $_model,
     ): Awaitable<dict<string, mixed>> {
         return dict[
-            $this->relationship->getParentKeyName() => await $this->resolver(
-                $this->relationship->getRelatedKeyName(),
-            ),
+            $this->relationship->getParentKeyName() =>
+                await $this->resolver($this->relationship->getRelatedKeyName()),
         ];
     }
 
@@ -33,10 +41,12 @@ final class BelongsToRelationship<TModel as EloquentModel, TRelatedFields, TPare
         if ($this->isResolved) return $this->resolved;
         $instance = $this->model;
         if ($instance is null) {
-            $recycled = $this->factory->getRandomRecycledModel(
-                $this->factory->modelName(),
-            );
-            $instance = $recycled ?? await $this->factory->createOne();
+            $recycled = $this->factory
+                /* HAKANA_IGNORE[PossiblyInvalidArgument] TParent is a model class. */
+                ->getRandomRecycledModel($this->factory->modelName());
+            $instance = $recycled;
+            if ($instance is null)
+                $instance = await $this->factory->createOne();
         }
         $this->resolved = $instance->getAttributeByName($key);
         $this->isResolved = true;
@@ -47,7 +57,8 @@ final class BelongsToRelationship<TModel as EloquentModel, TRelatedFields, TPare
         Recycled $recycle,
         ?\Hacklar\Executor $executor = null,
     ): this {
-        $this->factory = $this->factory->recycle($recycle)->onExecutor($executor);
+        $this->factory =
+            $this->factory->recycle($recycle)->onExecutor($executor);
         return $this;
     }
 }

@@ -19,6 +19,7 @@ final class ArrayObject<Tk as arraykey, Tv>
         $this->storage = dict($items);
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function offsetExists(Tk $key): bool {
         return C\contains_key($this->storage, $key);
     }
@@ -31,6 +32,7 @@ final class ArrayObject<Tk as arraykey, Tv>
         $this->storage[$key] = $value;
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function offsetUnset(Tk $key): void {
         unset($this->storage[$key]);
     }
@@ -39,6 +41,7 @@ final class ArrayObject<Tk as arraykey, Tv>
         return $this->storage;
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function collect(): \Illuminate\Support\Collection<Tk, Tv> {
         return new \Illuminate\Support\Collection($this->storage);
     }
@@ -52,7 +55,8 @@ final class ArrayObject<Tk as arraykey, Tv>
     }
 
     public function getIterator(): Iterator<Tv> {
-        foreach ($this->storage as $value) yield $value;
+        foreach ($this->storage as $value)
+            yield $value;
     }
 
     public function count(): int {

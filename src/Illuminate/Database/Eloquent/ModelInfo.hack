@@ -57,6 +57,7 @@ final class ModelInfo
         ];
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function offsetExists(string $offset): bool {
         return \HH\Lib\C\contains_key($this->toArray(), $offset);
     }
@@ -76,6 +77,7 @@ final class ModelInfo
         );
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function offsetUnset(string $_offset): void {
         throw new \LogicException(
             nameof self.' may not be mutated using array access.',

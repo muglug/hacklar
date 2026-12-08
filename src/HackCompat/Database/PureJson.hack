@@ -18,18 +18,20 @@ final abstract class PureJson {
         if ($value is float) return self::float($value);
         if ($value is string) return self::string($value);
         if ($value is vec<_> || $value is keyset<_>)
-            return '['.Str\join(Vec\map($value, $item ==> self::encode($item)), ',').']';
+            return '['.
+                Str\join(Vec\map($value, $item ==> self::encode($item)), ',').
+                ']';
         if ($value is dict<_, _>) {
             $keys = Vec\keys($value);
             if ($keys === Vec\range(0, C\count($keys) - 1) || C\is_empty($keys))
                 return C\is_empty($keys)
                     ? '[]'
                     : '['.
-                        Str\join(
-                            Vec\map($value, $item ==> self::encode($item)),
-                            ',',
-                        ).
-                        ']';
+                    Str\join(
+                        Vec\map($value, $item ==> self::encode($item)),
+                        ',',
+                    ).
+                    ']';
             $members = vec[];
             foreach ($value as $key => $item)
                 $members[] = self::string((string)$key).':'.self::encode($item);
@@ -40,7 +42,9 @@ final abstract class PureJson {
 
     private static function float(float $value)[]: string {
         if (\is_nan($value) || \is_infinite($value))
-            throw new \InvalidArgumentException('Inf and NaN cannot be JSON encoded');
+            throw new \InvalidArgumentException(
+                'Inf and NaN cannot be JSON encoded',
+            );
         $text = (string)$value;
         if (
             !Str\contains($text, '.') &&
@@ -92,14 +96,18 @@ final abstract class PureJson {
                 $count = 1;
                 $code = $byte & 0x1f;
             } else {
-                throw new \InvalidArgumentException('Malformed UTF-8 characters');
+                throw
+                    new \InvalidArgumentException('Malformed UTF-8 characters');
             }
             if ($i + $count >= $length)
-                throw new \InvalidArgumentException('Malformed UTF-8 characters');
+                throw
+                    new \InvalidArgumentException('Malformed UTF-8 characters');
             for ($j = 1; $j <= $count; $j++) {
                 $next = \ord($value[$i + $j]);
                 if (($next & 0xc0) !== 0x80)
-                    throw new \InvalidArgumentException('Malformed UTF-8 characters');
+                    throw new \InvalidArgumentException(
+                        'Malformed UTF-8 characters',
+                    );
                 $code = ($code << 6) | ($next & 0x3f);
             }
             $i += $count + 1;

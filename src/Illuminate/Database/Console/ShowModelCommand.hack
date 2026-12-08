@@ -18,6 +18,7 @@ final class ShowModelCommand extends DatabaseInspectionCommand {
     public function __construct(
         \Illuminate\Database\DatabaseManager $connections,
         private dict<string, class<EloquentModel>> $models,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         ?ModelInspector $inspector = null,
     ) {
         parent::__construct($connections);

@@ -59,6 +59,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
     // property is left to the caller, which gets the typed attribute.
     protected static function resolveClassAttribute<
         <<__Enforceable>> reify TAttribute as \HH\ClassAttribute,
+    /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
     >(?class<mixed> $class = null): ?TAttribute {
         $class ??= static::class;
         $attributeClass = \HH\ReifiedGenerics\get_class_from_type<TAttribute>();
@@ -70,8 +71,10 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
         $found = null;
         $reflection = new \ReflectionClass($class);
         while ($reflection is \ReflectionClass && $found is null) {
+            /* HAKANA_IGNORE[InvalidArgument] A reified ClassAttribute class is a class attribute class. */
             $found = $reflection->getAttributeClass($attributeClass);
             foreach ($reflection->getTraits() as $trait) {
+                /* HAKANA_IGNORE[InvalidArgument] A reified ClassAttribute class is a class attribute class. */
                 $found ??= $trait->getAttributeClass($attributeClass);
             }
             $reflection = $reflection->getParentClass();
@@ -95,8 +98,8 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
             $this->keyType = $tableKeyType;
         $tableIncrementing = $table?->incrementing;
         if (
-            static::resolveClassAttribute<Attributes\WithoutIncrementing>() is
-                nonnull
+            static::resolveClassAttribute<Attributes\WithoutIncrementing>()
+                is nonnull
         ) {
             $this->incrementing = false;
         } else if ($tableIncrementing is nonnull) {
@@ -105,11 +108,13 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
             $this->incrementing = false;
         }
         if (C\is_empty($this->refreshes))
-            $this->refreshes =
-                static::resolveClassAttribute<Attributes\Refreshes>()?->columns ??
+            $this->refreshes = static::resolveClassAttribute<
+                Attributes\Refreshes,
+            >()?->columns ??
                 vec[];
         $this->mergeHidden(
-            static::resolveClassAttribute<Attributes\Hidden>()?->columns ?? vec[],
+            static::resolveClassAttribute<Attributes\Hidden>()?->columns ??
+                vec[],
         );
         $this->mergeVisible(
             static::resolveClassAttribute<Attributes\Visible>()?->columns ??
@@ -126,7 +131,9 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
             }
         }
         if ($this->guarded is null) {
-            if (static::resolveClassAttribute<Attributes\Unguarded>() is nonnull) {
+            if (
+                static::resolveClassAttribute<Attributes\Unguarded>() is nonnull
+            ) {
                 $this->guard(vec[]);
             } else {
                 $guarded = static::resolveClassAttribute<Attributes\Guarded>();
@@ -138,8 +145,8 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
             $table?->dateFormat;
         if ($this->timestamps) {
             if (
-                static::resolveClassAttribute<Attributes\WithoutTimestamps>() is
-                    nonnull
+                static::resolveClassAttribute<Attributes\WithoutTimestamps>()
+                    is nonnull
             ) {
                 $this->timestamps = false;
             } else {
@@ -147,8 +154,8 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
             }
         }
         if (C\is_empty($this->touches))
-            $this->touches =
-                static::resolveClassAttribute<Attributes\Touches>()?->relations ??
+            $this->touches = static::resolveClassAttribute<Attributes\Touches>()
+                ?->relations ??
                 vec[];
     }
 
@@ -203,6 +210,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
         return $model;
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function getRefreshes(): vec<string> {
         return $this->refreshes;
     }
@@ -569,6 +577,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
 
     // Runs the callback without broadcasting model events. The callback is
     // async, so the flag stays off until it finishes.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public static async function withoutBroadcasting<T>(
         (function(): Awaitable<T>) $callback,
     ): Awaitable<T> {
@@ -583,14 +592,18 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
 
     public function broadcastChannelRoute(): string {
         $class = \get_class($this);
-        return Str\replace($class, '\\', '.').'.{'.
-            \Illuminate\Support\Str::camel(Str\split($class, '\\') |> C\lastx($$)).
+        return Str\replace($class, '\\', '.').
+            '.{'.
+            \Illuminate\Support\Str::camel(
+                Str\split($class, '\\') |> C\lastx($$),
+            ).
             '}';
     }
 
     public function broadcastChannel(): string {
         $key = $this->getKey();
-        return Str\replace(\get_class($this), '\\', '.').'.'.
+        return Str\replace(\get_class($this), '\\', '.').
+            '.'.
             ($key is arraykey ? (string)$key : '');
     }
 
@@ -621,7 +634,8 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
     // A key column filled by HasUuids or HasUlids is a non-incrementing
     // string, as Laravel's HasUniqueStringIds overrides these.
     public function getKeyType(): string {
-        if (C\contains($this->uniqueIds(), $this->getKeyName())) return 'string';
+        if (C\contains($this->uniqueIds(), $this->getKeyName()))
+            return 'string';
         return $this->keyType;
     }
 

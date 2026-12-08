@@ -39,7 +39,11 @@ trait HasUniqueStringIds {
     ): noreturn {
         throw (new ModelNotFoundException())->setModel(
             \get_class($this),
-            vec[$value is arraykey ? $value : ($value is float ? (string)$value : '')],
+            vec[
+                $value is arraykey
+                    ? $value
+                    : ($value is float ? (string)$value : ''),
+            ],
         );
     }
 }

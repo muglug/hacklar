@@ -7,6 +7,7 @@ use type Illuminate\Support\Uri;
 // Laravel's AsUri: a text column as a Uri.
 final abstract class AsUri {
     public static function castUsing(
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         vec<string> $_arguments = vec[],
     ): CastsAttributes<?string, Uri> {
         return new ValueCast(

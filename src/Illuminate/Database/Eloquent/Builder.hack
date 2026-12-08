@@ -1074,8 +1074,8 @@ abstract class Builder<TFields, TModel>
             ($builder->take is nonnull || ($builder->skip ?? 0) > 0)
             ? $builder->fromPredicate($builder->writePredicate())
             : $builder->fromWhere();
-        $result =
-            await $this->db->execute(\Hacklar\Sql::raw('DELETE')->then($from));
+        $result = await $this->db
+            ->execute(\Hacklar\Sql::raw('DELETE')->then($from));
         return $result['affected'];
     }
 
