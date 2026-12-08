@@ -19,8 +19,10 @@ namespace Illuminate\Console;
  */
 abstract class Command {
     use Concerns\CallsCommands;
+    use Concerns\ConfiguresPrompts;
     use Concerns\InteractsWithIO;
     use Concerns\InteractsWithSignals;
+    use Concerns\PromptsForMissingInput;
 
     private bool $hidden = false;
     private ?Application $application = null;
@@ -175,13 +177,23 @@ abstract class Command {
                 ']';
         }
 
+        // A command that prompts for missing arguments takes them as
+        // optional, and fails on them in interact() when it cannot ask.
+        if ($this is \Illuminate\Contracts\Console\PromptsForMissingInput)
+            $required = 0;
+        $run = async (CommandInput $input) ==> {
+            $this->setInput($input);
+            await $this->interact($input);
+            await $handle($input);
+        };
+
         foreach (\HH\Lib\Vec\concat(vec[$name], $this->aliases) as $command) {
             $artisan->options(
                 $command.$usage,
                 $required,
                 $maximum,
                 $spec,
-                $handle,
+                $run,
             );
             if ($this->description !== '')
                 $artisan->describe($command, $this->description);

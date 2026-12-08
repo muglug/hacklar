@@ -146,6 +146,9 @@ abstract class ServiceProvider {
     public static dict<string, string> $optimizeCommands = dict[];
     public static dict<string, string> $optimizeClearCommands = dict[];
 
+    // The commands reload runs for packages, by key.
+    public static dict<string, string> $reloadCommands = dict[];
+
     // Register commands that should run on "optimize" or "optimize:clear".
     // The key defaults to the provider's class name without its namespace
     // and "ServiceProvider", in kebab case.
@@ -155,6 +158,24 @@ abstract class ServiceProvider {
         ?string $clear = null,
         ?string $key = null,
     ): void {
+        $key = $this->getProviderKey($key);
+
+        if ($optimize is nonnull && $optimize !== '')
+            self::$optimizeCommands[$key] = $optimize;
+
+        if ($clear is nonnull && $clear !== '')
+            self::$optimizeClearCommands[$key] = $clear;
+    }
+
+    // Register a command that should run on "reload".
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function reloads(string $reload, ?string $key = null): void {
+        self::$reloadCommands[$this->getProviderKey($key)] = $reload;
+    }
+
+    // Get a short descriptive key for the current service provider: the
+    // class name without its namespace and "ServiceProvider", in kebab case.
+    protected function getProviderKey(?string $key = null): string {
         if ($key is null) {
             $class = \HH\Lib\Str\split(nameof static, '\\');
             $base = $class[C\count($class) - 1];
@@ -163,11 +184,6 @@ abstract class ServiceProvider {
             ));
             if ($key === '') $key = $base;
         }
-
-        if ($optimize is nonnull && $optimize !== '')
-            self::$optimizeCommands[$key] = $optimize;
-
-        if ($clear is nonnull && $clear !== '')
-            self::$optimizeClearCommands[$key] = $clear;
+        return $key;
     }
 }

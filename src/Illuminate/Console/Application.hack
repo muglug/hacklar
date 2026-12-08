@@ -364,7 +364,10 @@ final class Application {
             $code = $failure->getCode();
             $status = $code !== 0 ? $code : 1;
             $log?->log(\Hacklar\LogLevel::ERROR, 'Command failed');
-            await $io->error($failure->getMessage());
+            // Without a message it is a handler's failure status (Laravel's
+            // return self::FAILURE), and the command wrote its own error.
+            if ($failure->getMessage() !== '')
+                await $io->error($failure->getMessage());
         } catch (ManuallyFailedException $failure) {
             $status = 1;
             $log?->log(\Hacklar\LogLevel::ERROR, 'Command failed');

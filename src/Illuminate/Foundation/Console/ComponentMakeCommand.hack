@@ -35,7 +35,7 @@ final class ComponentMakeCommand extends \Illuminate\Console\GeneratorCommand {
     public async function handle(CommandInput $input): Awaitable<bool> {
         if ($input->flag('view')) {
             $this->setInput($input);
-            await $this->promptForMissingArguments();
+            await $this->interact($input);
             await $this->writeView();
             return true;
         }

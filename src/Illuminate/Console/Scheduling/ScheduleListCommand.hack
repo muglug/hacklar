@@ -8,9 +8,8 @@ use type HackCompat\Cron\CronExpression;
 
 /**
  * Laravel's schedule:list command. --environment takes one environment
- * (Laravel's option repeats). Expressions are shown as defined: Laravel's
- * CronExpressionTimezoneConverter, which rewrites them into the display
- * timezone, is not ported, so --timezone changes only the due dates.
+ * (Laravel's option repeats). Expressions are rewritten into the display
+ * timezone by CronExpressionTimezoneConverter, as in Laravel.
  * Relative due dates are rendered in Carbon's diffForHumans style, and
  * the terminal width comes from $COLUMNS (80 by default) unless a
  * resolver is set. Output colour tags are not written.
@@ -73,19 +72,26 @@ final class ScheduleListCommand extends \Illuminate\Console\Command {
                 : $timezone;
             $nextDueDate =
                 $this->getNextDueDateForEvent($event, $eventTimezone);
-            $rows[] = dict[
-                'expression' => $event->expression,
-                'command' => $this->commandFor($event),
-                'description' => $event->description,
-                'next_due_date' => $nextDueDate->format('Y-m-d H:i:s P'),
-                'next_due_date_human' => $this->diffForHumans($nextDueDate),
-                'timezone' => $eventTimezone->getName(),
-                'has_mutex' => await $event->mutex->exists($event),
-                'repeat_seconds' =>
-                    $event->isRepeatable() ? $event->repeatSeconds : null,
-                'environments' => $event->environments,
-                'on_one_server' => $event->onOneServer,
-            ];
+            $hasMutex = await $event->mutex->exists($event);
+            foreach (
+                CronExpressionTimezoneConverter::forEvent(
+                    $event,
+                    $eventTimezone,
+                ) as $expression
+            )
+                $rows[] = dict[
+                    'expression' => $expression,
+                    'command' => $this->commandFor($event),
+                    'description' => $event->description,
+                    'next_due_date' => $nextDueDate->format('Y-m-d H:i:s P'),
+                    'next_due_date_human' => $this->diffForHumans($nextDueDate),
+                    'timezone' => $eventTimezone->getName(),
+                    'has_mutex' => $hasMutex,
+                    'repeat_seconds' =>
+                        $event->isRepeatable() ? $event->repeatSeconds : null,
+                    'environments' => $event->environments,
+                    'on_one_server' => $event->onOneServer,
+                ];
         }
         await $this->getOutput()->writeln(\json_encode($rows) as string);
     }
@@ -95,20 +101,27 @@ final class ScheduleListCommand extends \Illuminate\Console\Command {
         \DateTimeZone $timezone,
     ): Awaitable<void> {
         $terminalWidth = self::getTerminalWidth();
-        $expressionSpacing = $this->getCronExpressionSpacing($events);
+        $expressionSpacing =
+            $this->getCronExpressionSpacing($events, $timezone);
         $repeatExpressionSpacing = $this->getRepeatExpressionSpacing($events);
         $lines = vec[''];
         foreach ($events as $event) {
             foreach (
-                await $this->listEvent(
-                    $event,
-                    $terminalWidth,
-                    $expressionSpacing,
-                    $repeatExpressionSpacing,
-                    $timezone,
-                ) as $line
+                CronExpressionTimezoneConverter::forEvent($event, $timezone) as
+                    $converted
             ) {
-                if ($line !== '') $lines[] = $line;
+                foreach (
+                    await $this->listEvent(
+                        $event,
+                        $terminalWidth,
+                        $expressionSpacing,
+                        $repeatExpressionSpacing,
+                        $timezone,
+                        $converted,
+                    ) as $line
+                ) {
+                    if ($line !== '') $lines[] = $line;
+                }
             }
         }
         $lines[] = '';
@@ -116,14 +129,20 @@ final class ScheduleListCommand extends \Illuminate\Console\Command {
             await $this->line($line);
     }
 
-    private function getCronExpressionSpacing(vec<Event> $events): vec<int> {
-        $rows = Vec\map(
+    private function getCronExpressionSpacing(
+        vec<Event> $events,
+        \DateTimeZone $timezone,
+    ): vec<int> {
+        $rows = Vec\flatten(Vec\map(
             $events,
             $event ==> Vec\map(
-                Regex\split($event->expression, re'/\s+/'),
-                $field ==> Str\length($field),
+                CronExpressionTimezoneConverter::forEvent($event, $timezone),
+                $expression ==> Vec\map(
+                    Regex\split($expression, re'/\s+/'),
+                    $field ==> Str\length($field),
+                ),
             ),
-        );
+        ));
         $first = $rows[0] ?? vec[];
         return Vec\map_with_key(
             $first,
@@ -146,9 +165,12 @@ final class ScheduleListCommand extends \Illuminate\Console\Command {
         vec<int> $expressionSpacing,
         int $repeatExpressionSpacing,
         \DateTimeZone $timezone,
+        ?string $convertedExpression = null,
     ): Awaitable<vec<string>> {
-        $expression =
-            $this->formatCronExpression($event->expression, $expressionSpacing);
+        $expression = $this->formatCronExpression(
+            $convertedExpression ?? $event->expression,
+            $expressionSpacing,
+        );
         $repeatExpression = Str\pad_right(
             $this->getRepeatExpression($event),
             $repeatExpressionSpacing,

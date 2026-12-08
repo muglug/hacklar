@@ -13,12 +13,14 @@ trait Prohibitable {
     protected static bool $prohibitedFromRunning = false;
 
     // Indicate whether the command should be prohibited from running.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public static function prohibit(bool $prohibit = true): void {
         static::$prohibitedFromRunning = $prohibit;
     }
 
     // Determine if the command is prohibited from running and display a warning if so.
     protected async function isProhibited(
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         bool $quiet = false,
     ): Awaitable<bool> {
         if (!static::$prohibitedFromRunning) return false;

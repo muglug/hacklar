@@ -13,7 +13,6 @@ use type Illuminate\Support\NodePackageManager;
  * priority come from debug_backtrace() as in Laravel; a frame without a
  * file is skipped rather than resolved through reflection.
  */
-/* HAKANA_IGNORE[UnusedClass] Laravel API. */
 abstract final class DevCommands {
     private static ?NodePackageManager $packageManager = null;
     private static int $colorCount = 0;
@@ -108,6 +107,7 @@ abstract final class DevCommands {
     }
 
     // Register a Node package binary as a dev command.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public static function nodeExec(
         string $command,
         ?string $name = null,
@@ -151,14 +151,17 @@ abstract final class DevCommands {
         return self::fillInEmptyColors($commands);
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public static function inline(): void {
         self::$mode = DevCommandMode::INLINE;
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public static function stream(): void {
         self::$mode = DevCommandMode::STREAM;
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public static function tabs(): void {
         self::$mode = DevCommandMode::TABS;
     }
@@ -171,14 +174,17 @@ abstract final class DevCommands {
         self::$withTimestamps = true;
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public static function shouldIncludeTimestamps(): bool {
         return self::$withTimestamps;
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public static function disableAutoRestart(): void {
         self::$autoRestart = false;
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public static function shouldAutoRestart(): bool {
         return self::$autoRestart;
     }
@@ -187,6 +193,7 @@ abstract final class DevCommands {
         self::$bufferSize = $lines;
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public static function getBufferSize(): ?int {
         return self::$bufferSize;
     }
@@ -195,6 +202,7 @@ abstract final class DevCommands {
         self::$streamBufferSize = $lines;
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public static function getStreamBufferSize(): ?int {
         return self::$streamBufferSize;
     }

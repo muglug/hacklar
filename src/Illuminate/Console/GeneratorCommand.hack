@@ -3,7 +3,7 @@ namespace Illuminate\Console;
 use namespace HH\Lib\{C, Regex, Str, Vec};
 use type Illuminate\Filesystem\Filesystem;
 use type Illuminate\Foundation\Application as Laravel;
-use type Hacklar\{CommandUsageError, OptionType};
+use type Hacklar\OptionType;
 
 /**
  * Laravel's base for the make:* commands: it qualifies the class name
@@ -29,11 +29,10 @@ use type Hacklar\{CommandUsageError, OptionType};
 abstract class GeneratorCommand
     extends Command
     implements \Illuminate\Contracts\Console\PromptsForMissingInput {
+    use Concerns\FindsAvailableModels;
+
     // The type of class being generated.
     protected string $type = '';
-
-    // The name argument, after prompting when it was left out.
-    private string $nameArgument = '';
 
     // Reserved names that cannot be used for generation.
     protected vec<string> $reservedNames = vec[
@@ -183,7 +182,7 @@ abstract class GeneratorCommand
     // already exists.
     public async function handle(CommandInput $input): Awaitable<bool> {
         $this->setInput($input);
-        await $this->promptForMissingArguments();
+        await $this->interact($input);
 
         // First we need to ensure that the given name is not a reserved word
         // and that the class name will actually be valid. If it is not valid
@@ -228,28 +227,33 @@ abstract class GeneratorCommand
         string $_path,
     ): Awaitable<void> {}
 
-    // Asks for the name when it was left out, as PromptsForMissingInput
-    // does; unattended runs fail with Laravel's missing-argument error.
-    protected async function promptForMissingArguments(): Awaitable<void> {
-        $name = $this->argument(0);
-        if ($name is nonnull && Str\trim($name) !== '') {
-            $this->nameArgument = $name;
-            return;
-        }
-        $output = $this->getOutput();
-        if (!$output->interactive)
-            throw new CommandUsageError(
-                'Not enough arguments (missing: "name").',
-            );
-        list($question, $placeholder) = $this->promptForMissingArgumentsUsing();
-        $answer = await $output->ask(
-            $question.($placeholder === '' ? '' : ' '.$placeholder),
+    // The name argument and the options, for PromptsForMissingInput.
+    <<__Override>>
+    public function getDefinition(): (
+        string,
+        vec<\HackCompat\Console\InputArgument>,
+        vec<\HackCompat\Console\InputOption>,
+    ) {
+        return tuple(
+            $this->getName(),
+            vec[
+                new \HackCompat\Console\InputArgument(
+                    'name',
+                    \HackCompat\Console\InputArgument::REQUIRED,
+                    'The name of the '.Str\lowercase($this->type),
+                ),
+            ],
+            Vec\map_with_key(
+                $this->getOptions(),
+                ($name, $kind) ==> new \HackCompat\Console\InputOption(
+                    $name,
+                    null,
+                    $kind === OptionType::FLAG
+                        ? \HackCompat\Console\InputOption::VALUE_NONE
+                        : \HackCompat\Console\InputOption::VALUE_REQUIRED,
+                ),
+            ),
         );
-        if (Str\trim($answer) === '')
-            throw new CommandUsageError(
-                'Not enough arguments (missing: "name").',
-            );
-        $this->nameArgument = $answer;
     }
 
     // Parse the class name and format according to the root namespace.
@@ -411,7 +415,7 @@ abstract class GeneratorCommand
 
     // Get the desired class name from the input.
     protected function getNameInput(): string {
-        $name = Str\trim($this->nameArgument);
+        $name = Str\trim($this->argument(0) ?? '');
 
         return Str\strip_suffix(Str\strip_suffix($name, '.hack'), '.php');
     }
@@ -458,7 +462,9 @@ abstract class GeneratorCommand
     }
 
     // The question and placeholder for a missing name.
-    protected function promptForMissingArgumentsUsing(): (string, string) {
+    <<__Override>>
+    protected function promptForMissingArgumentsUsing(
+    ): dict<string, Concerns\MissingArgumentPrompt> {
         $placeholders = dict[
             'Cast' => 'E.g. Json',
             'Channel' => 'E.g. OrderChannel',
@@ -484,9 +490,12 @@ abstract class GeneratorCommand
             'Seeder' => 'E.g. UserSeeder',
             'Test' => 'E.g. UserTest',
         ];
-        return tuple(
-            'What should the '.Str\lowercase($this->type).' be named?',
-            $placeholders[$this->type] ?? '',
-        );
+        return dict[
+            'name' => shape(
+                'label' =>
+                    'What should the '.Str\lowercase($this->type).' be named?',
+                'placeholder' => $placeholders[$this->type] ?? '',
+            ),
+        ];
     }
 }

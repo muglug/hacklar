@@ -5358,6 +5358,66 @@
     "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\SupportsPivotInverseRelations": {
       "hack": "src/Illuminate/Database/Eloquent/Relations/Concerns/SupportsPivotInverseRelations.hack",
       "php": "src/Illuminate/Database/Eloquent/Relations/Concerns/SupportsPivotInverseRelations.php"
+    },
+    "Illuminate\\Console\\Concerns\\PromptsForMissingInput": {
+      "hack": "src/Illuminate/Console/Concerns/PromptsForMissingInput.hack",
+      "php": "src/Illuminate/Console/Concerns/PromptsForMissingInput.php"
+    },
+    "Illuminate\\Console\\Concerns\\ConfiguresPrompts": {
+      "hack": "src/Illuminate/Console/Concerns/ConfiguresPrompts.hack",
+      "php": "src/Illuminate/Console/Concerns/ConfiguresPrompts.php"
+    },
+    "Illuminate\\Console\\Concerns\\FindsAvailableModels": {
+      "hack": "src/Illuminate/Console/Concerns/FindsAvailableModels.hack",
+      "php": "src/Illuminate/Console/Concerns/FindsAvailableModels.php"
+    },
+    "Illuminate\\Console\\Scheduling\\CronExpressionTimezoneConverter": {
+      "hack": "src/Illuminate/Console/Scheduling/CronExpressionTimezoneConverter.hack",
+      "php": "src/Illuminate/Console/Scheduling/CronExpressionTimezoneConverter.php"
+    },
+    "Illuminate\\Foundation\\Console\\ChannelListCommand": {
+      "hack": "src/Illuminate/Foundation/Console/ChannelListCommand.hack",
+      "php": "src/Illuminate/Foundation/Console/ChannelListCommand.php"
+    },
+    "Illuminate\\Foundation\\Console\\ChannelMakeCommand": {
+      "hack": "src/Illuminate/Foundation/Console/ChannelMakeCommand.hack",
+      "php": "src/Illuminate/Foundation/Console/ChannelMakeCommand.php"
+    },
+    "Illuminate\\Foundation\\Console\\DevCommand": {
+      "hack": "src/Illuminate/Foundation/Console/DevCommand.hack",
+      "php": "src/Illuminate/Foundation/Console/DevCommand.php"
+    },
+    "Illuminate\\Foundation\\Console\\DevListCommand": {
+      "hack": "src/Illuminate/Foundation/Console/DevListCommand.hack",
+      "php": "src/Illuminate/Foundation/Console/DevListCommand.php"
+    },
+    "Illuminate\\Foundation\\Console\\DocsCommand": {
+      "hack": "src/Illuminate/Foundation/Console/DocsCommand.hack",
+      "php": "src/Illuminate/Foundation/Console/DocsCommand.php"
+    },
+    "Illuminate\\Foundation\\Console\\EnvironmentEncryptCommand": {
+      "hack": "src/Illuminate/Foundation/Console/EnvironmentEncryptCommand.hack",
+      "php": "src/Illuminate/Foundation/Console/EnvironmentEncryptCommand.php"
+    },
+    "Illuminate\\Foundation\\Console\\EnvironmentDecryptCommand": {
+      "hack": "src/Illuminate/Foundation/Console/EnvironmentDecryptCommand.hack",
+      "php": "src/Illuminate/Foundation/Console/EnvironmentDecryptCommand.php"
+    },
+    "Illuminate\\Foundation\\Console\\EventClearCommand": {
+      "hack": "src/Illuminate/Foundation/Console/EventClearCommand.hack",
+      "php": "src/Illuminate/Foundation/Console/EventClearCommand.php"
+    },
+    "Illuminate\\Foundation\\Console\\NotificationMakeCommand": {
+      "hack": "src/Illuminate/Foundation/Console/NotificationMakeCommand.hack",
+      "php": "src/Illuminate/Foundation/Console/NotificationMakeCommand.php"
+    },
+    "Illuminate\\Foundation\\Console\\ReloadCommand": {
+      "hack": "src/Illuminate/Foundation/Console/ReloadCommand.hack",
+      "php": "src/Illuminate/Foundation/Console/ReloadCommand.php"
+    },
+    "Illuminate\\Foundation\\Console\\RouteClearCommand": {
+      "hack": "src/Illuminate/Foundation/Console/RouteClearCommand.hack",
+      "php": "src/Illuminate/Foundation/Console/RouteClearCommand.php"
     }
   },
   "php_dependency_paths": {
@@ -5384,6 +5444,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "9c422b54b49cfce4e28ec8916e991661a0a549020116509be94993e6973f3650",
+  "upstream_snapshot_sha256": "fdf3ad136353589e851f4c57ffccdb726e0b5c77e7ed57effdaeedd686e6c931",
   "baseline": "laravel-parity-baseline.json"
 }

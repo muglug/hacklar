@@ -8,8 +8,7 @@ use type Hacklar\OptionType;
 
 /**
  * Laravel's optimize:clear. Like optimize, it skips the tasks whose
- * commands the application does not register (event:clear and
- * route:clear here).
+ * commands the application does not register.
  */
 final class OptimizeClearCommand extends \Illuminate\Console\Command {
     public function register(Artisan $artisan): void {

@@ -27,6 +27,7 @@ trait AuthorizesRequests {
     }
 
     // Authorize a given action for a user.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function authorizeForUser(
         ?string $user,
         string $ability,
@@ -76,6 +77,7 @@ trait AuthorizesRequests {
     }
 
     // Get the list of resource methods which do not have model parameters.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     protected function resourceMethodsWithoutModels(): vec<string> {
         return vec['index', 'create', 'store'];
     }

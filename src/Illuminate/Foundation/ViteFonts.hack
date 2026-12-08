@@ -6,10 +6,8 @@ use namespace HH\Lib\{C, Str, Vec};
  * Laravel's font manifest reader for the Vite fonts plugin. Laravel's
  * public_path() is the constructor's public path. Manifests are decoded
  * into Hack dicts and cached per path for the process, as Laravel's
- * static cache is. This port's Vite renders XHP tags and has no fonts()
- * helper yet, so callers render the resolved CSS themselves.
+ * static cache is. Vite::fonts() renders the result.
  */
-/* HAKANA_IGNORE[UnusedClass] Laravel API. */
 final class ViteFonts {
     // The cached font manifests.
     private static dict<string, dict<string, mixed>> $manifests = dict[];
@@ -180,7 +178,7 @@ final class ViteFonts {
 
     // Validate the structure of preload entries.
     public function ensureValidPreloads(
-        vec<dict<string, mixed>> $preloads,
+        KeyedContainer<int, dict<string, mixed>> $preloads,
         bool $isHot,
     ): void {
         $urlKey = $isHot ? 'url' : 'file';

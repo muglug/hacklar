@@ -2,7 +2,7 @@ namespace Illuminate\Foundation;
 
 use namespace Facebook\XHP\Core;
 use type Facebook\XHP\HTML\{link, script};
-use namespace HH\Lib\{C, Regex, Str, Vec};
+use namespace HH\Lib\{C, Dict, Regex, Str, Vec};
 final class Vite {
     const dict<string, string> CONTENT_TYPES = dict[
         'avif' => 'image/avif',
@@ -36,6 +36,8 @@ final class Vite {
     private ?string $integrityKey = 'integrity';
     private vec<string> $entryPoints = vec[];
     private dict<string, dict<string, string>> $preloadedAssets = dict[];
+    private ?ViteFonts $fonts = null;
+    private string $fontsManifestFilename = 'fonts-manifest.json';
 
     public function __construct(
         private string $assetRoot,
@@ -283,6 +285,168 @@ final class Vite {
 
     public function flush(): void {
         $this->preloadedAssets = dict[];
+        $this->fonts?->flush();
+        $this->fonts = null;
+    }
+
+    /**
+     * Laravel's fonts(): the preload links and inline style of the Vite
+     * fonts plugin's manifest, as HTML. Hack differences: the aliases are a
+     * vec (Laravel also takes one alias as a string); the public path the
+     * manifests and the CSS file are read from is the asset root's parent,
+     * under the build directory, and preload URLs are the root-relative
+     * public URLs the other tags use (Laravel prefixes the asset URL); the
+     * hot manifest sits beside the hot file, or in that public path when no
+     * hot file is set. Laravel's preload tag attribute resolvers are not
+     * ported, so the attributes are the manifest's and the nonce. Attribute
+     * values are HTML-escaped.
+     */
+    public function fonts(
+        ?vec<string> $aliases = null,
+    ): \Illuminate\Support\HtmlString {
+        $isHot = $this->isRunningHot();
+
+        $fonts = $this->viteFonts();
+
+        $manifest = $fonts->manifest(
+            $isHot,
+            $this->buildDirectory,
+            $this->fontsManifestFilename,
+            $this->hotFile ?? \dirname($this->assetRoot).'/hot',
+        );
+
+        if ($manifest is null) return new \Illuminate\Support\HtmlString('');
+
+        $fonts->ensureValidManifest($manifest);
+
+        $preloads = dict[];
+        $entries = $manifest['preloads'] ?? vec[];
+        if ($entries is KeyedContainer<_, _>) {
+            $index = 0;
+            foreach ($entries as $entry) {
+                $preload = dict[];
+                if ($entry is KeyedContainer<_, _>)
+                    foreach ($entry as $key => $value)
+                        $preload[(string)$key] = $value;
+                $preloads[$index] = $preload;
+                $index++;
+            }
+        }
+
+        if ($aliases is nonnull) {
+            $fonts->ensureValidFamilies($aliases, $manifest);
+
+            $preloads = Dict\filter(
+                $preloads,
+                $preload ==> {
+                    $alias = $preload['alias'] ?? null;
+                    return $alias is string && C\contains($aliases, $alias);
+                },
+            );
+        }
+
+        $fonts->ensureValidPreloads($preloads, $isHot);
+
+        $preloadsHtml = $this->renderFontPreloads($preloads);
+        $styleHtml = $this->renderFontStyle($manifest, $aliases);
+
+        return new \Illuminate\Support\HtmlString(
+            $preloadsHtml !== '' && $styleHtml !== ''
+                ? $preloadsHtml."\n".$styleHtml
+                : $preloadsHtml.$styleHtml,
+        );
+    }
+
+    // Render preload link tags for font entries.
+    protected function renderFontPreloads(
+        dict<int, dict<string, mixed>> $preloads,
+    ): string {
+        $tags = vec[];
+
+        foreach ($preloads as $preload) {
+            $url = $preload['url'] ?? null;
+            $url = $url is string
+                ? $url
+                : $this->publicUrl((string)($preload['file'] ?? ''));
+
+            if (C\contains_key($this->preloadedAssets, $url)) continue;
+
+            $attributes = $this->resolveFontPreloadAttributes($url, $preload);
+
+            $this->preloadedAssets[$url] =
+                Dict\filter_keys($attributes, $key ==> $key !== 'href');
+
+            $tags[] = '<link '.self::attributeString($attributes).' />';
+        }
+
+        return Str\join($tags, "\n");
+    }
+
+    // Resolve the attributes for a font preload tag.
+    protected function resolveFontPreloadAttributes(
+        string $url,
+        dict<string, mixed> $preload,
+    ): dict<string, string> {
+        $attributes = dict[
+            'rel' => 'preload',
+            'as' => (string)($preload['as'] ?? 'font'),
+            'href' => $url,
+        ];
+        $type = $preload['type'] ?? null;
+        if ($type is string) $attributes['type'] = $type;
+        $crossorigin = $preload['crossorigin'] ?? null;
+        if ($crossorigin is string) $attributes['crossorigin'] = $crossorigin;
+        $nonce = $this->nonce;
+        if ($nonce is nonnull) $attributes['nonce'] = $nonce;
+        return $attributes;
+    }
+
+    // Render the inline style block for the font manifest.
+    protected function renderFontStyle(
+        dict<string, mixed> $manifest,
+        ?vec<string> $aliases,
+    ): string {
+        $css = $this->viteFonts()
+            ->resolveStyleContent($manifest, $aliases, $this->buildDirectory);
+
+        if ($css === '') return '';
+
+        $nonce = $this->nonce;
+        $attributes = $nonce is null
+            ? ''
+            : ' '.self::attributeString(dict['nonce' => $nonce]);
+
+        return '<style'.$attributes.">\n".Str\trim($css, "\n")."\n</style>";
+    }
+
+    // Get the ViteFonts instance.
+    protected function viteFonts(): ViteFonts {
+        $fonts = $this->fonts;
+        if ($fonts is null) {
+            $fonts = new ViteFonts(\dirname($this->assetRoot));
+            $this->fonts = $fonts;
+        }
+        return $fonts;
+    }
+
+    // Set the font manifest filename.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public function useFontsManifestFilename(string $filename): this {
+        $this->fontsManifestFilename = $filename;
+        return $this;
+    }
+
+    private static function attributeString(
+        dict<string, string> $attributes,
+    ): string {
+        return Str\join(
+            Vec\map_with_key(
+                $attributes,
+                ($key, $value) ==>
+                    $key.'="'.\htmlspecialchars($value, \ENT_QUOTES).'"',
+            ),
+            ' ',
+        );
     }
 
     // The manifest's content hash, or null before a build.
