@@ -1283,6 +1283,13 @@ final class Blueprint {
         return $this->table;
     }
 
+    // Laravel's SQLite rebuild state. The SQLite grammar does not rebuild
+    // tables yet, so no blueprint holds one and this is always null.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function getState(): ?BlueprintState {
+        return null;
+    }
+
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function getPrefix(): string {
         return $this->prefix;

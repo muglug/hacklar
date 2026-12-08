@@ -30,8 +30,6 @@ use type Illuminate\Database\Schema\Grammars\{GrammarConfig, MySqlGrammar};
  * - testAddingEnum, testAddingSet, testAddingJson, testAddingJsonb,
  *   testCreateTableWith{Virtual,Stored}AsColumn*: enum/set lists and
  *   JSON selectors.
- * - testAddingForeignID, testAddingForeignUuid: they compare against
- *   ForeignIdColumnDefinition instances built with a connection double.
  * - testDropAllTablesWithPrefixAndSchema, testDropAllViewsWithPrefixAndSchema:
  *   schema-qualified names in the drop lists.
  * - testGrammarsAreMacroable: no macros.
@@ -1886,6 +1884,60 @@ final class DatabaseMySqlSchemaGrammarTest extends TestCase {
                 'alter table `links` add `url` varchar(2083) character set `ascii` not null',
                 'alter table `links` add `url_hash_virtual` varchar(64) character set `ascii` as (sha2(url, 256))',
                 'alter table `links` add `url_hash_stored` varchar(64) character set `ascii` as (sha2(url, 256)) stored',
+            ],
+            $statements,
+        );
+    }
+
+    public function testAddingForeignID(): void {
+        $blueprint = new Blueprint(self::grammar(), 'users');
+        $foreignId = $blueprint->foreignId('foo');
+        $blueprint->foreignId('company_id')->constrained();
+        $blueprint->foreignId('laravel_idea_id')->constrained();
+        $blueprint->foreignId('team_id')->references('id')->on('teams');
+        $blueprint->foreignId('team_column_id')->constrained('teams');
+
+        $statements = self::sql($blueprint);
+
+        self::assertInstanceOf(ForeignIdColumnDefinition::class, $foreignId);
+        self::assertSame(
+            vec[
+                'alter table `users` add `foo` bigint unsigned not null',
+                'alter table `users` add `company_id` bigint unsigned not null',
+                'alter table `users` add constraint `users_company_id_foreign` foreign key (`company_id`) references `companies` (`id`)',
+                'alter table `users` add `laravel_idea_id` bigint unsigned not null',
+                'alter table `users` add constraint `users_laravel_idea_id_foreign` foreign key (`laravel_idea_id`) references `laravel_ideas` (`id`)',
+                'alter table `users` add `team_id` bigint unsigned not null',
+                'alter table `users` add constraint `users_team_id_foreign` foreign key (`team_id`) references `teams` (`id`)',
+                'alter table `users` add `team_column_id` bigint unsigned not null',
+                'alter table `users` add constraint `users_team_column_id_foreign` foreign key (`team_column_id`) references `teams` (`id`)',
+            ],
+            $statements,
+        );
+    }
+
+    public function testAddingForeignUuid(): void {
+        $blueprint = new Blueprint(self::grammar(), 'users');
+        $foreignUuid = $blueprint->foreignUuid('foo');
+        $blueprint->foreignUuid('company_id')->constrained();
+        $blueprint->foreignUuid('laravel_idea_id')->constrained();
+        $blueprint->foreignUuid('team_id')->references('id')->on('teams');
+        $blueprint->foreignUuid('team_column_id')->constrained('teams');
+
+        $statements = self::sql($blueprint);
+
+        self::assertInstanceOf(ForeignIdColumnDefinition::class, $foreignUuid);
+        self::assertSame(
+            vec[
+                'alter table `users` add `foo` char(36) not null',
+                'alter table `users` add `company_id` char(36) not null',
+                'alter table `users` add constraint `users_company_id_foreign` foreign key (`company_id`) references `companies` (`id`)',
+                'alter table `users` add `laravel_idea_id` char(36) not null',
+                'alter table `users` add constraint `users_laravel_idea_id_foreign` foreign key (`laravel_idea_id`) references `laravel_ideas` (`id`)',
+                'alter table `users` add `team_id` char(36) not null',
+                'alter table `users` add constraint `users_team_id_foreign` foreign key (`team_id`) references `teams` (`id`)',
+                'alter table `users` add `team_column_id` char(36) not null',
+                'alter table `users` add constraint `users_team_column_id_foreign` foreign key (`team_column_id`) references `teams` (`id`)',
             ],
             $statements,
         );

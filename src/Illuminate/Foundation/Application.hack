@@ -94,6 +94,8 @@ final class Application
     private string $fallbackLocale = 'en';
     private ?string $appNamespace = null;
     private vec<string> $absoluteCachePathPrefixes = vec['/', '\\'];
+    private bool $mergeFrameworkConfiguration = true;
+    private static ?Application $instance = null;
 
     public function __construct(
         ?string $basePath = null,
@@ -105,16 +107,22 @@ final class Application
             $errors ?? new \Illuminate\Foundation\Exceptions\Handler();
         $this->routes = new \Illuminate\Routing\Router();
         $this->services = new \Illuminate\Container\Container(
-            $key ==> $this->loadDeferredService($key),
+            $key ==> $this->loadDeferredProviderIfNeeded($key),
             $key ==> $this->hasDeferredBinding($key),
         );
         $this->services->resolveEnvironmentUsing(
             $patterns ==> $this->environmentMatches($patterns),
         );
-        // As Laravel's registerBaseBindings does: the newest application's
-        // container is the global one.
-        \Illuminate\Container\Container::setInstance($this->services);
         $this->routes->setContainer($this->services);
+        $this->registerBaseBindings();
+        $this->registerBaseServiceProviders();
+        $this->registerCoreContainerAliases();
+    }
+
+    // The newest application, and its container, are the global ones; the
+    // application is bound under its class and contract.
+    protected function registerBaseBindings(): void {
+        static::setInstance($this);
         $this->services->instance<Application>($this);
         $this->services
             ->instance<\Illuminate\Contracts\Foundation\Application>($this);
@@ -126,6 +134,12 @@ final class Application
                 $this->routes,
             ),
         );
+    }
+
+    // Laravel registers its event, log, context and routing providers; the
+    // base services here are the lifecycle event hubs, the maintenance
+    // driver and the HTTP and console kernels.
+    protected function registerBaseServiceProviders(): void {
         $this->services
             ->singleton<HttpLifecycleEvents>($_ ==> new HttpLifecycleEvents());
         $this->services->singleton<ModelEvents>($_ ==> new ModelEvents());
@@ -138,8 +152,6 @@ final class Application
             $_ ==> new \HackCompat\Foundation\FoundationEvents(),
         );
         $this->services->singleton<Kernel>($_ ==> new Kernel($this));
-        $this->services
-            ->bind<HttpKernel>($services ==> $services->get<Kernel>());
         $this->services->singleton<Artisan>($services ==> {
             $console = new Artisan();
             $view = $services->bound<MaintenanceModeView>()
@@ -173,8 +185,71 @@ final class Application
                 $this,
             ),
         );
+    }
+
+    // The contracts resolve to the kernels. Laravel aliases its string
+    // service names; services here are keyed by type.
+    protected function registerCoreContainerAliases(): void {
+        $this->services
+            ->bind<HttpKernel>($services ==> $services->get<Kernel>());
         $this->services->bind<ConsoleKernelContract>(
             $services ==> $services->get<ConsoleKernel>(),
+        );
+    }
+
+    // The global application, created on first use as Laravel's is.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public static function getInstance(): Application {
+        $instance = self::$instance;
+        if ($instance is null) {
+            $instance = new Application();
+            self::$instance = $instance;
+        }
+        return $instance;
+    }
+
+    // Sets the global application; its container becomes the global one.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public static function setInstance(?Application $app = null): ?Application {
+        self::$instance = $app;
+        \Illuminate\Container\Container::setInstance($app?->services);
+        return $app;
+    }
+
+    // Runs the console kernel for the arguments and terminates it; the exit
+    // status. Laravel writes to a ConsoleOutput; the kernel writes to
+    // standard output here.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public async function handleCommand(vec<string> $input): Awaitable<int> {
+        $kernel = $this->services->make<ConsoleKernelContract>();
+        $status = await $kernel->handle($input);
+        await $kernel->terminate($input, $status);
+        return $status;
+    }
+
+    // Laravel's LoadConfiguration merges the framework's base config files
+    // unless this is off. Configuration is typed code here and nothing
+    // merges it, so the flag is only recorded.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function shouldMergeFrameworkConfiguration(): bool {
+        return $this->mergeFrameworkConfiguration;
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent Laravel API. */
+    public function dontMergeFrameworkConfiguration(): this {
+        $this->mergeFrameworkConfiguration = false;
+        return $this;
+    }
+
+    // Runs the callback once the environment file has been loaded.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function afterLoadingEnvironment(
+        (function(Application): void) $callback,
+    ): void {
+        $this->afterBootstrapping(
+            \Illuminate\Foundation\Bootstrap\LoadEnvironmentVariables::class,
+            $callback,
         );
     }
     public function container(): \Illuminate\Container\Container {
@@ -758,6 +833,26 @@ final class Application
         );
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function setDeferredServices(
+        dict<string, class<ServiceProvider>> $services,
+    ): void {
+        $this->deferredServices = $services;
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function removeDeferredServices(vec<string> $services): void {
+        foreach ($services as $service)
+            unset($this->deferredServices[$service]);
+    }
+
+    // Loads the provider deferred for the service unless the service is
+    // already registered; the container calls this before resolving.
+    protected function loadDeferredProviderIfNeeded(string $abstract): void {
+        if (C\contains_key($this->deferredServices, $abstract))
+            $this->loadDeferredService($abstract);
+    }
+
     public function loadDeferredProvider(class<nonnull> $service): void {
         $this->loadDeferredService((string)\HH\class_to_classname($service));
     }
@@ -782,9 +877,16 @@ final class Application
         if ($provider is nonnull) $this->registerDeferredProvider($provider);
     }
 
-    private function registerDeferredProvider(
+    // Registers a deferred provider now (and boots it with the
+    // application). The service it was deferred for, when given, stops
+    // being deferred; every other trigger of the provider is removed once
+    // it registers.
+    public function registerDeferredProvider(
         class<ServiceProvider> $provider,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        ?string $service = null,
     ): void {
+        if ($service is nonnull) unset($this->deferredServices[$service]);
         $name = (string)\HH\class_to_classname($provider);
         invariant(
             !C\contains($this->loadingDeferredProviders, $name),
@@ -943,11 +1045,15 @@ final class Application
             : $this->resolveProvider($provider);
         $instance->register();
         $name = \get_class($instance);
-        $this->serviceProviders[$name] = $instance;
+        $this->markAsRegistered($instance);
         if ($registered is null) $this->providerOrder[] = $name;
         unset($this->bootedProviders[$name]);
         if ($this->isBooted()) $this->bootProvider($instance);
         return $instance;
+    }
+
+    protected function markAsRegistered(ServiceProvider $provider): void {
+        $this->serviceProviders[\get_class($provider)] = $provider;
     }
 
     public function getProvider(Provider $provider): ?ServiceProvider {
@@ -993,6 +1099,16 @@ final class Application
         $this->runWithEvents(() ==> $this->bootApplication());
     }
 
+    // Laravel passes the list by reference so callbacks added while it runs
+    // also fire; the booting loop does that here, and the booted callbacks
+    // are fired once.
+    protected function fireAppCallbacks(
+        vec<(function(Application): void)> $callbacks,
+    ): void {
+        foreach ($callbacks as $callback)
+            $callback($this);
+    }
+
     private function bootApplication(): void {
         if (
             $this->isBooted() ||
@@ -1018,8 +1134,7 @@ final class Application
             }
             $this->loadRouteFiles();
             $this->booted = true;
-            foreach ($this->bootedCallbacks as $callback)
-                $callback($this);
+            $this->fireAppCallbacks($this->bootedCallbacks);
         } finally {
             $this->booting = false;
         }
@@ -1235,6 +1350,12 @@ final class Application
         $this->bootstrapPendingRoutes();
         return $this->routes->getRoutes()->getRoutes();
     }
+    // Whether middleware is disabled (the testing withoutMiddleware()).
+    public function shouldSkipMiddleware(): bool {
+        return $this->services
+            ->bound<\HackCompat\Foundation\MiddlewareDisabled>();
+    }
+
     public function terminating((function(): Awaitable<void>) $callback): this {
         $this->terminatingCallbacks[] = $callback;
         return $this;
@@ -1299,10 +1420,7 @@ final class Application
         } finally {
             // Laravel's middleware.disable binding, set by the testing
             // withoutMiddleware(), skips every middleware.
-            if (
-                $this->services
-                    ->bound<\HackCompat\Foundation\MiddlewareDisabled>()
-            )
+            if ($this->shouldSkipMiddleware())
                 $request->middlewareStack->disable();
             $request->middlewareStack->selectGlobal($this->middleware);
         }

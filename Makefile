@@ -213,6 +213,7 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Filesystem/FilesystemTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Filesystem/JoinPathsHelperTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Filesystem/FilesystemManagerTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Filesystem/FilesystemAdapterTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/SupportLazyCollectionTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/SupportLazyCollectionIsLazyTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/SupportUriTest.hack
@@ -257,6 +258,7 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Http/HttpTestingFileFactoryTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Http/HttpClientTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/FoundationFormRequestTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/FoundationApplicationTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Events/EventsDispatcherTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Events/EventsSubscriberTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Events/QueuedEventsTest.hack

@@ -262,7 +262,7 @@ final class DatabaseConnectionTest extends TestCase {
     public async function testWhenTransactionRunsLongerThan(): Awaitable<void> {
         list($connection, $_) = await self::connection();
         $called = new Ref(0);
-        $connection->whenTransactionRunsLongerThan(10, ($_, $_, $_) ==> {
+        $connection->whenTransactionRunsLongerThan(200, ($_, $_, $_) ==> {
             $called->value++;
         });
 
@@ -271,7 +271,7 @@ final class DatabaseConnectionTest extends TestCase {
 
         await $connection->transaction(async $_ ==> {
             await $connection->transaction(async $_ ==> {
-                \usleep(20000);
+                \usleep(300000);
             });
         });
         self::assertSame(1, $called->value);

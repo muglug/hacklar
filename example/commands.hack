@@ -218,8 +218,16 @@ function commands(
             );
             $name = $input->option('disk');
             $disk = disk($name);
-            if ($disk is \Illuminate\Filesystem\AwsS3V3Adapter)
-                $url = await $disk->temporaryUrl($args[0], $method, $ttl);
+            $expiration = new \DateTimeImmutable('@'.(\time() + $ttl));
+            if (
+                $disk is \Illuminate\Filesystem\AwsS3V3Adapter &&
+                $method === 'GET'
+            )
+                $url = await $disk->temporaryUrl($args[0], $expiration);
+            else if ($disk is \Illuminate\Filesystem\AwsS3V3Adapter)
+                $url = (
+                    await $disk->temporaryUploadUrl($args[0], $expiration)
+                )['url'];
             else
                 $url = application($db)->signedRoute(
                     $method === 'GET' ? 'storage.download' : 'storage.upload',

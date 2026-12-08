@@ -293,7 +293,10 @@ async function aws_network(string $mode): Awaitable<void> {
         'fixture-bucket',
         $signing,
     );
-    $presigned = await $disk->temporaryUrl('test.txt', 'GET', 1800);
+    $presigned = await $disk->temporaryUrl(
+        'test.txt',
+        new \DateTimeImmutable('@'.(\time() + 1800)),
+    );
     $response = await (new Hacklar\CurlClient())->request(
         'GET',
         $presigned,

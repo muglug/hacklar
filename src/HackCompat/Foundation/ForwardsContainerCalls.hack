@@ -172,6 +172,22 @@ trait ForwardsContainerCalls {
         return $this->container()->makeClass($class, $parameters);
     }
 
+    public function offsetExists(classname<nonnull> $key): bool {
+        return $this->container()->offsetExists($key);
+    }
+
+    public function offsetGet(classname<nonnull> $key): nonnull {
+        return $this->container()->offsetGet($key);
+    }
+
+    public function offsetSet(classname<nonnull> $key, nonnull $value): void {
+        $this->container()->offsetSet($key, $value);
+    }
+
+    public function offsetUnset(classname<nonnull> $key): void {
+        $this->container()->offsetUnset($key);
+    }
+
     public function registerBindings((function(): void) $register): void {
         $this->container()->registerBindings($register);
     }

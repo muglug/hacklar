@@ -17,6 +17,7 @@ use type HackCompat\Database\SchemaCommand;
 /* HAKANA_IGNORE[UnusedClass] Laravel API. */
 final class BlueprintState {
     private function __construct(
+        /* HAKANA_IGNORE[UnusedPublicOrProtectedProperty] Laravel API. */
         protected Blueprint $blueprint,
         protected vec<ColumnDefinition> $columns,
         protected ?SchemaCommand $primaryKey,
@@ -24,6 +25,7 @@ final class BlueprintState {
         protected vec<SchemaForeignKey> $foreignKeys,
     ) {}
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public static async function create(
         Blueprint $blueprint,
         \Illuminate\Database\Connection $connection,
@@ -67,23 +69,28 @@ final class BlueprintState {
         );
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function getPrimaryKey(): ?SchemaCommand {
         return $this->primaryKey;
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function getColumns(): vec<ColumnDefinition> {
         return $this->columns;
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function getIndexes(): vec<SchemaCommand> {
         return $this->indexes;
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function getForeignKeys(): vec<SchemaForeignKey> {
         return $this->foreignKeys;
     }
 
     // Applies one blueprint command to the state.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function update(SchemaCommand $command): void {
         switch ($command->name) {
             case 'add':

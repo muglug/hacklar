@@ -26,10 +26,10 @@ use type Illuminate\Contracts\Container\BindingResolutionException;
  *   testCanBuildWithoutParameterStack...);
  * - binding from closure return types (testAbstractCanBeBoundFromConcreteReturnType,
  *   testScopedBindingsWithClosureReturnType, testBindFailsLoudlyWithInvalidArgument);
- * - ArrayAccess and magic properties (testArrayAccess,
- *   testBindingsCanBeOverridden, testUnsetRemoveBoundInstances,
- *   testBoundInstanceAndAliasCheckViaArrayAccess,
- *   testContainerCanDynamicallySetService);
+ * - magic properties (testContainerCanDynamicallySetService) and the
+ *   alias case of testBoundInstanceAndAliasCheckViaArrayAccess. Hack has
+ *   no ArrayAccess, so testArrayAccess, testBindingsCanBeOverridden and
+ *   testUnsetRemoveBoundInstances call the offset methods by class name;
  * - reading the private scopedInstances property
  *   (testScopedDoesNotRegisterDuplicateScopedInstances...);
  * - circular aliases between two types, which the alias<TTarget, TAlias>
@@ -139,6 +139,36 @@ final class ContainerTest extends TestCase {
 
         $secondInstantiation = $container->make<ConcreteStub>();
         self::assertNotSame($firstInstantiation, $secondInstantiation);
+    }
+
+    public function testArrayAccess(): void {
+        $container = new Container();
+        self::assertFalse($container->offsetExists(Name::class));
+        $container->offsetSet(Name::class, new Name('foo'));
+        self::assertTrue($container->offsetExists(Name::class));
+        self::assertSame(
+            'foo',
+            ($container->offsetGet(Name::class) as Name)->value,
+        );
+        $container->offsetUnset(Name::class);
+        self::assertFalse($container->offsetExists(Name::class));
+    }
+
+    public function testBindingsCanBeOverridden(): void {
+        $container = new Container();
+        $container->offsetSet(Name::class, new Name('bar'));
+        $container->offsetSet(Name::class, new Name('baz'));
+        self::assertSame(
+            'baz',
+            ($container->offsetGet(Name::class) as Name)->value,
+        );
+    }
+
+    public function testUnsetRemoveBoundInstances(): void {
+        $container = new Container();
+        $container->instance<ConcreteStub>(new ConcreteStub());
+        $container->offsetUnset(ConcreteStub::class);
+        self::assertFalse($container->bound<ConcreteStub>());
     }
 
     public function testContainerIsPassedToResolvers(): void {

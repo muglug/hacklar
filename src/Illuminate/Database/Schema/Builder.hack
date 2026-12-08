@@ -412,6 +412,39 @@ class Builder {
         );
     }
 
+    // PostgreSQL's user-defined types. The SQLite and MySQL grammars throw,
+    // as Laravel's do; the rows are returned as the driver reports them.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function getTypes(
+        ?string $schema = null,
+    ): Awaitable<vec<\HackCompat\RawRow>> {
+        return $this->connection
+            ->selectFromWriteConnection($this->grammar->compileTypes($schema));
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public async function dropAllTypes(): Awaitable<void> {
+        throw new \LogicException(
+            'This database driver does not support dropping all types.',
+        );
+    }
+
+    // Extensions are PostgreSQL's, which this port has no driver for.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function ensureVectorExtensionExists(
+        ?string $schema = null,
+    ): Awaitable<void> {
+        return $this->ensureExtensionExists('vector', $schema);
+    }
+
+    public async function ensureExtensionExists(
+        string $_name,
+        ?string $_schema = null,
+    ): Awaitable<void> {
+        throw
+            new \RuntimeException('Extensions are only supported by Postgres.');
+    }
+
     public function rename(string $from, string $to): Awaitable<void> {
         $blueprint = $this->createBlueprint($from);
         $blueprint->rename($to);

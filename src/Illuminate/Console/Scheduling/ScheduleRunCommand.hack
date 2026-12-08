@@ -11,7 +11,7 @@ use type Illuminate\Console\Events\{
     ScheduledTaskStarting,
 };
 use type Illuminate\Container\Container;
-use type Illuminate\Contracts\Foundation\Application as ApplicationContract;
+use type HackCompat\Foundation\ApplicationEnvironment as ApplicationContract;
 use type Illuminate\Events\Dispatcher;
 use type Hacklar\OptionType;
 

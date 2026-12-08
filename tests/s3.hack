@@ -187,7 +187,10 @@ async function s3_tests(): Awaitable<void> {
         $http = new Hacklar\CurlClient();
         $get = await $http->request(
             'GET',
-            await $direct->temporaryUrl($key, 'GET', 180),
+            await $direct->temporaryUrl(
+                $key,
+                new \DateTimeImmutable('@'.(\time() + 180)),
+            ),
             dict[],
             null,
         );
@@ -197,7 +200,12 @@ async function s3_tests(): Awaitable<void> {
         );
         $put = await $http->request(
             'PUT',
-            await $direct->temporaryUrl($key, 'PUT', 180),
+            (
+                await $direct->temporaryUploadUrl(
+                    $key,
+                    new \DateTimeImmutable('@'.(\time() + 180)),
+                )
+            )['url'],
             dict[],
             'update',
         );
