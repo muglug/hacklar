@@ -14,18 +14,26 @@ type CursorPaginatorArray<T> = shape(
     'prev_page_url' => ?string,
 );
 
-final class CursorPaginator<TItem> extends AbstractCursorPaginator<TItem> {
+final class CursorPaginator<TItem>
+    extends AbstractCursorPaginator<TItem>
+    implements \JsonSerializable {
     public function __construct(
         vec<TItem> $items,
         int $perPage,
         ?Cursor $cursor = null,
         CursorPaginatorOptions<TItem> $options = shape(),
     ) {
-        $hasMore = C\count($items) > $perPage;
-        $page = Vec\take($items, $perPage);
-        if ($cursor?->pointsToPreviousItems() ?? false)
+        parent::__construct(vec[], $perPage, $cursor, false, $options);
+        $this->setItems($items);
+    }
+
+    // Set the items for the paginator: one page, in the cursor's order.
+    protected function setItems(vec<TItem> $items): void {
+        $this->hasMore = C\count($items) > $this->perPage();
+        $page = Vec\take($items, $this->perPage());
+        if ($this->cursor()?->pointsToPreviousItems() ?? false)
             $page = Vec\reverse($page);
-        parent::__construct($page, $perPage, $cursor, $hasMore, $options);
+        $this->setCollection(new \Illuminate\Support\Collection(dict($page)));
     }
 
     public function links(
@@ -61,6 +69,11 @@ final class CursorPaginator<TItem> extends AbstractCursorPaginator<TItem> {
             'prev_cursor' => $previous?->encode(),
             'prev_page_url' => $previous is null ? null : $this->url($previous),
         );
+    }
+
+    // The paginator's array form, which json_encode() serializes.
+    public function jsonSerialize(): CursorPaginatorArray<mixed> {
+        return $this->toArray();
     }
 
     public function toJson(int $options = 0): string {

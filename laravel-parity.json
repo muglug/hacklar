@@ -1515,6 +1515,10 @@
       "hack": "src/Illuminate/Conditionable/Traits/Conditionable.hack",
       "php": "src/Illuminate/Conditionable/Traits/Conditionable.php"
     },
+    "Illuminate\\Support\\Traits\\TransformsToResourceCollection": {
+      "hack": "src/Illuminate/Collections/Traits/TransformsToResourceCollection.hack",
+      "php": "src/Illuminate/Collections/Traits/TransformsToResourceCollection.php"
+    },
     "Illuminate\\Database\\Query\\IndexHint": {
       "hack": "src/Illuminate/Database/Query/IndexHint.hack",
       "php": "src/Illuminate/Database/Query/IndexHint.php"
