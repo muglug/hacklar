@@ -17,6 +17,9 @@ use type Illuminate\Routing\UrlGenerator;
  * the pending session data. Route URIs are registered with their leading
  * slash, as this router names routes by the path as given.
  *
+ * The cases after testJsonRequestsSendTheBody are additions that cover
+ * the session, exception handling and time helpers through requests.
+ *
  * Left out:
  * - testAuthenticationCredentialsAreSensitiveParameters: HHVM has no
  *   SensitiveParameter attribute.
@@ -233,6 +236,80 @@ final class MakesHttpRequestsTest extends ApplicationTestCase {
             $this->latestRequest()?->headers ?? dict[],
             'accept',
         ));
+    }
+    private function sessionRoutes(): void {
+        $manager = new \Illuminate\Session\SessionManager(
+            $this->app->container(),
+            'array',
+        );
+        $this->app->instance<\Illuminate\Session\SessionManager>($manager);
+        $start = new \Illuminate\Session\Middleware\StartSession($manager);
+        $this->app->router()
+            ->get(
+                'session',
+                async $request ==> new Response(
+                    (string)($request->session?->get('foo') as ?string),
+                ),
+            )
+            ->middleware(($request, $next) ==> $start->handle($request, $next));
+    }
+
+    public async function testWithSessionSendsTheSessionData(): Awaitable<void> {
+        $this->sessionRoutes();
+        $response = await $this->withSession(dict['foo' => 'bar'])
+            ->get('session');
+        $response->assertOk()->assertSee('bar');
+        self::assertSame('bar', $this->sessionStore()?->get('foo'));
+        (await $this->get('session'))->assertSee('bar');
+        (await $this->flushSession()->get('session'))->assertDontSee('bar');
+    }
+
+    public async function testWithoutExceptionHandlingRethrows(): Awaitable<void> {
+        $this->app->router()
+            ->get('fails', async $_ ==> {
+                throw new \LogicException('Broken');
+            });
+        $response = await $this->get('fails');
+        $response->assertStatus(500);
+        self::assertCount(1, $response->exceptions->all());
+        $this->withoutExceptionHandling();
+        await self::assertThrowsAsync(
+            \LogicException::class,
+            () ==> $this->get('fails'),
+            'Broken',
+        );
+        $this->withExceptionHandling();
+        (await $this->get('fails'))->assertStatus(500);
+    }
+
+    public async function testWithoutExceptionHandlingNamesMissingRoutes(
+    ): Awaitable<void> {
+        $this->withoutExceptionHandling();
+        await self::assertThrowsAsync(
+            \Hacklar\HttpError::class,
+            () ==> $this->get('missing'),
+            'GET http://localhost/missing',
+        );
+    }
+
+    public function testTimeTravel(): void {
+        $clock = $this->clock();
+        $this->travelTo(new \DateTimeImmutable('2000-01-01 00:00:00'));
+        $this->travel(5)->days();
+        self::assertSame('2000-01-06', $clock->now()->format('Y-m-d'));
+        $inside = $this->travelTo(
+            new \DateTimeImmutable('2010-05-05 10:00:00'),
+            $now ==> $now->format('Y-m-d'),
+        );
+        self::assertSame('2010-05-05', $inside);
+        self::assertFalse($clock->isFrozen());
+        $frozen = $this->freezeSecond() as \DateTimeImmutable;
+        self::assertSame(
+            $frozen->format('Y-m-d H:i:s'),
+            $clock->now()->format('Y-m-d H:i:s'),
+        );
+        $this->travelBack();
+        self::assertFalse($clock->isFrozen());
     }
 }
 
