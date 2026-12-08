@@ -4407,6 +4407,10 @@
       "git_blob": "bea670e3bccb797cfe1cad5cf024132e0c5939f5",
       "sha256": "9572bf178eb54501f7a6be4cfd559b4e6507cf6204431abb0317cb1892d15939"
     },
+    "src/Illuminate/Queue/Jobs/InspectedJob.php": {
+      "git_blob": "d07adc70d6e475a14f7f4a8ed2e3368dbded3623",
+      "sha256": "f7dcfbfc68dcbea5f70793352f90a3d05676fdcefb0b5eb4951e34e820d89ba6"
+    },
     "src/Illuminate/Queue/Jobs/Job.php": {
       "git_blob": "d990731b75c049472a0ea2ae969112865c007ecc",
       "sha256": "2d7e90cf283025dd08b276251270a8db7fb9dbc8e4b94e9e517135a01bae0bec"
@@ -235892,6 +235896,126 @@
           "return_type": "",
           "doc_return": "void",
           "signature": "function fail($e = null)"
+        }
+      }
+    },
+    "Illuminate\\Queue\\Jobs\\InspectedJob": {
+      "kind": "class",
+      "path": "src/Illuminate/Queue/Jobs/InspectedJob.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Queue\\Jobs\\InspectedJob",
+          "path": "src/Illuminate/Queue/Jobs/InspectedJob.php",
+          "line": 19,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "uuid",
+              "type": "?string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "queue",
+              "type": "?string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "name",
+              "type": "?string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "attempts",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "payload",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "createdAt",
+              "type": "?Illuminate\\Support\\Carbon",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Support\\Carbon|null"
+            }
+          ],
+          "required": 4,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public readonly ?string $uuid,\n        public readonly ?string $queue,\n        public readonly ?string $name,\n        public readonly int $attempts,\n        public readonly array $payload = [],\n        public readonly ?Carbon $createdAt = null,\n    )"
+        },
+        "fromPayload": {
+          "origin": "Illuminate\\Queue\\Jobs\\InspectedJob",
+          "path": "src/Illuminate/Queue/Jobs/InspectedJob.php",
+          "line": 37,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "payload",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "attempts",
+              "type": "?int",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            },
+            {
+              "name": "queue",
+              "type": "?string",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": "static",
+          "signature": "function fromPayload(string $payload, ?int $attempts = null, ?string $queue = null): static"
         }
       }
     },

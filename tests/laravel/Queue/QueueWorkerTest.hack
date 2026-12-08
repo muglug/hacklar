@@ -43,29 +43,13 @@ use type Hacklar\Test\Laravel\TestCase;
  * for real with sub-second intervals instead of advancing a fake time.
  * Worker events go to a typed dispatcher rather than an EventFake.
  *
- * Left out:
+ * Left out here: the cases that drive Laravel's popped Job objects
+ * (exception reporting, shouldStopRetries, expired and exceeded attempts,
+ * deleted jobs, popUsing, killUsing and lost connections), which
+ * QueueWorkerPoppedJobTest ports against Worker::runNextJobOn and process.
+ * Also left out:
  * - testWorkerMemoryExceededWhenMemoryIsAPercentage: it overrides
  *   currentMemoryUsage, and the worker is final.
- * - testExceptionIsReportedIfConnectionThrowsExceptionOnJobPop,
- *   testJobIsFailedIfExceptionHandlerSaysItShouldntRetry,
- *   testExceptionIsNotReportedIfReportJobExceptionsIsDisabled and
- *   testJobExceptionsCanBeReportedUsingCustomCallback: the worker takes no
- *   exception handler; job failures are worker events.
- * - testJobIsNotReleasedIfItHasExpired, testJobIsFailedIfItHasAlreadyExpired,
- *   testJobIsFailedIfItHasAlreadyExceededMaxAttempts,
- *   testCrashesAreNotCountedUnlessTheJobCountsCrashesAsExceptions,
- *   testJobIsFailedIfTheWorkerDiedWhileProcessingItAndItHasExceededMaxExceptions
- *   and testAttemptsThatFinishDoNotLeaveTheirMarkerBehind: they seed a fake
- *   job's attempt count, retryUntil and crash markers, which JobQueue keeps
- *   in its rows; tests/job_policy.hack covers its retry budget.
- * - testJobDoesNotFireIfDeleted: there is no job object to delete before
- *   it runs.
- * - testWorkerPicksJobUsingCustomCallbacks and
- *   testWorkerCanBeKilledUsingCustomCallback: there are no popUsing or
- *   killUsing hooks.
- * - testWorkerStopsWithLostConnectionReason and
- *   testWorkerDoesNotStopOnLostConnectionWhenDisabled: the worker does not
- *   inspect job exceptions for lost connections.
  * - The interruptible-job and timeout-handler cases: HHVM cannot raise
  *   SIGALRM handlers inside a running job; JobQueue enforces timeouts
  *   cooperatively (tests/queue_worker_timeouts.hack).

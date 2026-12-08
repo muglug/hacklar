@@ -22,7 +22,31 @@ namespace Illuminate\Queue\Attributes;
  */
 trait ReadsQueueAttributes {
     // The attribute of the given class declared on $target or a parent.
+    // Laravel falls back to the job object's property; a Hack job has no
+    // job object, so the attribute is the only source.
     protected static function getAttributeValue<T as \HH\ClassLikeAttribute>(
+        class<mixed> $target,
+        class<T> $attributeClass,
+    ): ?T {
+        /* HAKANA_IGNORE[PossiblyInvalidArgument] T is bounded by ClassLikeAttribute; hh checks the call. */
+        return static::getAttributeInstance($target, $attributeClass);
+    }
+
+    // Extract the value from an attribute instance: its first property, or
+    // true for an attribute without properties.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected static function extractAttributeValue(
+        \HH\ClassLikeAttribute $instance,
+    ): mixed {
+        $properties = \get_object_vars($instance);
+        return \HH\Lib\C\is_empty($properties)
+            ? true
+            : \HH\Lib\C\first($properties);
+    }
+
+    // Get an instance of the given attribute class from the target class or
+    // its parents.
+    protected static function getAttributeInstance<T as \HH\ClassLikeAttribute>(
         class<mixed> $target,
         class<T> $attributeClass,
     ): ?T {
@@ -38,6 +62,18 @@ trait ReadsQueueAttributes {
             }
             return null;
         }
+    }
+
+    // Determine if a property declared on a child class overrides an
+    // inherited attribute. A Hack job is a registered name with no job
+    // object, so no property can.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected static function propertyOverridesAttribute(
+        class<mixed> $_target,
+        ?string $_property,
+        class<mixed> $_attributeDeclaringClass,
+    ): bool {
+        return false;
     }
 
     // The job options a job class's queue attributes declare.

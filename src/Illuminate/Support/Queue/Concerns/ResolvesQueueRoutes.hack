@@ -11,12 +11,14 @@ use type Hacklar\QueuedCommand;
  */
 /* HAKANA_IGNORE[UnusedTrait] Laravel API. */
 trait ResolvesQueueRoutes {
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function resolveConnectionFromQueueRoute(
         QueuedCommand $queueable,
     ): ?string {
         return $this->queueRoutes()->getConnection($queueable);
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function resolveQueueFromQueueRoute(
         QueuedCommand $queueable,
     ): ?string {

@@ -146,6 +146,8 @@ QUEUE_FAKE = """
         $fake = new \\Illuminate\\Support\\Testing\\Fakes\\QueueFake(
             static::facadeApplication()->make<\\Hacklar\\JobQueue>(),
             \\HH\\Lib\\C\\is_empty($jobsToFake) ? null : keyset($jobsToFake),
+            keyset[],
+            static::getFacadeRoot(),
         );
         static::swapFake<\\Illuminate\\Support\\Testing\\Fakes\\QueueFake>($fake);
         return $fake;
@@ -160,6 +162,7 @@ QUEUE_FAKE = """
             static::facadeApplication()->make<\\Hacklar\\JobQueue>(),
             null,
             keyset($jobsToAllow),
+            static::getFacadeRoot(),
         );
         static::swapFake<\\Illuminate\\Support\\Testing\\Fakes\\QueueFake>($fake);
         return $fake;

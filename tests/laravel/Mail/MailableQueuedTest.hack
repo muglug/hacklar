@@ -37,17 +37,15 @@ enum MailableQueuedTestQueue: string as string {
  *   groups and deduplicators are not ported to SendQueuedMailable, and a
  *   deduplicator closure cannot be put in the job (no
  *   SerializableClosure).
- * - testQueuedMailableRespectsDelayAttribute,
- *   testQueuedMailableRespectsQueueAndConnectionAttributes and
+ * - testQueuedMailableRespectsDelayAttribute and
  *   testDelayedQueuedMailableRespectsQueueAndConnectionAttributes: the
- *   Illuminate\Queue\Attributes (Delay, Connection, Queue) are not ported.
- *   testQueuedMailableDelayPropertyOverridesAttribute keeps its delay
- *   property half.
- * - testQueuedMailableRespectsDeleteWhenMissingModelsAndFailOnTimeout...
- *   (Attributes and Properties) and
- *   testQueuedMailableRespectsCountCrashesAsExceptions:
- *   SendQueuedMailable does not port deleteWhenMissingModels,
- *   failOnTimeout or countCrashesAsExceptions.
+ *   mailable does not read the Delay attribute, so the delay is its delay
+ *   property. testQueuedMailableDelayPropertyOverridesAttribute keeps its
+ *   delay property half.
+ * - testQueuedMailableRespectsDeleteWhenMissingModelsAndFailOnTimeout-
+ *   Properties and the property half of
+ *   testQueuedMailableRespectsCountCrashesAsExceptions: a Hack mailable
+ *   declares no such properties, so the attributes are the only source.
  */
 final class MailableQueuedTest extends TestCase {
     <<__Override>>
@@ -183,6 +181,43 @@ final class MailableQueuedTest extends TestCase {
         );
     }
 
+    public async function testQueuedMailableRespectsQueueAndConnectionAttributes(
+    ): Awaitable<void> {
+        $queueFake = new MailableQueuedTestDispatcher();
+        $mailer = self::mailer($queueFake);
+        await $mailer->send(
+            new MailableQueuedTestStubWithQueueAndConnectionAttributes(),
+        );
+        self::assertPushedOn($queueFake, 'mail-queue');
+        self::assertSame('redis', $queueFake->pushed[0]->connection);
+    }
+
+    public function testQueuedMailableRespectsDeleteWhenMissingModelsAndFailOnTimeoutAttributes(
+    ): void {
+        $job = new SendQueuedMailable(
+            new MailableQueuedTestStubWithFailureAttributes(),
+        );
+        self::assertTrue($job->deleteWhenMissingModels);
+        self::assertTrue($job->failOnTimeout);
+        self::assertSame(3, $job->tries);
+        self::assertSame(20, $job->timeout);
+        self::assertSame(vec[5, 10], $job->backoff());
+    }
+
+    public function testQueuedMailableRespectsCountCrashesAsExceptions(): void {
+        self::assertTrue(
+            (
+                new SendQueuedMailable(
+                    new MailableQueuedTestStubWithCountCrashesAttribute(),
+                )
+            )->countCrashesAsExceptions,
+        );
+        self::assertFalse(
+            (new SendQueuedMailable(new MailableQueuedTestQueueableStub()))
+                ->countCrashesAsExceptions,
+        );
+    }
+
     private static function mailer(QueueingDispatcher $queue): Mailer {
         return (new Mailer('smtp', new ArrayTransport()))->setQueue($queue);
     }
@@ -280,6 +315,35 @@ final class MailableQueuedTestQueueableStub
             ->to('foo@example.tld');
     }
 }
+
+<<
+    \Illuminate\Queue\Attributes\Queue('mail-queue'),
+    \Illuminate\Queue\Attributes\Connection('redis'),
+>>
+final class MailableQueuedTestStubWithQueueAndConnectionAttributes
+    extends Mailable
+    implements ShouldQueue {
+    <<__Override>>
+    protected async function build(): Awaitable<void> {
+        $this->subject('lorem ipsum')->html('foo bar')->to('foo@example.tld');
+    }
+}
+
+<<
+    \Illuminate\Queue\Attributes\DeleteWhenMissingModels,
+    \Illuminate\Queue\Attributes\FailOnTimeout,
+    \Illuminate\Queue\Attributes\Tries(3),
+    \Illuminate\Queue\Attributes\Timeout(20),
+    \Illuminate\Queue\Attributes\Backoff(5, 10),
+>>
+final class MailableQueuedTestStubWithFailureAttributes
+    extends Mailable
+    implements ShouldQueue {}
+
+<<\Illuminate\Queue\Attributes\CountCrashesAsExceptions>>
+final class MailableQueuedTestStubWithCountCrashesAttribute
+    extends Mailable
+    implements ShouldQueue {}
 
 <<__EntryPoint>>
 async function laravel_mail_mailable_queued_test(): Awaitable<void> {

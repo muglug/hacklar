@@ -17,6 +17,9 @@ use type Hacklar\Test\Laravel\TestCase;
  * Pushes are the driver's publish of a delivery ID, job name, payload and
  * due time.
  *
+ * Laravel's push, pushRaw, later and bulk fail over the same way, and pop
+ * and the size and inspection methods read the first connection.
+ *
  * Left out: test_bulk_respects_job_delays, since Hack jobs are pushed by
  * name with their delay; the Delay attribute is read when the job is
  * pushed (Attributes\ReadsQueueAttributes::queueAttributeDelay) rather
@@ -61,6 +64,68 @@ final class FailoverQueueTest extends TestCase {
             () ==> $failover->publish('id', 'some-job', '', \time()),
             'error',
         );
+    }
+
+    public async function test_laravel_pushes_fail_over(): Awaitable<void> {
+        $events = new Dispatcher<QueueFailedOver>();
+        $failedOver = new Ref<vec<QueueFailedOver>>(vec[]);
+        $events->listen(async $event ==> {
+            $failedOver->value[] = $event;
+        });
+        $redis = new FailoverTestQueue(true);
+        $sync = new FailoverTestQueue(false);
+        $failover = new FailoverQueue(
+            vec[tuple('redis', $redis), tuple('sync', $sync)],
+            $events,
+        );
+
+        $id = await $failover->push('pushed', 'data');
+        await $failover->later(10, 'later', 'data');
+        await $failover->bulk(vec['bulk.1', 'bulk.2']);
+        await $failover->pushRaw(
+            \json_encode(dict['job' => 'raw', 'data' => '']) as string,
+        );
+
+        self::assertNotSame('', $id);
+        self::assertSame(
+            vec['pushed', 'later', 'bulk.1', 'bulk.2', 'raw'],
+            $sync->pushed,
+        );
+        // The redis connection stays failing, so only its first failure
+        // raises QueueFailedOver.
+        self::assertCount(1, $failedOver->value);
+        self::assertSame('pushed', $failedOver->value[0]->command);
+    }
+
+    public async function test_pop_and_sizes_use_the_first_connection(
+    ): Awaitable<void> {
+        $failover = new FailoverQueue(vec[
+            tuple('null', new NullQueue()),
+            tuple('sync', new FailoverTestQueue(false)),
+        ]);
+
+        self::assertNull(await $failover->pop());
+        self::assertSame(0, await $failover->pendingSize());
+        self::assertSame(0, await $failover->delayedSize());
+        self::assertSame(0, await $failover->reservedSize());
+        self::assertSame(0, await $failover->totalSize());
+        self::assertCount(0, await $failover->pendingJobs());
+        self::assertCount(0, await $failover->allReservedJobs());
+        self::assertNull(await $failover->creationTimeOfOldestPendingJob());
+    }
+
+    public async function test_null_queue_discards_pushes(): Awaitable<void> {
+        $queue = new NullQueue();
+
+        self::assertSame('', await $queue->push('job', 'data'));
+        self::assertSame('', await $queue->later(10, 'job', 'data'));
+        self::assertSame('', await $queue->pushRaw('{}'));
+        await $queue->bulk(vec['job']);
+        self::assertNull(await $queue->pop());
+        self::assertSame(0, await $queue->size());
+        self::assertSame(0, await $queue->totalSize());
+        self::assertSame($queue, $queue->forQueue('default'));
+        self::assertNotSame($queue, $queue->forQueue('emails'));
     }
 
     public async function test_other_operations_use_the_first_connection(

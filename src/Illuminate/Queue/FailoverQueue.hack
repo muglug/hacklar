@@ -1,6 +1,7 @@
 namespace Illuminate\Queue;
 
 use type Illuminate\Events\Dispatcher;
+use type Illuminate\Support\Collection;
 use type Illuminate\Queue\Events\QueueFailedOver;
 
 /**
@@ -66,24 +67,169 @@ final class FailoverQueue extends Queue {
         );
     }
 
-    // Attempt the given push on each connection until one succeeds.
-    protected async function attemptOnAllConnections(
-        string $job,
-        (function(Queue): Awaitable<void>) $push,
+    // Push a new job onto the first connection that accepts it.
+    <<__Override>>
+    public async function push(
+        QueuePushable $job,
+        string $data = '',
+        ?string $queue = null,
+    ): Awaitable<string> {
+        return await $this->attemptOnAllConnections(
+            $job is string ? $job : $job->entry['name'],
+            $connection ==> $connection->push($job, $data, $queue),
+        );
+    }
+
+    // Push a raw payload onto the first connection that accepts it.
+    <<__Override>>
+    public async function pushRaw(
+        string $payload,
+        ?string $queue = null,
+        dict<string, mixed> $options = dict[],
+    ): Awaitable<string> {
+        return await $this->attemptOnAllConnections(
+            null,
+            $connection ==> $connection->pushRaw($payload, $queue, $options),
+        );
+    }
+
+    // Push a new job onto the first connection that accepts it after (n)
+    // seconds.
+    <<__Override>>
+    public async function later(
+        mixed $delay,
+        QueuePushable $job,
+        string $data = '',
+        ?string $queue = null,
+    ): Awaitable<string> {
+        return await $this->attemptOnAllConnections(
+            $job is string ? $job : $job->entry['name'],
+            $connection ==> $connection->later($delay, $job, $data, $queue),
+        );
+    }
+
+    // Push an array of jobs onto the first connection that accepts each.
+    <<__Override>>
+    public async function bulk(
+        vec<QueuePushable> $jobs,
+        string $data = '',
+        ?string $queue = null,
     ): Awaitable<void> {
+        foreach ($jobs as $job)
+            await $this->push($job, $data, $queue);
+    }
+
+    // Pop the next job off of the first connection.
+    <<__Override>>
+    public async function pop(?string $queue = null): Awaitable<?Jobs\Job> {
+        return await $this->primary()->pop($queue);
+    }
+
+    <<__Override>>
+    public async function size(?string $queue = null): Awaitable<int> {
+        return await $this->primary()->size($queue);
+    }
+
+    <<__Override>>
+    public async function pendingSize(?string $queue = null): Awaitable<int> {
+        return await $this->primary()->pendingSize($queue);
+    }
+
+    <<__Override>>
+    public async function delayedSize(?string $queue = null): Awaitable<int> {
+        return await $this->primary()->delayedSize($queue);
+    }
+
+    <<__Override>>
+    public async function reservedSize(?string $queue = null): Awaitable<int> {
+        return await $this->primary()->reservedSize($queue);
+    }
+
+    <<__Override>>
+    public async function totalSize(): Awaitable<int> {
+        return await $this->primary()->totalSize();
+    }
+
+    <<__Override>>
+    public async function totalPendingSize(): Awaitable<int> {
+        return await $this->primary()->totalPendingSize();
+    }
+
+    <<__Override>>
+    public async function totalDelayedSize(): Awaitable<int> {
+        return await $this->primary()->totalDelayedSize();
+    }
+
+    <<__Override>>
+    public async function totalReservedSize(): Awaitable<int> {
+        return await $this->primary()->totalReservedSize();
+    }
+
+    <<__Override>>
+    public async function pendingJobs(
+        ?string $queue = null,
+    ): Awaitable<Collection<int, Jobs\InspectedJob>> {
+        return await $this->primary()->pendingJobs($queue);
+    }
+
+    <<__Override>>
+    public async function delayedJobs(
+        ?string $queue = null,
+    ): Awaitable<Collection<int, Jobs\InspectedJob>> {
+        return await $this->primary()->delayedJobs($queue);
+    }
+
+    <<__Override>>
+    public async function reservedJobs(
+        ?string $queue = null,
+    ): Awaitable<Collection<int, Jobs\InspectedJob>> {
+        return await $this->primary()->reservedJobs($queue);
+    }
+
+    <<__Override>>
+    public async function allPendingJobs(
+    ): Awaitable<Collection<int, Jobs\InspectedJob>> {
+        return await $this->primary()->allPendingJobs();
+    }
+
+    <<__Override>>
+    public async function allDelayedJobs(
+    ): Awaitable<Collection<int, Jobs\InspectedJob>> {
+        return await $this->primary()->allDelayedJobs();
+    }
+
+    <<__Override>>
+    public async function allReservedJobs(
+    ): Awaitable<Collection<int, Jobs\InspectedJob>> {
+        return await $this->primary()->allReservedJobs();
+    }
+
+    <<__Override>>
+    public async function creationTimeOfOldestPendingJob(
+        ?string $queue = null,
+    ): Awaitable<?int> {
+        return await $this->primary()->creationTimeOfOldestPendingJob($queue);
+    }
+
+    // Attempt the given push on each connection until one succeeds. A
+    // raw push names no job, so it raises no QueueFailedOver.
+    protected async function attemptOnAllConnections<T>(
+        ?string $job,
+        (function(Queue): Awaitable<T>) $push,
+    ): Awaitable<T> {
         $lastException = null;
         $failedQueues = keyset[];
         try {
             foreach ($this->connections as list($connection, $queue)) {
                 try {
-                    await $push($queue);
-                    return;
+                    return await $push($queue);
                 } catch (\Throwable $e) {
                     $lastException = $e;
                     $failedQueues[] = $connection;
                     $events = $this->events;
                     if (
                         $events is nonnull &&
+                        $job is nonnull &&
                         !\HH\Lib\C\contains_key(
                             $this->failingQueues,
                             $connection,

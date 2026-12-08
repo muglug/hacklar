@@ -43,6 +43,8 @@ final class Queue extends Facade {
         $fake = new \Illuminate\Support\Testing\Fakes\QueueFake(
             static::facadeApplication()->make<\Hacklar\JobQueue>(),
             \HH\Lib\C\is_empty($jobsToFake) ? null : keyset($jobsToFake),
+            keyset[],
+            static::getFacadeRoot(),
         );
         static::swapFake<\Illuminate\Support\Testing\Fakes\QueueFake>($fake);
         return $fake;
@@ -58,6 +60,7 @@ final class Queue extends Facade {
             static::facadeApplication()->make<\Hacklar\JobQueue>(),
             null,
             keyset($jobsToAllow),
+            static::getFacadeRoot(),
         );
         static::swapFake<\Illuminate\Support\Testing\Fakes\QueueFake>($fake);
         return $fake;
@@ -105,6 +108,12 @@ final class Queue extends Facade {
         \Illuminate\Queue\Connectors\ConnectorInterface $connector,
         ?string $defaultQueue = null,
     ): void {
+        $fake =
+            static::resolvedFake<\Illuminate\Support\Testing\Fakes\QueueFake>();
+        if ($fake is nonnull) {
+            $fake->addConnector($name, $connector, $defaultQueue);
+            return;
+        }
         static::getFacadeRoot()->addConnector($name, $connector, $defaultQueue);
     }
 
@@ -113,6 +122,12 @@ final class Queue extends Facade {
             \Illuminate\Queue\Events\JobProcessed,
         ): Awaitable<void>) $callback,
     ): void {
+        $fake =
+            static::resolvedFake<\Illuminate\Support\Testing\Fakes\QueueFake>();
+        if ($fake is nonnull) {
+            $fake->after($callback);
+            return;
+        }
         static::getFacadeRoot()->after($callback);
     }
 
@@ -121,13 +136,26 @@ final class Queue extends Facade {
             \Illuminate\Queue\Events\JobProcessing,
         ): Awaitable<void>) $callback,
     ): void {
+        $fake =
+            static::resolvedFake<\Illuminate\Support\Testing\Fakes\QueueFake>();
+        if ($fake is nonnull) {
+            $fake->before($callback);
+            return;
+        }
         static::getFacadeRoot()->before($callback);
     }
 
     public static function connected(?string $name = null): bool {
+        $fake =
+            static::resolvedFake<\Illuminate\Support\Testing\Fakes\QueueFake>();
+        if ($fake is nonnull) {
+            return $fake->connected($name);
+        }
         return static::getFacadeRoot()->connected($name);
     }
 
+    // QueueFake::connection() has another signature, so this calls
+    // the service even while the facade is faked.
     public static function connection(
         \Illuminate\Database\Connection $db,
         ?string $connection = null,
@@ -147,6 +175,12 @@ final class Queue extends Facade {
             \Illuminate\Queue\Events\JobExceptionOccurred,
         ): Awaitable<void>) $callback,
     ): void {
+        $fake =
+            static::resolvedFake<\Illuminate\Support\Testing\Fakes\QueueFake>();
+        if ($fake is nonnull) {
+            $fake->exceptionOccurred($callback);
+            return;
+        }
         static::getFacadeRoot()->exceptionOccurred($callback);
     }
 
@@ -155,6 +189,12 @@ final class Queue extends Facade {
             \Illuminate\Queue\Events\JobFailed,
         ): Awaitable<void>) $callback,
     ): void {
+        $fake =
+            static::resolvedFake<\Illuminate\Support\Testing\Fakes\QueueFake>();
+        if ($fake is nonnull) {
+            $fake->failing($callback);
+            return;
+        }
         static::getFacadeRoot()->failing($callback);
     }
 
@@ -163,14 +203,30 @@ final class Queue extends Facade {
         ?string $to = null,
         ?string $connection = null,
     ): void {
+        $fake =
+            static::resolvedFake<\Illuminate\Support\Testing\Fakes\QueueFake>();
+        if ($fake is nonnull) {
+            $fake->forward($queue, $to, $connection);
+            return;
+        }
         static::getFacadeRoot()->forward($queue, $to, $connection);
     }
 
     public static function getDefaultDriver(): string {
+        $fake =
+            static::resolvedFake<\Illuminate\Support\Testing\Fakes\QueueFake>();
+        if ($fake is nonnull) {
+            return $fake->getDefaultDriver();
+        }
         return static::getFacadeRoot()->getDefaultDriver();
     }
 
     public static function getName(?string $connection = null): string {
+        $fake =
+            static::resolvedFake<\Illuminate\Support\Testing\Fakes\QueueFake>();
+        if ($fake is nonnull) {
+            return $fake->getName($connection);
+        }
         return static::getFacadeRoot()->getName($connection);
     }
 
@@ -178,6 +234,11 @@ final class Queue extends Facade {
         string $connection,
         vec<string> $queues,
     ): Awaitable<vec<string>> {
+        $fake =
+            static::resolvedFake<\Illuminate\Support\Testing\Fakes\QueueFake>();
+        if ($fake is nonnull) {
+            return $fake->getPausedQueues($connection, $queues);
+        }
         return static::getFacadeRoot()->getPausedQueues($connection, $queues);
     }
 
@@ -191,12 +252,23 @@ final class Queue extends Facade {
         string $connection,
         ?string $queue,
     ): Awaitable<bool> {
+        $fake =
+            static::resolvedFake<\Illuminate\Support\Testing\Fakes\QueueFake>();
+        if ($fake is nonnull) {
+            return $fake->isPaused($connection, $queue);
+        }
         return static::getFacadeRoot()->isPaused($connection, $queue);
     }
 
     public static function looping(
         (function(\Illuminate\Queue\Events\Looping): Awaitable<void>) $callback,
     ): void {
+        $fake =
+            static::resolvedFake<\Illuminate\Support\Testing\Fakes\QueueFake>();
+        if ($fake is nonnull) {
+            $fake->looping($callback);
+            return;
+        }
         static::getFacadeRoot()->looping($callback);
     }
 
@@ -204,10 +276,20 @@ final class Queue extends Facade {
         string $connection,
         string $queue,
     ): Awaitable<void> {
+        $fake =
+            static::resolvedFake<\Illuminate\Support\Testing\Fakes\QueueFake>();
+        if ($fake is nonnull) {
+            return $fake->pause($connection, $queue);
+        }
         return static::getFacadeRoot()->pause($connection, $queue);
     }
 
     public static function pauseAll(): Awaitable<void> {
+        $fake =
+            static::resolvedFake<\Illuminate\Support\Testing\Fakes\QueueFake>();
+        if ($fake is nonnull) {
+            return $fake->pauseAll();
+        }
         return static::getFacadeRoot()->pauseAll();
     }
 
@@ -216,10 +298,20 @@ final class Queue extends Facade {
         string $queue,
         \Illuminate\Queue\QueuePauseDuration $ttl,
     ): Awaitable<void> {
+        $fake =
+            static::resolvedFake<\Illuminate\Support\Testing\Fakes\QueueFake>();
+        if ($fake is nonnull) {
+            return $fake->pauseFor($connection, $queue, $ttl);
+        }
         return static::getFacadeRoot()->pauseFor($connection, $queue, $ttl);
     }
 
     public static function queueRoutes(): \Illuminate\Queue\QueueRoutes {
+        $fake =
+            static::resolvedFake<\Illuminate\Support\Testing\Fakes\QueueFake>();
+        if ($fake is nonnull) {
+            return $fake->queueRoutes();
+        }
         return static::getFacadeRoot()->queueRoutes();
     }
 
@@ -227,10 +319,20 @@ final class Queue extends Facade {
         string $connection,
         string $queue,
     ): Awaitable<void> {
+        $fake =
+            static::resolvedFake<\Illuminate\Support\Testing\Fakes\QueueFake>();
+        if ($fake is nonnull) {
+            return $fake->resume($connection, $queue);
+        }
         return static::getFacadeRoot()->resume($connection, $queue);
     }
 
     public static function resumeAll(): Awaitable<void> {
+        $fake =
+            static::resolvedFake<\Illuminate\Support\Testing\Fakes\QueueFake>();
+        if ($fake is nonnull) {
+            return $fake->resumeAll();
+        }
         return static::getFacadeRoot()->resumeAll();
     }
 
@@ -239,6 +341,12 @@ final class Queue extends Facade {
         ?string $queue = null,
         ?string $connection = null,
     ): void {
+        $fake =
+            static::resolvedFake<\Illuminate\Support\Testing\Fakes\QueueFake>();
+        if ($fake is nonnull) {
+            $fake->route($class, $queue, $connection);
+            return;
+        }
         static::getFacadeRoot()->route($class, $queue, $connection);
     }
 
@@ -250,6 +358,12 @@ final class Queue extends Facade {
     }
 
     public static function setDefaultDriver(string $name): void {
+        $fake =
+            static::resolvedFake<\Illuminate\Support\Testing\Fakes\QueueFake>();
+        if ($fake is nonnull) {
+            $fake->setDefaultDriver($name);
+            return;
+        }
         static::getFacadeRoot()->setDefaultDriver($name);
     }
 
@@ -258,6 +372,12 @@ final class Queue extends Facade {
             \Illuminate\Queue\Events\WorkerStarting,
         ): Awaitable<void>) $callback,
     ): void {
+        $fake =
+            static::resolvedFake<\Illuminate\Support\Testing\Fakes\QueueFake>();
+        if ($fake is nonnull) {
+            $fake->starting($callback);
+            return;
+        }
         static::getFacadeRoot()->starting($callback);
     }
 
@@ -266,6 +386,12 @@ final class Queue extends Facade {
             \Illuminate\Queue\Events\WorkerStopping,
         ): Awaitable<void>) $callback,
     ): void {
+        $fake =
+            static::resolvedFake<\Illuminate\Support\Testing\Fakes\QueueFake>();
+        if ($fake is nonnull) {
+            $fake->stopping($callback);
+            return;
+        }
         static::getFacadeRoot()->stopping($callback);
     }
 
@@ -295,7 +421,48 @@ final class Queue extends Facade {
         \Illuminate\Queue\JobDurationThreshold $threshold,
         (function(\Hacklar\JobDelivery, float): Awaitable<void>) $handler,
     ): void {
+        $fake =
+            static::resolvedFake<\Illuminate\Support\Testing\Fakes\QueueFake>();
+        if ($fake is nonnull) {
+            $fake->whenJobRunsLongerThan($threshold, $handler);
+            return;
+        }
         static::getFacadeRoot()->whenJobRunsLongerThan($threshold, $handler);
+    }
+
+    public static function afterPushing(
+        \Illuminate\Support\Testing\Fakes\QueueFakePushCallback $callback,
+    ): \Illuminate\Support\Testing\Fakes\QueueFake {
+        return static::fakeInstance<
+            \Illuminate\Support\Testing\Fakes\QueueFake,
+        >()->afterPushing($callback);
+    }
+
+    public static function allDelayedJobs(): \Illuminate\Support\Collection<
+        int,
+        \Illuminate\Queue\Jobs\InspectedJob,
+    > {
+        return static::fakeInstance<
+            \Illuminate\Support\Testing\Fakes\QueueFake,
+        >()->allDelayedJobs();
+    }
+
+    public static function allPendingJobs(): \Illuminate\Support\Collection<
+        int,
+        \Illuminate\Queue\Jobs\InspectedJob,
+    > {
+        return static::fakeInstance<
+            \Illuminate\Support\Testing\Fakes\QueueFake,
+        >()->allPendingJobs();
+    }
+
+    public static function allReservedJobs(): \Illuminate\Support\Collection<
+        int,
+        \Illuminate\Queue\Jobs\InspectedJob,
+    > {
+        return static::fakeInstance<
+            \Illuminate\Support\Testing\Fakes\QueueFake,
+        >()->allReservedJobs();
     }
 
     public static function assertChained(
@@ -306,6 +473,20 @@ final class Queue extends Facade {
             ->assertChained($head, $tail);
     }
 
+    public static function assertClosureNotPushed(
+        ?\Illuminate\Support\Testing\Fakes\QueueFakeFilter $callback = null,
+    ): void {
+        static::fakeInstance<\Illuminate\Support\Testing\Fakes\QueueFake>()
+            ->assertClosureNotPushed($callback);
+    }
+
+    public static function assertClosurePushed(
+        ?\Illuminate\Support\Testing\Fakes\QueueFakeCallback $callback = null,
+    ): void {
+        static::fakeInstance<\Illuminate\Support\Testing\Fakes\QueueFake>()
+            ->assertClosurePushed($callback);
+    }
+
     public static function assertCount(int $expectedCount): void {
         static::fakeInstance<\Illuminate\Support\Testing\Fakes\QueueFake>()
             ->assertCount($expectedCount);
@@ -313,7 +494,7 @@ final class Queue extends Facade {
 
     public static function assertNotPushed(
         string $job,
-        ?(function(\Hacklar\QueueDispatch): bool) $callback = null,
+        ?\Illuminate\Support\Testing\Fakes\QueueFakeFilter $callback = null,
     ): void {
         static::fakeInstance<\Illuminate\Support\Testing\Fakes\QueueFake>()
             ->assertNotPushed($job, $callback);
@@ -324,15 +505,18 @@ final class Queue extends Facade {
             ->assertNothingPushed();
     }
 
-    public static function assertPushed(string $name, int $expected = 1): void {
+    public static function assertPushed(
+        string $job,
+        ?\Illuminate\Support\Testing\Fakes\QueueFakeCallback $callback = null,
+    ): void {
         static::fakeInstance<\Illuminate\Support\Testing\Fakes\QueueFake>()
-            ->assertPushed($name, $expected);
+            ->assertPushed($job, $callback);
     }
 
     public static function assertPushedOn(
         string $queue,
         string $job,
-        ?(function(\Hacklar\QueueDispatch): bool) $callback = null,
+        ?\Illuminate\Support\Testing\Fakes\QueueFakeFilter $callback = null,
     ): void {
         static::fakeInstance<\Illuminate\Support\Testing\Fakes\QueueFake>()
             ->assertPushedOn($queue, $job, $callback);
@@ -352,16 +536,90 @@ final class Queue extends Facade {
     }
 
     public static function assertPushedWithChain(
-        string $name,
-        vec<string> $chain,
+        string $job,
+        vec<\Illuminate\Support\Testing\Fakes\ExpectedQueueChainLink>
+            $expectedChain = vec[],
+        ?\Illuminate\Support\Testing\Fakes\QueueFakeFilter $callback = null,
     ): void {
         static::fakeInstance<\Illuminate\Support\Testing\Fakes\QueueFake>()
-            ->assertPushedWithChain($name, $chain);
+            ->assertPushedWithChain($job, $expectedChain, $callback);
     }
 
-    public static function assertPushedWithoutChain(string $job): void {
+    public static function assertPushedWithoutChain(
+        string $job,
+        ?\Illuminate\Support\Testing\Fakes\QueueFakeFilter $callback = null,
+    ): void {
         static::fakeInstance<\Illuminate\Support\Testing\Fakes\QueueFake>()
-            ->assertPushedWithoutChain($job);
+            ->assertPushedWithoutChain($job, $callback);
+    }
+
+    public static function beforePushing(
+        \Illuminate\Support\Testing\Fakes\QueueFakePushCallback $callback,
+    ): \Illuminate\Support\Testing\Fakes\QueueFake {
+        return static::fakeInstance<
+            \Illuminate\Support\Testing\Fakes\QueueFake,
+        >()->beforePushing($callback);
+    }
+
+    public static function bulk(
+        vec<\Illuminate\Queue\QueuePushable> $jobs,
+        mixed $data = '',
+        ?string $queue = null,
+    ): Awaitable<void> {
+        return static::fakeInstance<
+            \Illuminate\Support\Testing\Fakes\QueueFake,
+        >()->bulk($jobs, $data, $queue);
+    }
+
+    public static function clearReserved(): void {
+        static::fakeInstance<\Illuminate\Support\Testing\Fakes\QueueFake>()
+            ->clearReserved();
+    }
+
+    public static function createPayloadUsing(
+        ?\Illuminate\Queue\CreatePayloadCallback $callback,
+    ): void {
+        static::fakeInstance<\Illuminate\Support\Testing\Fakes\QueueFake>()
+            ->createPayloadUsing($callback);
+    }
+
+    public static function creationTimeOfOldestPendingJob(
+        ?string $queue = null,
+    ): ?int {
+        return static::fakeInstance<
+            \Illuminate\Support\Testing\Fakes\QueueFake,
+        >()->creationTimeOfOldestPendingJob($queue);
+    }
+
+    public static function delayedJobs(
+        ?string $queue = null,
+    ): \Illuminate\Support\Collection<
+        int,
+        \Illuminate\Queue\Jobs\InspectedJob,
+    > {
+        return static::fakeInstance<
+            \Illuminate\Support\Testing\Fakes\QueueFake,
+        >()->delayedJobs($queue);
+    }
+
+    public static function delayedSize(?string $queue = null): int {
+        return static::fakeInstance<
+            \Illuminate\Support\Testing\Fakes\QueueFake,
+        >()->delayedSize($queue);
+    }
+
+    public static function except(
+        vec<string> $jobsToBeQueued,
+    ): \Illuminate\Support\Testing\Fakes\QueueFake {
+        return static::fakeInstance<
+            \Illuminate\Support\Testing\Fakes\QueueFake,
+        >()->except($jobsToBeQueued);
+    }
+
+    public static function getConnectionName(): ?string {
+        return static::fakeInstance<
+            \Illuminate\Support\Testing\Fakes\QueueFake,
+        >()->getConnectionName();
     }
 
     public static function hasPushed(string $job): bool {
@@ -378,9 +636,94 @@ final class Queue extends Facade {
         >()->jobs($name);
     }
 
+    public static function later(
+        int $delay,
+        \Illuminate\Queue\QueuePushable $job,
+        mixed $data = '',
+        ?string $queue = null,
+    ): Awaitable<string> {
+        return static::fakeInstance<
+            \Illuminate\Support\Testing\Fakes\QueueFake,
+        >()->later($delay, $job, $data, $queue);
+    }
+
+    public static function laterOn(
+        string $queue,
+        int $delay,
+        \Illuminate\Queue\QueuePushable $job,
+        mixed $data = '',
+    ): Awaitable<string> {
+        return static::fakeInstance<
+            \Illuminate\Support\Testing\Fakes\QueueFake,
+        >()->laterOn($queue, $delay, $job, $data);
+    }
+
+    public static function listenersPushed(
+        string $listenerClass,
+        ?\Illuminate\Support\Testing\Fakes\QueueFakeFilter $callback = null,
+    ): vec<\Hacklar\QueueDispatch> {
+        return static::fakeInstance<
+            \Illuminate\Support\Testing\Fakes\QueueFake,
+        >()->listenersPushed($listenerClass, $callback);
+    }
+
+    public static function pendingJobs(
+        ?string $queue = null,
+    ): \Illuminate\Support\Collection<
+        int,
+        \Illuminate\Queue\Jobs\InspectedJob,
+    > {
+        return static::fakeInstance<
+            \Illuminate\Support\Testing\Fakes\QueueFake,
+        >()->pendingJobs($queue);
+    }
+
+    public static function pendingSize(?string $queue = null): int {
+        return static::fakeInstance<
+            \Illuminate\Support\Testing\Fakes\QueueFake,
+        >()->pendingSize($queue);
+    }
+
+    public static function pop(
+        ?string $_queue = null,
+    ): Awaitable<?\Illuminate\Queue\Jobs\Job> {
+        return static::fakeInstance<
+            \Illuminate\Support\Testing\Fakes\QueueFake,
+        >()->pop($_queue);
+    }
+
+    public static function push(
+        \Illuminate\Queue\QueuePushable $job,
+        mixed $data = '',
+        ?string $queue = null,
+    ): Awaitable<string> {
+        return static::fakeInstance<
+            \Illuminate\Support\Testing\Fakes\QueueFake,
+        >()->push($job, $data, $queue);
+    }
+
+    public static function pushOn(
+        string $queue,
+        \Illuminate\Queue\QueuePushable $job,
+        mixed $data = '',
+    ): Awaitable<string> {
+        return static::fakeInstance<
+            \Illuminate\Support\Testing\Fakes\QueueFake,
+        >()->pushOn($queue, $job, $data);
+    }
+
+    public static function pushRaw(
+        string $payload,
+        ?string $queue = null,
+        dict<string, mixed> $options = dict[],
+    ): void {
+        static::fakeInstance<\Illuminate\Support\Testing\Fakes\QueueFake>()
+            ->pushRaw($payload, $queue, $options);
+    }
+
     public static function pushed(
         string $job,
-        ?(function(\Hacklar\QueueDispatch): bool) $callback = null,
+        ?\Illuminate\Support\Testing\Fakes\QueueFakeFilter $callback = null,
     ): vec<\Hacklar\QueueDispatch> {
         return static::fakeInstance<
             \Illuminate\Support\Testing\Fakes\QueueFake,
@@ -394,6 +737,68 @@ final class Queue extends Facade {
         >()->pushedJobs();
     }
 
+    public static function pushedRaw(
+        ?\Illuminate\Support\Testing\Fakes\QueueFakeRawFilter $callback = null,
+    ): vec<\Illuminate\Support\Testing\Fakes\QueueFakeRawPush> {
+        return static::fakeInstance<
+            \Illuminate\Support\Testing\Fakes\QueueFake,
+        >()->pushedRaw($callback);
+    }
+
+    public static function rawPushes(
+    ): vec<\Illuminate\Support\Testing\Fakes\QueueFakeRawPush> {
+        return static::fakeInstance<
+            \Illuminate\Support\Testing\Fakes\QueueFake,
+        >()->rawPushes();
+    }
+
+    public static function reserve(
+        \Illuminate\Queue\QueuePushable $job,
+        ?string $queue = null,
+    ): void {
+        static::fakeInstance<\Illuminate\Support\Testing\Fakes\QueueFake>()
+            ->reserve($job, $queue);
+    }
+
+    public static function reservedJobs(
+        ?string $queue = null,
+    ): \Illuminate\Support\Collection<
+        int,
+        \Illuminate\Queue\Jobs\InspectedJob,
+    > {
+        return static::fakeInstance<
+            \Illuminate\Support\Testing\Fakes\QueueFake,
+        >()->reservedJobs($queue);
+    }
+
+    public static function reservedSize(?string $queue = null): int {
+        return static::fakeInstance<
+            \Illuminate\Support\Testing\Fakes\QueueFake,
+        >()->reservedSize($queue);
+    }
+
+    public static function serializeAndRestore(
+        bool $serializeAndRestore = true,
+    ): \Illuminate\Support\Testing\Fakes\QueueFake {
+        return static::fakeInstance<
+            \Illuminate\Support\Testing\Fakes\QueueFake,
+        >()->serializeAndRestore($serializeAndRestore);
+    }
+
+    public static function setConnectionName(
+        string $_name,
+    ): \Illuminate\Support\Testing\Fakes\QueueFake {
+        return static::fakeInstance<
+            \Illuminate\Support\Testing\Fakes\QueueFake,
+        >()->setConnectionName($_name);
+    }
+
+    public static function shouldFakeJob(string $job): bool {
+        return static::fakeInstance<
+            \Illuminate\Support\Testing\Fakes\QueueFake,
+        >()->shouldFakeJob($job);
+    }
+
     public static function size(?string $queue = null): int {
         return static::fakeInstance<
             \Illuminate\Support\Testing\Fakes\QueueFake,
@@ -403,5 +808,29 @@ final class Queue extends Facade {
     public static function stopIntercepting(): void {
         static::fakeInstance<\Illuminate\Support\Testing\Fakes\QueueFake>()
             ->stopIntercepting();
+    }
+
+    public static function totalDelayedSize(): int {
+        return static::fakeInstance<
+            \Illuminate\Support\Testing\Fakes\QueueFake,
+        >()->totalDelayedSize();
+    }
+
+    public static function totalPendingSize(): int {
+        return static::fakeInstance<
+            \Illuminate\Support\Testing\Fakes\QueueFake,
+        >()->totalPendingSize();
+    }
+
+    public static function totalReservedSize(): int {
+        return static::fakeInstance<
+            \Illuminate\Support\Testing\Fakes\QueueFake,
+        >()->totalReservedSize();
+    }
+
+    public static function totalSize(): int {
+        return static::fakeInstance<
+            \Illuminate\Support\Testing\Fakes\QueueFake,
+        >()->totalSize();
     }
 }

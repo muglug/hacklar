@@ -3659,6 +3659,10 @@
       "hack": "src/Illuminate/Queue/Jobs/JobName.hack",
       "php": "src/Illuminate/Queue/Jobs/JobName.php"
     },
+    "Illuminate\\Queue\\Jobs\\InspectedJob": {
+      "hack": "src/Illuminate/Queue/Jobs/InspectedJob.hack",
+      "php": "src/Illuminate/Queue/Jobs/InspectedJob.php"
+    },
     "Illuminate\\Queue\\Jobs\\RedisJob": {
       "hack": "src/Illuminate/Queue/Jobs/RedisJob.hack",
       "php": "src/Illuminate/Queue/Jobs/RedisJob.php"
@@ -5752,6 +5756,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "c64f534b4f20d9a7e77d24d16eac36ae046d9a623193f329ea0892661d123a75",
+  "upstream_snapshot_sha256": "94817049aae1ae1208c8e5c6720eb07304a20c8bd13a0439947a26c59d53c310",
   "baseline": "laravel-parity-baseline.json"
 }

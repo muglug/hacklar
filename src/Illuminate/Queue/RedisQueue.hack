@@ -1,10 +1,25 @@
 namespace Illuminate\Queue;
 
-use namespace HH\Lib\{C, SecureRandom, Vec};
+use namespace HH\Lib\{C, Regex, SecureRandom, Str, Vec};
+use type Illuminate\Support\Collection;
 use type Hacklar\FailedJobData;
-// Each script atomically updates the job data and the time-ordered indexes.
+
+/**
+ * Laravel's Redis queue. Each queue keeps its jobs in one hash with a
+ * sorted set of ready, delayed and reserved jobs scored by when they are
+ * due, and one of failed jobs (see LuaScripts); each script atomically
+ * updates the job data and the time-ordered indexes. getQueue() and
+ * getQueueRedisKey() name the hash slot ({jobs} or {jobs:name}) where
+ * Laravel names the queues:name list. Laravel's migrate and
+ * migrateExpiredJobs are not needed: delayed jobs share the ready set and
+ * pop reserves expired reservations again. getRedis() is the connection,
+ * since the queue holds no Redis manager, and the queue lists its queues
+ * with KEYS, so a Redis Cluster lists only the queues on the node it asks.
+ * getQueueRedisKey, isClusterConnection and allQueueNames are public
+ * where Laravel's are protected, since Laravel's tests reach them by
+ * reflection.
+ */
 final class RedisQueue extends \Illuminate\Queue\Queue {
-    use \Illuminate\Support\InteractsWithTime;
     const string OUTBOX = 'lara_queue_outbox';
     private string $outboxPartition;
 
@@ -18,10 +33,11 @@ final class RedisQueue extends \Illuminate\Queue\Queue {
 
     public function __construct(
         private \Illuminate\Redis\Connections\Connection $redis,
-        private string $queue = 'default',
+        string $queue = 'default',
         string $connection = 'redis',
     ) {
         \Hacklar\JobQueue::validateQueue($queue);
+        $this->default = $queue;
         \Illuminate\Queue\QueueManager::validateName($connection);
         // The default connection retains its original rows. The colon reserves
         // named connection partitions outside the valid queue name space.
@@ -59,19 +75,27 @@ final class RedisQueue extends \Illuminate\Queue\Queue {
     public function onConnection(
         string $connection,
     ): \Illuminate\Queue\RedisQueue {
-        return new \Illuminate\Queue\RedisQueue(
+        $queue = new \Illuminate\Queue\RedisQueue(
             $this->redis,
-            $this->queue,
+            $this->default,
             $connection,
         );
+        return $this->copySettingsTo($queue);
+    }
+
+    // Hack-only: this connection opened for another queue.
+    <<__Override>>
+    public function forQueue(string $queue): RedisQueue {
+        if ($queue === $this->default) return $this;
+        $other = new RedisQueue($this->redis, $queue, $this->connectionName);
+        return $this->copySettingsTo($other);
     }
 
     private function script(
         string $lua,
         vec<string> $args,
     ): Awaitable<\Hacklar\RedisScalar> {
-        $slot =
-            $this->queue === 'default' ? '{jobs}' : '{jobs:'.$this->queue.'}';
+        $slot = $this->getQueue(null);
         return $this->redis->command(Vec\concat(
             vec[
                 'EVAL',
@@ -83,6 +107,279 @@ final class RedisQueue extends \Illuminate\Queue\Queue {
             ],
             $args,
         ));
+    }
+
+    // Push an array of jobs onto the queue on a cluster connection. Every
+    // job of a bulk shares the queue's hash slot, so bulk() already pushes
+    // them with one script call on a cluster too.
+    /* HAKANA_IGNORE[UnusedPrivateMethod] Laravel API. */
+    protected function bulkOnClusterConnection(
+        vec<QueuePushable> $jobs,
+        string $data = '',
+        ?string $queue = null,
+    ): Awaitable<void> {
+        return $this->bulk($jobs, $data, $queue);
+    }
+
+    // Migrate any delayed or expired jobs onto the primary queue. A delayed
+    // job waits in the ready set under its available-at score and pop
+    // reserves an expired reservation again, so there is nothing to move.
+    /* HAKANA_IGNORE[UnusedPrivateMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnnecessaryAsyncAnnotation] Laravel API; nothing to wait for. */
+    protected async function migrate(string $_queue): Awaitable<void> {}
+
+    // Migrate the delayed jobs that are ready to the regular queue: none
+    // need moving (see migrate), so none are returned.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnnecessaryAsyncAnnotation] Laravel API; nothing to wait for. */
+    public async function migrateExpiredJobs(
+        string $_from,
+        string $_to,
+    ): Awaitable<vec<string>> {
+        return vec[];
+    }
+
+    // Push a raw job onto the queue after (n) seconds.
+    /* HAKANA_IGNORE[UnusedPrivateMethod] Laravel API. */
+    protected function laterRaw(
+        mixed $delay,
+        string $payload,
+        ?string $queue = null,
+    ): Awaitable<string> {
+        return $this->pushRaw(
+            $payload,
+            $queue,
+            dict['delay' => $this->secondsUntil($delay)],
+        );
+    }
+
+    // Retrieve the next job from the queue: reserve it under a new token.
+    /* HAKANA_IGNORE[UnusedPrivateMethod] Laravel API. */
+    protected function retrieveNextJob(
+        string $queue,
+    ): Awaitable<?\Hacklar\QueueJob> {
+        return $this->forQueue($queue)->claim();
+    }
+
+    // Delete a reserved job from the queue.
+    public function deleteReserved(
+        string $queue,
+        Jobs\RedisJob $job,
+    ): Awaitable<void> {
+        return $this->forQueue($queue)->finish($job->getReservedJob(), null);
+    }
+
+    // Delete a reserved job from the reserved queue and release it.
+    public function deleteAndRelease(
+        string $queue,
+        Jobs\RedisJob $job,
+        mixed $delay,
+    ): Awaitable<void> {
+        return $this->forQueue($queue)
+            ->postpone($job->getReservedJob(), $this->availableAt($delay));
+    }
+
+    // Get a random ID string.
+    /* HAKANA_IGNORE[UnusedPrivateMethod] Laravel API. */
+    protected function getRandomId(): string {
+        return self::newDeliveryId();
+    }
+
+    // Get the hash slot of the queue: {jobs} for the default queue name,
+    // otherwise {jobs:name}.
+    public function getQueue(?string $queue): string {
+        $queue = $queue is null ? $this->default : $this->resolveQueue($queue);
+        return $queue === 'default' ? '{jobs}' : '{jobs:'.$queue.'}';
+    }
+
+    // Get the queue's job hash key, with the connection's prefix.
+    public function getQueueRedisKey(?string $queue = null): string {
+        return $this->redis->key($this->getQueue($queue), 'data');
+    }
+
+    // Get the connection for the queue.
+    public function getConnection(): \Illuminate\Redis\Connections\Connection {
+        return $this->redis;
+    }
+
+    // Determine if the connection is a cluster connection.
+    public function isClusterConnection(): bool {
+        return $this->redis->isCluster();
+    }
+
+    // Get the underlying Redis instance: its connection.
+    public function getRedis(): \Illuminate\Redis\Connections\Connection {
+        return $this->redis;
+    }
+
+    // Get the total size of all of the connection's queues.
+    <<__Override>>
+    public async function totalSize(): Awaitable<int> {
+        $total = 0;
+        foreach (await $this->allQueueNames() as $name)
+            $total += await $this->size($name);
+        return $total;
+    }
+
+    // Get the total number of pending jobs across all queues.
+    <<__Override>>
+    public async function totalPendingSize(): Awaitable<int> {
+        $total = 0;
+        foreach (await $this->allQueueNames() as $name)
+            $total += await $this->pendingSize($name);
+        return $total;
+    }
+
+    // Get the total number of delayed jobs across all queues.
+    <<__Override>>
+    public async function totalDelayedSize(): Awaitable<int> {
+        $total = 0;
+        foreach (await $this->allQueueNames() as $name)
+            $total += await $this->delayedSize($name);
+        return $total;
+    }
+
+    // Get the total number of reserved jobs across all queues.
+    <<__Override>>
+    public async function totalReservedSize(): Awaitable<int> {
+        $total = 0;
+        foreach (await $this->allQueueNames() as $name)
+            $total += await $this->reservedSize($name);
+        return $total;
+    }
+
+    // Get the pending jobs on the queue.
+    <<__Override>>
+    public async function pendingJobs(
+        ?string $queue = null,
+    ): Awaitable<Collection<int, Jobs\InspectedJob>> {
+        return await $this->inspect($queue, 'pending');
+    }
+
+    // Get the delayed jobs on the queue.
+    <<__Override>>
+    public async function delayedJobs(
+        ?string $queue = null,
+    ): Awaitable<Collection<int, Jobs\InspectedJob>> {
+        return await $this->inspect($queue, 'delayed');
+    }
+
+    // Get the reserved jobs on the queue.
+    <<__Override>>
+    public async function reservedJobs(
+        ?string $queue = null,
+    ): Awaitable<Collection<int, Jobs\InspectedJob>> {
+        return await $this->inspect($queue, 'reserved');
+    }
+
+    // Get the pending jobs across all queues.
+    <<__Override>>
+    public async function allPendingJobs(
+    ): Awaitable<Collection<int, Jobs\InspectedJob>> {
+        return await $this->inspectAll('pending');
+    }
+
+    // Get the delayed jobs across all queues.
+    <<__Override>>
+    public async function allDelayedJobs(
+    ): Awaitable<Collection<int, Jobs\InspectedJob>> {
+        return await $this->inspectAll('delayed');
+    }
+
+    // Get the reserved jobs across all queues.
+    <<__Override>>
+    public async function allReservedJobs(
+    ): Awaitable<Collection<int, Jobs\InspectedJob>> {
+        return await $this->inspectAll('reserved');
+    }
+
+    private async function inspectAll(
+        string $state,
+    ): Awaitable<Collection<int, Jobs\InspectedJob>> {
+        $jobs = vec[];
+        foreach (await $this->allQueueNames() as $name)
+            foreach ((await $this->inspect($name, $state))->all() as $job)
+                $jobs[] = $job;
+        return new Collection($jobs);
+    }
+
+    // The jobs of the queue in the given state: pending, delayed or
+    // reserved.
+    private async function inspect(
+        ?string $queue,
+        string $state,
+    ): Awaitable<Collection<int, Jobs\InspectedJob>> {
+        $target = $queue is null
+            ? $this
+            : $this->forQueue($this->resolveQueue($queue));
+        $reply = await $target->script(LuaScripts::inspect(), vec[$state]);
+        return new Collection(Vec\map(
+            self::items($reply as string),
+            $row ==> {
+                $fields = $row as dict<_, _>;
+                $id = ($fields['id'] ?? null) as string;
+                $name = ($fields['name'] ?? null) as string;
+                $attempts = ($fields['attempts'] ?? null) as int;
+                $created = ($fields['queued_at'] ?? null) as ?int;
+                $payload = \base64_decode(
+                    ($fields['payload'] ?? null) as string,
+                    true,
+                );
+                return new Jobs\InspectedJob(
+                    $id,
+                    $target->default,
+                    $name,
+                    $attempts,
+                    dict[
+                        'uuid' => $id,
+                        'displayName' => $name,
+                        'job' => $name,
+                        'data' => $payload is string ? $payload : '',
+                        'attempts' => $attempts,
+                        'createdAt' => $created,
+                    ],
+                    $created,
+                );
+            },
+        ));
+    }
+
+    // Get the names of all of the connection's queues.
+    public async function allQueueNames(): Awaitable<vec<string>> {
+        $prefix = $this->redis->prefixed('');
+        $names = keyset[];
+        foreach (await $this->scanQueueKeys() as $key) {
+            $slot = Str\strip_suffix(Str\strip_prefix($key, $prefix), ':data');
+            if ($slot === '{jobs}') $names[] = 'default';
+            else {
+                $match = Regex\first_match($slot, re'/^\{jobs:(.+)\}$/');
+                if ($match is nonnull) $names[] = $match[1];
+            }
+        }
+        return vec($names);
+    }
+
+    // Get the job hash keys of all of the connection's queues.
+    protected async function scanQueueKeys(): Awaitable<vec<string>> {
+        $reply = await $this->redis
+            ->request(vec['KEYS', $this->redis->prefixed('{jobs*}:data')]);
+        return
+            $reply is vec<_> ? Vec\map($reply, $key ==> $key as string) : vec[];
+    }
+
+    // Get the creation timestamp of the oldest pending job, excluding
+    // delayed jobs.
+    <<__Override>>
+    public async function creationTimeOfOldestPendingJob(
+        ?string $queue = null,
+    ): Awaitable<?int> {
+        $oldest = null;
+        foreach ((await $this->pendingJobs($queue))->all() as $job) {
+            $created = $job->createdAt;
+            if ($created is nonnull && ($oldest is null || $created < $oldest))
+                $oldest = $created;
+        }
+        return $oldest;
     }
 
     public function publish(

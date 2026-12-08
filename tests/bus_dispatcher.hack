@@ -97,10 +97,14 @@ async function bulk_bus_dispatch(Connection $db): Awaitable<void> {
             $secondStatus['delayed'] === 1,
         'Bulk dispatch runs direct commands eagerly and delivers each route once',
     );
-    $delayed = (\Hacklar\QueueDispatch $job) ==> $job['delay'] > 0;
+    $delayed = (\Hacklar\QueueDispatch $job, string $_queue, mixed $_data) ==>
+        $job['delay'] > 0;
     $fake->assertPushedTimes('bus.bulk', 2);
     $fake->assertPushedOn('bus-bulk', 'bus.bulk', $delayed);
-    $fake->assertNotPushed('bus.bulk', $job ==> $job['payload'] === 'other');
+    $fake->assertNotPushed(
+        'bus.bulk',
+        ($job, $_queue, $_data) ==> $job['payload'] === 'other',
+    );
     $fake->assertNotPushed('bus.missing');
     $fake->assertCount(2);
     $fake->assertPushedWithoutChain('bus.bulk');

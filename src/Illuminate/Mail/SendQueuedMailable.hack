@@ -9,28 +9,96 @@ use type Illuminate\Contracts\Mail\Factory as MailFactory;
  * job carries the prepared mailable (Mailable::prepareForQueue()) and the
  * worker sends a Mailable with the same content (Mailable::fromQueue()).
  * The payload is encrypted and authenticated with the application key
- * (Hacklar\QueuedDelivery), as every queued mail is. Laravel's retry and
- * timeout attributes, middleware, message groups and deduplication are not
- * ported.
+ * (Hacklar\QueuedDelivery), as every queued mail is, so shouldBeEncrypted
+ * is always true. The queue attributes are read from the mailable's class
+ * when the job is made, as Laravel does; the worker runs the registered
+ * mail.send handler, so tries, timeout and backoff are the handler's
+ * registered options rather than these properties. Message groups,
+ * deduplication and middleware are not ported.
  */
-final class SendQueuedMailable {
+final class SendQueuedMailable
+    implements \Illuminate\Contracts\Queue\ShouldQueue {
+    use \Illuminate\Bus\Queueable;
+    use \Illuminate\Queue\InteractsWithQueue;
+    use \Illuminate\Queue\Attributes\ReadsQueueAttributes;
+
     // The job name; it addresses queued mail already in the queue store.
     const string JOB = 'mail.send';
 
-    // The name of the connection the job should be sent to.
-    public ?string $connection = null;
+    // The number of times the job may be attempted.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedProperty] Laravel API. */
+    public ?int $tries = null;
 
-    // The name of the queue the job should be sent to.
-    public ?string $queue = null;
+    // The number of seconds the job can run before timing out.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedProperty] Laravel API. */
+    public ?int $timeout = null;
 
-    // The number of seconds before the job should be made available.
-    public ?int $delay = null;
+    // The maximum number of unhandled exceptions to allow before failing.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedProperty] Laravel API. */
+    public ?int $maxExceptions = null;
 
-    // Create a new job instance.
+    // Indicates if the job should be encrypted: queued mail always is.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedProperty] Laravel API. */
+    public bool $shouldBeEncrypted = true;
+
+    // Indicates if the job should be deleted when models are missing.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedProperty] Laravel API. */
+    public bool $deleteWhenMissingModels = false;
+
+    // Indicates if the job should be marked as failed on timeout.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedProperty] Laravel API. */
+    public bool $failOnTimeout = false;
+
+    // Indicates if worker crashes should count towards the maximum exceptions.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedProperty] Laravel API. */
+    public bool $countCrashesAsExceptions = false;
+
+    /**
+     * Create a new job instance. The mailable's connection and queue
+     * properties win over its Connection and Queue attributes, as a Hack
+     * mailable always declares the properties.
+     */
     public function __construct(public Mailable $mailable) {
-        $this->connection = $mailable->connection;
-        $this->queue = $mailable->queue;
+        $class = \HH\classname_to_class(\get_class($mailable));
+        $this->afterCommit = $mailable
+            is \Illuminate\Contracts\Queue\ShouldQueueAfterCommit
+            ? true
+            : null;
+        $this->connection = $mailable->connection ??
+            static::getAttributeValue(
+                $class,
+                \Illuminate\Queue\Attributes\Connection::class,
+            )?->connection;
+        $this->maxExceptions = static::getAttributeValue(
+            $class,
+            \Illuminate\Queue\Attributes\MaxExceptions::class,
+        )?->maxExceptions;
+        $this->queue = $mailable->queue ??
+            static::getAttributeValue(
+                $class,
+                \Illuminate\Queue\Attributes\Queue::class,
+            )?->queue;
         $this->delay = $mailable->delay;
+        $this->timeout = static::getAttributeValue(
+            $class,
+            \Illuminate\Queue\Attributes\Timeout::class,
+        )?->timeout;
+        $this->tries = static::getAttributeValue(
+            $class,
+            \Illuminate\Queue\Attributes\Tries::class,
+        )?->tries;
+        $this->deleteWhenMissingModels = static::getAttributeValue(
+            $class,
+            \Illuminate\Queue\Attributes\DeleteWhenMissingModels::class,
+        ) is nonnull;
+        $this->failOnTimeout = static::getAttributeValue(
+            $class,
+            \Illuminate\Queue\Attributes\FailOnTimeout::class,
+        ) is nonnull;
+        $this->countCrashesAsExceptions = static::getAttributeValue(
+            $class,
+            \Illuminate\Queue\Attributes\CountCrashesAsExceptions::class,
+        ) is nonnull;
     }
 
     /**
@@ -43,10 +111,45 @@ final class SendQueuedMailable {
             ->sendNow($this->mailable);
     }
 
+    // Get the number of seconds before a released mailable will be
+    // available: the mailable class's Backoff attribute.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function backoff(): ?vec<int> {
+        return static::getAttributeValue(
+            \HH\classname_to_class(\get_class($this->mailable)),
+            \Illuminate\Queue\Attributes\Backoff::class,
+        )?->backoff;
+    }
+
+    // Determine the time at which the job should timeout: now plus the
+    // mailable class's RetryFor attribute, as a timestamp.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function retryUntil(): ?int {
+        $retryFor = static::getAttributeValue(
+            \HH\classname_to_class(\get_class($this->mailable)),
+            \Illuminate\Queue\Attributes\RetryFor::class,
+        )?->retryFor;
+        return $retryFor is null ? null : $this->currentTime() + $retryFor;
+    }
+
+    /**
+     * Call the failed method on the mailable instance. Laravel calls the
+     * mailable's failed() when it declares one; the worker rebuilds a
+     * plain Mailable from the payload, so there is no mailable failure
+     * hook to call and this does nothing.
+     */
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function failed(\Throwable $_e): void {}
+
     // Get the display name for the queued job.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function displayName(): string {
         return \get_class($this->mailable);
+    }
+
+    // Prepare the instance for cloning.
+    public function __clone(): void {
+        $this->mailable = clone $this->mailable;
     }
 
     // Hack-only: the bus command that pushes this job.

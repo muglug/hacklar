@@ -19,6 +19,12 @@ abstract class DatabaseNotification<TFields, TInsert, TUpdate, TModel>
     // Indicates if the IDs are auto-incrementing.
     protected bool $incrementing = false;
 
+    // Get the notifiable entity that the notification belongs to: the
+    // table's generated notifiable morph_to, which bin/models requires.
+    // Laravel returns the MorphTo relation; the generated method returns
+    // its result, and notifiableRelation() the relation.
+    abstract public function notifiable(): Awaitable<mixed>;
+
     // The read_at column's value.
     abstract public function readAt(): ?string;
 

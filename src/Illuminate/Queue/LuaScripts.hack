@@ -197,4 +197,27 @@ abstract final class LuaScripts {
        redis.call('ZADD',KEYS[2],0,ARGV[1])
        return 1";
     }
+
+    // Hack-only: list the jobs in the state ARGV[1] names: pending (due),
+    // delayed (not yet due) or reserved (held under a live reservation).
+    public static function inspect(): string {
+        return "local now = tonumber(redis.call('TIME')[1])
+       local ids = redis.call('ZRANGE',KEYS[2],0,-1,'WITHSCORES')
+       local rows = {}
+       for i=1,#ids,2 do
+         local data = redis.call('HGET',KEYS[1],ids[i])
+         if data then
+           local job = cjson.decode(data)
+           local state = 'pending'
+           if tonumber(ids[i+1]) > now then
+             if job.token == nil then state = 'delayed' else state = 'reserved' end
+           end
+           if state == ARGV[1] then
+             rows[#rows+1] = {id=ids[i],name=job.name,payload=job.payload,attempts=job.attempts,queued_at=job.queued_at}
+           end
+         end
+       end
+       if #rows == 0 then return '[]' end
+       return cjson.encode(rows)";
+    }
 }
