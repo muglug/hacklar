@@ -525,6 +525,7 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/Testing/DatabaseTruncationTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/Testing/InteractsWithTestCaseLifecycleTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/Testing/RefreshDatabaseTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/FoundationInteractsWithDatabaseTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/Testing/Traits/CanConfigureMigrationCommandsTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/Testing/WormholeTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Testing/ArtisanCommandTest.hack

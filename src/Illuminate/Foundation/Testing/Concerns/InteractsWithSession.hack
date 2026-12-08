@@ -19,6 +19,7 @@ trait InteractsWithSession {
 
     protected dict<string, mixed> $pendingSessionData = dict[];
     protected bool $pendingSessionFlush = false;
+    protected bool $pendingSessionStart = false;
     protected ?(string, string) $testSessionCookie = null;
 
     // Provided by MakesHttpRequests.
@@ -33,6 +34,13 @@ trait InteractsWithSession {
     public function session(dict<string, mixed> $data): this {
         foreach ($data as $key => $value)
             $this->pendingSessionData[$key] = $value;
+        return $this;
+    }
+
+    // Start a session for the next request even without session data.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function startSession(): this {
+        $this->pendingSessionStart = true;
         return $this;
     }
 
@@ -52,6 +60,7 @@ trait InteractsWithSession {
     protected function flushSessionState(): void {
         $this->pendingSessionData = dict[];
         $this->pendingSessionFlush = false;
+        $this->pendingSessionStart = false;
         $this->testSessionCookie = null;
     }
 
@@ -61,11 +70,13 @@ trait InteractsWithSession {
     ): Awaitable<void> {
         $pending = $this->pendingSessionData;
         $flush = $this->pendingSessionFlush;
+        $start = $this->pendingSessionStart && $this->testSessionCookie is null;
         $this->pendingSessionData = dict[];
         $this->pendingSessionFlush = false;
+        $this->pendingSessionStart = false;
         $cookie = $this->testSessionCookie;
         if (
-            (C\is_empty($pending) && !$flush) ||
+            (C\is_empty($pending) && !$flush && !$start) ||
             !$this->app()->bound<SessionManager>()
         ) {
             if ($cookie is nonnull) $request->cookies[$cookie[0]] = $cookie[1];
