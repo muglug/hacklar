@@ -2286,6 +2286,126 @@
     "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\InteractsWithDictionary": {
       "hack": "src/Illuminate/Database/Eloquent/Relations/Concerns/InteractsWithDictionary.hack",
       "php": "src/Illuminate/Database/Eloquent/Relations/Concerns/InteractsWithDictionary.php"
+    },
+    "Illuminate\\Contracts\\Support\\Renderable": {
+      "hack": "src/Illuminate/Contracts/Support/Renderable.hack",
+      "php": "src/Illuminate/Contracts/Support/Renderable.php"
+    },
+    "Illuminate\\Contracts\\Support\\DeferringDisplayableValue": {
+      "hack": "src/Illuminate/Contracts/Support/DeferringDisplayableValue.hack",
+      "php": "src/Illuminate/Contracts/Support/DeferringDisplayableValue.php"
+    },
+    "Illuminate\\Contracts\\View\\Engine": {
+      "hack": "src/Illuminate/Contracts/View/Engine.hack",
+      "php": "src/Illuminate/Contracts/View/Engine.php"
+    },
+    "Illuminate\\Contracts\\View\\Factory": {
+      "hack": "src/Illuminate/Contracts/View/Factory.hack",
+      "php": "src/Illuminate/Contracts/View/Factory.php"
+    },
+    "Illuminate\\Contracts\\View\\View": {
+      "hack": "src/Illuminate/Contracts/View/View.hack",
+      "php": "src/Illuminate/Contracts/View/View.php"
+    },
+    "Illuminate\\Contracts\\View\\ViewCompilationException": {
+      "hack": "src/Illuminate/Contracts/View/ViewCompilationException.hack",
+      "php": "src/Illuminate/Contracts/View/ViewCompilationException.php"
+    },
+    "Illuminate\\View\\AnonymousComponent": {
+      "hack": "src/Illuminate/View/AnonymousComponent.hack",
+      "php": "src/Illuminate/View/AnonymousComponent.php"
+    },
+    "Illuminate\\View\\AppendableAttributeValue": {
+      "hack": "src/Illuminate/View/AppendableAttributeValue.hack",
+      "php": "src/Illuminate/View/AppendableAttributeValue.php"
+    },
+    "Illuminate\\View\\Component": {
+      "hack": "src/Illuminate/View/Component.hack",
+      "php": "src/Illuminate/View/Component.php"
+    },
+    "Illuminate\\View\\ComponentAttributeBag": {
+      "hack": "src/Illuminate/View/ComponentAttributeBag.hack",
+      "php": "src/Illuminate/View/ComponentAttributeBag.php"
+    },
+    "Illuminate\\View\\ComponentSlot": {
+      "hack": "src/Illuminate/View/ComponentSlot.hack",
+      "php": "src/Illuminate/View/ComponentSlot.php"
+    },
+    "Illuminate\\View\\Factory": {
+      "hack": "src/Illuminate/View/Factory.hack",
+      "php": "src/Illuminate/View/Factory.php"
+    },
+    "Illuminate\\View\\FileViewFinder": {
+      "hack": "src/Illuminate/View/FileViewFinder.hack",
+      "php": "src/Illuminate/View/FileViewFinder.php"
+    },
+    "Illuminate\\View\\InvokableComponentVariable": {
+      "hack": "src/Illuminate/View/InvokableComponentVariable.hack",
+      "php": "src/Illuminate/View/InvokableComponentVariable.php"
+    },
+    "Illuminate\\View\\View": {
+      "hack": "src/Illuminate/View/View.hack",
+      "php": "src/Illuminate/View/View.php"
+    },
+    "Illuminate\\View\\ViewException": {
+      "hack": "src/Illuminate/View/ViewException.hack",
+      "php": "src/Illuminate/View/ViewException.php"
+    },
+    "Illuminate\\View\\ViewFinderInterface": {
+      "hack": "src/Illuminate/View/ViewFinderInterface.hack",
+      "php": "src/Illuminate/View/ViewFinderInterface.php"
+    },
+    "Illuminate\\View\\ViewName": {
+      "hack": "src/Illuminate/View/ViewName.hack",
+      "php": "src/Illuminate/View/ViewName.php"
+    },
+    "Illuminate\\View\\ViewServiceProvider": {
+      "hack": "src/Illuminate/View/ViewServiceProvider.hack",
+      "php": "src/Illuminate/View/ViewServiceProvider.php"
+    },
+    "Illuminate\\View\\Engines\\Engine": {
+      "hack": "src/Illuminate/View/Engines/Engine.hack",
+      "php": "src/Illuminate/View/Engines/Engine.php"
+    },
+    "Illuminate\\View\\Engines\\EngineResolver": {
+      "hack": "src/Illuminate/View/Engines/EngineResolver.hack",
+      "php": "src/Illuminate/View/Engines/EngineResolver.php"
+    },
+    "Illuminate\\View\\Engines\\FileEngine": {
+      "hack": "src/Illuminate/View/Engines/FileEngine.hack",
+      "php": "src/Illuminate/View/Engines/FileEngine.php"
+    },
+    "Illuminate\\View\\Concerns\\ManagesComponents": {
+      "hack": "src/Illuminate/View/Concerns/ManagesComponents.hack",
+      "php": "src/Illuminate/View/Concerns/ManagesComponents.php"
+    },
+    "Illuminate\\View\\Concerns\\ManagesEvents": {
+      "hack": "src/Illuminate/View/Concerns/ManagesEvents.hack",
+      "php": "src/Illuminate/View/Concerns/ManagesEvents.php"
+    },
+    "Illuminate\\View\\Concerns\\ManagesFragments": {
+      "hack": "src/Illuminate/View/Concerns/ManagesFragments.hack",
+      "php": "src/Illuminate/View/Concerns/ManagesFragments.php"
+    },
+    "Illuminate\\View\\Concerns\\ManagesLayouts": {
+      "hack": "src/Illuminate/View/Concerns/ManagesLayouts.hack",
+      "php": "src/Illuminate/View/Concerns/ManagesLayouts.php"
+    },
+    "Illuminate\\View\\Concerns\\ManagesLoops": {
+      "hack": "src/Illuminate/View/Concerns/ManagesLoops.hack",
+      "php": "src/Illuminate/View/Concerns/ManagesLoops.php"
+    },
+    "Illuminate\\View\\Concerns\\ManagesStacks": {
+      "hack": "src/Illuminate/View/Concerns/ManagesStacks.hack",
+      "php": "src/Illuminate/View/Concerns/ManagesStacks.php"
+    },
+    "Illuminate\\View\\Concerns\\ManagesTranslations": {
+      "hack": "src/Illuminate/View/Concerns/ManagesTranslations.hack",
+      "php": "src/Illuminate/View/Concerns/ManagesTranslations.php"
+    },
+    "Illuminate\\View\\Middleware\\ShareErrorsFromSession": {
+      "hack": "src/Illuminate/View/Middleware/ShareErrorsFromSession.hack",
+      "php": "src/Illuminate/View/Middleware/ShareErrorsFromSession.php"
     }
   },
   "php_dependency_paths": {

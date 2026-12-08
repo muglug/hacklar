@@ -302,6 +302,15 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/EloquentBelongsToManyTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/EloquentHasOneIsTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/EloquentBelongsToTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/View/ViewEngineResolverTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/View/ViewFileViewFinderTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/View/ViewFactoryTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/View/ViewTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/View/ViewComponentTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/View/ComponentTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/View/ViewComponentAttributeBagTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/View/Concerns/ManagesStacksTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/views.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/process.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/inline_queue.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/workflow_events.hack

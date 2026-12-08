@@ -308,7 +308,7 @@ final class Inertia {
             </html>;
         $headers['Content-Type'] = 'text/html; charset=utf-8';
         return new \Illuminate\Http\Response(
-            await \Hacklar\View::document($node),
+            await \HackCompat\View\Engines\XhpEngine::renderNode($node),
             $status,
             $headers,
         );
