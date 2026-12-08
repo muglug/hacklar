@@ -124,12 +124,12 @@ abstract class Builder<TFields>
     }
 
     public function withSavepointIfNeeded<T>(
-        (function(): Awaitable<T>) $work,
+        (function(): Awaitable<T>) $scope,
     ): Awaitable<T> {
         $db = $this->db;
         return $db is \Hacklar\SavepointExecutor
-            ? $db->withSavepointIfNeeded($work)
-            : $work();
+            ? $db->withSavepointIfNeeded($scope)
+            : $scope();
     }
 
     public function useWritePdo(): this {
@@ -167,31 +167,36 @@ abstract class Builder<TFields>
         return $this->condition($this->getGrammar()->whereRaw($sql));
     }
 
+    // Laravel's whereBetween(): the two bounds are a (low, high) tuple.
     public function whereBetween<T as ?num>(
-        Label<TFields, \Hacklar\Column<T>> $key,
-        T $low,
-        T $high,
+        Label<TFields, \Hacklar\Column<T>> $column,
+        (T, T) $values,
+        string $boolean = 'and',
+        bool $not = false,
     ): this {
+        list($low, $high) = $values;
         invariant(
             $low is nonnull && $high is nonnull,
             'BETWEEN needs two bounds',
         );
-        return $this->condition(
-            $this->getGrammar()->whereBetween(
-                $this->field($key),
-                \Hacklar\Sql::value(\Hacklar\Value::scalar($low)),
-                \Hacklar\Sql::value(\Hacklar\Value::scalar($high)),
-            ),
+        $clause = $this->getGrammar()->whereBetween(
+            $this->field($column),
+            \Hacklar\Sql::value(\Hacklar\Value::scalar($low)),
+            \Hacklar\Sql::value(\Hacklar\Value::scalar($high)),
+            $not,
         );
+        return $boolean === 'or'
+            ? $this->alternative(\Hacklar\Sql::allOf(vec[$clause])->parens())
+            : $this->condition($clause);
     }
 
     public function whereLike<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
-        string $pattern,
+        Label<TFields, \Hacklar\Column<T>> $column,
+        string $value,
         bool $caseSensitive = false,
     ): this {
         return $this->condition(
-            $this->likeClause($key, $pattern, $caseSensitive, false),
+            $this->likeClause($column, $value, $caseSensitive, false),
         );
     }
 
@@ -247,17 +252,6 @@ abstract class Builder<TFields>
                     $grammar->compileJsonEquals($document, $path, $value),
             ),
         ));
-    }
-
-    public function whereJsonHasKey<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
-        vec<arraykey> $path,
-        bool $present = true,
-    ): this {
-        return $this->condition(
-            $this->getGrammar()
-                ->whereJsonContainsKey($this->document($key), $path, !$present),
-        );
     }
 
     public function whereJsonContains<T as ?string>(
@@ -490,11 +484,13 @@ abstract class Builder<TFields>
         Label<TFields, \Hacklar\Column<T>> $column,
         \Hacklar\Comparison $operator,
         Builder<TOther> $query,
-        bool $or = false,
+        string $boolean,
     ): this {
         $clause = $this->getGrammar()
             ->whereSub($this->field($column), $operator, $query->toSql());
-        return $or ? $this->alternative($clause) : $this->condition($clause);
+        return $boolean === 'or'
+            ? $this->alternative($clause)
+            : $this->condition($clause);
     }
 
     public function anyOf(
@@ -536,24 +532,26 @@ abstract class Builder<TFields>
     // Adds another query's where clauses as one parenthesized group.
     public function addNestedWhereQuery(
         Builder<TFields> $query,
-        bool $or = false,
+        string $boolean = 'and',
     ): this {
         $conditions = $query->conditions();
         if (C\is_empty($conditions)) return $this;
         $clause = $this->getGrammar()
             ->whereNested(\Hacklar\Sql::allOf($conditions));
-        return $or ? $this->alternative($clause) : $this->condition($clause);
+        return $boolean === 'or'
+            ? $this->alternative($clause)
+            : $this->condition($clause);
     }
 
     // Adds another query's HAVING terms as one parenthesized group.
     public function addNestedHavingQuery(
         Builder<TFields> $query,
-        bool $or = false,
+        string $boolean = 'and',
     ): this {
         $havings = $query->havingClause();
         if ($havings is null) return $this;
         return $this->addHaving(
-            $or,
+            $boolean === 'or',
             $this->getGrammar()->compileNestedHavings($havings),
         );
     }
@@ -561,14 +559,16 @@ abstract class Builder<TFields>
     // Adds an [OR] [NOT] EXISTS clause over the query.
     public function addWhereExistsQuery<TOther>(
         Builder<TOther> $query,
-        bool $or = false,
+        string $boolean = 'and',
         bool $not = false,
     ): this {
         $grammar = $this->getGrammar();
         $clause = $not
             ? $grammar->whereNotExists($query->toSql())
             : $grammar->whereExists($query->toSql());
-        return $or ? $this->alternative($clause) : $this->condition($clause);
+        return $boolean === 'or'
+            ? $this->alternative($clause)
+            : $this->condition($clause);
     }
 
     // Laravel's newQuery() builds an empty builder on the same connection.
@@ -712,12 +712,14 @@ abstract class Builder<TFields>
         Label<TFields, \Hacklar\Column<T>> $column,
         vec<float> $vector,
         float $maxDistance,
-        bool $or = false,
+        string $boolean = 'and',
     ): this {
         $clause = $this->vectorDistance($column, $vector)
             ->then(\Hacklar\Sql::raw(' <= '))
             ->then(\Hacklar\Sql::value($maxDistance));
-        return $or ? $this->alternative($clause) : $this->condition($clause);
+        return $boolean === 'or'
+            ? $this->alternative($clause)
+            : $this->condition($clause);
     }
 
     public function orWhereVectorDistanceLessThan<T>(
@@ -729,7 +731,7 @@ abstract class Builder<TFields>
             $column,
             $vector,
             $maxDistance,
-            true,
+            'or',
         );
     }
 
@@ -892,7 +894,7 @@ abstract class Builder<TFields>
     }
 
     // Each ORDER BY term, in order.
-    protected function orderTerms(): vec<\Hacklar\Sql> {
+    private function orderTerms(): vec<\Hacklar\Sql> {
         $orders = vec[];
         foreach ($this->orders as $column => $direction)
             $orders[] = tuple(
@@ -1001,7 +1003,7 @@ abstract class Builder<TFields>
         return $column->read(dict[$column->name() => $value]);
     }
 
-    protected function aggregateField<T>(
+    private function aggregateField<T>(
         Label<TFields, \Hacklar\Column<T>> $key,
         \Hacklar\Sql $function,
     ): \Hacklar\Sql {
@@ -1010,7 +1012,7 @@ abstract class Builder<TFields>
 
     // The first row's value of an aggregate expression; over the whole
     // union when the query has unions.
-    protected async function aggregateExpression(
+    private async function aggregateExpression(
         \Hacklar\Sql $expression,
     ): Awaitable<mixed> {
         $builder = $this->applyBeforeQueryCallbacks();
@@ -1277,59 +1279,62 @@ abstract class Builder<TFields>
         );
     }
 
+    // Laravel's havingBetween(): the two bounds are a (low, high) tuple.
     public function havingBetween<T as ?num>(
-        Label<TFields, \Hacklar\Column<T>> $key,
-        T $low,
-        T $high,
+        Label<TFields, \Hacklar\Column<T>> $column,
+        (T, T) $values,
+        string $boolean = 'and',
+        bool $not = false,
     ): this {
+        list($low, $high) = $values;
+        invariant(
+            $low is nonnull && $high is nonnull,
+            'BETWEEN needs two bounds',
+        );
         return $this->addHaving(
-            false,
-            $this->havingRange($key, $low, $high, false),
+            $boolean === 'or',
+            $this->getGrammar()->compileHavingBetween(
+                $this->field($column),
+                \Hacklar\Sql::value(\Hacklar\Value::scalar($low)),
+                \Hacklar\Sql::value(\Hacklar\Value::scalar($high)),
+                $not,
+            ),
         );
     }
 
     public function orHavingBetween<T as ?num>(
-        Label<TFields, \Hacklar\Column<T>> $key,
-        T $low,
-        T $high,
+        Label<TFields, \Hacklar\Column<T>> $column,
+        (T, T) $values,
     ): this {
-        return $this->addHaving(
-            true,
-            $this->havingRange($key, $low, $high, false),
-        );
+        return $this->havingBetween($column, $values, 'or');
     }
 
     public function havingNotBetween<T as ?num>(
-        Label<TFields, \Hacklar\Column<T>> $key,
-        T $low,
-        T $high,
+        Label<TFields, \Hacklar\Column<T>> $column,
+        (T, T) $values,
+        string $boolean = 'and',
     ): this {
-        return $this->addHaving(
-            false,
-            $this->havingRange($key, $low, $high, true),
-        );
+        return $this->havingBetween($column, $values, $boolean, true);
     }
 
     public function orHavingNotBetween<T as ?num>(
-        Label<TFields, \Hacklar\Column<T>> $key,
-        T $low,
-        T $high,
+        Label<TFields, \Hacklar\Column<T>> $column,
+        (T, T) $values,
     ): this {
-        return
-            $this->addHaving(true, $this->havingRange($key, $low, $high, true));
+        return $this->havingBetween($column, $values, 'or', true);
     }
 
     // Parenthesizes the HAVING terms the callback adds.
     public function havingNested(
-        (function(this): \Illuminate\Database\Query\Builder<TFields>) $group,
-        bool $or = false,
+        (function(this): \Illuminate\Database\Query\Builder<TFields>) $callback,
+        string $boolean = 'and',
     ): this {
         $scratch = clone $this;
         $scratch->havings = vec[];
-        $nested = $group($scratch)->havingClause();
+        $nested = $callback($scratch)->havingClause();
         if ($nested is null) return $this;
         return $this->addHaving(
-            $or,
+            $boolean === 'or',
             $this->getGrammar()->compileNestedHavings($nested),
         );
     }
@@ -1357,24 +1362,6 @@ abstract class Builder<TFields>
         );
     }
 
-    private function havingRange<T as ?num>(
-        Label<TFields, \Hacklar\Column<T>> $key,
-        T $low,
-        T $high,
-        bool $not,
-    ): \Hacklar\Sql {
-        invariant(
-            $low is nonnull && $high is nonnull,
-            'BETWEEN needs two bounds',
-        );
-        return $this->getGrammar()->compileHavingBetween(
-            $this->field($key),
-            \Hacklar\Sql::value(\Hacklar\Value::scalar($low)),
-            \Hacklar\Sql::value(\Hacklar\Value::scalar($high)),
-            $not,
-        );
-    }
-
     private function havingClause(): ?\Hacklar\Sql {
         $grammar = $this->getGrammar();
         $sql = null;
@@ -1387,7 +1374,7 @@ abstract class Builder<TFields>
     }
 
     // The GROUP BY and HAVING clauses, or nothing.
-    protected function groupingSql(): \Hacklar\Sql {
+    private function groupingSql(): \Hacklar\Sql {
         $grammar = $this->getGrammar();
         return $grammar->compileGroups($this->groups)
             ->then($grammar->compileHavings($this->havingClause()));
@@ -1424,15 +1411,15 @@ abstract class Builder<TFields>
     // Rows where the group's clauses do not all hold; NULL comparisons count
     // as not holding.
     public function whereNot(
-        (function(this): \Illuminate\Database\Query\Builder<TFields>) $group,
+        (function(this): \Illuminate\Database\Query\Builder<TFields>) $column,
     ): this {
-        return $this->negate($group);
+        return $this->negate($column);
     }
 
     public function orWhereNot(
-        (function(this): \Illuminate\Database\Query\Builder<TFields>) $group,
+        (function(this): \Illuminate\Database\Query\Builder<TFields>) $column,
     ): this {
-        return $this->orGroup($q ==> $q->negate($group));
+        return $this->orGroup($q ==> $q->negate($column));
     }
 
     public function whereNull<T>(
@@ -1488,166 +1475,144 @@ abstract class Builder<TFields>
     }
 
     public function orWhereBetween<T as ?num>(
-        Label<TFields, \Hacklar\Column<T>> $key,
-        T $low,
-        T $high,
+        Label<TFields, \Hacklar\Column<T>> $column,
+        (T, T) $values,
     ): this {
-        return $this->orGroup($q ==> $q->whereBetween($key, $low, $high));
+        return $this->whereBetween($column, $values, 'or');
     }
 
     public function whereNotBetween<T as ?num>(
-        Label<TFields, \Hacklar\Column<T>> $key,
-        T $low,
-        T $high,
+        Label<TFields, \Hacklar\Column<T>> $column,
+        (T, T) $values,
+        string $boolean = 'and',
     ): this {
-        invariant(
-            $low is nonnull && $high is nonnull,
-            'BETWEEN needs two bounds',
-        );
-        return $this->condition(
-            $this->field($key)
-                ->then(\Hacklar\Sql::raw(' NOT BETWEEN '))
-                ->then(\Hacklar\Sql::value(\Hacklar\Value::scalar($low)))
-                ->then(\Hacklar\Sql::raw(' AND '))
-                ->then(\Hacklar\Sql::value(\Hacklar\Value::scalar($high))),
-        );
+        return $this->whereBetween($column, $values, $boolean, true);
     }
 
     public function orWhereNotBetween<T as ?num>(
-        Label<TFields, \Hacklar\Column<T>> $key,
-        T $low,
-        T $high,
+        Label<TFields, \Hacklar\Column<T>> $column,
+        (T, T) $values,
     ): this {
-        return $this->orGroup($q ==> $q->whereNotBetween($key, $low, $high));
+        return $this->whereBetween($column, $values, 'or', true);
     }
 
-    private function betweenColumns<T>(
-        Label<TFields, \Hacklar\Column<T>> $key,
-        Label<TFields, \Hacklar\Column<T>> $low,
-        Label<TFields, \Hacklar\Column<T>> $high,
-        bool $not,
-    ): \Hacklar\Sql {
-        return $this->getGrammar()->whereBetweenColumns(
-            $this->field($key),
-            $this->field($low),
-            $this->field($high),
+    // Laravel's whereBetweenColumns(): the bounds are a tuple of two
+    // column labels.
+    public function whereBetweenColumns<T>(
+        Label<TFields, \Hacklar\Column<T>> $column,
+        (Label<TFields, \Hacklar\Column<T>>, Label<TFields, \Hacklar\Column<T>>)
+            $values,
+        string $boolean = 'and',
+        bool $not = false,
+    ): this {
+        $clause = $this->getGrammar()->whereBetweenColumns(
+            $this->field($column),
+            $this->field($values[0]),
+            $this->field($values[1]),
             $not,
         );
-    }
-
-    public function whereBetweenColumns<T>(
-        Label<TFields, \Hacklar\Column<T>> $key,
-        Label<TFields, \Hacklar\Column<T>> $low,
-        Label<TFields, \Hacklar\Column<T>> $high,
-    ): this {
-        return
-            $this->condition($this->betweenColumns($key, $low, $high, false));
+        return $boolean === 'or'
+            ? $this->alternative(\Hacklar\Sql::allOf(vec[$clause])->parens())
+            : $this->condition($clause);
     }
 
     public function orWhereBetweenColumns<T>(
-        Label<TFields, \Hacklar\Column<T>> $key,
-        Label<TFields, \Hacklar\Column<T>> $low,
-        Label<TFields, \Hacklar\Column<T>> $high,
+        Label<TFields, \Hacklar\Column<T>> $column,
+        (Label<TFields, \Hacklar\Column<T>>, Label<TFields, \Hacklar\Column<T>>)
+            $values,
     ): this {
-        return
-            $this->orGroup($q ==> $q->whereBetweenColumns($key, $low, $high));
+        return $this->whereBetweenColumns($column, $values, 'or');
     }
 
     public function whereNotBetweenColumns<T>(
-        Label<TFields, \Hacklar\Column<T>> $key,
-        Label<TFields, \Hacklar\Column<T>> $low,
-        Label<TFields, \Hacklar\Column<T>> $high,
+        Label<TFields, \Hacklar\Column<T>> $column,
+        (Label<TFields, \Hacklar\Column<T>>, Label<TFields, \Hacklar\Column<T>>)
+            $values,
+        string $boolean = 'and',
     ): this {
-        return $this->condition($this->betweenColumns($key, $low, $high, true));
+        return $this->whereBetweenColumns($column, $values, $boolean, true);
     }
 
     public function orWhereNotBetweenColumns<T>(
-        Label<TFields, \Hacklar\Column<T>> $key,
-        Label<TFields, \Hacklar\Column<T>> $low,
-        Label<TFields, \Hacklar\Column<T>> $high,
+        Label<TFields, \Hacklar\Column<T>> $column,
+        (Label<TFields, \Hacklar\Column<T>>, Label<TFields, \Hacklar\Column<T>>)
+            $values,
     ): this {
-        return $this->orGroup(
-            $q ==> $q->whereNotBetweenColumns($key, $low, $high),
-        );
+        return $this->whereBetweenColumns($column, $values, 'or', true);
     }
 
-    private function valueBetween<T as \HackCompat\Scalar>(
-        T $value,
-        Label<TFields, \Hacklar\Column<T>> $low,
-        Label<TFields, \Hacklar\Column<T>> $high,
-        bool $not,
-    ): \Hacklar\Sql {
-        return $this->getGrammar()->whereValueBetween(
-            \Hacklar\Sql::value($value),
-            $this->field($low),
-            $this->field($high),
-            $not,
-        );
-    }
-
+    // Laravel's whereValueBetween(): the bounds are a tuple of two column
+    // labels.
     public function whereValueBetween<T as \HackCompat\Scalar>(
         T $value,
-        Label<TFields, \Hacklar\Column<T>> $low,
-        Label<TFields, \Hacklar\Column<T>> $high,
+        (Label<TFields, \Hacklar\Column<T>>, Label<TFields, \Hacklar\Column<T>>)
+            $columns,
+        string $boolean = 'and',
+        bool $not = false,
     ): this {
-        return
-            $this->condition($this->valueBetween($value, $low, $high, false));
+        $clause = $this->getGrammar()->whereValueBetween(
+            \Hacklar\Sql::value($value),
+            $this->field($columns[0]),
+            $this->field($columns[1]),
+            $not,
+        );
+        return $boolean === 'or'
+            ? $this->alternative(\Hacklar\Sql::allOf(vec[$clause])->parens())
+            : $this->condition($clause);
     }
 
     public function orWhereValueBetween<T as \HackCompat\Scalar>(
         T $value,
-        Label<TFields, \Hacklar\Column<T>> $low,
-        Label<TFields, \Hacklar\Column<T>> $high,
+        (Label<TFields, \Hacklar\Column<T>>, Label<TFields, \Hacklar\Column<T>>)
+            $columns,
     ): this {
-        return
-            $this->orGroup($q ==> $q->whereValueBetween($value, $low, $high));
+        return $this->whereValueBetween($value, $columns, 'or');
     }
 
     public function whereValueNotBetween<T as \HackCompat\Scalar>(
         T $value,
-        Label<TFields, \Hacklar\Column<T>> $low,
-        Label<TFields, \Hacklar\Column<T>> $high,
+        (Label<TFields, \Hacklar\Column<T>>, Label<TFields, \Hacklar\Column<T>>)
+            $columns,
+        string $boolean = 'and',
     ): this {
-        return $this->condition($this->valueBetween($value, $low, $high, true));
+        return $this->whereValueBetween($value, $columns, $boolean, true);
     }
 
     public function orWhereValueNotBetween<T as \HackCompat\Scalar>(
         T $value,
-        Label<TFields, \Hacklar\Column<T>> $low,
-        Label<TFields, \Hacklar\Column<T>> $high,
+        (Label<TFields, \Hacklar\Column<T>>, Label<TFields, \Hacklar\Column<T>>)
+            $columns,
     ): this {
-        return $this->orGroup(
-            $q ==> $q->whereValueNotBetween($value, $low, $high),
-        );
+        return $this->whereValueBetween($value, $columns, 'or', true);
     }
 
     public function orWhereLike<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
-        string $pattern,
+        Label<TFields, \Hacklar\Column<T>> $column,
+        string $value,
         bool $caseSensitive = false,
     ): this {
         return $this->orGroup(
-            $q ==> $q->whereLike($key, $pattern, $caseSensitive),
+            $q ==> $q->whereLike($column, $value, $caseSensitive),
         );
     }
 
     public function whereNotLike<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
-        string $pattern,
+        Label<TFields, \Hacklar\Column<T>> $column,
+        string $value,
         bool $caseSensitive = false,
     ): this {
         return $this->condition(
-            $this->likeClause($key, $pattern, $caseSensitive, true),
+            $this->likeClause($column, $value, $caseSensitive, true),
         );
     }
 
     public function orWhereNotLike<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
-        string $pattern,
+        Label<TFields, \Hacklar\Column<T>> $column,
+        string $value,
         bool $caseSensitive = false,
     ): this {
         return $this->orGroup(
-            $q ==> $q->whereNotLike($key, $pattern, $caseSensitive),
+            $q ==> $q->whereNotLike($column, $value, $caseSensitive),
         );
     }
 
@@ -2125,10 +2090,14 @@ abstract class Builder<TFields>
     }
 
     public function whereJsonContainsKey<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
         vec<arraykey> $path,
+        bool $not = false,
     ): this {
-        return $this->whereJsonHasKey($key, $path);
+        return $this->condition(
+            $this->getGrammar()
+                ->whereJsonContainsKey($this->document($column), $path, $not),
+        );
     }
 
     public function orWhereJsonContainsKey<T as ?string>(
@@ -2139,10 +2108,10 @@ abstract class Builder<TFields>
     }
 
     public function whereJsonDoesntContainKey<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
         vec<arraykey> $path,
     ): this {
-        return $this->whereJsonHasKey($key, $path, false);
+        return $this->whereJsonContainsKey($column, $path, true);
     }
 
     public function orWhereJsonDoesntContainKey<T as ?string>(
@@ -2245,9 +2214,9 @@ abstract class Builder<TFields>
     // The query text with its bindings inlined, for logging and debugging.
     // Never execute it: run the query itself so values stay bound.
     // Writes the SQL and its bindings to standard output, for debugging.
-    public function dump(): this {
+    public function dump(mixed ...$args): this {
         $sql = $this->toSql();
-        \var_dump($sql->text(), $sql->bindings());
+        \var_dump($sql->text(), $sql->bindings(), ...$args);
         return $this;
     }
 
@@ -2443,7 +2412,7 @@ abstract class Builder<TFields>
         );
     }
 
-    protected function allColumns(): \Hacklar\Sql {
+    private function allColumns(): \Hacklar\Sql {
         return \Hacklar\Sql::join(
             Vec\map(static::FIELDS, $name ==> $this->columnSql($name)),
             \Hacklar\Sql::raw(', '),
@@ -2464,11 +2433,11 @@ abstract class Builder<TFields>
 
     // Adds columns to the selection, skipping ones already selected.
     public function addSelect(
-        Label<TFields, \Hacklar\NamedColumn> ...$columns
+        Label<TFields, \Hacklar\NamedColumn> ...$column
     ): this {
-        foreach ($columns as $column)
+        foreach ($column as $name)
             $this->addColumn(
-                shape('column' => $this->namedColumn($column)->name()),
+                shape('column' => $this->namedColumn($name)->name()),
             );
         return $this;
     }
@@ -2746,21 +2715,21 @@ abstract class Builder<TFields>
     protected function newJoinLateralClause<TJoined>(
         Builder<TFields> $parentQuery,
         string $type,
-        \Hacklar\Sql $expression,
+        \Hacklar\Sql $table,
         Builder<TJoined> $joined,
         string $joinedName,
     ): JoinLateralClause<TFields, TJoined> {
         return new JoinLateralClause(
             $parentQuery,
             $type,
-            $expression,
+            $table,
             $joined,
             $joinedName,
         );
     }
 
     // This query's table reference for another query's join.
-    protected function joinedTable(): \Hacklar\Sql {
+    private function joinedTable(): \Hacklar\Sql {
         return
             $this->getGrammar()->compileTableAlias(static::TABLE, $this->alias);
     }
@@ -3077,7 +3046,7 @@ abstract class Builder<TFields>
 
     // Updates the matching rows, without Eloquent's timestamps or scopes'
     // write rules; returns the number changed.
-    protected async function updateRows(
+    private async function updateRows(
         dict<string, \HackCompat\Scalar> $values,
     ): Awaitable<int> {
         $builder = $this->applyBeforeQueryCallbacks();
@@ -3098,7 +3067,7 @@ abstract class Builder<TFields>
     }
 
     // PostgreSQL's UPDATE ... FROM; MySQL and SQLite throw, as in Laravel.
-    public function updateFrom(this::TUpdate $_values): Awaitable<int> {
+    public function updateFrom(this::TUpdate $values): Awaitable<int> {
         throw new \LogicException(
             'This database engine does not support the updateFrom method.',
         );

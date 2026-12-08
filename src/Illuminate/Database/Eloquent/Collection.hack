@@ -146,10 +146,10 @@ class Collection<TModel as EloquentModel>
 
     // Laravel's loadAggregate: each model's relation aggregates.
     public async function loadAggregate<TFields, TInsert, TUpdate, TSelf>(
-        \Hacklar\RelationAggregate<TSelf, mixed> ...$projections
+        \Hacklar\RelationAggregate<TSelf, mixed> ...$relations
     ): Awaitable<this> where TModel as Model<TFields, TInsert, TUpdate, TSelf> {
         foreach ($this->items as $model)
-            await $model->loadAggregate(...$projections);
+            await $model->loadAggregate(...$relations);
         return $this;
     }
 
@@ -318,20 +318,20 @@ class Collection<TModel as EloquentModel>
     }
 
     <<__Override>>
-    public function contains(mixed $value): bool {
-        if ($value is EloquentModel)
-            return C\any($this->items, $model ==> $model->is($value));
-        if ($value is arraykey)
+    public function contains(mixed $key): bool {
+        if ($key is EloquentModel)
+            return C\any($this->items, $model ==> $model->is($key));
+        if ($key is arraykey)
             return C\any(
                 $this->items,
-                $model ==> self::sameKey($model->getKey(), $value),
+                $model ==> self::sameKey($model->getKey(), $key),
             );
-        return parent::contains($value);
+        return parent::contains($key);
     }
 
     <<__Override>>
-    public function doesntContain(mixed $value): bool {
-        return !$this->contains($value);
+    public function doesntContain(mixed $key): bool {
+        return !$this->contains($key);
     }
 
     public function modelKeys(): vec<mixed> {
@@ -373,11 +373,11 @@ class Collection<TModel as EloquentModel>
 
     <<__Override>>
     public function unique(
-        ?(function(TModel, int): mixed) $callback = null,
+        ?(function(TModel, int): mixed) $key = null,
         bool $strict = false,
     ): \Illuminate\Database\Eloquent\Collection<TModel> {
-        if ($callback is nonnull)
-            return $this->newEloquent(parent::unique($callback, $strict));
+        if ($key is nonnull)
+            return $this->newEloquent(parent::unique($key, $strict));
         return $this->newEloquent(vec($this->getDictionary()));
     }
 

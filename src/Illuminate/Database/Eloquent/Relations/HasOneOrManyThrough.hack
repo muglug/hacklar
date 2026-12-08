@@ -117,7 +117,7 @@ abstract class HasOneOrManyThrough<
 
     // The related models of each far parent key, from getEager()'s
     // intermediate rows.
-    protected function buildFarParentDictionary(
+    private function buildFarParentDictionary(
         vec<TModel> $results,
     ): dict<arraykey, vec<TModel>> {
         $dictionary = dict[];
@@ -165,7 +165,7 @@ abstract class HasOneOrManyThrough<
     <<__Override>>
     public function getRelationExistenceQuery<TParentFields>(
         TQuery $query,
-        \Illuminate\Database\Query\Builder<TParentFields> $_parentQuery,
+        \Illuminate\Database\Query\Builder<TParentFields> $parentQuery,
         ?Sql $columns = null,
     ): TQuery {
         if ($columns is nonnull) $query->selectRaw($columns);

@@ -56,7 +56,7 @@ final class MariaDbGrammar extends MySqlGrammar {
     }
 
     <<__Override>>
-    protected function typeUuid(ColumnDefinition $_column): Sql {
+    protected function typeUuid(ColumnDefinition $column): Sql {
         return Sql::raw('uuid');
     }
 

@@ -160,7 +160,7 @@ final class SQLiteGrammar extends Grammar {
     <<__Override>>
     public function compileCreate(
         Blueprint $blueprint,
-        SchemaCommand $_command,
+        SchemaCommand $command,
     ): Sql {
         $sql = (
             $blueprint->temporary
@@ -226,8 +226,8 @@ final class SQLiteGrammar extends Grammar {
     // Inside create(), the primary key is part of the table definition.
     <<__Override>>
     public function compilePrimary(
-        Blueprint $_blueprint,
-        SchemaCommand $_command,
+        Blueprint $blueprint,
+        SchemaCommand $command,
     ): ?Sql {
         return null;
     }
@@ -286,8 +286,8 @@ final class SQLiteGrammar extends Grammar {
 
     <<__Override>>
     public function compileSpatialIndex(
-        Blueprint $_blueprint,
-        SchemaCommand $_command,
+        Blueprint $blueprint,
+        SchemaCommand $command,
     ): Sql {
         throw new \RuntimeException(
             'The database driver in use does not support spatial indexes.',
@@ -297,8 +297,8 @@ final class SQLiteGrammar extends Grammar {
     // Inside create(), foreign keys are part of the table definition.
     <<__Override>>
     public function compileForeign(
-        Blueprint $_blueprint,
-        SchemaCommand $_command,
+        Blueprint $blueprint,
+        SchemaCommand $command,
     ): ?Sql {
         return null;
     }
@@ -306,7 +306,7 @@ final class SQLiteGrammar extends Grammar {
     <<__Override>>
     public function compileDrop(
         Blueprint $blueprint,
-        SchemaCommand $_command,
+        SchemaCommand $command,
     ): Sql {
         return Sql::raw('drop table ')->then($this->wrapTable($blueprint));
     }
@@ -314,7 +314,7 @@ final class SQLiteGrammar extends Grammar {
     <<__Override>>
     public function compileDropIfExists(
         Blueprint $blueprint,
-        SchemaCommand $_command,
+        SchemaCommand $command,
     ): Sql {
         return Sql::raw('drop table if exists ')->then(
             $this->wrapTable($blueprint),
@@ -361,8 +361,8 @@ final class SQLiteGrammar extends Grammar {
 
     <<__Override>>
     public function compileDropPrimary(
-        Blueprint $_blueprint,
-        SchemaCommand $_command,
+        Blueprint $blueprint,
+        SchemaCommand $command,
     ): ?Sql {
         return null;
     }
@@ -388,8 +388,8 @@ final class SQLiteGrammar extends Grammar {
 
     <<__Override>>
     public function compileDropSpatialIndex(
-        Blueprint $_blueprint,
-        SchemaCommand $_command,
+        Blueprint $blueprint,
+        SchemaCommand $command,
     ): Sql {
         throw new \RuntimeException(
             'The database driver in use does not support spatial indexes.',
@@ -398,7 +398,7 @@ final class SQLiteGrammar extends Grammar {
 
     <<__Override>>
     public function compileDropForeign(
-        Blueprint $_blueprint,
+        Blueprint $blueprint,
         SchemaCommand $command,
     ): ?Sql {
         if (C\is_empty($command->columns))
@@ -421,8 +421,8 @@ final class SQLiteGrammar extends Grammar {
 
     <<__Override>>
     public function compileRenameIndex(
-        Blueprint $_blueprint,
-        SchemaCommand $_command,
+        Blueprint $blueprint,
+        SchemaCommand $command,
     ): vec<Sql> {
         throw new \RuntimeException(
             'Renaming an SQLite index reads the live index and is not supported; drop and recreate it.',
@@ -470,77 +470,77 @@ final class SQLiteGrammar extends Grammar {
     }
 
     <<__Override>>
-    protected function typeChar(ColumnDefinition $_column): Sql {
+    protected function typeChar(ColumnDefinition $column): Sql {
         return Sql::raw('varchar');
     }
 
     <<__Override>>
-    protected function typeString(ColumnDefinition $_column): Sql {
+    protected function typeString(ColumnDefinition $column): Sql {
         return Sql::raw('varchar');
     }
 
     <<__Override>>
-    protected function typeTinyText(ColumnDefinition $_column): Sql {
+    protected function typeTinyText(ColumnDefinition $column): Sql {
         return Sql::raw('text');
     }
 
     <<__Override>>
-    protected function typeText(ColumnDefinition $_column): Sql {
+    protected function typeText(ColumnDefinition $column): Sql {
         return Sql::raw('text');
     }
 
     <<__Override>>
-    protected function typeMediumText(ColumnDefinition $_column): Sql {
+    protected function typeMediumText(ColumnDefinition $column): Sql {
         return Sql::raw('text');
     }
 
     <<__Override>>
-    protected function typeLongText(ColumnDefinition $_column): Sql {
+    protected function typeLongText(ColumnDefinition $column): Sql {
         return Sql::raw('text');
     }
 
     <<__Override>>
-    protected function typeInteger(ColumnDefinition $_column): Sql {
+    protected function typeInteger(ColumnDefinition $column): Sql {
         return Sql::raw('integer');
     }
 
     <<__Override>>
-    protected function typeBigInteger(ColumnDefinition $_column): Sql {
+    protected function typeBigInteger(ColumnDefinition $column): Sql {
         return Sql::raw('integer');
     }
 
     <<__Override>>
-    protected function typeMediumInteger(ColumnDefinition $_column): Sql {
+    protected function typeMediumInteger(ColumnDefinition $column): Sql {
         return Sql::raw('integer');
     }
 
     <<__Override>>
-    protected function typeTinyInteger(ColumnDefinition $_column): Sql {
+    protected function typeTinyInteger(ColumnDefinition $column): Sql {
         return Sql::raw('integer');
     }
 
     <<__Override>>
-    protected function typeSmallInteger(ColumnDefinition $_column): Sql {
+    protected function typeSmallInteger(ColumnDefinition $column): Sql {
         return Sql::raw('integer');
     }
 
     <<__Override>>
-    protected function typeFloat(ColumnDefinition $_column): Sql {
+    protected function typeFloat(ColumnDefinition $column): Sql {
         return Sql::raw('float');
     }
 
     <<__Override>>
-    protected function typeDouble(ColumnDefinition $_column): Sql {
+    protected function typeDouble(ColumnDefinition $column): Sql {
         return Sql::raw('double');
     }
 
     <<__Override>>
-    protected function typeDecimal(ColumnDefinition $_column): Sql {
+    protected function typeDecimal(ColumnDefinition $column): Sql {
         return Sql::raw('numeric');
     }
 
     <<__Override>>
-    protected function typeBoolean(ColumnDefinition $_column): Sql {
+    protected function typeBoolean(ColumnDefinition $column): Sql {
         return Sql::raw('tinyint(1)');
     }
 
@@ -554,14 +554,14 @@ final class SQLiteGrammar extends Grammar {
     }
 
     <<__Override>>
-    protected function typeJson(ColumnDefinition $_column): Sql {
+    protected function typeJson(ColumnDefinition $column): Sql {
         return ($this->config['use_native_json'] ?? false)
             ? Sql::raw('json')
             : Sql::raw('text');
     }
 
     <<__Override>>
-    protected function typeJsonb(ColumnDefinition $_column): Sql {
+    protected function typeJsonb(ColumnDefinition $column): Sql {
         return ($this->config['use_native_jsonb'] ?? false)
             ? Sql::raw('jsonb')
             : Sql::raw('text');
@@ -585,7 +585,7 @@ final class SQLiteGrammar extends Grammar {
     }
 
     <<__Override>>
-    protected function typeTime(ColumnDefinition $_column): Sql {
+    protected function typeTime(ColumnDefinition $column): Sql {
         return Sql::raw('time');
     }
 
@@ -616,27 +616,27 @@ final class SQLiteGrammar extends Grammar {
     }
 
     <<__Override>>
-    protected function typeBinary(ColumnDefinition $_column): Sql {
+    protected function typeBinary(ColumnDefinition $column): Sql {
         return Sql::raw('blob');
     }
 
     <<__Override>>
-    protected function typeUuid(ColumnDefinition $_column): Sql {
+    protected function typeUuid(ColumnDefinition $column): Sql {
         return Sql::raw('varchar');
     }
 
     <<__Override>>
-    protected function typeIpAddress(ColumnDefinition $_column): Sql {
+    protected function typeIpAddress(ColumnDefinition $column): Sql {
         return Sql::raw('varchar');
     }
 
     <<__Override>>
-    protected function typeMacAddress(ColumnDefinition $_column): Sql {
+    protected function typeMacAddress(ColumnDefinition $column): Sql {
         return Sql::raw('varchar');
     }
 
     <<__Override>>
-    protected function typeGeometry(ColumnDefinition $_column): Sql {
+    protected function typeGeometry(ColumnDefinition $column): Sql {
         return Sql::raw('geometry');
     }
 
@@ -646,7 +646,7 @@ final class SQLiteGrammar extends Grammar {
     }
 
     <<__Override>>
-    protected function typeComputed(ColumnDefinition $_column): Sql {
+    protected function typeComputed(ColumnDefinition $column): Sql {
         throw new \RuntimeException(
             'This database driver requires a type, see the virtualAs / storedAs modifiers.',
         );
@@ -678,7 +678,8 @@ final class SQLiteGrammar extends Grammar {
     }
 
     protected function modifyVirtualAs(
-        Blueprint $_blueprint,
+        /* HAKANA_IGNORE[UnusedParameter] Laravel signature. */
+        Blueprint $blueprint,
         ColumnDefinition $column,
     ): ?Sql {
         $virtualAs = $column->virtualAs;
@@ -689,7 +690,8 @@ final class SQLiteGrammar extends Grammar {
     }
 
     protected function modifyStoredAs(
-        Blueprint $_blueprint,
+        /* HAKANA_IGNORE[UnusedParameter] Laravel signature. */
+        Blueprint $blueprint,
         ColumnDefinition $column,
     ): ?Sql {
         $storedAs = $column->storedAs;
@@ -700,7 +702,8 @@ final class SQLiteGrammar extends Grammar {
     }
 
     protected function modifyNullable(
-        Blueprint $_blueprint,
+        /* HAKANA_IGNORE[UnusedParameter] Laravel signature. */
+        Blueprint $blueprint,
         ColumnDefinition $column,
     ): ?Sql {
         if ($column->virtualAs is null && $column->storedAs is null)
@@ -709,7 +712,8 @@ final class SQLiteGrammar extends Grammar {
     }
 
     protected function modifyDefault(
-        Blueprint $_blueprint,
+        /* HAKANA_IGNORE[UnusedParameter] Laravel signature. */
+        Blueprint $blueprint,
         ColumnDefinition $column,
     ): ?Sql {
         $default = $column->default;
@@ -722,7 +726,8 @@ final class SQLiteGrammar extends Grammar {
     }
 
     protected function modifyIncrement(
-        Blueprint $_blueprint,
+        /* HAKANA_IGNORE[UnusedParameter] Laravel signature. */
+        Blueprint $blueprint,
         ColumnDefinition $column,
     ): ?Sql {
         return
@@ -732,7 +737,8 @@ final class SQLiteGrammar extends Grammar {
     }
 
     protected function modifyCollate(
-        Blueprint $_blueprint,
+        /* HAKANA_IGNORE[UnusedParameter] Laravel signature. */
+        Blueprint $blueprint,
         ColumnDefinition $column,
     ): ?Sql {
         $collation = $column->collation;

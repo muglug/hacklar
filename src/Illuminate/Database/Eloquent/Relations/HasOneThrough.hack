@@ -111,7 +111,7 @@ final class HasOneThrough<
         return await $this->first() ?? $this->getDefaultFor($this->parent);
     }
 
-    protected function newRelatedInstanceFor(TParent $_parent): TModel {
+    protected function newRelatedInstanceFor(TParent $parent): TModel {
         return $this->query->newModelInstance();
     }
 

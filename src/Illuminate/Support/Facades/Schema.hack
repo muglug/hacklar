@@ -114,10 +114,10 @@ final class Schema extends Facade {
     }
 
     public static function ensureExtensionExists(
-        string $_name,
-        ?string $_schema = null,
+        string $name,
+        ?string $schema = null,
     ): Awaitable<void> {
-        return static::getFacadeRoot()->ensureExtensionExists($_name, $_schema);
+        return static::getFacadeRoot()->ensureExtensionExists($name, $schema);
     }
 
     public static function ensureVectorExtensionExists(

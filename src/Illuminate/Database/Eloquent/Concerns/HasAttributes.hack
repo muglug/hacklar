@@ -855,14 +855,14 @@ trait HasAttributes<TFields> {
 
     // Hack Attributes are read-only accessors; setters are declared with
     // attributeSetters(), which hasSetMutator() reports.
-    public function hasAttributeSetMutator(string $_key): bool {
+    public function hasAttributeSetMutator(string $key): bool {
         return false;
     }
 
     // Laravel's mutateAttribute: the plain accessor's value. Hack accessors
     // read the model themselves, so the raw value is not passed in.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    protected function mutateAttribute(string $key, mixed $_value): mixed {
+    protected function mutateAttribute(string $key, mixed $value): mixed {
         $accessor = $this->attributeAccessors()[$key] ?? null;
         if ($accessor is null || $accessor is Attribute<_>)
             throw new \LogicException('No get mutator declared for '.$key);
@@ -1022,7 +1022,7 @@ trait HasAttributes<TFields> {
     // pending writes.
     protected function mergeAttributesFromAttributeCasts(): void {}
 
-    protected function mergeAttributeFromAttributeCasts(string $_key): void {}
+    protected function mergeAttributeFromAttributeCasts(string $key): void {}
 
     // Laravel's ensureCastsAreStringValues: casts given as a vec join their
     // arguments after a colon, and Stringish cast objects become strings.
@@ -1129,7 +1129,7 @@ trait HasAttributes<TFields> {
     // already hashed one matches the hasher's configuration.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     protected function castAttributeAsHashedString(
-        string $_key,
+        string $key,
         ?string $value,
     ): ?string {
         if ($value is null) return null;
@@ -1400,7 +1400,7 @@ trait HasAttributes<TFields> {
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     protected function castAttributeAsEncryptedString(
-        string $_key,
+        string $key,
         string $value,
     ): string {
         return static::currentEncrypter()->encrypt($value, false);
@@ -1503,12 +1503,12 @@ trait HasAttributes<TFields> {
     }
 
     public function syncOriginalAttributes(
-        vec<string> $names,
+        vec<string> $attributes,
     )[write_props]: this {
-        $attributes = $this->getAttributes();
-        foreach ($names as $name) {
-            if (C\contains_key($attributes, $name)) {
-                $this->original[$name] = $attributes[$name];
+        $current = $this->getAttributes();
+        foreach ($attributes as $name) {
+            if (C\contains_key($current, $name)) {
+                $this->original[$name] = $current[$name];
             } else {
                 unset($this->original[$name]);
             }

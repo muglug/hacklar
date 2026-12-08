@@ -22,7 +22,7 @@ type SchemaListing =
 class Processor {
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function processSelect<TQuery, TRow>(
-        TQuery $_query,
+        TQuery $query,
         vec<TRow> $results,
     ): vec<TRow> {
         return $results;
@@ -34,7 +34,7 @@ class Processor {
     public async function processInsertGetId(
         \Hacklar\Executor $db,
         \Hacklar\Sql $sql,
-        ?string $_sequence = null,
+        ?string $sequence,
     ): Awaitable<int> {
         $lastId = $db->dialect() === \Hacklar\Dialect::MYSQL
             ? \Hacklar\Sql::raw('SELECT LAST_INSERT_ID() AS id')

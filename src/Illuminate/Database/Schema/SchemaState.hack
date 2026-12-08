@@ -68,7 +68,7 @@ abstract class SchemaState {
     }
 
     // The statements of a dump file this class wrote.
-    protected static async function readStatements(
+    private static async function readStatements(
         string $path,
     ): Awaitable<vec<string>> {
         $file = File\open_read_only($path);

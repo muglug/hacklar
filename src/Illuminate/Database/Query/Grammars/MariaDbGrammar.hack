@@ -78,8 +78,8 @@ final class MariaDbGrammar extends MySqlGrammar {
     // MariaDB has no LATERAL joins.
     <<__Override>>
     public function compileJoinLateral<TParent, TJoined>(
-        \Illuminate\Database\Query\JoinLateralClause<TParent, TJoined> $_join,
-        Sql $_expression,
+        \Illuminate\Database\Query\JoinLateralClause<TParent, TJoined> $join,
+        Sql $expression,
     ): Sql {
         throw new \RuntimeException(
             'This database engine does not support lateral joins.',

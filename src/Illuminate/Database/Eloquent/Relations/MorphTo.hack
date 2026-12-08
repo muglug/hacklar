@@ -124,7 +124,7 @@ final class MorphTo<
 
     public function initRelation(
         vec<TModel> $models,
-        string $_relation,
+        string $relation,
     ): vec<TModel> {
         foreach ($models as $model)
             ($this->setRelation)($model, null);
@@ -134,8 +134,8 @@ final class MorphTo<
     // getEager() matches the targets to their models, as in Laravel.
     public function match(
         vec<TModel> $models,
-        vec<TModel> $_results,
-        string $_relation,
+        vec<TModel> $results,
+        string $relation,
     ): vec<TModel> {
         return $models;
     }

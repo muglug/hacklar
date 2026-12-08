@@ -128,7 +128,8 @@ final class MigrateCommand extends BaseCommand {
     }
 
     protected function schemaPath(
-        \Illuminate\Database\Connection $_connection,
+        /* HAKANA_IGNORE[UnusedParameter] Laravel signature. */
+        \Illuminate\Database\Connection $connection,
     ): ?string {
         return $this->option('schema-path') ?? $this->schemaPath;
     }

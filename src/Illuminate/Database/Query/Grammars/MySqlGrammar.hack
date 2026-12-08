@@ -70,7 +70,7 @@ class MySqlGrammar extends Grammar {
     }
 
     <<__Override>>
-    public function compileDatePart(DatePart $part, Sql $column): Sql {
+    protected function compileDatePart(DatePart $part, Sql $column): Sql {
         $field = $column->parens();
         switch ($part) {
             case DatePart::Date:

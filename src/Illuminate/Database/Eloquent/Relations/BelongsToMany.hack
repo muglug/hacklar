@@ -197,7 +197,7 @@ class BelongsToMany<
 
     public function getRelationExistenceQueryForSelfJoin<TParentFields>(
         TQuery $query,
-        \Illuminate\Database\Query\Builder<TParentFields> $_parentQuery,
+        \Illuminate\Database\Query\Builder<TParentFields> $parentQuery,
         ?Sql $columns = null,
     ): TQuery {
         if ($columns is nonnull) $query->selectRaw($columns);
@@ -942,7 +942,7 @@ class BelongsToMany<
     }
 
     // The parent's pivot rows with the withPivotValue() columns.
-    protected function valueScope(): Sql {
+    private function valueScope(): Sql {
         $clauses = vec[$this->ownerScope()];
         foreach ($this->pivotValues as $column => $value)
             $clauses[] = Sql::compare($column, Comparison::EQ, $value);
@@ -1115,41 +1115,40 @@ class BelongsToMany<
         );
     }
 
+    // Laravel's wherePivotBetween(): the two bounds are a (low, high) tuple.
     public function wherePivotBetween(
         string $column,
-        num $low,
-        num $high,
+        (num, num) $values,
+        string $boolean = 'and',
+        bool $not = false,
     ): this {
-        return $this->addPivotWhere(Sql::between($column, $low, $high), false);
+        $between = Sql::between($column, $values[0], $values[1]);
+        return $this->addPivotWhere(
+            $not ? Sql::raw('NOT ')->then($between) : $between,
+            $boolean === 'or',
+        );
     }
 
     public function orWherePivotBetween(
         string $column,
-        num $low,
-        num $high,
+        (num, num) $values,
     ): this {
-        return $this->addPivotWhere(Sql::between($column, $low, $high), true);
+        return $this->wherePivotBetween($column, $values, 'or');
     }
 
     public function wherePivotNotBetween(
         string $column,
-        num $low,
-        num $high,
+        (num, num) $values,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        string $boolean = 'and',
     ): this {
-        return $this->addPivotWhere(
-            Sql::raw('NOT ')->then(Sql::between($column, $low, $high)),
-            false,
-        );
+        return $this->wherePivotBetween($column, $values, $boolean, true);
     }
 
     public function orWherePivotNotBetween(
         string $column,
-        num $low,
-        num $high,
+        (num, num) $values,
     ): this {
-        return $this->addPivotWhere(
-            Sql::raw('NOT ')->then(Sql::between($column, $low, $high)),
-            true,
-        );
+        return $this->wherePivotBetween($column, $values, 'or', true);
     }
 }

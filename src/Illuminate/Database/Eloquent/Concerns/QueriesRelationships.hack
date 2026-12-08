@@ -34,9 +34,9 @@ trait QueriesRelationships<TFields, TModel> {
         $aggregateProjections = dict[];
 
     public function withAggregate(
-        RelationAggregate<TModel, mixed> ...$projections
+        RelationAggregate<TModel, mixed> ...$relations
     ): this {
-        foreach ($projections as $projection) {
+        foreach ($relations as $projection) {
             $alias = $projection->alias();
             $folded = Str\lowercase($alias);
             invariant(
@@ -58,10 +58,8 @@ trait QueriesRelationships<TFields, TModel> {
         );
     }
 
-    public function withExists(AggregateRelation<TModel> ...$relations): this {
-        return $this->withAggregate(
-            ...Vec\map($relations, $relation ==> $relation->exists())
-        );
+    public function withExists(AggregateRelation<TModel> ...$relation): this {
+        return $this->withAggregate(...Vec\map($relation, $r ==> $r->exists()));
     }
 
     // Rows with at least $count related rows, or with a related row count

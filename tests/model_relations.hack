@@ -465,7 +465,7 @@ async function one_of_many_candidate_callbacks(
     $configured = new \HH\Lib\Ref(0);
     $scope = (Models\PostsQuery $query) ==> {
         $configured->value++;
-        $query->whereBetween(#rating, 4.0, 5.0)
+        $query->whereBetween(#rating, tuple(4.0, 5.0))
             ->anyOf(
                 $group ==>
                     $group->where(#id, 82)->whereLike(#title, 'Second high'),

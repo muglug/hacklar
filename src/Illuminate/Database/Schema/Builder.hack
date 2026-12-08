@@ -438,8 +438,8 @@ class Builder {
     }
 
     public async function ensureExtensionExists(
-        string $_name,
-        ?string $_schema = null,
+        string $name,
+        ?string $schema = null,
     ): Awaitable<void> {
         throw
             new \RuntimeException('Extensions are only supported by Postgres.');

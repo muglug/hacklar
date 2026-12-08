@@ -996,11 +996,13 @@ final class DatabaseQueryBuilderTest extends TestCase {
     public function testInsertGetIdWithEmptyValues(): void {
         self::assertSame(
             'INSERT INTO `users` () VALUES ()',
-            (new MySqlGrammar())->compileInsertGetId('users', dict[])->text(),
+            (new MySqlGrammar())->compileInsertGetId('users', dict[], null)
+                ->text(),
         );
         self::assertSame(
             'INSERT INTO `users` DEFAULT VALUES',
-            (new SQLiteGrammar())->compileInsertGetId('users', dict[])->text(),
+            (new SQLiteGrammar())->compileInsertGetId('users', dict[], null)
+                ->text(),
         );
     }
 
@@ -1209,7 +1211,7 @@ final class BaseQueryGrammar
     }
 
     <<__Override>>
-    public function compileDatePart(
+    protected function compileDatePart(
         \HackCompat\Database\DatePart $_part,
         Sql $column,
     ): Sql {

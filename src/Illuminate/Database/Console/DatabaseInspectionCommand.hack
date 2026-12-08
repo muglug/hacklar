@@ -19,7 +19,7 @@ abstract class DatabaseInspectionCommand extends \Illuminate\Console\Command {
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     protected function getConnectionName(
         Connection $connection,
-        ?string $_database,
+        ?string $database,
     ): string {
         return $connection->getDriverTitle();
     }

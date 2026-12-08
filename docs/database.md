@@ -24,6 +24,6 @@ Use `SelectQuery` for reports with joins, grouping, `HAVING`, or unions. Selecti
 
 ## Aggregates and JSON columns
 
-Model queries offer typed `min`, `max`, `sum`, `average`, `countDistinct`, and `numericStats`. Add `stats: true` to a has-many relation for a generated summary over a set of parents. JSON query methods accept a typed string column and a path vector of object keys or array indexes. Use `whereJsonEq`, `whereJsonIn`, `whereJsonHasKey`, `whereJsonContains`, `whereJsonLength`, `pluckJson`, or `orderByJson`. Offset pagination supports JSON ordering. Cursor pagination uses ordinary columns.
+Model queries offer typed `min`, `max`, `sum`, `average`, `countDistinct`, and `numericStats`. Add `stats: true` to a has-many relation for a generated summary over a set of parents. JSON query methods accept a typed string column and a path vector of object keys or array indexes. Use `whereJsonEq`, `whereJsonIn`, `whereJsonContainsKey`, `whereJsonContains`, `whereJsonLength`, `pluckJson`, or `orderByJson`. Offset pagination supports JSON ordering. Cursor pagination uses ordinary columns.
 
 [Back to the documentation index](README.md)

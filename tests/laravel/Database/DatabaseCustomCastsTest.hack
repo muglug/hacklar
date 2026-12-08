@@ -140,27 +140,27 @@ final class DatabaseCustomCastsTest extends TestCase {
 
 final class CastItem extends Models\EleCastItem {
     public function arrayObject(): ArrayObject<arraykey, mixed> {
-        return AsArrayObject::castUsing()->get($this->array_object);
+        return AsArrayObject::castUsing(vec[])->get($this->array_object);
     }
 
     /* HAKANA_IGNORE[UnusedReturnValue] Fluent setter. */
     public function setArrayObject(ArrayObject<arraykey, mixed> $value): this {
         return $this->setClassCastableAttribute(
             #array_object,
-            AsArrayObject::castUsing(),
+            AsArrayObject::castUsing(vec[]),
             $value,
         );
     }
 
     public function collection(): Collection<arraykey, mixed> {
-        return AsCollection::castUsing()->get($this->collection);
+        return AsCollection::castUsing(vec[])->get($this->collection);
     }
 
     /* HAKANA_IGNORE[UnusedReturnValue] Fluent setter. */
     public function setCollection(Collection<arraykey, mixed> $value): this {
         return $this->setClassCastableAttribute(
             #collection,
-            AsCollection::castUsing(),
+            AsCollection::castUsing(vec[]),
             $value,
         );
     }
@@ -168,7 +168,7 @@ final class CastItem extends Models\EleCastItem {
     public function stringable(): Stringable {
         return $this->getClassCastableAttributeValue<?string, Stringable>(
             #stringable,
-            AsStringable::castUsing(),
+            AsStringable::castUsing(vec[]),
         );
     }
 
@@ -176,7 +176,7 @@ final class CastItem extends Models\EleCastItem {
     public function setStringable(Stringable $value): this {
         return $this->setClassCastableAttribute(
             #stringable,
-            AsStringable::castUsing(),
+            AsStringable::castUsing(vec[]),
             $value,
         );
     }
@@ -203,7 +203,7 @@ final class CastItem extends Models\EleCastItem {
     public function fluent(): Fluent {
         return $this->getClassCastableAttributeValue<?string, Fluent>(
             #fluent,
-            AsFluent::castUsing(),
+            AsFluent::castUsing(vec[]),
         );
     }
 
@@ -211,7 +211,7 @@ final class CastItem extends Models\EleCastItem {
     public function setFluent(Fluent $value): this {
         return $this->setClassCastableAttribute(
             #fluent,
-            AsFluent::castUsing(),
+            AsFluent::castUsing(vec[]),
             $value,
         );
     }
@@ -219,25 +219,28 @@ final class CastItem extends Models\EleCastItem {
     public function uri(): Uri {
         return $this->getClassCastableAttributeValue<?string, Uri>(
             #uri,
-            AsUri::castUsing(),
+            AsUri::castUsing(vec[]),
         );
     }
 
     /* HAKANA_IGNORE[UnusedReturnValue] Fluent setter. */
     public function setUri(Uri $value): this {
-        return
-            $this->setClassCastableAttribute(#uri, AsUri::castUsing(), $value);
+        return $this->setClassCastableAttribute(
+            #uri,
+            AsUri::castUsing(vec[]),
+            $value,
+        );
     }
 
     public function embedding(): vec<float> {
-        return AsVector::castUsing()->get($this->embedding);
+        return AsVector::castUsing(vec[])->get($this->embedding);
     }
 
     /* HAKANA_IGNORE[UnusedReturnValue] Fluent setter. */
     public function setEmbedding(vec<float> $value): this {
         return $this->setClassCastableAttribute(
             #embedding,
-            AsVector::castUsing(),
+            AsVector::castUsing(vec[]),
             $value,
         );
     }

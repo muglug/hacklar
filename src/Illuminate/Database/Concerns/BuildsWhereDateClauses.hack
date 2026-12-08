@@ -24,22 +24,22 @@ trait BuildsWhereDateClauses<TFields> {
     }
 
     protected function wherePastOrFuture<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $columns,
         \Hacklar\Comparison $operator,
     ): this {
         return $this->condition(\Hacklar\Sql::compare(
-            $this->column($key)->name(),
+            $this->column($columns)->name(),
             $operator,
             self::currentTime()->format('Y-m-d H:i:s') as string,
         ));
     }
 
     protected function whereTodayBeforeOrAfter<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $columns,
         \Hacklar\Comparison $operator,
     ): this {
         return $this->whereDate(
-            $key,
+            $columns,
             self::currentTime()->format('Y-m-d') as string,
             $operator,
         );

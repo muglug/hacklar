@@ -21,33 +21,33 @@ trait ForwardsRelationQueries<
 
     public function addNestedHavingQuery(
         \Illuminate\Database\Query\Builder<TFields> $query,
-        bool $or = false,
+        string $boolean = 'and',
     ): this {
-        $this->getQuery()->addNestedHavingQuery($query, $or);
+        $this->getQuery()->addNestedHavingQuery($query, $boolean);
         return $this;
     }
 
     public function addNestedWhereQuery(
         \Illuminate\Database\Query\Builder<TFields> $query,
-        bool $or = false,
+        string $boolean = 'and',
     ): this {
-        $this->getQuery()->addNestedWhereQuery($query, $or);
+        $this->getQuery()->addNestedWhereQuery($query, $boolean);
         return $this;
     }
 
     public function addSelect(
-        \HH\EnumClass\Label<TFields, \Hacklar\NamedColumn> ...$columns
+        \HH\EnumClass\Label<TFields, \Hacklar\NamedColumn> ...$column
     ): this {
-        $this->getQuery()->addSelect(...$columns);
+        $this->getQuery()->addSelect(...$column);
         return $this;
     }
 
     public function addWhereExistsQuery<TOther>(
         \Illuminate\Database\Query\Builder<TOther> $query,
-        bool $or = false,
+        string $boolean = 'and',
         bool $not = false,
     ): this {
-        $this->getQuery()->addWhereExistsQuery<TOther>($query, $or, $not);
+        $this->getQuery()->addWhereExistsQuery<TOther>($query, $boolean, $not);
         return $this;
     }
 
@@ -73,9 +73,9 @@ trait ForwardsRelationQueries<
     }
 
     public function applyAfterQueryCallbacks(
-        vec<TModel> $models,
+        vec<TModel> $result,
     ): Awaitable<vec<TModel>> {
-        return $this->getQuery()->applyAfterQueryCallbacks($models);
+        return $this->getQuery()->applyAfterQueryCallbacks($result);
     }
 
     public function applyBeforeQueryCallbacks(): TQuery {
@@ -282,8 +282,8 @@ trait ForwardsRelationQueries<
         return $this;
     }
 
-    public function dump(): this {
-        $this->getQuery()->dump();
+    public function dump(mixed ...$args): this {
+        $this->getQuery()->dump(...$args);
         return $this;
     }
 
@@ -562,9 +562,9 @@ trait ForwardsRelationQueries<
     }
 
     public function getRelation<TRelation>(
-        (function(TModel): TRelation) $relation,
+        (function(TModel): TRelation) $name,
     ): TRelation {
-        return $this->getQuery()->getRelation<TRelation>($relation);
+        return $this->getQuery()->getRelation<TRelation>($name);
     }
 
     public function groupBy<T>(
@@ -626,28 +626,31 @@ trait ForwardsRelationQueries<
     }
 
     public function havingBetween<T as ?num>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
-        T $low,
-        T $high,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        (T, T) $values,
+        string $boolean = 'and',
+        bool $not = false,
     ): this {
-        $this->getQuery()->havingBetween<T>($key, $low, $high);
+        $this->getQuery()->havingBetween<T>($column, $values, $boolean, $not);
         return $this;
     }
 
     public function havingNested(
-        (function(TQuery): \Illuminate\Database\Query\Builder<TFields>) $group,
-        bool $or = false,
+        (function(
+            TQuery,
+        ): \Illuminate\Database\Query\Builder<TFields>) $callback,
+        string $boolean = 'and',
     ): this {
-        $this->getQuery()->havingNested($group, $or);
+        $this->getQuery()->havingNested($callback, $boolean);
         return $this;
     }
 
     public function havingNotBetween<T as ?num>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
-        T $low,
-        T $high,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        (T, T) $values,
+        string $boolean = 'and',
     ): this {
-        $this->getQuery()->havingNotBetween<T>($key, $low, $high);
+        $this->getQuery()->havingNotBetween<T>($column, $values, $boolean);
         return $this;
     }
 
@@ -1060,20 +1063,18 @@ trait ForwardsRelationQueries<
     }
 
     public function orHavingBetween<T as ?num>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
-        T $low,
-        T $high,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        (T, T) $values,
     ): this {
-        $this->getQuery()->orHavingBetween<T>($key, $low, $high);
+        $this->getQuery()->orHavingBetween<T>($column, $values);
         return $this;
     }
 
     public function orHavingNotBetween<T as ?num>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
-        T $low,
-        T $high,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        (T, T) $values,
     ): this {
-        $this->getQuery()->orHavingNotBetween<T>($key, $low, $high);
+        $this->getQuery()->orHavingNotBetween<T>($column, $values);
         return $this;
     }
 
@@ -1172,20 +1173,21 @@ trait ForwardsRelationQueries<
     }
 
     public function orWhereBetween<T as ?num>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
-        T $low,
-        T $high,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        (T, T) $values,
     ): this {
-        $this->getQuery()->orWhereBetween<T>($key, $low, $high);
+        $this->getQuery()->orWhereBetween<T>($column, $values);
         return $this;
     }
 
     public function orWhereBetweenColumns<T>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $low,
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $high,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        (
+            \HH\EnumClass\Label<TFields, \Hacklar\Column<T>>,
+            \HH\EnumClass\Label<TFields, \Hacklar\Column<T>>,
+        ) $values,
     ): this {
-        $this->getQuery()->orWhereBetweenColumns<T>($key, $low, $high);
+        $this->getQuery()->orWhereBetweenColumns<T>($column, $values);
         return $this;
     }
 
@@ -1430,11 +1432,11 @@ trait ForwardsRelationQueries<
     }
 
     public function orWhereLike<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
-        string $pattern,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        string $value,
         bool $caseSensitive = false,
     ): this {
-        $this->getQuery()->orWhereLike<T>($key, $pattern, $caseSensitive);
+        $this->getQuery()->orWhereLike<T>($column, $value, $caseSensitive);
         return $this;
     }
 
@@ -1499,27 +1501,28 @@ trait ForwardsRelationQueries<
     }
 
     public function orWhereNot(
-        (function(TQuery): \Illuminate\Database\Query\Builder<TFields>) $group,
+        (function(TQuery): \Illuminate\Database\Query\Builder<TFields>) $column,
     ): this {
-        $this->getQuery()->orWhereNot($group);
+        $this->getQuery()->orWhereNot($column);
         return $this;
     }
 
     public function orWhereNotBetween<T as ?num>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
-        T $low,
-        T $high,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        (T, T) $values,
     ): this {
-        $this->getQuery()->orWhereNotBetween<T>($key, $low, $high);
+        $this->getQuery()->orWhereNotBetween<T>($column, $values);
         return $this;
     }
 
     public function orWhereNotBetweenColumns<T>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $low,
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $high,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        (
+            \HH\EnumClass\Label<TFields, \Hacklar\Column<T>>,
+            \HH\EnumClass\Label<TFields, \Hacklar\Column<T>>,
+        ) $values,
     ): this {
-        $this->getQuery()->orWhereNotBetweenColumns<T>($key, $low, $high);
+        $this->getQuery()->orWhereNotBetweenColumns<T>($column, $values);
         return $this;
     }
 
@@ -1547,11 +1550,11 @@ trait ForwardsRelationQueries<
     }
 
     public function orWhereNotLike<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
-        string $pattern,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        string $value,
         bool $caseSensitive = false,
     ): this {
-        $this->getQuery()->orWhereNotLike<T>($key, $pattern, $caseSensitive);
+        $this->getQuery()->orWhereNotLike<T>($column, $value, $caseSensitive);
         return $this;
     }
 
@@ -1677,19 +1680,23 @@ trait ForwardsRelationQueries<
 
     public function orWhereValueBetween<T as \HackCompat\Scalar>(
         T $value,
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $low,
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $high,
+        (
+            \HH\EnumClass\Label<TFields, \Hacklar\Column<T>>,
+            \HH\EnumClass\Label<TFields, \Hacklar\Column<T>>,
+        ) $columns,
     ): this {
-        $this->getQuery()->orWhereValueBetween<T>($value, $low, $high);
+        $this->getQuery()->orWhereValueBetween<T>($value, $columns);
         return $this;
     }
 
     public function orWhereValueNotBetween<T as \HackCompat\Scalar>(
         T $value,
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $low,
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $high,
+        (
+            \HH\EnumClass\Label<TFields, \Hacklar\Column<T>>,
+            \HH\EnumClass\Label<TFields, \Hacklar\Column<T>>,
+        ) $columns,
     ): this {
-        $this->getQuery()->orWhereValueNotBetween<T>($value, $low, $high);
+        $this->getQuery()->orWhereValueNotBetween<T>($value, $columns);
         return $this;
     }
 
@@ -2237,20 +2244,26 @@ trait ForwardsRelationQueries<
     }
 
     public function whereBetween<T as ?num>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
-        T $low,
-        T $high,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        (T, T) $values,
+        string $boolean = 'and',
+        bool $not = false,
     ): this {
-        $this->getQuery()->whereBetween<T>($key, $low, $high);
+        $this->getQuery()->whereBetween<T>($column, $values, $boolean, $not);
         return $this;
     }
 
     public function whereBetweenColumns<T>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $low,
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $high,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        (
+            \HH\EnumClass\Label<TFields, \Hacklar\Column<T>>,
+            \HH\EnumClass\Label<TFields, \Hacklar\Column<T>>,
+        ) $values,
+        string $boolean = 'and',
+        bool $not = false,
     ): this {
-        $this->getQuery()->whereBetweenColumns<T>($key, $low, $high);
+        $this->getQuery()
+            ->whereBetweenColumns<T>($column, $values, $boolean, $not);
         return $this;
     }
 
@@ -2439,10 +2452,11 @@ trait ForwardsRelationQueries<
     }
 
     public function whereJsonContainsKey<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         vec<arraykey> $path,
+        bool $not = false,
     ): this {
-        $this->getQuery()->whereJsonContainsKey<T>($key, $path);
+        $this->getQuery()->whereJsonContainsKey<T>($column, $path, $not);
         return $this;
     }
 
@@ -2456,10 +2470,10 @@ trait ForwardsRelationQueries<
     }
 
     public function whereJsonDoesntContainKey<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         vec<arraykey> $path,
     ): this {
-        $this->getQuery()->whereJsonDoesntContainKey<T>($key, $path);
+        $this->getQuery()->whereJsonDoesntContainKey<T>($column, $path);
         return $this;
     }
 
@@ -2478,15 +2492,6 @@ trait ForwardsRelationQueries<
         \Hacklar\JsonScalar $expected,
     ): this {
         $this->getQuery()->whereJsonEq<T>($key, $path, $expected);
-        return $this;
-    }
-
-    public function whereJsonHasKey<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
-        vec<arraykey> $path,
-        bool $present = true,
-    ): this {
-        $this->getQuery()->whereJsonHasKey<T>($key, $path, $present);
         return $this;
     }
 
@@ -2531,11 +2536,11 @@ trait ForwardsRelationQueries<
     }
 
     public function whereLike<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
-        string $pattern,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        string $value,
         bool $caseSensitive = false,
     ): this {
-        $this->getQuery()->whereLike<T>($key, $pattern, $caseSensitive);
+        $this->getQuery()->whereLike<T>($column, $value, $caseSensitive);
         return $this;
     }
 
@@ -2604,27 +2609,31 @@ trait ForwardsRelationQueries<
     }
 
     public function whereNot(
-        (function(TQuery): \Illuminate\Database\Query\Builder<TFields>) $group,
+        (function(TQuery): \Illuminate\Database\Query\Builder<TFields>) $column,
     ): this {
-        $this->getQuery()->whereNot($group);
+        $this->getQuery()->whereNot($column);
         return $this;
     }
 
     public function whereNotBetween<T as ?num>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
-        T $low,
-        T $high,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        (T, T) $values,
+        string $boolean = 'and',
     ): this {
-        $this->getQuery()->whereNotBetween<T>($key, $low, $high);
+        $this->getQuery()->whereNotBetween<T>($column, $values, $boolean);
         return $this;
     }
 
     public function whereNotBetweenColumns<T>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $low,
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $high,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        (
+            \HH\EnumClass\Label<TFields, \Hacklar\Column<T>>,
+            \HH\EnumClass\Label<TFields, \Hacklar\Column<T>>,
+        ) $values,
+        string $boolean = 'and',
     ): this {
-        $this->getQuery()->whereNotBetweenColumns<T>($key, $low, $high);
+        $this->getQuery()
+            ->whereNotBetweenColumns<T>($column, $values, $boolean);
         return $this;
     }
 
@@ -2652,11 +2661,11 @@ trait ForwardsRelationQueries<
     }
 
     public function whereNotLike<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
-        string $pattern,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        string $value,
         bool $caseSensitive = false,
     ): this {
-        $this->getQuery()->whereNotLike<T>($key, $pattern, $caseSensitive);
+        $this->getQuery()->whereNotLike<T>($column, $value, $caseSensitive);
         return $this;
     }
 
@@ -2807,9 +2816,10 @@ trait ForwardsRelationQueries<
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         \Hacklar\Comparison $operator,
         \Illuminate\Database\Query\Builder<TOther> $query,
-        bool $or = false,
+        string $boolean,
     ): this {
-        $this->getQuery()->whereSub<T, TOther>($column, $operator, $query, $or);
+        $this->getQuery()
+            ->whereSub<T, TOther>($column, $operator, $query, $boolean);
         return $this;
     }
 
@@ -2845,19 +2855,27 @@ trait ForwardsRelationQueries<
 
     public function whereValueBetween<T as \HackCompat\Scalar>(
         T $value,
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $low,
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $high,
+        (
+            \HH\EnumClass\Label<TFields, \Hacklar\Column<T>>,
+            \HH\EnumClass\Label<TFields, \Hacklar\Column<T>>,
+        ) $columns,
+        string $boolean = 'and',
+        bool $not = false,
     ): this {
-        $this->getQuery()->whereValueBetween<T>($value, $low, $high);
+        $this->getQuery()
+            ->whereValueBetween<T>($value, $columns, $boolean, $not);
         return $this;
     }
 
     public function whereValueNotBetween<T as \HackCompat\Scalar>(
         T $value,
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $low,
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $high,
+        (
+            \HH\EnumClass\Label<TFields, \Hacklar\Column<T>>,
+            \HH\EnumClass\Label<TFields, \Hacklar\Column<T>>,
+        ) $columns,
+        string $boolean = 'and',
     ): this {
-        $this->getQuery()->whereValueNotBetween<T>($value, $low, $high);
+        $this->getQuery()->whereValueNotBetween<T>($value, $columns, $boolean);
         return $this;
     }
 
@@ -2865,13 +2883,13 @@ trait ForwardsRelationQueries<
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         vec<float> $vector,
         float $maxDistance,
-        bool $or = false,
+        string $boolean = 'and',
     ): this {
         $this->getQuery()->whereVectorDistanceLessThan<T>(
             $column,
             $vector,
             $maxDistance,
-            $or,
+            $boolean,
         );
         return $this;
     }
@@ -2902,18 +2920,19 @@ trait ForwardsRelationQueries<
     }
 
     public function withAggregate(
-        \Hacklar\RelationAggregate<TModel, mixed> ...$projections
+        \Hacklar\RelationAggregate<TModel, mixed> ...$relations
     ): this {
-        $this->getQuery()->withAggregate(...$projections);
+        $this->getQuery()->withAggregate(...$relations);
         return $this;
     }
 
     public function withAttributes<T as \HackCompat\Scalar>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $attributes,
         T $value,
         bool $asConditions = true,
     ): this {
-        $this->getQuery()->withAttributes<T>($column, $value, $asConditions);
+        $this->getQuery()
+            ->withAttributes<T>($attributes, $value, $asConditions);
         return $this;
     }
 
@@ -2946,9 +2965,9 @@ trait ForwardsRelationQueries<
     }
 
     public function withExists(
-        \Hacklar\AggregateRelation<TModel> ...$relations
+        \Hacklar\AggregateRelation<TModel> ...$relation
     ): this {
-        $this->getQuery()->withExists(...$relations);
+        $this->getQuery()->withExists(...$relation);
         return $this;
     }
 
@@ -3008,9 +3027,9 @@ trait ForwardsRelationQueries<
     }
 
     public function withSavepointIfNeeded<T>(
-        (function(): Awaitable<T>) $work,
+        (function(): Awaitable<T>) $scope,
     ): Awaitable<T> {
-        return $this->getQuery()->withSavepointIfNeeded<T>($work);
+        return $this->getQuery()->withSavepointIfNeeded<T>($scope);
     }
 
     public function withSum<TRelatedFields, TRelated, TMethodResult, T as ?num>(

@@ -235,7 +235,7 @@ class Connection
     // The connection reads run on, as Laravel's getReadPdo() chooses: this
     // one inside a transaction, when reads are pinned to the write
     // connection, or when records were modified on a sticky connection.
-    protected function readConnection(): Connection {
+    private function readConnection(): Connection {
         $reader = $this->readPdo;
         if (
             $reader is null ||
@@ -256,8 +256,8 @@ class Connection
 
     // A new driver: the transaction levels of the old one are forgotten.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function setPdo(\Hacklar\Driver $driver): this {
-        $this->driver = $driver;
+    public function setPdo(\Hacklar\Driver $pdo): this {
+        $this->driver = $pdo;
         $this->broken = false;
         $this->closing = null;
         $this->missingConnection = false;
@@ -267,8 +267,8 @@ class Connection
     }
 
     // Pairs the read connection; null makes reads use this connection.
-    public function setReadPdo(?Connection $reader): this {
-        $this->readPdo = $reader;
+    public function setReadPdo(?Connection $pdo): this {
+        $this->readPdo = $pdo;
         return $this;
     }
 
@@ -485,7 +485,7 @@ class Connection
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public async function mergeCommitIds(
-        vec<string> $_values,
+        vec<string> $values,
     ): Awaitable<string> {
         throw new \RuntimeException(
             'Commit IDs are not supported by this database connection.',
@@ -494,8 +494,8 @@ class Connection
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public async function hasCommitId(
-        string $_value,
-        int $_wait = 0,
+        string $value,
+        int $wait = 0,
     ): Awaitable<bool> {
         throw new \RuntimeException(
             'Commit IDs are not supported by this database connection.',
@@ -616,32 +616,32 @@ class Connection
     // Runs the statement, mapping driver errors, and retries it once on a
     // fresh link when the connection was lost outside a transaction.
     protected async function run(
-        \Hacklar\Sql $sql,
+        \Hacklar\Sql $query,
     ): Awaitable<\HackCompat\QueryResult> {
         $this->latestReadWriteTypeUsed = $this->readWriteType ?? 'write';
         try {
-            return await $this->runQueryCallback($sql);
+            return await $this->runQueryCallback($query);
         } catch (QueryException $e) {
-            return await $this->handleQueryException($e, $sql);
+            return await $this->handleQueryException($e, $query);
         }
     }
 
     protected async function runQueryCallback(
-        \Hacklar\Sql $sql,
+        \Hacklar\Sql $query,
     ): Awaitable<\HackCompat\QueryResult> {
         $scope = \Hacklar\ConnectionContext::current($this->driver) ??
             $this->manualTransaction?->currentTransaction();
         try {
-            if ($scope is nonnull) return await $scope->execute($sql);
+            if ($scope is nonnull) return await $scope->execute($query);
             $driver = $this->driver;
-            return await $this->schedule(() ==> $driver->execute($sql));
+            return await $this->schedule(() ==> $driver->execute($query));
         } catch (\Throwable $error) {
-            throw $this->toQueryException($sql, $error);
+            throw $this->toQueryException($query, $error);
         }
     }
 
     // A driver error as Laravel's exception; other errors pass through.
-    protected function toQueryException(
+    private function toQueryException(
         \Hacklar\Sql $sql,
         \Throwable $error,
     ): \Throwable {
@@ -682,15 +682,15 @@ class Connection
 
     protected async function handleQueryException(
         QueryException $e,
-        \Hacklar\Sql $sql,
+        \Hacklar\Sql $query,
     ): Awaitable<\HackCompat\QueryResult> {
         if ($this->transactionLevel() >= 1) throw $e;
-        return await $this->tryAgainIfCausedByLostConnection($e, $sql);
+        return await $this->tryAgainIfCausedByLostConnection($e, $query);
     }
 
     protected async function tryAgainIfCausedByLostConnection(
         QueryException $e,
-        \Hacklar\Sql $sql,
+        \Hacklar\Sql $query,
     ): Awaitable<\HackCompat\QueryResult> {
         // Queries run while reconnecting (from a reconnector or a
         // ConnectionEstablished listener) must not reconnect again.
@@ -702,13 +702,13 @@ class Connection
         } finally {
             $this->reconnecting = false;
         }
-        return await $this->runQueryCallback($sql);
+        return await $this->runQueryCallback($query);
     }
 
     // The unique index or columns a violation names, when the driver's
     // message says.
     protected function parseUniqueConstraintViolation(
-        \Throwable $_exception,
+        \Throwable $exception,
     ): shape('columns' => vec<string>, 'index' => ?string) {
         return shape('columns' => vec[], 'index' => null);
     }

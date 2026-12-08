@@ -297,10 +297,10 @@ trait InteractsWithPivotTable<T as arraykey, TPivot> {
     // Sync records keyed by id, each with the shared attributes.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     protected function formatRecordsList(
-        keyset<T> $ids,
+        keyset<T> $records,
         dict<string, \HackCompat\Scalar> $attributes = dict[],
     ): dict<T, dict<string, \HackCompat\Scalar>> {
-        return Dict\fill_keys($ids, $attributes);
+        return Dict\fill_keys($records, $attributes);
     }
 
     // Related ids from a traversable of ids or models, a model or one id.

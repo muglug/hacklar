@@ -56,7 +56,10 @@ final class WipeCommand extends \Illuminate\Console\Command {
         return $this->connection($database)->getSchemaBuilder()->dropAllViews();
     }
 
-    protected function dropAllTypes(?string $_database): noreturn {
+    protected function dropAllTypes(
+        /* HAKANA_IGNORE[UnusedParameter] Laravel signature. */
+        ?string $database,
+    ): noreturn {
         throw new \LogicException(
             'This database driver does not support dropping all types.',
         );

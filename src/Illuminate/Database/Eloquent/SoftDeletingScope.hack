@@ -14,7 +14,7 @@ final class SoftDeletingScope<TFields, TModel>
 
     public function apply(
         Builder<TFields, TModel> $builder,
-        TModel $_model,
+        TModel $model,
     ): void {
         $builder->where($this->deletedAt, null);
     }
