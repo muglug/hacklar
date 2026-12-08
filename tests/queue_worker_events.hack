@@ -131,14 +131,14 @@ async function queue_pause_manager_contract(): Awaitable<void> {
         ));
         $clock = new Clock('UTC', 100);
         $app = \App\application($db);
-        $registry = $app->service<QueueConnections>();
-        $manager = $app->service<QueueManager>();
+        $registry = $app->get<QueueConnections>();
+        $manager = $app->get<QueueManager>();
         invariant(
             \spl_object_hash($manager) ===
                 \spl_object_hash($registry->manager()),
             'The application configures the same queue manager used by transport selection',
         );
-        $signals = $app->service<QueuePauseEvents>();
+        $signals = $app->get<QueuePauseEvents>();
         $observed = new Ref<vec<QueuePauseEvent>>(vec[]);
         $signals->dispatcher->listen(async $event ==> {
             $observed->value[] = $event;

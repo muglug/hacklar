@@ -138,24 +138,21 @@ class OutputStyle implements Contracts\NewLineAware {
     public function write(
         string $messages,
         bool $newline = false,
-        int $minimum = 0,
+        int $options = 0,
     ): Awaitable<void> {
         $this->newLinesWritten->value =
             $this->trailingNewLineCount($messages) + ($newline ? 1 : 0);
         $this->newLineWritten->value = $this->newLinesWritten->value > 0;
-        return $this->out($newline ? $messages."\n" : $messages, $minimum);
+        return $this->out($newline ? $messages."\n" : $messages, $options);
     }
 
-    public function writeln(
-        string $messages,
-        int $minimum = 0,
-    ): Awaitable<void> {
-        if ($this->verbosity >= $minimum) {
+    public function writeln(string $messages, int $type = 0): Awaitable<void> {
+        if ($this->verbosity >= $type) {
             $this->newLinesWritten->value =
                 $this->trailingNewLineCount($messages) + 1;
             $this->newLineWritten->value = true;
         }
-        return $this->out($messages."\n", $minimum);
+        return $this->out($messages."\n", $type);
     }
 
     public function newLine(int $count = 1): Awaitable<void> {
@@ -322,7 +319,7 @@ class OutputStyle implements Contracts\NewLineAware {
 
     // The answer to a question, or null to read it from the input.
     protected function askQuestion(
-        string $_question,
+        string $question,
         vec<string> $_choices = vec[],
     ): ?QuestionAnswer {
         return null;

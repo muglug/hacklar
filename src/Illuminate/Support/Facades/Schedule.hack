@@ -71,10 +71,6 @@ final class Schedule extends Facade {
         return static::getFacadeRoot()->between($startTime, $endTime);
     }
 
-    public static function cache(): \Illuminate\Cache\Repository {
-        return static::getFacadeRoot()->cache();
-    }
-
     public static function call(
         (function(): Awaitable<mixed>) $callback,
     ): \Illuminate\Console\Scheduling\CallbackEvent {

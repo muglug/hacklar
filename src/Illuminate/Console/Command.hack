@@ -186,8 +186,7 @@ abstract class Command {
     // defaults to the input's.
     public async function run(
         \Illuminate\Console\CommandInput $input,
-        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
-        ?\Illuminate\Console\OutputStyle $output = null,
+        ?\Illuminate\Console\OutputStyle $output,
     ): Awaitable<int> {
         $this->setInput($input);
 
@@ -367,7 +366,7 @@ abstract class Command {
             $required = 0;
         $this->setCode($handle);
         $run = async (CommandInput $input) ==> {
-            $status = await $this->run($input);
+            $status = await $this->run($input, null);
             // A failure status without a message, as a handler's return
             // self::FAILURE; the command wrote its own error.
             if ($status !== 0) throw new \Hacklar\CommandFailed('', $status);

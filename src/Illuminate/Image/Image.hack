@@ -609,7 +609,7 @@ final class Image
     }
 
     // Create an HTTP response that represents the image.
-    public function toResponse(mixed $_request): Response {
+    public function toResponse(mixed $request): Response {
         return new Response(
             $this->toBytes(),
             200,

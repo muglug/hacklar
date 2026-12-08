@@ -116,10 +116,10 @@ final class RedisManager implements \Illuminate\Contracts\Redis\Factory {
 
     // Register a custom connection creator under a connection name.
     public function extend(
-        string $name,
+        string $driver,
         (function(): Connection) $callback,
     ): this {
-        $this->customCreators[$name] = $callback;
+        $this->customCreators[$driver] = $callback;
         return $this;
     }
 }

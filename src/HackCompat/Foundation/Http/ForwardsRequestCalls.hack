@@ -257,9 +257,9 @@ trait ForwardsRequestCalls {
 
     public function duplicate(
         ?dict<arraykey, mixed> $query = null,
-        ?dict<arraykey, mixed> $form = null,
+        ?dict<arraykey, mixed> $request = null,
     ): \Illuminate\Http\Request {
-        return $this->request()->duplicate($query, $form);
+        return $this->request()->duplicate($query, $request);
     }
 
     public function uri(): \Illuminate\Support\Uri {
@@ -599,12 +599,6 @@ trait ForwardsRequestCalls {
         return $this->request()->allFiles();
     }
 
-    public function files(
-        string $field,
-    ): dict<string, \Illuminate\Http\UploadedFile> {
-        return $this->request()->files($field);
-    }
-
     public function file<T super ?\Illuminate\Http\UploadedFile>(
         string $key,
         T $default = null,
@@ -612,8 +606,8 @@ trait ForwardsRequestCalls {
         return $this->request()->file<T>($key, $default);
     }
 
-    public function hasFile(string $path): bool {
-        return $this->request()->hasFile($path);
+    public function hasFile(string $key): bool {
+        return $this->request()->hasFile($key);
     }
 
     public function image(string $key): ?\Illuminate\Image\Image {
@@ -628,9 +622,9 @@ trait ForwardsRequestCalls {
     }
 
     public function dd(
-        \Illuminate\Http\Concerns\RequestInputKeys $keys = vec[],
+        \Illuminate\Http\Concerns\RequestInputKeys $args = vec[],
     ): noreturn {
-        $this->request()->dd($keys);
+        $this->request()->dd($args);
     }
 
     public function isJson(): bool {

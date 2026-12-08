@@ -24,7 +24,7 @@ final class UpCommand extends \Illuminate\Console\Command {
             }
             await $mode->deactivate();
             await $this->app
-                ->service<MaintenanceModeEvents>()
+                ->get<MaintenanceModeEvents>()
                 ->dispatcher
                 ->dispatch(new MaintenanceModeDisabled());
         } catch (\Exception $error) {

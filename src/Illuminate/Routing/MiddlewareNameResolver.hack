@@ -38,10 +38,10 @@ abstract final class MiddlewareNameResolver {
     protected static function parseMiddlewareGroup(
         string $name,
         dict<string, MiddlewareEntry> $map,
-        dict<string, vec<RouteMiddleware>> $groups,
+        dict<string, vec<RouteMiddleware>> $middlewareGroups,
         keyset<string> $parents,
     ): vec<MiddlewareEntry> {
-        $group = $groups[$name] ?? null;
+        $group = $middlewareGroups[$name] ?? null;
         if ($group is null)
             throw new \InvalidArgumentException(
                 'Unknown middleware group ['.$name.'].',
@@ -53,7 +53,7 @@ abstract final class MiddlewareNameResolver {
         $resolved = vec[];
         foreach ($group as $entry) {
             foreach (
-                self::resolveEntry($entry, $map, $groups, $parents) as
+                self::resolveEntry($entry, $map, $middlewareGroups, $parents) as
                     $middleware
             )
                 $resolved[] = $middleware;

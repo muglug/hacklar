@@ -139,7 +139,7 @@ final class SendQueuedMailable
      * hook to call and this does nothing.
      */
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function failed(\Throwable $_e): void {}
+    public function failed(/* HAKANA_IGNORE[UnusedParameter] Laravel API. */ \Throwable $e): void {}
 
     // Get the display name for the queued job.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */

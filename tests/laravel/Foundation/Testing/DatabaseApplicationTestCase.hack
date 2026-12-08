@@ -46,7 +46,7 @@ abstract class DatabaseApplicationTestCase extends ApplicationTestCase {
         foreach ($this->seeders as $name => $seed)
             $seeders[$name] = () ==>
                 new \HackCompat\Database\CallbackSeeder($seed);
-        $app->container()->extend<Artisan>(($console, $_) ==> {
+        $app->extend<Artisan>(($console, $_) ==> {
             $repository = new DatabaseMigrationRepository($db);
             $migrator = new Migrator($repository, $db);
             (new InstallCommand($repository))->register($console);

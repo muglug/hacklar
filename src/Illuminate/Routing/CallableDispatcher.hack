@@ -17,7 +17,7 @@ final class CallableDispatcher implements Contracts\CallableDispatcher {
     ) {}
 
     public function dispatch(
-        Route $_route,
+        Route $route,
         Request $request,
         \HackCompat\Handler $callable,
     ): Awaitable<Response> {

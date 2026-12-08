@@ -33,17 +33,17 @@ final class RedisQueue extends \Illuminate\Queue\Queue {
 
     public function __construct(
         private \Illuminate\Redis\Connections\Connection $redis,
-        string $queue = 'default',
+        string $default = 'default',
         string $connection = 'redis',
     ) {
-        \Hacklar\JobQueue::validateQueue($queue);
-        $this->default = $queue;
+        \Hacklar\JobQueue::validateQueue($default);
+        $this->default = $default;
         \Illuminate\Queue\QueueManager::validateName($connection);
         // The default connection retains its original rows. The colon reserves
         // named connection partitions outside the valid queue name space.
         $this->outboxPartition = $connection === 'redis'
-            ? $queue
-            : ':'.(\hash('sha256', $connection.':'.$queue) as string);
+            ? $default
+            : ':'.(\hash('sha256', $connection.':'.$default) as string);
         $this->connectionName = $connection;
     }
 
@@ -126,15 +126,17 @@ final class RedisQueue extends \Illuminate\Queue\Queue {
     // reserves an expired reservation again, so there is nothing to move.
     /* HAKANA_IGNORE[UnusedPrivateMethod] Laravel API. */
     /* HAKANA_IGNORE[UnnecessaryAsyncAnnotation] Laravel API; nothing to wait for. */
-    protected async function migrate(string $_queue): Awaitable<void> {}
+    protected async function migrate(/* HAKANA_IGNORE[UnusedParameter] Laravel API. */ string $queue): Awaitable<void> {}
 
     // Migrate the delayed jobs that are ready to the regular queue: none
     // need moving (see migrate), so none are returned.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     /* HAKANA_IGNORE[UnnecessaryAsyncAnnotation] Laravel API; nothing to wait for. */
     public async function migrateExpiredJobs(
-        string $_from,
-        string $_to,
+        /* HAKANA_IGNORE[UnusedParameter] Laravel API. */
+        string $from,
+        /* HAKANA_IGNORE[UnusedParameter] Laravel API. */
+        string $to,
     ): Awaitable<vec<string>> {
         return vec[];
     }

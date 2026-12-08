@@ -240,13 +240,13 @@ final class Response {
             $decoded is KeyedContainer<_, _> ? $decoded[$offset] ?? null : null;
     }
 
-    public function offsetSet(arraykey $_offset, mixed $_value): void {
+    public function offsetSet(/* HAKANA_IGNORE[UnusedParameter] Laravel API. */ arraykey $offset, /* HAKANA_IGNORE[UnusedParameter] Laravel API. */ mixed $value): void {
         throw new \LogicException(
             'Response data may not be mutated using array access.',
         );
     }
 
-    public function offsetUnset(arraykey $_offset): void {
+    public function offsetUnset(/* HAKANA_IGNORE[UnusedParameter] Laravel API. */ arraykey $offset): void {
         throw new \LogicException(
             'Response data may not be mutated using array access.',
         );

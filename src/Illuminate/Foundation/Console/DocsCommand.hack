@@ -81,7 +81,7 @@ class DocsCommand extends \Illuminate\Console\Command {
             throw new \Hacklar\CommandUsageError('Too many arguments.');
         }
 
-        $container = $this->laravel->container();
+        $container = $this->laravel;
         $this->http ??= \Illuminate\Support\Facades\Http::getFacadeRoot();
         $this->cache ??= $container->bound<Cache>()
             ? $container->get<Cache>()

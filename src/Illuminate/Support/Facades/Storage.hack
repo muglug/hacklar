@@ -212,20 +212,20 @@ final class Storage extends Facade {
         return static::getFacadeRoot()->disk()->delete($key);
     }
 
-    public static function deleteDirectory(string $key): Awaitable<void> {
-        return static::getFacadeRoot()->disk()->deleteDirectory($key);
+    public static function deleteDirectory(string $directory): Awaitable<void> {
+        return static::getFacadeRoot()->disk()->deleteDirectory($directory);
     }
 
     public static function directories(
         string $directory,
-        bool $recursive,
+        bool $recursive = false,
     ): Awaitable<vec<string>> {
         return static::getFacadeRoot()->disk()
             ->directories($directory, $recursive);
     }
 
-    public static function directoryExists(string $key): Awaitable<bool> {
-        return static::getFacadeRoot()->disk()->directoryExists($key);
+    public static function directoryExists(string $path): Awaitable<bool> {
+        return static::getFacadeRoot()->disk()->directoryExists($path);
     }
 
     public static function directoryMissing(string $path): Awaitable<bool> {
@@ -273,7 +273,7 @@ final class Storage extends Facade {
 
     public static function files(
         string $directory,
-        bool $recursive,
+        bool $recursive = false,
     ): Awaitable<vec<string>> {
         return static::getFacadeRoot()->disk()->files($directory, $recursive);
     }
@@ -319,8 +319,8 @@ final class Storage extends Facade {
         return static::getFacadeRoot()->disk()->lastModified($path);
     }
 
-    public static function makeDirectory(string $key): Awaitable<void> {
-        return static::getFacadeRoot()->disk()->makeDirectory($key);
+    public static function makeDirectory(string $path): Awaitable<void> {
+        return static::getFacadeRoot()->disk()->makeDirectory($path);
     }
 
     public static function mimeType(string $path): Awaitable<?string> {
@@ -413,9 +413,9 @@ final class Storage extends Facade {
     }
 
     public static function readStream(
-        string $key,
+        string $path,
     ): Awaitable<?\HH\Lib\IO\CloseableReadHandle> {
-        return static::getFacadeRoot()->disk()->readStream($key);
+        return static::getFacadeRoot()->disk()->readStream($path);
     }
 
     public static function response(
@@ -529,11 +529,11 @@ final class Storage extends Facade {
     }
 
     public static function writeStream(
-        string $key,
-        \HH\Lib\IO\ReadHandle $source,
+        string $path,
+        \HH\Lib\IO\ReadHandle $resource,
         ?int $limit = null,
     ): Awaitable<void> {
-        return
-            static::getFacadeRoot()->disk()->writeStream($key, $source, $limit);
+        return static::getFacadeRoot()->disk()
+            ->writeStream($path, $resource, $limit);
     }
 }

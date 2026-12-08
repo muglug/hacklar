@@ -28,7 +28,7 @@ final class CacheBasedSessionHandler implements SessionHandlerInterface {
         return $this->cache->forget($sessionId);
     }
 
-    public async function gc(int $_lifetime): Awaitable<int> {
+    public async function gc(int $lifetime): Awaitable<int> {
         return 0;
     }
 

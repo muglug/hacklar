@@ -104,17 +104,21 @@ final class Queue extends Facade {
     }
 
     public static function addConnector(
-        string $name,
+        string $driver,
         \Illuminate\Queue\Connectors\ConnectorInterface $connector,
         ?string $defaultQueue = null,
     ): void {
         $fake =
             static::resolvedFake<\Illuminate\Support\Testing\Fakes\QueueFake>();
         if ($fake is nonnull) {
-            $fake->addConnector($name, $connector, $defaultQueue);
+            $fake->addConnector($driver, $connector, $defaultQueue);
             return;
         }
-        static::getFacadeRoot()->addConnector($name, $connector, $defaultQueue);
+        static::getFacadeRoot()->addConnector(
+            $driver,
+            $connector,
+            $defaultQueue,
+        );
     }
 
     public static function after(
@@ -185,17 +189,17 @@ final class Queue extends Facade {
     }
 
     public static function extend(
-        string $name,
+        string $driver,
         \Illuminate\Queue\Connectors\ConnectorInterface $connector,
         ?string $defaultQueue = null,
     ): void {
         $fake =
             static::resolvedFake<\Illuminate\Support\Testing\Fakes\QueueFake>();
         if ($fake is nonnull) {
-            $fake->extend($name, $connector, $defaultQueue);
+            $fake->extend($driver, $connector, $defaultQueue);
             return;
         }
-        static::getFacadeRoot()->extend($name, $connector, $defaultQueue);
+        static::getFacadeRoot()->extend($driver, $connector, $defaultQueue);
     }
 
     public static function failing(
@@ -715,11 +719,11 @@ final class Queue extends Facade {
     }
 
     public static function pop(
-        ?string $_queue = null,
+        ?string $queue = null,
     ): Awaitable<?\Illuminate\Queue\Jobs\Job> {
         return static::fakeInstance<
             \Illuminate\Support\Testing\Fakes\QueueFake,
-        >()->pop($_queue);
+        >()->pop($queue);
     }
 
     public static function push(
@@ -840,11 +844,11 @@ final class Queue extends Facade {
     }
 
     public static function setConnectionName(
-        string $_name,
+        string $name,
     ): \Illuminate\Support\Testing\Fakes\QueueFake {
         return static::fakeInstance<
             \Illuminate\Support\Testing\Fakes\QueueFake,
-        >()->setConnectionName($_name);
+        >()->setConnectionName($name);
     }
 
     public static function shouldFakeJob(string $job): bool {

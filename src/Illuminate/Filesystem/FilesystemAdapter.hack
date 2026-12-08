@@ -164,7 +164,7 @@ abstract class FilesystemAdapter
     }
 
     // The disk's configured visibility: per-file visibility is not stored.
-    public function getVisibility(string $_path): string {
+    public function getVisibility(string $path): string {
         return $this->configString('visibility') === self::VISIBILITY_PUBLIC
             ? self::VISIBILITY_PUBLIC
             : self::VISIBILITY_PRIVATE;
@@ -453,7 +453,7 @@ abstract class FilesystemAdapter
     public async function prepend(
         string $path,
         string $data,
-        string $separator = "\n",
+        string $separator = \PHP_EOL,
     ): Awaitable<bool> {
         $existing = await $this->read($path);
         await $this->write(
@@ -466,7 +466,7 @@ abstract class FilesystemAdapter
     public async function append(
         string $path,
         string $data,
-        string $separator = "\n",
+        string $separator = \PHP_EOL,
     ): Awaitable<bool> {
         $existing = await $this->read($path);
         await $this->write(

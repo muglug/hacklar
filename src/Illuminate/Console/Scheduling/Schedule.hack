@@ -472,7 +472,7 @@ final class Schedule {
     }
 
     // The cache holding the pause and interrupt signals.
-    public function cache(): \Illuminate\Cache\Repository {
+    private function cache(): \Illuminate\Cache\Repository {
         return $this->container->bound<\Illuminate\Cache\Repository>()
             ? $this->container->make<\Illuminate\Cache\Repository>()
             : $this->container->make<CacheFactory>()->store();

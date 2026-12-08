@@ -682,7 +682,8 @@ final class Handler {
     }
 
     protected function invalidJson(
-        \Illuminate\Http\Request $_request,
+        /* HAKANA_IGNORE[UnusedParameter] Laravel API. */
+        \Illuminate\Http\Request $request,
         ValidationException $exception,
     ): \Illuminate\Http\Response {
         return $this->withErrorHeaders(
@@ -698,7 +699,8 @@ final class Handler {
     }
 
     protected function prepareJsonResponse(
-        \Illuminate\Http\Request $_request,
+        /* HAKANA_IGNORE[UnusedParameter] Laravel API. */
+        \Illuminate\Http\Request $request,
         \Throwable $e,
     ): \Illuminate\Http\Response {
         $status = $this->statusFor($e);

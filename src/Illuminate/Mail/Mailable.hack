@@ -1407,7 +1407,7 @@ class Mailable implements MailableContract {
     }
 
     // Set the desired delay in seconds for the job (Laravel's Queueable).
-    public function delay(?int $delay): this {
+    private function delay(?int $delay): this {
         $this->delay = $delay;
         return $this;
     }

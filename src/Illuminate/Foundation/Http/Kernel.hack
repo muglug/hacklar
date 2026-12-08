@@ -35,7 +35,7 @@ final class Kernel implements HttpKernel {
         return $this->app->runWithRequest($request, async () ==> {
             $response = await $this->app->handle($request);
             await $this->app
-                ->service<HttpLifecycleEvents>()
+                ->get<HttpLifecycleEvents>()
                 ->dispatcher
                 ->dispatch(new RequestHandled($request, $response));
             return $response;
@@ -48,7 +48,7 @@ final class Kernel implements HttpKernel {
     ): Awaitable<void> {
         await $this->app->runWithRequest($request, async () ==> {
             await $this->app
-                ->service<HttpLifecycleEvents>()
+                ->get<HttpLifecycleEvents>()
                 ->dispatcher
                 ->dispatch(new Terminating());
             await $this->terminateMiddleware($request, $response);
@@ -245,7 +245,7 @@ final class Kernel implements HttpKernel {
     protected function addToMiddlewarePriorityRelative(
         vec<RouteMiddleware> $existing,
         RouteMiddleware $middleware,
-        bool $after,
+        bool $after = true,
     ): this {
         $edit = shape('anchors' => $existing, 'middleware' => $middleware);
         $this->app->router()->configureMiddlewarePriority(

@@ -376,7 +376,7 @@ final class UrlGenerator implements UrlGeneratorContract {
         dict<string, string> $parameters = dict[],
         bool $absolute = true,
     ): string {
-        $route = $router->findRouteByName($name);
+        $route = $router->getRoutes()->getByName($name);
         return $route is nonnull
             ? $this->toRoute($route, $parameters, $absolute)
             : $this->resolveMissingRoute($name, $parameters, $absolute);
@@ -415,7 +415,11 @@ final class UrlGenerator implements UrlGeneratorContract {
         dict<string, string> $parameters = dict[],
         bool $absolute = true,
     ): string {
-        $route = $router->getRouteByAction($this->formatAction($action));
+        $action = $this->formatAction($action);
+        $route = $router->getRoutes()->getByAction($action);
+        if ($route is null)
+            throw
+                new \InvalidArgumentException("Action {$action} not defined.");
         return $this->toRoute($route, $parameters, $absolute);
     }
 
@@ -464,7 +468,7 @@ final class UrlGenerator implements UrlGeneratorContract {
         }
         if ($expiration is nonnull && $expiration !== 0)
             $query['expires'] = (string)$this->availableAt($expiration);
-        $route = $router->findRouteByName($name);
+        $route = $router->getRoutes()->getByName($name);
         if ($route is null) {
             $parameters = Dict\sort_by_key(Dict\merge($parameters, $query));
             $unsigned =

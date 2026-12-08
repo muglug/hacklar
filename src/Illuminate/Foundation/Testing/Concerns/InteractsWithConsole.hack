@@ -29,11 +29,7 @@ trait InteractsWithConsole {
         string $command,
         vec<string> $parameters = vec[],
     ): PendingCommand {
-        return new PendingCommand(
-            $this->app()->container(),
-            $command,
-            $parameters,
-        );
+        return new PendingCommand($this->app(), $command, $parameters);
     }
 
     // Call an Artisan command with real output and return its exit code.

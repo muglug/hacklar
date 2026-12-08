@@ -25,10 +25,10 @@ async function views_test(): Awaitable<void> {
         ->create();
     $app->boot();
 
-    $views = $app->service<ViewRegistry>();
-    $factory = $app->service<Factory>();
+    $views = $app->get<ViewRegistry>();
+    $factory = $app->get<Factory>();
     invariant(
-        $app->service<FactoryContract>() === $factory,
+        $app->get<FactoryContract>() === $factory,
         'The contract resolves the shared factory',
     );
     invariant(

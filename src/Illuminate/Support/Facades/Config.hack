@@ -76,20 +76,20 @@ final class Config extends Facade {
         return static::getFacadeRoot()->integer($key, $default);
     }
 
-    public static function offsetExists(arraykey $key): bool {
-        return static::getFacadeRoot()->offsetExists($key);
+    public static function offsetExists(arraykey $offset): bool {
+        return static::getFacadeRoot()->offsetExists($offset);
     }
 
-    public static function offsetGet(arraykey $key): mixed {
-        return static::getFacadeRoot()->offsetGet($key);
+    public static function offsetGet(arraykey $offset): mixed {
+        return static::getFacadeRoot()->offsetGet($offset);
     }
 
-    public static function offsetSet(arraykey $key, mixed $value): void {
-        static::getFacadeRoot()->offsetSet($key, $value);
+    public static function offsetSet(arraykey $offset, mixed $value): void {
+        static::getFacadeRoot()->offsetSet($offset, $value);
     }
 
-    public static function offsetUnset(arraykey $key): void {
-        static::getFacadeRoot()->offsetUnset($key);
+    public static function offsetUnset(arraykey $offset): void {
+        static::getFacadeRoot()->offsetUnset($offset);
     }
 
     public static function prepend(arraykey $key, mixed $value): void {

@@ -1233,10 +1233,10 @@ final class Vite {
     // Get the chunk for the given entry point / asset.
     protected static function chunk(
         \Hacklar\ViteBuild $build,
-        string $source,
+        string $file,
     ): \Hacklar\ViteChunk {
-        $chunk = $build['entries'][$source] ?? null;
-        invariant($chunk is nonnull, 'Vite manifest is missing %s', $source);
+        $chunk = $build['entries'][$file] ?? null;
+        invariant($chunk is nonnull, 'Vite manifest is missing %s', $file);
         return $chunk;
     }
 

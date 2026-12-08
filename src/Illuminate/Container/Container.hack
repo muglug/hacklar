@@ -721,22 +721,25 @@ class Container implements \Illuminate\Contracts\Container\Container {
     }
 
     // Laravel's $container[$key] reads and writes, by class name.
-    public function offsetExists(classname<nonnull> $key): bool {
-        return $this->boundKey((string)$key);
+    public function offsetExists(classname<nonnull> $offset): bool {
+        return $this->boundKey((string)$offset);
     }
 
-    public function offsetGet(classname<nonnull> $key): nonnull {
-        return $this->makeClass($key);
+    public function offsetGet(classname<nonnull> $offset): nonnull {
+        return $this->makeClass($offset);
     }
 
     // Binds the class to the value, as Laravel binds a non-closure value.
-    public function offsetSet(classname<nonnull> $key, nonnull $value): void {
+    public function offsetSet(
+        classname<nonnull> $offset,
+        nonnull $value,
+    ): void {
         invariant(
-            \is_a($value, (string)$key),
+            \is_a($value, (string)$offset),
             'The value bound for %s must be an instance of it',
-            (string)$key,
+            (string)$offset,
         );
-        $name = (string)$key;
+        $name = (string)$offset;
         invariant(
             !C\contains_key($this->resolving, $name),
             'Cannot rebind a service during resolution',
@@ -747,8 +750,8 @@ class Container implements \Illuminate\Contracts\Container\Container {
         if (C\contains_key($this->resolved, $name)) $this->rebound($name);
     }
 
-    public function offsetUnset(classname<nonnull> $key): void {
-        $name = (string)$key;
+    public function offsetUnset(classname<nonnull> $offset): void {
+        $name = (string)$offset;
         unset($this->bindings[$name]);
         unset($this->instances[$name]);
         unset($this->resolved[$name]);
@@ -895,9 +898,9 @@ class Container implements \Illuminate\Contracts\Container\Container {
     }
 
     protected function notInstantiable(
-        string $key,
+        string $concrete,
     ): BindingResolutionException {
-        $message = 'Target ['.$key.'] is not instantiable';
+        $message = 'Target ['.$concrete.'] is not instantiable';
         if (!C\is_empty($this->buildStack))
             $message .=
                 ' while building ['.Str\join($this->buildStack, ', ').']';

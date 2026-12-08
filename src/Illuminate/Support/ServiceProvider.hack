@@ -62,7 +62,7 @@ abstract class ServiceProvider {
     ): void {
         $this->app->afterResolving<T>($callback);
         if ($this->app->resolved<T>())
-            $callback($this->app->make<T>(), $this->app->container());
+            $callback($this->app->make<T>(), $this->app);
     }
 
     // Merge the given configuration under $key, keeping the items already

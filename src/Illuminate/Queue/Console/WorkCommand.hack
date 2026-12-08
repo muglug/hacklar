@@ -132,8 +132,8 @@ final class WorkCommand extends \Illuminate\Console\Command {
 
     // Get the queue name for the worker: --queue's names, or the
     // connection's default queue.
-    protected function getQueue(string $default): string {
-        return Str\join($this->getQueues($default), ',');
+    protected function getQueue(string $connection): string {
+        return Str\join($this->getQueues($connection), ',');
     }
 
     // Determine if the worker should run in maintenance mode.
@@ -255,7 +255,7 @@ final class WorkCommand extends \Illuminate\Console\Command {
     }
 
     // Laravel's WorkerStopReason::description.
-    public static function stopReasonDescription(
+    private static function stopReasonDescription(
         WorkerStopReason $reason,
     ): string {
         switch ($reason) {
@@ -356,7 +356,7 @@ final class WorkCommand extends \Illuminate\Console\Command {
 
     // Store a failed job event: the queue records its own failures, so
     // there is nothing to log.
-    protected function logFailedJob(JobFailed $_event): void {}
+    protected function logFailedJob(/* HAKANA_IGNORE[UnusedParameter] Laravel API. */ JobFailed $event): void {}
 
     // Get the current date / time.
     protected function now(): \DateTimeImmutable {

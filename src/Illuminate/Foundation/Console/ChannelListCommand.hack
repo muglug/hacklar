@@ -72,7 +72,7 @@ final class ChannelListCommand extends \Illuminate\Console\Command {
 
     // Hack-only: the broadcaster's channels.
     private function channels(): dict<string, ChannelAuthorizer> {
-        $container = $this->laravel->container();
+        $container = $this->laravel;
         $broadcaster = null;
         if ($container->bound<BroadcasterContract>()) {
             $broadcaster = $container->get<BroadcasterContract>();

@@ -7,14 +7,14 @@ final class LogBroadcaster extends Broadcaster {
     public function __construct(protected \Illuminate\Log\Logger $logger) {}
 
     public async function auth(
-        \Illuminate\Http\Request $_request,
+        \Illuminate\Http\Request $request,
     ): Awaitable<mixed> {
         return null;
     }
 
     public async function validAuthenticationResponse(
-        \Illuminate\Http\Request $_request,
-        mixed $_result,
+        \Illuminate\Http\Request $request,
+        mixed $result,
     ): Awaitable<mixed> {
         return null;
     }

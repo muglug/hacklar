@@ -25,7 +25,7 @@ class VerifyEmail extends \Illuminate\Notifications\Notification {
         null;
 
     <<__Override>>
-    public function via(NotifiableEntity $_notifiable): vec<string> {
+    public function via(NotifiableEntity $notifiable): vec<string> {
         return vec['mail'];
     }
 

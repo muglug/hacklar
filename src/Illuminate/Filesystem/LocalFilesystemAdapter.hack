@@ -157,11 +157,11 @@ final class LocalFilesystemAdapter
         return File\open_read_only($location);
     }
     public function writeStream(
-        string $key,
-        IO\ReadHandle $source,
+        string $path,
+        IO\ReadHandle $resource,
         ?int $limit = null,
     ): Awaitable<void> {
-        return $this->publishStream($key, $source, $limit, false);
+        return $this->publishStream($path, $resource, $limit, false);
     }
     public function writeMissingStream(
         string $key,
@@ -219,14 +219,14 @@ final class LocalFilesystemAdapter
     }
     public async function files(
         string $directory,
-        bool $recursive,
+        bool $recursive = false,
     ): Awaitable<vec<string>> {
         list($files, $_) = $this->entries($directory, $recursive);
         return $files;
     }
     public async function directories(
         string $directory,
-        bool $recursive,
+        bool $recursive = false,
     ): Awaitable<vec<string>> {
         list($_, $dirs) = $this->entries($directory, $recursive);
         return $dirs;

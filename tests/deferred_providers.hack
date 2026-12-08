@@ -24,19 +24,19 @@ final class DeferredProbe {
 final class EagerDeferredProbeProvider extends ServiceProvider {
     <<__Override>>
     public function register(): void {
-        $this->app->service<DeferredProbe>()->events[] = 'eager register';
+        $this->app->get<DeferredProbe>()->events[] = 'eager register';
     }
 
     <<__Override>>
     public function boot(): void {
-        $this->app->service<DeferredProbe>()->events[] = 'eager boot';
+        $this->app->get<DeferredProbe>()->events[] = 'eager boot';
     }
 }
 
 final class DeferredAliasesProvider extends ServiceProvider {
     <<__Override>>
     public function register(): void {
-        $probe = $this->app->service<DeferredProbe>();
+        $probe = $this->app->get<DeferredProbe>();
         $probe->events[] = 'deferred register';
         $this->app->withServices($services ==> {
             $services->singletonIf<DeferredService>(
@@ -57,16 +57,16 @@ final class DeferredAliasesProvider extends ServiceProvider {
 
     <<__Override>>
     public function boot(): void {
-        $this->app->service<DeferredProbe>()->events[] = 'deferred boot';
+        $this->app->get<DeferredProbe>()->events[] = 'deferred boot';
     }
 }
 
 final class FailingDeferredProvider extends ServiceProvider {
     <<__Override>>
     public function register(): void {
-        $probe = $this->app->service<DeferredProbe>();
+        $probe = $this->app->get<DeferredProbe>();
         $probe->events[] = 'failing register';
-        $nested = $this->app->service<OtherDeferredService>();
+        $nested = $this->app->get<OtherDeferredService>();
         $this->app->withServices($services ==> {
             $services->alias<DeferredService, FirstDeferredAlias>();
             $services->afterResolving<DeferredService>((
@@ -93,17 +93,17 @@ final class FailingDeferredProvider extends ServiceProvider {
 
     <<__Override>>
     public function boot(): void {
-        $this->app->service<DeferredProbe>()->events[] = 'failing boot';
+        $this->app->get<DeferredProbe>()->events[] = 'failing boot';
     }
 }
 
 final class DependentDeferredProvider extends ServiceProvider {
     <<__Override>>
     public function register(): void {
-        $probe = $this->app->service<DeferredProbe>();
+        $probe = $this->app->get<DeferredProbe>();
         $probe->events[] = 'nested register';
         if ($probe->cycle) {
-            $this->app->service<DeferredService>();
+            $this->app->get<DeferredService>();
         }
         $this->app->withServices($services ==> {
             $services->instance<OtherDeferredService>(
@@ -114,7 +114,7 @@ final class DependentDeferredProvider extends ServiceProvider {
 
     <<__Override>>
     public function boot(): void {
-        $this->app->service<DeferredProbe>()->events[] = 'nested boot';
+        $this->app->get<DeferredProbe>()->events[] = 'nested boot';
     }
 }
 
@@ -152,7 +152,7 @@ function deferred_aliases_before_boot(): void {
         $first = $services->get<FirstDeferredAlias>();
         invariant(
             $first === $services->make<SecondDeferredAlias>() &&
-                $first === $app->service<DeferredService>() &&
+                $first === $app->get<DeferredService>() &&
                 $app->getProvider(DeferredAliasesProvider::class) is nonnull &&
                 !$app->isDeferredService(FirstDeferredAlias::class) &&
                 !$app->isDeferredService(SecondDeferredAlias::class) &&
@@ -191,7 +191,7 @@ function deferred_aliases_after_boot(): void {
             'An explicit instance keeps its deferred provider dormant',
         );
         $second = $services->make<SecondDeferredAlias>();
-        $service = $app->service<DeferredService>();
+        $service = $app->get<DeferredService>();
         $app->loadDeferredProvider(FirstDeferredAlias::class);
         $app->loadDeferredProviders();
         invariant(
@@ -246,7 +246,7 @@ function deferred_registration_recovery(): void {
         );
         $probe->cycle = false;
         try {
-            $app->service<DeferredService>();
+            $app->get<DeferredService>();
             invariant_violation('Expected a deferred registration failure');
         } catch (\DomainException $failure) {
             invariant(
@@ -271,7 +271,7 @@ function deferred_registration_recovery(): void {
                 !$app->isDeferredService(OtherDeferredService::class) &&
                 $services->isAlias<FirstDeferredAlias>() &&
                 $services->get<FirstDeferredAlias>() ===
-                    $app->service<DeferredService>(),
+                    $app->get<DeferredService>(),
             'Preloading retries and leaves the successfully resolved service available',
         );
     });

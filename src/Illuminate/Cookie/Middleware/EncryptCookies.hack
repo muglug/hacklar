@@ -140,7 +140,7 @@ class EncryptCookies {
         );
     }
 
-    public static function serialized(string $_name): bool {
+    public static function serialized(string $name): bool {
         return static::$serialize;
     }
 

@@ -5,7 +5,7 @@ use type HackCompat\Session\SessionHandlerInterface;
 final class NullSessionHandler implements SessionHandlerInterface {
     use \HackCompat\Session\SessionHandlerLifecycle;
 
-    public function validateId(string $_id): bool {
+    public function validateId(/* HAKANA_IGNORE[UnusedParameter] Laravel API. */ string $id): bool {
         return true;
     }
 
@@ -24,7 +24,7 @@ final class NullSessionHandler implements SessionHandlerInterface {
         return true;
     }
 
-    public async function gc(int $_lifetime): Awaitable<int> {
+    public async function gc(int $lifetime): Awaitable<int> {
         return 0;
     }
 }

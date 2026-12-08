@@ -5,7 +5,7 @@ namespace Illuminate\Console\Attributes;
 final class Usage implements \HH\ClassAttribute {
     public vec<string> $usages;
 
-    public function __construct(string ...$usages)[] {
-        $this->usages = vec($usages);
+    public function __construct(string ...$usage)[] {
+        $this->usages = vec($usage);
     }
 }

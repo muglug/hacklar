@@ -120,7 +120,7 @@ final class CookieSessionHandler implements RequestAwareSessionHandler {
         return true;
     }
 
-    public async function gc(int $_lifetime): Awaitable<int> {
+    public async function gc(int $lifetime): Awaitable<int> {
         return 0;
     }
 

@@ -41,7 +41,7 @@ final class ViewMakeCommand extends \Illuminate\Console\GeneratorCommand {
 
     // Build the view class.
     <<__Override>>
-    protected function buildClass(string $_name): string {
+    protected function buildClass(string $name): string {
         return Str\replace_every(
             $this->files->get($this->getStub()),
             dict[
@@ -54,7 +54,7 @@ final class ViewMakeCommand extends \Illuminate\Console\GeneratorCommand {
 
     // Get the destination view path.
     <<__Override>>
-    protected function getPath(string $_name): string {
+    protected function getPath(string $name): string {
         return $this->viewPath($this->getNameInput().'.hack');
     }
 

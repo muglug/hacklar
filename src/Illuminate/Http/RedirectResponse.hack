@@ -241,7 +241,7 @@ class RedirectResponse extends Response {
 
     // Laravel's Responsable::toResponse: the redirect itself.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function toResponse(mixed $_request): this {
+    public function toResponse(mixed $request): this {
         return $this;
     }
 

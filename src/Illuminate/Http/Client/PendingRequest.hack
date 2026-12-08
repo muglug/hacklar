@@ -697,10 +697,10 @@ final class PendingRequest {
 
     public function send(
         string $method,
-        string $path,
+        string $url,
         ?string $body = null,
     ): Awaitable<Response> {
-        return $this->sendRequest($method, $path, $body, null);
+        return $this->sendRequest($method, $url, $body, null);
     }
 
     public function pool(
@@ -728,12 +728,12 @@ final class PendingRequest {
     // async() is set.
     protected function sendRequest(
         string $method,
-        string $path,
+        string $url,
         ?string $body,
         mixed $data,
         ?vec<MultipartPart> $parts = null,
     ): Awaitable<Response> {
-        $promise = $this->transferRequest($method, $path, $body, $data, $parts);
+        $promise = $this->transferRequest($method, $url, $body, $data, $parts);
         if ($this->async) $this->promise = $promise;
         return $promise;
     }

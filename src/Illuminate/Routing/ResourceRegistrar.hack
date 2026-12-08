@@ -395,7 +395,8 @@ final class ResourceRegistrar {
     // Add the index method for a resourceful route.
     protected function addResourceIndex(
         string $name,
-        string $_base,
+        /* HAKANA_IGNORE[UnusedParameter] Laravel API. */
+        string $base,
         RouteHandler $controller,
         ResourceOptions $options,
     ): Route {
@@ -413,7 +414,8 @@ final class ResourceRegistrar {
     // Add the create method for a resourceful route.
     protected function addResourceCreate(
         string $name,
-        string $_base,
+        /* HAKANA_IGNORE[UnusedParameter] Laravel API. */
+        string $base,
         RouteHandler $controller,
         ResourceOptions $options,
     ): Route {
@@ -431,7 +433,8 @@ final class ResourceRegistrar {
     // Add the store method for a resourceful route.
     protected function addResourceStore(
         string $name,
-        string $_base,
+        /* HAKANA_IGNORE[UnusedParameter] Laravel API. */
+        string $base,
         RouteHandler $controller,
         ResourceOptions $options,
     ): Route {

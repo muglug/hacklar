@@ -29,7 +29,7 @@ class ResetPassword extends \Illuminate\Notifications\Notification {
     public function __construct(public string $token) {}
 
     <<__Override>>
-    public function via(NotifiableEntity $_notifiable): vec<string> {
+    public function via(NotifiableEntity $notifiable): vec<string> {
         return vec['mail'];
     }
 

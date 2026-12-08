@@ -89,10 +89,10 @@ final class Redis extends Facade {
     }
 
     public static function extend(
-        string $name,
+        string $driver,
         (function(): \Illuminate\Redis\Connections\Connection) $callback,
     ): \Illuminate\Redis\RedisManager {
-        return static::getFacadeRoot()->extend($name, $callback);
+        return static::getFacadeRoot()->extend($driver, $callback);
     }
 
     public static function fromUrl(

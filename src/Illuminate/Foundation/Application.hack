@@ -240,10 +240,6 @@ final class Application
         );
     }
     // Hack-only: the application is its own container, as in Laravel.
-    public function container(): \Illuminate\Container\Container {
-        return $this;
-    }
-
     public static function configure(
         ?string $basePath = null,
         ?\Illuminate\Foundation\Exceptions\Handler $errors = null,
@@ -649,10 +645,6 @@ final class Application
         return $this;
     }
 
-    public function service<<<__Enforceable>> reify T as nonnull>(): T {
-        return $this->get<T>();
-    }
-
     public function runWithEvents<T>((function(): T) $callback): T {
         return DeferredProviderEventContext::withApplication($this, $callback);
     }
@@ -660,7 +652,7 @@ final class Application
     public function runWithModelEvents<T>((function(): T) $callback): T {
         return $this->runWithEvents(
             () ==> ModelEventDispatcherContext::resolveUsing(
-                () ==> $this->service<ModelEvents>()->dispatcher,
+                () ==> $this->get<ModelEvents>()->dispatcher,
                 $callback,
             ),
         );
@@ -1287,7 +1279,7 @@ final class Application
     }
 
     public function maintenanceMode(): MaintenanceMode {
-        return $this->service<MaintenanceMode>();
+        return $this->get<MaintenanceMode>();
     }
 
     public function maintenanceExcludedPaths(): vec<string> {
@@ -1362,7 +1354,7 @@ final class Application
         \Illuminate\Http\Request $request,
     ): Awaitable<void> {
         return $this->runWithRequest($request, async () ==> {
-            $kernel = $this->service<HttpKernel>();
+            $kernel = $this->get<HttpKernel>();
             $response = await $kernel->handle($request);
             await $response->sendAsync();
             await $kernel->terminate($request, $response);

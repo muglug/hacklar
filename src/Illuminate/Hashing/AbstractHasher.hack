@@ -8,7 +8,7 @@ abstract class AbstractHasher {
     public function check(
         string $value,
         ?string $hashedValue,
-        dict<string, mixed> $_options = dict[],
+        dict<string, mixed> $options = dict[],
     ): bool {
         if ($hashedValue is null || $hashedValue === '') return false;
         return \password_verify($value, $hashedValue);

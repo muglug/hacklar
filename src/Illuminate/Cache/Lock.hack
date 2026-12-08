@@ -88,7 +88,7 @@ abstract class Lock implements \Illuminate\Contracts\Cache\Lock {
     }
 
     // Extends the lock's expiry, by default to its own duration.
-    public async function refresh(?int $_seconds = null): Awaitable<bool> {
+    public async function refresh(?int $seconds = null): Awaitable<bool> {
         throw new \RuntimeException(
             'This lock driver does not support refreshing locks.',
         );

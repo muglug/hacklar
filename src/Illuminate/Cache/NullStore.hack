@@ -7,36 +7,33 @@ final class NullStore
     implements CanFlushLocks, LockProvider {
     use RetrievesMultipleKeys;
 
-    public async function get(string $_key): Awaitable<mixed> {
+    public async function get(string $key): Awaitable<mixed> {
         return null;
     }
 
     public async function put(
-        string $_key,
-        mixed $_value,
-        int $_seconds,
+        string $key,
+        mixed $value,
+        int $seconds,
     ): Awaitable<bool> {
         return false;
     }
 
     public async function increment(
-        string $_key,
-        int $_value = 1,
+        string $key,
+        int $value = 1,
     ): Awaitable<\Hacklar\CacheCounter> {
         return false;
     }
 
     public async function decrement(
-        string $_key,
-        int $_value = 1,
+        string $key,
+        int $value = 1,
     ): Awaitable<\Hacklar\CacheCounter> {
         return false;
     }
 
-    public async function forever(
-        string $_key,
-        mixed $_value,
-    ): Awaitable<bool> {
+    public async function forever(string $key, mixed $value): Awaitable<bool> {
         return false;
     }
 
@@ -60,11 +57,11 @@ final class NullStore
         return false;
     }
 
-    public async function touch(string $_key, int $_seconds): Awaitable<bool> {
+    public async function touch(string $key, int $seconds): Awaitable<bool> {
         return false;
     }
 
-    public async function forget(string $_key): Awaitable<bool> {
+    public async function forget(string $key): Awaitable<bool> {
         return true;
     }
 

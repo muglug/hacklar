@@ -78,7 +78,7 @@ final class RequestUserGuard<<<__Enforceable>> reify TUser as nonnull>
 
     // This guard authenticates a request's credentials through its callback.
     public async function validate(
-        dict<string, string> $credentials,
+        dict<string, string> $credentials = dict[],
     ): Awaitable<bool> {
         $validator = $this->validator;
         if ($validator is null) return false;

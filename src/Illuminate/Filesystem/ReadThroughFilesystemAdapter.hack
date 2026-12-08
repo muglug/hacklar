@@ -87,14 +87,14 @@ final class ReadThroughFilesystemAdapter extends FilesystemAdapter {
 
     public function files(
         string $directory,
-        bool $recursive,
+        bool $recursive = false,
     ): Awaitable<vec<string>> {
         return $this->listContents($directory, $recursive);
     }
 
     public function directories(
         string $directory,
-        bool $recursive,
+        bool $recursive = false,
     ): Awaitable<vec<string>> {
         return $this->primary->directories($directory, $recursive);
     }
@@ -146,11 +146,11 @@ final class ReadThroughFilesystemAdapter extends FilesystemAdapter {
 
     // Write a file stream to the primary disk.
     public function writeStream(
-        string $key,
-        IO\ReadHandle $source,
+        string $path,
+        IO\ReadHandle $contents,
         ?int $limit = null,
     ): Awaitable<void> {
-        return $this->primary->writeStream($key, $source, $limit);
+        return $this->primary->writeStream($path, $contents, $limit);
     }
 
     // Write a file to the primary disk.
@@ -167,44 +167,50 @@ final class ReadThroughFilesystemAdapter extends FilesystemAdapter {
 
     // Move a file on the primary disk and remove its fallback source.
     <<__Override>>
-    public async function move(string $from, string $to): Awaitable<bool> {
-        if (!await $this->moveOnPrimary($from, $to)) return false;
-        if ($from === $to) return true;
-        if (await $this->fallback->stat($from) is nonnull)
-            await $this->fallback->delete($from);
+    public async function move(
+        string $source,
+        string $destination,
+    ): Awaitable<bool> {
+        if (!await $this->moveOnPrimary($source, $destination)) return false;
+        if ($source === $destination) return true;
+        if (await $this->fallback->stat($source) is nonnull)
+            await $this->fallback->delete($source);
         return true;
     }
 
     // Copy a file on the primary disk, reading it from the fallback disk
     // when necessary.
     <<__Override>>
-    public async function copy(string $from, string $to): Awaitable<bool> {
-        if (await $this->primary->stat($from) is nonnull)
-            return await $this->primary->copy($from, $to);
-        return await $this->copyFromFallback($from, $to);
+    public async function copy(
+        string $source,
+        string $destination,
+    ): Awaitable<bool> {
+        if (await $this->primary->stat($source) is nonnull)
+            return await $this->primary->copy($source, $destination);
+        return await $this->copyFromFallback($source, $destination);
     }
 
     // Move a file to its destination on the primary disk.
     protected async function moveOnPrimary(
-        string $from,
-        string $to,
+        string $source,
+        string $destination,
     ): Awaitable<bool> {
-        if (await $this->primary->stat($from) is nonnull)
-            return await $this->primary->move($from, $to);
-        return await $this->copyFromFallback($from, $to);
+        if (await $this->primary->stat($source) is nonnull)
+            return await $this->primary->move($source, $destination);
+        return await $this->copyFromFallback($source, $destination);
     }
 
     // Copy a file from the fallback disk to the primary disk; false when
     // the fallback lacks it or the primary refuses the write.
     protected async function copyFromFallback(
-        string $from,
-        string $to,
+        string $source,
+        string $destination,
     ): Awaitable<bool> {
-        $stream = await $this->fallback->readStream($from);
+        $stream = await $this->fallback->readStream($source);
         if ($stream is null) return false;
         using $stream->closeWhenDisposed();
         try {
-            await $this->primary->writeStream($to, $stream);
+            await $this->primary->writeStream($destination, $stream);
         } catch (\Hacklar\StoragePathError $e) {
             if ($this->throwsExceptions()) throw $e;
             $this->report($e);

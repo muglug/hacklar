@@ -234,7 +234,7 @@ abstract class FormRequest<+T>
     }
 
     /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
-    public function setRequest(Request $request): this {
+    private function setRequest(Request $request): this {
         $this->request = $request;
         return $this;
     }

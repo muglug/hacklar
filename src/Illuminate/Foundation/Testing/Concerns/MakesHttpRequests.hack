@@ -118,7 +118,6 @@ trait MakesHttpRequests {
     /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function withMiddleware(): this {
         $this->app()
-            ->container()
             ->forgetInstance<\HackCompat\Foundation\MiddlewareDisabled>();
         return $this;
     }

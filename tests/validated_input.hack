@@ -108,8 +108,8 @@ function project_declared_input(): void {
     $validator->field('empty', vec[Validator::listOf(0, 1)]);
     $validator->field('empty.*.name', vec[Validator::text(10)]);
     $validator->field('not_present', vec[Validator::text(10)]);
-    $validator->sometimes('enabled', $_ ==> true, vec[Validator::text(10)]);
-    $validator->sometimes('disabled', $_ ==> false, vec[Validator::text(10)]);
+    $validator->sometimes('enabled', vec[Validator::text(10)], $_ ==> true);
+    $validator->sometimes('disabled', vec[Validator::text(10)], $_ ==> false);
 
     $expected = dict[
         'profile' => dict['name' => 'Ada', 'nickname' => null],
@@ -271,14 +271,14 @@ function validation_failure_controls(): void {
     ]);
     $stopping->sometimes(
         'ignored',
-        $_input ==> {
-            $calls->value++;
-            return true;
-        },
         vec[$_value ==> {
             $calls->value += 10;
             return 'Unexpected conditional failure.';
         }],
+        $_input ==> {
+            $calls->value++;
+            return true;
+        },
     );
     $stopping->same('ignored', 'other');
     $stopping->field('later', vec[Validator::required()]);

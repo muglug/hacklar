@@ -28,14 +28,14 @@ async function maintenance_command_transitions(
         })
         ->create();
     $state = new Ref(vec[]);
-    $app->service<MaintenanceModeEvents>()
+    $app->get<MaintenanceModeEvents>()
         ->dispatcher
         ->listen(async $event ==> {
             $active = await $mode->active();
             $state->value[] = tuple($event is MaintenanceModeEnabled, $active);
         });
     $artisan = (string $command, vec<string> $parameters = vec[]) ==>
-        new PendingCommand($app->container(), $command, $parameters);
+        new PendingCommand($app, $command, $parameters);
     await $artisan('up')
         ->assertSuccessful()
         ->expectsOutputToContain('already up')
@@ -85,7 +85,7 @@ async function maintenance_command_transitions(
             ),
         'Options are persisted in the Laravel down-file shape',
     );
-    $http = $app->service<HttpKernel>();
+    $http = $app->get<HttpKernel>();
     $response = await $http->handle(new Request('GET', '/offline'));
     invariant(
         $response->status === 429 &&

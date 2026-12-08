@@ -32,7 +32,7 @@ final class SeeInOrder extends \HackCompat\Testing\Constraint {
     }
 
     <<__Override>>
-    public function failureDescription(mixed $_values): string {
+    public function failureDescription(mixed $values): string {
         return Str\format(
             '\'%s\' contains "%s" in specified order.',
             $this->content,

@@ -250,7 +250,7 @@ class BroadcastEvent implements \Illuminate\Contracts\Queue\ShouldQueue {
     }
 
     // Hack-only: the job a queued payload describes.
-    public static function fromPayload(string $payload): BroadcastEvent {
+    private static function fromPayload(string $payload): BroadcastEvent {
         $fields = \Hacklar\QueuedCommand::stringKeyed(
             \Hacklar\QueuedCommand::decodeJson($payload),
         );

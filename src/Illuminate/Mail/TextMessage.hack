@@ -15,24 +15,27 @@ final class TextMessage {
 
     // Embed a file in the message and get the CID: nothing, in text.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API for text views. */
-    public function embed(AttachmentFile $_file): string {
+    public function embed(/* HAKANA_IGNORE[UnusedParameter] Laravel API. */ AttachmentFile $file): string {
         return '';
     }
 
     // Embed in-memory data in the message and get the CID: nothing, in text.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API for text views. */
     public function embedData(
-        string $_data,
-        string $_name,
+        /* HAKANA_IGNORE[UnusedParameter] Laravel API. */
+        string $data,
+        /* HAKANA_IGNORE[UnusedParameter] Laravel API. */
+        string $name,
+        /* HAKANA_IGNORE[UnusedParameter] Laravel API. */
         /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
-        ?string $_contentType = null,
+        ?string $contentType = null,
     ): string {
         return '';
     }
 
     // Hack-only: the wrapped message, where Laravel forwards calls to it.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API for text views. */
-    public function message(): Message {
+    private function message(): Message {
         return $this->message;
     }
 }

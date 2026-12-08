@@ -143,7 +143,7 @@ abstract class JsonResource implements \JsonSerializable, Responsable {
 
     // Transform the resource into an array, an Arrayable or a
     // JsonSerializable value.
-    public function toArray(Request $_request): mixed {
+    public function toArray(Request $request): mixed {
         $resource = $this->resource;
         if ($resource is null) return dict[];
         if ($resource is KeyedContainer<_, _>) return $resource;
@@ -184,7 +184,7 @@ abstract class JsonResource implements \JsonSerializable, Responsable {
 
     // Get any additional data that should be returned with the resource
     // array.
-    public function with(Request $_request): dict<arraykey, mixed> {
+    public function with(Request $request): dict<arraykey, mixed> {
         return $this->with;
     }
 
@@ -202,8 +202,8 @@ abstract class JsonResource implements \JsonSerializable, Responsable {
 
     // Customize the response for a request.
     public function withResponse(
-        Request $_request,
-        JsonResponse $_response,
+        Request $request,
+        JsonResponse $response,
     ): void {}
 
     // The container's bound request, or an empty GET request.

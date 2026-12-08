@@ -104,12 +104,6 @@ final class Notification extends Facade {
         return static::getFacadeRoot()->driver($driver);
     }
 
-    public static function events(): \Illuminate\Events\Dispatcher<
-        \Illuminate\Notifications\NotificationEvent,
-    > {
-        return static::getFacadeRoot()->events();
-    }
-
     public static function extend(
         string $driver,
         \Illuminate\Notifications\NotificationChannelCreator $callback,

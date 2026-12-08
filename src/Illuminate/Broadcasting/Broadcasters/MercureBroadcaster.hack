@@ -140,7 +140,7 @@ final class MercureBroadcaster extends Broadcaster {
     // Return the valid authentication response: auth() builds it.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public async function validAuthenticationResponse(
-        Request $_request,
+        Request $request,
         mixed $result,
     ): Awaitable<mixed> {
         return $result;

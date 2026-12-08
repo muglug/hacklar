@@ -51,7 +51,7 @@ async function artisan(): Awaitable<void> {
             })
             ->withRouting(null, shape('commands' => \App\Routes\console<>))
             ->create();
-        $status = await $run($app->service<KernelContract>());
+        $status = await $run($app->get<KernelContract>());
     } finally {
         try {
             $workflowDb = $workflow['database'] ?? null;

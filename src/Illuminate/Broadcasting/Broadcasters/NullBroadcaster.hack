@@ -2,21 +2,21 @@ namespace Illuminate\Broadcasting\Broadcasters;
 
 final class NullBroadcaster extends Broadcaster {
     public async function auth(
-        \Illuminate\Http\Request $_request,
+        \Illuminate\Http\Request $request,
     ): Awaitable<mixed> {
         return null;
     }
 
     public async function validAuthenticationResponse(
-        \Illuminate\Http\Request $_request,
-        mixed $_result,
+        \Illuminate\Http\Request $request,
+        mixed $result,
     ): Awaitable<mixed> {
         return null;
     }
 
     public async function broadcast(
-        vec<string> $_channels,
-        string $_event,
-        dict<string, mixed> $_payload = dict[],
+        vec<string> $channels,
+        string $event,
+        dict<string, mixed> $payload = dict[],
     ): Awaitable<void> {}
 }

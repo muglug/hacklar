@@ -199,7 +199,8 @@ final class ChannelManager
     }
 
     // Hack-only: the dispatcher of the notification events.
-    public function events(): \Illuminate\Events\Dispatcher<NotificationEvent> {
+    private function events(
+    ): \Illuminate\Events\Dispatcher<NotificationEvent> {
         return $this->events;
     }
 }

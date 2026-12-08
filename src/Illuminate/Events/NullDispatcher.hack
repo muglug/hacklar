@@ -14,18 +14,18 @@ final class NullDispatcher<T> extends Dispatcher<T> {
 
     <<__Override>>
     public async function dispatch(
-        T $_event,
+        T $event,
         ?\Hacklar\Transaction $_tx = null,
     ): Awaitable<?vec<mixed>> {
         return null;
     }
 
     <<__Override>>
-    public function push(T $_event): void {}
+    public function push(T $event): void {}
 
     <<__Override>>
     public async function until(
-        T $_event,
+        T $event,
         ?\Hacklar\Transaction $_tx = null,
     ): Awaitable<mixed> {
         return null;

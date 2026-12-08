@@ -91,7 +91,7 @@ trait InteractsWithModels {
     // Create a model query for the given input key: the given query,
     // constrained by the callback in a nested where group.
     protected function newModelQuery<TFields, TModel>(
-        string $_key,
+        string $key,
         Builder<TFields, TModel> $query,
         ?(function(
             Builder<TFields, TModel>,

@@ -37,7 +37,7 @@ async function test_health_check_response(): Awaitable<void> {
             shape('health' => '/probe'),
         )
         ->create();
-    $app->service<HttpLifecycleEvents>()
+    $app->get<HttpLifecycleEvents>()
         ->diagnostics
         ->listen(
             async (DiagnosingHealth $_) ==> {

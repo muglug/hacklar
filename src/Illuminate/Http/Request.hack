@@ -746,7 +746,7 @@ final class Request implements \HackCompat\Support\InteractsWithData {
 
     public function duplicate(
         ?dict<arraykey, mixed> $query = null,
-        ?dict<arraykey, mixed> $form = null,
+        ?dict<arraykey, mixed> $request = null,
     ): Request {
         $copy = new Request(
             $this->method,
@@ -756,7 +756,7 @@ final class Request implements \HackCompat\Support\InteractsWithData {
             $this->cookies,
             $query ?? $this->query,
             $this->remoteAddress,
-            $form ?? $this->form,
+            $request ?? $this->form,
             $this->rawQuery,
             $this->scheme,
             $this->uploads,

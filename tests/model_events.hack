@@ -245,8 +245,8 @@ async function application_model_events(Connection $db): Awaitable<void> {
             });
         })
         ->create();
-    $events = $app->service<Hacklar\ModelEvents>()->dispatcher;
-    $otherEvents = $otherApp->service<Hacklar\ModelEvents>()->dispatcher;
+    $events = $app->get<Hacklar\ModelEvents>()->dispatcher;
+    $otherEvents = $otherApp->get<Hacklar\ModelEvents>()->dispatcher;
     $events->listen(async $event ==> {
         $user = $event->model<ApplicationEventUser>();
         if ($user is null) return null;
@@ -290,7 +290,7 @@ async function application_model_events(Connection $db): Awaitable<void> {
         return $user === $veto ? Hacklar\EventDecision::veto() : null;
     });
 
-    $http = $app->service<HttpKernel>();
+    $http = $app->get<HttpKernel>();
     $request = new Request('POST', '/user');
     concurrent {
         $created = await $http->handle($request);
@@ -331,11 +331,11 @@ async function application_model_events(Connection $db): Awaitable<void> {
     );
 
     await $http->terminate($request, $created);
-    $app->service<Artisan>()
+    $app->get<Artisan>()
         ->command('example:save', 0, 0, async $_ ==> {
             invariant(await $fromConsole->save(), 'Console write succeeds');
         });
-    $status = await $app->service<ConsoleKernel>()->handle(vec['example:save']);
+    $status = await $app->get<ConsoleKernel>()->handle(vec['example:save']);
     invariant(
         $status === 0 &&
             C\last($deferred->trace) === 'app saved' &&
@@ -395,7 +395,7 @@ async function model_dispatcher_overrides(Connection $db): Awaitable<void> {
         });
     })
         ->create();
-    $events = $app->service<Hacklar\ModelEvents>();
+    $events = $app->get<Hacklar\ModelEvents>();
     $original = $events->dispatcher;
     $replacement = new Dispatcher<Hacklar\ModelLifecycleEvent>();
     $original->listen(async $event ==> {
@@ -427,7 +427,7 @@ async function model_dispatcher_overrides(Connection $db): Awaitable<void> {
         concurrent {
             $response = await EventUser::setEventDispatcher(
                 $replacement,
-                () ==> $app->service<HttpKernel>()
+                () ==> $app->get<HttpKernel>()
                     ->handle(new Request('POST', '/create')),
             );
             $saved = await $ordinary->save();
@@ -558,7 +558,7 @@ async function forget_selected_model_events(Connection $db): Awaitable<void> {
     );
     $trace->value = vec[];
     $app = new Application();
-    $app->service<Hacklar\ModelEvents>()
+    $app->get<Hacklar\ModelEvents>()
         ->dispatcher
         ->listen(async $event ==> {
             if ($event->event === 'saved')
@@ -801,7 +801,7 @@ async function custom_model_events(Connection $db): Awaitable<void> {
     );
 
     $app = new Application();
-    $app->service<Hacklar\ModelEvents>()
+    $app->get<Hacklar\ModelEvents>()
         ->dispatcher
         ->listen(async $event ==> {
             if ($event->event === 'saving') $trace->value[] = 'app saving';

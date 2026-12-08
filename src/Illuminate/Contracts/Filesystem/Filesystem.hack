@@ -23,20 +23,22 @@ interface Filesystem {
     public function stat(string $key): Awaitable<?\Hacklar\FileMetadata>;
     public function files(
         string $directory,
-        bool $recursive,
+        bool $recursive = false,
     ): Awaitable<vec<string>>;
 
     public function directories(
         string $directory,
-        bool $recursive,
+        bool $recursive = false,
     ): Awaitable<vec<string>>;
-    public function makeDirectory(string $key): Awaitable<void>;
-    public function directoryExists(string $key): Awaitable<bool>;
-    public function deleteDirectory(string $key): Awaitable<void>;
-    public function readStream(string $key): Awaitable<?IO\CloseableReadHandle>;
+    public function makeDirectory(string $path): Awaitable<void>;
+    public function directoryExists(string $path): Awaitable<bool>;
+    public function deleteDirectory(string $directory): Awaitable<void>;
+    public function readStream(
+        string $path,
+    ): Awaitable<?IO\CloseableReadHandle>;
     public function writeStream(
-        string $key,
-        IO\ReadHandle $source,
+        string $path,
+        IO\ReadHandle $resource,
         ?int $limit = null,
     ): Awaitable<void>;
     public function read(string $key): Awaitable<?string>;

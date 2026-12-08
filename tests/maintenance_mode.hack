@@ -80,7 +80,7 @@ async function maintenance_requests(string $directory): Awaitable<void> {
         )
         ->create();
     $other = Application::configure($directory)->create();
-    $kernel = $app->service<Kernel>();
+    $kernel = $app->get<Kernel>();
     // The pinned Laravel down command stores all seven options in this JSON file.
     \file_put_contents(
         $directory.'/down',

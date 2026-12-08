@@ -14,7 +14,7 @@ use type Illuminate\Support\Defer\{
 class SyncDriver implements Driver {
     public async function run(
         dict<arraykey, ConcurrencyTask> $tasks,
-        ?int $_timeout = null,
+        ?int $timeout = null,
     ): Awaitable<dict<arraykey, mixed>> {
         $results = dict[];
         foreach ($tasks as $key => $task) {

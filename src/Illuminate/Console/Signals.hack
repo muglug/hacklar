@@ -44,7 +44,7 @@ class Signals {
     // The signal's handlers from before Laravel's registration. Laravel
     // keeps a callable pcntl handler installed outside the registry; HHVM
     // has no pcntl_signal_get_handler, so a signal starts with none.
-    protected function initializeSignal(int $_signal): ?vec<SignalHandler> {
+    protected function initializeSignal(int $signal): ?vec<SignalHandler> {
         return null;
     }
 

@@ -461,7 +461,7 @@ final class SessionGuard<<<__Enforceable>> reify TUser as nonnull>
     }
 
     public async function validate(
-        dict<string, string> $credentials,
+        dict<string, string> $credentials = dict[],
     ): Awaitable<bool> {
         return (
             await $this->verifyCredentials(

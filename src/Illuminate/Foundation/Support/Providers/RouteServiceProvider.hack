@@ -90,7 +90,7 @@ class RouteServiceProvider extends \Illuminate\Support\ServiceProvider {
         return $this->app->router();
     }
 
-    public static function flushState(): void {
+    private static function flushState(): void {
         self::$alwaysLoadRoutesUsing = null;
         self::$alwaysLoadCachedRoutesUsing = null;
     }

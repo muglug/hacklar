@@ -41,9 +41,9 @@ async function application_sync_delivery_contract(
     Connection $db,
 ): Awaitable<void> {
     $app = \App\application($db);
-    $bus = $app->service<Dispatcher>();
-    $jobs = $app->service<JobQueue>();
-    $events = $app->service<WorkerEvents>()->dispatcher;
+    $bus = $app->get<Dispatcher>();
+    $jobs = $app->get<JobQueue>();
+    $events = $app->get<WorkerEvents>()->dispatcher;
     $trace = new Ref<vec<string>>(vec[]);
     $observed = new Ref<vec<WorkerEvent>>(vec[]);
     $failure = new \RuntimeException('job failed');
@@ -130,7 +130,7 @@ async function application_sync_delivery_contract(
         });
     });
     $request = new Request('GET', '/sync-delivery');
-    $kernel = $app->service<Kernel>();
+    $kernel = $app->get<Kernel>();
     $response = await $kernel->handle($request);
     invariant(
         $trace->value === vec[],

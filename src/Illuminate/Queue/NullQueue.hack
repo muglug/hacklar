@@ -24,9 +24,9 @@ final class NullQueue extends Queue {
     // Push a new job onto the queue: it is discarded.
     <<__Override>>
     public async function push(
-        QueuePushable $_job,
-        string $_data = '',
-        ?string $_queue = null,
+        QueuePushable $job,
+        string $data = '',
+        ?string $queue = null,
     ): Awaitable<string> {
         return '';
     }
@@ -34,9 +34,9 @@ final class NullQueue extends Queue {
     // Push a raw payload onto the queue: it is discarded.
     <<__Override>>
     public async function pushRaw(
-        string $_payload,
-        ?string $_queue = null,
-        dict<string, mixed> $_options = dict[],
+        string $payload,
+        ?string $queue = null,
+        dict<string, mixed> $options = dict[],
     ): Awaitable<string> {
         return '';
     }
@@ -44,10 +44,10 @@ final class NullQueue extends Queue {
     // Push a new job onto the queue after (n) seconds: it is discarded.
     <<__Override>>
     public async function later(
-        mixed $_delay,
-        QueuePushable $_job,
-        string $_data = '',
-        ?string $_queue = null,
+        mixed $delay,
+        QueuePushable $job,
+        string $data = '',
+        ?string $queue = null,
     ): Awaitable<string> {
         return '';
     }
@@ -55,14 +55,14 @@ final class NullQueue extends Queue {
     // Push an array of jobs onto the queue: they are discarded.
     <<__Override>>
     public async function bulk(
-        vec<QueuePushable> $_jobs,
-        string $_data = '',
-        ?string $_queue = null,
+        vec<QueuePushable> $jobs,
+        string $data = '',
+        ?string $queue = null,
     ): Awaitable<void> {}
 
     // Pop the next job off of the queue: there never is one.
     <<__Override>>
-    public async function pop(?string $_queue = null): Awaitable<?Jobs\Job> {
+    public async function pop(?string $queue = null): Awaitable<?Jobs\Job> {
         return null;
     }
 

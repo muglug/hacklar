@@ -310,8 +310,8 @@ abstract class AbstractPaginator<TItem>
             $this->onFirstPage() ? null : $this->url($this->currentPage() - 1);
     }
 
-    public function appends(dict<arraykey, mixed> $query): this {
-        return $this->appendArray($query);
+    public function appends(dict<arraykey, mixed> $key): this {
+        return $this->appendArray($key);
     }
 
     public function addQuery(arraykey $key, mixed $value): this {
@@ -319,7 +319,7 @@ abstract class AbstractPaginator<TItem>
         return $this;
     }
 
-    public function fragment(?string $fragment): this {
+    public function fragment(?string $fragment = null): this {
         $this->fragment = $fragment;
         return $this;
     }

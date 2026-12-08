@@ -185,12 +185,6 @@ final class Route extends Facade {
         return static::getFacadeRoot()->fallback($action);
     }
 
-    public static function findRouteByName(
-        string $name,
-    ): ?\Illuminate\Routing\Route {
-        return static::getFacadeRoot()->findRouteByName($name);
-    }
-
     public static function flushMiddlewareGroups(): \Illuminate\Routing\Router {
         return static::getFacadeRoot()->flushMiddlewareGroups();
     }
@@ -260,18 +254,6 @@ final class Route extends Facade {
     public static function getPatterns(
     ): dict<string, (function(string): bool)> {
         return static::getFacadeRoot()->getPatterns();
-    }
-
-    public static function getRouteByAction(
-        string $action,
-    ): \Illuminate\Routing\Route {
-        return static::getFacadeRoot()->getRouteByAction($action);
-    }
-
-    public static function getRouteByName(
-        string $name,
-    ): \Illuminate\Routing\Route {
-        return static::getFacadeRoot()->getRouteByName($name);
     }
 
     public static function getRoutes(): \Illuminate\Routing\RouteCollection {
@@ -513,9 +495,9 @@ final class Route extends Facade {
     }
 
     public static function prefix(
-        string $prefix,
+        string $uri,
     ): \Illuminate\Routing\RouteRegistrar {
-        return static::getFacadeRoot()->prefix($prefix);
+        return static::getFacadeRoot()->prefix($uri);
     }
 
     public static function prepareResponse(

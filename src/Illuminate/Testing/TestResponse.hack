@@ -1547,14 +1547,14 @@ class TestResponse {
     }
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function offsetSet(arraykey $_offset, mixed $_value): noreturn {
+    public function offsetSet(arraykey $offset, mixed $value): noreturn {
         throw new \LogicException(
             'Response data may not be mutated using array access.',
         );
     }
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function offsetUnset(arraykey $_offset): noreturn {
+    public function offsetUnset(arraykey $offset): noreturn {
         throw new \LogicException(
             'Response data may not be mutated using array access.',
         );

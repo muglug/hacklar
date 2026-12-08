@@ -13,7 +13,7 @@ final class RequestGuard {
     public function __construct(
         private (function(
             \Illuminate\Http\Request,
-        ): Awaitable<?\Hacklar\RequestIdentity>) $identify,
+        ): Awaitable<?\Hacklar\RequestIdentity>) $callback,
         private ?string $challenge = null,
     ) {}
 
@@ -53,7 +53,7 @@ final class RequestGuard {
     public async function id(
         \Illuminate\Http\Request $request,
     ): Awaitable<?string> {
-        $identity = await ($this->identify)($request);
+        $identity = await ($this->callback)($request);
         $principal =
             $identity is string ? $identity : ($identity['principal'] ?? '');
         if ($principal === '') return null;
@@ -86,7 +86,7 @@ final class RequestGuard {
     ): Awaitable<bool> {
         $request = $credentials['request'] ?? null;
         if ($request is null) return false;
-        $identity = await ($this->identify)($request);
+        $identity = await ($this->callback)($request);
         $principal =
             $identity is string ? $identity : ($identity['principal'] ?? '');
         return $principal !== '';

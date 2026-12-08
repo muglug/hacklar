@@ -84,7 +84,7 @@ final class QueuedClosure<T> {
     }
 
     // The job name the closure runs under.
-    public function jobName(): string {
+    private function jobName(): string {
         return 'event.closure.'.$this->name;
     }
 

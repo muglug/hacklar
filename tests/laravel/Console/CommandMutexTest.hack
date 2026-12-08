@@ -94,7 +94,7 @@ final class CommandMutexTest extends TestCase {
                 false,
             ),
         );
-        await $this->command->run($input);
+        await $this->command->run($input, null);
     }
 }
 

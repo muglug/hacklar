@@ -415,13 +415,13 @@ final class FoundationApplicationTest extends TestCase {
         $second = new Application('/second');
         self::assertSame($second, Application::getInstance());
         self::assertSame(
-            $second->container(),
+            $second,
             \Illuminate\Container\Container::getInstance(),
         );
         Application::setInstance($first);
         self::assertSame($first, Application::getInstance());
         self::assertSame(
-            $first->container(),
+            $first,
             \Illuminate\Container\Container::getInstance(),
         );
     }

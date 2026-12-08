@@ -66,12 +66,12 @@ abstract class TestCase extends \Hacklar\Test\Laravel\TestCase {
         vec<string> $parameters = vec[],
     ): Awaitable<int> {
         return await $this->app()
-            ->service<Kernel>()
+            ->get<Kernel>()
             ->call($command, $parameters);
     }
 
     final protected function output(): string {
-        return $this->app()->service<Kernel>()->output();
+        return $this->app()->get<Kernel>()->output();
     }
 
     final protected function assertFileContains(
@@ -110,7 +110,7 @@ abstract class TestCase extends \Hacklar\Test\Laravel\TestCase {
         vec<string> $parameters = vec[],
     ): \Illuminate\Testing\PendingCommand {
         return new \Illuminate\Testing\PendingCommand(
-            $this->app()->container(),
+            $this->app(),
             $command,
             $parameters,
         );

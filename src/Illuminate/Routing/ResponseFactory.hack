@@ -181,7 +181,7 @@ class ResponseFactory implements FactoryContract {
         dict<string, mixed> $data,
         int $status = 200,
         dict<string, string> $headers = dict[],
-        int $encodingOptions = 15,
+        int $encodingOptions = JsonResponse::DEFAULT_ENCODING_OPTIONS,
     ): Response {
         return $this->stream(
             () ==> self::jsonChunks($data, $encodingOptions),

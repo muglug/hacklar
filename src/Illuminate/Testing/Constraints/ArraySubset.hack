@@ -42,7 +42,7 @@ final class ArraySubset extends \HackCompat\Testing\Constraint {
     }
 
     <<__Override>>
-    protected function failureDescription(mixed $_other): string {
+    protected function failureDescription(mixed $other): string {
         return 'an array '.$this->toString();
     }
 

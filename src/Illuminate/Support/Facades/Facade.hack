@@ -15,7 +15,7 @@ use type Illuminate\Support\Testing\Fakes\Fake;
  * copied from the service's public methods. Differences from Laravel:
  * - The accessor is the container key: a class or interface name, since
  *   the container is keyed by type rather than by strings like 'cache'.
- * - The application is the container (Application::container(), or the
+ * - The application is the container (the Application itself, or the
  *   container an app builds by hand).
  * - getFacadeRoot(), swap() and resolved() are declared by each generated
  *   facade with its service type. This class holds the shared helpers they

@@ -40,7 +40,7 @@ async function http_lifecycle_order_contract(): Awaitable<void> {
     })
         ->create();
     $request = new Request('GET', '/failure');
-    $app->service<HttpLifecycleEvents>()
+    $app->get<HttpLifecycleEvents>()
         ->dispatcher
         ->listen(async $event ==> {
             if ($event is RequestHandled) {
@@ -185,7 +185,7 @@ async function terminable_middleware_lifecycle_contract(): Awaitable<void> {
         ->terminating(async () ==> {
             $trace->value[] = 'application';
         });
-    $app->service<HttpLifecycleEvents>()
+    $app->get<HttpLifecycleEvents>()
         ->dispatcher
         ->listen(async $event ==> {
             if ($event is RequestHandled) {
@@ -231,7 +231,7 @@ async function terminable_middleware_lifecycle_contract(): Awaitable<void> {
         'Termination restores pagination scope',
     );
 
-    $kernel = $app->service<Kernel>();
+    $kernel = $app->get<Kernel>();
     foreach (
         dict[
             '/route-denied' => tuple(
@@ -329,7 +329,7 @@ async function overlapping_http_lifecycles_contract(): Awaitable<void> {
         }
     })
         ->create();
-    $app->service<HttpLifecycleEvents>()
+    $app->get<HttpLifecycleEvents>()
         ->dispatcher
         ->listen(async $event ==> {
             if ($event is RequestHandled) {
@@ -346,7 +346,7 @@ async function overlapping_http_lifecycles_contract(): Awaitable<void> {
         $appRuns->value++;
     });
 
-    $kernel = $app->service<Kernel>();
+    $kernel = $app->get<Kernel>();
     $requests = vec[
         new Request('GET', '/slow', '', dict[], dict[], dict['page' => '8']),
         new Request('GET', '/fast', '', dict[], dict[], dict['page' => '4']),
