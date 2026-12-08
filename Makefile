@@ -157,6 +157,7 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/SupportFluentTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Auth/AuthAccessResponseTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Auth/AuthAccessGateTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Auth/AuthTokenGuardTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Routing/RouteUriTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Routing/RoutingSortedMiddlewareTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Routing/RoutingResponseFactoryTest.hack

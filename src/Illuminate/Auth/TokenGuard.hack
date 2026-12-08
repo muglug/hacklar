@@ -1,13 +1,19 @@
 namespace Illuminate\Auth;
 
 use namespace HH\Lib\{Regex, SecureRandom, Str};
-// A guard resolves a principal for one request. The resolver can use a custom
-// credential store, including a service external to this application.
+/**
+ * Laravel's TokenGuard: a bearer token resolves the request's principal.
+ * The resolver can use a custom credential store, including a service
+ * external to this application, so there is no user provider to get or
+ * set; the request is a parameter of each call, so setRequest() is not
+ * ported. AuthManager's token driver reads Laravel's input and storage
+ * keys through a user provider.
+ */
 final class TokenGuard {
     private \Illuminate\Auth\RequestGuard $guard;
 
     public function __construct(
-        (function(string): Awaitable<?string>) $resolve,
+        private (function(string): Awaitable<?string>) $resolve,
     ) {
         $this->guard = new \Illuminate\Auth\RequestGuard(
             async $request ==> {
@@ -57,6 +63,24 @@ final class TokenGuard {
         \Illuminate\Http\Request $request,
     ): Awaitable<?nonnull> {
         return $this->guard->user($request);
+    }
+
+    // Get the currently authenticated user or throw an exception.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function authenticate(
+        \Illuminate\Http\Request $request,
+    ): Awaitable<nonnull> {
+        return $this->guard->authenticate($request);
+    }
+
+    // Validate a user's credentials: whether the api_token resolves.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public async function validate(
+        dict<string, string> $credentials = dict[],
+    ): Awaitable<bool> {
+        $token = $credentials['api_token'] ?? '';
+        if ($token === '') return false;
+        return (await ($this->resolve)($token)) is nonnull;
     }
 
     public function check(\Illuminate\Http\Request $request): Awaitable<bool> {

@@ -7,9 +7,24 @@ use type Illuminate\Contracts\Hashing\Hasher;
 use type Illuminate\Events\Dispatcher;
 use type Illuminate\Http\Request;
 
-type AuthGuardConfig =
-    shape('driver' => string, ?'provider' => string, ?'login' => ?string);
+// One guard of Laravel's auth.guards config. The token driver reads its
+// input key, storage key and hash flag, as Laravel's does.
+type AuthGuardConfig = shape(
+    'driver' => string,
+    ?'provider' => string,
+    ?'login' => ?string,
+    ?'input_key' => string,
+    ?'storage_key' => string,
+    ?'hash' => bool,
+);
 
+/**
+ * Laravel's auth manager. Hack differences: the guards config is a typed
+ * shape and the providers map a provider name to its driver; extend()
+ * creators receive the guard name and user provider, as Hack closures
+ * cannot be bound to the manager (so bindCallbackToSelf() is not ported);
+ * guards take the request per call, so there is no application to set.
+ */
 final class AuthManager<<<__Enforceable>> reify TUser as nonnull>
     implements Factory<TUser> {
     private dict<string, Guard<TUser>> $guards = dict[];
@@ -31,8 +46,8 @@ final class AuthManager<<<__Enforceable>> reify TUser as nonnull>
         private dict<string, string> $providers = dict[],
         private ?string $defaultProvider = null,
     ) {
-        $this->configuredGuard($default);
         $this->selectionKey = 'auth.guard.'.\Illuminate\Support\Str::uuid();
+        $this->configuredGuard($default);
     }
 
     public static function database(
@@ -63,15 +78,34 @@ final class AuthManager<<<__Enforceable>> reify TUser as nonnull>
                     $config is nonnull,
                     'Missing database auth provider configuration',
                 );
-                return new DatabaseUserProvider(
-                    $connection,
-                    $hasher,
-                    $config['table'],
-                    $config['identifier'] ?? 'id',
-                    $config['password'] ?? 'password',
-                    $config['lookup'] ?? null,
-                );
+                return
+                    self::createDatabaseProvider($connection, $hasher, $config);
             });
+    }
+
+    // Create an instance of the database user provider.
+    protected static function createDatabaseProvider(
+        Executor $connection,
+        Hasher $hasher,
+        DatabaseUserProviderConfig $config,
+    ): DatabaseUserProvider {
+        return new DatabaseUserProvider(
+            $connection,
+            $hasher,
+            $config['table'],
+            $config['identifier'] ?? 'id',
+            $config['password'] ?? 'password',
+            $config['lookup'] ?? null,
+        );
+    }
+
+    // Create an instance of the Eloquent user provider.
+    protected function createEloquentProvider<TFields>(
+        Executor $connection,
+        Hasher $hasher,
+        EloquentUserProviderConfig<TFields, TUser> $config,
+    ): EloquentUserProvider<TFields, TUser> {
+        return new EloquentUserProvider($connection, $hasher, $config);
     }
 
     public function withEloquentProviders<TFields>(
@@ -91,8 +125,11 @@ final class AuthManager<<<__Enforceable>> reify TUser as nonnull>
             ->provider('eloquent', $name ==> {
                 $config = $providers[$name] ?? null;
                 if ($config is nonnull)
-                    return
-                        new EloquentUserProvider($connection, $hasher, $config);
+                    return $this->createEloquentProvider(
+                        $connection,
+                        $hasher,
+                        $config,
+                    );
                 invariant(
                     $previous is nonnull,
                     'Missing Eloquent auth provider configuration',
@@ -142,8 +179,13 @@ final class AuthManager<<<__Enforceable>> reify TUser as nonnull>
         return $guard;
     }
 
+    // Get the guard configuration.
+    protected function getConfig(string $name): ?AuthGuardConfig {
+        return $this->config[$name] ?? null;
+    }
+
     private function configuredGuard(string $name): AuthGuardConfig {
-        $config = $this->config[$name] ?? null;
+        $config = $this->getConfig($name);
         if ($config is null)
             throw new \InvalidArgumentException(
                 'Auth guard ['.$name.'] is not defined.',
@@ -172,19 +214,79 @@ final class AuthManager<<<__Enforceable>> reify TUser as nonnull>
         return $guard;
     }
 
-    private function resolve(string $name): Guard<TUser> {
+    // Resolve the given guard.
+    protected function resolve(string $name): Guard<TUser> {
         $config = $this->configuredGuard($name);
         $driver = $config['driver'];
-        $create = $this->drivers[$driver] ?? null;
-        if ($create is nonnull)
-            return $create(
-                $name,
-                $this->createUserProvider($config['provider'] ?? null),
-            );
+        if (\HH\Lib\C\contains_key($this->drivers, $driver))
+            return $this->callCustomCreator($name, $config);
         if ($driver === 'session')
             return $this->createSessionDriver($name, $config);
+        if ($driver === 'token')
+            return $this->createTokenDriver($name, $config);
         throw new \InvalidArgumentException(
             'Auth driver ['.$driver.'] for guard ['.$name.'] is not defined.',
+        );
+    }
+
+    // Call a custom driver creator.
+    protected function callCustomCreator(
+        string $name,
+        AuthGuardConfig $config,
+    ): Guard<TUser> {
+        return $this->drivers[$config['driver']](
+            $name,
+            $this->createUserProvider($config['provider'] ?? null),
+        );
+    }
+
+    /**
+     * Create a token based authentication guard: the token is read from
+     * the request's input key, else its bearer token, and the user is
+     * retrieved from the provider by the (optionally SHA-256 hashed) token
+     * under the storage key, as Laravel's TokenGuard does. The user's
+     * principal is the session driver's, or its auth identifier.
+     */
+    public function createTokenDriver(
+        string $name,
+        AuthGuardConfig $config,
+    ): Guard<TUser> {
+        $provider = $this->createUserProvider($config['provider'] ?? null);
+        if ($provider is null)
+            throw new \InvalidArgumentException(
+                'Auth guard ['.$name.'] requires a user provider.',
+            );
+        $inputKey = $config['input_key'] ?? 'api_token';
+        $storageKey = $config['storage_key'] ?? 'api_token';
+        $hash = $config['hash'] ?? false;
+        $principal = $this->session['principal'] ??
+            (
+                (TUser $user) ==> {
+                    if ($user is \Illuminate\Contracts\Auth\Authenticatable)
+                        return $user->getAuthIdentifier();
+                    throw new \InvalidArgumentException(
+                        'The token auth driver needs an Authenticatable user.',
+                    );
+                }
+            );
+        $retrieve = (string $token) ==> $provider->retrieveByCredentials(dict[
+            $storageKey => $hash ? \hash('sha256', $token) as string : $token,
+        ]);
+        return new RequestUserGuard<TUser>(
+            async $request ==> {
+                $token = $request->input($inputKey);
+                $token = $token is string && $token !== ''
+                    ? $token
+                    : $request->bearerToken();
+                if ($token is null || $token === '') return null;
+                return await $retrieve($token);
+            },
+            $principal,
+            async $credentials ==> {
+                $token = $credentials[$inputKey] ?? '';
+                if ($token === '') return false;
+                return (await $retrieve($token)) is nonnull;
+            },
         );
     }
 
@@ -239,13 +341,18 @@ final class AuthManager<<<__Enforceable>> reify TUser as nonnull>
         return $this->defaultProvider;
     }
 
+    // Get the user provider configuration: its driver name.
+    protected function getProviderConfiguration(?string $provider): ?string {
+        $name = $provider ?? $this->getDefaultUserProvider();
+        return $name is null ? null : $this->providers[$name] ?? null;
+    }
+
     public function createUserProvider(
         ?string $provider = null,
     ): ?UserProvider<TUser> {
         $name = $provider ?? $this->getDefaultUserProvider();
-        if ($name is null) return null;
-        $driver = $this->providers[$name] ?? null;
-        if ($driver is null) return null;
+        $driver = $this->getProviderConfiguration($provider);
+        if ($name is null || $driver is null) return null;
         $create = $this->providerDrivers[$driver] ?? null;
         if ($create is null)
             throw new \InvalidArgumentException(

@@ -57,12 +57,20 @@ case type GateCondition = bool
  * class name picks it too, but is passed to the policy rather than dropped.
  * Guests reach only the callbacks registered as allowing them (the
  * *AllowingGuests methods and Policy::guestAbilities), where Laravel
- * reflects on the user parameter's nullability.
+ * reflects on the user parameter's nullability: callbackAllowsGuests()
+ * and methodAllowsGuests() read those registrations, and
+ * parameterAllowsGuests() has no counterpart. A model's UsePolicy
+ * attribute names one of the registered policy instances, which
+ * resolvePolicy() finds by class name, as Hack cannot construct a policy
+ * from its name. The GateEvaluated event is not dispatched: ability checks
+ * are synchronous and event dispatchers asynchronous.
  */
 final class Gate<T> {
     use HandlesAuthorization;
 
     private dict<string, GateCallback<T>> $abilities = dict[];
+    // The abilities whose callbacks guests reach.
+    private keyset<string> $guestAbilities = keyset[];
     private dict<string, Policy<T>> $policies = dict[];
     private vec<GateGuestBeforeCallback<T>> $beforeCallbacks = vec[];
     private vec<GateGuestAfterCallback<T>> $afterCallbacks = vec[];
@@ -124,6 +132,7 @@ final class Gate<T> {
 
     public function define(string $ability, GateAbility<T> $callback): this {
         $this->abilities[$ability] = self::forUsers($callback);
+        unset($this->guestAbilities[$ability]);
         return $this;
     }
 
@@ -134,7 +143,35 @@ final class Gate<T> {
         GateGuestAbility<T> $callback,
     ): this {
         $this->abilities[$ability] = $callback;
+        $this->guestAbilities[] = $ability;
         return $this;
+    }
+
+    // Determine whether the ability can be called with the given user: a
+    // user always can; a guest only when the policy method (given the
+    // policy) or the defined ability allows guests.
+    protected function canBeCalledWithUser(
+        ?string $user,
+        string $ability,
+        ?Policy<T> $policy = null,
+    ): bool {
+        if ($user is nonnull) return true;
+        return $policy is nonnull
+            ? $this->methodAllowsGuests($policy, $ability)
+            : $this->callbackAllowsGuests($ability);
+    }
+
+    // Determine if the given policy method allows guests.
+    protected function methodAllowsGuests(
+        Policy<T> $policy,
+        string $method,
+    ): bool {
+        return C\contains_key($policy->guestAbilities(), $method);
+    }
+
+    // Determine if the defined ability's callback allows guests.
+    protected function callbackAllowsGuests(string $ability): bool {
+        return C\contains_key($this->guestAbilities, $ability);
     }
 
     // Defines "$name.$ability" for each ability mapped to a policy method,
@@ -339,10 +376,42 @@ final class Gate<T> {
         } else {
             return null;
         }
-        $policy = $this->policies[$name] ?? $this->guessPolicyName($name);
+        $policy = $this->policies[$name] ??
+            $this->resolvePolicy($this->getPolicyFromAttribute($class)) ??
+            $this->guessPolicyName($name);
         if ($policy is nonnull) return $policy;
         foreach ($this->policies as $expected => $policy) {
             if (\is_subclass_of($name, $expected)) return $policy;
+        }
+        return
+            $this->resolvePolicy($this->getPolicyFromAttribute($class, true));
+    }
+
+    // Get the policy class named by the class's UsePolicy attribute.
+    // Laravel takes the class name; an object is reflected on directly.
+    protected function getPolicyFromAttribute(
+        mixed $class,
+        bool $includeParents = false,
+    ): ?string {
+        if ($class is null || !\is_object($class)) return null;
+        $reflection = new \ReflectionObject($class);
+        while (true) {
+            $attribute = $reflection->getAttributeClass(
+                \Illuminate\Database\Eloquent\Attributes\UsePolicy::class,
+            );
+            if ($attribute is nonnull) return $attribute->class;
+            $parent = $includeParents ? $reflection->getParentClass() : false;
+            if (!($parent is \ReflectionClass)) return null;
+            $reflection = $parent;
+        }
+    }
+
+    // Build a policy class instance of the given type: the registered
+    // policy instance of that class.
+    public function resolvePolicy(?string $class): ?Policy<T> {
+        if ($class is null) return null;
+        foreach ($this->policies as $policy) {
+            if (\get_class($policy) === $class) return $policy;
         }
         return null;
     }
@@ -401,7 +470,12 @@ final class Gate<T> {
         $guest = $policy->guestAbilities()[$method] ?? null;
         if ($guest is nonnull) return $guest($user, $arguments);
         $callback = $policy->abilities()[$method] ?? null;
-        if ($callback is null || $user is null) return null;
+        if (
+            $callback is null ||
+            $user is null ||
+            !$this->canBeCalledWithUser($user, $method, $policy)
+        )
+            return null;
         return $callback($user, $arguments);
     }
 
