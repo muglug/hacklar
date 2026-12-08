@@ -1,11 +1,12 @@
 namespace Illuminate\Routing;
 
-use namespace HH\Lib\{C, Dict, Regex, Str, Vec};
+use namespace HH\Lib\{C, Dict, Str, Vec};
 use type HH\Lib\Ref;
 use type Illuminate\Foundation\Precognition;
 use type Illuminate\Http\Exceptions\HttpResponseException;
 use type Illuminate\Pipeline\Pipeline;
 use type Illuminate\Validation\ValidationException;
+use type HackCompat\Http\RoutePath;
 use type Hacklar\{
     ControllerActions,
     HttpMiddlewareStack,
@@ -15,11 +16,6 @@ use type Hacklar\{
 
 case type RouteMethods = \Hacklar\Method | vec<\Hacklar\Method>;
 case type RouteHandlerInput = RouteHandler | string;
-type RouterRegistration = shape(
-    'method' => \Hacklar\Method,
-    'route' => Route,
-    'model' => bool,
-);
 
 type ValidationRedirectRenderer = (function(
     \Illuminate\Http\Request,
@@ -32,11 +28,23 @@ case type RouterEvent = Events\Routing
     | Events\PreparingResponse
     | Events\ResponsePrepared;
 
-final class Router {
+final class Router
+    implements
+        \Illuminate\Contracts\Routing\BindingRegistrar,
+        \Illuminate\Contracts\Routing\Registrar {
+    protected RouteCollection $routes;
+
     public function __construct(
         /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         protected ?\Illuminate\Events\Dispatcher<RouterEvent> $events = null,
-    ) {}
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        protected ?\Illuminate\Container\Container $container = null,
+    ) {
+        $this->routes = new RouteCollection();
+    }
+
+    // The verbs supported by the router.
+    const vec<string> VERBS = AbstractRouteCollection::VERBS;
 
     private ?\Illuminate\Events\Dispatcher<Events\RouteMatched> $matchedEvents =
         null;
@@ -45,12 +53,6 @@ final class Router {
     const vec<string> API_SINGLETON_ACTIONS =
         vec['store', 'show', 'update', 'destroy'];
 
-    private dict<string, RouterRegistration> $registration = dict[];
-    private dict<string, RouterRegistration> $domainRegistration = dict[];
-    private dict<string, dict<string, (function(string): bool)>> $constraints =
-        dict[];
-    private dict<string, Route> $names = dict[];
-    private dict<string, Route> $fallbacks = dict[];
     private dict<string, \HackCompat\MiddlewareEntry> $middleware = dict[];
     private dict<string, vec<RouteMiddleware>> $middlewareGroups = dict[];
 
@@ -67,15 +69,12 @@ final class Router {
 
     public function loadRoutes((function(Router): void) $routes): void {
         $previous = clone $this;
+        $previousRoutes = clone $this->routes;
         $this->pendingResourceRollbacks ??= vec[];
         try {
             $routes($this);
         } catch (\Throwable $error) {
-            $this->registration = $previous->registration;
-            $this->domainRegistration = $previous->domainRegistration;
-            $this->constraints = $previous->constraints;
-            $this->names = $previous->names;
-            $this->fallbacks = $previous->fallbacks;
+            $this->routes = $previousRoutes;
             $this->middleware = $previous->middleware;
             $this->middlewareGroups = $previous->middlewareGroups;
             $this->middlewarePriority = $previous->middlewarePriority;
@@ -95,45 +94,89 @@ final class Router {
         }
     }
 
+    // Create a route group with shared attributes.
     public function group(
-        string $prefix,
-        string $namePrefix,
-        vec<RouteMiddleware> $middleware,
-        (function(\Illuminate\Routing\Router): void) $register,
-    ): void {
-        invariant(
-            $prefix === '' ||
-                (Str\starts_with($prefix, '/') && !Str\ends_with($prefix, '/')),
-            'Invalid group prefix',
-        );
-        $this->groupWith(
-            shape(
-                'prefix' => $prefix,
-                'as' => $namePrefix,
-                'middleware' => $middleware,
-            ),
-            $register,
-        );
-    }
-
-    public function groupWith(
         RouteGroupAttributes $attributes,
-        (function(Router): void) $register,
+        (function(Router): void) $routes,
     ): void {
         $previous = $this->group;
         $this->group = RouteGroup::merge($attributes, $previous);
         try {
-            $register($this);
+            $routes($this);
         } finally {
             $this->group = $previous;
         }
     }
 
-    public function controller(
-        ControllerActions $actions,
-        (function(Router): void) $register,
-    ): void {
-        $this->groupWith(shape('controller' => $actions), $register);
+    // The fluent group attributes Laravel's Router forwards to a
+    // RouteRegistrar through __call.
+    public function controller(ControllerActions $actions): RouteRegistrar {
+        return (new RouteRegistrar($this))->controller($actions);
+    }
+
+    public function prefix(string $prefix): RouteRegistrar {
+        return (new RouteRegistrar($this))->prefix($prefix);
+    }
+
+    public function middleware(
+        RouteMiddlewareList $middleware,
+    ): RouteRegistrar {
+        return (new RouteRegistrar($this))->middleware($middleware);
+    }
+
+    public function withoutMiddleware(
+        RouteMiddlewareList $middleware,
+    ): RouteRegistrar {
+        return (new RouteRegistrar($this))->withoutMiddleware($middleware);
+    }
+
+    public function name(string $name): RouteRegistrar {
+        return (new RouteRegistrar($this))->name($name);
+    }
+
+    public function as(string $name): RouteRegistrar {
+        return (new RouteRegistrar($this))->name($name);
+    }
+
+    public function domain(string $domain): RouteRegistrar {
+        return (new RouteRegistrar($this))->domain($domain);
+    }
+
+    public function metadata(RouteMetadata $metadata): RouteRegistrar {
+        return (new RouteRegistrar($this))->metadata($metadata);
+    }
+
+    public function scopeBindings(): RouteRegistrar {
+        return (new RouteRegistrar($this))->scopeBindings();
+    }
+
+    public function withoutScopedBindings(): RouteRegistrar {
+        return (new RouteRegistrar($this))->withoutScopedBindings();
+    }
+
+    // The container's dispatchers when it binds them, as Laravel's Route
+    // resolves them.
+    public function controllerDispatcher(): Contracts\ControllerDispatcher {
+        $container = $this->container;
+        return $container is nonnull &&
+            $container->bound<Contracts\ControllerDispatcher>()
+            ? $container->get<Contracts\ControllerDispatcher>()
+            : new ControllerDispatcher($container);
+    }
+
+    public function callableDispatcher(): Contracts\CallableDispatcher {
+        $container = $this->container;
+        return $container is nonnull &&
+            $container->bound<Contracts\CallableDispatcher>()
+            ? $container->get<Contracts\CallableDispatcher>()
+            : new CallableDispatcher($container);
+    }
+
+    public function setContainer(
+        \Illuminate\Container\Container $container,
+    ): this {
+        $this->container = $container;
+        return $this;
     }
 
     public function getMiddleware(): dict<string, \HackCompat\MiddlewareEntry> {
@@ -222,8 +265,9 @@ final class Router {
         return $a === $b;
     }
 
-    // A constraint on every route parameter with this name; route and
-    // named-route constraints take precedence.
+    // A constraint on every route parameter with this name, applied to the
+    // routes registered after it, as in Laravel; route constraints take
+    // precedence.
     public function pattern(
         string $key,
         (function(string): bool) $allows,
@@ -256,13 +300,6 @@ final class Router {
         return $this->group['prefix'] ?? '';
     }
 
-    public function prefix(
-        string $prefix,
-        (function(Router): void) $register,
-    ): void {
-        $this->groupWith(shape('prefix' => $prefix), $register);
-    }
-
     // The base priority list, before priority edits are applied.
     public function getMiddlewarePriority(): vec<RouteMiddleware> {
         return $this->middlewarePriority;
@@ -285,7 +322,8 @@ final class Router {
 
     private function path(string $path): string {
         $prefix = $this->group['prefix'] ?? '';
-        return $prefix !== '' && $path === '/' ? $prefix : $prefix.$path;
+        if ($prefix === '') return $path;
+        return $path === '/' ? $prefix : $prefix.'/'.Str\trim_left($path, '/');
     }
 
     public function resources(
@@ -469,22 +507,12 @@ final class Router {
     }
 
     public function findRouteByName(string $name): ?Route {
-        $named = $this->names[$name] ?? null;
-        if ($named is nonnull) return $named;
-        foreach (Vec\reverse($this->getRoutes()) as $route) {
-            if ($route->getName() === $name) return $route;
-        }
-        return null;
+        return $this->routes->getByName($name);
     }
 
     public function getRouteByAction(string $action): Route {
-        foreach ($this->getRoutes() as $route) {
-            if (
-                $route->getControllerClass() is nonnull &&
-                $route->getActionName() === $action
-            )
-                return $route;
-        }
+        $route = $this->routes->getByAction($action);
+        if ($route is nonnull) return $route;
         throw new \InvalidArgumentException('Action '.$action.' not defined.');
     }
 
@@ -492,49 +520,10 @@ final class Router {
         string $name,
         dict<string, string> $parameters,
     ): string {
-        return self::pathForRoute($this->getRouteByName($name), $parameters);
-    }
-
-    public static function pathForRoute(
-        Route $route,
-        dict<string, string> $parameters,
-    ): string {
-        $segments = vec[];
-        foreach (Str\split($route->uri(), '/') as $part) {
-            if (!Str\starts_with($part, '{')) {
-                $segments[] = $part;
-                continue;
-            }
-            $tail = self::catchAll($part);
-            if ($tail is nonnull) {
-                $components = Str\split($parameters[$tail] ?? '', '/');
-                invariant(
-                    C\every($components, self::validPathComponent<>),
-                    'Missing or invalid URL parameter %s',
-                    $tail,
-                );
-                $segments = Vec\concat(
-                    $segments,
-                    Vec\map($components, \rawurlencode<>),
-                );
-                continue;
-            }
-            $optional = Str\ends_with($part, '?}');
-            $key = Str\slice($part, 1, Str\length($part) - ($optional ? 3 : 2));
-            $value = $parameters[$key] ?? null;
-            if ($value is null && $optional) continue;
-            invariant(
-                $value is nonnull &&
-                    $value !== '' &&
-                    $value !== '.' &&
-                    $value !== '..',
-                'Missing or invalid URL parameter %s',
-                $key,
-            );
-            $segments[] = \rawurlencode($value);
-        }
-        $path = Str\join($segments, '/');
-        return $path === '' ? '/' : $path;
+        return RouteUrlGenerator::replaceRouteParameters(
+            $this->getRouteByName($name),
+            $parameters,
+        );
     }
 
     public function where(
@@ -549,9 +538,7 @@ final class Router {
             ),
             'Unknown route parameter',
         );
-        $rules = $this->constraints[$route] ?? dict[];
-        $rules[$parameter] = $allows;
-        $this->constraints[$route] = $rules;
+        $this->getRouteByName($route)->where(dict[$parameter => $allows]);
     }
 
     public function resourceVerbs(
@@ -571,25 +558,22 @@ final class Router {
         return $this;
     }
 
-    public function getRoutes(): vec<Route> {
-        $result = vec[];
-        $seen = keyset[];
-        foreach ($this->registrationGroups() as $registration) {
-            foreach ($registration as $entry) {
-                $route = $entry['route'];
-                $identity = \spl_object_hash($route) as string;
-                if (C\contains($seen, $identity)) continue;
-                $seen[] = $identity;
-                $result[] = $route;
-            }
-        }
-        return Vec\concat($result, $this->orderedFallbacks());
+    // Get the underlying route collection.
+    public function getRoutes(): RouteCollection {
+        return $this->routes;
+    }
+
+    // Set the route collection instance.
+    public function setRoutes(RouteCollection $routes): void {
+        foreach ($routes->getRoutes() as $route)
+            $route->setRouter($this);
+        $this->routes = $routes;
     }
 
     /* HAKANA_IGNORE[UnusedReturnValue] Route registration returns its configurable definition. */
     public function fallback(\HackCompat\Handler $action): Route {
         $uri = RouteUri::parse($this->path('/{fallbackPlaceholder...}'));
-        self::validatePath($uri->uri);
+        RoutePath::validate($uri->uri);
         $domain = $this->groupDomain();
         $route = $this->newRoute(
             vec[\Hacklar\Method::GET, \Hacklar\Method::HEAD],
@@ -599,101 +583,13 @@ final class Router {
             null,
             $domain,
         );
-        $this->fallbacks[($route->getDomain() ?? '').$route->uri()] =
-            $route->fallback();
+        $this->routes->add($route->fallback());
         return $route;
-    }
-
-    private function registrationGroups(
-    ): vec<dict<string, RouterRegistration>> {
-        return vec[$this->domainRegistration, $this->registration];
-    }
-
-    private function orderedFallbacks(): vec<Route> {
-        $domain = vec[];
-        $general = vec[];
-        foreach ($this->fallbacks as $fallback) {
-            if ($fallback->getDomain() is nonnull) $domain[] = $fallback;
-            else $general[] = $fallback;
-        }
-        return Vec\concat($domain, $general);
     }
 
     private function groupDomain(): ?RouteDomain {
         $pattern = $this->group['domain'] ?? null;
         return $pattern is null ? null : new RouteDomain($pattern);
-    }
-
-    private static function catchAll(string $part): ?string {
-        return Str\starts_with($part, '{') && Str\ends_with($part, '...}')
-            ? Str\slice($part, 1, Str\length($part) - 5)
-            : null;
-    }
-
-    private static function validPathComponent(string $part): bool {
-        return $part !== '' &&
-            $part !== '.' &&
-            $part !== '..' &&
-            !Regex\matches($part, re'#[/\\\\\x00-\x1f\x7f]#');
-    }
-
-    private static function matchPath(
-        string $pattern,
-        string $path,
-    ): ?dict<string, string> {
-        // Laravel trims slashes from route URIs, so 'foo/{bar}' and
-        // '/foo/{bar}' match the same paths.
-        $segments = Str\split('/'.Str\trim_left($path, '/'), '/');
-        $parts = Str\split('/'.Str\trim_left($pattern, '/'), '/');
-        $values = dict[];
-        foreach ($parts as $i => $part) {
-            $tail = self::catchAll($part);
-            if ($tail is nonnull) {
-                $components = Vec\map(Vec\drop($segments, $i), \rawurldecode<>);
-                if (
-                    C\is_empty($components) ||
-                    !C\every($components, self::validPathComponent<>)
-                )
-                    return null;
-                $values[$tail] = Str\join($components, '/');
-                return $values;
-            }
-            if (Str\starts_with($part, '{') && Str\ends_with($part, '}')) {
-                $optional = Str\ends_with($part, '?}');
-                $segment = $segments[$i] ?? '';
-                if ($segment === '') {
-                    if ($optional) continue;
-                    return null;
-                }
-                $values[Str\slice(
-                    $part,
-                    1,
-                    Str\length($part) - ($optional ? 3 : 2),
-                )] = \rawurldecode($segment);
-            } else if (($segments[$i] ?? null) !== $part) return null;
-        }
-        return C\count($segments) > C\count($parts) ? null : $values;
-    }
-    private static function validatePath(string $path): void {
-        $parts = Str\split($path, '/');
-        foreach ($parts as $i => $part) {
-            $tail = self::catchAll($part);
-            if ($tail is nonnull) {
-                invariant(
-                    $i === C\count($parts) - 1,
-                    'Catch-all parameter must be last',
-                );
-                invariant(
-                    Regex\matches($tail, re'/^[A-Za-z_][A-Za-z0-9_-]*$/D'),
-                    'Invalid catch-all parameter name',
-                );
-            }
-            if (Str\ends_with($part, '?}'))
-                invariant(
-                    $i === C\count($parts) - 1,
-                    'Optional parameter must be last',
-                );
-        }
     }
 
     private function registerRoute(
@@ -702,12 +598,11 @@ final class Router {
         RouteHandlerInput $handler,
         vec<RouteMiddleware> $middleware = vec[],
         ?string $name = null,
-        bool $model = false,
     ): Route {
         $action =
             RouteAction::parse($handler, $this->group['controller'] ?? null);
         $uri = RouteUri::parse($path);
-        self::validatePath($uri->uri);
+        RoutePath::validate($uri->uri);
         $expanded = $method is vec<_> ? keyset($method) : keyset[$method];
         invariant(!C\is_empty($expanded), 'A route needs at least one verb');
         if (C\contains($expanded, \Hacklar\Method::GET))
@@ -715,10 +610,7 @@ final class Router {
         $methods = vec($expanded);
         $domain = $this->groupDomain();
         $address = ($domain?->pattern() ?? '').$uri->uri;
-        $key = $methods[0].' '.$address;
-        $previous = $domain is null
-            ? ($this->registration[$key]['route'] ?? null)
-            : ($this->domainRegistration[$key]['route'] ?? null);
+        $previous = $this->routes->getRoute((string)$methods[0], $address);
         $route = $this->newRoute(
             $methods,
             $uri,
@@ -728,19 +620,7 @@ final class Router {
             $domain,
         );
         if ($name is nonnull) $route = $route->name($name);
-        foreach ($methods as $verb) {
-            $entry = shape(
-                'method' => $verb,
-                'route' => $route,
-                'model' => $model,
-            );
-            $key = $verb.' '.$address;
-            if ($domain is nonnull) $this->domainRegistration[$key] = $entry;
-            else $this->registration[$key] = $entry;
-        }
-        $name = $route->getName();
-        if ($name is nonnull) $this->names[$name] = $route;
-        return $route;
+        return $this->routes->add($route);
     }
 
     private function newRoute(
@@ -751,7 +631,7 @@ final class Router {
         ?string $name,
         ?RouteDomain $domain,
     ): Route {
-        return (
+        $route = (
             new Route(
                 $methods,
                 $uri,
@@ -761,10 +641,21 @@ final class Router {
                 $name,
                 $domain,
             )
-        )->where($this->group['where'] ?? dict[])
+        )
+            // As Laravel's addWhereClausesToRoute: the router's patterns,
+            // then the group's constraints.
+            ->where(
+                Dict\merge($this->patterns, $this->group['where'] ?? dict[]),
+            )
             ->withGroupPrefix($this->group['prefix'] ?? '')
             ->setMetadata($this->group['metadata'] ?? dict[])
             ->setRouter($this);
+        $excluded = $this->group['excluded_middleware'] ?? vec[];
+        if (!C\is_empty($excluded)) $route->withoutMiddleware($excluded);
+        $scopeBindings = $this->group['scope_bindings'] ?? null;
+        if ($scopeBindings === true) $route->scopeBindings();
+        else if ($scopeBindings === false) $route->withoutScopedBindings();
+        return $route;
     }
 
     public function addRoute(
@@ -839,6 +730,37 @@ final class Router {
 
     public function permanentRedirect(string $uri, string $destination): Route {
         return $this->redirect($uri, $destination, 301);
+    }
+
+    // Register a new route that returns a view, through ViewController as
+    // in Laravel; the view, data, status and headers are passed to it
+    // rather than set as route defaults. The response factory comes from
+    // the router's container.
+    public function view(
+        string $uri,
+        string $view,
+        \Illuminate\Contracts\View\ViewData $data = dict[],
+        int $status = 200,
+        dict<string, string> $headers = dict[],
+    ): Route {
+        return $this->match(
+            vec[\Hacklar\Method::GET, \Hacklar\Method::HEAD],
+            $uri,
+            async $request ==> {
+                $container = $this->container;
+                invariant(
+                    $container is nonnull,
+                    'Router::view() needs the router\'s container',
+                );
+                return await (
+                    new ViewController(
+                        $container->get<
+                            \Illuminate\Contracts\Routing\ResponseFactory,
+                        >(),
+                    )
+                )->invoke($request, $view, $data, $status, $headers);
+            },
+        );
     }
 
     public function has(string ...$names): bool {
@@ -917,53 +839,30 @@ final class Router {
             async $r ==> {
                 $route = $r->route();
                 invariant($route is nonnull, 'Missing model route binding');
-                $id = $route->parameter('id') as string;
-                $model = await $find((int)$id);
+                $id = \filter_var(
+                    $route->parameter('id') as string,
+                    \FILTER_VALIDATE_INT,
+                );
+                if (!($id is int))
+                    throw new \Hacklar\HttpError(404, 'Not found');
+                $model = await $find($id);
                 if ($model is null)
                     throw new \Hacklar\HttpError(404, 'Not found');
                 $route->setParameter('id', $model);
                 return await $handler($r, $model);
             },
-            vec[],
-            null,
-            true,
         );
     }
 
     private static function methodError(
-        string $method,
-        vec<string> $methods,
+        string $allow,
     ): \Illuminate\Http\Response {
-        $allowed = keyset($methods);
-        if (C\contains($allowed, 'GET')) $allowed[] = 'HEAD';
-        if ($method === 'OPTIONS')
-            return new \Illuminate\Http\Response(
-                '',
-                200,
-                dict['Allow' => Str\join($allowed, ', ')],
-            );
         $r = \Illuminate\Http\Response::json(
             shape('message' => 'Method not allowed'),
             405,
         );
-        $r->headers['Allow'] = Str\join($allowed, ', ');
+        $r->headers['Allow'] = $allow;
         return $r;
-    }
-
-    private function satisfiesConstraints(
-        Route $route,
-        dict<string, string> $parameters,
-    ): bool {
-        $rules = Dict\merge(
-            $this->patterns,
-            $route->wheres,
-            $this->constraints[$route->getName() ?? ''] ?? dict[],
-        );
-        foreach ($rules as $key => $allows) {
-            $value = $parameters[$key] ?? null;
-            if ($value is nonnull && !$allows($value)) return false;
-        }
-        return true;
     }
 
     // Listens for each matched route, as Laravel's RouteMatched listeners do.
@@ -1010,6 +909,14 @@ final class Router {
         return $binder($value, $route);
     }
 
+    // Substitute the implicit route bindings for the given route.
+    public async function substituteImplicitBindings(
+        Route $route,
+    ): Awaitable<void> {
+        if (!C\is_empty($route->modelBindings()))
+            await ImplicitRouteBinding::resolveForRoute($route);
+    }
+
     public function bind(string $key, RouteBinder $binder): void {
         $this->binders[Str\replace($key, '-', '_')] =
             RouteBinding::forCallback($binder);
@@ -1028,105 +935,49 @@ final class Router {
         return $this->binders[Str\replace($key, '-', '_')] ?? null;
     }
 
+    // Dispatch the request to the application. The 405 Laravel's route
+    // collection throws is rendered here, with the Allow header, since the
+    // router has no exception handler.
     public async function dispatch(
         \Illuminate\Http\Request $request,
         ?ValidationRedirectRenderer $renderValidationRedirect = null,
     ): Awaitable<\Illuminate\Http\Response> {
-        await $this->events?->dispatch(new Events\Routing($request));
         $request->setRouteResolver(() ==> null);
         $request->middlewareStack->selectRoute(vec[]);
-        $allowed = keyset[];
-        $host = RouteDomain::host($request->schemeAndHttpHost());
-        foreach ($this->registrationGroups() as $registration) {
-            foreach ($registration as $entry) {
-                $route = $entry['route'];
-                $method = $entry['method'];
-                $parameters = $this->matchParameters(
-                    $route,
-                    $host,
-                    $request->path,
-                    $request->secure(),
-                );
-                if ($parameters is null) continue;
-                $allowed[] = $method;
-                if ($method !== $request->method) continue;
-                $bound = (clone $route)->bind($parameters);
-                $request->setRouteResolver(() ==> $bound);
-                if ($entry['model']) {
-                    $id = \filter_var(
-                        $parameters['id'] ?? '',
-                        \FILTER_VALIDATE_INT,
-                    );
-                    if (!($id is int))
-                        throw new \Hacklar\HttpError(404, 'Not found');
-                    $bound->setParameter('id', (string)$id);
-                }
-                await $this->routeMatched($bound, $request);
-                return await $this->runRouteWithinStack(
-                    $bound,
-                    $request,
-                    $renderValidationRedirect,
-                );
-            }
+        try {
+            $route = await $this->findRoute($request);
+        } catch (\Hacklar\HttpError $error) {
+            if ($error->status !== 405) throw $error;
+            return self::methodError($error->headers['Allow'] ?? '');
         }
-        if (C\contains(keyset['GET', 'HEAD'], $request->method)) {
-            foreach ($this->orderedFallbacks() as $fallback) {
-                $parameters = $this->matchParameters(
-                    $fallback,
-                    $host,
-                    $request->path,
-                    $request->secure(),
-                );
-                if ($parameters is null) continue;
-                $bound = (clone $fallback)->bind($parameters);
-                $routed = $request->setRouteResolver(() ==> $bound);
-                await $this->routeMatched($bound, $routed);
-                return await $this->runRouteWithinStack(
-                    $bound,
-                    $routed,
-                    $renderValidationRedirect,
-                );
-            }
-        }
-        if (!C\is_empty($allowed))
-            return self::methodError($request->method, vec($allowed));
-        throw new \Hacklar\HttpError(404, 'Not found');
+        return
+            await $this->runRoute($request, $route, $renderValidationRedirect);
     }
 
-    private function matchParameters(
+    // Find the route matching a given request.
+    protected async function findRoute(
+        \Illuminate\Http\Request $request,
+    ): Awaitable<Route> {
+        await $this->events?->dispatch(new Events\Routing($request));
+        $route = $this->routes->match($request);
+        $route->setRouter($this);
+        $this->current = $route;
+        return $route;
+    }
+
+    // Return the response for the given route.
+    protected async function runRoute(
+        \Illuminate\Http\Request $request,
         Route $route,
-        string $host,
-        string $path,
-        bool $secure,
-    ): ?dict<string, string> {
-        if (!$route->matchesScheme($secure)) return null;
-        $domain = $route->matchDomain($host);
-        if ($domain is null) return null;
-        $parameters = $route->isFallback &&
-            Str\ends_with($route->uri(), '/{fallbackPlaceholder...}')
-            ? self::matchFallbackPath($route->uri(), $path)
-            : self::matchPath($route->uri(), $path);
-        if ($parameters is null) return null;
-        $bound = Dict\merge($domain, $parameters);
-        return $this->satisfiesConstraints($route, $bound) ? $bound : null;
-    }
-
-    private static function matchFallbackPath(
-        string $pattern,
-        string $path,
-    ): ?dict<string, string> {
-        $prefix = Str\strip_suffix($pattern, '/{fallbackPlaceholder...}');
-        if ($prefix === '') {
-            return dict[
-                'fallbackPlaceholder' =>
-                    \rawurldecode(Str\strip_prefix($path, '/')),
-            ];
-        }
-        // A grouped fallback applies to its prefix with or without a remaining path.
-        $parameters = self::matchPath($prefix, Str\trim_right($path, '/'));
-        if ($parameters is null) return self::matchPath($pattern, $path);
-        $parameters['fallbackPlaceholder'] = '';
-        return $parameters;
+        ?ValidationRedirectRenderer $renderValidationRedirect,
+    ): Awaitable<\Illuminate\Http\Response> {
+        $request->setRouteResolver(() ==> $route);
+        await $this->routeMatched($route, $request);
+        return await $this->runRouteWithinStack(
+            $route,
+            $request,
+            $renderValidationRedirect,
+        );
     }
 
     public function gatherRouteMiddleware(

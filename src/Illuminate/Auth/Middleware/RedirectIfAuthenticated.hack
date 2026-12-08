@@ -58,7 +58,7 @@ final class RedirectIfAuthenticated<TUser as nonnull> {
         foreach (vec['dashboard', 'home'] as $uri)
             if (
                 C\any(
-                    $router->getRoutes(),
+                    $router->getRoutes()->getRoutes(),
                     $route ==> $route->uri() === '/'.$uri &&
                         C\contains($route->methods(), \Hacklar\Method::GET),
                 )

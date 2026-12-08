@@ -1491,6 +1491,10 @@
       "git_blob": "57e327231dcdc09b27013a4b9745901c7000d567",
       "sha256": "818677dea453d59a2f4ce0caf298257714773904689f10ef898f0b213854744b"
     },
+    "src/Illuminate/Contracts/Routing/ResponseFactory.php": {
+      "git_blob": "c724fbb8a3dd19e5e9efbb60cfee221fe1ea27fc",
+      "sha256": "10e033ec20e52d1c9314ed431fa1c933733af8786f243633c627ef6f00260f57"
+    },
     "src/Illuminate/Contracts/Routing/UrlGenerator.php": {
       "git_blob": "ed159066c9d1df07ba9da0bcf5d35dd1be089502",
       "sha256": "0aa3131d4e2823520d7832c7d6d875efefd9de6ce9789e0c1306059f99c14465"
@@ -4395,6 +4399,38 @@
       "git_blob": "dda541aaab26c26302b34105d865a938f5a8a461",
       "sha256": "bf84433c121beb6267435ca7ff7bd48fd94d61624e4a8ecde6ed7665e6825fa5"
     },
+    "src/Illuminate/Routing/AbstractRouteCollection.php": {
+      "git_blob": "5a943a7436dd88941ee82411f5b814a319bb4dfe",
+      "sha256": "070b9cad9efe6b7104f9626e104ed9f2f86ca75352ae2ae6dd3c993631fbc943"
+    },
+    "src/Illuminate/Routing/Attributes/Controllers/Authorize.php": {
+      "git_blob": "b25d8e7aba357aea08cd549d890a3250557ad8dc",
+      "sha256": "9dc10cdb9d5fd7b4e1dcdd278b52a7b39b8e077b09e4981c7f1e349dcf74d619"
+    },
+    "src/Illuminate/Routing/Attributes/Controllers/Middleware.php": {
+      "git_blob": "02968c3c1eda80e1d6ea0941d77239fb7c60845a",
+      "sha256": "56374ede6125e9c323a7872f19da7b7491a5e204e8a412b1978e899abff1471f"
+    },
+    "src/Illuminate/Routing/Attributes/Controllers/WithoutMiddleware.php": {
+      "git_blob": "5c728949a9ba4baf4263be38180922d4bd962d88",
+      "sha256": "b774a925e87cea6642785e10dfc66a913049c9114d9c8894d5d954da5617ad1a"
+    },
+    "src/Illuminate/Routing/CallableDispatcher.php": {
+      "git_blob": "7e63e54dd9f4fd5ec14e0d404b1a57216fb6cec0",
+      "sha256": "3d70abb9f35ab93f4a68e01ac74be82bd8a107dc57e224b076fa7514007c608c"
+    },
+    "src/Illuminate/Routing/Console/ControllerMakeCommand.php": {
+      "git_blob": "96ea7d529ddf648540abb1e26d95e900273bd9ee",
+      "sha256": "b641016c647a274fd8113bb4a6f33eee3d9169ab7f4c06b523f375fd68657683"
+    },
+    "src/Illuminate/Routing/Console/MiddlewareMakeCommand.php": {
+      "git_blob": "2cc1515e6be58c50af24d81faa1341571a7c18ba",
+      "sha256": "6dd78be80cefe9770906796f7e58d3fce2fcd5e597d4b87a79b357e24a7dfb8b"
+    },
+    "src/Illuminate/Routing/Contracts/CallableDispatcher.php": {
+      "git_blob": "637c8f4d568f545ecfd9e90d01dc4735846e152d",
+      "sha256": "3af144944f52da3cb21a77e015b2534fdf41d337c14adf37d5d6f83a35e646b9"
+    },
     "src/Illuminate/Routing/Contracts/ControllerDispatcher.php": {
       "git_blob": "bcbef21778c90fe5c84f11ad654b64d14b12cc26",
       "sha256": "797d4f2ae0a1951774c911fa325c951c1708e17484e3069c0cfde7d0c3c89b47"
@@ -4406,6 +4442,10 @@
     "src/Illuminate/Routing/ControllerDispatcher.php": {
       "git_blob": "edf039630663ac5315f9218c86f04a2c79889088",
       "sha256": "af3f316677f62fd0313a03b6b757a391025456e2553194eb174e4e25b3afaf14"
+    },
+    "src/Illuminate/Routing/ControllerMiddlewareOptions.php": {
+      "git_blob": "d8c03e7b6cd81656ceb49058f263b81b86739088",
+      "sha256": "ab10f435eb22808382b2ed39d2ef01fe0fac66cd6c1c524cc2d2dae3768ca57f"
     },
     "src/Illuminate/Routing/Controllers/HasMiddleware.php": {
       "git_blob": "f04b7d6b589ed00a6bcfbc78712be358a63d9bfd",
@@ -4463,6 +4503,30 @@
       "git_blob": "e7b81e48545f0b37f2adf36a95db16faf5ca5cbd",
       "sha256": "7dda0cdec2ef648fcafd0b97bcbec66a942761b1fcc259c241bcf2450c10833f"
     },
+    "src/Illuminate/Routing/Matching/HostValidator.php": {
+      "git_blob": "a0ea7210cb5469a5a563fb494e690959285479a2",
+      "sha256": "736662315b2f788fdf80c9e2b12bca650c1ae019a89faccd141b6b09da056b65"
+    },
+    "src/Illuminate/Routing/Matching/MethodValidator.php": {
+      "git_blob": "f9cf155d89d81573b37131cf1798476a62467ce2",
+      "sha256": "163f566cbb59a454cf08728ad6d0c8c7318951ad1563a8f2a82b4b35a179f43d"
+    },
+    "src/Illuminate/Routing/Matching/SchemeValidator.php": {
+      "git_blob": "fd5d5af8fa6bb5179358bba2a81842f8ef0fbfd4",
+      "sha256": "360208eae8a16ce4f981e346d7fcbe66b78fff5809e20104506927842226e83b"
+    },
+    "src/Illuminate/Routing/Matching/UriValidator.php": {
+      "git_blob": "4dcc2cf34d691e6dd1187875158f9265bfaf983c",
+      "sha256": "20abe0d420bb005bb6be316f2987702951bdf585f5bdae2f60c123815581a60f"
+    },
+    "src/Illuminate/Routing/Matching/ValidatorInterface.php": {
+      "git_blob": "0f178f1358c4ab0b99ce181ff015ec9ce49ab862",
+      "sha256": "ded4601d9c76365adf06fa0218d9ffeef2ad94a26e5aebbb02406a038a99fda6"
+    },
+    "src/Illuminate/Routing/Middleware/SubstituteBindings.php": {
+      "git_blob": "a859469fe796f279f67a13354052d3624a03587d",
+      "sha256": "13ea349865508d27f46756793b61a3076b6788f2c929b727f21e0b20abde153f"
+    },
     "src/Illuminate/Routing/Middleware/ThrottleRequests.php": {
       "git_blob": "48759be62dfc7dc396f6dfbacc2a9b8a3fce2bbd",
       "sha256": "fca89bf4357713f91e9940e368f6d174aaae70a63a3b6f19ff5b877397ae1290"
@@ -4503,6 +4567,10 @@
       "git_blob": "968c2e0fc68d10433b4f13b554c68718a83eed5c",
       "sha256": "095fa63cdf727323ea2a16a778968b1d02047e99f874c8610290ed95838fd33d"
     },
+    "src/Illuminate/Routing/ResponseFactory.php": {
+      "git_blob": "2467737dfa68ac715c80ee7b7313ca289a99b203",
+      "sha256": "39cfa09adeaa29d10682b654833d61869092893ac026d27f375686fb0f0d7614"
+    },
     "src/Illuminate/Routing/Route.php": {
       "git_blob": "4e9f316a2cc4ea5cfd778e4e324363c30a19941a",
       "sha256": "cecef297382ad30b0f15c5348bdda253c3e81b6eeaa2b55a0e1abc577629bf54"
@@ -4515,6 +4583,14 @@
       "git_blob": "d72af385f71fd27f3a4c1334ac829dca2b89260f",
       "sha256": "e798b74b668d58f17d8363dc680a1de30e6acbfbd535e46dba0d0e7839d8ccf6"
     },
+    "src/Illuminate/Routing/RouteCollection.php": {
+      "git_blob": "89ea9de08685e6accbb409dff950026be2c624b1",
+      "sha256": "57c293d5fd13273593a8cb62990e365e9cdd7215c7ec56d73840f6033511735a"
+    },
+    "src/Illuminate/Routing/RouteCollectionInterface.php": {
+      "git_blob": "8e25d0fa105681bb4b155f2c2292dc12fe3d6de8",
+      "sha256": "7ee0a97b14099fe6504598e4ea8a44e3c5e4da9641cd91315b6670a8602d0b88"
+    },
     "src/Illuminate/Routing/RouteFileRegistrar.php": {
       "git_blob": "f94e31d8d57eed5fa64d835bf738e9598e053a7e",
       "sha256": "719a04600b26e5a7e070048e3172329ea224e46e8ac62aae9705d9b6bf8f7e39"
@@ -4523,13 +4599,29 @@
       "git_blob": "b61eb0bf63f0bdb21b6d60116d09816501ac0168",
       "sha256": "d041293d9e5bb3ed4f6097f3141594dc2013d7d08deb1e061b10d7f6eced1320"
     },
+    "src/Illuminate/Routing/RouteParameterBinder.php": {
+      "git_blob": "d3ed0782fce3f987ca841cc4e0de16e42063ea8d",
+      "sha256": "7c896777723c72bab2e6c7e06571a7b228746a585b3de7c0346ea4ee1f7c380a"
+    },
+    "src/Illuminate/Routing/RouteRegistrar.php": {
+      "git_blob": "48851ef8684d4080a269c0400ca8905d14aeacc2",
+      "sha256": "54b62a44126c1c7b95f333a0f7f04685a66c3842daadd9b0c30e9c643f1f3e64"
+    },
     "src/Illuminate/Routing/RouteUri.php": {
       "git_blob": "77003fac9a92da5a738aee1e3d4efe6ebc53e9fc",
       "sha256": "73d6215f1e4faf5efaa8ef4a9654ec5e27720257d08aa9cf8def8a317ce7d995"
     },
+    "src/Illuminate/Routing/RouteUrlGenerator.php": {
+      "git_blob": "016830daff68840c46b780d0e9e34bd0ce1daa93",
+      "sha256": "4ddfd4acb8f8b939cacd33caa07375ffdd0b8dc0d7694fa272e51a94b818357f"
+    },
     "src/Illuminate/Routing/Router.php": {
       "git_blob": "b97a15c06bd142755b428782182e0a989d424ff4",
       "sha256": "0cbc8d0b1cb1d42d2f688cad87e5291b351eca15d46a2322b68df4514b2ee4de"
+    },
+    "src/Illuminate/Routing/RoutingServiceProvider.php": {
+      "git_blob": "309fd7955d53195bbc1fba7b4d8c90f30b979187",
+      "sha256": "4727903abba49c9840ba9d7eec3936afc935f353fa9f33a46f7cc1620e00ff47"
     },
     "src/Illuminate/Routing/SortedMiddleware.php": {
       "git_blob": "2fa2e3c5f06fdbaea17bbeac9a5fcada4e25464d",
@@ -4538,6 +4630,10 @@
     "src/Illuminate/Routing/UrlGenerator.php": {
       "git_blob": "36dc35811549888b901f3a8f5f18e75d7be0410e",
       "sha256": "6c851a05a4ee102603fa87d9ec705e39ac61752548a98ae79167ec57afbff054"
+    },
+    "src/Illuminate/Routing/ViewController.php": {
+      "git_blob": "e99d7ff871b37f699fdd4edb781745e32d7f6310",
+      "sha256": "5a3d488b0be08f858123cf470ab2d53c2024cf7c3d62681b5122ccdd997bb60d"
     },
     "src/Illuminate/Session/ArraySessionHandler.php": {
       "git_blob": "bb317bbdf93849e1ebd6b43524dd7627a72c1442",
@@ -63356,6 +63452,763 @@
           "return_type": "",
           "doc_return": "void",
           "signature": "function substituteImplicitBindings($route)"
+        }
+      }
+    },
+    "Illuminate\\Contracts\\Routing\\ResponseFactory": {
+      "kind": "interface",
+      "path": "src/Illuminate/Contracts/Routing/ResponseFactory.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "make": {
+          "origin": "Illuminate\\Contracts\\Routing\\ResponseFactory",
+          "path": "src/Illuminate/Contracts/Routing/ResponseFactory.php",
+          "line": 18,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "content",
+              "type": "",
+              "optional": true,
+              "default": "''",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            },
+            {
+              "name": "status",
+              "type": "",
+              "optional": true,
+              "default": "200",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "headers",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\Response",
+          "signature": "function make($content = '', $status = 200, array $headers = [])"
+        },
+        "noContent": {
+          "origin": "Illuminate\\Contracts\\Routing\\ResponseFactory",
+          "path": "src/Illuminate/Contracts/Routing/ResponseFactory.php",
+          "line": 27,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "status",
+              "type": "",
+              "optional": true,
+              "default": "204",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "headers",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\Response",
+          "signature": "function noContent($status = 204, array $headers = [])"
+        },
+        "view": {
+          "origin": "Illuminate\\Contracts\\Routing\\ResponseFactory",
+          "path": "src/Illuminate/Contracts/Routing/ResponseFactory.php",
+          "line": 38,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "view",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|array"
+            },
+            {
+              "name": "data",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "status",
+              "type": "",
+              "optional": true,
+              "default": "200",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "headers",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\Response",
+          "signature": "function view($view, $data = [], $status = 200, array $headers = [])"
+        },
+        "json": {
+          "origin": "Illuminate\\Contracts\\Routing\\ResponseFactory",
+          "path": "src/Illuminate/Contracts/Routing/ResponseFactory.php",
+          "line": 49,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "data",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "status",
+              "type": "",
+              "optional": true,
+              "default": "200",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "headers",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "options",
+              "type": "",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\JsonResponse",
+          "signature": "function json($data = [], $status = 200, array $headers = [], $options = 0)"
+        },
+        "jsonp": {
+          "origin": "Illuminate\\Contracts\\Routing\\ResponseFactory",
+          "path": "src/Illuminate/Contracts/Routing/ResponseFactory.php",
+          "line": 61,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "data",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "status",
+              "type": "",
+              "optional": true,
+              "default": "200",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "headers",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "options",
+              "type": "",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\JsonResponse",
+          "signature": "function jsonp($callback, $data = [], $status = 200, array $headers = [], $options = 0)"
+        },
+        "eventStream": {
+          "origin": "Illuminate\\Contracts\\Routing\\ResponseFactory",
+          "path": "src/Illuminate/Contracts/Routing/ResponseFactory.php",
+          "line": 71,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            },
+            {
+              "name": "headers",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "endStreamWith",
+              "type": "Illuminate\\Http\\StreamedEvent|string|null",
+              "optional": true,
+              "default": "'</stream>'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\StreamedEvent|string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Symfony\\Component\\HttpFoundation\\StreamedResponse",
+          "signature": "function eventStream(Closure $callback, array $headers = [], StreamedEvent|string|null $endStreamWith = '</stream>')"
+        },
+        "stream": {
+          "origin": "Illuminate\\Contracts\\Routing\\ResponseFactory",
+          "path": "src/Illuminate/Contracts/Routing/ResponseFactory.php",
+          "line": 81,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            },
+            {
+              "name": "status",
+              "type": "",
+              "optional": true,
+              "default": "200",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "headers",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Symfony\\Component\\HttpFoundation\\StreamedResponse",
+          "signature": "function stream($callback, $status = 200, array $headers = [])"
+        },
+        "streamJson": {
+          "origin": "Illuminate\\Contracts\\Routing\\ResponseFactory",
+          "path": "src/Illuminate/Contracts/Routing/ResponseFactory.php",
+          "line": 92,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "data",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "status",
+              "type": "",
+              "optional": true,
+              "default": "200",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "headers",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "encodingOptions",
+              "type": "",
+              "optional": true,
+              "default": "15",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Symfony\\Component\\HttpFoundation\\StreamedJsonResponse",
+          "signature": "function streamJson($data, $status = 200, $headers = [], $encodingOptions = 15)"
+        },
+        "streamDownload": {
+          "origin": "Illuminate\\Contracts\\Routing\\ResponseFactory",
+          "path": "src/Illuminate/Contracts/Routing/ResponseFactory.php",
+          "line": 103,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            },
+            {
+              "name": "name",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "headers",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "disposition",
+              "type": "",
+              "optional": true,
+              "default": "'attachment'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Symfony\\Component\\HttpFoundation\\StreamedResponse",
+          "signature": "function streamDownload($callback, $name = null, array $headers = [], $disposition = 'attachment')"
+        },
+        "download": {
+          "origin": "Illuminate\\Contracts\\Routing\\ResponseFactory",
+          "path": "src/Illuminate/Contracts/Routing/ResponseFactory.php",
+          "line": 114,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "file",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\SplFileInfo|string"
+            },
+            {
+              "name": "name",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "headers",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "disposition",
+              "type": "",
+              "optional": true,
+              "default": "'attachment'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Symfony\\Component\\HttpFoundation\\BinaryFileResponse",
+          "signature": "function download($file, $name = null, array $headers = [], $disposition = 'attachment')"
+        },
+        "file": {
+          "origin": "Illuminate\\Contracts\\Routing\\ResponseFactory",
+          "path": "src/Illuminate/Contracts/Routing/ResponseFactory.php",
+          "line": 123,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "file",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\SplFileInfo|string"
+            },
+            {
+              "name": "headers",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Symfony\\Component\\HttpFoundation\\BinaryFileResponse",
+          "signature": "function file($file, array $headers = [])"
+        },
+        "redirectTo": {
+          "origin": "Illuminate\\Contracts\\Routing\\ResponseFactory",
+          "path": "src/Illuminate/Contracts/Routing/ResponseFactory.php",
+          "line": 134,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "status",
+              "type": "",
+              "optional": true,
+              "default": "302",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "headers",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "secure",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\RedirectResponse",
+          "signature": "function redirectTo($path, $status = 302, $headers = [], $secure = null)"
+        },
+        "redirectToRoute": {
+          "origin": "Illuminate\\Contracts\\Routing\\ResponseFactory",
+          "path": "src/Illuminate/Contracts/Routing/ResponseFactory.php",
+          "line": 145,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "route",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\BackedEnum|string"
+            },
+            {
+              "name": "parameters",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "status",
+              "type": "",
+              "optional": true,
+              "default": "302",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "headers",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\RedirectResponse",
+          "signature": "function redirectToRoute($route, $parameters = [], $status = 302, $headers = [])"
+        },
+        "redirectToAction": {
+          "origin": "Illuminate\\Contracts\\Routing\\ResponseFactory",
+          "path": "src/Illuminate/Contracts/Routing/ResponseFactory.php",
+          "line": 156,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "action",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            },
+            {
+              "name": "parameters",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "status",
+              "type": "",
+              "optional": true,
+              "default": "302",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "headers",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\RedirectResponse",
+          "signature": "function redirectToAction($action, $parameters = [], $status = 302, $headers = [])"
+        },
+        "redirectGuest": {
+          "origin": "Illuminate\\Contracts\\Routing\\ResponseFactory",
+          "path": "src/Illuminate/Contracts/Routing/ResponseFactory.php",
+          "line": 167,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "status",
+              "type": "",
+              "optional": true,
+              "default": "302",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "headers",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "secure",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\RedirectResponse",
+          "signature": "function redirectGuest($path, $status = 302, $headers = [], $secure = null)"
+        },
+        "redirectToIntended": {
+          "origin": "Illuminate\\Contracts\\Routing\\ResponseFactory",
+          "path": "src/Illuminate/Contracts/Routing/ResponseFactory.php",
+          "line": 178,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "'/'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "status",
+              "type": "",
+              "optional": true,
+              "default": "302",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "headers",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "secure",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\RedirectResponse",
+          "signature": "function redirectToIntended($default = '/', $status = 302, $headers = [], $secure = null)"
         }
       }
     },
@@ -235598,6 +236451,987 @@
         }
       }
     },
+    "Illuminate\\Routing\\AbstractRouteCollection": {
+      "kind": "class",
+      "path": "src/Illuminate/Routing/AbstractRouteCollection.php",
+      "line": 18,
+      "parents": [],
+      "interfaces": [
+        "Countable",
+        "IteratorAggregate",
+        "Illuminate\\Routing\\RouteCollectionInterface"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "handleMatchedRoute": {
+          "origin": "Illuminate\\Routing\\AbstractRouteCollection",
+          "path": "src/Illuminate/Routing/AbstractRouteCollection.php",
+          "line": 29,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "Illuminate\\Http\\Request",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            },
+            {
+              "name": "route",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Routing\\Route|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\Route",
+          "signature": "function handleMatchedRoute(Request $request, $route)"
+        },
+        "checkForAlternateVerbs": {
+          "origin": "Illuminate\\Routing\\AbstractRouteCollection",
+          "path": "src/Illuminate/Routing/AbstractRouteCollection.php",
+          "line": 56,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function checkForAlternateVerbs($request)"
+        },
+        "matchAgainstRoutes": {
+          "origin": "Illuminate\\Routing\\AbstractRouteCollection",
+          "path": "src/Illuminate/Routing/AbstractRouteCollection.php",
+          "line": 79,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "routes",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Routing\\Route[]"
+            },
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            },
+            {
+              "name": "includingMethod",
+              "type": "",
+              "optional": true,
+              "default": "true",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\Route|null",
+          "signature": "function matchAgainstRoutes(array $routes, $request, $includingMethod = true)"
+        },
+        "getRouteForMethods": {
+          "origin": "Illuminate\\Routing\\AbstractRouteCollection",
+          "path": "src/Illuminate/Routing/AbstractRouteCollection.php",
+          "line": 107,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            },
+            {
+              "name": "methods",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string[]"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\Route",
+          "signature": "function getRouteForMethods($request, array $methods)"
+        },
+        "requestMethodNotAllowed": {
+          "origin": "Illuminate\\Routing\\AbstractRouteCollection",
+          "path": "src/Illuminate/Routing/AbstractRouteCollection.php",
+          "line": 128,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            },
+            {
+              "name": "others",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "method",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "never",
+          "signature": "function requestMethodNotAllowed($request, array $others, $method)"
+        },
+        "methodNotAllowed": {
+          "origin": "Illuminate\\Routing\\AbstractRouteCollection",
+          "path": "src/Illuminate/Routing/AbstractRouteCollection.php",
+          "line": 152,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "others",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "method",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function methodNotAllowed(array $others, $method)"
+        },
+        "compile": {
+          "origin": "Illuminate\\Routing\\AbstractRouteCollection",
+          "path": "src/Illuminate/Routing/AbstractRouteCollection.php",
+          "line": 169,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function compile()"
+        },
+        "dumper": {
+          "origin": "Illuminate\\Routing\\AbstractRouteCollection",
+          "path": "src/Illuminate/Routing/AbstractRouteCollection.php",
+          "line": 198,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Symfony\\Component\\Routing\\Matcher\\Dumper\\CompiledUrlMatcherDumper",
+          "signature": "function dumper()"
+        },
+        "toSymfonyRouteCollection": {
+          "origin": "Illuminate\\Routing\\AbstractRouteCollection",
+          "path": "src/Illuminate/Routing/AbstractRouteCollection.php",
+          "line": 208,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Symfony\\Component\\Routing\\RouteCollection",
+          "signature": "function toSymfonyRouteCollection()"
+        },
+        "addToSymfonyRoutesCollection": {
+          "origin": "Illuminate\\Routing\\AbstractRouteCollection",
+          "path": "src/Illuminate/Routing/AbstractRouteCollection.php",
+          "line": 240,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "symfonyRoutes",
+              "type": "Symfony\\Component\\Routing\\RouteCollection",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Routing\\RouteCollection"
+            },
+            {
+              "name": "route",
+              "type": "Route",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Routing\\Route"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Symfony\\Component\\Routing\\RouteCollection",
+          "signature": "function addToSymfonyRoutesCollection(SymfonyRouteCollection $symfonyRoutes, Route $route)"
+        },
+        "generateRouteName": {
+          "origin": "Illuminate\\Routing\\AbstractRouteCollection",
+          "path": "src/Illuminate/Routing/AbstractRouteCollection.php",
+          "line": 270,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function generateRouteName()"
+        },
+        "getIterator": {
+          "origin": "Illuminate\\Routing\\AbstractRouteCollection",
+          "path": "src/Illuminate/Routing/AbstractRouteCollection.php",
+          "line": 280,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "Traversable",
+          "doc_return": "ArrayIterator",
+          "signature": "function getIterator(): Traversable"
+        },
+        "count": {
+          "origin": "Illuminate\\Routing\\AbstractRouteCollection",
+          "path": "src/Illuminate/Routing/AbstractRouteCollection.php",
+          "line": 290,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "int",
+          "doc_return": "int",
+          "signature": "function count(): int"
+        }
+      }
+    },
+    "Illuminate\\Routing\\Attributes\\Controllers\\Authorize": {
+      "kind": "class",
+      "path": "src/Illuminate/Routing/Attributes/Controllers/Authorize.php",
+      "line": 11,
+      "parents": [
+        "Illuminate\\Routing\\Attributes\\Controllers\\Middleware"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Routing\\Attributes\\Controllers\\Authorize",
+          "path": "src/Illuminate/Routing/Attributes/Controllers/Authorize.php",
+          "line": 16,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "ability",
+              "type": "UnitEnum|string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "models",
+              "type": "array|string|null",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string>|string|null"
+            },
+            {
+              "name": "only",
+              "type": "?array",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "except",
+              "type": "?array",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        UnitEnum|string $ability,\n        array|string|null $models = null,\n        ?array $only = null,\n        ?array $except = null,\n    )"
+        }
+      }
+    },
+    "Illuminate\\Routing\\Attributes\\Controllers\\Middleware": {
+      "kind": "class",
+      "path": "src/Illuminate/Routing/Attributes/Controllers/Middleware.php",
+      "line": 9,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Routing\\Attributes\\Controllers\\Middleware",
+          "path": "src/Illuminate/Routing/Attributes/Controllers/Middleware.php",
+          "line": 15,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "middleware",
+              "type": "Closure|string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "only",
+              "type": "?array",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string>|null"
+            },
+            {
+              "name": "except",
+              "type": "?array",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string>|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public Closure|string $middleware,\n        public ?array $only = null,\n        public ?array $except = null,\n    )"
+        }
+      }
+    },
+    "Illuminate\\Routing\\Attributes\\Controllers\\WithoutMiddleware": {
+      "kind": "class",
+      "path": "src/Illuminate/Routing/Attributes/Controllers/WithoutMiddleware.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Routing\\Attributes\\Controllers\\WithoutMiddleware",
+          "path": "src/Illuminate/Routing/Attributes/Controllers/WithoutMiddleware.php",
+          "line": 14,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "middleware",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "only",
+              "type": "?array",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string>|null"
+            },
+            {
+              "name": "except",
+              "type": "?array",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string>|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public string $middleware,\n        public ?array $only = null,\n        public ?array $except = null,\n    )"
+        }
+      }
+    },
+    "Illuminate\\Routing\\CallableDispatcher": {
+      "kind": "class",
+      "path": "src/Illuminate/Routing/CallableDispatcher.php",
+      "line": 9,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Routing\\Contracts\\CallableDispatcher"
+      ],
+      "traits": [
+        "Illuminate\\Routing\\ResolvesRouteDependencies"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Routing\\CallableDispatcher",
+          "path": "src/Illuminate/Routing/CallableDispatcher.php",
+          "line": 25,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "container",
+              "type": "Illuminate\\Container\\Container",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Container\\Container"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(Container $container)"
+        },
+        "dispatch": {
+          "origin": "Illuminate\\Routing\\CallableDispatcher",
+          "path": "src/Illuminate/Routing/CallableDispatcher.php",
+          "line": 37,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "route",
+              "type": "Route",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Routing\\Route"
+            },
+            {
+              "name": "callable",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function dispatch(Route $route, $callable)"
+        },
+        "resolveParameters": {
+          "origin": "Illuminate\\Routing\\CallableDispatcher",
+          "path": "src/Illuminate/Routing/CallableDispatcher.php",
+          "line": 49,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "route",
+              "type": "Route",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Routing\\Route"
+            },
+            {
+              "name": "callable",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function resolveParameters(Route $route, $callable)"
+        }
+      }
+    },
+    "Illuminate\\Routing\\Console\\ControllerMakeCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Routing/Console/ControllerMakeCommand.php",
+      "line": 18,
+      "parents": [
+        "Illuminate\\Console\\GeneratorCommand"
+      ],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Console\\Concerns\\CreatesMatchingTest"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "getStub": {
+          "origin": "Illuminate\\Routing\\Console\\ControllerMakeCommand",
+          "path": "src/Illuminate/Routing/Console/ControllerMakeCommand.php",
+          "line": 48,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getStub()"
+        },
+        "resolveStubPath": {
+          "origin": "Illuminate\\Routing\\Console\\ControllerMakeCommand",
+          "path": "src/Illuminate/Routing/Console/ControllerMakeCommand.php",
+          "line": 85,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "stub",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function resolveStubPath($stub)"
+        },
+        "getDefaultNamespace": {
+          "origin": "Illuminate\\Routing\\Console\\ControllerMakeCommand",
+          "path": "src/Illuminate/Routing/Console/ControllerMakeCommand.php",
+          "line": 98,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "rootNamespace",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getDefaultNamespace($rootNamespace)"
+        },
+        "buildClass": {
+          "origin": "Illuminate\\Routing\\Console\\ControllerMakeCommand",
+          "path": "src/Illuminate/Routing/Console/ControllerMakeCommand.php",
+          "line": 111,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function buildClass($name)"
+        },
+        "buildParentReplacements": {
+          "origin": "Illuminate\\Routing\\Console\\ControllerMakeCommand",
+          "path": "src/Illuminate/Routing/Console/ControllerMakeCommand.php",
+          "line": 149,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function buildParentReplacements()"
+        },
+        "buildModelReplacements": {
+          "origin": "Illuminate\\Routing\\Console\\ControllerMakeCommand",
+          "path": "src/Illuminate/Routing/Console/ControllerMakeCommand.php",
+          "line": 177,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "replace",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function buildModelReplacements(array $replace)"
+        },
+        "parseModel": {
+          "origin": "Illuminate\\Routing\\Console\\ControllerMakeCommand",
+          "path": "src/Illuminate/Routing/Console/ControllerMakeCommand.php",
+          "line": 208,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "model",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function parseModel($model)"
+        },
+        "buildFormRequestReplacements": {
+          "origin": "Illuminate\\Routing\\Console\\ControllerMakeCommand",
+          "path": "src/Illuminate/Routing/Console/ControllerMakeCommand.php",
+          "line": 224,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "replace",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "modelClass",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function buildFormRequestReplacements(array $replace, $modelClass)"
+        },
+        "generateFormRequests": {
+          "origin": "Illuminate\\Routing\\Console\\ControllerMakeCommand",
+          "path": "src/Illuminate/Routing/Console/ControllerMakeCommand.php",
+          "line": 266,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "modelClass",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "storeRequestClass",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "updateRequestClass",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function generateFormRequests($modelClass, $storeRequestClass, $updateRequestClass)"
+        },
+        "getOptions": {
+          "origin": "Illuminate\\Routing\\Console\\ControllerMakeCommand",
+          "path": "src/Illuminate/Routing/Console/ControllerMakeCommand.php",
+          "line": 288,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function getOptions()"
+        },
+        "afterPromptingForMissingArguments": {
+          "origin": "Illuminate\\Routing\\Console\\ControllerMakeCommand",
+          "path": "src/Illuminate/Routing/Console/ControllerMakeCommand.php",
+          "line": 311,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "input",
+              "type": "Symfony\\Component\\Console\\Input\\InputInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Console\\Input\\InputInterface"
+            },
+            {
+              "name": "output",
+              "type": "Symfony\\Component\\Console\\Output\\OutputInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Console\\Output\\OutputInterface"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function afterPromptingForMissingArguments(InputInterface $input, OutputInterface $output)"
+        }
+      }
+    },
+    "Illuminate\\Routing\\Console\\MiddlewareMakeCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Routing/Console/MiddlewareMakeCommand.php",
+      "line": 10,
+      "parents": [
+        "Illuminate\\Console\\GeneratorCommand"
+      ],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Console\\Concerns\\CreatesMatchingTest"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "getStub": {
+          "origin": "Illuminate\\Routing\\Console\\MiddlewareMakeCommand",
+          "path": "src/Illuminate/Routing/Console/MiddlewareMakeCommand.php",
+          "line": 40,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getStub()"
+        },
+        "resolveStubPath": {
+          "origin": "Illuminate\\Routing\\Console\\MiddlewareMakeCommand",
+          "path": "src/Illuminate/Routing/Console/MiddlewareMakeCommand.php",
+          "line": 51,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "stub",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function resolveStubPath($stub)"
+        },
+        "getDefaultNamespace": {
+          "origin": "Illuminate\\Routing\\Console\\MiddlewareMakeCommand",
+          "path": "src/Illuminate/Routing/Console/MiddlewareMakeCommand.php",
+          "line": 64,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "rootNamespace",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getDefaultNamespace($rootNamespace)"
+        }
+      }
+    },
+    "Illuminate\\Routing\\Contracts\\CallableDispatcher": {
+      "kind": "interface",
+      "path": "src/Illuminate/Routing/Contracts/CallableDispatcher.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "dispatch": {
+          "origin": "Illuminate\\Routing\\Contracts\\CallableDispatcher",
+          "path": "src/Illuminate/Routing/Contracts/CallableDispatcher.php",
+          "line": 16,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "route",
+              "type": "Illuminate\\Routing\\Route",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Routing\\Route"
+            },
+            {
+              "name": "callable",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function dispatch(Route $route, $callable)"
+        }
+      }
+    },
     "Illuminate\\Routing\\Contracts\\ControllerDispatcher": {
       "kind": "interface",
       "path": "src/Illuminate/Routing/Contracts/ControllerDispatcher.php",
@@ -235952,6 +237786,86 @@
           "return_type": "",
           "doc_return": "array",
           "signature": "function getMiddleware($controller, $method)"
+        }
+      }
+    },
+    "Illuminate\\Routing\\ControllerMiddlewareOptions": {
+      "kind": "class",
+      "path": "src/Illuminate/Routing/ControllerMiddlewareOptions.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Routing\\ControllerMiddlewareOptions",
+          "path": "src/Illuminate/Routing/ControllerMiddlewareOptions.php",
+          "line": 19,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "options",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": true,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(array &$options)"
+        },
+        "only": {
+          "origin": "Illuminate\\Routing\\ControllerMiddlewareOptions",
+          "path": "src/Illuminate/Routing/ControllerMiddlewareOptions.php",
+          "line": 30,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "methods",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function only($methods)"
+        },
+        "except": {
+          "origin": "Illuminate\\Routing\\ControllerMiddlewareOptions",
+          "path": "src/Illuminate/Routing/ControllerMiddlewareOptions.php",
+          "line": 43,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "methods",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function except($methods)"
         }
       }
     },
@@ -236828,6 +238742,229 @@
         }
       }
     },
+    "Illuminate\\Routing\\Matching\\HostValidator": {
+      "kind": "class",
+      "path": "src/Illuminate/Routing/Matching/HostValidator.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Routing\\Matching\\ValidatorInterface"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "matches": {
+          "origin": "Illuminate\\Routing\\Matching\\HostValidator",
+          "path": "src/Illuminate/Routing/Matching/HostValidator.php",
+          "line": 17,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "route",
+              "type": "Illuminate\\Routing\\Route",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Routing\\Route"
+            },
+            {
+              "name": "request",
+              "type": "Illuminate\\Http\\Request",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function matches(Route $route, Request $request)"
+        }
+      }
+    },
+    "Illuminate\\Routing\\Matching\\MethodValidator": {
+      "kind": "class",
+      "path": "src/Illuminate/Routing/Matching/MethodValidator.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Routing\\Matching\\ValidatorInterface"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "matches": {
+          "origin": "Illuminate\\Routing\\Matching\\MethodValidator",
+          "path": "src/Illuminate/Routing/Matching/MethodValidator.php",
+          "line": 17,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "route",
+              "type": "Illuminate\\Routing\\Route",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Routing\\Route"
+            },
+            {
+              "name": "request",
+              "type": "Illuminate\\Http\\Request",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function matches(Route $route, Request $request)"
+        }
+      }
+    },
+    "Illuminate\\Routing\\Matching\\SchemeValidator": {
+      "kind": "class",
+      "path": "src/Illuminate/Routing/Matching/SchemeValidator.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Routing\\Matching\\ValidatorInterface"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "matches": {
+          "origin": "Illuminate\\Routing\\Matching\\SchemeValidator",
+          "path": "src/Illuminate/Routing/Matching/SchemeValidator.php",
+          "line": 17,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "route",
+              "type": "Illuminate\\Routing\\Route",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Routing\\Route"
+            },
+            {
+              "name": "request",
+              "type": "Illuminate\\Http\\Request",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function matches(Route $route, Request $request)"
+        }
+      }
+    },
+    "Illuminate\\Routing\\Matching\\UriValidator": {
+      "kind": "class",
+      "path": "src/Illuminate/Routing/Matching/UriValidator.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Routing\\Matching\\ValidatorInterface"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "matches": {
+          "origin": "Illuminate\\Routing\\Matching\\UriValidator",
+          "path": "src/Illuminate/Routing/Matching/UriValidator.php",
+          "line": 17,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "route",
+              "type": "Illuminate\\Routing\\Route",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Routing\\Route"
+            },
+            {
+              "name": "request",
+              "type": "Illuminate\\Http\\Request",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function matches(Route $route, Request $request)"
+        }
+      }
+    },
+    "Illuminate\\Routing\\Matching\\ValidatorInterface": {
+      "kind": "interface",
+      "path": "src/Illuminate/Routing/Matching/ValidatorInterface.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "matches": {
+          "origin": "Illuminate\\Routing\\Matching\\ValidatorInterface",
+          "path": "src/Illuminate/Routing/Matching/ValidatorInterface.php",
+          "line": 17,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "route",
+              "type": "Illuminate\\Routing\\Route",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Routing\\Route"
+            },
+            {
+              "name": "request",
+              "type": "Illuminate\\Http\\Request",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function matches(Route $route, Request $request)"
+        }
+      }
+    },
     "Illuminate\\Routing\\MiddlewareNameResolver": {
       "kind": "class",
       "path": "src/Illuminate/Routing/MiddlewareNameResolver.php",
@@ -236918,6 +239055,72 @@
           "return_type": "",
           "doc_return": "array",
           "signature": "function parseMiddlewareGroup($name, $map, $middlewareGroups)"
+        }
+      }
+    },
+    "Illuminate\\Routing\\Middleware\\SubstituteBindings": {
+      "kind": "class",
+      "path": "src/Illuminate/Routing/Middleware/SubstituteBindings.php",
+      "line": 9,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+          "path": "src/Illuminate/Routing/Middleware/SubstituteBindings.php",
+          "line": 23,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "router",
+              "type": "Illuminate\\Contracts\\Routing\\Registrar",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Routing\\Registrar"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(Registrar $router)"
+        },
+        "handle": {
+          "origin": "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+          "path": "src/Illuminate/Routing/Middleware/SubstituteBindings.php",
+          "line": 37,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            },
+            {
+              "name": "next",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function handle($request, Closure $next)"
         }
       }
     },
@@ -240867,6 +243070,863 @@
         }
       }
     },
+    "Illuminate\\Routing\\ResponseFactory": {
+      "kind": "class",
+      "path": "src/Illuminate/Routing/ResponseFactory.php",
+      "line": 21,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Routing\\ResponseFactory"
+      ],
+      "traits": [
+        "Illuminate\\Support\\Traits\\Macroable"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Routing\\ResponseFactory",
+          "path": "src/Illuminate/Routing/ResponseFactory.php",
+          "line": 45,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "view",
+              "type": "Illuminate\\Contracts\\View\\Factory",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\View\\Factory"
+            },
+            {
+              "name": "redirector",
+              "type": "Redirector",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Routing\\Redirector"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(ViewFactory $view, Redirector $redirector)"
+        },
+        "make": {
+          "origin": "Illuminate\\Routing\\ResponseFactory",
+          "path": "src/Illuminate/Routing/ResponseFactory.php",
+          "line": 59,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "content",
+              "type": "",
+              "optional": true,
+              "default": "''",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "status",
+              "type": "",
+              "optional": true,
+              "default": "200",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "headers",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\Response",
+          "signature": "function make($content = '', $status = 200, array $headers = [])"
+        },
+        "noContent": {
+          "origin": "Illuminate\\Routing\\ResponseFactory",
+          "path": "src/Illuminate/Routing/ResponseFactory.php",
+          "line": 71,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "status",
+              "type": "",
+              "optional": true,
+              "default": "204",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "headers",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\Response",
+          "signature": "function noContent($status = 204, array $headers = [])"
+        },
+        "view": {
+          "origin": "Illuminate\\Routing\\ResponseFactory",
+          "path": "src/Illuminate/Routing/ResponseFactory.php",
+          "line": 85,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "view",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|array"
+            },
+            {
+              "name": "data",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "status",
+              "type": "",
+              "optional": true,
+              "default": "200",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "headers",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\Response",
+          "signature": "function view($view, $data = [], $status = 200, array $headers = [])"
+        },
+        "json": {
+          "origin": "Illuminate\\Routing\\ResponseFactory",
+          "path": "src/Illuminate/Routing/ResponseFactory.php",
+          "line": 103,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "data",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "status",
+              "type": "",
+              "optional": true,
+              "default": "200",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "headers",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "options",
+              "type": "",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\JsonResponse",
+          "signature": "function json($data = [], $status = 200, array $headers = [], $options = 0)"
+        },
+        "jsonp": {
+          "origin": "Illuminate\\Routing\\ResponseFactory",
+          "path": "src/Illuminate/Routing/ResponseFactory.php",
+          "line": 118,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "data",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "status",
+              "type": "",
+              "optional": true,
+              "default": "200",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "headers",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "options",
+              "type": "",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\JsonResponse",
+          "signature": "function jsonp($callback, $data = [], $status = 200, array $headers = [], $options = 0)"
+        },
+        "markdown": {
+          "origin": "Illuminate\\Routing\\ResponseFactory",
+          "path": "src/Illuminate/Routing/ResponseFactory.php",
+          "line": 131,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "content",
+              "type": "",
+              "optional": true,
+              "default": "''",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "status",
+              "type": "",
+              "optional": true,
+              "default": "200",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "headers",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\Response",
+          "signature": "function markdown($content = '', $status = 200, array $headers = [])"
+        },
+        "eventStream": {
+          "origin": "Illuminate\\Routing\\ResponseFactory",
+          "path": "src/Illuminate/Routing/ResponseFactory.php",
+          "line": 146,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            },
+            {
+              "name": "headers",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "endStreamWith",
+              "type": "Illuminate\\Http\\StreamedEvent|string|null",
+              "optional": true,
+              "default": "'</stream>'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\StreamedEvent|string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Symfony\\Component\\HttpFoundation\\StreamedResponse",
+          "signature": "function eventStream(Closure $callback, array $headers = [], StreamedEvent|string|null $endStreamWith = '</stream>')"
+        },
+        "stream": {
+          "origin": "Illuminate\\Routing\\ResponseFactory",
+          "path": "src/Illuminate/Routing/ResponseFactory.php",
+          "line": 213,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable|null"
+            },
+            {
+              "name": "status",
+              "type": "",
+              "optional": true,
+              "default": "200",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "headers",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Symfony\\Component\\HttpFoundation\\StreamedResponse",
+          "signature": "function stream($callback, $status = 200, array $headers = [])"
+        },
+        "streamJson": {
+          "origin": "Illuminate\\Routing\\ResponseFactory",
+          "path": "src/Illuminate/Routing/ResponseFactory.php",
+          "line": 243,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "data",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "status",
+              "type": "",
+              "optional": true,
+              "default": "200",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "headers",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "encodingOptions",
+              "type": "",
+              "optional": true,
+              "default": "JsonResponse::DEFAULT_ENCODING_OPTIONS",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Symfony\\Component\\HttpFoundation\\StreamedJsonResponse",
+          "signature": "function streamJson($data, $status = 200, $headers = [], $encodingOptions = JsonResponse::DEFAULT_ENCODING_OPTIONS)"
+        },
+        "streamDownload": {
+          "origin": "Illuminate\\Routing\\ResponseFactory",
+          "path": "src/Illuminate/Routing/ResponseFactory.php",
+          "line": 259,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            },
+            {
+              "name": "name",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "headers",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "disposition",
+              "type": "",
+              "optional": true,
+              "default": "'attachment'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Symfony\\Component\\HttpFoundation\\StreamedResponse",
+          "signature": "function streamDownload($callback, $name = null, array $headers = [], $disposition = 'attachment')"
+        },
+        "download": {
+          "origin": "Illuminate\\Routing\\ResponseFactory",
+          "path": "src/Illuminate/Routing/ResponseFactory.php",
+          "line": 291,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "file",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\SplFileInfo|string"
+            },
+            {
+              "name": "name",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "headers",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "disposition",
+              "type": "",
+              "optional": true,
+              "default": "'attachment'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Symfony\\Component\\HttpFoundation\\BinaryFileResponse",
+          "signature": "function download($file, $name = null, array $headers = [], $disposition = 'attachment')"
+        },
+        "fallbackName": {
+          "origin": "Illuminate\\Routing\\ResponseFactory",
+          "path": "src/Illuminate/Routing/ResponseFactory.php",
+          "line": 308,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function fallbackName($name)"
+        },
+        "file": {
+          "origin": "Illuminate\\Routing\\ResponseFactory",
+          "path": "src/Illuminate/Routing/ResponseFactory.php",
+          "line": 322,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "file",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\SplFileInfo|string"
+            },
+            {
+              "name": "headers",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Symfony\\Component\\HttpFoundation\\BinaryFileResponse",
+          "signature": "function file($file, array $headers = [])"
+        },
+        "redirectTo": {
+          "origin": "Illuminate\\Routing\\ResponseFactory",
+          "path": "src/Illuminate/Routing/ResponseFactory.php",
+          "line": 336,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "status",
+              "type": "",
+              "optional": true,
+              "default": "302",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "headers",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "secure",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\RedirectResponse",
+          "signature": "function redirectTo($path, $status = 302, $headers = [], $secure = null)"
+        },
+        "redirectToRoute": {
+          "origin": "Illuminate\\Routing\\ResponseFactory",
+          "path": "src/Illuminate/Routing/ResponseFactory.php",
+          "line": 350,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "route",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\BackedEnum|string"
+            },
+            {
+              "name": "parameters",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "status",
+              "type": "",
+              "optional": true,
+              "default": "302",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "headers",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\RedirectResponse",
+          "signature": "function redirectToRoute($route, $parameters = [], $status = 302, $headers = [])"
+        },
+        "redirectToAction": {
+          "origin": "Illuminate\\Routing\\ResponseFactory",
+          "path": "src/Illuminate/Routing/ResponseFactory.php",
+          "line": 364,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "action",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            },
+            {
+              "name": "parameters",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "status",
+              "type": "",
+              "optional": true,
+              "default": "302",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "headers",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\RedirectResponse",
+          "signature": "function redirectToAction($action, $parameters = [], $status = 302, $headers = [])"
+        },
+        "redirectGuest": {
+          "origin": "Illuminate\\Routing\\ResponseFactory",
+          "path": "src/Illuminate/Routing/ResponseFactory.php",
+          "line": 378,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "status",
+              "type": "",
+              "optional": true,
+              "default": "302",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "headers",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "secure",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\RedirectResponse",
+          "signature": "function redirectGuest($path, $status = 302, $headers = [], $secure = null)"
+        },
+        "redirectToIntended": {
+          "origin": "Illuminate\\Routing\\ResponseFactory",
+          "path": "src/Illuminate/Routing/ResponseFactory.php",
+          "line": 392,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "'/'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "status",
+              "type": "",
+              "optional": true,
+              "default": "302",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "headers",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "secure",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\RedirectResponse",
+          "signature": "function redirectToIntended($default = '/', $status = 302, $headers = [], $secure = null)"
+        }
+      }
+    },
     "Illuminate\\Routing\\Route": {
       "kind": "class",
       "path": "src/Illuminate/Routing/Route.php",
@@ -242926,6 +245986,605 @@
         }
       }
     },
+    "Illuminate\\Routing\\RouteCollection": {
+      "kind": "class",
+      "path": "src/Illuminate/Routing/RouteCollection.php",
+      "line": 8,
+      "parents": [
+        "Illuminate\\Routing\\AbstractRouteCollection"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "add": {
+          "origin": "Illuminate\\Routing\\RouteCollection",
+          "path": "src/Illuminate/Routing/RouteCollection.php",
+          "line": 58,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "route",
+              "type": "Route",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Routing\\Route"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\Route",
+          "signature": "function add(Route $route)"
+        },
+        "addToCollections": {
+          "origin": "Illuminate\\Routing\\RouteCollection",
+          "path": "src/Illuminate/Routing/RouteCollection.php",
+          "line": 73,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "route",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Routing\\Route"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function addToCollections($route)"
+        },
+        "addLookups": {
+          "origin": "Illuminate\\Routing\\RouteCollection",
+          "path": "src/Illuminate/Routing/RouteCollection.php",
+          "line": 100,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "route",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Routing\\Route"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function addLookups($route)"
+        },
+        "addToActionList": {
+          "origin": "Illuminate\\Routing\\RouteCollection",
+          "path": "src/Illuminate/Routing/RouteCollection.php",
+          "line": 126,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "action",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "route",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Routing\\Route"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function addToActionList($action, $route)"
+        },
+        "inActionLookup": {
+          "origin": "Illuminate\\Routing\\RouteCollection",
+          "path": "src/Illuminate/Routing/RouteCollection.php",
+          "line": 137,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "controller",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function inActionLookup($controller)"
+        },
+        "inNameLookup": {
+          "origin": "Illuminate\\Routing\\RouteCollection",
+          "path": "src/Illuminate/Routing/RouteCollection.php",
+          "line": 148,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function inNameLookup($name)"
+        },
+        "refreshNameLookups": {
+          "origin": "Illuminate\\Routing\\RouteCollection",
+          "path": "src/Illuminate/Routing/RouteCollection.php",
+          "line": 160,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function refreshNameLookups()"
+        },
+        "refreshActionLookups": {
+          "origin": "Illuminate\\Routing\\RouteCollection",
+          "path": "src/Illuminate/Routing/RouteCollection.php",
+          "line": 178,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function refreshActionLookups()"
+        },
+        "match": {
+          "origin": "Illuminate\\Routing\\RouteCollection",
+          "path": "src/Illuminate/Routing/RouteCollection.php",
+          "line": 198,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "Illuminate\\Http\\Request",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\Route",
+          "signature": "function match(Request $request)"
+        },
+        "get": {
+          "origin": "Illuminate\\Routing\\RouteCollection",
+          "path": "src/Illuminate/Routing/RouteCollection.php",
+          "line": 216,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "method",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\Route[]",
+          "signature": "function get($method = null)"
+        },
+        "hasNamedRoute": {
+          "origin": "Illuminate\\Routing\\RouteCollection",
+          "path": "src/Illuminate/Routing/RouteCollection.php",
+          "line": 229,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function hasNamedRoute($name)"
+        },
+        "getByName": {
+          "origin": "Illuminate\\Routing\\RouteCollection",
+          "path": "src/Illuminate/Routing/RouteCollection.php",
+          "line": 240,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\Route|null",
+          "signature": "function getByName($name)"
+        },
+        "getByAction": {
+          "origin": "Illuminate\\Routing\\RouteCollection",
+          "path": "src/Illuminate/Routing/RouteCollection.php",
+          "line": 251,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "action",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\Route|null",
+          "signature": "function getByAction($action)"
+        },
+        "getRoutes": {
+          "origin": "Illuminate\\Routing\\RouteCollection",
+          "path": "src/Illuminate/Routing/RouteCollection.php",
+          "line": 261,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\Route[]",
+          "signature": "function getRoutes()"
+        },
+        "getRoutesByMethod": {
+          "origin": "Illuminate\\Routing\\RouteCollection",
+          "path": "src/Illuminate/Routing/RouteCollection.php",
+          "line": 271,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function getRoutesByMethod()"
+        },
+        "getRoutesByName": {
+          "origin": "Illuminate\\Routing\\RouteCollection",
+          "path": "src/Illuminate/Routing/RouteCollection.php",
+          "line": 287,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\Route[]",
+          "signature": "function getRoutesByName()"
+        },
+        "toSymfonyRouteCollection": {
+          "origin": "Illuminate\\Routing\\RouteCollection",
+          "path": "src/Illuminate/Routing/RouteCollection.php",
+          "line": 297,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Symfony\\Component\\Routing\\RouteCollection",
+          "signature": "function toSymfonyRouteCollection()"
+        },
+        "toCompiledRouteCollection": {
+          "origin": "Illuminate\\Routing\\RouteCollection",
+          "path": "src/Illuminate/Routing/RouteCollection.php",
+          "line": 313,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "router",
+              "type": "Router",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Routing\\Router"
+            },
+            {
+              "name": "container",
+              "type": "Illuminate\\Container\\Container",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Container\\Container"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\CompiledRouteCollection",
+          "signature": "function toCompiledRouteCollection(Router $router, Container $container)"
+        }
+      }
+    },
+    "Illuminate\\Routing\\RouteCollectionInterface": {
+      "kind": "interface",
+      "path": "src/Illuminate/Routing/RouteCollectionInterface.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "add": {
+          "origin": "Illuminate\\Routing\\RouteCollectionInterface",
+          "path": "src/Illuminate/Routing/RouteCollectionInterface.php",
+          "line": 15,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "route",
+              "type": "Route",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Routing\\Route"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\Route",
+          "signature": "function add(Route $route)"
+        },
+        "refreshNameLookups": {
+          "origin": "Illuminate\\Routing\\RouteCollectionInterface",
+          "path": "src/Illuminate/Routing/RouteCollectionInterface.php",
+          "line": 24,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function refreshNameLookups()"
+        },
+        "refreshActionLookups": {
+          "origin": "Illuminate\\Routing\\RouteCollectionInterface",
+          "path": "src/Illuminate/Routing/RouteCollectionInterface.php",
+          "line": 33,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function refreshActionLookups()"
+        },
+        "match": {
+          "origin": "Illuminate\\Routing\\RouteCollectionInterface",
+          "path": "src/Illuminate/Routing/RouteCollectionInterface.php",
+          "line": 44,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "Illuminate\\Http\\Request",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\Route",
+          "signature": "function match(Request $request)"
+        },
+        "get": {
+          "origin": "Illuminate\\Routing\\RouteCollectionInterface",
+          "path": "src/Illuminate/Routing/RouteCollectionInterface.php",
+          "line": 52,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "method",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\Route[]",
+          "signature": "function get($method = null)"
+        },
+        "hasNamedRoute": {
+          "origin": "Illuminate\\Routing\\RouteCollectionInterface",
+          "path": "src/Illuminate/Routing/RouteCollectionInterface.php",
+          "line": 60,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function hasNamedRoute($name)"
+        },
+        "getByName": {
+          "origin": "Illuminate\\Routing\\RouteCollectionInterface",
+          "path": "src/Illuminate/Routing/RouteCollectionInterface.php",
+          "line": 68,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\Route|null",
+          "signature": "function getByName($name)"
+        },
+        "getByAction": {
+          "origin": "Illuminate\\Routing\\RouteCollectionInterface",
+          "path": "src/Illuminate/Routing/RouteCollectionInterface.php",
+          "line": 76,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "action",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\Route|null",
+          "signature": "function getByAction($action)"
+        },
+        "getRoutes": {
+          "origin": "Illuminate\\Routing\\RouteCollectionInterface",
+          "path": "src/Illuminate/Routing/RouteCollectionInterface.php",
+          "line": 83,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\Route[]",
+          "signature": "function getRoutes()"
+        },
+        "getRoutesByMethod": {
+          "origin": "Illuminate\\Routing\\RouteCollectionInterface",
+          "path": "src/Illuminate/Routing/RouteCollectionInterface.php",
+          "line": 90,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function getRoutesByMethod()"
+        },
+        "getRoutesByName": {
+          "origin": "Illuminate\\Routing\\RouteCollectionInterface",
+          "path": "src/Illuminate/Routing/RouteCollectionInterface.php",
+          "line": 97,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\Route[]",
+          "signature": "function getRoutesByName()"
+        }
+      }
+    },
     "Illuminate\\Routing\\RouteFileRegistrar": {
       "kind": "class",
       "path": "src/Illuminate/Routing/RouteFileRegistrar.php",
@@ -243268,6 +246927,1150 @@
         }
       }
     },
+    "Illuminate\\Routing\\RouteParameterBinder": {
+      "kind": "class",
+      "path": "src/Illuminate/Routing/RouteParameterBinder.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Routing\\RouteParameterBinder",
+          "path": "src/Illuminate/Routing/RouteParameterBinder.php",
+          "line": 21,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "route",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Routing\\Route"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct($route)"
+        },
+        "parameters": {
+          "origin": "Illuminate\\Routing\\RouteParameterBinder",
+          "path": "src/Illuminate/Routing/RouteParameterBinder.php",
+          "line": 32,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function parameters($request)"
+        },
+        "bindPathParameters": {
+          "origin": "Illuminate\\Routing\\RouteParameterBinder",
+          "path": "src/Illuminate/Routing/RouteParameterBinder.php",
+          "line": 54,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function bindPathParameters($request)"
+        },
+        "bindHostParameters": {
+          "origin": "Illuminate\\Routing\\RouteParameterBinder",
+          "path": "src/Illuminate/Routing/RouteParameterBinder.php",
+          "line": 70,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            },
+            {
+              "name": "parameters",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function bindHostParameters($request, $parameters)"
+        },
+        "matchToKeys": {
+          "origin": "Illuminate\\Routing\\RouteParameterBinder",
+          "path": "src/Illuminate/Routing/RouteParameterBinder.php",
+          "line": 83,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "matches",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function matchToKeys(array $matches)"
+        },
+        "replaceDefaults": {
+          "origin": "Illuminate\\Routing\\RouteParameterBinder",
+          "path": "src/Illuminate/Routing/RouteParameterBinder.php",
+          "line": 102,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "parameters",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function replaceDefaults(array $parameters)"
+        }
+      }
+    },
+    "Illuminate\\Routing\\RouteRegistrar": {
+      "kind": "class",
+      "path": "src/Illuminate/Routing/RouteRegistrar.php",
+      "line": 37,
+      "parents": [],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Routing\\CreatesRegularExpressionRouteConstraints",
+        "Illuminate\\Support\\Traits\\Macroable"
+      ],
+      "trait_aliases": [
+        {
+          "trait": null,
+          "method": "__call",
+          "visibility": null,
+          "alias": "macroCall"
+        }
+      ],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Routing\\RouteRegistrar",
+          "path": "src/Illuminate/Routing/RouteRegistrar.php",
+          "line": 106,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "router",
+              "type": "Router",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Routing\\Router"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(Router $router)"
+        },
+        "attribute": {
+          "origin": "Illuminate\\Routing\\RouteRegistrar",
+          "path": "src/Illuminate/Routing/RouteRegistrar.php",
+          "line": 120,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function attribute($key, $value)"
+        },
+        "resource": {
+          "origin": "Illuminate\\Routing\\RouteRegistrar",
+          "path": "src/Illuminate/Routing/RouteRegistrar.php",
+          "line": 173,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "controller",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "options",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\PendingResourceRegistration",
+          "signature": "function resource($name, $controller, array $options = [])"
+        },
+        "apiResource": {
+          "origin": "Illuminate\\Routing\\RouteRegistrar",
+          "path": "src/Illuminate/Routing/RouteRegistrar.php",
+          "line": 186,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "controller",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "options",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\PendingResourceRegistration",
+          "signature": "function apiResource($name, $controller, array $options = [])"
+        },
+        "singleton": {
+          "origin": "Illuminate\\Routing\\RouteRegistrar",
+          "path": "src/Illuminate/Routing/RouteRegistrar.php",
+          "line": 199,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "controller",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "options",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\PendingSingletonResourceRegistration",
+          "signature": "function singleton($name, $controller, array $options = [])"
+        },
+        "apiSingleton": {
+          "origin": "Illuminate\\Routing\\RouteRegistrar",
+          "path": "src/Illuminate/Routing/RouteRegistrar.php",
+          "line": 212,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "controller",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "options",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\PendingSingletonResourceRegistration",
+          "signature": "function apiSingleton($name, $controller, array $options = [])"
+        },
+        "group": {
+          "origin": "Illuminate\\Routing\\RouteRegistrar",
+          "path": "src/Illuminate/Routing/RouteRegistrar.php",
+          "line": 223,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure|array|string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function group($callback)"
+        },
+        "match": {
+          "origin": "Illuminate\\Routing\\RouteRegistrar",
+          "path": "src/Illuminate/Routing/RouteRegistrar.php",
+          "line": 238,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "methods",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            },
+            {
+              "name": "uri",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "action",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure|array|string|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\Route",
+          "signature": "function match($methods, $uri, $action = null)"
+        },
+        "metadata": {
+          "origin": "Illuminate\\Routing\\RouteRegistrar",
+          "path": "src/Illuminate/Routing/RouteRegistrar.php",
+          "line": 249,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "metadata",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function metadata(array $metadata)"
+        },
+        "registerRoute": {
+          "origin": "Illuminate\\Routing\\RouteRegistrar",
+          "path": "src/Illuminate/Routing/RouteRegistrar.php",
+          "line": 262,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "method",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "uri",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "action",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure|array|string|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\Route",
+          "signature": "function registerRoute($method, $uri, $action = null)"
+        },
+        "compileAction": {
+          "origin": "Illuminate\\Routing\\RouteRegistrar",
+          "path": "src/Illuminate/Routing/RouteRegistrar.php",
+          "line": 277,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "action",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure|array|string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function compileAction($action)"
+        },
+        "__call": {
+          "origin": "Illuminate\\Routing\\RouteRegistrar",
+          "path": "src/Illuminate/Routing/RouteRegistrar.php",
+          "line": 322,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "method",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "parameters",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\Route|$this",
+          "signature": "function __call($method, $parameters)"
+        }
+      },
+      "documented_methods": {
+        "any": {
+          "origin": "Illuminate\\Routing\\RouteRegistrar",
+          "path": "src/Illuminate/Routing/RouteRegistrar.php",
+          "line": 14,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "uri",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "action",
+              "type": "\\Closure|array|string|null",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\Route",
+          "signature": "@method \\Illuminate\\Routing\\Route any(string$uri,\\Closure|array|string|null$action=null)",
+          "declaration_kind": "doc"
+        },
+        "delete": {
+          "origin": "Illuminate\\Routing\\RouteRegistrar",
+          "path": "src/Illuminate/Routing/RouteRegistrar.php",
+          "line": 15,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "uri",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "action",
+              "type": "\\Closure|array|string|null",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\Route",
+          "signature": "@method \\Illuminate\\Routing\\Route delete(string$uri,\\Closure|array|string|null$action=null)",
+          "declaration_kind": "doc"
+        },
+        "get": {
+          "origin": "Illuminate\\Routing\\RouteRegistrar",
+          "path": "src/Illuminate/Routing/RouteRegistrar.php",
+          "line": 16,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "uri",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "action",
+              "type": "\\Closure|array|string|null",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\Route",
+          "signature": "@method \\Illuminate\\Routing\\Route get(string$uri,\\Closure|array|string|null$action=null)",
+          "declaration_kind": "doc"
+        },
+        "options": {
+          "origin": "Illuminate\\Routing\\RouteRegistrar",
+          "path": "src/Illuminate/Routing/RouteRegistrar.php",
+          "line": 17,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "uri",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "action",
+              "type": "\\Closure|array|string|null",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\Route",
+          "signature": "@method \\Illuminate\\Routing\\Route options(string$uri,\\Closure|array|string|null$action=null)",
+          "declaration_kind": "doc"
+        },
+        "patch": {
+          "origin": "Illuminate\\Routing\\RouteRegistrar",
+          "path": "src/Illuminate/Routing/RouteRegistrar.php",
+          "line": 18,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "uri",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "action",
+              "type": "\\Closure|array|string|null",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\Route",
+          "signature": "@method \\Illuminate\\Routing\\Route patch(string$uri,\\Closure|array|string|null$action=null)",
+          "declaration_kind": "doc"
+        },
+        "post": {
+          "origin": "Illuminate\\Routing\\RouteRegistrar",
+          "path": "src/Illuminate/Routing/RouteRegistrar.php",
+          "line": 19,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "uri",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "action",
+              "type": "\\Closure|array|string|null",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\Route",
+          "signature": "@method \\Illuminate\\Routing\\Route post(string$uri,\\Closure|array|string|null$action=null)",
+          "declaration_kind": "doc"
+        },
+        "put": {
+          "origin": "Illuminate\\Routing\\RouteRegistrar",
+          "path": "src/Illuminate/Routing/RouteRegistrar.php",
+          "line": 20,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "uri",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "action",
+              "type": "\\Closure|array|string|null",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\Route",
+          "signature": "@method \\Illuminate\\Routing\\Route put(string$uri,\\Closure|array|string|null$action=null)",
+          "declaration_kind": "doc"
+        },
+        "query": {
+          "origin": "Illuminate\\Routing\\RouteRegistrar",
+          "path": "src/Illuminate/Routing/RouteRegistrar.php",
+          "line": 21,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "uri",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "action",
+              "type": "\\Closure|array|string|null",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\Route",
+          "signature": "@method \\Illuminate\\Routing\\Route query(string$uri,\\Closure|array|string|null$action=null)",
+          "declaration_kind": "doc"
+        },
+        "as": {
+          "origin": "Illuminate\\Routing\\RouteRegistrar",
+          "path": "src/Illuminate/Routing/RouteRegistrar.php",
+          "line": 22,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\RouteRegistrar",
+          "signature": "@method \\Illuminate\\Routing\\RouteRegistrar as(string$value)",
+          "declaration_kind": "doc"
+        },
+        "can": {
+          "origin": "Illuminate\\Routing\\RouteRegistrar",
+          "path": "src/Illuminate/Routing/RouteRegistrar.php",
+          "line": 23,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "ability",
+              "type": "\\UnitEnum|string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "models",
+              "type": "array|string",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\RouteRegistrar",
+          "signature": "@method \\Illuminate\\Routing\\RouteRegistrar can(\\UnitEnum|string$ability,array|string$models=[])",
+          "declaration_kind": "doc"
+        },
+        "controller": {
+          "origin": "Illuminate\\Routing\\RouteRegistrar",
+          "path": "src/Illuminate/Routing/RouteRegistrar.php",
+          "line": 24,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "controller",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\RouteRegistrar",
+          "signature": "@method \\Illuminate\\Routing\\RouteRegistrar controller(string$controller)",
+          "declaration_kind": "doc"
+        },
+        "domain": {
+          "origin": "Illuminate\\Routing\\RouteRegistrar",
+          "path": "src/Illuminate/Routing/RouteRegistrar.php",
+          "line": 25,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "\\BackedEnum|string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\RouteRegistrar",
+          "signature": "@method \\Illuminate\\Routing\\RouteRegistrar domain(\\BackedEnum|string$value)",
+          "declaration_kind": "doc"
+        },
+        "metadata": {
+          "origin": "Illuminate\\Routing\\RouteRegistrar",
+          "path": "src/Illuminate/Routing/RouteRegistrar.php",
+          "line": 26,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "metadata",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\RouteRegistrar",
+          "signature": "@method \\Illuminate\\Routing\\RouteRegistrar metadata(array$metadata)",
+          "declaration_kind": "doc"
+        },
+        "middleware": {
+          "origin": "Illuminate\\Routing\\RouteRegistrar",
+          "path": "src/Illuminate/Routing/RouteRegistrar.php",
+          "line": 27,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "middleware",
+              "type": "array|string|null",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\RouteRegistrar",
+          "signature": "@method \\Illuminate\\Routing\\RouteRegistrar middleware(array|string|null$middleware)",
+          "declaration_kind": "doc"
+        },
+        "missing": {
+          "origin": "Illuminate\\Routing\\RouteRegistrar",
+          "path": "src/Illuminate/Routing/RouteRegistrar.php",
+          "line": 28,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "missing",
+              "type": "\\Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\RouteRegistrar",
+          "signature": "@method \\Illuminate\\Routing\\RouteRegistrar missing(\\Closure$missing)",
+          "declaration_kind": "doc"
+        },
+        "name": {
+          "origin": "Illuminate\\Routing\\RouteRegistrar",
+          "path": "src/Illuminate/Routing/RouteRegistrar.php",
+          "line": 29,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "\\BackedEnum|string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\RouteRegistrar",
+          "signature": "@method \\Illuminate\\Routing\\RouteRegistrar name(\\BackedEnum|string$value)",
+          "declaration_kind": "doc"
+        },
+        "namespace": {
+          "origin": "Illuminate\\Routing\\RouteRegistrar",
+          "path": "src/Illuminate/Routing/RouteRegistrar.php",
+          "line": 30,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "string|null",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\RouteRegistrar",
+          "signature": "@method \\Illuminate\\Routing\\RouteRegistrar namespace(string|null$value)",
+          "declaration_kind": "doc"
+        },
+        "prefix": {
+          "origin": "Illuminate\\Routing\\RouteRegistrar",
+          "path": "src/Illuminate/Routing/RouteRegistrar.php",
+          "line": 31,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "prefix",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\RouteRegistrar",
+          "signature": "@method \\Illuminate\\Routing\\RouteRegistrar prefix(string$prefix)",
+          "declaration_kind": "doc"
+        },
+        "scopeBindings": {
+          "origin": "Illuminate\\Routing\\RouteRegistrar",
+          "path": "src/Illuminate/Routing/RouteRegistrar.php",
+          "line": 32,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\RouteRegistrar",
+          "signature": "@method \\Illuminate\\Routing\\RouteRegistrar scopeBindings()",
+          "declaration_kind": "doc"
+        },
+        "where": {
+          "origin": "Illuminate\\Routing\\RouteRegistrar",
+          "path": "src/Illuminate/Routing/RouteRegistrar.php",
+          "line": 33,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "where",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\RouteRegistrar",
+          "signature": "@method \\Illuminate\\Routing\\RouteRegistrar where(array$where)",
+          "declaration_kind": "doc"
+        },
+        "withoutMiddleware": {
+          "origin": "Illuminate\\Routing\\RouteRegistrar",
+          "path": "src/Illuminate/Routing/RouteRegistrar.php",
+          "line": 34,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "middleware",
+              "type": "array|string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\RouteRegistrar",
+          "signature": "@method \\Illuminate\\Routing\\RouteRegistrar withoutMiddleware(array|string$middleware)",
+          "declaration_kind": "doc"
+        },
+        "withoutScopedBindings": {
+          "origin": "Illuminate\\Routing\\RouteRegistrar",
+          "path": "src/Illuminate/Routing/RouteRegistrar.php",
+          "line": 35,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\RouteRegistrar",
+          "signature": "@method \\Illuminate\\Routing\\RouteRegistrar withoutScopedBindings()",
+          "declaration_kind": "doc"
+        }
+      },
+      "mixins": []
+    },
     "Illuminate\\Routing\\RouteUri": {
       "kind": "class",
       "path": "src/Illuminate/Routing/RouteUri.php",
@@ -243331,6 +248134,484 @@
           "return_type": "",
           "doc_return": "static",
           "signature": "function parse($uri)"
+        }
+      }
+    },
+    "Illuminate\\Routing\\RouteUrlGenerator": {
+      "kind": "class",
+      "path": "src/Illuminate/Routing/RouteUrlGenerator.php",
+      "line": 13,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Routing\\RouteUrlGenerator",
+          "path": "src/Illuminate/Routing/RouteUrlGenerator.php",
+          "line": 64,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "url",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Routing\\UrlGenerator"
+            },
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct($url, $request)"
+        },
+        "to": {
+          "origin": "Illuminate\\Routing\\RouteUrlGenerator",
+          "path": "src/Illuminate/Routing/RouteUrlGenerator.php",
+          "line": 80,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "route",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Routing\\Route"
+            },
+            {
+              "name": "parameters",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "absolute",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function to($route, $parameters = [], $absolute = false)"
+        },
+        "getRouteDomain": {
+          "origin": "Illuminate\\Routing\\RouteUrlGenerator",
+          "path": "src/Illuminate/Routing/RouteUrlGenerator.php",
+          "line": 124,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "route",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Routing\\Route"
+            },
+            {
+              "name": "parameters",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": true,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|null",
+          "signature": "function getRouteDomain($route, &$parameters)"
+        },
+        "formatDomain": {
+          "origin": "Illuminate\\Routing\\RouteUrlGenerator",
+          "path": "src/Illuminate/Routing/RouteUrlGenerator.php",
+          "line": 136,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "route",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Routing\\Route"
+            },
+            {
+              "name": "parameters",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": true,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function formatDomain($route, &$parameters)"
+        },
+        "getRouteScheme": {
+          "origin": "Illuminate\\Routing\\RouteUrlGenerator",
+          "path": "src/Illuminate/Routing/RouteUrlGenerator.php",
+          "line": 149,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "route",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Routing\\Route"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getRouteScheme($route)"
+        },
+        "addPortToDomain": {
+          "origin": "Illuminate\\Routing\\RouteUrlGenerator",
+          "path": "src/Illuminate/Routing/RouteUrlGenerator.php",
+          "line": 166,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "domain",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function addPortToDomain($domain)"
+        },
+        "formatParameters": {
+          "origin": "Illuminate\\Routing\\RouteUrlGenerator",
+          "path": "src/Illuminate/Routing/RouteUrlGenerator.php",
+          "line": 184,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "route",
+              "type": "Route",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Routing\\Route"
+            },
+            {
+              "name": "parameters",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function formatParameters(Route $route, $parameters)"
+        },
+        "replaceRootParameters": {
+          "origin": "Illuminate\\Routing\\RouteUrlGenerator",
+          "path": "src/Illuminate/Routing/RouteUrlGenerator.php",
+          "line": 318,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "route",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Routing\\Route"
+            },
+            {
+              "name": "domain",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "parameters",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": true,
+              "doc_type": "array"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function replaceRootParameters($route, $domain, &$parameters)"
+        },
+        "replaceRouteParameters": {
+          "origin": "Illuminate\\Routing\\RouteUrlGenerator",
+          "path": "src/Illuminate/Routing/RouteUrlGenerator.php",
+          "line": 334,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "parameters",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": true,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function replaceRouteParameters($path, array &$parameters)"
+        },
+        "replaceNamedParameters": {
+          "origin": "Illuminate\\Routing\\RouteUrlGenerator",
+          "path": "src/Illuminate/Routing/RouteUrlGenerator.php",
+          "line": 357,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "parameters",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": true,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function replaceNamedParameters($path, &$parameters)"
+        },
+        "encodeParameter": {
+          "origin": "Illuminate\\Routing\\RouteUrlGenerator",
+          "path": "src/Illuminate/Routing/RouteUrlGenerator.php",
+          "line": 380,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function encodeParameter($value)"
+        },
+        "addQueryString": {
+          "origin": "Illuminate\\Routing\\RouteUrlGenerator",
+          "path": "src/Illuminate/Routing/RouteUrlGenerator.php",
+          "line": 398,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "uri",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "parameters",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function addQueryString($uri, array $parameters)"
+        },
+        "getRouteQueryString": {
+          "origin": "Illuminate\\Routing\\RouteUrlGenerator",
+          "path": "src/Illuminate/Routing/RouteUrlGenerator.php",
+          "line": 418,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "parameters",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getRouteQueryString(array $parameters)"
+        },
+        "getStringParameters": {
+          "origin": "Illuminate\\Routing\\RouteUrlGenerator",
+          "path": "src/Illuminate/Routing/RouteUrlGenerator.php",
+          "line": 456,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "parameters",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function getStringParameters(array $parameters)"
+        },
+        "getNumericParameters": {
+          "origin": "Illuminate\\Routing\\RouteUrlGenerator",
+          "path": "src/Illuminate/Routing/RouteUrlGenerator.php",
+          "line": 467,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "parameters",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function getNumericParameters(array $parameters)"
+        },
+        "defaults": {
+          "origin": "Illuminate\\Routing\\RouteUrlGenerator",
+          "path": "src/Illuminate/Routing/RouteUrlGenerator.php",
+          "line": 478,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "defaults",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function defaults(array $defaults)"
         }
       }
     },
@@ -245835,6 +251116,149 @@
         "Illuminate\\Routing\\RouteRegistrar"
       ]
     },
+    "Illuminate\\Routing\\RoutingServiceProvider": {
+      "kind": "class",
+      "path": "src/Illuminate/Routing/RoutingServiceProvider.php",
+      "line": 17,
+      "parents": [
+        "Illuminate\\Support\\ServiceProvider"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "register": {
+          "origin": "Illuminate\\Routing\\RoutingServiceProvider",
+          "path": "src/Illuminate/Routing/RoutingServiceProvider.php",
+          "line": 24,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function register()"
+        },
+        "registerRouter": {
+          "origin": "Illuminate\\Routing\\RoutingServiceProvider",
+          "path": "src/Illuminate/Routing/RoutingServiceProvider.php",
+          "line": 41,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function registerRouter()"
+        },
+        "registerUrlGenerator": {
+          "origin": "Illuminate\\Routing\\RoutingServiceProvider",
+          "path": "src/Illuminate/Routing/RoutingServiceProvider.php",
+          "line": 53,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function registerUrlGenerator()"
+        },
+        "requestRebinder": {
+          "origin": "Illuminate\\Routing\\RoutingServiceProvider",
+          "path": "src/Illuminate/Routing/RoutingServiceProvider.php",
+          "line": 100,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Closure",
+          "signature": "function requestRebinder()"
+        },
+        "registerRedirector": {
+          "origin": "Illuminate\\Routing\\RoutingServiceProvider",
+          "path": "src/Illuminate/Routing/RoutingServiceProvider.php",
+          "line": 112,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function registerRedirector()"
+        },
+        "registerPsrRequest": {
+          "origin": "Illuminate\\Routing\\RoutingServiceProvider",
+          "path": "src/Illuminate/Routing/RoutingServiceProvider.php",
+          "line": 135,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function registerPsrRequest()"
+        },
+        "registerPsrResponse": {
+          "origin": "Illuminate\\Routing\\RoutingServiceProvider",
+          "path": "src/Illuminate/Routing/RoutingServiceProvider.php",
+          "line": 162,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function registerPsrResponse()"
+        },
+        "registerResponseFactory": {
+          "origin": "Illuminate\\Routing\\RoutingServiceProvider",
+          "path": "src/Illuminate/Routing/RoutingServiceProvider.php",
+          "line": 178,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function registerResponseFactory()"
+        },
+        "registerCallableDispatcher": {
+          "origin": "Illuminate\\Routing\\RoutingServiceProvider",
+          "path": "src/Illuminate/Routing/RoutingServiceProvider.php",
+          "line": 190,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function registerCallableDispatcher()"
+        },
+        "registerControllerDispatcher": {
+          "origin": "Illuminate\\Routing\\RoutingServiceProvider",
+          "path": "src/Illuminate/Routing/RoutingServiceProvider.php",
+          "line": 202,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function registerControllerDispatcher()"
+        }
+      }
+    },
     "Illuminate\\Routing\\SortedMiddleware": {
       "kind": "class",
       "path": "src/Illuminate/Routing/SortedMiddleware.php",
@@ -247383,6 +252807,96 @@
           "return_type": "",
           "doc_return": "$this",
           "signature": "function setRootControllerNamespace($rootNamespace)"
+        }
+      }
+    },
+    "Illuminate\\Routing\\ViewController": {
+      "kind": "class",
+      "path": "src/Illuminate/Routing/ViewController.php",
+      "line": 7,
+      "parents": [
+        "Illuminate\\Routing\\Controller"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Routing\\ViewController",
+          "path": "src/Illuminate/Routing/ViewController.php",
+          "line": 21,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "response",
+              "type": "Illuminate\\Contracts\\Routing\\ResponseFactory",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Routing\\ResponseFactory"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(ResponseFactory $response)"
+        },
+        "__invoke": {
+          "origin": "Illuminate\\Routing\\ViewController",
+          "path": "src/Illuminate/Routing/ViewController.php",
+          "line": 32,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "args",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": true,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": true,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\Response",
+          "signature": "function __invoke(...$args)"
+        },
+        "callAction": {
+          "origin": "Illuminate\\Routing\\ViewController",
+          "path": "src/Illuminate/Routing/ViewController.php",
+          "line": 55,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "method",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "parameters",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Symfony\\Component\\HttpFoundation\\Response",
+          "signature": "function callAction($method, $parameters)"
         }
       }
     },

@@ -1,0 +1,8 @@
+namespace {{ namespace }};
+
+use type {{ rootNamespace }}Http\Controllers\Controller;
+use type Illuminate\Http\{Request, Response};
+
+final class {{ class }} extends Controller {
+    //
+}

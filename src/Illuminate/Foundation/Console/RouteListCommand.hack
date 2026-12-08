@@ -82,7 +82,7 @@ final class RouteListCommand extends \Illuminate\Console\Command {
         $this->setInput($input);
         $json = $this->option('json') is nonnull;
 
-        if (C\is_empty($this->router->getRoutes())) {
+        if ($this->router->getRoutes()->count() === 0) {
             if ($json) {
                 await $this->getOutput()->line('[]');
             } else {
@@ -110,7 +110,7 @@ final class RouteListCommand extends \Illuminate\Console\Command {
     // Compile the routes into a displayable format.
     protected function getRoutes(): vec<RouteListRow> {
         $routes = vec[];
-        foreach ($this->router->getRoutes() as $route) {
+        foreach ($this->router->getRoutes()->getRoutes() as $route) {
             if ($route->isFallback) continue;
             $row = $this->filterRoute($this->getRouteInformation($route));
             if ($row is nonnull) $routes[] = $row;

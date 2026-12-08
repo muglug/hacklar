@@ -1,0 +1,49 @@
+namespace {{ namespace }};
+
+use type {{ namespacedModel }};
+use type {{ rootNamespace }}Http\Controllers\Controller;
+use type Illuminate\Http\{Request, Response};
+
+final class {{ class }} extends Controller {
+    // Display a listing of the resource.
+    public async function index(Request $request): Awaitable<Response> {
+        //
+        return new Response();
+    }
+
+    // Show the form for creating a new resource.
+    public async function create(Request $request): Awaitable<Response> {
+        //
+        return new Response();
+    }
+
+    // Store a newly created resource in storage.
+    public async function store(Request $request): Awaitable<Response> {
+        //
+        return new Response();
+    }
+
+    // Display the specified resource.
+    public async function show(Request $request): Awaitable<Response> {
+        ${{ modelVariable }} = $request->route()?->parameter('{{ modelVariable }}') as {{ model }};
+        return new Response();
+    }
+
+    // Show the form for editing the specified resource.
+    public async function edit(Request $request): Awaitable<Response> {
+        ${{ modelVariable }} = $request->route()?->parameter('{{ modelVariable }}') as {{ model }};
+        return new Response();
+    }
+
+    // Update the specified resource in storage.
+    public async function update(Request $request): Awaitable<Response> {
+        ${{ modelVariable }} = $request->route()?->parameter('{{ modelVariable }}') as {{ model }};
+        return new Response();
+    }
+
+    // Remove the specified resource from storage.
+    public async function destroy(Request $request): Awaitable<Response> {
+        ${{ modelVariable }} = $request->route()?->parameter('{{ modelVariable }}') as {{ model }};
+        return new Response();
+    }
+}

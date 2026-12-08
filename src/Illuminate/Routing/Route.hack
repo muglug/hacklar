@@ -6,6 +6,20 @@ use type Illuminate\Database\Eloquent\ModelNotFoundException;
 use type Illuminate\Foundation\Precognition;
 use type Illuminate\Http\{Request, Response};
 use type Illuminate\Routing\Controllers\Middleware;
+use type Illuminate\Routing\Matching\{
+    HostValidator,
+    MethodValidator,
+    SchemeValidator,
+    UriValidator,
+    ValidatorInterface,
+};
+use type Hacklar\MiddlewareReference;
+use type HackCompat\Http\RoutePath;
+use type Illuminate\Routing\Attributes\Controllers\{
+    Authorize as AuthorizeAttribute,
+    Middleware as MiddlewareAttribute,
+    WithoutMiddleware,
+};
 
 case type RouteHandler = \HackCompat\Handler | ControllerAction;
 
@@ -38,6 +52,12 @@ final class Route {
     private string $prefix = '';
     private ?bool $requiresHttps = null;
     private ?Router $router = null;
+    private ?nonnull $controller = null;
+    private bool $bindingsSubstituted = false;
+    private ?Contracts\ControllerDispatcher $controllerDispatcher = null;
+    private ?Contracts\CallableDispatcher $callableDispatcher = null;
+    // The validators used by the routes, as Laravel's static $validators.
+    public static ?vec<ValidatorInterface> $validators = null;
 
     public function __construct(
         private vec<\Hacklar\Method> $methods,
@@ -48,6 +68,11 @@ final class Route {
         private ?string $name = null,
         private ?RouteDomain $domain = null,
     ) {
+        // As in Laravel, a GET route also answers HEAD.
+        if (
+            C\contains($this->methods, \Hacklar\Method::GET) &&
+            !C\contains($this->methods, \Hacklar\Method::HEAD)
+        ) $this->methods[] = \Hacklar\Method::HEAD;
         $this->uri = '';
         $this->bindingFields = dict[];
         $this->setParsedUri($uri is string ? RouteUri::parse($uri) : $uri);
@@ -153,10 +178,42 @@ final class Route {
         return $action is ControllerAction ? $action->method() : 'Closure';
     }
 
+    // Laravel's controllerMiddleware(): the HasMiddleware declarations or
+    // the controller instance's middleware, then the attribute middleware.
+    // The per-method middleware ControllerActions takes comes last.
     public function controllerMiddleware(): vec<RouteMiddleware> {
         $action = $this->action;
         if (!($action is ControllerAction)) return vec[];
 
+        $method = $action->method();
+        $attributes = Vec\map(
+            $action->attributeMiddleware(),
+            $name ==> $this->middlewareReference($name),
+        );
+        if ($action->hasStaticMiddleware()) {
+            $provided = Vec\concat(
+                $this->staticallyProvidedControllerMiddleware($action, $method),
+                $attributes,
+            );
+        } else if (\is_a($action->controller(), nameof Controller, true)) {
+            $controller = $this->getController();
+            $provided = Vec\concat(
+                $controller is null
+                    ? vec[]
+                    : $this->controllerDispatcher()
+                        ->getMiddleware($controller, $method),
+                $attributes,
+            );
+        } else {
+            $provided = $attributes;
+        }
+        return Vec\concat($provided, $action->middleware());
+    }
+
+    protected function staticallyProvidedControllerMiddleware(
+        ControllerAction $action,
+        string $method,
+    ): vec<RouteMiddleware> {
         $declared = vec[];
         foreach ($action->declaredMiddleware() as $definition) {
             if (!($definition is Middleware)) {
@@ -166,7 +223,7 @@ final class Route {
 
             if (
                 self::methodExcludedByOptions(
-                    $action->method(),
+                    $method,
                     shape(
                         'only' => $definition->only,
                         'except' => $definition->except,
@@ -180,7 +237,111 @@ final class Route {
                 $entries is vec<_> ? $entries : vec[$entries],
             );
         }
-        return Vec\concat($declared, $action->middleware());
+        return $declared;
+    }
+
+    // Laravel's excludedControllerMiddleware(): the WithoutMiddleware
+    // attributes of the controller and method.
+    public function excludedControllerMiddleware(): vec<RouteMiddleware> {
+        $action = $this->action;
+        if (!($action is ControllerAction)) return vec[];
+        return Vec\map(
+            $action->attributeExclusions(),
+            $name ==> $this->middlewareReference($name),
+        );
+    }
+
+    // An attribute's middleware name: a group when the router has one by
+    // that name, otherwise an alias, as Laravel's MiddlewareNameResolver
+    // decides.
+    private function middlewareReference(string $name): MiddlewareReference {
+        return $this->router?->hasMiddlewareGroup($name) ?? false
+            ? MiddlewareReference::group($name)
+            : MiddlewareReference::alias($name);
+    }
+
+    // The controller attributes' middleware for the method, read when a
+    // ControllerAction is registered: the parent classes' first, then the
+    // class's, then the method's.
+    public static function attributeProvidedControllerMiddleware(
+        classname<nonnull> $class,
+        string $method,
+    ): vec<string> {
+        $targets = self::controllerAttributeTargets($class, $method);
+        if ($targets is null) return vec[];
+        list($classes, $reflectionMethod) = $targets;
+        $attributes = vec[];
+        foreach ($classes as $reflection) {
+            $attributes[] =
+                $reflection->getAttributeClass(MiddlewareAttribute::class);
+            $attributes[] =
+                $reflection->getAttributeClass(AuthorizeAttribute::class);
+        }
+        $attributes[] =
+            $reflectionMethod->getAttributeClass(MiddlewareAttribute::class);
+        $attributes[] =
+            $reflectionMethod->getAttributeClass(AuthorizeAttribute::class);
+        $names = vec[];
+        foreach (Vec\filter_nulls($attributes) as $attribute) {
+            if (
+                !self::methodExcludedByOptions(
+                    $method,
+                    shape(
+                        'only' => $attribute->only,
+                        'except' => $attribute->except,
+                    ),
+                )
+            ) $names = Vec\concat($names, $attribute->middleware);
+        }
+        return $names;
+    }
+
+    public static function attributeProvidedControllerMiddlewareExclusions(
+        classname<nonnull> $class,
+        string $method,
+    ): vec<string> {
+        $targets = self::controllerAttributeTargets($class, $method);
+        if ($targets is null) return vec[];
+        list($classes, $reflectionMethod) = $targets;
+        $attributes = vec[];
+        foreach ($classes as $reflection)
+            $attributes[] =
+                $reflection->getAttributeClass(WithoutMiddleware::class);
+        $attributes[] =
+            $reflectionMethod->getAttributeClass(WithoutMiddleware::class);
+        $names = vec[];
+        foreach (Vec\filter_nulls($attributes) as $attribute) {
+            if (
+                !self::methodExcludedByOptions(
+                    $method,
+                    shape(
+                        'only' => $attribute->only,
+                        'except' => $attribute->except,
+                    ),
+                )
+            ) $names = Vec\concat($names, $attribute->middleware);
+        }
+        return $names;
+    }
+
+    // The class, its parents (outermost first) and the method; as in
+    // Laravel, a method the class does not have reads no attributes. An
+    // invokable controller's __invoke action is its invoke() method.
+    private static function controllerAttributeTargets(
+        classname<nonnull> $class,
+        string $method,
+    ): ?(vec<\ReflectionClass>, \ReflectionMethod) {
+        if (!\class_exists($class)) return null;
+        $reflection = new \ReflectionClass(\HH\classname_to_class($class));
+        $name = $method === '__invoke' ? 'invoke' : $method;
+        if (!$reflection->hasMethod($name)) return null;
+        $classes = vec[];
+        $current = $reflection;
+        while ($current is \ReflectionClass) {
+            $classes[] = $current;
+            $current = $current->getParentClass();
+        }
+        return tuple(Vec\reverse($classes), $reflection->getMethod($name));
     }
 
     public function gatherMiddleware(): vec<RouteMiddleware> {
@@ -204,7 +365,10 @@ final class Route {
     }
 
     public function excludedMiddleware(): vec<RouteMiddleware> {
-        return $this->excludedMiddleware;
+        return Vec\concat(
+            $this->excludedMiddleware,
+            $this->excludedControllerMiddleware(),
+        );
     }
 
     <<__Override>>
@@ -292,23 +456,77 @@ final class Route {
         return $this->requiresHttps === true;
     }
 
-    // Laravel's SchemeValidator.
     public function matchesScheme(bool $secure): bool {
         $required = $this->requiresHttps;
         return $required is null || $required === $secure;
     }
 
-    // Defaults fill parameters the URI left out, as Laravel's
-    // RouteParameterBinder::replaceDefaults does.
-    public function bind(dict<string, string> $parameters): this {
-        $this->originalParameters = $parameters;
-        $bound = dict[];
-        foreach ($parameters as $key => $value)
-            $bound[$key] = $value;
-        foreach ($this->defaults as $key => $value) {
-            if (($bound[$key] ?? null) is null) $bound[$key] = $value;
+    // Determine if the route matches a given request.
+    public function matches(
+        Request $request,
+        bool $includingMethod = true,
+    ): bool {
+        foreach (self::getValidators() as $validator) {
+            if (!$includingMethod && $validator is MethodValidator) continue;
+            if (!$validator->matches($this, $request)) return false;
         }
-        $this->parameters = $bound;
+        return true;
+    }
+
+    // Get the route validators for the instance.
+    public static function getValidators(): vec<ValidatorInterface> {
+        $validators = self::$validators;
+        if ($validators is nonnull) return $validators;
+        // To match the route, we will use a chain of responsibility pattern with the
+        // validator implementations. We will spin through each one making sure it
+        // passes and then we will know if the route as a whole matches request.
+        $validators = vec[
+            new UriValidator(),
+            new MethodValidator(),
+            new SchemeValidator(),
+            new HostValidator(),
+        ];
+        self::$validators = $validators;
+        return $validators;
+    }
+
+    // The path parameters when the path matches the URI and the where()
+    // constraints; Laravel matches the compiled path regex.
+    public function matchUri(string $path): ?dict<string, string> {
+        $parameters = $this->isFallback &&
+            Str\ends_with($this->uri, '/{fallbackPlaceholder...}')
+            ? RoutePath::matchFallback($this->uri, $path)
+            : RoutePath::match($this->uri, $path);
+        return $parameters is nonnull && $this->allowsParameters($parameters)
+            ? $parameters
+            : null;
+    }
+
+    // The host parameters when the host matches the domain and the where()
+    // constraints; Laravel matches the compiled host regex.
+    public function matchHost(string $host): ?dict<string, string> {
+        $parameters = $this->matchDomain($host);
+        return $parameters is nonnull && $this->allowsParameters($parameters)
+            ? $parameters
+            : null;
+    }
+
+    private function allowsParameters(dict<string, string> $parameters): bool {
+        foreach ($this->wheres as $key => $allows) {
+            $value = $parameters[$key] ?? null;
+            if ($value is nonnull && !$allows($value)) return false;
+        }
+        return true;
+    }
+
+    // Bind the route to a request. Defaults fill parameters the URI left
+    // out (RouteParameterBinder::replaceDefaults); the original parameters
+    // are the matched strings, before defaults.
+    public function bind(Request $request): this {
+        $binder = new RouteParameterBinder($this);
+        $parameters = $binder->matchedParameters($request);
+        $this->originalParameters = $parameters;
+        $this->parameters = $binder->replaceDefaults($parameters);
         return $this;
     }
 
@@ -366,6 +584,53 @@ final class Route {
 
     public function isControllerAction(): bool {
         return $this->action is ControllerAction;
+    }
+
+    public function controllerAction(): ?ControllerAction {
+        $action = $this->action;
+        return $action is ControllerAction ? $action : null;
+    }
+
+    // Get the controller instance for the route, made once per route.
+    public function getController(): ?nonnull {
+        $action = $this->action;
+        if (!($action is ControllerAction)) return null;
+        $this->controller ??= $action->resolve();
+        return $this->controller;
+    }
+
+    // Flush the cached controller instance on the route.
+    public function flushController(): void {
+        $this->controller = null;
+    }
+
+    public function controllerDispatcher(): Contracts\ControllerDispatcher {
+        $this->controllerDispatcher ??=
+            $this->router?->controllerDispatcher() ??
+            new ControllerDispatcher();
+        return $this->controllerDispatcher;
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function setControllerDispatcher(
+        Contracts\ControllerDispatcher $dispatcher,
+    ): this {
+        $this->controllerDispatcher = $dispatcher;
+        return $this;
+    }
+
+    public function callableDispatcher(): Contracts\CallableDispatcher {
+        $this->callableDispatcher ??=
+            $this->router?->callableDispatcher() ?? new CallableDispatcher();
+        return $this->callableDispatcher;
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function setCallableDispatcher(
+        Contracts\CallableDispatcher $dispatcher,
+    ): this {
+        $this->callableDispatcher = $dispatcher;
+        return $this;
     }
 
     public function getControllerMethod(): string {
@@ -527,22 +792,31 @@ final class Route {
         return $this;
     }
 
-    // Laravel's SubstituteBindings middleware: explicit bindings, then
-    // implicit ones, with the route's missing handler for absent models.
+    public function getRouter(): ?Router {
+        return $this->router;
+    }
+
+    public function bindingsSubstituted(): bool {
+        return $this->bindingsSubstituted;
+    }
+
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent, as in Laravel. */
+    public function markBindingsSubstituted(): this {
+        $this->bindingsSubstituted = true;
+        return $this;
+    }
+
+    // Run the route action. Laravel substitutes bindings in the
+    // SubstituteBindings middleware; here the route also substitutes them
+    // before the action when that middleware has not run.
     public async function run(Request $request): Awaitable<Response> {
-        // Only a matched route has parameters to substitute.
-        $router = $this->hasParameters() ? $this->router : null;
-        if ($router is nonnull || !C\is_empty($this->modelBindings)) {
-            try {
-                if ($router is nonnull)
-                    await $router->substituteBindings($this);
-                if (!C\is_empty($this->modelBindings))
-                    await ImplicitRouteBinding::resolveForRoute($this);
-            } catch (ModelNotFoundException $error) {
-                $missing = $this->getMissing();
-                if ($missing is null) throw $error;
-                return await $missing($request, $error);
-            }
+        if (!$this->bindingsSubstituted && $this->hasParameters()) {
+            $missing =
+                await \Illuminate\Routing\Middleware\SubstituteBindings::substitute(
+                    $this,
+                    $request,
+                );
+            if ($missing is nonnull) return $missing;
         }
 
         if ($request->isPrecognitive()) {
@@ -550,7 +824,27 @@ final class Route {
             if ($preview is nonnull) return await $preview($request);
             return Precognition::success();
         }
-        $action = $this->getAction();
-        return await $action($request);
+        if ($this->isControllerAction())
+            return await $this->runController($request);
+        return await $this->runCallable($request);
+    }
+
+    protected function runCallable(Request $request): Awaitable<Response> {
+        return $this->callableDispatcher()
+            ->dispatch($this, $request, $this->getAction());
+    }
+
+    protected function runController(Request $request): Awaitable<Response> {
+        $controller = $this->getController();
+        $action = $this->action;
+        if ($controller is null && $action is ControllerAction)
+            return $action->call(null, $request);
+        invariant($controller is nonnull, 'Expected a controller action');
+        return $this->controllerDispatcher()->dispatch(
+            $this,
+            $request,
+            $controller,
+            $this->getControllerMethod(),
+        );
     }
 }

@@ -351,14 +351,19 @@ async function route_objects_parity(): Awaitable<void> {
 
     $router = new Routing\Router();
     $router->group(
-        '/items',
-        'items.',
-        vec[async (Http\Request $request, \HackCompat\Handler $next) ==> {
-            $route = $request->route() as nonnull;
-            $item = $route->originalParameter('item', 'missing') as nonnull;
-            $route->setParameter('item', 'bound-'.$item);
-            return await $next($request);
-        }],
+        shape(
+            'prefix' => '/items',
+            'as' => 'items.',
+            'middleware' => vec[async (
+                Http\Request $request,
+                \HackCompat\Handler $next,
+            ) ==> {
+                $route = $request->route() as nonnull;
+                $item = $route->originalParameter('item', 'missing') as nonnull;
+                $route->setParameter('item', 'bound-'.$item);
+                return await $next($request);
+            }],
+        ),
         $group ==> {
             $group->get('/{item}', async $request ==> {
                 $route = $request->route() as nonnull;
@@ -372,7 +377,7 @@ async function route_objects_parity(): Awaitable<void> {
         },
     );
     $router->where('items.show', 'item', $item ==> $item !== 'excluded');
-    $definition = $router->getRoutes()[0];
+    $definition = $router->getRoutes()->getRoutes()[0];
     invariant(
         $definition->methods() ===
             vec[\Hacklar\Method::GET, \Hacklar\Method::HEAD] &&
@@ -403,8 +408,8 @@ async function route_objects_parity(): Awaitable<void> {
     $options = await $router->dispatch($two);
     invariant(
         ($options->headers['Allow'] ?? '') === 'GET, HEAD' &&
-            $two->route() is null,
-        'Synthetic OPTIONS clears a previous binding without attaching a Route',
+            $two->route()?->methods() === vec[\Hacklar\Method::OPTIONS],
+        'Synthetic OPTIONS attaches its own Route, as Laravel\'s getRouteForMethods does',
     );
     $modelRoute = $router->getModel(
         '/models/{id}',

@@ -703,16 +703,18 @@ async function feature_client_tests(): Awaitable<void> {
         );
         $router = new \Illuminate\Routing\Router();
         $router->group(
-            '/v1',
-            'v1.',
-            vec[async (
-                \Illuminate\Http\Request $r,
-                \HackCompat\Handler $next,
-            ) ==> {
-                $response = await $next($r);
-                $response->headers['X-Group'] = 'v1';
-                return $response;
-            }],
+            shape(
+                'prefix' => '/v1',
+                'as' => 'v1.',
+                'middleware' => vec[async (
+                    \Illuminate\Http\Request $r,
+                    \HackCompat\Handler $next,
+                ) ==> {
+                    $response = await $next($r);
+                    $response->headers['X-Group'] = 'v1';
+                    return $response;
+                }],
+            ),
             $routes ==> {
                 $action = async (\Illuminate\Http\Request $r) ==>
                     new \Illuminate\Http\Response(

@@ -1,0 +1,29 @@
+namespace {{ namespace }};
+
+use type {{ namespacedParentModel }};
+use type {{ rootNamespace }}Http\Controllers\Controller;
+use type Illuminate\Http\{Request, Response};
+
+final class {{ class }} extends Controller {
+    // Store the newly created resource in storage.
+    public async function store(Request $request): Awaitable<Response> {
+        throw new \Hacklar\HttpError(404, 'Not Found');
+    }
+
+    // Display the resource.
+    public async function show(Request $request): Awaitable<Response> {
+        ${{ parentModelVariable }} = $request->route()?->parameter('{{ parentModelVariable }}') as {{ parentModel }};
+        return new Response();
+    }
+
+    // Update the resource in storage.
+    public async function update(Request $request): Awaitable<Response> {
+        ${{ parentModelVariable }} = $request->route()?->parameter('{{ parentModelVariable }}') as {{ parentModel }};
+        return new Response();
+    }
+
+    // Remove the resource from storage.
+    public async function destroy(Request $request): Awaitable<Response> {
+        throw new \Hacklar\HttpError(404, 'Not Found');
+    }
+}

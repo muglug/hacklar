@@ -55,7 +55,7 @@ async function grouped_routes(): Awaitable<void> {
                 async $_ ==> new Response('public', 200),
             );
             $pending = new Ref<?PendingResourceRegistration>(null);
-            $router->groupWith(
+            $router->group(
                 shape(
                     'prefix' => '/v1/',
                     'as' => 'tenant.',
@@ -72,7 +72,7 @@ async function grouped_routes(): Awaitable<void> {
                     ],
                 ),
                 $outer ==> {
-                    $outer->groupWith(
+                    $outer->group(
                         shape(
                             'prefix' => 'reports',
                             'as' => 'reports.',
@@ -123,7 +123,7 @@ async function grouped_routes(): Awaitable<void> {
                             );
                         },
                     );
-                    $outer->groupWith(
+                    $outer->group(
                         shape('domain' => 'admin.example.net', 'as' => 'admin.'),
                         $admin ==> {
                             $admin->named(
@@ -141,7 +141,7 @@ async function grouped_routes(): Awaitable<void> {
                         async $_ ==> new Response('signed', 200),
                         vec[MiddlewareReference::alias('signed')],
                     );
-                    $outer->groupWith(
+                    $outer->group(
                         shape('prefix' => 'offline'),
                         $offline ==> {
                             $offline->fallback(async $request ==> {
@@ -169,7 +169,7 @@ async function grouped_routes(): Awaitable<void> {
             );
             $router->where('tenant.reports.show', 'tenant', $host ==> $host === 'team');
 
-            $router->groupWith(
+            $router->group(
                 shape('domain' => 'jobs.example.net'),
                 $jobs ==> {
                     $jobs->addRoute(
@@ -340,14 +340,15 @@ async function router_patterns_and_middleware_groups(): Awaitable<void> {
     $router->patterns(dict['id' => $digits]);
     $router->get('/items/{id}', $ok);
     $inside = new Ref(tuple(false, '', 0));
-    $router->prefix('/admin', $routes ==> {
-        $inside->value = tuple(
-            $routes->hasGroupStack(),
-            $routes->getLastGroupPrefix(),
-            \HH\Lib\C\count($routes->getGroupStack()),
-        );
-        $routes->get('/users/{id}', $ok)->name('admin.user');
-    });
+    $router->prefix('/admin')
+        ->group($routes ==> {
+            $inside->value = tuple(
+                $routes->hasGroupStack(),
+                $routes->getLastGroupPrefix(),
+                \HH\Lib\C\count($routes->getGroupStack()),
+            );
+            $routes->get('/users/{id}', $ok)->name('admin.user');
+        });
     $user = $router->getRouteByName('admin.user');
     $matched = new Ref(vec[]);
     $router->matched(async $event ==> {
@@ -531,7 +532,7 @@ function route_parameter_helpers(): void {
     )->defaults('page', '1')
         ->defaults('format', 'html');
     invariant(!$route->hasParameters(), 'An unbound route has no parameters');
-    $route->bind(dict['post' => '7']);
+    $route->bind(new Request('GET', '/posts/7'));
     invariant(
         $route->hasParameters() &&
             $route->hasParameter('page') &&

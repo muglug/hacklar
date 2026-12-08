@@ -1,11 +1,8 @@
 namespace Hacklar;
 
 use type Illuminate\Container\Container;
-use type Illuminate\Routing\{
-    ControllerDispatcher,
-    ControllerMethod,
-    RouteMiddleware,
-};
+use type Illuminate\Http\Request;
+use type Illuminate\Routing\{ControllerMethod, RouteMiddleware};
 
 use type Illuminate\Routing\Controllers\HasMiddleware;
 
@@ -45,16 +42,20 @@ final class ControllerActions {
         dict<string, vec<RouteMiddleware>> $middleware,
         ?DeclaredControllerMiddleware $declaredMiddleware,
     ): ControllerActions {
-        $dispatcher = new ControllerDispatcher($container);
         $controller = \HH\ReifiedGenerics\get_classname<T>();
+        $resolve = (): nonnull ==> $container->make<T>();
         $definitions = dict[];
         foreach ($actions as $method => $action) {
+            $call = (nonnull $instance, Request $request) ==>
+                $action($instance as T, $request);
             $definitions[$method] = new ControllerAction(
                 $controller,
                 $method,
-                $request ==> $dispatcher->dispatch<T>($request, $action),
+                $request ==> $call($resolve(), $request),
                 $middleware[$method] ?? vec[],
                 $declaredMiddleware,
+                $resolve,
+                $call,
             );
         }
         return new self($controller, $definitions);

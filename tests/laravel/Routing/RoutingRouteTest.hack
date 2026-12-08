@@ -4,7 +4,11 @@ use type Hacklar\Test\Laravel\TestCase;
 use type Illuminate\Http\{Request, Response};
 use type Hacklar\RouteModelBinding;
 use type Illuminate\Database\Eloquent\ModelNotFoundException;
-use type Illuminate\Routing\{Route, Router};
+use type HH\Lib\Ref;
+use type Hacklar\{ControllerActions, Method};
+use type Illuminate\Container\Container;
+use type Illuminate\Routing\{Controller, Route, Router};
+use type Illuminate\Routing\Middleware\SubstituteBindings;
 use namespace HH\Lib\Str;
 
 /**
@@ -20,6 +24,15 @@ use namespace HH\Lib\Str;
  * model() takes the model's RouteModelBinding instead of a class whose
  * where()->first() the container resolves; the stub models wrap the
  * value their PHP counterparts return from first().
+ *
+ * The matching, OPTIONS and 405 cases follow testMatchesMethodAgainstRequests,
+ * testHostMatchesRequests, testRouteSecureMatching,
+ * testOptionsResponsesAreGeneratedByDefault and
+ * testMethodNotAllowedResponsesAreGeneratedByDefault (405 is a response
+ * here, not MethodNotAllowedHttpException); the controller case follows
+ * testDispatchingOfControllers with a typed ControllerActions action and
+ * constructor middleware; the SubstituteBindings case lists the middleware
+ * as Laravel's binding cases do.
  */
 final class RoutingRouteTest extends TestCase {
     public function testRoutePrefixParameterParsing(): void {
@@ -34,28 +47,28 @@ final class RoutingRouteTest extends TestCase {
         // Prefix route
         $router = new Router();
         $router->get('foo/bar', self::handler());
-        $routes = $router->getRoutes();
+        $routes = $router->getRoutes()->getRoutes();
         $routes[0]->prefix('prefix');
         self::assertSame('prefix/foo/bar', $routes[0]->uri());
 
         // Use empty prefix
         $router = new Router();
         $router->get('foo/bar', self::handler());
-        $routes = $router->getRoutes();
+        $routes = $router->getRoutes()->getRoutes();
         $routes[0]->prefix('/');
         self::assertSame('foo/bar', $routes[0]->uri());
 
         // Prefix homepage
         $router = new Router();
         $router->get('/', self::handler());
-        $routes = $router->getRoutes();
+        $routes = $router->getRoutes()->getRoutes();
         $routes[0]->prefix('prefix');
         self::assertSame('prefix', $routes[0]->uri());
 
         // Prefix homepage with empty prefix
         $router = new Router();
         $router->get('/', self::handler());
-        $routes = $router->getRoutes();
+        $routes = $router->getRoutes()->getRoutes();
         $routes[0]->prefix('/');
         self::assertSame('/', $routes[0]->uri());
     }
@@ -172,6 +185,127 @@ final class RoutingRouteTest extends TestCase {
         );
     }
 
+    public function testMatchesMethodAgainstRequests(): void {
+        $request = Request::create('foo/bar', 'GET');
+        $route = new Route(vec[Method::GET], 'foo/{bar}', self::handler());
+        self::assertTrue($route->matches($request));
+
+        $route = new Route(vec[Method::POST], 'foo/{bar}', self::handler());
+        self::assertFalse($route->matches($request));
+        self::assertTrue($route->matches($request, false));
+
+        $route = new Route(vec[Method::GET], 'foo/{bar}', self::handler());
+        self::assertContains(Method::HEAD, $route->methods());
+    }
+
+    public function testHostMatchesRequests(): void {
+        $request = Request::create('http://something.foo.com/foo/bar', 'GET');
+        $route = new Route(vec[Method::GET], 'foo/{bar}', self::handler());
+        $route->domain('{account}.foo.com');
+        self::assertTrue($route->matches($request));
+
+        $request = Request::create('http://something.bar.com/foo/bar', 'GET');
+        self::assertFalse($route->matches($request));
+    }
+
+    public function testRouteSecureMatching(): void {
+        $route = (new Route(vec[Method::GET], 'foo', self::handler()))
+            ->requireHttps();
+        self::assertTrue(
+            $route->matches(Request::create('https://foo.com/foo')),
+        );
+        self::assertFalse(
+            $route->matches(Request::create('http://foo.com/foo')),
+        );
+
+        $route = (new Route(vec[Method::GET], 'foo', self::handler()))
+            ->requireHttp();
+        self::assertFalse(
+            $route->matches(Request::create('https://foo.com/foo')),
+        );
+        self::assertTrue(
+            $route->matches(Request::create('http://foo.com/foo')),
+        );
+    }
+
+    public async function testOptionsResponsesAreGeneratedByDefault(
+    ): Awaitable<void> {
+        $router = new Router();
+        $router->post('foo/bar', self::handler());
+        $request = Request::create('foo/bar', 'OPTIONS');
+        $response = await $router->dispatch($request);
+
+        self::assertSame(200, $response->status);
+        self::assertSame('POST', $response->headers['Allow'] ?? null);
+        self::assertSame(vec[Method::OPTIONS], $request->route()?->methods());
+    }
+
+    public async function testMethodNotAllowedResponsesAreGeneratedByDefault(
+    ): Awaitable<void> {
+        $router = new Router();
+        $router->post('foo/bar', self::handler());
+        $response = await $router->dispatch(Request::create('foo/bar', 'GET'));
+
+        self::assertSame(405, $response->status);
+        self::assertSame('POST', $response->headers['Allow'] ?? null);
+    }
+
+    public async function testDispatchingOfControllers(): Awaitable<void> {
+        $made = new Ref(0);
+        $container = new Container();
+        $container->bind<RouteTestControllerStub>($_ ==> {
+            $made->value++;
+            return new RouteTestControllerStub();
+        });
+        $actions = ControllerActions::forType<RouteTestControllerStub>(
+            $container,
+            dict[
+                'index' => (RouteTestControllerStub $c, Request $r) ==>
+                    $c->index($r),
+                'show' => (RouteTestControllerStub $c, Request $r) ==>
+                    $c->show($r),
+            ],
+        );
+        $router = new Router();
+        $router->get('foo/bar', $actions->action('index'));
+        $router->get('foo/{id}/show', $actions->action('show'));
+
+        self::assertSame(
+            'middleware:index',
+            (await $router->dispatch(self::request('foo/bar')))->body,
+        );
+        // The controller is made once per request, before its middleware.
+        self::assertSame(1, $made->value);
+        self::assertSame(
+            'show:7',
+            (await $router->dispatch(self::request('foo/7/show')))->body,
+        );
+        self::assertSame(2, $made->value);
+        self::assertSame(
+            nameof RouteTestControllerStub.'@index',
+            $router->getRoutes()->getRoutes()[0]->getActionName(),
+        );
+    }
+
+    public async function testSubstituteBindingsMiddlewareBindsOnce(
+    ): Awaitable<void> {
+        $router = new Router();
+        $calls = new Ref(0);
+        $router->bind('bar', async ($value, $_route) ==> {
+            $calls->value++;
+            return Str\uppercase($value);
+        });
+        $substitute = new SubstituteBindings($router);
+        $router->get('foo/{bar}', self::echoParameter())
+            ->middleware($substitute->middleware());
+
+        self::assertSame(
+            'TAYLOR',
+            (await $router->dispatch(self::request('foo/taylor')))->body,
+        );
+        self::assertSame(1, $calls->value);
+    }
+
     private static function request(string $path): Request {
         return new Request('GET', '/'.$path);
     }
@@ -196,6 +330,33 @@ final class RoutingRouteTest extends TestCase {
         Request,
     ): Awaitable<Response>) {
         return async $_ ==> new Response('hello', 200);
+    }
+}
+
+final class RouteTestControllerStub extends Controller {
+    public function __construct() {
+        $this->middleware(
+            async (Request $request, \HackCompat\Handler $next) ==> {
+                $response = await $next($request);
+                return new Response('middleware:'.$response->body, 200);
+            },
+        )
+            ->only('index');
+    }
+
+    public function index(Request $_request): Awaitable<Response> {
+        return async {
+            return new Response('index', 200);
+        };
+    }
+
+    public function show(Request $request): Awaitable<Response> {
+        return async {
+            return new Response(
+                'show:'.($request->route()?->parameter('id') as string),
+                200,
+            );
+        };
     }
 }
 

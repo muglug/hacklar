@@ -300,7 +300,10 @@ function validation_response_application(
             );
         };
         if ($routeSession)
-            $router->group('', '', vec[$startSession], $register);
+            $router->group(
+                shape('middleware' => vec[$startSession]),
+                $register,
+            );
         else $register($router);
     })
         ->create();

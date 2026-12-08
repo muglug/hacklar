@@ -88,11 +88,22 @@ final class Route extends Facade {
         static::getFacadeRoot()->apiSingletons($singletons, $options);
     }
 
+    public static function as(
+        string $name,
+    ): \Illuminate\Routing\RouteRegistrar {
+        return static::getFacadeRoot()->as($name);
+    }
+
     public static function bind(
         string $key,
         \Illuminate\Routing\RouteBinder $binder,
     ): void {
         static::getFacadeRoot()->bind($key, $binder);
+    }
+
+    public static function callableDispatcher(
+    ): \Illuminate\Routing\Contracts\CallableDispatcher {
+        return static::getFacadeRoot()->callableDispatcher();
     }
 
     public static function configureMiddlewarePriority(
@@ -109,9 +120,13 @@ final class Route extends Facade {
 
     public static function controller(
         \Hacklar\ControllerActions $actions,
-        (function(\Illuminate\Routing\Router): void) $register,
-    ): void {
-        static::getFacadeRoot()->controller($actions, $register);
+    ): \Illuminate\Routing\RouteRegistrar {
+        return static::getFacadeRoot()->controller($actions);
+    }
+
+    public static function controllerDispatcher(
+    ): \Illuminate\Routing\Contracts\ControllerDispatcher {
+        return static::getFacadeRoot()->controllerDispatcher();
     }
 
     public static function current(): ?\Illuminate\Routing\Route {
@@ -150,6 +165,12 @@ final class Route extends Facade {
             $request,
             $renderValidationRedirect,
         );
+    }
+
+    public static function domain(
+        string $domain,
+    ): \Illuminate\Routing\RouteRegistrar {
+        return static::getFacadeRoot()->domain($domain);
     }
 
     public static function fallback(
@@ -247,29 +268,15 @@ final class Route extends Facade {
         return static::getFacadeRoot()->getRouteByName($name);
     }
 
-    public static function getRoutes(): vec<\Illuminate\Routing\Route> {
+    public static function getRoutes(): \Illuminate\Routing\RouteCollection {
         return static::getFacadeRoot()->getRoutes();
     }
 
     public static function group(
-        string $prefix,
-        string $namePrefix,
-        vec<\Illuminate\Routing\RouteMiddleware> $middleware,
-        (function(\Illuminate\Routing\Router): void) $register,
-    ): void {
-        static::getFacadeRoot()->group(
-            $prefix,
-            $namePrefix,
-            $middleware,
-            $register,
-        );
-    }
-
-    public static function groupWith(
         \Illuminate\Routing\RouteGroupAttributes $attributes,
-        (function(\Illuminate\Routing\Router): void) $register,
+        (function(\Illuminate\Routing\Router): void) $routes,
     ): void {
-        static::getFacadeRoot()->groupWith($attributes, $register);
+        static::getFacadeRoot()->group($attributes, $routes);
     }
 
     public static function has(string ...$names): bool {
@@ -310,6 +317,18 @@ final class Route extends Facade {
         static::getFacadeRoot()->matched($callback);
     }
 
+    public static function metadata(
+        \Illuminate\Routing\RouteMetadata $metadata,
+    ): \Illuminate\Routing\RouteRegistrar {
+        return static::getFacadeRoot()->metadata($metadata);
+    }
+
+    public static function middleware(
+        \Illuminate\Routing\RouteMiddlewareList $middleware,
+    ): \Illuminate\Routing\RouteRegistrar {
+        return static::getFacadeRoot()->middleware($middleware);
+    }
+
     public static function middlewareGroup(
         string $name,
         vec<\Illuminate\Routing\RouteMiddleware> $middleware,
@@ -323,6 +342,12 @@ final class Route extends Facade {
         ?(function(string): Awaitable<mixed>) $callback = null,
     ): void {
         static::getFacadeRoot()->model($key, $binding, $callback);
+    }
+
+    public static function name(
+        string $name,
+    ): \Illuminate\Routing\RouteRegistrar {
+        return static::getFacadeRoot()->name($name);
     }
 
     public static function named(
@@ -353,13 +378,6 @@ final class Route extends Facade {
         \Illuminate\Routing\RouteHandlerInput $action,
     ): \Illuminate\Routing\Route {
         return static::getFacadeRoot()->patch($uri, $action);
-    }
-
-    public static function pathForRoute(
-        \Illuminate\Routing\Route $route,
-        dict<string, string> $parameters,
-    ): string {
-        return \Illuminate\Routing\Router::pathForRoute($route, $parameters);
     }
 
     public static function pattern(
@@ -458,9 +476,8 @@ final class Route extends Facade {
 
     public static function prefix(
         string $prefix,
-        (function(\Illuminate\Routing\Router): void) $register,
-    ): void {
-        static::getFacadeRoot()->prefix($prefix, $register);
+    ): \Illuminate\Routing\RouteRegistrar {
+        return static::getFacadeRoot()->prefix($prefix);
     }
 
     public static function prepareResponse(
@@ -551,6 +568,22 @@ final class Route extends Facade {
         static::getFacadeRoot()->resources($resources, $options);
     }
 
+    public static function scopeBindings(): \Illuminate\Routing\RouteRegistrar {
+        return static::getFacadeRoot()->scopeBindings();
+    }
+
+    public static function setContainer(
+        \Illuminate\Container\Container $container,
+    ): \Illuminate\Routing\Router {
+        return static::getFacadeRoot()->setContainer($container);
+    }
+
+    public static function setRoutes(
+        \Illuminate\Routing\RouteCollection $routes,
+    ): void {
+        static::getFacadeRoot()->setRoutes($routes);
+    }
+
     public static function singleton(
         string $name,
         ?string $path,
@@ -579,6 +612,12 @@ final class Route extends Facade {
         return static::getFacadeRoot()->substituteBindings($route);
     }
 
+    public static function substituteImplicitBindings(
+        \Illuminate\Routing\Route $route,
+    ): Awaitable<void> {
+        return static::getFacadeRoot()->substituteImplicitBindings($route);
+    }
+
     public static function tap(
         (function(\Illuminate\Routing\Router): mixed) $callback,
     ): \Illuminate\Routing\Router {
@@ -598,11 +637,38 @@ final class Route extends Facade {
         return static::getFacadeRoot()->url($name, $parameters);
     }
 
+    public static function view(
+        string $uri,
+        string $view,
+        \Illuminate\Contracts\View\ViewData $data = dict[],
+        int $status = 200,
+        dict<string, string> $headers = dict[],
+    ): \Illuminate\Routing\Route {
+        return static::getFacadeRoot()->view(
+            $uri,
+            $view,
+            $data,
+            $status,
+            $headers,
+        );
+    }
+
     public static function where(
         string $route,
         string $parameter,
         (function(string): bool) $allows,
     ): void {
         static::getFacadeRoot()->where($route, $parameter, $allows);
+    }
+
+    public static function withoutMiddleware(
+        \Illuminate\Routing\RouteMiddlewareList $middleware,
+    ): \Illuminate\Routing\RouteRegistrar {
+        return static::getFacadeRoot()->withoutMiddleware($middleware);
+    }
+
+    public static function withoutScopedBindings(
+    ): \Illuminate\Routing\RouteRegistrar {
+        return static::getFacadeRoot()->withoutScopedBindings();
     }
 }

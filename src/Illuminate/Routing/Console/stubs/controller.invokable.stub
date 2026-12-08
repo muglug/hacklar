@@ -1,0 +1,14 @@
+namespace {{ namespace }};
+
+use type Hacklar\InvokableController;
+use type {{ rootNamespace }}Http\Controllers\Controller;
+use type Illuminate\Http\{Request, Response};
+
+// Route it with RouteAction::makeInvokable<{{ class }}>($container).
+final class {{ class }} extends Controller implements InvokableController {
+    // Handle the incoming request.
+    public async function invoke(Request $request): Awaitable<Response> {
+        //
+        return new Response();
+    }
+}

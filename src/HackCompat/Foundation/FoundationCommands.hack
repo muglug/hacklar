@@ -63,5 +63,9 @@ abstract final class FoundationCommands {
         (new Console\TestMakeCommand($files, $app))->register($console);
         (new Console\TraitMakeCommand($files, $app))->register($console);
         (new Console\ViewMakeCommand($files, $app))->register($console);
+        (new \Illuminate\Routing\Console\ControllerMakeCommand($files, $app))
+            ->register($console);
+        (new \Illuminate\Routing\Console\MiddlewareMakeCommand($files, $app))
+            ->register($console);
     }
 }

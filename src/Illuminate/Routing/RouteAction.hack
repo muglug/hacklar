@@ -53,16 +53,17 @@ final class RouteAction {
         vec<RouteMiddleware> $middleware,
         ?DeclaredControllerMiddleware $declaredMiddleware,
     ): ControllerAction {
-        $dispatcher = new ControllerDispatcher($container);
+        $resolve = (): nonnull ==> $container->make<T>();
+        $call = (nonnull $instance, Request $request) ==>
+            ($instance as T)->invoke($request);
         return new ControllerAction(
             \HH\ReifiedGenerics\get_classname<T>(),
             '__invoke',
-            $request ==> $dispatcher->dispatch<T>(
-                $request,
-                (T $controller, Request $input) ==> $controller->invoke($input),
-            ),
+            $request ==> $call($resolve(), $request),
             $middleware,
             $declaredMiddleware,
+            $resolve,
+            $call,
         );
     }
 }

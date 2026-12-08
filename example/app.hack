@@ -726,13 +726,13 @@ function application(
             $form = $services->get<Hacklar\BrowserForm>();
             $sessions = $services->get<\Illuminate\Session\Middleware\StartSession>();
             $routes->group(
-                '',
-                '',
-                vec[
-                    (\Illuminate\Http\Request $r, \HackCompat\Handler $next) ==>
-                        $sessions->handle($r, $next),
-                    (\Illuminate\Http\Request $r, \HackCompat\Handler $next) ==> $form->submit($r, $next),
-                ],
+                shape(
+                    'middleware' => vec[
+                        (\Illuminate\Http\Request $r, \HackCompat\Handler $next) ==>
+                            $sessions->handle($r, $next),
+                        (\Illuminate\Http\Request $r, \HackCompat\Handler $next) ==> $form->submit($r, $next),
+                    ],
+                ),
                 $routes ==> {
                     $routes->postForm(
                         '/users',

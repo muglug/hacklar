@@ -95,9 +95,7 @@ async function controller_resource_routes(): Awaitable<void> {
                 ],
             );
             $router->group(
-                '/controllers',
-                'controllers.',
-                vec[singleton_stack_marker('G')],
+                shape('prefix' => '/controllers', 'as' => 'controllers.', 'middleware' => vec[singleton_stack_marker('G')]),
                 $group ==> {
                     $routes = $group->pendingApiResource('records', null, $controller)
                         ->only(vec['index', 'show', 'update'])
@@ -255,44 +253,45 @@ async function controller_groups(): Awaitable<void> {
             $shared = MiddlewareReference::alias('static-shared');
             $router->configureMiddlewarePriority(vec[$shared, $groupMarker], vec[], vec[]);
             $router->group(
-                '/grouped',
-                'grouped.',
-                vec[$groupMarker],
+                shape('prefix' => '/grouped', 'as' => 'grouped.', 'middleware' => vec[$groupMarker]),
                 $group ==> {
-                    $group->controller($actions, $scope ==> {
-                        $read = $scope->named(Method::GET, 'read', '/items/{item:handle}', 'show')
-                            ->bindModels(dict[
-                                'item' => RouteModelBinding::forModel<ResourceControllerRecord>(
-                                    async (string $key, ?string $field) ==> {
-                                        invariant($field === 'handle', 'Inline group controller field');
-                                        return new ResourceControllerRecord($key);
-                                    },
-                                ),
-                            ]);
-                        invariant(
-                            $read->getControllerClass() === nameof ResourceRoutesController &&
-                                $read->getActionMethod() === 'show' &&
-                                $scope->url('grouped.read', dict['item' => 'sample']) === '/grouped/items/sample',
-                            'Controller group supplies the class and named action',
-                        );
-                        $scope->match(vec[Method::PUT, Method::PATCH], '/items', 'update')
-                            ->withoutMiddleware($shared)
-                            ->name('update');
-                        $scope->get('/closure', resource_route_action('closure'))->name('closure');
-                        $scope->controller($nested, $inner ==> {
-                            $inner->get('/override', 'show')->name('override');
+                    $group->controller($actions)
+                        ->group($scope ==> {
+                            $read = $scope->named(Method::GET, 'read', '/items/{item:handle}', 'show')
+                                ->bindModels(dict[
+                                    'item' => RouteModelBinding::forModel<ResourceControllerRecord>(
+                                        async (string $key, ?string $field) ==> {
+                                            invariant($field === 'handle', 'Inline group controller field');
+                                            return new ResourceControllerRecord($key);
+                                        },
+                                    ),
+                                ]);
+                            invariant(
+                                $read->getControllerClass() === nameof ResourceRoutesController &&
+                                    $read->getActionMethod() === 'show' &&
+                                    $scope->url('grouped.read', dict['item' => 'sample']) === '/grouped/items/sample',
+                                'Controller group supplies the class and named action',
+                            );
+                            $scope->match(vec[Method::PUT, Method::PATCH], '/items', 'update')
+                                ->withoutMiddleware($shared)
+                                ->name('update');
+                            $scope->get('/closure', resource_route_action('closure'))->name('closure');
+                            $scope->controller($nested)
+                                ->group($inner ==> {
+                                    $inner->get('/override', 'show')->name('override');
+                                });
+                            try {
+                                $scope->controller($nested)
+                                    ->group($inner ==> {
+                                        $inner->get('/invalid', 'unknown');
+                                    });
+                                invariant_violation('Unregistered controller action must fail');
+                            } catch (\InvalidArgumentException $error) {
+                                invariant(Str\ends_with($error->getMessage(), '@unknown'), 'Unknown controller method');
+                            }
+                            $scope->addRoute(Method::GET, '/after', 'index')->name('after');
+                            $scope->apiSingleton('prefs', '/prefs', $resource, shape('only' => vec['update']));
                         });
-                        try {
-                            $scope->controller($nested, $inner ==> {
-                                $inner->get('/invalid', 'unknown');
-                            });
-                            invariant_violation('Unregistered controller action must fail');
-                        } catch (\InvalidArgumentException $error) {
-                            invariant(Str\ends_with($error->getMessage(), '@unknown'), 'Unknown controller method');
-                        }
-                        $scope->addRoute(Method::GET, '/after', 'index')->name('after');
-                        $scope->apiSingleton('prefs', '/prefs', $resource, shape('only' => vec['update']));
-                    });
                 },
             );
             try {
@@ -396,9 +395,11 @@ async function invokable_controller_routes(): Awaitable<void> {
         })
         ->withRouting(($router, $services) ==> {
             $router->group(
-                '/invoke',
-                'invoke.',
-                vec[singleton_stack_marker('G')],
+                shape(
+                    'prefix' => '/invoke',
+                    'as' => 'invoke.',
+                    'middleware' => vec[singleton_stack_marker('G')],
+                ),
                 $group ==> {
                     $action = RouteAction::makeInvokableWithMiddleware<
                         InvokableRoutesController,
@@ -515,9 +516,7 @@ async function bulk_resource_routes(): Awaitable<void> {
                 ],
             );
             $router->group(
-                '/bulk',
-                'batch.',
-                vec[singleton_stack_marker('G')],
+                shape('prefix' => '/bulk', 'as' => 'batch.', 'middleware' => vec[singleton_stack_marker('G')]),
                 $group ==> {
                     $group->resources(
                         dict[
@@ -627,14 +626,18 @@ async function pending_resource_routes(): Awaitable<void> {
             ->aliasMiddleware('excluded', singleton_stack_marker('X'));
         $held = new Ref<?PendingResourceRegistration>(null);
         $router->group(
-            '/v5',
-            'v5.',
-            vec[$captured],
+            shape(
+                'prefix' => '/v5',
+                'as' => 'v5.',
+                'middleware' => vec[$captured],
+            ),
             $outer ==> {
                 $outer->group(
-                    '/nested',
-                    'nested.',
-                    vec[singleton_stack_marker('I')],
+                    shape(
+                        'prefix' => '/nested',
+                        'as' => 'nested.',
+                        'middleware' => vec[singleton_stack_marker('I')],
+                    ),
                     $group ==> {
                         $held->value = $group
                             ->pendingApiResource('teams.items', null, shape(
@@ -664,14 +667,16 @@ async function pending_resource_routes(): Awaitable<void> {
             },
         );
         invariant(
-            $router->getRoutes() === vec[],
+            $router->getRoutes()->getRoutes() === vec[],
             'Pending routes require explicit registration',
         );
         $pending = $held->value as nonnull;
         $router->group(
-            '/ambient',
-            'ambient.',
-            vec[singleton_stack_marker('A')],
+            shape(
+                'prefix' => '/ambient',
+                'as' => 'ambient.',
+                'middleware' => vec[singleton_stack_marker('A')],
+            ),
             $group ==> {
                 $registered = $pending->register();
                 invariant(
@@ -798,7 +803,7 @@ function pending_resource_rollbacks(): void {
         );
     } catch (\HH\InvariantException $_) {
         invariant(
-            $router->getRoutes() === vec[$original] &&
+            $router->getRoutes()->getRoutes() === vec[$original] &&
                 $router->url('original', dict[]) === '/staged',
             'A later invalid route restores the original route and name',
         );
@@ -806,7 +811,7 @@ function pending_resource_rollbacks(): void {
     $index = $partial->only('index')->register();
     invariant(
         $index[0]->getName() === 'staged.index' &&
-            $router->getRoutes() === $index,
+            $router->getRoutes()->getRoutes() === $index,
         'A failed registration can be corrected and retried',
     );
 
@@ -818,7 +823,7 @@ function pending_resource_rollbacks(): void {
         $router->loadRoutes($loading ==> {
             invariant(
                 $nested->register()[0]->getName() === 'nested.show' &&
-                    C\count($loading->getRoutes()) === 2,
+                    C\count($loading->getRoutes()->getRoutes()) === 2,
                 'A pending route is visible within its route loader',
             );
             throw new \RuntimeException('Failed loader');
@@ -826,13 +831,13 @@ function pending_resource_rollbacks(): void {
     } catch (\RuntimeException $error) {
         invariant(
             $error->getMessage() === 'Failed loader' &&
-                $router->getRoutes() === $index,
+                $router->getRoutes()->getRoutes() === $index,
             'An enclosing route loader rolls back its pending routes',
         );
     }
     $fresh = $nested->register();
     invariant(
-        $router->getRoutes() === Vec\concat($index, $fresh),
+        $router->getRoutes()->getRoutes() === Vec\concat($index, $fresh),
         'A rolled-back pending object can register fresh routes',
     );
 }
@@ -840,9 +845,11 @@ function pending_resource_rollbacks(): void {
 async function shallow_resource_routes(): Awaitable<void> {
     $app = Application::configure()->withRouting(($router, $_services) ==> {
         $router->group(
-            '/v6/{region}',
-            'v6.',
-            vec[singleton_stack_marker('S')],
+            shape(
+                'prefix' => '/v6/{region}',
+                'as' => 'v6.',
+                'middleware' => vec[singleton_stack_marker('S')],
+            ),
             $group ==> {
                 $routes = $group->pendingResource(
                     'admin/owners.projects.tasks',
@@ -1082,9 +1089,11 @@ async function singleton_resource_routes(): Awaitable<void> {
             );
 
             $router->group(
-                '/v2',
-                'v2.',
-                vec[$last],
+                shape(
+                    'prefix' => '/v2',
+                    'as' => 'v2.',
+                    'middleware' => vec[$last],
+                ),
                 $group ==> {
                     $photo = $group->singleton(
                         'accounts.photo',
@@ -1165,7 +1174,7 @@ async function singleton_resource_routes(): Awaitable<void> {
                 'API and action filters restrict the enabled singleton routes',
             );
 
-            $count = C\count($router->getRoutes());
+            $count = C\count($router->getRoutes()->getRoutes());
             try {
                 $router->singleton('broken', '/broken', shape(
                     'show' => resource_route_action('broken show'),
@@ -1177,7 +1186,7 @@ async function singleton_resource_routes(): Awaitable<void> {
                 invariant(
                     $error->getMessage() ===
                         'Missing resource action broken.edit' &&
-                        C\count($router->getRoutes()) === $count,
+                        C\count($router->getRoutes()->getRoutes()) === $count,
                     'A missing action leaves the route table unchanged',
                 );
             }
@@ -1241,49 +1250,52 @@ async function singleton_resource_routes(): Awaitable<void> {
 
 async function inferred_singleton_routes(): Awaitable<void> {
     $app = Application::configure()->withRouting(($router, $_services) ==> {
-        $router->group('/v3/{tenant}', 'v3.', vec[], $group ==> {
-            $render = async (Request $request) ==> {
-                $route = $request->route() as nonnull;
-                return Response::json(dict[
-                    'tenant' => $route->originalParameter('tenant'),
-                    'account' => $route->originalParameter('account'),
-                    'team' => $route->originalParameter('team_id'),
-                    'photo' => $route->originalParameter('photo'),
-                    'name' => $route->getName(),
-                ]);
-            };
-            $routes = $group->apiSingleton(
-                'media/accounts.team-members.photo',
-                null,
-                shape('show' => $render, 'update' => $render),
-                shape(
-                    'parameters' => dict[
-                        'accounts' => 'account',
-                        'team-members' => 'team-id',
-                        'photo' => 'unused',
-                    ],
-                ),
-            );
-            $path =
-                '/v3/{tenant}/media/accounts/{account}/team-members/{team_id}/photo';
-            $name = 'v3.accounts.team-members.photo';
-            invariant(
-                Vec\map($routes, $route ==> $route->uri()) ===
-                    vec[$path, $path] &&
-                    Vec\map($routes, $route ==> $route->getName()) ===
-                        vec[$name.'.show', $name.'.update'] &&
-                    $group->url(
-                        $name.'.show',
-                        dict[
-                            'tenant' => 'red',
-                            'account' => 'north 1',
-                            'team_id' => 'blue',
+        $router->group(
+            shape('prefix' => '/v3/{tenant}', 'as' => 'v3.'),
+            $group ==> {
+                $render = async (Request $request) ==> {
+                    $route = $request->route() as nonnull;
+                    return Response::json(dict[
+                        'tenant' => $route->originalParameter('tenant'),
+                        'account' => $route->originalParameter('account'),
+                        'team' => $route->originalParameter('team_id'),
+                        'photo' => $route->originalParameter('photo'),
+                        'name' => $route->getName(),
+                    ]);
+                };
+                $routes = $group->apiSingleton(
+                    'media/accounts.team-members.photo',
+                    null,
+                    shape('show' => $render, 'update' => $render),
+                    shape(
+                        'parameters' => dict[
+                            'accounts' => 'account',
+                            'team-members' => 'team-id',
+                            'photo' => 'unused',
                         ],
-                    ) ===
-                        '/v3/red/media/accounts/north%201/team-members/blue/photo',
-                'Inferred URIs separate the prefix and retain only parent placeholders',
-            );
-        });
+                    ),
+                );
+                $path =
+                    '/v3/{tenant}/media/accounts/{account}/team-members/{team_id}/photo';
+                $name = 'v3.accounts.team-members.photo';
+                invariant(
+                    Vec\map($routes, $route ==> $route->uri()) ===
+                        vec[$path, $path] &&
+                        Vec\map($routes, $route ==> $route->getName()) ===
+                            vec[$name.'.show', $name.'.update'] &&
+                        $group->url(
+                            $name.'.show',
+                            dict[
+                                'tenant' => 'red',
+                                'account' => 'north 1',
+                                'team_id' => 'blue',
+                            ],
+                        ) ===
+                            '/v3/red/media/accounts/north%201/team-members/blue/photo',
+                    'Inferred URIs separate the prefix and retain only parent placeholders',
+                );
+            },
+        );
         $root = $router->singleton(
             'profile',
             null,
@@ -1295,7 +1307,7 @@ async function inferred_singleton_routes(): Awaitable<void> {
                 $root[0]->getName() === 'profile.show',
             'A standalone inferred singleton uses its name as the URI',
         );
-        $before = C\count($router->getRoutes());
+        $before = C\count($router->getRoutes()->getRoutes());
         foreach (
             vec[
                 tuple(
@@ -1324,7 +1336,7 @@ async function inferred_singleton_routes(): Awaitable<void> {
             } catch (\HH\InvariantException $error) {
                 invariant(
                     $error->getMessage() === $message &&
-                        C\count($router->getRoutes()) === $before,
+                        C\count($router->getRoutes()->getRoutes()) === $before,
                     'Invalid inferred URIs leave the route table intact',
                 );
             }
@@ -1351,65 +1363,72 @@ async function inferred_singleton_routes(): Awaitable<void> {
 
 async function inferred_collection_resource_routes(): Awaitable<void> {
     $app = Application::configure()->withRouting(($router, $_services) ==> {
-        $router->group('/v4', 'v4.', vec[], $group ==> {
-            $staff = $group->resource(
-                'manage/teams.staff',
-                null,
-                shape(
-                    'index' => resource_route_action('staff index', 'team_id'),
-                    'create' =>
-                        resource_route_action('staff create', 'team_id'),
-                    'store' => resource_route_action('staff store', 'team_id'),
-                    'show' => resource_route_action('staff show', 'member_id'),
-                    'edit' => resource_route_action('staff edit', 'member_id'),
-                    'update' =>
-                        resource_route_action('staff update', 'member_id'),
-                    'destroy' =>
-                        resource_route_action('staff destroy', 'member_id'),
-                ),
-                shape(
-                    'parameters' =>
-                        dict['teams' => 'team_id', 'staff' => 'member-id'],
-                    'names' => dict['update' => 'staff.revise'],
-                ),
-            );
+        $router->group(
+            shape('prefix' => '/v4', 'as' => 'v4.'),
+            $group ==> {
+                $staff = $group->resource(
+                    'manage/teams.staff',
+                    null,
+                    shape(
+                        'index' =>
+                            resource_route_action('staff index', 'team_id'),
+                        'create' =>
+                            resource_route_action('staff create', 'team_id'),
+                        'store' =>
+                            resource_route_action('staff store', 'team_id'),
+                        'show' =>
+                            resource_route_action('staff show', 'member_id'),
+                        'edit' =>
+                            resource_route_action('staff edit', 'member_id'),
+                        'update' =>
+                            resource_route_action('staff update', 'member_id'),
+                        'destroy' =>
+                            resource_route_action('staff destroy', 'member_id'),
+                    ),
+                    shape(
+                        'parameters' =>
+                            dict['teams' => 'team_id', 'staff' => 'member-id'],
+                        'names' => dict['update' => 'staff.revise'],
+                    ),
+                );
 
-            $base = '/v4/manage/teams/{team_id}/staff';
-            $item = $base.'/{member_id}';
-            invariant(
-                Vec\map($staff, $route ==> $route->uri()) ===
-                    vec[
-                        $base,
-                        $base.'/create',
-                        $base,
-                        $item,
-                        $item.'/edit',
-                        $item,
-                        $item,
-                    ] &&
-                    Vec\map($staff, $route ==> $route->getName()) ===
+                $base = '/v4/manage/teams/{team_id}/staff';
+                $item = $base.'/{member_id}';
+                invariant(
+                    Vec\map($staff, $route ==> $route->uri()) ===
                         vec[
-                            'v4.teams.staff.index',
-                            'v4.teams.staff.create',
-                            'v4.teams.staff.store',
-                            'v4.teams.staff.show',
-                            'v4.teams.staff.edit',
-                            'v4.staff.revise',
-                            'v4.teams.staff.destroy',
+                            $base,
+                            $base.'/create',
+                            $base,
+                            $item,
+                            $item.'/edit',
+                            $item,
+                            $item,
                         ] &&
-                    $group->url(
-                        'v4.teams.staff.index',
-                        dict['team_id' => 'red 1'],
-                    ) ===
-                        '/v4/manage/teams/red%201/staff' &&
-                    $group->url('v4.staff.revise', dict[
-                        'team_id' => 'red 1',
-                        'member_id' => 'desk 2',
-                    ]) ===
-                        '/v4/manage/teams/red%201/staff/desk%202',
-                'Inferred collections and members retain canonical paths, order and names',
-            );
-        });
+                        Vec\map($staff, $route ==> $route->getName()) ===
+                            vec[
+                                'v4.teams.staff.index',
+                                'v4.teams.staff.create',
+                                'v4.teams.staff.store',
+                                'v4.teams.staff.show',
+                                'v4.teams.staff.edit',
+                                'v4.staff.revise',
+                                'v4.teams.staff.destroy',
+                            ] &&
+                        $group->url(
+                            'v4.teams.staff.index',
+                            dict['team_id' => 'red 1'],
+                        ) ===
+                            '/v4/manage/teams/red%201/staff' &&
+                        $group->url('v4.staff.revise', dict[
+                            'team_id' => 'red 1',
+                            'member_id' => 'desk 2',
+                        ]) ===
+                            '/v4/manage/teams/red%201/staff/desk%202',
+                    'Inferred collections and members retain canonical paths, order and names',
+                );
+            },
+        );
         $router->apiResource(
             'teams.activity',
             null,
@@ -1452,7 +1471,7 @@ async function inferred_collection_resource_routes(): Awaitable<void> {
             'An explicit path remains independent of the qualified name',
         );
 
-        $before = C\count($router->getRoutes());
+        $before = C\count($router->getRoutes()->getRoutes());
         try {
             $router->resource(
                 'organizations.labels',
@@ -1473,7 +1492,7 @@ async function inferred_collection_resource_routes(): Awaitable<void> {
             invariant(
                 $error->getMessage() ===
                     'Duplicate parameter in inferred resource route /organizations/{id}/labels/{id}' &&
-                    C\count($router->getRoutes()) === $before,
+                    C\count($router->getRoutes()->getRoutes()) === $before,
                 'A conflicting member parameter leaves all routes unregistered',
             );
         }
@@ -1518,7 +1537,7 @@ function resource_verbs_and_parameters(): void {
     $router = new Router();
     $tapped = new Ref(false);
     $router->tap($r ==> {
-        $tapped->value = C\is_empty($r->getRoutes());
+        $tapped->value = C\is_empty($r->getRoutes()->getRoutes());
     })
         ->resourceParameters(dict['photos' => 'photo_id']);
     $verbs =
@@ -1559,15 +1578,17 @@ async function resource_route_tests(): Awaitable<void> {
     resource_verbs_and_parameters();
     $app = Application::configure()->withRouting(($router, $_services) ==> {
         $router->group(
-            '/v2',
-            'v2.',
-            vec[
-                async (Request $request, \HackCompat\Handler $next) ==> {
-                    $response = await $next($request);
-                    $response->headers['X-Group'] = 'v2';
-                    return $response;
-                },
-            ],
+            shape(
+                'prefix' => '/v2',
+                'as' => 'v2.',
+                'middleware' => vec[
+                    async (Request $request, \HackCompat\Handler $next) ==> {
+                        $response = await $next($request);
+                        $response->headers['X-Group'] = 'v2';
+                        return $response;
+                    },
+                ],
+            ),
             (Router $group) ==> {
                 $resource = $group->resource(
                     'members',
@@ -1610,7 +1631,7 @@ async function resource_route_tests(): Awaitable<void> {
                             'v2.members.replace',
                             'v2.members.destroy',
                         ] &&
-                        Vec\map($group->getRoutes(), $route ==> $route->getName()) ===
+                        Vec\map($group->getRoutes()->getRoutes(), $route ==> $route->getName()) ===
                             Vec\map($resource, $route ==> $route->getName()) &&
                         $resource[5]->methods() === vec[Method::PUT, Method::PATCH],
                     'Active routes retain canonical action order and one shared update route',

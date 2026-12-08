@@ -1,6 +1,6 @@
 namespace Illuminate\Routing;
 
-use namespace HH\Lib\{Dict, Str, Vec};
+use namespace HH\Lib\{C, Dict, Str, Vec};
 use type Hacklar\ControllerActions;
 
 type RouteMetadata = dict<arraykey, mixed>;
@@ -12,6 +12,8 @@ type RouteGroupAttributes = shape(
     ?'domain' => string,
     ?'where' => ResourceConstraints,
     ?'metadata' => RouteMetadata,
+    ?'excluded_middleware' => vec<RouteMiddleware>,
+    ?'scope_bindings' => bool,
 );
 
 abstract final class RouteGroup {
@@ -34,6 +36,15 @@ abstract final class RouteGroup {
         if ($domain is nonnull) $merged['domain'] = $domain;
         $controller = $new['controller'] ?? $old['controller'] ?? null;
         if ($controller is nonnull) $merged['controller'] = $controller;
+        $excluded = Vec\concat(
+            $old['excluded_middleware'] ?? vec[],
+            $new['excluded_middleware'] ?? vec[],
+        );
+        if (!C\is_empty($excluded)) $merged['excluded_middleware'] = $excluded;
+        $scopeBindings =
+            $new['scope_bindings'] ?? $old['scope_bindings'] ?? null;
+        if ($scopeBindings is nonnull)
+            $merged['scope_bindings'] = $scopeBindings;
         return $merged;
     }
 

@@ -88,17 +88,10 @@ final class UrlGenerator implements UrlGeneratorContract {
         );
     }
 
-    private function rootForRoute(
-        Route $route,
-        dict<string, string> $parameters,
-    ): UrlRoot {
-        $domain = $route->resolveDomain($parameters);
-        $root = $this->forcedRoot ?? $this->applicationRoot;
-        if ($domain is null) return $root;
-        $port = Regex\first_match($root['authority'], re'/:[0-9]+$/D');
-        $root['authority'] = $domain.($port[0] ?? '');
-        $root['path'] = '';
-        return $root;
+    // The forced or configured root URL; RouteUrlGenerator puts a route's
+    // domain in place of its host.
+    public function rootUrl(): UrlRoot {
+        return $this->forcedRoot ?? $this->applicationRoot;
     }
 
     public function full(Request $request): string {
@@ -278,14 +271,14 @@ final class UrlGenerator implements UrlGeneratorContract {
             $this->pathFormatter ?? ((string $path, ?Route $_route) ==> $path);
     }
 
-    private function formattedRoot(string $root, ?Route $route): string {
+    public function formattedRoot(string $root, ?Route $route): string {
         $format = $this->hostFormatter;
         if ($format is null) return $root;
         $parts = self::parseRoot($format($root, $route));
         return $parts['scheme'].'://'.$parts['authority'].$parts['path'];
     }
 
-    private function formattedPath(string $path, ?Route $route): string {
+    public function formattedPath(string $path, ?Route $route): string {
         $format = $this->pathFormatter;
         if ($format is null) return $path;
         $formatted = $format($path, $route);
@@ -510,44 +503,8 @@ final class UrlGenerator implements UrlGeneratorContract {
         dict<string, string> $query,
         bool $signed,
     ): string {
-        $names = keyset($route->parameterNames());
-        $routeParameters = dict[];
-        foreach ($names as $key) {
-            $binding = $route->bindingFieldFor($key);
-            $defaultKey = $binding is null ? $key : $key.':'.$binding;
-            $value = $parameters[$key] ?? '';
-            if ($value === '')
-                $value = $this->defaultParameters[$defaultKey] ??
-                    $this->defaultParameters[$key] ??
-                    '';
-            if ($value !== '') $routeParameters[$key] = $value;
-        }
-        foreach ($parameters as $key => $value) {
-            if (!C\contains($names, $key) && !C\contains_key($query, $key))
-                $query[$key] = $value;
-        }
-
-        $root = $this->rootForRoute($route, $routeParameters);
-        $origin = $this->formattedRoot(
-            $this->formatScheme().$root['authority'].$root['path'],
-            $route,
-        );
-        $path = $this->formattedPath(
-            Router::pathForRoute($route, $routeParameters),
-            $route,
-        );
-        $url = $absolute ? $origin.$path : $path;
-        $keys = Vec\keys($query);
-        if ($signed) $keys = Vec\sort($keys);
-        $pairs = vec[];
-        foreach ($keys as $key) {
-            invariant(
-                !$signed || self::canonicalQueryName($key),
-                'Invalid signed URL parameter',
-            );
-            $pairs[] = \rawurlencode($key).'='.\rawurlencode($query[$key]);
-        }
-        return C\is_empty($pairs) ? $url : $url.'?'.Str\join($pairs, '&');
+        return (new RouteUrlGenerator($this))
+            ->to($route, $parameters, $absolute, $query, $signed);
     }
 
     // The URL clock, when one is set, drives InteractsWithTime.
@@ -624,7 +581,8 @@ final class UrlGenerator implements UrlGeneratorContract {
     private function requestOrigin(Request $request): ?string {
         $route = $request->route();
         $root = $route is nonnull && $route->getDomain() is nonnull
-            ? $this->rootForRoute($route, $route->originalParameters())
+            ? (new RouteUrlGenerator($this))
+                ->getRouteRoot($route, $route->originalParameters())
             : ($this->forcedRoot ?? $this->applicationRoot);
         $origin = self::parseRoot(
             $this->formattedRoot(
