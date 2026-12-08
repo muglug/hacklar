@@ -20,9 +20,13 @@ case type Chainable = \Hacklar\QueuedCommand | ChainedBatch | PendingBatch;
  * built-in CATCH_CALLBACK and FINALLY_CALLBACK of
  * HackCompat\Bus\BatchCallbacks. The batch is created directly as a
  * PendingBatch on the container where Laravel asks the bus to create it.
+ * It uses Batchable, Dispatchable, InteractsWithQueue and Queueable, as
+ * Laravel's does; dispatch() sends toQueuedCommand() through the bus.
  */
 final class ChainedBatch implements \Illuminate\Contracts\Queue\ShouldQueue {
     use Batchable;
+    use \Illuminate\Foundation\Bus\Dispatchable;
+    use \Illuminate\Queue\InteractsWithQueue;
     use Queueable;
 
     // The job name the chained batch is queued under.

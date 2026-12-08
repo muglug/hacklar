@@ -5,9 +5,12 @@ use type Hacklar\OptionType;
 
 /**
  * Laravel's queue:flush. Failed jobs are kept with each queue, so
- * --connection and --queue select the store to flush.
+ * --connection and --queue select the store to flush. A prohibited
+ * command (Prohibitable) warns and exits with status 1.
  */
 final class FlushFailedCommand extends \Illuminate\Console\Command {
+    use \Illuminate\Console\Prohibitable;
+
     public function __construct(protected FailedJobsResolver $failed) {}
 
     public function register(Artisan $artisan): void {
@@ -28,6 +31,8 @@ final class FlushFailedCommand extends \Illuminate\Console\Command {
     // Execute the console command.
     public async function handle(CommandInput $input): Awaitable<void> {
         $this->setInput($input);
+        if (await $this->isProhibited())
+            throw new \Hacklar\CommandFailed('', 1);
         $hours = $input->option('hours') is null
             ? null
             : $input->integerBetween('hours', 0, 0, 2147483647);

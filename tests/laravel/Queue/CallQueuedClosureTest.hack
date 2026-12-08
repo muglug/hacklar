@@ -33,9 +33,26 @@ final class CallQueuedClosureTest extends TestCase {
         $closure->register($jobs);
 
         self::assertSame('queue.closure.record', $closure->jobName());
-        await $closure->dispatch($jobs);
+        await $closure->dispatchTo($jobs);
         self::assertTrue(await $jobs->workOne());
         self::assertSame(vec['recorder - Closure (record)#1'], $ran->value);
+    }
+
+    // The bus command carries the Queueable settings and the batch.
+    public function testQueuedCommandCarriesTheQueueableSettings(): void {
+        $closure = CallQueuedClosure::create('settings', async $_ ==> {})
+            ->onConnection('redis')
+            ->onQueue('high')
+            ->delay(5)
+            ->withBatchId('batch-1');
+
+        $command = $closure->toQueuedCommand();
+
+        self::assertSame('queue.closure.settings', $command->entry['name']);
+        self::assertSame('redis', $command->connection);
+        self::assertSame('high', $command->queue);
+        self::assertSame(5, $command->delay);
+        self::assertSame('batch-1', $command->batchId);
     }
 
     public async function testFailureCallbacksRunWhenTheJobFails(
@@ -52,7 +69,7 @@ final class CallQueuedClosureTest extends TestCase {
         });
         $closure->register($jobs);
 
-        await $closure->dispatch($jobs);
+        await $closure->dispatchTo($jobs);
         // The worker reports the final failure after the callbacks run.
         await self::assertThrowsAsync(
             \Illuminate\Queue\ManuallyFailedException::class,

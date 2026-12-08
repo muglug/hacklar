@@ -572,6 +572,7 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Validation/ValidationFactoryTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Validation/ValidationDatabasePresenceVerifierTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Queue/CallQueuedClosureTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Queue/QueueServiceProviderTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Queue/QueueListenerTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Mail/MailServiceProviderTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Broadcasting/AblyBroadcasterTest.hack

@@ -12,9 +12,12 @@ use type Hacklar\OptionType;
  * message and exit status 1, which the console prints. $cachePath is the
  * application's storage/framework/cache directory, where stale real-time
  * facade files are deleted. Laravel's string events cache:clearing and
- * cache:cleared, and Prohibitable, are not ported.
+ * cache:cleared are not ported. A prohibited command (Prohibitable) warns
+ * and exits with status 1.
  */
 final class ClearCommand extends \Illuminate\Console\Command {
+    use \Illuminate\Console\Prohibitable;
+
     public function __construct(
         protected CacheManager $cache,
         protected Filesystem $files,
@@ -33,6 +36,8 @@ final class ClearCommand extends \Illuminate\Console\Command {
 
     public async function handle(CommandInput $input): Awaitable<void> {
         $this->setInput($input);
+        if (await $this->isProhibited())
+            throw new \Hacklar\CommandFailed('', 1);
         if ($input->flag('locks')) {
             await $this->clearLocks();
             return;

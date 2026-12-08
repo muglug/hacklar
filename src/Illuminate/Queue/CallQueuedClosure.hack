@@ -11,12 +11,18 @@ type QueuedClosureJob = (function(CallQueuedClosure): Awaitable<void>);
  * queued job carries no payload: the closure reads anything it needs at
  * run time. Failure callbacks are registered with the closure the same
  * way. displayName() names the closure where Laravel reads its file and
- * line by reflection. Laravel's Batchable, Dispatchable and
- * SerializesModels are not used: dispatch() pushes the job.
+ * line by reflection. It uses Laravel's Batchable, Dispatchable,
+ * InteractsWithQueue and Queueable: dispatch() sends the job through the
+ * bus as a bus command (toQueuedCommand()), with its connection, queue,
+ * delay, chain and batch. SerializesModels is not used, as the job carries
+ * no payload and HHVM's serialize() does not call __serialize().
  */
 final class CallQueuedClosure
     implements \Illuminate\Contracts\Queue\ShouldQueue {
+    use \Illuminate\Bus\Batchable;
+    use \Illuminate\Foundation\Bus\Dispatchable;
     use InteractsWithQueue;
+    use \Illuminate\Bus\Queueable;
 
     // The name assigned to the job.
     public ?string $name = null;
@@ -105,10 +111,27 @@ final class CallQueuedClosure
         );
     }
 
-    // Hack-only: push the job onto $connection and $queue (the resolver's
-    // defaults when null) after $delay seconds; returns the job ID.
-    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API: dispatch returns the job. */
-    public async function dispatch(
+    // Hack-only: the bus command that queues the closure's job.
+    public function toQueuedCommand(): \Hacklar\QueuedCommand {
+        $entry = shape('name' => $this->jobName(), 'payload' => '');
+        $delay = $this->delay;
+        if ($delay is nonnull && $delay > 0) $entry['delay'] = $delay;
+        $command =
+            new \Hacklar\QueuedCommand($entry, $this->connection, $this->queue);
+        $command->chained = $this->chained;
+        $command->chainConnection = $this->chainConnection;
+        $command->chainQueue = $this->chainQueue;
+        $command->chainCatchCallbacks = $this->chainCatchCallbacks;
+        $command->batchId = $this->batchId;
+        $command->afterCommit = $this->afterCommit;
+        return $command;
+    }
+
+    // Hack-only: push the job straight onto $connection and $queue of the
+    // JobQueue (the resolver's defaults when null) after $delay seconds,
+    // bypassing the bus; returns the job ID.
+    /* HAKANA_IGNORE[UnusedReturnValue] Returns the job ID. */
+    public async function dispatchTo(
         \Hacklar\JobQueue $jobs,
         /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         ?string $connection = null,

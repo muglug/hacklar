@@ -10,10 +10,14 @@ use type Hacklar\OptionType;
  * comma-separated --queue names (the connection's default queue without
  * it) on the named connection. The queues come from the resolver, as
  * Laravel's queue manager opens a connection. An SQS queue only requests
- * a purge and cannot count it, which the message says. --force is
- * accepted; there is no production confirmation prompt.
+ * a purge and cannot count it, which the message says. In production it
+ * asks for confirmation unless --force is given (ConfirmableTrait), and a
+ * prohibited command (Prohibitable) warns; either stops with status 1.
  */
 final class ClearCommand extends \Illuminate\Console\Command {
+    use \Illuminate\Console\ConfirmableTrait;
+    use \Illuminate\Console\Prohibitable;
+
     public function __construct(
         protected \Illuminate\Queue\QueueManager $manager,
         protected \Illuminate\Bus\QueueResolver $queues,
@@ -33,6 +37,10 @@ final class ClearCommand extends \Illuminate\Console\Command {
     // Execute the console command.
     public async function handle(CommandInput $input): Awaitable<void> {
         $this->setInput($input);
+        if (await $this->isProhibited())
+            throw new \Hacklar\CommandFailed('', 1);
+        $confirmed = await $this->confirmToProceed();
+        if (!$confirmed) throw new \Hacklar\CommandFailed('', 1);
         $connection = $this->argument(0) ?? $this->manager->getDefaultDriver();
         $names = Vec\unique(Vec\filter(
             Vec\map(

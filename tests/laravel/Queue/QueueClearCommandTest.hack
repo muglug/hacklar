@@ -11,7 +11,9 @@ use type Hacklar\Test\Laravel\TestCase;
  * Laravel's test double counts cleared jobs per queue; here each named
  * queue is a JobQueue over an in-memory SQLite database holding real jobs,
  * and the command clears them through the bus queue resolver. The cleared
- * queues are checked by what remains on them.
+ * queues are checked by what remains on them. The command gets a
+ * Foundation application for its production check, as upstream's
+ * setLaravel() does. A Hack case covers Prohibitable.
  */
 final class QueueClearCommandTest extends TestCase {
     public async function testClearingDefaultQueue(): Awaitable<void> {
@@ -82,6 +84,24 @@ final class QueueClearCommandTest extends TestCase {
         );
     }
 
+    public async function testProhibitedCommandDoesNotClear(): Awaitable<void> {
+        ClearCommand::prohibit();
+        try {
+            list($queues, $output) = await self::clear(
+                dict['default' => 2],
+                vec['queue:clear', '--force'],
+            );
+        } finally {
+            ClearCommand::prohibit(false);
+        }
+
+        self::assertStringContainsString(
+            'This command is prohibited from running in this environment.',
+            $output,
+        );
+        self::assertSame(dict['default' => 2], await self::sizes($queues));
+    }
+
     private static async function clear(
         dict<string, int> $jobs,
         vec<string> $arguments,
@@ -95,12 +115,16 @@ final class QueueClearCommandTest extends TestCase {
             $queues[$name] = $queue;
         }
         list($_exitCode, $output) = await QueueCommandFixture::run(
-            $artisan ==> (
-                new ClearCommand(
+            $artisan ==> {
+                $command = new ClearCommand(
                     new QueueManager(),
                     ($_connection, $name) ==> $queues[$name ?? 'default'],
-                )
-            )->register($artisan),
+                );
+                $command->setLaravel(
+                    new \Illuminate\Foundation\Application(__DIR__),
+                );
+                $command->register($artisan);
+            },
             $arguments,
         );
         return tuple($queues, $output);

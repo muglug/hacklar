@@ -5,7 +5,7 @@ use type HackCompat\Notifications\NotifiableEntity;
 /**
  * Laravel's base notification. Laravel finds the optional methods below
  * (via, toMail, toDatabase, toBroadcast, toArray, shouldSend, afterSending,
- * databaseType, initialDatabaseReadAtValue, broadcastWith, broadcastType,
+ * failed, databaseType, initialDatabaseReadAtValue, broadcastWith, broadcastType,
  * broadcastAs, viaConnections, viaQueues and withDelay) with method_exists;
  * here they are overridable methods with defaults that behave as if the
  * method were missing (to* return null). The base also uses Queueable, as
@@ -76,6 +76,9 @@ class Notification {
         string $_channel,
         mixed $_response,
     ): void {}
+
+    // Called when the queued notification job fails.
+    public function failed(\Throwable $_e): void {}
 
     // The type the database channel stores.
     public function databaseType(NotifiableEntity $_notifiable): string {

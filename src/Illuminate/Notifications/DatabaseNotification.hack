@@ -19,6 +19,12 @@ abstract class DatabaseNotification<TFields, TInsert, TUpdate, TModel>
     // Indicates if the IDs are auto-incrementing.
     protected bool $incrementing = false;
 
+    // Model's typed newQuery(), restated so that it wins over the untyped
+    // one ReadableNotification inherits from EloquentModel.
+    <<__Override>>
+    abstract public function newQuery(
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel>;
+
     // Get the notifiable entity that the notification belongs to: the
     // table's generated notifiable morph_to, which bin/models requires.
     // Laravel returns the MorphTo relation; the generated method returns
@@ -85,11 +91,8 @@ abstract class DatabaseNotification<TFields, TInsert, TUpdate, TModel>
     // Create a new database notification collection instance.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public static function newCollection<
-        Tk as arraykey,
         Tv as \HackCompat\Notifications\ReadableNotification,
-    >(
-        KeyedTraversable<Tk, Tv> $models,
-    ): DatabaseNotificationCollection<Tk, Tv> {
+    >(Traversable<Tv> $models): DatabaseNotificationCollection<Tv> {
         return new DatabaseNotificationCollection($models);
     }
 }

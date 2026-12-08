@@ -18,7 +18,8 @@ type FailedJobRow = shape(
 /**
  * Laravel's queue:failed. Failed jobs are kept with each queue, so
  * --connection and --queue select the store Laravel's single failer
- * holds; the class column is the job name. Failure times print as UTC
+ * holds; the class column is the job name (the inner job's for a job in
+ * the bus envelope). Failure times print as UTC
  * Y-m-d H:i:s.
  */
 final class ListFailedCommand extends \Illuminate\Console\Command {
@@ -61,18 +62,40 @@ final class ListFailedCommand extends \Illuminate\Console\Command {
         $failer = (
             $this->failed
         )($this->option('connection'), $this->option('queue'));
-        return Vec\map(
-            await $failer->all(),
-            $job ==> shape(
-                'id' => $job->id,
-                'connection' => $job->connection,
-                'queue' => $job->queue,
-                'class' => $job->name,
-                'failed_at' => $job->failedAt is null
-                    ? null
-                    : \gmdate('Y-m-d H:i:s', $job->failedAt) as string,
-            ),
+        return
+            Vec\map(await $failer->all(), $job ==> $this->parseFailedJob($job));
+    }
+
+    // Parse the failed job row.
+    protected function parseFailedJob(
+        \Hacklar\FailedJob $failed,
+    ): FailedJobRow {
+        return shape(
+            'id' => $failed->id,
+            'connection' => $failed->connection,
+            'queue' => $failed->queue,
+            'class' => $this->matchJobName($failed),
+            'failed_at' => $failed->failedAt is null
+                ? null
+                : \gmdate('Y-m-d H:i:s', $failed->failedAt) as string,
         );
+    }
+
+    /**
+     * Match the job name from the payload. Laravel reads the command's class
+     * from the serialized command; here a batched or chained job is queued
+     * inside the bus envelope (Hacklar\QueuedCommand::JOB), whose payload
+     * names the job that failed. Any other job is its registered name.
+     */
+    protected function matchJobName(\Hacklar\FailedJob $failed): string {
+        $payload = $failed->payload;
+        if ($failed->name !== \Hacklar\QueuedCommand::JOB || $payload is null)
+            return $failed->name;
+        try {
+            return \Hacklar\QueuedCommand::unserialize($payload)->entry['name'];
+        } catch (\Throwable $_) {
+            return $failed->name;
+        }
     }
 
     // Display the failed jobs in the console.
