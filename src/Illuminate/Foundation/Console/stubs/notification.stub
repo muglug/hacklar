@@ -1,0 +1,34 @@
+namespace {{ namespace }};
+
+use type HackCompat\Notifications\NotifiableEntity;
+use type Illuminate\Notifications\Messages\MailMessage;
+use type Illuminate\Notifications\Notification;
+use type Illuminate\Support\Facades\URL;
+
+final class {{ class }} extends Notification {
+    // Create a new notification instance.
+    public function __construct() {}
+
+    // Get the notification's delivery channels.
+    <<__Override>>
+    public function via(NotifiableEntity $_notifiable): vec<string> {
+        return vec['mail'];
+    }
+
+    // Get the mail representation of the notification.
+    <<__Override>>
+    public function toMail(NotifiableEntity $_notifiable): mixed {
+        return (new MailMessage())
+            ->line('The introduction to the notification.')
+            ->action('Notification Action', URL::to('/'))
+            ->line('Thank you for using our application!');
+    }
+
+    // Get the array representation of the notification.
+    <<__Override>>
+    public function toArray(
+        NotifiableEntity $_notifiable,
+    ): ?dict<string, mixed> {
+        return dict[];
+    }
+}

@@ -1,0 +1,19 @@
+namespace {{ namespace }};
+
+use type {{ namespacedUserModel }};
+
+final class {{ class }} {
+    // Create a new channel instance.
+    public function __construct() {}
+
+    // Authenticate the user's access to the channel: false denies, true
+    // (or a presence channel's user info) allows. Register it with
+    // Broadcast::channel('name', ($user, $parameters) ==>
+    //     (new {{ class }}())->join($user, $parameters));
+    public async function join(
+        ?nonnull $user,
+        dict<string, string> $_parameters,
+    ): Awaitable<mixed> {
+        return $user is {{ userModel }};
+    }
+}
