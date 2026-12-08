@@ -11,6 +11,7 @@ use type Illuminate\Foundation\Application;
  */
 /* HAKANA_IGNORE[UnusedTrait] Laravel API. */
 trait Localizable {
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function withLocale<T>(
         ?string $locale,
         (function(): T) $callback,
