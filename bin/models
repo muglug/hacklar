@@ -831,6 +831,8 @@ def render(path):
     if notification:
         if pivot_class is not None or columns.get("read_at") != "?string":
             raise ValueError("database_notification needs a nullable read_at column and no pivot use")
+        if "notifiable" not in config.get("morph_to", {}):
+            raise ValueError("database_notification needs a notifiable morph_to relation")
         model_base = "\\Illuminate\\Notifications\\DatabaseNotification"
     update_type = cls + "Update" if update else "nothing"
     attributes = ["__ConsistentConstruct", *model_attributes(config, table, columns, timestamps)]

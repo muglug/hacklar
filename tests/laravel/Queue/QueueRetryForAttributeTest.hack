@@ -19,9 +19,11 @@ use type Hacklar\Test\Laravel\TestCase;
  * - testRetryUntilMethodTakesPrecedenceOverTheAttribute and
  *   testRetryUntilPropertyTakesPrecedenceOverTheAttribute: there is no job
  *   object with a retryUntil method or property.
- * - testQueuedMailableUsesTheAttribute, testQueuedNotificationUsesTheAttribute
- *   and the queued listener cases: mailables, notifications and listeners
- *   are queued as registered jobs with their own options.
+ * - testQueuedNotificationUsesTheAttribute and the queued listener cases:
+ *   notifications and listeners are queued as registered jobs with their
+ *   own options. testQueuedMailableUsesTheAttribute checks
+ *   SendQueuedMailable::retryUntil(); the NullQueue expiration half needs
+ *   a job object.
  */
 final class QueueRetryForAttributeTest extends TestCase {
     public function testJobExpirationIsCalculatedFromTheAttribute(): void {
@@ -64,6 +66,24 @@ final class QueueRetryForAttributeTest extends TestCase {
         );
     }
 
+    public function testQueuedMailableUsesTheAttribute(): void {
+        $before = \time();
+        $until = (
+            new \Illuminate\Mail\SendQueuedMailable(
+                new RetryForAttributeMailable(),
+            )
+        )->retryUntil();
+        self::assertTrue($until is int && $until >= $before + 90);
+        self::assertTrue($until is int && $until <= \time() + 90);
+        self::assertNull(
+            (
+                new \Illuminate\Mail\SendQueuedMailable(
+                    new \Illuminate\Mail\Mailable(),
+                )
+            )->retryUntil(),
+        );
+    }
+
     private static function retryFor(class<mixed> $job): ?int {
         return NullQueue::queueAttributeOptions($job)['retry_for'] ?? null;
     }
@@ -89,6 +109,9 @@ final class RetryForAttributeJobUsingMinutes {}
 final class RetryForAttributeJobUsingHours {}
 
 final class RetryForAttributeJobWithoutAttribute {}
+
+<<RetryFor(90)>>
+final class RetryForAttributeMailable extends \Illuminate\Mail\Mailable {}
 
 <<__EntryPoint>>
 async function laravel_queue_queue_retry_for_attribute_test(): Awaitable<void> {
