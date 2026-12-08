@@ -9,7 +9,6 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\UseFactory(
         \App\UsersFactory::class,
     ),
-    \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
 class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert, UsersUpdate, Users> {

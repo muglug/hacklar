@@ -6,7 +6,6 @@ use namespace Hacklar;
 <<
     __ConsistentConstruct,
     \Illuminate\Database\Eloquent\Attributes\Table('rel_tags'),
-    \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
 class RelTag extends \Illuminate\Database\Eloquent\Model<RelTagFields, RelTagInsert, RelTagUpdate, RelTag> {

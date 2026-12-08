@@ -6,7 +6,6 @@ use namespace Hacklar;
 <<
     __ConsistentConstruct,
     \Illuminate\Database\Eloquent\Attributes\Table('rel_taggables'),
-    \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
 class RelTaggable extends \Illuminate\Database\Eloquent\Relations\MorphPivot<RelTaggableFields, RelTaggableInsert, nothing, RelTaggable> {

@@ -6,7 +6,6 @@ use namespace Hacklar;
 <<
     __ConsistentConstruct,
     \Illuminate\Database\Eloquent\Attributes\Table('ele_ordered_uuid_items'),
-    \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
 class EleOrderedUuidItem extends \Illuminate\Database\Eloquent\Model<EleOrderedUuidItemFields, EleOrderedUuidItemInsert, EleOrderedUuidItemUpdate, EleOrderedUuidItem> {

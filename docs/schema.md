@@ -20,6 +20,6 @@ Run `bin/migration create_widgets` to create a timestamped Hack migration in `ex
 
 ## Seeding
 
-After migrating, run `db:seed` for all registered seeders, or `db:seed users` for the example people. The example reserves IDs 10001 through 10005 and skips existing IDs. Seeders share a transaction. `App\userFactory()` builds typed insert shapes with `make`, returns a derived factory with `state`, and persists rows with `create($transaction, $count, $first)`.
+After migrating, run `db:seed` for all registered seeders, or `db:seed users` for the example people. The example reserves IDs 10001 through 10005 and skips existing IDs. Seeders share a transaction. The seeder uses `Models\Users::factory()` (the `App\UsersFactory` class, named by the `factory` option in `database/schema/users.json`): `on($transaction)` picks the connection, `sequence()` and `state()` supply attributes, `make()` builds unsaved models and `create()` saves them.
 
 [Back to the documentation index](README.md)

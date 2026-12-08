@@ -6,7 +6,6 @@ use namespace Hacklar;
 <<
     __ConsistentConstruct,
     \Illuminate\Database\Eloquent\Attributes\Table('follows'),
-    \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
 class Follows extends \Illuminate\Database\Eloquent\Relations\Pivot<FollowsFields, FollowsInsert, nothing, Follows> {

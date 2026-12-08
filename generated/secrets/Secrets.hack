@@ -6,7 +6,6 @@ use namespace Hacklar;
 <<
     __ConsistentConstruct,
     \Illuminate\Database\Eloquent\Attributes\Table('secrets'),
-    \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
 class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, SecretsInsert, SecretsUpdate, Secrets> {

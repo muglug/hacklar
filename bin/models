@@ -210,7 +210,10 @@ def model_attributes(config, table, columns, timestamps):
             raise ValueError(f"{key} must be a boolean")
         if value is (key == "unguarded"):
             attributes.append(f"{ns}{attribute}()")
-    if config.get("timestamps") is False or not timestamps:
+    # A table without timestamp columns already sets TIMESTAMPS = false; the
+    # attribute is only for an explicit setting, since subclasses inherit it
+    # and could not turn timestamps back on.
+    if config.get("timestamps") is False:
         attributes.append(f"{ns}WithoutTimestamps()")
     return attributes
 

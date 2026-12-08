@@ -18,7 +18,6 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\UsePolicy(
         \Hacklar\Test\Laravel\Database\EleItemPolicy::class,
     ),
-    \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
 class EleAttributedItem extends \Illuminate\Database\Eloquent\Model<EleAttributedItemFields, EleAttributedItemInsert, EleAttributedItemUpdate, EleAttributedItem> {

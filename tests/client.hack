@@ -547,7 +547,9 @@ async function feature_client_tests(): Awaitable<void> {
             'Optional constrained route and override',
         );
         await catch_all_route_test();
-        $factory = \App\Models\Users::factory()->set('name', 'Test user');
+        $factory = \App\Models\Users::factory()
+            ->on($client->db)
+            ->set('name', 'Test user');
         $fixture = await $factory->make();
         invariant(
             $fixture->count() === 1 &&

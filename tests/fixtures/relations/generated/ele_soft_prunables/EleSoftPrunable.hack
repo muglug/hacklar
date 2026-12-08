@@ -6,7 +6,6 @@ use namespace Hacklar;
 <<
     __ConsistentConstruct,
     \Illuminate\Database\Eloquent\Attributes\Table('ele_soft_prunables'),
-    \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
 class EleSoftPrunable extends \Illuminate\Database\Eloquent\Model<EleSoftPrunableFields, EleSoftPrunableInsert, EleSoftPrunableUpdate, EleSoftPrunable> {

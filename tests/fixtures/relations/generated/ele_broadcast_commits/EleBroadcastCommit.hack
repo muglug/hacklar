@@ -6,7 +6,6 @@ use namespace Hacklar;
 <<
     __ConsistentConstruct,
     \Illuminate\Database\Eloquent\Attributes\Table('ele_broadcast_commits'),
-    \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
 class EleBroadcastCommit extends \Illuminate\Database\Eloquent\Model<EleBroadcastCommitFields, EleBroadcastCommitInsert, EleBroadcastCommitUpdate, EleBroadcastCommit> {
