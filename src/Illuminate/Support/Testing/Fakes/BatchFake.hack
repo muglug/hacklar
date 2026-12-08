@@ -60,33 +60,31 @@ final class BatchFake extends Batch {
     }
 
     <<__Override>>
-    public async function recordSuccessfulJob(
-        string $_jobId,
-    ): Awaitable<void> {}
+    public async function recordSuccessfulJob(string $jobId): Awaitable<void> {}
 
     <<__Override>>
     public async function decrementPendingJobs(
-        string $_jobId,
+        string $jobId,
     ): Awaitable<UpdatedBatchJobCounts> {
         return new UpdatedBatchJobCounts();
     }
 
     <<__Override>>
     public async function recordFailedJob(
-        string $_jobId,
-        \Throwable $_e,
+        string $jobId,
+        \Throwable $e,
     ): Awaitable<void> {}
 
     <<__Override>>
     public async function incrementFailedJobs(
-        string $_jobId,
+        string $jobId,
     ): Awaitable<UpdatedBatchJobCounts> {
         return new UpdatedBatchJobCounts();
     }
 
     <<__Override>>
     public async function cancel(
-        ?\Throwable $_exception = null,
+        ?\Throwable $exception = null,
     ): Awaitable<void> {
         $this->cancelledAt = new \DateTimeImmutable();
     }

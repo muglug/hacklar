@@ -502,7 +502,7 @@ abstract class Queue implements \Illuminate\Contracts\Queue\ClearableQueue {
     // releases those locks for the pushes it makes, so a driver push has
     // none to release.
     protected function registerRollbackCallbacksForJobsThatDispatchAfterCommit(
-        QueuePushable $_job,
+        QueuePushable $job,
     ): void {}
 
     // Raise the job queueing event.
@@ -619,21 +619,21 @@ abstract class Queue implements \Illuminate\Contracts\Queue\ClearableQueue {
     // Get the pending jobs on the queue. Drivers that cannot list jobs
     // report none.
     public async function pendingJobs(
-        ?string $_queue = null,
+        ?string $queue = null,
     ): Awaitable<Collection<int, Jobs\InspectedJob>> {
         return new Collection();
     }
 
     // Get the delayed jobs on the queue.
     public async function delayedJobs(
-        ?string $_queue = null,
+        ?string $queue = null,
     ): Awaitable<Collection<int, Jobs\InspectedJob>> {
         return new Collection();
     }
 
     // Get the reserved jobs on the queue.
     public async function reservedJobs(
-        ?string $_queue = null,
+        ?string $queue = null,
     ): Awaitable<Collection<int, Jobs\InspectedJob>> {
         return new Collection();
     }
@@ -659,7 +659,7 @@ abstract class Queue implements \Illuminate\Contracts\Queue\ClearableQueue {
     // Get the creation timestamp of the oldest pending job, excluding
     // delayed jobs; drivers that cannot tell report null.
     public async function creationTimeOfOldestPendingJob(
-        ?string $_queue = null,
+        ?string $queue = null,
     ): Awaitable<?int> {
         return null;
     }

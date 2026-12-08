@@ -46,7 +46,7 @@ class CallbackEvent extends Event {
     }
 
     <<__Override>>
-    protected async function execute(Container $_container): Awaitable<int> {
+    protected async function execute(Container $container): Awaitable<int> {
         $this->exception = null;
         try {
             $callback = $this->callback;

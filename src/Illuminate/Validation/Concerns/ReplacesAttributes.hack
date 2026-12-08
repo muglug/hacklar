@@ -210,8 +210,8 @@ trait ReplacesAttributes {
 
     protected function replaceMimes(
         string $message,
-        string $_attribute,
-        string $_rule,
+        string $attribute,
+        string $rule,
         vec<string> $parameters,
     ): string {
         return Str\replace($message, ':values', Str\join($parameters, ', '));
@@ -237,8 +237,8 @@ trait ReplacesAttributes {
 
     protected function replaceDimensions(
         string $message,
-        string $_attribute,
-        string $_rule,
+        string $attribute,
+        string $rule,
         vec<string> $parameters,
     ): string {
         foreach ($parameters as $parameter) {

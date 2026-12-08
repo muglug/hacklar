@@ -126,15 +126,17 @@ final class RedisQueue extends \Illuminate\Queue\Queue {
     // reserves an expired reservation again, so there is nothing to move.
     /* HAKANA_IGNORE[UnusedPrivateMethod] Laravel API. */
     /* HAKANA_IGNORE[UnnecessaryAsyncAnnotation] Laravel API; nothing to wait for. */
-    protected async function migrate(string $_queue): Awaitable<void> {}
+    protected async function migrate(/* HAKANA_IGNORE[UnusedParameter] Laravel API. */ string $queue): Awaitable<void> {}
 
     // Migrate the delayed jobs that are ready to the regular queue: none
     // need moving (see migrate), so none are returned.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     /* HAKANA_IGNORE[UnnecessaryAsyncAnnotation] Laravel API; nothing to wait for. */
     public async function migrateExpiredJobs(
-        string $_from,
-        string $_to,
+        /* HAKANA_IGNORE[UnusedParameter] Laravel API. */
+        string $from,
+        /* HAKANA_IGNORE[UnusedParameter] Laravel API. */
+        string $to,
     ): Awaitable<vec<string>> {
         return vec[];
     }

@@ -14,8 +14,8 @@ final class BatchRepositoryFake implements BatchRepository {
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public async function get(
-        int $_limit,
-        ?string $_before,
+        int $limit,
+        ?string $before,
     ): Awaitable<vec<Batch>> {
         return Vec\map($this->batches, $batch ==> $batch);
     }
@@ -44,20 +44,20 @@ final class BatchRepositoryFake implements BatchRepository {
     }
 
     public async function incrementTotalJobs(
-        string $_batchId,
-        int $_amount,
+        string $batchId,
+        int $amount,
     ): Awaitable<void> {}
 
     public async function decrementPendingJobs(
-        string $_batchId,
-        string $_jobId,
+        string $batchId,
+        string $jobId,
     ): Awaitable<UpdatedBatchJobCounts> {
         return new UpdatedBatchJobCounts();
     }
 
     public async function incrementFailedJobs(
-        string $_batchId,
-        string $_jobId,
+        string $batchId,
+        string $jobId,
     ): Awaitable<UpdatedBatchJobCounts> {
         return new UpdatedBatchJobCounts();
     }

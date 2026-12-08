@@ -139,7 +139,7 @@ trait PromptsForMissingInput {
 
     // Perform actions after the user was prompted for missing arguments.
     protected async function afterPromptingForMissingArguments(
-        CommandInput $_input,
+        CommandInput $input,
     ): Awaitable<void> {}
 
     // Whether the input contains any options that differ from the default

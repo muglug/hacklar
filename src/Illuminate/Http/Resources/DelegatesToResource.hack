@@ -35,8 +35,8 @@ trait DelegatesToResource {
     // Resources may not be resolved from route bindings.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function resolveRouteBinding(
-        mixed $_value,
-        ?string $_field = null,
+        mixed $value,
+        ?string $field = null,
     ): noreturn {
         throw new \Exception(
             'Resources may not be implicitly resolved from route bindings.',
@@ -46,9 +46,9 @@ trait DelegatesToResource {
     // Resources may not be resolved from child route bindings.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function resolveChildRouteBinding(
-        string $_childType,
-        mixed $_value,
-        ?string $_field = null,
+        string $childType,
+        mixed $value,
+        ?string $field = null,
     ): noreturn {
         throw new \Exception(
             'Resources may not be implicitly resolved from child route bindings.',

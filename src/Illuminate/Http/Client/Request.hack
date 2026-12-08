@@ -196,13 +196,13 @@ final class Request {
         return $data[$offset] ?? null;
     }
 
-    public function offsetSet(arraykey $_offset, mixed $_value): noreturn {
+    public function offsetSet(/* HAKANA_IGNORE[UnusedParameter] Laravel API. */ arraykey $offset, /* HAKANA_IGNORE[UnusedParameter] Laravel API. */ mixed $value): noreturn {
         throw new \LogicException(
             'Request data may not be mutated using array access.',
         );
     }
 
-    public function offsetUnset(arraykey $_offset): noreturn {
+    public function offsetUnset(/* HAKANA_IGNORE[UnusedParameter] Laravel API. */ arraykey $offset): noreturn {
         throw new \LogicException(
             'Request data may not be mutated using array access.',
         );

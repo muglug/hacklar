@@ -124,14 +124,14 @@ final class ModelMakeCommand extends \Illuminate\Console\GeneratorCommand {
 
     // The schema snapshot path.
     <<__Override>>
-    protected function getPath(string $_name): string {
+    protected function getPath(string $name): string {
         return
             $this->laravel->databasePath('schema/'.$this->tableName().'.sql');
     }
 
     // The schema snapshot for the table.
     <<__Override>>
-    protected function buildClass(string $_name): string {
+    protected function buildClass(string $name): string {
         return Str\replace(
             $this->files->get($this->getStub()),
             '{{ table }}',

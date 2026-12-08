@@ -390,8 +390,8 @@ final class MailFake implements Factory, Mailer, MailQueue, Fake {
     // Send a new message with only a raw text part; the fake drops it.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public async function raw(
-        string $_text,
-        MessageCallback $_callback,
+        string $text,
+        MessageCallback $callback,
     ): Awaitable<?SentMessage> {
         return null;
     }
@@ -399,8 +399,10 @@ final class MailFake implements Factory, Mailer, MailQueue, Fake {
     // Send a new message with only an HTML part; the fake drops it.
     /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function html(
-        string $_html,
-        MessageCallback $_callback,
+        /* HAKANA_IGNORE[UnusedParameter] Laravel API. */
+        string $html,
+        /* HAKANA_IGNORE[UnusedParameter] Laravel API. */
+        MessageCallback $callback,
     ): Awaitable<?SentMessage> {
         return async {
             return null;
@@ -410,9 +412,12 @@ final class MailFake implements Factory, Mailer, MailQueue, Fake {
     // Send a new message with only a plain part; the fake drops it.
     /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function plain(
-        \Illuminate\Contracts\Mail\MailView $_view,
-        dict<string, mixed> $_data,
-        MessageCallback $_callback,
+        /* HAKANA_IGNORE[UnusedParameter] Laravel API. */
+        \Illuminate\Contracts\Mail\MailView $view,
+        /* HAKANA_IGNORE[UnusedParameter] Laravel API. */
+        dict<string, mixed> $data,
+        /* HAKANA_IGNORE[UnusedParameter] Laravel API. */
+        MessageCallback $callback,
     ): Awaitable<?SentMessage> {
         return async {
             return null;
@@ -422,8 +427,8 @@ final class MailFake implements Factory, Mailer, MailQueue, Fake {
     // Send a new message using a view.
     public async function send(
         MailableOrViews $view,
-        dict<string, mixed> $_data = dict[],
-        ?MessageCallback $_callback = null,
+        dict<string, mixed> $data = dict[],
+        ?MessageCallback $callback = null,
     ): Awaitable<?SentMessage> {
         if ($view is MailableContract)
             await $this->sendMail($view, $view is ShouldQueue);
@@ -434,9 +439,9 @@ final class MailFake implements Factory, Mailer, MailQueue, Fake {
     public async function sendNow(
         MailableOrViews $mailable,
         /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
-        dict<string, mixed> $_data = dict[],
+        dict<string, mixed> $data = dict[],
         /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
-        ?MessageCallback $_callback = null,
+        ?MessageCallback $callback = null,
     ): Awaitable<?SentMessage> {
         if ($mailable is MailableContract)
             await $this->sendMail($mailable, false);
@@ -490,7 +495,7 @@ final class MailFake implements Factory, Mailer, MailQueue, Fake {
 
     // Queue a new e-mail message for sending after (n) seconds.
     public function later(
-        int $_delay,
+        int $delay,
         MailableContract $view,
         ?string $queue = null,
     ): Awaitable<?string> {

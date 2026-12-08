@@ -26,14 +26,16 @@ final class ConditionalRules implements \HackCompat\Validation\RuleObject {
 
     // Get the rules.
     public function rules(
-        dict<arraykey, mixed> $_data = dict[],
+        /* HAKANA_IGNORE[UnusedParameter] Laravel API. */
+        dict<arraykey, mixed> $data = dict[],
     ): vec<\Hacklar\Rule> {
         return self::explode($this->rules);
     }
 
     // Get the default rules.
     public function defaultRules(
-        dict<arraykey, mixed> $_data = dict[],
+        /* HAKANA_IGNORE[UnusedParameter] Laravel API. */
+        dict<arraykey, mixed> $data = dict[],
     ): vec<\Hacklar\Rule> {
         return self::explode($this->defaultRules);
     }

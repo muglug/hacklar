@@ -395,7 +395,7 @@ final class QueueFake implements Fake {
 
     // Resolve a queue connection instance: the fake itself.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function connection(?string $_value = null): this {
+    public function connection(/* HAKANA_IGNORE[UnusedParameter] Laravel API. */ ?string $value = null): this {
         return $this;
     }
 
@@ -627,7 +627,8 @@ final class QueueFake implements Fake {
 
     // Pop the next job off of the queue: the fake has none.
     public function pop(
-        ?string $_queue = null,
+        /* HAKANA_IGNORE[UnusedParameter] Laravel API. */
+        ?string $queue = null,
     ): Awaitable<?\Illuminate\Queue\Jobs\Job> {
         return async {
             return null;
@@ -703,7 +704,7 @@ final class QueueFake implements Fake {
     }
 
     // Set the connection name for the queue.
-    public function setConnectionName(string $_name): this {
+    public function setConnectionName(/* HAKANA_IGNORE[UnusedParameter] Laravel API. */ string $name): this {
         return $this;
     }
 

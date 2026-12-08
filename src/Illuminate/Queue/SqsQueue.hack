@@ -243,9 +243,11 @@ final class SqsQueue extends \Illuminate\Queue\Queue {
     // bus envelope ($command: its onGroup() group and withDeduplicator()
     // result), with the configured group and a random ID as defaults.
     public function getQueueableOptions(
-        string $_job,
+        /* HAKANA_IGNORE[UnusedParameter] Laravel API. */
+        string $job,
         string $queue,
-        string $_payload,
+        /* HAKANA_IGNORE[UnusedParameter] Laravel API. */
+        string $payload,
         int $delay = 0,
         ?\Hacklar\QueuedCommand $command = null,
     ): dict<string, mixed> {

@@ -67,7 +67,7 @@ trait ReadsQueueAttributes {
     // object, so no property can.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     protected static function propertyOverridesAttribute(
-        class<mixed> $_target,
+        class<mixed> $target,
         ?string $_property,
         class<mixed> $_attributeDeclaringClass,
     ): bool {

@@ -12,10 +12,14 @@ final class NullFailedJobProvider
     // Log a failed job into storage: it is discarded.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function log(
-        string $_connection,
-        string $_queue,
-        string $_payload,
-        \Throwable $_exception,
+        /* HAKANA_IGNORE[UnusedParameter] Laravel API. */
+        string $connection,
+        /* HAKANA_IGNORE[UnusedParameter] Laravel API. */
+        string $queue,
+        /* HAKANA_IGNORE[UnusedParameter] Laravel API. */
+        string $payload,
+        /* HAKANA_IGNORE[UnusedParameter] Laravel API. */
+        \Throwable $exception,
     ): Awaitable<?string> {
         return async {
             return null;
@@ -23,7 +27,7 @@ final class NullFailedJobProvider
     }
 
     // Get the IDs of all of the failed jobs.
-    public async function ids(?string $_queue = null): Awaitable<vec<string>> {
+    public async function ids(?string $queue = null): Awaitable<vec<string>> {
         return vec[];
     }
 
@@ -33,29 +37,29 @@ final class NullFailedJobProvider
     }
 
     // Get a single failed job.
-    public async function find(string $_id): Awaitable<?FailedJob> {
+    public async function find(string $id): Awaitable<?FailedJob> {
         return null;
     }
 
     // Delete a single failed job from storage.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public async function forget(string $_id): Awaitable<bool> {
+    public async function forget(string $id): Awaitable<bool> {
         return true;
     }
 
     // Flush all of the failed jobs from storage.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public async function flush(
-        ?int $_hours = null,
-        ?string $_queue = null,
+        ?int $hours = null,
+        ?string $queue = null,
     ): Awaitable<int> {
         return 0;
     }
 
     // Count the failed jobs.
     public async function count(
-        ?string $_connection = null,
-        ?string $_queue = null,
+        ?string $connection = null,
+        ?string $queue = null,
     ): Awaitable<int> {
         return 0;
     }

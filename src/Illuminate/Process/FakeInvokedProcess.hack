@@ -167,8 +167,8 @@ final class FakeInvokedProcess
     }
 
     public async function stop(
-        float $_timeout = 10.0,
-        ?int $_signal = null,
+        float $timeout = 10.0,
+        ?int $signal = null,
     ): Awaitable<int> {
         $this->stopped = true;
         $this->remainingRunIterations = 0;

@@ -164,7 +164,7 @@ abstract class FilesystemAdapter
     }
 
     // The disk's configured visibility: per-file visibility is not stored.
-    public function getVisibility(string $_path): string {
+    public function getVisibility(string $path): string {
         return $this->configString('visibility') === self::VISIBILITY_PUBLIC
             ? self::VISIBILITY_PUBLIC
             : self::VISIBILITY_PRIVATE;

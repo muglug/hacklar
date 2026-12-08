@@ -19,7 +19,8 @@ final class InvokeQueuedClosure {
     // Handle a job failure: each catch callback gets the event and the
     // exception.
     public async function failed<T>(
-        (function(T): Awaitable<void>) $_closure,
+        /* HAKANA_IGNORE[UnusedParameter] Laravel API. */
+        (function(T): Awaitable<void>) $closure,
         T $event,
         vec<(function(T, \Throwable): Awaitable<void>)> $catchCallbacks,
         \Throwable $exception,

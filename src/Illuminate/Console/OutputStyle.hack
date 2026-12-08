@@ -322,7 +322,7 @@ class OutputStyle implements Contracts\NewLineAware {
 
     // The answer to a question, or null to read it from the input.
     protected function askQuestion(
-        string $_question,
+        string $question,
         vec<string> $_choices = vec[],
     ): ?QuestionAnswer {
         return null;

@@ -356,7 +356,7 @@ final class WorkCommand extends \Illuminate\Console\Command {
 
     // Store a failed job event: the queue records its own failures, so
     // there is nothing to log.
-    protected function logFailedJob(JobFailed $_event): void {}
+    protected function logFailedJob(/* HAKANA_IGNORE[UnusedParameter] Laravel API. */ JobFailed $event): void {}
 
     // Get the current date / time.
     protected function now(): \DateTimeImmutable {

@@ -699,8 +699,10 @@ final class Worker {
     // Register the worker timeout handler: start the job's cooperative
     // deadline, since HHVM cannot raise SIGALRM inside a running job.
     protected function registerTimeoutHandler(
-        ?string $_connectionName,
-        ?string $_queue,
+        /* HAKANA_IGNORE[UnusedParameter] Laravel API. */
+        ?string $connectionName,
+        /* HAKANA_IGNORE[UnusedParameter] Laravel API. */
+        ?string $queue,
         ?Jobs\Job $job,
         WorkerOptions $options,
     ): void {
@@ -1032,7 +1034,8 @@ final class Worker {
     // Mark the job as failed if it has already exceeded its attempts or
     // its retry window.
     protected function markJobAsFailedIfAlreadyExceedsMaxAttempts(
-        string $_connectionName,
+        /* HAKANA_IGNORE[UnusedParameter] Laravel API. */
+        string $connectionName,
         Jobs\Job $job,
         int $maxTries,
     ): void {
@@ -1077,7 +1080,8 @@ final class Worker {
     // Mark the job as failed if it will exceed its attempts or retry
     // window.
     protected function markJobAsFailedIfWillExceedMaxAttempts(
-        string $_connectionName,
+        /* HAKANA_IGNORE[UnusedParameter] Laravel API. */
+        string $connectionName,
         Jobs\Job $job,
         int $maxTries,
         \Throwable $e,
@@ -1096,7 +1100,8 @@ final class Worker {
 
     // Mark the job as failed if it will exceed its maximum exceptions.
     protected async function markJobAsFailedIfWillExceedMaxExceptions(
-        string $_connectionName,
+        /* HAKANA_IGNORE[UnusedParameter] Laravel API. */
+        string $connectionName,
         Jobs\Job $job,
         \Throwable $e,
     ): Awaitable<void> {
@@ -1117,7 +1122,8 @@ final class Worker {
     // Mark the job as failed if the exception says it should not be
     // retried.
     protected function markJobAsFailedIfItShouldntBeRetried(
-        string $_connectionName,
+        /* HAKANA_IGNORE[UnusedParameter] Laravel API. */
+        string $connectionName,
         Jobs\Job $job,
         \Throwable $e,
     ): void {
@@ -1127,7 +1133,8 @@ final class Worker {
 
     // Mark the job as failed if it should fail on timeout.
     protected function markJobAsFailedIfItShouldFailOnTimeout(
-        string $_connectionName,
+        /* HAKANA_IGNORE[UnusedParameter] Laravel API. */
+        string $connectionName,
         Jobs\Job $job,
         \Throwable $e,
     ): void {

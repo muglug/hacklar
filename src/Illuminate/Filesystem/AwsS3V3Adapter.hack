@@ -88,7 +88,7 @@ final class AwsS3V3Adapter
         string $path,
         \DateTimeInterface $expiration,
         /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
-        dict<string, mixed> $_options = dict[],
+        dict<string, mixed> $options = dict[],
     ): Awaitable<string> {
         return await $this->presignedUrl(
             $path,
@@ -104,7 +104,7 @@ final class AwsS3V3Adapter
         string $path,
         \DateTimeInterface $expiration,
         /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
-        dict<string, mixed> $_options = dict[],
+        dict<string, mixed> $options = dict[],
     ): Awaitable<\HackCompat\Filesystem\TemporaryUploadUrl> {
         return shape(
             'url' => await $this->presignedUrl(

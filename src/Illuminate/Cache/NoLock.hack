@@ -8,7 +8,7 @@ final class NoLock extends Lock {
     /* HAKANA_IGNORE[UnusedInheritedMethod] Laravel API. */
 
     <<__Override>>
-    public async function refresh(?int $_seconds = null): Awaitable<bool> {
+    public async function refresh(?int $seconds = null): Awaitable<bool> {
         return true;
     }
 

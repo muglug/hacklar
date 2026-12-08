@@ -47,7 +47,7 @@ final class SeeInHtml extends \HackCompat\Testing\Constraint {
     }
 
     <<__Override>>
-    public function failureDescription(mixed $_values): string {
+    public function failureDescription(mixed $values): string {
         if ($this->negate)
             return Str\format(
                 '\'%s\' does not contain "%s".',

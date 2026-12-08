@@ -203,7 +203,8 @@ final class Kernel implements KernelContract {
 
     // Define the application's command schedule.
     protected function schedule(
-        \Illuminate\Console\Scheduling\Schedule $_schedule,
+        /* HAKANA_IGNORE[UnusedParameter] Laravel API. */
+        \Illuminate\Console\Scheduling\Schedule $schedule,
     ): void {}
 
     // A schedule in the schedule timezone, using the schedule cache store,

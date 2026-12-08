@@ -139,7 +139,7 @@ class Pipeline<TPassable, TResult>
 
     // Handle the given exception.
     protected function handleException(
-        TPassable $_passable,
+        TPassable $passable,
         \Throwable $e,
     ): TResult {
         throw $e;
