@@ -353,9 +353,20 @@ class EleUuidItem extends \Illuminate\Database\Eloquent\Model<EleUuidItemFields,
         return await $this->newFromBuilder($row);
     }
 
-    <<__NeedsConcrete>>
-    public static function query(Hacklar\Executor $db): EleUuidItemQuery {
-        return (new static($db))->newQuery();
+    <<__Override, __NeedsConcrete>>
+    public static function query(
+        ?Hacklar\Executor $db = null,
+    ): EleUuidItemQuery {
+        return (
+            new static(
+                $db ?? static::resolveConnection(static::connectionFor()),
+            )
+        )->newQuery();
+    }
+
+    <<__Override, __NeedsConcrete>>
+    protected static function forwardedRows(): EleUuidItemQuery {
+        return static::query();
     }
 
     <<__NeedsConcrete>>

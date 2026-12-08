@@ -369,9 +369,20 @@ class RelCountry extends \Illuminate\Database\Eloquent\Model<RelCountryFields, R
         return await $this->newFromBuilder($row);
     }
 
-    <<__NeedsConcrete>>
-    public static function query(Hacklar\Executor $db): RelCountryQuery {
-        return (new static($db))->newQuery();
+    <<__Override, __NeedsConcrete>>
+    public static function query(
+        ?Hacklar\Executor $db = null,
+    ): RelCountryQuery {
+        return (
+            new static(
+                $db ?? static::resolveConnection(static::connectionFor()),
+            )
+        )->newQuery();
+    }
+
+    <<__Override, __NeedsConcrete>>
+    protected static function forwardedRows(): RelCountryQuery {
+        return static::query();
     }
 
     <<__NeedsConcrete>>

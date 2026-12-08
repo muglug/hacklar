@@ -1,14 +1,22 @@
 namespace Hacklar\Test\Laravel\Database;
 
 use namespace App\Models;
+use namespace HH\Lib\{C, Str};
 use type Hacklar\Test\Laravel\TestCase;
+use type Illuminate\Database\Eloquent\Casts\Attribute;
+use type Illuminate\Database\Eloquent\Concerns\{
+    AttributeAccessor,
+    AttributeSetter,
+};
 use type Illuminate\Database\Eloquent\Model;
 use type Illuminate\Database\Eloquent\Relations\Relation;
 
 /**
  * Port of parts of laravel/framework tests/Database/DatabaseEloquentModelTest.php:
  * push, the boot lifecycle, morph classes, touch suppression, queueable
- * identity, runtime relation resolvers and route binding.
+ * identity, runtime relation resolvers, route binding, the mutator cache,
+ * string conversion, JSON path filling, saveOrIgnore, joining tables and
+ * the static query helpers.
  *
  * Hack-forced differences:
  * - The model stubs are the generated relation fixtures (RelUser, RelPost,
@@ -21,6 +29,12 @@ use type Illuminate\Database\Eloquent\Relations\Relation;
  *   async descendants.
  * - resolveRelationUsing() callbacks receive the model as an argument,
  *   where Laravel binds it as $this and calls them through __call.
+ *
+ * - Accessors and setters are the typed attributeAccessors() and
+ *   attributeSetters() tables, so the mutator checks read those; Laravel
+ *   finds get*Attribute and set*Attribute methods by reflection.
+ * - The static Model::all(), query(), on() and creation calls use the
+ *   connection resolver; generated query() also takes an executor.
  *
  * Left out:
  * - The mock-based query, attribute, cast, event and serialization cases
@@ -280,6 +294,146 @@ final class DatabaseEloquentModelTest extends TestCase {
         }
     }
 
+    public async function testTheMutatorCacheIsPopulated(): Awaitable<void> {
+        $db = await relation_database();
+        $tag = new MutatorTag($db, shape('id' => 1, 'name' => ' Mixed Case '));
+        self::assertSame(vec['slug', 'shout'], $tag->getMutatedAttributes());
+        self::assertTrue($tag->hasGetMutator('slug'));
+        self::assertFalse($tag->hasGetMutator('shout'));
+        self::assertTrue($tag->hasAttributeMutator('shout'));
+        self::assertTrue($tag->hasAttributeGetMutator('shout'));
+        self::assertTrue($tag->hasAnyGetMutator('slug'));
+        self::assertFalse($tag->hasAnyGetMutator('name'));
+        self::assertTrue($tag->hasSetMutator('name'));
+        self::assertFalse($tag->hasAttributeSetMutator('name'));
+        // The setter trims the name.
+        self::assertSame('Mixed Case', $tag->name);
+    }
+
+    public async function testToArrayUsesMutators(): Awaitable<void> {
+        $db = await relation_database();
+        $tag = new MutatorTag($db, shape('id' => 1, 'name' => 'Tag'));
+        $tag->setAppends(vec['slug', 'shout']);
+        $array = $tag->toArray();
+        self::assertSame('tag', idx($array, 'slug'));
+        self::assertSame('TAG', idx($array, 'shout'));
+    }
+
+    public async function testModelToStringIsJsonAndCanBeEscaped(
+    ): Awaitable<void> {
+        $db = await relation_database();
+        $tag = new Models\RelTag($db, shape('id' => 1, 'name' => '<b>'));
+        self::assertSame($tag->toJson(), $tag->__toString());
+        $tag->escapeWhenCastingToString();
+        self::assertSame(
+            \HackCompat\View\e($tag->toJson()),
+            $tag->__toString(),
+        );
+        $tag->escapeWhenCastingToString(false);
+        self::assertSame($tag->toJson(), $tag->__toString());
+    }
+
+    public async function testFillingJsonAttributes(): Awaitable<void> {
+        $db = await relation_database();
+        $tag =
+            new Models\RelTag($db, shape('id' => 1, 'name' => '{"a":{"b":1}}'));
+        $tag->fillJsonAttribute('name->a->c', 2);
+        $tag->fillJsonAttribute('name->d', 'e');
+        self::assertSame('{"a":{"b":1,"c":2},"d":"e"}', $tag->name);
+    }
+
+    public async function testSaveOrIgnore(): Awaitable<void> {
+        $db = await relation_database();
+        await Models\RelTag::create($db, shape('id' => 1, 'name' => 'First'));
+
+        $duplicate = new Models\RelTag($db, shape('id' => 1, 'name' => 'Dup'));
+        self::assertFalse(await $duplicate->saveOrIgnore());
+        self::assertFalse($duplicate->exists);
+
+        $fresh = new Models\RelTag($db, shape('id' => 2, 'name' => 'Second'));
+        self::assertTrue(await $fresh->saveOrIgnore());
+        self::assertTrue($fresh->exists);
+        self::assertTrue($fresh->wasRecentlyCreated);
+        self::assertFalse($fresh->isDirty());
+        self::assertSame(2, await Models\RelTag::query($db)->count());
+
+        await self::assertThrowsAsync(
+            \LogicException::class,
+            () ==> $fresh->saveOrIgnore(),
+        );
+    }
+
+    public async function testJoiningTable(): Awaitable<void> {
+        $db = await relation_database();
+        $tag = new Models\RelTag($db);
+        self::assertSame(
+            'rel_post_rel_tag',
+            $tag->joiningTable('App\\Models\\RelPost'),
+        );
+        self::assertSame('rel_tag', $tag->joiningTableSegment());
+    }
+
+    public async function testSetRelations(): Awaitable<void> {
+        $db = await relation_database();
+        $user = await self::user($db);
+        $user->setRelations(dict['posts' => vec[]]);
+        self::assertTrue($user->relationLoaded(Models\RelUserRelations::posts));
+        self::assertSame(
+            vec[],
+            $user->getRelation(Models\RelUserRelations::posts),
+        );
+        $user->setRelations(dict[]);
+        self::assertFalse(
+            $user->relationLoaded(Models\RelUserRelations::posts),
+        );
+    }
+
+    public async function testStaticQueriesUseTheResolvedConnection(
+    ): Awaitable<void> {
+        $db = await eloquent_database();
+        await Models\RelTag::create($db, shape('id' => 1, 'name' => 'One'));
+        await Models\RelTag::create($db, shape('id' => 2, 'name' => 'Two'));
+        self::assertSame(2, C\count(await Models\RelTag::all()));
+        self::assertSame(2, await Models\RelTag::query()->count());
+        self::assertSame(2, await Models\RelTag::on('default')->count());
+        self::assertSame(
+            1,
+            await Models\RelTag::onWriteConnection()->where(#id, 2)->count(),
+        );
+
+        $made = Models\RelTag::make(shape('id' => 3, 'name' => 'Three'));
+        self::assertFalse($made->exists);
+        $created = await Models\RelTag::forceCreate(
+            shape('id' => 3, 'name' => 'Three'),
+        );
+        self::assertTrue($created->exists);
+        $first = await Models\RelTag::firstOrCreate(
+            shape('id' => 3, 'name' => 'Three'),
+        );
+        self::assertSame(3, $first->id);
+        $updated = await Models\RelTag::updateOrCreate(
+            shape('id' => 3, 'name' => 'Three'),
+            shape('name' => 'Renamed'),
+        );
+        self::assertSame('Renamed', $updated->name);
+        self::assertSame(3, C\count(await Models\RelTag::all()));
+    }
+
+    public async function testRefreshReloadsSavedAttributes(): Awaitable<void> {
+        $db = await relation_database();
+        $tag = await Models\RelTag::create(
+            $db,
+            shape('id' => 1, 'name' => 'Stored'),
+        );
+        await $db->execute(
+            \Hacklar\Sql::raw("UPDATE rel_tags SET name = 'Changed'"),
+        );
+        $tag->name = 'Local';
+        await $tag->refresh();
+        self::assertSame('Changed', $tag->name);
+        self::assertFalse($tag->isDirty());
+    }
+
     private static async function user(
         \Hacklar\Executor $db,
     ): Awaitable<Models\RelUser> {
@@ -289,6 +443,26 @@ final class DatabaseEloquentModelTest extends TestCase {
             'country_id' => 0,
             'position_id' => 0,
         ));
+    }
+}
+
+final class MutatorTag extends Models\RelTag {
+    <<__Override>>
+    protected function attributeAccessors(): dict<string, AttributeAccessor> {
+        return dict[
+            'slug' => () ==> Str\lowercase($this->getAttribute(#name)),
+            'shout' => Attribute::get(
+                () ==> Str\uppercase($this->getAttribute(#name)),
+            ),
+        ];
+    }
+
+    <<__Override>>
+    protected function attributeSetters(
+    ): vec<AttributeSetter<Models\RelTagFields>> {
+        return vec[
+            $this->attributeSetter<string>(#name, $name ==> Str\trim($name)),
+        ];
     }
 }
 

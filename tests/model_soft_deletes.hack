@@ -34,6 +34,9 @@ async function model_soft_delete_tests(): Awaitable<void> {
             ? \App\connect()
             : \Illuminate\Database\Connectors\SQLiteConnector::open(':memory:')
     );
+    $connections = new \Illuminate\Database\DatabaseManager();
+    $connections->add('default', $db, null);
+    Eloquent\Model::setConnectionResolver($connections);
     $previousScopes = Models\SoftDeleteRecord::getAllGlobalScopes();
     try {
         await $db->execute(Hacklar\Sql::raw(
@@ -98,11 +101,11 @@ async function model_soft_delete_lifecycle(
         'Soft delete updates the shared model and its timestamp snapshot in event order',
     );
     $invisible = await Models\SoftDeleteRecord::find($db, 1);
-    $all = await Models\SoftDeleteRecord::withTrashed($db)->count();
-    $active = await Models\SoftDeleteRecord::withoutTrashed($db)->count();
-    $activeViaFlag =
-        await Models\SoftDeleteRecord::withTrashed($db, false)->count();
-    $archived = await Models\SoftDeleteRecord::onlyTrashed($db)->findOrFail(1);
+    $all = await Models\SoftDeleteRecord::withTrashed()->count();
+    $active = await Models\SoftDeleteRecord::withoutTrashed()
+        ->count();
+    $activeViaFlag = await Models\SoftDeleteRecord::withTrashed(false)->count();
+    $archived = await Models\SoftDeleteRecord::onlyTrashed()->findOrFail(1);
     invariant(
         $invisible is null &&
             $all === 1 &&
@@ -112,7 +115,8 @@ async function model_soft_delete_lifecycle(
         'Reads exclude soft-deleted rows by default and allow either explicit selection',
     );
     $livePage = await Models\SoftDeleteRecord::query($db)->paginate(1);
-    $trashedPage = await Models\SoftDeleteRecord::onlyTrashed($db)->paginate(1);
+    $trashedPage = await Models\SoftDeleteRecord::query($db)->onlyTrashed()
+        ->paginate(1);
     invariant(
         $livePage->total() === 0 &&
             $livePage->items() === vec[] &&
@@ -166,7 +170,7 @@ async function model_soft_delete_lifecycle(
     $model->veto = null;
     $model->events = vec[];
     $forced = await $model->forceDelete();
-    $gone = await Models\SoftDeleteRecord::withTrashed($db)->find(1);
+    $gone = await Models\SoftDeleteRecord::query($db)->withTrashed()->find(1);
     invariant(
         $forced === true &&
             !$alias->exists &&
@@ -204,7 +208,7 @@ async function model_soft_delete_bulk(Hacklar\Executor $db): Awaitable<void> {
         shape('name' => 'Changed'),
     );
     $archived = new \HH\Lib\Ref<vec<string>>(vec[]);
-    await Models\SoftDeleteRecord::onlyTrashed($db)->chunkById(
+    await Models\SoftDeleteRecord::query($db)->onlyTrashed()->chunkById(
         2,
         async ($rows, $_) ==> {
             foreach ($rows as $row)
@@ -212,7 +216,8 @@ async function model_soft_delete_bulk(Hacklar\Executor $db): Awaitable<void> {
             return true;
         },
     );
-    $restored = await Models\SoftDeleteRecord::onlyTrashed($db)->restore();
+    $restored = await Models\SoftDeleteRecord::query($db)->onlyTrashed()
+        ->restore();
     $active = await Models\SoftDeleteRecord::query($db)->pluck(#id);
     $forced =
         await Models\SoftDeleteRecord::query($db)->where(#id, 3)->forceDelete();

@@ -5738,6 +5738,14 @@
     "Illuminate\\Foundation\\Http\\Attributes\\FailOnUnknownFields": {
       "hack": "src/Illuminate/Foundation/Http/Attributes/FailOnUnknownFields.hack",
       "php": "src/Illuminate/Foundation/Http/Attributes/FailOnUnknownFields.php"
+    },
+    "Illuminate\\Queue\\SerializesAndRestoresModelIdentifiers": {
+      "hack": "src/Illuminate/Queue/SerializesAndRestoresModelIdentifiers.hack",
+      "php": "src/Illuminate/Queue/SerializesAndRestoresModelIdentifiers.php"
+    },
+    "Illuminate\\Queue\\SerializesModels": {
+      "hack": "src/Illuminate/Queue/SerializesModels.hack",
+      "php": "src/Illuminate/Queue/SerializesModels.php"
     }
   },
   "php_dependency_paths": {

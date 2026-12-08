@@ -362,11 +362,20 @@ class EleBroadcastCommit extends \Illuminate\Database\Eloquent\Model<EleBroadcas
         return await $this->newFromBuilder($row);
     }
 
-    <<__NeedsConcrete>>
+    <<__Override, __NeedsConcrete>>
     public static function query(
-        Hacklar\Executor $db,
+        ?Hacklar\Executor $db = null,
     ): EleBroadcastCommitQuery {
-        return (new static($db))->newQuery();
+        return (
+            new static(
+                $db ?? static::resolveConnection(static::connectionFor()),
+            )
+        )->newQuery();
+    }
+
+    <<__Override, __NeedsConcrete>>
+    protected static function forwardedRows(): EleBroadcastCommitQuery {
+        return static::query();
     }
 
     <<__NeedsConcrete>>

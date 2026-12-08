@@ -508,9 +508,20 @@ class EleCastItem extends \Illuminate\Database\Eloquent\Model<EleCastItemFields,
         return await $this->newFromBuilder($row);
     }
 
-    <<__NeedsConcrete>>
-    public static function query(Hacklar\Executor $db): EleCastItemQuery {
-        return (new static($db))->newQuery();
+    <<__Override, __NeedsConcrete>>
+    public static function query(
+        ?Hacklar\Executor $db = null,
+    ): EleCastItemQuery {
+        return (
+            new static(
+                $db ?? static::resolveConnection(static::connectionFor()),
+            )
+        )->newQuery();
+    }
+
+    <<__Override, __NeedsConcrete>>
+    protected static function forwardedRows(): EleCastItemQuery {
+        return static::query();
     }
 
     <<__NeedsConcrete>>

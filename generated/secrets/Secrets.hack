@@ -380,9 +380,18 @@ class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, Secrets
         return await $this->newFromBuilder($row);
     }
 
-    <<__NeedsConcrete>>
-    public static function query(Hacklar\Executor $db): SecretsQuery {
-        return (new static($db))->newQuery();
+    <<__Override, __NeedsConcrete>>
+    public static function query(?Hacklar\Executor $db = null): SecretsQuery {
+        return (
+            new static(
+                $db ?? static::resolveConnection(static::connectionFor()),
+            )
+        )->newQuery();
+    }
+
+    <<__Override, __NeedsConcrete>>
+    protected static function forwardedRows(): SecretsQuery {
+        return static::query();
     }
 
     <<__NeedsConcrete>>

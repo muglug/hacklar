@@ -390,9 +390,18 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
         return await $this->newFromBuilder($row);
     }
 
-    <<__NeedsConcrete>>
-    public static function query(Hacklar\Executor $db): NotesQuery {
-        return (new static($db))->newQuery();
+    <<__Override, __NeedsConcrete>>
+    public static function query(?Hacklar\Executor $db = null): NotesQuery {
+        return (
+            new static(
+                $db ?? static::resolveConnection(static::connectionFor()),
+            )
+        )->newQuery();
+    }
+
+    <<__Override, __NeedsConcrete>>
+    protected static function forwardedRows(): NotesQuery {
+        return static::query();
     }
 
     <<__NeedsConcrete>>

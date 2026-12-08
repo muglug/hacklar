@@ -392,9 +392,18 @@ class RelUser extends \Illuminate\Database\Eloquent\Model<RelUserFields, RelUser
         return await $this->newFromBuilder($row);
     }
 
-    <<__NeedsConcrete>>
-    public static function query(Hacklar\Executor $db): RelUserQuery {
-        return (new static($db))->newQuery();
+    <<__Override, __NeedsConcrete>>
+    public static function query(?Hacklar\Executor $db = null): RelUserQuery {
+        return (
+            new static(
+                $db ?? static::resolveConnection(static::connectionFor()),
+            )
+        )->newQuery();
+    }
+
+    <<__Override, __NeedsConcrete>>
+    protected static function forwardedRows(): RelUserQuery {
+        return static::query();
     }
 
     <<__NeedsConcrete>>

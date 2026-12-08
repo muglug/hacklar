@@ -4,5 +4,6 @@ namespace Illuminate\Contracts\Database\Eloquent;
 // for dirty checking.
 /* HAKANA_IGNORE[UnusedInterface] Laravel contract. */
 interface ComparesCastableAttributes<TValue> {
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function compare(TValue $firstValue, TValue $secondValue): bool;
 }

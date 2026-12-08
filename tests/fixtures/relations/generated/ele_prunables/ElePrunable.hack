@@ -372,9 +372,20 @@ class ElePrunable extends \Illuminate\Database\Eloquent\Model<ElePrunableFields,
         return await $this->newFromBuilder($row);
     }
 
-    <<__NeedsConcrete>>
-    public static function query(Hacklar\Executor $db): ElePrunableQuery {
-        return (new static($db))->newQuery();
+    <<__Override, __NeedsConcrete>>
+    public static function query(
+        ?Hacklar\Executor $db = null,
+    ): ElePrunableQuery {
+        return (
+            new static(
+                $db ?? static::resolveConnection(static::connectionFor()),
+            )
+        )->newQuery();
+    }
+
+    <<__Override, __NeedsConcrete>>
+    protected static function forwardedRows(): ElePrunableQuery {
+        return static::query();
     }
 
     <<__NeedsConcrete>>

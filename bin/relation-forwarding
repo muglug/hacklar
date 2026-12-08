@@ -301,7 +301,9 @@ def model_excluded():
         matches = list(CLASS.finditer(source))
         for index, match in enumerate(matches):
             end = matches[index + 1].start() if index + 1 < len(matches) else len(source)
-            parent = (match.group(3) or "").rsplit("\\", 1)[-1]
+            header = source[match.start():match.end()]
+            extends = re.search(r"\bextends\s+\\?([\w\\]+)", header)
+            parent = (extends.group(1) if extends else "").rsplit("\\", 1)[-1]
             blocks.append((match.group(2), parent, source[match.start():end]))
     models = {"Model", "Pivot", "MorphPivot", "DatabaseNotification"}
     changed = True
@@ -320,7 +322,7 @@ def model_excluded():
 def render_static(name, method):
     if "reify" in method["generics"]:
         return None
-    method = rename_generics(method, CLASS_GENERICS | {"TParent", "TResult"})
+    method = rename_generics(method, CLASS_GENERICS | {"TParent", "TResult", "TInsert", "TUpdate"})
     generics = split_top(method["generics"])
     generic_names = {g.split()[0] for g in generics}
     raw_params = split_top(method["params"])
@@ -328,11 +330,14 @@ def render_static(name, method):
         return None
     if any(p.startswith("inout ") for p in raw_params):
         return None
-    if any("this::" in p for p in raw_params):
-        return None
+    # Builder methods taking the query's row shapes run on the generated
+    # query as RowWrites, typed by the model's TInsert and TUpdate.
+    rows = any("this::" in p for p in raw_params)
+    if rows:
+        raw_params = [rows_params(p) for p in raw_params]
     params = [re.sub(r"\bthis\b", lambda _: BUILDER, p) for p in raw_params]
     return_type = re.sub(r"\bthis\b", lambda _: BUILDER, method["return"])
-    scope = generic_names | CLASS_GENERICS
+    scope = generic_names | CLASS_GENERICS | {"TInsert", "TUpdate"}
     ns, names = method["namespace"], method["names"]
     q = lambda text: qualify(text, ns, names, scope)
     arguments = []
@@ -345,7 +350,8 @@ def render_static(name, method):
     signature += "(" + ", ".join(q(p) for p in params) + "): " + q(return_type) + " {\n"
     ordered = [g.split()[0] for g in generics]
     explicit = "<" + ", ".join(ordered) + ">" if ordered else ""
-    call = "static::forwardedQuery()->" + name + explicit + "(" + ", ".join(arguments) + ")"
+    target = "static::forwardedRows()" if rows else "static::forwardedQuery()"
+    call = target + "->" + name + explicit + "(" + ", ".join(arguments) + ")"
     if method["return"] == "void":
         body = "        " + call + ";\n"
     else:
@@ -371,10 +377,15 @@ def generate_model():
         "// Typed stand-ins for the static builder calls Laravel models forward\n"
         "// through __callStatic, such as Users::where(...). Each starts a query on\n"
         "// the model's resolved connection; see Model::setConnectionResolver().\n"
-        "trait ForwardsModelQueries<TFields, TModel> {\n"
+        "trait ForwardsModelQueries<TFields, TModel, TInsert, TUpdate> {\n"
         "    <<__NeedsConcrete>>\n"
         "    abstract protected static function forwardedQuery(\n"
         "    ): " + BUILDER + ";\n\n"
+        "    // The class's query as the generated row shapes' interface, for the\n"
+        "    // builder methods that take TInsert and TUpdate rows.\n"
+        "    <<__NeedsConcrete>>\n"
+        "    abstract protected static function forwardedRows(\n"
+        "    ): " + ROWS + ";\n\n"
         + "\n".join(rendered) + "}\n"
     )
     return subprocess.run([str(HAKANA), "format", "--root", str(ROOT)], input=source,

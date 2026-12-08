@@ -415,31 +415,42 @@ class SoftDeleteRecord extends \Illuminate\Database\Eloquent\Model<SoftDeleteRec
         return await $this->newFromBuilder($row);
     }
 
-    <<__NeedsConcrete>>
-    public static function query(Hacklar\Executor $db): SoftDeleteRecordQuery {
-        return (new static($db))->newQuery();
+    <<__Override, __NeedsConcrete>>
+    public static function query(
+        ?Hacklar\Executor $db = null,
+    ): SoftDeleteRecordQuery {
+        return (
+            new static(
+                $db ?? static::resolveConnection(static::connectionFor()),
+            )
+        )->newQuery();
     }
 
-    <<__NeedsConcrete>>
+    <<__Override, __NeedsConcrete>>
+    protected static function forwardedRows(): SoftDeleteRecordQuery {
+        return static::query();
+    }
+
+    <<__Override, __NeedsConcrete>>
     public static function withTrashed(
-        Hacklar\Executor $db,
         bool $withTrashed = true,
     ): SoftDeleteRecordQuery {
-        return static::query($db)->withTrashed($withTrashed);
+        return static::query()->withTrashed($withTrashed);
     }
 
-    <<__NeedsConcrete>>
-    public static function withoutTrashed(
-        Hacklar\Executor $db,
-    ): SoftDeleteRecordQuery {
-        return static::query($db)->withoutTrashed();
+    <<__Override, __NeedsConcrete>>
+    public static function withoutTrashed(): SoftDeleteRecordQuery {
+        return static::query()->withoutTrashed();
     }
 
-    <<__NeedsConcrete>>
-    public static function onlyTrashed(
-        Hacklar\Executor $db,
-    ): SoftDeleteRecordQuery {
-        return static::query($db)->onlyTrashed();
+    <<__Override, __NeedsConcrete>>
+    public static function onlyTrashed(): SoftDeleteRecordQuery {
+        return static::query()->onlyTrashed();
+    }
+
+    <<__Override, __NeedsConcrete>>
+    protected static function forwardedTrashedRows(): SoftDeleteRecordQuery {
+        return static::query()->withTrashed();
     }
 
     <<__NeedsConcrete>>

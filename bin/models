@@ -876,16 +876,23 @@ def render(path):
     emit(*instance_api(cls, table, fields, columns, casts, pk, automatic, generated_key, encrypted, insert, update, skip,
                        timestamps, timestamp_fields, fillable, guarded, create_type, deleted_at, config.get("builder"),
                        bool(broadcasts)))
-    emit("  <<__NeedsConcrete>>",
-         f"  public static function query(Hacklar\\Executor $db): {cls}Query {{",
-         "    return (new static($db))->newQuery();", "  }")
+    emit("  <<__Override, __NeedsConcrete>>",
+         f"  public static function query(?Hacklar\\Executor $db = null): {cls}Query {{",
+         "    return (new static($db ?? static::resolveConnection(static::connectionFor())))->newQuery();", "  }", "",
+         "  <<__Override, __NeedsConcrete>>",
+         f"  protected static function forwardedRows(): {cls}Query {{",
+         "    return static::query();", "  }")
     if deleted_at:
         for method in ("withTrashed", "withoutTrashed", "onlyTrashed"):
-            enabled = ", bool $withTrashed = true" if method == "withTrashed" else ""
+            enabled = "bool $withTrashed = true" if method == "withTrashed" else ""
             flag = "$withTrashed" if enabled else ""
             emit("",
-                 "  <<__NeedsConcrete>>", rf"  public static function {method}(Hacklar\Executor $db{enabled}): {cls}Query {{",
-                 f"    return static::query($db)->{method}({flag});", "  }")
+                 "  <<__Override, __NeedsConcrete>>", rf"  public static function {method}({enabled}): {cls}Query {{",
+                 f"    return static::query()->{method}({flag});", "  }")
+        emit("",
+             "  <<__Override, __NeedsConcrete>>",
+             f"  protected static function forwardedTrashedRows(): {cls}Query {{",
+             "    return static::query()->withTrashed();", "  }")
     if pk:
         args = ", ".join(f"{columns[k]} ${k}" for k in pk)
         filters = "".join(f"->where(#{k}, ${k})" for k in pk)

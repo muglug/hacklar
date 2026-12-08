@@ -394,31 +394,42 @@ class EleSoftPrunable extends \Illuminate\Database\Eloquent\Model<EleSoftPrunabl
         return await $this->newFromBuilder($row);
     }
 
-    <<__NeedsConcrete>>
-    public static function query(Hacklar\Executor $db): EleSoftPrunableQuery {
-        return (new static($db))->newQuery();
+    <<__Override, __NeedsConcrete>>
+    public static function query(
+        ?Hacklar\Executor $db = null,
+    ): EleSoftPrunableQuery {
+        return (
+            new static(
+                $db ?? static::resolveConnection(static::connectionFor()),
+            )
+        )->newQuery();
     }
 
-    <<__NeedsConcrete>>
+    <<__Override, __NeedsConcrete>>
+    protected static function forwardedRows(): EleSoftPrunableQuery {
+        return static::query();
+    }
+
+    <<__Override, __NeedsConcrete>>
     public static function withTrashed(
-        Hacklar\Executor $db,
         bool $withTrashed = true,
     ): EleSoftPrunableQuery {
-        return static::query($db)->withTrashed($withTrashed);
+        return static::query()->withTrashed($withTrashed);
     }
 
-    <<__NeedsConcrete>>
-    public static function withoutTrashed(
-        Hacklar\Executor $db,
-    ): EleSoftPrunableQuery {
-        return static::query($db)->withoutTrashed();
+    <<__Override, __NeedsConcrete>>
+    public static function withoutTrashed(): EleSoftPrunableQuery {
+        return static::query()->withoutTrashed();
     }
 
-    <<__NeedsConcrete>>
-    public static function onlyTrashed(
-        Hacklar\Executor $db,
-    ): EleSoftPrunableQuery {
-        return static::query($db)->onlyTrashed();
+    <<__Override, __NeedsConcrete>>
+    public static function onlyTrashed(): EleSoftPrunableQuery {
+        return static::query()->onlyTrashed();
+    }
+
+    <<__Override, __NeedsConcrete>>
+    protected static function forwardedTrashedRows(): EleSoftPrunableQuery {
+        return static::query()->withTrashed();
     }
 
     <<__NeedsConcrete>>

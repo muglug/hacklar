@@ -29,6 +29,7 @@ final class ModelIdentifier {
         return $this;
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function getClass(): ?string {
         $class = $this->class;
         if (self::$useMorphMap && $class is nonnull)

@@ -3,7 +3,8 @@ namespace Illuminate\Database\Eloquent;
 use namespace HH\Lib\C;
 use type Illuminate\Database\Eloquent\Concerns\ModelEventListener;
 
-trait SoftDeletes<TFields, TInsert, TUpdate, TModel> {
+trait SoftDeletes<TFields, TInsert, TUpdate, TModel>
+    implements \HackCompat\Database\Restorable {
     require extends Model<TFields, TInsert, TUpdate, TModel>;
 
     abstract const string DELETED_AT;
@@ -18,6 +19,65 @@ trait SoftDeletes<TFields, TInsert, TUpdate, TModel> {
     public static function bootSoftDeletes(): void {
         if (!static::hasGlobalScope(nameof SoftDeletingScope))
             static::addGlobalScope(static::newSoftDeletingScope());
+    }
+
+    // Laravel's initializeSoftDeletes: the deleted-at column casts to a
+    // datetime unless the model casts it already.
+    public function initializeSoftDeletes(): void {
+        $column = $this->getDeletedAtColumn();
+        if (!C\contains_key($this->getCasts(), $column))
+            $this->mergeCasts(dict[$column => 'datetime']);
+    }
+
+    <<__Override>>
+    protected function initializeTraits(): void {
+        parent::initializeTraits();
+        $this->initializeSoftDeletes();
+    }
+
+    // The scopes Laravel's SoftDeletingScope adds as static calls, such as
+    // Posts::withTrashed(); generated models return their typed query on
+    // the class's resolved connection.
+    <<__NeedsConcrete>>
+    abstract public static function withTrashed(
+        bool $withTrashed = true,
+    ): Builder<TFields, TModel>;
+
+    <<__NeedsConcrete>>
+    abstract public static function withoutTrashed(): Builder<TFields, TModel>;
+
+    <<__NeedsConcrete>>
+    abstract public static function onlyTrashed(): Builder<TFields, TModel>;
+
+    // The class's query including trashed models, as the generated row
+    // shapes' interface.
+    <<__NeedsConcrete>>
+    abstract protected static function forwardedTrashedRows(
+    ): \HackCompat\Database\RowWrites<TFields, TModel, TInsert, TUpdate>;
+
+    // Laravel's restoreOrCreate macro as a static call: the first model
+    // matching the attributes, trashed or not, restored; or a new one.
+    <<__NeedsConcrete>>
+    public static async function restoreOrCreate(
+        TInsert $attributes,
+        ?TUpdate $values = null,
+    ): Awaitable<TModel> where TModel as \HackCompat\Database\Restorable {
+        $instance = await static::forwardedTrashedRows()
+            ->firstOrCreate($attributes, $values);
+        await $instance->restore();
+        return $instance;
+    }
+
+    // Laravel's createOrRestore macro as a static call: a new model, or the
+    // existing one that conflicts with it, restored.
+    <<__NeedsConcrete>>
+    public static async function createOrRestore(
+        TInsert $attributes,
+    ): Awaitable<TModel> where TModel as \HackCompat\Database\Restorable {
+        $instance =
+            await static::forwardedTrashedRows()->createOrFirst($attributes);
+        await $instance->restore();
+        return $instance;
     }
 
     public function forceDeleteQuietly(): Awaitable<?bool> {

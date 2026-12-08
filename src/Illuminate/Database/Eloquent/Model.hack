@@ -23,7 +23,12 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
     use \Illuminate\Database\Eloquent\Concerns\HasUniqueIds;
     use \Illuminate\Database\Eloquent\Concerns\PreventsCircularRecursion;
     use \Illuminate\Database\Eloquent\Concerns\TransformsToResource;
-    use \HackCompat\Database\ForwardsModelQueries<TFields, TModel>;
+    use \HackCompat\Database\ForwardsModelQueries<
+        TFields,
+        TModel,
+        TInsert,
+        TUpdate,
+    >;
     use \Illuminate\Support\Traits\Conditionable;
 
     private static dict<string, ?\HH\ClassAttribute> $classAttributes = dict[];
@@ -50,11 +55,20 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
         $this->bootHasGlobalScopes();
         static::bootHasEvents();
         $this->bootIfNotBooted();
+        $this->initializeTraits();
+        $this->initializeModelAttributes();
+        $this->mergeDefaultAttributes();
+    }
+
+    // Laravel's initializeTraits calls each trait's initialize<Trait>()
+    // method by name; here the model's traits are initialized explicitly,
+    // and models with more traits override this calling the parent.
+    protected function initializeTraits(): void {
+        $this->initializeGuardsAttributes();
+        $this->initializeHasRelationships();
         $this->initializeHasTimestamps();
         $this->initializeHidesAttributes();
         $this->initializeHasAttributes();
-        $this->initializeModelAttributes();
-        $this->applyDefaultAttributes();
     }
 
     // Laravel's resolveClassAttribute: the first attribute of the type on
@@ -160,8 +174,9 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
                 vec[];
     }
 
-    // A model using HasDefaultAttributes starts with its defaults().
-    private function applyDefaultAttributes(): void {
+    // A model using HasDefaultAttributes starts with its defaults(), as
+    // Laravel's mergeDefaultAttributes.
+    protected function mergeDefaultAttributes(): void {
         $class = static::class;
         if (!C\contains_key(self::$usesDefaultAttributes, $class)) {
             $uses = false;
@@ -488,6 +503,81 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
     protected static function forwardedQuery(): Builder<TFields, TModel> {
         return (new static(static::resolveConnection(static::connectionFor())))
             ->newQuery();
+    }
+
+    // Laravel's query(): a new query on the class's resolved connection.
+    // Generated models narrow the builder and take an optional executor.
+    <<__NeedsConcrete>>
+    public static function query(): Builder<TFields, TModel> {
+        return static::forwardedQuery();
+    }
+
+    // Laravel's all(): every model of the class.
+    <<__NeedsConcrete>>
+    public static function all(): Awaitable<vec<TModel>> {
+        return static::forwardedQuery()->get();
+    }
+
+    // Laravel's on(): a query on the named connection.
+    <<__NeedsConcrete>>
+    public static function on(
+        ?string $connection = null,
+    ): Builder<TFields, TModel> {
+        return (new static(static::resolveConnection($connection)))
+            ->setConnection($connection)
+            ->newQuery();
+    }
+
+    // Laravel's onWriteConnection(): a query that reads from the write
+    // connection.
+    <<__NeedsConcrete>>
+    public static function onWriteConnection(): Builder<TFields, TModel> {
+        return static::forwardedQuery()->useWritePdo();
+    }
+
+    // Laravel's newBaseQueryBuilder: a base query on the model's table and
+    // connection.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function newBaseQueryBuilder(
+    ): \Illuminate\Database\Query\Builder<TFields> {
+        return $this->newModelQuery()->toBase();
+    }
+
+    // Laravel's newEloquentBuilder. Laravel wraps a base query in the class
+    // the UseEloquentBuilder attribute names; generated models build their
+    // typed query class, so this returns the model's unscoped query.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function newEloquentBuilder(): Builder<TFields, TModel> {
+        return $this->newModelQuery();
+    }
+
+    protected bool $escapeWhenCastingToString = false;
+
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public function escapeWhenCastingToString(bool $escape = true): this {
+        $this->escapeWhenCastingToString = $escape;
+        return $this;
+    }
+
+    public function __toString(): string {
+        return $this->escapeWhenCastingToString
+            ? \HackCompat\View\e($this->toJson())
+            : $this->toJson();
+    }
+
+    protected static bool $modelsShouldAutomaticallyEagerLoadRelationships =
+        false;
+
+    // Laravel's automaticallyEagerLoadRelationships: queries mark their
+    // models' collections for relationship autoloading.
+    public static function automaticallyEagerLoadRelationships(
+        bool $value = true,
+    ): void {
+        self::$modelsShouldAutomaticallyEagerLoadRelationships = $value;
+    }
+
+    public static function isAutomaticallyEagerLoadingRelationships(): bool {
+        return self::$modelsShouldAutomaticallyEagerLoadRelationships;
     }
 
     // The class's connection name: its Connection attribute or CONNECTION.
@@ -865,10 +955,80 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
         $this->exists = true;
         $this->wasRecentlyCreated = true;
         await $this->dispatchModelEvent('created', false);
+        await $this->finishSave();
+        return true;
+    }
+
+    // Laravel's finishSave: the saved event, the owners' timestamps and a
+    // fresh original state.
+    protected async function finishSave(): Awaitable<void> {
         await $this->dispatchModelEvent('saved', false);
         await $this->touchOwners();
         $this->syncOriginal();
+    }
+
+    // Laravel's saveOrIgnore: inserts the new model unless the insert
+    // conflicts, and reports whether it was saved.
+    /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+    public async function saveOrIgnore(
+        ?vec<string> $uniqueBy = null,
+    ): Awaitable<bool> {
+        if ($this->exists)
+            throw new \LogicException(
+                'Cannot use saveOrIgnore on an existing model.',
+            );
+        $this->mergeAttributesFromCachedCasts();
+        if (!await $this->dispatchModelEvent('saving')) return false;
+        $saved = await $this->performInsertOrIgnore($uniqueBy);
+        if ($saved) await $this->finishSave();
+        return $saved;
+    }
+
+    protected async function performInsertOrIgnore(
+        ?vec<string> $uniqueBy,
+    ): Awaitable<bool> {
+        if ($this->usesUniqueIds()) $this->setUniqueIds();
+        if (!await $this->dispatchModelEvent('creating')) return false;
+        if ($this->usesTimestamps()) $this->updateTimestamps();
+        $attributes = $this->getAttributesForInsert();
+        if (C\is_empty($attributes)) return true;
+        $returning = Vec\unique(Vec\concat(
+            static::INSTANCE_PRIMARY_KEY,
+            Vec\keys(static::PUBLIC_ATTRIBUTE_DEFAULTS),
+            Vec\keys($attributes),
+        ));
+        $result = await $this->connection->execute(
+            $this->newModelQuery()
+                ->getGrammar()
+                ->compileInsertOrIgnoreReturning(
+                    $this->getTable(),
+                    vec[$attributes],
+                    $returning,
+                    $uniqueBy,
+                ),
+        );
+        $row = C\first($result['rows']);
+        if ($row is null) return false;
+        $this->setRawAttributes(Dict\merge($attributes, $row));
+        $this->exists = true;
+        $this->wasRecentlyCreated = true;
+        await $this->refreshSavedAttributes();
+        await $this->dispatchModelEvent('created', false);
         return true;
+    }
+
+    // Laravel's insertAndSetId: inserts the attributes and sets the
+    // generated key.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected async function insertAndSetId(
+        dict<string, \HackCompat\Scalar> $attributes,
+    ): Awaitable<void> {
+        $id = await \Hacklar\Writes::insert(
+            $this->connection,
+            $this->getTable(),
+            vec[$attributes],
+        );
+        $this->setRawAttribute($this->getKeyName(), $id);
     }
 
     public function getDates(): vec<string> {
@@ -1145,6 +1305,62 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
         return true;
     }
 
+    // Laravel's refreshForUpdate: refresh() reading the row FOR UPDATE.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public async function refreshForUpdate(): Awaitable<this> {
+        if (!$this->exists) return $this;
+        return await $this->refreshUsingQuery(
+            $this->newQueryWithoutScopes()->lockForUpdate(),
+        );
+    }
+
+    // Reloads the attributes from the model's row in the query, on the
+    // write connection, then reloads the loaded relations.
+    protected async function refreshUsingQuery(
+        Builder<TFields, TModel> $query,
+    ): Awaitable<this> {
+        $row = await $this->readStoredRow($query);
+        if ($row is null)
+            throw new \OutOfBoundsException('Model record does not exist');
+        $this->setRawAttributes($row, true);
+        await $this->reloadRelations();
+        $this->syncOriginal();
+        return $this;
+    }
+
+    // Laravel's refreshSavedAttributes: reloads the $refreshes columns,
+    // which the database sets, after a write.
+    protected async function refreshSavedAttributes(): Awaitable<void> {
+        if (C\is_empty($this->refreshes)) return;
+        $row = await $this->readStoredRow($this->newQueryWithoutScopes());
+        if ($row is null)
+            throw new \OutOfBoundsException('Model record does not exist');
+        $this->setRawAttributes(Dict\merge(
+            $this->getAttributes(),
+            Dict\select_keys($row, $this->refreshes),
+        ));
+    }
+
+    private async function readStoredRow(
+        Builder<TFields, TModel> $query,
+    ): Awaitable<?\HackCompat\RawRow> {
+        $sql = $this->setKeysForSelectQuery($query)->limit(1)->toSql();
+        $result = await \Hacklar\ReadWriteConnection::read(
+            $this->connection,
+            $sql,
+            true,
+        );
+        return C\first($result['rows']);
+    }
+
+    // Laravel's setKeysForSelectQuery: the query constrained to this model's
+    // stored key.
+    protected function setKeysForSelectQuery(
+        Builder<TFields, TModel> $query,
+    ): Builder<TFields, TModel> {
+        return $query->whereRaw($this->setKeysForSaveQuery());
+    }
+
     public async function refresh(): Awaitable<this> {
         if (!$this->exists) return $this;
         $fresh = await $this->fresh();
@@ -1201,6 +1417,13 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
     // calling parent::boot().
     <<__NeedsConcrete>>
     protected static function boot(): void {
+        static::bootTraits();
+    }
+
+    // Laravel's bootTraits calls each trait's boot<Trait>() method by name;
+    // here the model's booting traits are listed explicitly.
+    <<__NeedsConcrete>>
+    protected static function bootTraits(): void {
         static::bootHasEvents();
     }
 
@@ -1483,6 +1706,22 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
         return $query->whereRaw(
             \Hacklar\Sql::compare($column, \Hacklar\Comparison::EQ, $value),
         );
+    }
+
+    // Laravel's resolveSoftDeletableRouteBinding: route binding that also
+    // matches soft-deleted models.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function resolveSoftDeletableRouteBinding(
+        mixed $value,
+        ?string $field = null,
+    ): Awaitable<?TModel> {
+        return $this
+            ->resolveRouteBindingQuery(
+                $this->newQuery()->withoutGlobalScope(nameof SoftDeletingScope),
+                $value,
+                $field,
+            )
+            ->first();
     }
 
     // The morph map alias of the class, or its name.

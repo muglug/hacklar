@@ -356,11 +356,20 @@ class EleOrderedUuidItem extends \Illuminate\Database\Eloquent\Model<EleOrderedU
         return await $this->newFromBuilder($row);
     }
 
-    <<__NeedsConcrete>>
+    <<__Override, __NeedsConcrete>>
     public static function query(
-        Hacklar\Executor $db,
+        ?Hacklar\Executor $db = null,
     ): EleOrderedUuidItemQuery {
-        return (new static($db))->newQuery();
+        return (
+            new static(
+                $db ?? static::resolveConnection(static::connectionFor()),
+            )
+        )->newQuery();
+    }
+
+    <<__Override, __NeedsConcrete>>
+    protected static function forwardedRows(): EleOrderedUuidItemQuery {
+        return static::query();
     }
 
     <<__NeedsConcrete>>

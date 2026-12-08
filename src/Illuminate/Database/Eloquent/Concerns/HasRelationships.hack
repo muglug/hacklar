@@ -1001,6 +1001,168 @@ trait HasRelationships<TModel> {
 
     protected vec<string> $touches = vec[];
 
+    // Laravel's initializeHasRelationships reads the Touches attribute into
+    // $touches; generated models declare touched relations directly.
+    public function initializeHasRelationships(): void {}
+
+    // Laravel's joiningTable: the conventional pivot table name for this
+    // model and the related class, the snake-cased class base names in
+    // alphabetical order.
+    public function joiningTable(string $related): string {
+        $segments = vec[
+            Str\lowercase(
+                \Illuminate\Support\Str::snake(self::classBaseName($related)),
+            ),
+            Str\lowercase($this->joiningTableSegment()),
+        ];
+        return Str\join(Vec\sort($segments), '_');
+    }
+
+    public function joiningTableSegment(): string {
+        return
+            \Illuminate\Support\Str::snake(self::classBaseName(nameof static));
+    }
+
+    private static function classBaseName(string $class): string {
+        $parts = Str\split($class, '\\');
+        return $parts[C\count($parts) - 1];
+    }
+
+    // The class a morph type names: the morph map's class for an alias, or
+    // the type itself.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public static function getActualClassNameForMorph(string $class): string {
+        return
+            \Illuminate\Database\Eloquent\Relations\Relation::getMorphedModel(
+                $class,
+            ) ??
+            $class;
+    }
+
+    // Laravel's getMorphs: the morph type and id column names.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function getMorphs(
+        string $name,
+        ?string $type,
+        ?string $id,
+    ): (string, string) {
+        return tuple($type ?? $name.'_type', $id ?? $name.'_id');
+    }
+
+    /*
+     * Relationship autoloading. Laravel keeps a callback taking the relation
+     * path and the models; the typed relations here load by name, so the
+     * callback takes the relation name, which the collection that set it
+     * loads for all of its models.
+     */
+    private ?(function(string): Awaitable<void>) $relationAutoloadCallback =
+        null;
+    private ?string $relationAutoloadContext = null;
+
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public function autoloadRelationsUsing(
+        (function(string): Awaitable<void>) $callback,
+        ?string $context = null,
+    ): this {
+        // A model reached again from the same collection keeps its callback.
+        if ($context is nonnull && $context === $this->relationAutoloadContext)
+            return $this;
+        $this->relationAutoloadCallback = $callback;
+        $this->relationAutoloadContext = $context;
+        return $this;
+    }
+
+    public function hasRelationAutoloadCallback(): bool {
+        return $this->relationAutoloadCallback is nonnull;
+    }
+
+    // Laravel's withRelationshipAutoloading: lazy relation reads on this
+    // model load the relation through autoloading.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public function withRelationshipAutoloading(): this {
+        (
+            new \Illuminate\Database\Eloquent\Collection(
+                vec[$this->modelForAutoloading()],
+            )
+        )->withRelationshipAutoloading();
+        return $this;
+    }
+
+    private function modelForAutoloading(): \HackCompat\Database\EloquentModel {
+        invariant(
+            $this is \HackCompat\Database\EloquentModel,
+            'Relationship autoloading needs an Eloquent model',
+        );
+        return $this;
+    }
+
+    // Runs the autoload callback for the relation and reports whether the
+    // relation is now loaded.
+    protected async function attemptToAutoloadRelation(
+        string $key,
+    ): Awaitable<bool> {
+        if (!$this->hasRelationAutoloadCallback()) return false;
+        await $this->invokeRelationAutoloadCallbackFor($key);
+        return C\contains_key($this->relations, $key);
+    }
+
+    protected async function invokeRelationAutoloadCallbackFor(
+        string $key,
+    ): Awaitable<void> {
+        $callback = $this->relationAutoloadCallback;
+        if ($callback is nonnull) await $callback($key);
+    }
+
+    // Laravel's propagateRelationAutoloadCallbackToRelation: the related
+    // models loaded for the relation autoload their own relations, together.
+    protected function propagateRelationAutoloadCallbackToRelation(
+        string $_key,
+        mixed $models,
+    ): void {
+        if (!$this->hasRelationAutoloadCallback()) return;
+        $children = vec[];
+        foreach (self::queueableRelationModels($models) as $child) {
+            if ($child is \HackCompat\Database\EloquentModel)
+                $children[] = $child;
+        }
+        if (!C\is_empty($children))
+            (new \Illuminate\Database\Eloquent\Collection($children))
+                ->withRelationshipAutoloading();
+    }
+
+    // Loads the dotted relation paths on the models that are not loaded
+    // yet, grouping the models by class; Hack's typed stand-in for the
+    // relation-name loading Laravel's collections do. The related models of
+    // autoloading models then autoload too.
+    public async function loadMissingRelationPaths(
+        vec<mixed> $models,
+        vec<string> $paths,
+    ): Awaitable<void> {
+        await static::loadQueueableRelations(
+            $this->getConnection(),
+            $models,
+            $paths,
+        );
+        foreach ($paths as $path) {
+            $name = Str\split($path, '.', 2)[0];
+            $related = vec[];
+            foreach ($models as $model) {
+                if (
+                    !($model is Model<_, _, _, _>) ||
+                    !$model->hasRelationAutoloadCallback()
+                )
+                    continue;
+                foreach (
+                    self::queueableRelationModels(
+                        $model->getRelations()[$name] ?? null,
+                    ) as $child
+                )
+                    $related[] = $child;
+            }
+            $this->propagateRelationAutoloadCallbackToRelation($name, $related);
+        }
+    }
+
     public function touches(string $relation): bool {
         return \HH\Lib\C\contains($this->getTouchedRelations(), $relation);
     }
@@ -1174,6 +1336,15 @@ trait HasRelationships<TModel> {
         return $this;
     }
 
+    // Laravel's setRelations: replaces the loaded relations, by name.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public function setRelations(dict<string, mixed> $relations): this {
+        $this->relations = dict[];
+        foreach ($relations as $name => $value)
+            $this->setRelationNamed($name, $value);
+        return $this;
+    }
+
     public function unsetRelations(): this {
         $this->relations = dict[];
         return $this;
@@ -1232,6 +1403,8 @@ trait HasRelationships<TModel> {
         Hacklar\RelationLabel<TModel, TValue> $relation,
     ): Awaitable<TValue> {
         if ($this->relationLoaded($relation))
+            return $this->getRelation($relation);
+        if (await $this->attemptToAutoloadRelation($relation->name()))
             return $this->getRelation($relation);
         if ($this->preventsLazyLoading)
             $this->handleLazyLoadingViolation($relation->name());
