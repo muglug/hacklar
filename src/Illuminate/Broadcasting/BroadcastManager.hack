@@ -3,6 +3,7 @@ namespace Illuminate\Broadcasting;
 use type Illuminate\Broadcasting\Broadcasters\{
     Broadcaster,
     ChannelAuthorizer,
+    Ably2Broadcaster,
     ChannelOptions,
     LogBroadcaster,
     NullBroadcaster,
@@ -26,9 +27,30 @@ type BroadcastConnectionConfig = shape(
     ?'secret' => string,
     ?'app_id' => string,
     ?'options' => \HackCompat\Broadcasting\PusherOptions,
-    // The HTTP client the Pusher driver uses; defaults to curl.
+    // The HTTP client the Pusher, Ably and Mercure drivers use; defaults to curl.
     ?'client' => \Hacklar\HttpClient,
     ?'jsonp' => bool,
+    // The Ably driver's REST host, port and TLS flag (the SDK's options).
+    ?'restHost' => string,
+    ?'port' => int,
+    ?'tls' => bool,
+    // The Mercure driver's hub URLs, token secrets and algorithms, token
+    // lifetimes (in minutes), JWT claims, topic prefix, whisper switch,
+    // end-to-end encryption key and cookie name.
+    ?'url' => string,
+    ?'public_url' => string,
+    ?'publish_secret' => string,
+    ?'subscribe_secret' => string,
+    ?'algorithm' => string,
+    ?'publish_algorithm' => string,
+    ?'subscribe_algorithm' => string,
+    ?'publish_expiration' => num,
+    ?'subscribe_expiration' => num,
+    ?'claims' => dict<string, mixed>,
+    ?'topic_prefix' => string,
+    ?'client_events' => bool,
+    ?'encryption_key' => string,
+    ?'cookie_name' => string,
     ?'connection' => string,
     ?'prefix' => string,
 );
@@ -56,11 +78,13 @@ type BroadcasterCreator = (function(
  *   commits. Queued broadcasts go through the container's bus dispatcher.
  * - event() returns a PendingBroadcast that is sent with dispatch(), since
  *   Hack has no destructor to dispatch it.
- * - The Ably and Mercure drivers are not ported. A ShouldBeUnique event
+ * - The Mercure driver needs a hub URL (see CreatesMercureDrivers). A ShouldBeUnique event
  *   whose lock is held is skipped without Laravel's UniqueJobSkipped event.
  *   ShouldRescue broadcast failures are discarded (there is no report()).
  */
 final class BroadcastManager implements FactoryContract {
+    use Mercure\CreatesMercureDrivers;
+
     // The array of resolved broadcast drivers.
     protected dict<string, BroadcasterContract> $drivers = dict[];
 
@@ -302,7 +326,15 @@ final class BroadcastManager implements FactoryContract {
         if ($creator is nonnull) return $creator($this->app, $config);
         if (
             !\HH\Lib\C\contains(
-                vec['reverb', 'pusher', 'redis', 'log', 'null'],
+                vec[
+                    'reverb',
+                    'pusher',
+                    'ably',
+                    'mercure',
+                    'redis',
+                    'log',
+                    'null',
+                ],
                 $driver,
             )
         )
@@ -314,6 +346,10 @@ final class BroadcastManager implements FactoryContract {
                 case 'reverb':
                 case 'pusher':
                     return $this->createPusherDriver($config);
+                case 'ably':
+                    return $this->createAblyDriver($config);
+                case 'mercure':
+                    return $this->createMercureDriver($config);
                 case 'redis':
                     return $this->createRedisDriver($config);
                 case 'log':
@@ -353,6 +389,31 @@ final class BroadcastManager implements FactoryContract {
             $config['secret'] ?? '',
             $config['app_id'] ?? '',
             $config['options'] ?? shape(),
+            $config['client'] ?? null,
+        );
+    }
+
+    // Create an instance of the driver.
+    protected function createAblyDriver(
+        BroadcastConnectionConfig $config,
+    ): BroadcasterContract {
+        return new Ably2Broadcaster($this->ably($config));
+    }
+
+    // Get an Ably instance for the given configuration.
+    public function ably(
+        BroadcastConnectionConfig $config,
+    ): \HackCompat\Broadcasting\Ably {
+        $options = shape();
+        $host = $config['restHost'] ?? null;
+        if ($host is nonnull) $options['host'] = $host;
+        $port = $config['port'] ?? null;
+        if ($port is nonnull) $options['port'] = $port;
+        $tls = $config['tls'] ?? null;
+        if ($tls is nonnull) $options['scheme'] = $tls ? 'https' : 'http';
+        return new \HackCompat\Broadcasting\Ably(
+            $config['key'] ?? '',
+            $options,
             $config['client'] ?? null,
         );
     }
