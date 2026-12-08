@@ -546,7 +546,6 @@ final class LazyCollection<Tk as arraykey, Tv>
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function whereInstanceOf(
-        /* HAKANA_IGNORE[UnusedParameter] Hakana misses the is_a() use in the callback. */
         string $type,
     ): LazyCollection<Tk, Tv> {
         return $this->filter(($item, $_) ==> \is_a($item, $type));

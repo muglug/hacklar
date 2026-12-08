@@ -202,7 +202,6 @@ final class ModelInspector {
         <<__Enforceable>> reify TAttribute as \HH\ClassAttribute,
     >(EloquentModel $model): ?TAttribute {
         return (new \ReflectionObject($model))->getAttributeClass(
-            /* HAKANA_IGNORE[InvalidArgument] A reified ClassAttribute class is a class attribute class. */
             \HH\ReifiedGenerics\get_class_from_type<TAttribute>(),
         );
     }

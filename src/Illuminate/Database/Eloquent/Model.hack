@@ -74,10 +74,8 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
         $found = null;
         $reflection = new \ReflectionClass($class);
         while ($reflection is \ReflectionClass && $found is null) {
-            /* HAKANA_IGNORE[InvalidArgument] A reified ClassAttribute class is a class attribute class. */
             $found = $reflection->getAttributeClass($attributeClass);
             foreach ($reflection->getTraits() as $trait) {
-                /* HAKANA_IGNORE[InvalidArgument] A reified ClassAttribute class is a class attribute class. */
                 $found ??= $trait->getAttributeClass($attributeClass);
             }
             $reflection = $reflection->getParentClass();

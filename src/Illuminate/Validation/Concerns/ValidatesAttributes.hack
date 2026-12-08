@@ -1280,7 +1280,6 @@ trait ValidatesAttributes {
         return $error is null;
     }
 
-    /* HAKANA_IGNORE[UnusedParameter] Laravel's rule signature. */
     public function validateFile(string $attribute, mixed $value): bool {
         return $this->isValidFileInstance($value);
     }
@@ -1307,7 +1306,6 @@ trait ValidatesAttributes {
         return $this->validateMimes($attribute, $value, $allowed);
     }
 
-    /* HAKANA_IGNORE[UnusedParameter] Laravel's rule signature. */
     public function validateMimes(
         string $attribute,
         mixed $value,
@@ -1323,7 +1321,6 @@ trait ValidatesAttributes {
         return $extension is nonnull && C\contains($parameters, $extension);
     }
 
-    /* HAKANA_IGNORE[UnusedParameter] Laravel's rule signature. */
     public function validateMimetypes(
         string $attribute,
         mixed $value,
@@ -1336,7 +1333,6 @@ trait ValidatesAttributes {
             C\contains($parameters, Str\split($mime, '/')[0].'/*');
     }
 
-    /* HAKANA_IGNORE[UnusedParameter] Laravel's rule signature. */
     public function validateExtensions(
         string $attribute,
         mixed $value,

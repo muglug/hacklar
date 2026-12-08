@@ -435,7 +435,6 @@ final class Uri
     // Create a redirect response to the URI.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function toResponse(
-        /* HAKANA_IGNORE[UnusedParameter] Laravel API. */
         \Illuminate\Http\Request $request,
     ): \Illuminate\Http\Response {
         return new RedirectResponse($this->value());

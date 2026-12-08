@@ -134,7 +134,6 @@ abstract class Broadcaster implements BroadcasterContract {
     // Retrieve the authenticated user using the configured guard (if any).
     protected function retrieveUser(
         Request $request,
-        /* HAKANA_IGNORE[UnusedParameter] Laravel reads the channel's guards. */
         string $channel,
     ): ?nonnull {
         return $request->user<nonnull>();

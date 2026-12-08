@@ -1207,7 +1207,6 @@ final class Container implements \Illuminate\Contracts\Container\Container {
         $key = \get_class($object).'#'.(string)$attribute;
         if (!C\contains_key($this->classAttributes, $key)) {
             $this->classAttributes[$key] = (new \ReflectionObject($object))
-                /* HAKANA_IGNORE[PossiblyInvalidArgument] Class attributes are class-like attributes. */
                 ->getAttributeClass(\HH\classname_to_class($attribute));
         }
         return $this->classAttributes[$key];

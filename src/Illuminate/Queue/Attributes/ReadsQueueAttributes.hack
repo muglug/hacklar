@@ -52,7 +52,6 @@ trait ReadsQueueAttributes {
     ): ?T {
         $reflection = new \ReflectionClass($target);
         while (true) {
-            /* HAKANA_IGNORE[PossiblyInvalidArgument] T is bounded by ClassLikeAttribute; hh checks the call. */
             $attribute = $reflection->getAttributeClass($attributeClass);
             if ($attribute is nonnull) return $attribute;
             $parent = $reflection->getParentClass();

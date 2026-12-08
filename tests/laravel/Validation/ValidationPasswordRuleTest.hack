@@ -450,7 +450,6 @@ final class ValidationPasswordRuleTest extends TestCase {
             $fail,
         ) ==> {
             if ($value !== 'aa') {
-                /* HAKANA_IGNORE[TooFewArguments] The message argument is optional. */
                 $fail('Custom rule closure failed');
             }
         });

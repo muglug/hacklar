@@ -21,18 +21,10 @@ class ArrayLoader implements Loader {
     }
 
     // Add a new namespace to the loader.
-    public function addNamespace(
-        /* HAKANA_IGNORE[UnusedParameter] Laravel's array loader ignores namespaces. */
-        string $namespace,
-        /* HAKANA_IGNORE[UnusedParameter] Laravel's array loader ignores namespaces. */
-        string $hint,
-    ): void {}
+    public function addNamespace(string $namespace, string $hint): void {}
 
     // Add a new JSON path to the loader.
-    public function addJsonPath(
-        /* HAKANA_IGNORE[UnusedParameter] Laravel's array loader ignores paths. */
-        string $path,
-    ): void {}
+    public function addJsonPath(string $path): void {}
 
     // Add messages to the loader.
     /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API: packages add messages to their namespace. */

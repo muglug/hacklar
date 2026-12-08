@@ -169,8 +169,8 @@ final class ComponentAttributeBag
         (function(TEnum): ?T) $callback,
         ?(function(): T) $default = null,
     ): T {
-        /* HAKANA_IGNORE[PossiblyInvalidArgument] Hakana widens enum<T> to class<T>; hh checks the call. */
-        $value = $this->filled($key) ? $this->enum<TEnum>($key, $enumClass) : null;
+        $value =
+            $this->filled($key) ? $this->enum<TEnum>($key, $enumClass) : null;
         if ($value is nonnull)
             return self::resultOrThis($callback($value), $this);
         return $default is nonnull ? $default() : $this;
@@ -270,7 +270,6 @@ final class ComponentAttributeBag
         /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         ?InputEnumDefault<T> $default = null,
     ): ?T {
-        /* HAKANA_IGNORE[PossiblyInvalidArgument] Hakana widens enum<T> to class<T>; hh checks the call. */
         return $this->interactsWithData()->enum<T>($key, $enumClass, $default);
     }
 
@@ -279,7 +278,6 @@ final class ComponentAttributeBag
         arraykey $key,
         enum<T> $enumClass,
     ): dict<arraykey, T> {
-        /* HAKANA_IGNORE[PossiblyInvalidArgument] Hakana widens enum<T> to class<T>; hh checks the call. */
         return $this->interactsWithData()->enums<T>($key, $enumClass);
     }
 

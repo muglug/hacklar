@@ -58,7 +58,6 @@ trait CanConfigureMigrationCommands {
     ): ?T {
         $class = new \ReflectionClass(static::class);
         while (true) {
-            /* HAKANA_IGNORE[InvalidArgument] T is bounded by ClassAttribute; hh checks the call. */
             $found = $class->getAttributeClass($attribute);
             if ($found is nonnull) return $found;
             $parent = $class->getParentClass();

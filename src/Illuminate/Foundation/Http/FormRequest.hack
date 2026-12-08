@@ -92,7 +92,6 @@ abstract class FormRequest<+T>
     ): ?TAttribute {
         $reflection = new \ReflectionClass(static::class);
         while (true) {
-            /* HAKANA_IGNORE[InvalidArgument] TAttribute is bounded by ClassAttribute; hh checks the call. */
             $found = $reflection->getAttributeClass($attribute);
             if ($found is nonnull) return $found;
             $parent = $reflection->getParentClass();

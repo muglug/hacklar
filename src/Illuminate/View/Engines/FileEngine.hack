@@ -11,7 +11,6 @@ class FileEngine implements \Illuminate\Contracts\View\Engine {
     // Get the evaluated contents of the view.
     public async function get(
         string $path,
-        /* HAKANA_IGNORE[UnusedParameter] Laravel's engine contract. */
         dict<string, mixed> $data = dict[],
     ): Awaitable<string> {
         return $this->files->get($path);

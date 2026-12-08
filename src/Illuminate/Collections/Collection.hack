@@ -1273,14 +1273,12 @@ class Collection<Tk as arraykey, Tv>
 
     public function push(Tv ...$values): this where Tk super int {
         foreach ($values as $value) {
-            /* HAKANA_IGNORE[InvalidPropertyAssignmentValue] Tk takes ints here (where Tk super int). */
             $this->items[self::nextIndex($this->items)] = $value;
         }
         return $this;
     }
 
     public function add(Tv $item): this where Tk super int {
-        /* HAKANA_IGNORE[InvalidPropertyAssignmentValue] Tk takes ints here (where Tk super int). */
         $this->items[self::nextIndex($this->items)] = $item;
         return $this;
     }
@@ -1305,13 +1303,11 @@ class Collection<Tk as arraykey, Tv>
                 $result[$itemKey] = $item;
             }
         }
-        /* HAKANA_IGNORE[InvalidPropertyAssignmentValue] Tk takes ints here (where Tk super int). */
         $this->items = $result;
         return $this;
     }
 
     public function unshift(Tv ...$values): this where Tk super int {
-        /* HAKANA_IGNORE[InvalidPropertyAssignmentValue] Tk takes ints here (where Tk super int). */
         $this->items = dict(Vec\concat($values, vec($this->items)));
         return $this;
     }
@@ -1380,7 +1376,6 @@ class Collection<Tk as arraykey, Tv>
                     : Math\minva($count, $start + $length)
             );
         $removed = Vec\slice($values, $start, $end - $start);
-        /* HAKANA_IGNORE[InvalidPropertyAssignmentValue] Tk takes ints here (where Tk super int). */
         $this->items = dict(Vec\concat(
             Vec\take($values, $start),
             vec($replacement),

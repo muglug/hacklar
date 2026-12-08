@@ -112,8 +112,8 @@ trait InteractsWithData {
         (function(TEnum): ?T) $callback,
         ?(function(): T) $default = null,
     ): T {
-        /* HAKANA_IGNORE[PossiblyInvalidArgument] Hakana widens enum<T> to class<T>; hh checks the call. */
-        $value = $this->filled($key) ? $this->enum<TEnum>($key, $enumClass) : null;
+        $value =
+            $this->filled($key) ? $this->enum<TEnum>($key, $enumClass) : null;
         if ($value is nonnull)
             return self::resultOrThis($callback($value), $this);
         return $default is nonnull ? $default() : $this;
@@ -488,6 +488,12 @@ trait InteractsWithData {
         }
         /* HAKANA_IGNORE[LessSpecificNestedAnyReturnStatement] Native Hack checks coerce on enum<T>. */
         return $enums;
+    }
+
+    // Every Hack enum has a base type, so any enum's name qualifies.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function isBackedEnum(mixed $enumClass): bool {
+        return $enumClass is string && \enum_exists($enumClass);
     }
 
     public function array(?DataKeys $key = null): dict<arraykey, mixed> {

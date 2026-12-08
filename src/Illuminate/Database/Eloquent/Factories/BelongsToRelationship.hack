@@ -42,7 +42,6 @@ final class BelongsToRelationship<
         $instance = $this->model;
         if ($instance is null) {
             $recycled = $this->factory
-                /* HAKANA_IGNORE[PossiblyInvalidArgument] TParent is a model class. */
                 ->getRandomRecycledModel($this->factory->modelName());
             $instance = $recycled;
             if ($instance is null)
