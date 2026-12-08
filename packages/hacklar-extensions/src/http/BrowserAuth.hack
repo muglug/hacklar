@@ -21,16 +21,59 @@ final class BrowserAuth {
         string $identity,
         bool $remember = false,
     ): Awaitable<\Illuminate\Http\Response> {
-        return $this->createSession($request, $identity, $remember, null);
+        return $this->createSession(
+            $request,
+            $identity,
+            $remember,
+            null,
+            \Hacklar\RememberLogin::LIFETIME,
+        );
     }
 
+    // The remember cookie lasts $rememberSeconds, RememberLogin::LIFETIME
+    // when null.
     public function loginWithIdentity(
         \Illuminate\Http\Request $request,
         string $identity,
         bool $remember,
         (function(BrowserSessionIdentity): Awaitable<void>) $bindUser,
+        ?int $rememberSeconds = null,
     ): Awaitable<\Illuminate\Http\Response> {
-        return $this->createSession($request, $identity, $remember, $bindUser);
+        return $this->createSession(
+            $request,
+            $identity,
+            $remember,
+            $bindUser,
+            $rememberSeconds ?? \Hacklar\RememberLogin::LIFETIME,
+        );
+    }
+
+    // Ends the principal's other browser sessions and remembered logins,
+    // keeping the request's own session.
+    public function logoutOtherSessions(
+        \Illuminate\Http\Request $request,
+        string $principal,
+    ): Awaitable<void> {
+        return $this->mutateSession($request, async $browser ==> {
+            $current = \hash('sha256', $request->cookies['__Host-lara'] ?? '')
+                as string;
+            await $browser->db->execute(
+                \Hacklar\Sql::raw(
+                    'DELETE FROM lara_remember WHERE principal = ',
+                )
+                    ->then(\Hacklar\Sql::value($principal))
+                    ->then(\Hacklar\Sql::raw(' AND session_id <> '))
+                    ->then(\Hacklar\Sql::value($current)),
+            );
+            await $browser->db->execute(
+                \Hacklar\Sql::raw(
+                    'DELETE FROM lara_sessions WHERE principal = ',
+                )
+                    ->then(\Hacklar\Sql::value($principal))
+                    ->then(\Hacklar\Sql::raw(' AND id <> '))
+                    ->then(\Hacklar\Sql::value($current)),
+            );
+        });
     }
 
     private async function mutateSession<T>(
@@ -138,13 +181,22 @@ final class BrowserAuth {
         string $identity,
         bool $remember,
         ?(function(BrowserSessionIdentity): Awaitable<void>) $bindUser,
+        int $rememberSeconds,
     ): Awaitable<\Illuminate\Http\Response> {
         return $this->mutateSession($request, async $browser ==> {
             $state = $browser->pendingChange($request);
             if ($state is null) $state = await $browser->incoming($request);
             await $browser->revoke($state['cookies']);
-            $session = await $browser->issueSession($identity, $remember);
-            $response = self::loginResponse($state['cookies'], $session);
+            $session = await $browser->issueSession(
+                $identity,
+                $remember,
+                $rememberSeconds,
+            );
+            $response = self::loginResponse(
+                $state['cookies'],
+                $session,
+                $rememberSeconds,
+            );
             await $browser->publishChange(
                 $request,
                 shape(
@@ -173,6 +225,7 @@ final class BrowserAuth {
     private async function issueSession(
         string $identity,
         bool $remember,
+        int $rememberSeconds,
     ): Awaitable<IssuedBrowserSession> {
         $db = $this->db;
         $token = SecureRandom\string(64, '0123456789abcdef');
@@ -187,7 +240,7 @@ final class BrowserAuth {
                 'salt' => $salt,
                 'identity_hash' => \hash('sha256', $identity) as string,
                 'principal' => $identity,
-                'expires' => \time() + \Hacklar\RememberLogin::LIFETIME,
+                'expires' => \time() + $rememberSeconds,
             ]]);
         }
         $csrf = await self::issue($db, $identity, $token, 7200);
@@ -197,6 +250,7 @@ final class BrowserAuth {
     private static function loginResponse(
         BrowserSessionCookies $prior,
         IssuedBrowserSession $session,
+        int $rememberSeconds,
     ): \Illuminate\Http\Response {
         $csrf = $session['csrf'];
         $token = $session['token'];
@@ -208,7 +262,7 @@ final class BrowserAuth {
             $response->cookie(self::strictCookie(
                 \Hacklar\RememberLogin::COOKIE,
                 $secret,
-                \Hacklar\RememberLogin::LIFETIME,
+                $rememberSeconds,
             ));
         else if ($prior['secret'] is nonnull)
             $response->withoutCookie(\Hacklar\RememberLogin::COOKIE);

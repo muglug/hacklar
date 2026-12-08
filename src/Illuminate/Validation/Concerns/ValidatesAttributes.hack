@@ -527,7 +527,7 @@ trait ValidatesAttributes {
             ? '/^'.(\preg_quote($value as string, '/') as string).'$/iu'
             : null;
         foreach (
-            $this->getDistinctValueCandidates(
+            $this->getDistinctValuesToCompare(
                 $attribute,
                 $value,
                 $ignoreCase,
@@ -550,7 +550,7 @@ trait ValidatesAttributes {
 
     // The values that might equal $value, found through groups built once
     // per attribute so that distinct is linear rather than quadratic.
-    protected function getDistinctValueCandidates(
+    protected function getDistinctValuesToCompare(
         string $attribute,
         mixed $value,
         bool $ignoreCase,
@@ -583,6 +583,41 @@ trait ValidatesAttributes {
         $cached[$mode] = $groups;
         $this->distinctValueGroups[$primary] = $cached;
         return $candidates;
+    }
+
+    // Laravel's getDistinctValueGroup: the bucket a value falls in when
+    // distinct values are compared, "*" for values comparable with any.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function getDistinctValueGroup(
+        mixed $value,
+        bool $ignoreCase,
+    ): string {
+        if ($ignoreCase) {
+            if (!($value is string)) return '*';
+            if (!\mb_check_encoding($value, 'UTF-8')) return 'invalid';
+            return 's:'.
+                \strtr(
+                    Str\lowercase(
+                        Regex\replace(
+                            Str\trim_right($value, "\n"),
+                            re'/[^\x00-\x7F]/u',
+                            '?',
+                        ),
+                    ),
+                    'iks',
+                    '???',
+                );
+        }
+        if ($value is string && !\is_numeric($value)) return 's:'.$value;
+        if (
+            $value is int ||
+            $value is string ||
+            ($value is float && \is_finite($value))
+        ) {
+            $number = (float)$value;
+            return 'n:'.($number == 0.0 ? '0' : (string)$number);
+        }
+        return '*';
     }
 
     // Groups the values by each group they belong to, keeping two of each

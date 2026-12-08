@@ -481,7 +481,7 @@ async function router_verbs_and_current_route(): Awaitable<void> {
             $patch->methods() === vec[Method::PATCH] &&
             $delete->methods() === vec[Method::DELETE] &&
             $options->methods() === vec[Method::OPTIONS] &&
-            \HH\Lib\C\count($any->methods()) === 7 &&
+            \HH\Lib\C\count($any->methods()) === 8 &&
             $router->has('anything') &&
             !$router->has('anything', 'missing') &&
             !$router->has() &&

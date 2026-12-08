@@ -15,8 +15,16 @@ use type Illuminate\Http\{Request, Response};
  */
 abstract class AbstractRouteCollection
     implements \Countable, \IteratorAggregate<Route>, RouteCollectionInterface {
-    const vec<string> VERBS =
-        vec['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'];
+    const vec<string> VERBS = vec[
+        'GET',
+        'HEAD',
+        'POST',
+        'PUT',
+        'PATCH',
+        'DELETE',
+        'OPTIONS',
+        'QUERY',
+    ];
 
     // Handle the matched route.
     protected function handleMatchedRoute(

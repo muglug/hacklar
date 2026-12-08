@@ -56,6 +56,8 @@ final class Route {
     private bool $bindingsSubstituted = false;
     private ?Contracts\ControllerDispatcher $controllerDispatcher = null;
     private ?Contracts\CallableDispatcher $callableDispatcher = null;
+    private bool $withTrashed = false;
+    private ?\Illuminate\Container\Container $container = null;
     // The validators used by the routes, as Laravel's static $validators.
     public static ?vec<ValidatorInterface> $validators = null;
 
@@ -81,8 +83,25 @@ final class Route {
     // Laravel's setUri: the URI and the binding fields it declares.
     /* HAKANA_IGNORE[UnusedReturnValue] Fluent, as in Laravel. */
     public function setUri(string $uri): this {
-        $this->setParsedUri(RouteUri::parse($uri));
+        $this->parseUri($uri);
         return $this;
+    }
+
+    // Parse the route URI and normalize / store any implicit binding
+    // fields, returning the URI.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    protected function parseUri(string $uri): string {
+        $this->setParsedUri(RouteUri::parse($uri));
+        return $this->uri;
+    }
+
+    // Laravel's parseWhere: one constraint as a constraint map.
+    /* HAKANA_IGNORE[UnusedPrivateMethod] Laravel API. */
+    protected function parseWhere(
+        string $name,
+        (function(string): bool) $expression,
+    ): ResourceConstraints {
+        return dict[$name => $expression];
     }
 
     private dict<string, ?string> $pathBindingFields = dict[];
@@ -104,11 +123,7 @@ final class Route {
     // Adds a prefix to the route's URI, as Laravel's prefix() does.
     /* HAKANA_IGNORE[UnusedReturnValue] Fluent, as in Laravel. */
     public function prefix(string $prefix): this {
-        $groupPrefix = Str\trim(
-            Str\trim_right($prefix, '/').'/'.Str\trim_left($this->prefix, '/'),
-            '/',
-        );
-        if ($groupPrefix !== '') $this->prefix = $groupPrefix;
+        $this->updatePrefixOnAction($prefix);
         $uri = Str\trim_right($prefix, '/').'/'.Str\trim_left($this->uri, '/');
         $parsed = RouteUri::parse($uri !== '/' ? Str\trim($uri, '/') : $uri);
         $this->setParsedUri(new RouteUri(
@@ -785,6 +800,93 @@ final class Route {
     public function withPrecognitiveAction(\HackCompat\Handler $action): this {
         $this->precognitiveAction = $action;
         return $this;
+    }
+
+    // Laravel's setAction: replaces the route's action.
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent, as in Laravel. */
+    public function setAction(RouteHandler $action): this {
+        $this->action = $action;
+        $this->controller = null;
+        return $this;
+    }
+
+    // Laravel's uses($action): sets the handler, resolving a method name
+    // against the router's group controller as the router does.
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent, as in Laravel. */
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function uses(RouteHandlerInput $action): this {
+        return $this->setAction($this->parseAction($action));
+    }
+
+    // Laravel's parseAction: a handler is used as is; a method name needs
+    // the router's group controller.
+    protected function parseAction(RouteHandlerInput $action): RouteHandler {
+        $group = C\last($this->router?->getGroupStack() ?? vec[]);
+        return RouteAction::parse($action, $group['controller'] ?? null);
+    }
+
+    // Laravel's parseControllerCallback: the controller class and method,
+    // as written in "Class@method".
+    /* HAKANA_IGNORE[UnusedPrivateMethod] Laravel API. */
+    protected function parseControllerCallback(): (string, string) {
+        $action = $this->action;
+        return $action is ControllerAction
+            ? tuple((string)$action->controller(), $action->method())
+            : tuple('Closure', 'Closure');
+    }
+
+    // Laravel's withTrashed: whether implicit bindings include soft
+    // deleted models. Binding resolvers are closures here, so they read
+    // allowsTrashedBindings() from the request's route.
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent, as in Laravel. */
+    public function withTrashed(bool $withTrashed = true): this {
+        $this->withTrashed = $withTrashed;
+        return $this;
+    }
+
+    public function allowsTrashedBindings(): bool {
+        return $this->withTrashed;
+    }
+
+    // Laravel's can($ability, $models): adds the authorization middleware.
+    // Laravel names "can:ability,models"; middleware takes no string
+    // parameters here, so the Authorize instance, which carries the gate
+    // and the gate arguments, is passed.
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent, as in Laravel. */
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function can<T>(
+        string $ability,
+        \Illuminate\Auth\Middleware\Authorize<T> $authorize,
+    ): this {
+        return $this->middleware($authorize->using($ability));
+    }
+
+    // Laravel's setContainer.
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent, as in Laravel. */
+    public function setContainer(\Illuminate\Container\Container $container): this {
+        $this->container = $container;
+        return $this;
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function getContainer(): ?\Illuminate\Container\Container {
+        return $this->container;
+    }
+
+    // Laravel's compileParameterNames: the parameter names in the domain
+    // and URI.
+    /* HAKANA_IGNORE[UnusedPrivateMethod] Laravel API. */
+    protected function compileParameterNames(): vec<string> {
+        return $this->parameterNames();
+    }
+
+    // Laravel's updatePrefixOnAction: records the group prefix.
+    protected function updatePrefixOnAction(string $prefix): void {
+        $prefix = Str\trim(
+            Str\trim_right($prefix, '/').'/'.Str\trim_left($this->prefix, '/'),
+            '/',
+        );
+        if ($prefix !== '') $this->prefix = $prefix;
     }
 
     public function setRouter(Router $router): this {
