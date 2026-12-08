@@ -22,4 +22,8 @@ Set `FILESYSTEM_ENCRYPT=1` to encrypt objects on the configured local or S3 disk
 
 Authenticated clients can post the multipart field `document` to `/uploads` with their session and CSRF token. The example accepts text, PNG, JPEG and WebP up to 2 MiB. It checks the temporary file, detects the content type, validates image dimensions and stores the file under a random key on the configured disk. Nested upload fields are available through the request file collection. The upload checks and the home page's HTML metadata follow patterns from [Ted Huffman's site](https://github.com/muglug/tedhuffman.com).
 
+## Images
+
+`Illuminate\Image\ImageManager` loads an `Image` from bytes, a stream, base64, a path, a storage disk path, an upload or a URL. Loading is lazy: nothing is read until the bytes are needed. Each fluent method returns a new image: `cover`, `contain`, `crop`, `resize`, `scale`, `rotate`, `orient`, `blur`, `grayscale`, `sharpen`, the flips, `optimize`/`quality` and the `to*` format methods. Read the result with `toBytes`, `toBase64`, `toDataUri`, `dimensions`, `mimeType` or `dominantColor`, or write it with `await $image->storeAs($path, $name, $disk)`. The `gd` and `imagick` drivers are built in. Set the default with the `images.default` config key; `using('imagick')` changes the driver for one image. Register other drivers with `extend`, and custom transformations with `transformUsing`. In the pinned HHVM image, GD encodes JPEG, PNG and GIF, and Imagick also encodes BMP. Encoding to a format the driver lacks (WebP, AVIF, HEIC or JPEG XL there) throws an `ImageException`.
+
 [Back to the documentation index](README.md)

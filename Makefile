@@ -311,6 +311,22 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/View/ViewComponentAttributeBagTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/View/Concerns/ManagesStacksTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/views.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/JsonSchema/AnyOfTypeTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/JsonSchema/ArrayTypeTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/JsonSchema/BooleanTypeTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/JsonSchema/DeserializerTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/JsonSchema/IntegerTypeTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/JsonSchema/NumberTypeTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/JsonSchema/ObjectTypeTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/JsonSchema/SerializerTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/JsonSchema/StringTypeTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/JsonSchema/TypeTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/JsonSchema/UnionTypeTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/JsonSchema/ValidationRulesTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Image/Drivers/GdDriverTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Image/Drivers/ImagickDriverTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Image/ImageManagerTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Image/ImageTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/process.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/inline_queue.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/workflow_events.hack

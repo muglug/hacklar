@@ -783,6 +783,18 @@
       "git_blob": "6eab6e6d359e61ea9639d860279ada37fd6a1bfc",
       "sha256": "265ee8258c0e2b7204c826d13c0897f6dbabe03219460578b064009a46ae9c43"
     },
+    "src/Illuminate/Contracts/Image/Driver.php": {
+      "git_blob": "415c369066916dd7a99d89b18cb8d020234c4311",
+      "sha256": "1375c5797c3b3942c5e496cb2695533e6cceb6488774598c28d6ca3d1390e1b0"
+    },
+    "src/Illuminate/Contracts/Image/Transformation.php": {
+      "git_blob": "c814b7a5a56d00edc23c1a1dc6179dbbe02e7f57",
+      "sha256": "2e6745a7ea72f7ca29fd34b494c80a002e8b968f6dce331db2d2b4f89f67d489"
+    },
+    "src/Illuminate/Contracts/JsonSchema/JsonSchema.php": {
+      "git_blob": "cab0cfa55e925de584365c7bdeec83ac301349a6",
+      "sha256": "c1ed4d7ec4853510fed631eb4c68b3550488a315918612467eb5fa370092d7d0"
+    },
     "src/Illuminate/Contracts/Mail/Attachable.php": {
       "git_blob": "6804ec3d45e767c612437423326ddf4c242ffd0a",
       "sha256": "e48534452f4cf44f249a989fe0fdcdb1914d5c63a69948f5b8c2be22df3ff3b6"
@@ -1638,6 +1650,162 @@
     "src/Illuminate/Http/UploadedFile.php": {
       "git_blob": "679ef8f951987243aecb323cb298c7469e739d3e",
       "sha256": "ecd41e57abe4a24bd9de67ee0bf78b2ce4ae99c3408c3c47d38c41a4fe70878d"
+    },
+    "src/Illuminate/Image/Drivers/GdDriver.php": {
+      "git_blob": "f0798c74a7b1573a18631f4cacc0eaaa317f8813",
+      "sha256": "d40cee8c50d7bf0ce49881e37e1d7367e53fb63b7f370eb57bb26fc7f5091a70"
+    },
+    "src/Illuminate/Image/Drivers/ImagickDriver.php": {
+      "git_blob": "c9869624c0a0f1b09906e51c39c4f52aef61ee1f",
+      "sha256": "9c06f9e66081f29d81d43ba9414870dd3e5d269aab9259151e9f272e16abb4eb"
+    },
+    "src/Illuminate/Image/Drivers/InterventionDriver.php": {
+      "git_blob": "5ffa2068564a14fb20ca87a05fd861f230304840",
+      "sha256": "874b287b6a31233d96a38c3ac88cee6511b6114df5ebe5ff77b7e40dd0bee851"
+    },
+    "src/Illuminate/Image/Image.php": {
+      "git_blob": "67c3b503c5dc9a8c161f84964d15bc6295559c3c",
+      "sha256": "ba2ea5c1260c59176ed03032aa6048252f895e7afa2e5055f13a3d09c0b6e757"
+    },
+    "src/Illuminate/Image/ImageException.php": {
+      "git_blob": "56c4f7b20f477b673268ea83d912f00defe051ad",
+      "sha256": "c995233604a7d202de4b6d69be0b32e5c802aa5c29547e0f6906470989ce336d"
+    },
+    "src/Illuminate/Image/ImageManager.php": {
+      "git_blob": "efe17e9ec8f59ac34a00ecdf912fad37f3bcd2ba",
+      "sha256": "359720d275a703aceb0497b58cd2b1a324cef90859e435c42f81ec98abe6d5b2"
+    },
+    "src/Illuminate/Image/ImageOutputOptions.php": {
+      "git_blob": "c7261eba81c8db9b174b5533b8abec1d61097eb6",
+      "sha256": "bd4f3e3d6b222abdc108e9b4acc51b1e57e253911fc7be07baac17ae51c9a1c2"
+    },
+    "src/Illuminate/Image/ImagePipeline.php": {
+      "git_blob": "5b45b297324925d9f74a955916828336e4f02942",
+      "sha256": "6e31d45369430544774dd1e75e260e0f3201cfee5f99d68199cb762bd6e61cda"
+    },
+    "src/Illuminate/Image/ImageServiceProvider.php": {
+      "git_blob": "e2348ca29c801e320ed5d0d5056f145bbd055769",
+      "sha256": "4a2b79ac6a783cd532dd4c88ce07a7ca4c9e61a3ed8c92df042532e490629945"
+    },
+    "src/Illuminate/Image/Transformations/Blur.php": {
+      "git_blob": "533a8f33767f5bbaa957d1adc562efe23d763b0e",
+      "sha256": "b7c3e830e8d92f5a9154eec3545f9cc69a2efa3830b40fac708ac1ff99cf4261"
+    },
+    "src/Illuminate/Image/Transformations/Contain.php": {
+      "git_blob": "333170ba4ab78fda72d991d205b4e52ad8f45a14",
+      "sha256": "298ce9c2108fe05c02b03c6a70e16b37a2d4d13a84dfeb3b8888b387fb7ca3c6"
+    },
+    "src/Illuminate/Image/Transformations/Cover.php": {
+      "git_blob": "fe47a230ef7feab1e84660f2217627522f92ee4d",
+      "sha256": "1198a4aa93c152158ecdc25bd527563490ec421fa15bd1c54b52e44f5441ded2"
+    },
+    "src/Illuminate/Image/Transformations/Crop.php": {
+      "git_blob": "10be2e4b03afbf14556af1ea988e682ebabaf2f5",
+      "sha256": "5527b09ac3e5b47c5b74e0c0ca064dfc707eb7cb45383783d19392650a1bf449"
+    },
+    "src/Illuminate/Image/Transformations/FlipHorizontally.php": {
+      "git_blob": "90950a073b5c629e5eb83f10db4323d64217231e",
+      "sha256": "fb087738613f533f106c9e2dff748660e67416579480bf358fd372af27bcec67"
+    },
+    "src/Illuminate/Image/Transformations/FlipVertically.php": {
+      "git_blob": "8a9c999e203d4b74bcab14ab0f8aeb2b93b55ae4",
+      "sha256": "ad93dffa097cbafbc0df3dfd612e9bc7b6e5df7efc603078dd7c04a2d6401fdf"
+    },
+    "src/Illuminate/Image/Transformations/Grayscale.php": {
+      "git_blob": "2eff9d9f6497be85ce3aa0fc5801845b93cae564",
+      "sha256": "1d229336b47a249df8dab0893dbd227f3dfcef62527352969ead86560a527d5a"
+    },
+    "src/Illuminate/Image/Transformations/Orient.php": {
+      "git_blob": "b304dfec843451951c45248274ac273bc116c243",
+      "sha256": "86d7862e6251be2d281c05d2bf149c7fe48ae980aac3b27e3a7af67b8e2fb649"
+    },
+    "src/Illuminate/Image/Transformations/Resize.php": {
+      "git_blob": "198aa2598b11ce1ed180aa11371ec858d670a8c5",
+      "sha256": "fa68655d362690451677b43d2c05db7b873e55e6279e813f249486d5ac8c3f3d"
+    },
+    "src/Illuminate/Image/Transformations/Rotate.php": {
+      "git_blob": "a2d3c6b5733d7c9425030b24e684663d4d25894b",
+      "sha256": "8f97b51d0836d3676f0e21e09df3c0de0f41d675d32e6af889a9c373b39c324b"
+    },
+    "src/Illuminate/Image/Transformations/Scale.php": {
+      "git_blob": "8abfa59da1caf5722c9aa21da5b3cf27006b3607",
+      "sha256": "aee0f091edf08d5a624170c7693572d36f126b8b2d44be4701b152b22eb94486"
+    },
+    "src/Illuminate/Image/Transformations/Sharpen.php": {
+      "git_blob": "6af716a734d471d2d8e8bceaae8dc5e63e656603",
+      "sha256": "99b50354a1efeed0e39f53fd4de989659601623055dc7e0e9090fbeeb06511f8"
+    },
+    "src/Illuminate/JsonSchema/Deserializer.php": {
+      "git_blob": "9a4f5350afcf81fb3225530b0b58c1266ced1e1b",
+      "sha256": "69262e83be8a588a02b78279dae04a39421cb5d6c0aef7efac02185697c684b5"
+    },
+    "src/Illuminate/JsonSchema/JsonSchema.php": {
+      "git_blob": "f8817e610d269a6e47107fde18c32bcac151d55f",
+      "sha256": "bb736ed63b15a08e8a6103e0900983e1e3077fa6fde9fe3b09b56b31c3158488"
+    },
+    "src/Illuminate/JsonSchema/JsonSchemaTypeFactory.php": {
+      "git_blob": "9df04d185907cf0806967d89bb0386d31e53926f",
+      "sha256": "a3f304f0aeaea85cda808ee4ea26aba730e7209b1111b323caabc4e9c63b682b"
+    },
+    "src/Illuminate/JsonSchema/Rules/DistinctArrayItems.php": {
+      "git_blob": "70e7f980954cb1338dcc5548ab94ce4acdfb399e",
+      "sha256": "4f3329915d7c965cc25b459691cc8639fa6a7447f1c0224bac0d60f7d4958fb5"
+    },
+    "src/Illuminate/JsonSchema/Rules/MatchesAnyOf.php": {
+      "git_blob": "68abdd822e17fe7719e241b2fdab3bc2cad9ee56",
+      "sha256": "29dd2693315fd1feb7664eb04f32a6ca7a8d93f1af5e7e2d588386fb580c6f9e"
+    },
+    "src/Illuminate/JsonSchema/Rules/MatchesEnum.php": {
+      "git_blob": "56b72f249b57e1ed4140ea2e18be13b40b479288",
+      "sha256": "86ba4891c8b38e4aec48e0f81f7a6d0151fcbd941893e73dd17f1767584c6a4e"
+    },
+    "src/Illuminate/JsonSchema/Rules/RejectEmptyString.php": {
+      "git_blob": "a66991b78dc7e38c4f9314b87aa3d12e4cc8f72c",
+      "sha256": "0e45912492cd518f6dfdb3b1b2c3d0f6084188be5ce82934da89bfb1bf7b84b8"
+    },
+    "src/Illuminate/JsonSchema/Serializer.php": {
+      "git_blob": "a509d4ea6e8af35474104e24382b449f5071df09",
+      "sha256": "2ffac4fe0c0f651ad8c5d85fdbaedfd8a964793c90bb4eb70c8565581f47b2c3"
+    },
+    "src/Illuminate/JsonSchema/Types/AnyOfType.php": {
+      "git_blob": "ef9ad44abee2d4cf76b2843e32e9ea93b9b9acc7",
+      "sha256": "fdd9d2bb8f25867e903a2f2c6cfc7070484d2670461558f1cfa5463e98d7042b"
+    },
+    "src/Illuminate/JsonSchema/Types/ArrayType.php": {
+      "git_blob": "65f49c00eb9a63618335e89ccaeeb3675c60d361",
+      "sha256": "6c14c413051fe2931c1df1d4da1e121aab867c11a4a7f38c715e9927695f7d65"
+    },
+    "src/Illuminate/JsonSchema/Types/BooleanType.php": {
+      "git_blob": "b2de83e3fc0ea1884efc24043864cf53e8c43253",
+      "sha256": "d044de1f9a39f873386db9fb5722cc7e3cbbdeea1b94d8a0f8e502a9d4d2f4a2"
+    },
+    "src/Illuminate/JsonSchema/Types/IntegerType.php": {
+      "git_blob": "5be8abb283389e79ed7fdf1296023297421e1e42",
+      "sha256": "ee794494a70dfe77bef8523afb9afbf9d7ca493570fdd182f5da7296d0cd60a9"
+    },
+    "src/Illuminate/JsonSchema/Types/NumberType.php": {
+      "git_blob": "8bdbf4073d06c74d8216bb1c21e1a19a5c89d860",
+      "sha256": "a02adcbf7e0ba790a911d214becbe06cdcc5b19b0ccc160dd437187a0029255c"
+    },
+    "src/Illuminate/JsonSchema/Types/ObjectType.php": {
+      "git_blob": "7e08b0e60f4772d4c5111f96f588f2be64ce9f47",
+      "sha256": "01a072559b73727a2fda81dff1bea9156d7c58cbf000c22d3f48e63a8ccd16d0"
+    },
+    "src/Illuminate/JsonSchema/Types/StringType.php": {
+      "git_blob": "7c361e8bd080f8bee8e5e6c8e665ebd35d66dc1f",
+      "sha256": "4fe20e7b03da4526e4ebfdd8ef07303dbd0c5438001609f24890aa1c094efe52"
+    },
+    "src/Illuminate/JsonSchema/Types/Type.php": {
+      "git_blob": "021e271c969ef3fb20b3089c46e31028fa6b504b",
+      "sha256": "eb47111e2fa2f45ae6f304cbe0fc46f3dba77f8977cdde570ee8174897c87118"
+    },
+    "src/Illuminate/JsonSchema/Types/UnionType.php": {
+      "git_blob": "a5142577b9efcd4dd4e763f84a5cbf2454788653",
+      "sha256": "31c906490e503b1e0b5ea0f9d7510ece0af4d809ad138a0e06456b09df33c987"
+    },
+    "src/Illuminate/JsonSchema/ValidationRules.php": {
+      "git_blob": "7c953c45494b6b00e1a8325d56b47ffe3c4cb45e",
+      "sha256": "73be7dc585f0fbe0d81a4e38d7633bba555ea3cf29a9e7cb4bde60f4b3e402bf"
     },
     "src/Illuminate/Log/Context/Repository.php": {
       "git_blob": "8a7325e66dfbc9e7c079eeb94b29002fb1e07089",
@@ -43087,6 +43255,277 @@
           "return_type": "",
           "doc_return": "\\Illuminate\\Contracts\\Foundation\\Application",
           "signature": "function getApplication()"
+        }
+      }
+    },
+    "Illuminate\\Contracts\\Image\\Driver": {
+      "kind": "interface",
+      "path": "src/Illuminate/Contracts/Image/Driver.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "process": {
+          "origin": "Illuminate\\Contracts\\Image\\Driver",
+          "path": "src/Illuminate/Contracts/Image/Driver.php",
+          "line": 12,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "contents",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "pipeline",
+              "type": "Illuminate\\Image\\ImagePipeline",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": null,
+          "signature": "function process(string $contents, ImagePipeline $pipeline): string"
+        },
+        "dimensions": {
+          "origin": "Illuminate\\Contracts\\Image\\Driver",
+          "path": "src/Illuminate/Contracts/Image/Driver.php",
+          "line": 19,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "contents",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": "array{0: int, 1: int}",
+          "signature": "function dimensions(string $contents): array"
+        },
+        "dominantColor": {
+          "origin": "Illuminate\\Contracts\\Image\\Driver",
+          "path": "src/Illuminate/Contracts/Image/Driver.php",
+          "line": 24,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "contents",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": null,
+          "signature": "function dominantColor(string $contents): string"
+        },
+        "transformUsing": {
+          "origin": "Illuminate\\Contracts\\Image\\Driver",
+          "path": "src/Illuminate/Contracts/Image/Driver.php",
+          "line": 31,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "transformation",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "class-string<\\Illuminate\\Contracts\\Image\\Transformation>"
+            },
+            {
+              "name": "callback",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function transformUsing(string $transformation, callable $callback): static"
+        }
+      }
+    },
+    "Illuminate\\Contracts\\Image\\Transformation": {
+      "kind": "interface",
+      "path": "src/Illuminate/Contracts/Image/Transformation.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {}
+    },
+    "Illuminate\\Contracts\\JsonSchema\\JsonSchema": {
+      "kind": "interface",
+      "path": "src/Illuminate/Contracts/JsonSchema/JsonSchema.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "object": {
+          "origin": "Illuminate\\Contracts\\JsonSchema\\JsonSchema",
+          "path": "src/Illuminate/Contracts/JsonSchema/JsonSchema.php",
+          "line": 15,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "properties",
+              "type": "Closure|array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(Closure(JsonSchema): array<string, \\Illuminate\\JsonSchema\\Types\\Type>)|array<string, \\Illuminate\\JsonSchema\\Types\\Type>"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\JsonSchema\\Types\\ObjectType",
+          "signature": "function object(Closure|array $properties = [])"
+        },
+        "array": {
+          "origin": "Illuminate\\Contracts\\JsonSchema\\JsonSchema",
+          "path": "src/Illuminate/Contracts/JsonSchema/JsonSchema.php",
+          "line": 22,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\JsonSchema\\Types\\ArrayType",
+          "signature": "function array()"
+        },
+        "string": {
+          "origin": "Illuminate\\Contracts\\JsonSchema\\JsonSchema",
+          "path": "src/Illuminate/Contracts/JsonSchema/JsonSchema.php",
+          "line": 29,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\JsonSchema\\Types\\StringType",
+          "signature": "function string()"
+        },
+        "integer": {
+          "origin": "Illuminate\\Contracts\\JsonSchema\\JsonSchema",
+          "path": "src/Illuminate/Contracts/JsonSchema/JsonSchema.php",
+          "line": 36,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\JsonSchema\\Types\\IntegerType",
+          "signature": "function integer()"
+        },
+        "number": {
+          "origin": "Illuminate\\Contracts\\JsonSchema\\JsonSchema",
+          "path": "src/Illuminate/Contracts/JsonSchema/JsonSchema.php",
+          "line": 43,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\JsonSchema\\Types\\NumberType",
+          "signature": "function number()"
+        },
+        "boolean": {
+          "origin": "Illuminate\\Contracts\\JsonSchema\\JsonSchema",
+          "path": "src/Illuminate/Contracts/JsonSchema/JsonSchema.php",
+          "line": 50,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\JsonSchema\\Types\\BooleanType",
+          "signature": "function boolean()"
+        },
+        "union": {
+          "origin": "Illuminate\\Contracts\\JsonSchema\\JsonSchema",
+          "path": "src/Illuminate/Contracts/JsonSchema/JsonSchema.php",
+          "line": 58,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "types",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<int, string>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\JsonSchema\\Types\\UnionType",
+          "signature": "function union(array $types)"
+        },
+        "anyOf": {
+          "origin": "Illuminate\\Contracts\\JsonSchema\\JsonSchema",
+          "path": "src/Illuminate/Contracts/JsonSchema/JsonSchema.php",
+          "line": 66,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "schemas",
+              "type": "Closure|array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(Closure(JsonSchema): array<int, \\Illuminate\\JsonSchema\\Types\\Type>)|array<int, \\Illuminate\\JsonSchema\\Types\\Type>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\JsonSchema\\Types\\AnyOfType",
+          "signature": "function anyOf(Closure|array $schemas)"
         }
       }
     },
@@ -129267,6 +129706,4942 @@
           "return_type": "",
           "doc_return": "array",
           "signature": "function parseOptions($options)"
+        }
+      }
+    },
+    "Illuminate\\Image\\Drivers\\GdDriver": {
+      "kind": "class",
+      "path": "src/Illuminate/Image/Drivers/GdDriver.php",
+      "line": 8,
+      "parents": [
+        "Illuminate\\Image\\Drivers\\InterventionDriver"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "createManager": {
+          "origin": "Illuminate\\Image\\Drivers\\GdDriver",
+          "path": "src/Illuminate/Image/Drivers/GdDriver.php",
+          "line": 13,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "Intervention\\Image\\ImageManager",
+          "doc_return": null,
+          "signature": "function createManager(): ImageManager"
+        }
+      }
+    },
+    "Illuminate\\Image\\Drivers\\ImagickDriver": {
+      "kind": "class",
+      "path": "src/Illuminate/Image/Drivers/ImagickDriver.php",
+      "line": 8,
+      "parents": [
+        "Illuminate\\Image\\Drivers\\InterventionDriver"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "createManager": {
+          "origin": "Illuminate\\Image\\Drivers\\ImagickDriver",
+          "path": "src/Illuminate/Image/Drivers/ImagickDriver.php",
+          "line": 13,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "Intervention\\Image\\ImageManager",
+          "doc_return": null,
+          "signature": "function createManager(): ImageManager"
+        }
+      }
+    },
+    "Illuminate\\Image\\Drivers\\InterventionDriver": {
+      "kind": "class",
+      "path": "src/Illuminate/Image/Drivers/InterventionDriver.php",
+      "line": 35,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Image\\Driver"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Image\\Drivers\\InterventionDriver",
+          "path": "src/Illuminate/Image/Drivers/InterventionDriver.php",
+          "line": 52,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct()"
+        },
+        "createManager": {
+          "origin": "Illuminate\\Image\\Drivers\\InterventionDriver",
+          "path": "src/Illuminate/Image/Drivers/InterventionDriver.php",
+          "line": 60,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "Intervention\\Image\\ImageManager",
+          "doc_return": null,
+          "signature": "function createManager(): ImageManager"
+        },
+        "ensureRequirementsAreMet": {
+          "origin": "Illuminate\\Image\\Drivers\\InterventionDriver",
+          "path": "src/Illuminate/Image/Drivers/InterventionDriver.php",
+          "line": 67,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": null,
+          "signature": "function ensureRequirementsAreMet(): void"
+        },
+        "process": {
+          "origin": "Illuminate\\Image\\Drivers\\InterventionDriver",
+          "path": "src/Illuminate/Image/Drivers/InterventionDriver.php",
+          "line": 80,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "contents",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "pipeline",
+              "type": "Illuminate\\Image\\ImagePipeline",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": null,
+          "signature": "function process(string $contents, ImagePipeline $pipeline): string"
+        },
+        "dimensions": {
+          "origin": "Illuminate\\Image\\Drivers\\InterventionDriver",
+          "path": "src/Illuminate/Image/Drivers/InterventionDriver.php",
+          "line": 153,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "contents",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": "array{0: int, 1: int}",
+          "signature": "function dimensions(string $contents): array"
+        },
+        "resolveBackground": {
+          "origin": "Illuminate\\Image\\Drivers\\InterventionDriver",
+          "path": "src/Illuminate/Image/Drivers/InterventionDriver.php",
+          "line": 167,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "image",
+              "type": "Intervention\\Image\\Interfaces\\ImageInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "background",
+              "type": "?string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "?string",
+          "doc_return": null,
+          "signature": "function resolveBackground(ImageInterface $image, ?string $background): ?string"
+        },
+        "dominantColor": {
+          "origin": "Illuminate\\Image\\Drivers\\InterventionDriver",
+          "path": "src/Illuminate/Image/Drivers/InterventionDriver.php",
+          "line": 177,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "contents",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": null,
+          "signature": "function dominantColor(string $contents): string"
+        },
+        "dominantColorFrom": {
+          "origin": "Illuminate\\Image\\Drivers\\InterventionDriver",
+          "path": "src/Illuminate/Image/Drivers/InterventionDriver.php",
+          "line": 191,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "image",
+              "type": "Intervention\\Image\\Interfaces\\ImageInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": null,
+          "signature": "function dominantColorFrom(ImageInterface $image): string"
+        },
+        "transformUsing": {
+          "origin": "Illuminate\\Image\\Drivers\\InterventionDriver",
+          "path": "src/Illuminate/Image/Drivers/InterventionDriver.php",
+          "line": 208,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "transformation",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "class-string<\\Illuminate\\Contracts\\Image\\Transformation>"
+            },
+            {
+              "name": "callback",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function transformUsing(string $transformation, callable $callback): static"
+        },
+        "transformationHandlerFor": {
+          "origin": "Illuminate\\Image\\Drivers\\InterventionDriver",
+          "path": "src/Illuminate/Image/Drivers/InterventionDriver.php",
+          "line": 218,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "transformation",
+              "type": "object",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "?callable",
+          "doc_return": null,
+          "signature": "function transformationHandlerFor(object $transformation): ?callable"
+        }
+      }
+    },
+    "Illuminate\\Image\\Image": {
+      "kind": "class",
+      "path": "src/Illuminate/Image/Image.php",
+      "line": 32,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Support\\Responsable",
+        "Stringable"
+      ],
+      "traits": [
+        "Illuminate\\Support\\Traits\\Conditionable",
+        "Illuminate\\Support\\Traits\\Macroable"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 64,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "contents",
+              "type": "Closure|string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "file",
+              "type": "?Illuminate\\Http\\UploadedFile",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        Closure|string $contents,\n        protected ?UploadedFile $file = null,\n    )"
+        },
+        "resolveOnce": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 78,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "loader",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "Closure",
+          "doc_return": null,
+          "signature": "function resolveOnce(Closure $loader): Closure"
+        },
+        "cover": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 93,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "width",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int<1, max>"
+            },
+            {
+              "name": "height",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int<1, max>"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function cover(int $width, int $height): static"
+        },
+        "contain": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 104,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "width",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int<1, max>"
+            },
+            {
+              "name": "height",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int<1, max>"
+            },
+            {
+              "name": "background",
+              "type": "?string",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function contain(int $width, int $height, ?string $background = null): static"
+        },
+        "crop": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 115,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "width",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int<1, max>"
+            },
+            {
+              "name": "height",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int<1, max>"
+            },
+            {
+              "name": "x",
+              "type": "int",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "y",
+              "type": "int",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function crop(int $width, int $height, int $x = 0, int $y = 0): static"
+        },
+        "resize": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 126,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "width",
+              "type": "?int",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int<1, max>|null"
+            },
+            {
+              "name": "height",
+              "type": "?int",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int<1, max>|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function resize(?int $width = null, ?int $height = null): static"
+        },
+        "rotate": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 141,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "angle",
+              "type": "float",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "background",
+              "type": "?string",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function rotate(float $angle, ?string $background = null): static"
+        },
+        "scale": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 152,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "width",
+              "type": "?int",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int<1, max>|null"
+            },
+            {
+              "name": "height",
+              "type": "?int",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int<1, max>|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function scale(?int $width = null, ?int $height = null): static"
+        },
+        "orient": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 167,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function orient(): static"
+        },
+        "blur": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 177,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "amount",
+              "type": "int",
+              "optional": true,
+              "default": "5",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int<0, 100>"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function blur(int $amount = 5): static"
+        },
+        "grayscale": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 185,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function grayscale(): static"
+        },
+        "sharpen": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 195,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "amount",
+              "type": "int",
+              "optional": true,
+              "default": "10",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int<0, 100>"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function sharpen(int $amount = 10): static"
+        },
+        "flipVertically": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 203,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function flipVertically(): static"
+        },
+        "flipHorizontally": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 211,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function flipHorizontally(): static"
+        },
+        "flip": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 219,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function flip(): static"
+        },
+        "flop": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 227,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function flop(): static"
+        },
+        "transform": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 235,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "transformation",
+              "type": "Illuminate\\Contracts\\Image\\Transformation",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function transform(Transformation $transformation): static"
+        },
+        "optimize": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 245,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "format",
+              "type": "string",
+              "optional": true,
+              "default": "'webp'",
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "quality",
+              "type": "int",
+              "optional": true,
+              "default": "ImageOutputOptions::DEFAULT_QUALITY",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function optimize(string $format = 'webp', int $quality = ImageOutputOptions::DEFAULT_QUALITY): static"
+        },
+        "quality": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 255,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "quality",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int<1, 100>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function quality(int $quality): static"
+        },
+        "toWebp": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 263,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function toWebp(): static"
+        },
+        "toJpg": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 271,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function toJpg(): static"
+        },
+        "toJpeg": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 279,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function toJpeg(): static"
+        },
+        "toPng": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 287,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function toPng(): static"
+        },
+        "toGif": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 295,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function toGif(): static"
+        },
+        "toAvif": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 303,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function toAvif(): static"
+        },
+        "toHeic": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 311,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function toHeic(): static"
+        },
+        "toJxl": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 319,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function toJxl(): static"
+        },
+        "toBmp": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 327,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function toBmp(): static"
+        },
+        "toFormat": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 337,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "format",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function toFormat(string $format): static"
+        },
+        "store": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 353,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": true,
+              "default": "''",
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "disk",
+              "type": "?string",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "options",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, mixed>"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "string|false",
+          "doc_return": null,
+          "signature": "function store(string $path = '', ?string $disk = null, array $options = []): string|false"
+        },
+        "storePublicly": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 363,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": true,
+              "default": "''",
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "disk",
+              "type": "?string",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "options",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, mixed>"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "string|false",
+          "doc_return": null,
+          "signature": "function storePublicly(string $path = '', ?string $disk = null, array $options = []): string|false"
+        },
+        "storeAs": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 375,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "name",
+              "type": "?string",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "disk",
+              "type": "?string",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "options",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, mixed>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "string|false",
+          "doc_return": null,
+          "signature": "function storeAs(string $path, ?string $name = null, ?string $disk = null, array $options = []): string|false"
+        },
+        "storePubliclyAs": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 395,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "name",
+              "type": "?string",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "disk",
+              "type": "?string",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "options",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, mixed>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "string|false",
+          "doc_return": null,
+          "signature": "function storePubliclyAs(string $path, ?string $name = null, ?string $disk = null, array $options = []): string|false"
+        },
+        "hashName": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 409,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": true,
+              "default": "''",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": null,
+          "signature": "function hashName(string $path = ''): string"
+        },
+        "toBytes": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 421,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": null,
+          "signature": "function toBytes(): string"
+        },
+        "toBase64": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 444,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": null,
+          "signature": "function toBase64(): string"
+        },
+        "toDataUri": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 452,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": null,
+          "signature": "function toDataUri(): string"
+        },
+        "extension": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 460,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": null,
+          "signature": "function extension(): string"
+        },
+        "mimeType": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 480,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": null,
+          "signature": "function mimeType(): string"
+        },
+        "dimensions": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 492,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": "array{0: int, 1: int}",
+          "signature": "function dimensions(): array"
+        },
+        "width": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 519,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "int",
+          "doc_return": null,
+          "signature": "function width(): int"
+        },
+        "height": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 527,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "int",
+          "doc_return": null,
+          "signature": "function height(): int"
+        },
+        "dominantColor": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 535,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": null,
+          "signature": "function dominantColor(): string"
+        },
+        "using": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 551,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "driver",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function using(string $driver): static"
+        },
+        "usingGd": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 563,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function usingGd(): static"
+        },
+        "usingImagick": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 571,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function usingImagick(): static"
+        },
+        "resolveDriver": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 579,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "Illuminate\\Contracts\\Image\\Driver",
+          "doc_return": null,
+          "signature": "function resolveDriver(): Driver"
+        },
+        "file": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 591,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "?Illuminate\\Http\\UploadedFile",
+          "doc_return": null,
+          "signature": "function file(): ?UploadedFile"
+        },
+        "newClone": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 599,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function newClone(): static"
+        },
+        "withOutput": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 612,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function withOutput(Closure $callback): static"
+        },
+        "withClone": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 620,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function withClone(Closure $callback): static"
+        },
+        "toResponse": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 634,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "Illuminate\\Http\\Response",
+          "doc_return": null,
+          "signature": "function toResponse($request): Response"
+        },
+        "__serialize": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 646,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "never",
+          "doc_return": null,
+          "signature": "function __serialize(): never"
+        },
+        "toString": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 654,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": null,
+          "signature": "function toString(): string"
+        },
+        "__toString": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 662,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": null,
+          "signature": "function __toString(): string"
+        }
+      }
+    },
+    "Illuminate\\Image\\ImageException": {
+      "kind": "class",
+      "path": "src/Illuminate/Image/ImageException.php",
+      "line": 7,
+      "parents": [
+        "RuntimeException"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {}
+    },
+    "Illuminate\\Image\\ImageManager": {
+      "kind": "class",
+      "path": "src/Illuminate/Image/ImageManager.php",
+      "line": 18,
+      "parents": [
+        "Illuminate\\Support\\Manager"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "fromBytes": {
+          "origin": "Illuminate\\Image\\ImageManager",
+          "path": "src/Illuminate/Image/ImageManager.php",
+          "line": 30,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "contents",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "Image",
+          "doc_return": null,
+          "signature": "function fromBytes(string $contents): Image"
+        },
+        "fromStream": {
+          "origin": "Illuminate\\Image\\ImageManager",
+          "path": "src/Illuminate/Image/ImageManager.php",
+          "line": 40,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "stream",
+              "type": "mixed",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "resource"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "Image",
+          "doc_return": null,
+          "signature": "function fromStream(mixed $stream): Image"
+        },
+        "fromBase64": {
+          "origin": "Illuminate\\Image\\ImageManager",
+          "path": "src/Illuminate/Image/ImageManager.php",
+          "line": 50,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "base64",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "Image",
+          "doc_return": null,
+          "signature": "function fromBase64(string $base64): Image"
+        },
+        "fromPath": {
+          "origin": "Illuminate\\Image\\ImageManager",
+          "path": "src/Illuminate/Image/ImageManager.php",
+          "line": 60,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "Image",
+          "doc_return": null,
+          "signature": "function fromPath(string $path): Image"
+        },
+        "fromStorage": {
+          "origin": "Illuminate\\Image\\ImageManager",
+          "path": "src/Illuminate/Image/ImageManager.php",
+          "line": 70,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "disk",
+              "type": "BackedEnum|string|null",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "Image",
+          "doc_return": null,
+          "signature": "function fromStorage(string $path, BackedEnum|string|null $disk = null): Image"
+        },
+        "fromUpload": {
+          "origin": "Illuminate\\Image\\ImageManager",
+          "path": "src/Illuminate/Image/ImageManager.php",
+          "line": 82,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "file",
+              "type": "Illuminate\\Http\\UploadedFile",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "Image",
+          "doc_return": null,
+          "signature": "function fromUpload(UploadedFile $file): Image"
+        },
+        "fromUrl": {
+          "origin": "Illuminate\\Image\\ImageManager",
+          "path": "src/Illuminate/Image/ImageManager.php",
+          "line": 90,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "url",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "Image",
+          "doc_return": null,
+          "signature": "function fromUrl(string $url): Image"
+        },
+        "createDriver": {
+          "origin": "Illuminate\\Image\\ImageManager",
+          "path": "src/Illuminate/Image/ImageManager.php",
+          "line": 104,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "driver",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "Illuminate\\Contracts\\Image\\Driver",
+          "doc_return": null,
+          "signature": "function createDriver($driver): Driver"
+        },
+        "createGdDriver": {
+          "origin": "Illuminate\\Image\\ImageManager",
+          "path": "src/Illuminate/Image/ImageManager.php",
+          "line": 124,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "Illuminate\\Image\\Drivers\\GdDriver",
+          "doc_return": null,
+          "signature": "function createGdDriver(): GdDriver"
+        },
+        "createImagickDriver": {
+          "origin": "Illuminate\\Image\\ImageManager",
+          "path": "src/Illuminate/Image/ImageManager.php",
+          "line": 132,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "Illuminate\\Image\\Drivers\\ImagickDriver",
+          "doc_return": null,
+          "signature": "function createImagickDriver(): ImagickDriver"
+        },
+        "transformUsing": {
+          "origin": "Illuminate\\Image\\ImageManager",
+          "path": "src/Illuminate/Image/ImageManager.php",
+          "line": 142,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "driver",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "transformation",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "class-string<\\Illuminate\\Contracts\\Image\\Transformation>"
+            },
+            {
+              "name": "callback",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function transformUsing(string $driver, string $transformation, callable $callback): static"
+        },
+        "applyTransformationHandlers": {
+          "origin": "Illuminate\\Image\\ImageManager",
+          "path": "src/Illuminate/Image/ImageManager.php",
+          "line": 156,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "driver",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "instance",
+              "type": "Illuminate\\Contracts\\Image\\Driver",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": null,
+          "signature": "function applyTransformationHandlers(string $driver, Driver $instance): void"
+        },
+        "getDefaultDriver": {
+          "origin": "Illuminate\\Image\\ImageManager",
+          "path": "src/Illuminate/Image/ImageManager.php",
+          "line": 166,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": null,
+          "signature": "function getDefaultDriver(): string"
+        }
+      }
+    },
+    "Illuminate\\Image\\ImageOutputOptions": {
+      "kind": "class",
+      "path": "src/Illuminate/Image/ImageOutputOptions.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "hasChanges": {
+          "origin": "Illuminate\\Image\\ImageOutputOptions",
+          "path": "src/Illuminate/Image/ImageOutputOptions.php",
+          "line": 29,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": null,
+          "signature": "function hasChanges(): bool"
+        }
+      }
+    },
+    "Illuminate\\Image\\ImagePipeline": {
+      "kind": "class",
+      "path": "src/Illuminate/Image/ImagePipeline.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Image\\ImagePipeline",
+          "path": "src/Illuminate/Image/ImagePipeline.php",
+          "line": 19,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "output",
+              "type": "ImageOutputOptions",
+              "optional": true,
+              "default": "newImageOutputOptions",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(public ImageOutputOptions $output = new ImageOutputOptions)"
+        },
+        "add": {
+          "origin": "Illuminate\\Image\\ImagePipeline",
+          "path": "src/Illuminate/Image/ImagePipeline.php",
+          "line": 27,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "transformation",
+              "type": "Illuminate\\Contracts\\Image\\Transformation",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": null,
+          "signature": "function add(Transformation $transformation): void"
+        },
+        "hasChanges": {
+          "origin": "Illuminate\\Image\\ImagePipeline",
+          "path": "src/Illuminate/Image/ImagePipeline.php",
+          "line": 35,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": null,
+          "signature": "function hasChanges(): bool"
+        },
+        "__clone": {
+          "origin": "Illuminate\\Image\\ImagePipeline",
+          "path": "src/Illuminate/Image/ImagePipeline.php",
+          "line": 43,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": null,
+          "signature": "function __clone(): void"
+        }
+      }
+    },
+    "Illuminate\\Image\\ImageServiceProvider": {
+      "kind": "class",
+      "path": "src/Illuminate/Image/ImageServiceProvider.php",
+      "line": 8,
+      "parents": [
+        "Illuminate\\Support\\ServiceProvider"
+      ],
+      "interfaces": [
+        "Illuminate\\Contracts\\Support\\DeferrableProvider"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "register": {
+          "origin": "Illuminate\\Image\\ImageServiceProvider",
+          "path": "src/Illuminate/Image/ImageServiceProvider.php",
+          "line": 13,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": null,
+          "signature": "function register(): void"
+        },
+        "provides": {
+          "origin": "Illuminate\\Image\\ImageServiceProvider",
+          "path": "src/Illuminate/Image/ImageServiceProvider.php",
+          "line": 25,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": "array<int, string>",
+          "signature": "function provides(): array"
+        }
+      }
+    },
+    "Illuminate\\Image\\Transformations\\Blur": {
+      "kind": "class",
+      "path": "src/Illuminate/Image/Transformations/Blur.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Image\\Transformation"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Image\\Transformations\\Blur",
+          "path": "src/Illuminate/Image/Transformations/Blur.php",
+          "line": 12,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "amount",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "non-negative-int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(public readonly int $amount)"
+        }
+      }
+    },
+    "Illuminate\\Image\\Transformations\\Contain": {
+      "kind": "class",
+      "path": "src/Illuminate/Image/Transformations/Contain.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Image\\Transformation"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Image\\Transformations\\Contain",
+          "path": "src/Illuminate/Image/Transformations/Contain.php",
+          "line": 13,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "width",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "positive-int"
+            },
+            {
+              "name": "height",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "positive-int"
+            },
+            {
+              "name": "background",
+              "type": "?string",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public readonly int $width,\n        public readonly int $height,\n        public readonly ?string $background = null,\n    )"
+        }
+      }
+    },
+    "Illuminate\\Image\\Transformations\\Cover": {
+      "kind": "class",
+      "path": "src/Illuminate/Image/Transformations/Cover.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Image\\Transformation"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Image\\Transformations\\Cover",
+          "path": "src/Illuminate/Image/Transformations/Cover.php",
+          "line": 13,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "width",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "positive-int"
+            },
+            {
+              "name": "height",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "positive-int"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public readonly int $width,\n        public readonly int $height,\n    )"
+        }
+      }
+    },
+    "Illuminate\\Image\\Transformations\\Crop": {
+      "kind": "class",
+      "path": "src/Illuminate/Image/Transformations/Crop.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Image\\Transformation"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Image\\Transformations\\Crop",
+          "path": "src/Illuminate/Image/Transformations/Crop.php",
+          "line": 13,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "width",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "positive-int"
+            },
+            {
+              "name": "height",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "positive-int"
+            },
+            {
+              "name": "x",
+              "type": "int",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "y",
+              "type": "int",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public readonly int $width,\n        public readonly int $height,\n        public readonly int $x = 0,\n        public readonly int $y = 0,\n    )"
+        }
+      }
+    },
+    "Illuminate\\Image\\Transformations\\FlipHorizontally": {
+      "kind": "class",
+      "path": "src/Illuminate/Image/Transformations/FlipHorizontally.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Image\\Transformation"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {}
+    },
+    "Illuminate\\Image\\Transformations\\FlipVertically": {
+      "kind": "class",
+      "path": "src/Illuminate/Image/Transformations/FlipVertically.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Image\\Transformation"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {}
+    },
+    "Illuminate\\Image\\Transformations\\Grayscale": {
+      "kind": "class",
+      "path": "src/Illuminate/Image/Transformations/Grayscale.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Image\\Transformation"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {}
+    },
+    "Illuminate\\Image\\Transformations\\Orient": {
+      "kind": "class",
+      "path": "src/Illuminate/Image/Transformations/Orient.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Image\\Transformation"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {}
+    },
+    "Illuminate\\Image\\Transformations\\Resize": {
+      "kind": "class",
+      "path": "src/Illuminate/Image/Transformations/Resize.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Image\\Transformation"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Image\\Transformations\\Resize",
+          "path": "src/Illuminate/Image/Transformations/Resize.php",
+          "line": 13,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "width",
+              "type": "?int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "positive-int|null"
+            },
+            {
+              "name": "height",
+              "type": "?int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "positive-int|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public readonly ?int $width,\n        public readonly ?int $height,\n    )"
+        }
+      }
+    },
+    "Illuminate\\Image\\Transformations\\Rotate": {
+      "kind": "class",
+      "path": "src/Illuminate/Image/Transformations/Rotate.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Image\\Transformation"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Image\\Transformations\\Rotate",
+          "path": "src/Illuminate/Image/Transformations/Rotate.php",
+          "line": 9,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "angle",
+              "type": "float",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "background",
+              "type": "?string",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public readonly float $angle,\n        public readonly ?string $background = null,\n    )"
+        }
+      }
+    },
+    "Illuminate\\Image\\Transformations\\Scale": {
+      "kind": "class",
+      "path": "src/Illuminate/Image/Transformations/Scale.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Image\\Transformation"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Image\\Transformations\\Scale",
+          "path": "src/Illuminate/Image/Transformations/Scale.php",
+          "line": 13,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "width",
+              "type": "?int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "positive-int|null"
+            },
+            {
+              "name": "height",
+              "type": "?int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "positive-int|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public readonly ?int $width,\n        public readonly ?int $height,\n    )"
+        }
+      }
+    },
+    "Illuminate\\Image\\Transformations\\Sharpen": {
+      "kind": "class",
+      "path": "src/Illuminate/Image/Transformations/Sharpen.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Image\\Transformation"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Image\\Transformations\\Sharpen",
+          "path": "src/Illuminate/Image/Transformations/Sharpen.php",
+          "line": 12,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "amount",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "non-negative-int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(public readonly int $amount)"
+        }
+      }
+    },
+    "Illuminate\\JsonSchema\\Deserializer": {
+      "kind": "class",
+      "path": "src/Illuminate/JsonSchema/Deserializer.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\JsonSchema\\Deserializer",
+          "path": "src/Illuminate/JsonSchema/Deserializer.php",
+          "line": 43,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "root",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, mixed>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(array $root)"
+        },
+        "deserialize": {
+          "origin": "Illuminate\\JsonSchema\\Deserializer",
+          "path": "src/Illuminate/JsonSchema/Deserializer.php",
+          "line": 55,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "schema",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, mixed>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "Types\\Type",
+          "doc_return": null,
+          "signature": "function deserialize(array $schema): Types\\Type"
+        },
+        "build": {
+          "origin": "Illuminate\\JsonSchema\\Deserializer",
+          "path": "src/Illuminate/JsonSchema/Deserializer.php",
+          "line": 68,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "schema",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, mixed>"
+            },
+            {
+              "name": "refs",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<int, string>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "Types\\Type",
+          "doc_return": null,
+          "signature": "function build(array $schema, array $refs = []): Types\\Type"
+        },
+        "buildAnyOfComposition": {
+          "origin": "Illuminate\\JsonSchema\\Deserializer",
+          "path": "src/Illuminate/JsonSchema/Deserializer.php",
+          "line": 121,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "schema",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, mixed>"
+            },
+            {
+              "name": "refs",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<int, string>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "?Types\\AnyOfType",
+          "doc_return": null,
+          "signature": "function buildAnyOfComposition(array $schema, array $refs = []): ?Types\\AnyOfType"
+        },
+        "buildObject": {
+          "origin": "Illuminate\\JsonSchema\\Deserializer",
+          "path": "src/Illuminate/JsonSchema/Deserializer.php",
+          "line": 168,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "schema",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, mixed>"
+            },
+            {
+              "name": "refs",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<int, string>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "Types\\ObjectType",
+          "doc_return": null,
+          "signature": "function buildObject(array $schema, array $refs = []): Types\\ObjectType"
+        },
+        "buildArray": {
+          "origin": "Illuminate\\JsonSchema\\Deserializer",
+          "path": "src/Illuminate/JsonSchema/Deserializer.php",
+          "line": 211,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "schema",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, mixed>"
+            },
+            {
+              "name": "refs",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<int, string>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "Types\\ArrayType",
+          "doc_return": null,
+          "signature": "function buildArray(array $schema, array $refs = []): Types\\ArrayType"
+        },
+        "buildString": {
+          "origin": "Illuminate\\JsonSchema\\Deserializer",
+          "path": "src/Illuminate/JsonSchema/Deserializer.php",
+          "line": 243,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "schema",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, mixed>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "Types\\StringType",
+          "doc_return": null,
+          "signature": "function buildString(array $schema): Types\\StringType"
+        },
+        "buildInteger": {
+          "origin": "Illuminate\\JsonSchema\\Deserializer",
+          "path": "src/Illuminate/JsonSchema/Deserializer.php",
+          "line": 271,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "schema",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, mixed>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "Types\\IntegerType",
+          "doc_return": null,
+          "signature": "function buildInteger(array $schema): Types\\IntegerType"
+        },
+        "buildNumber": {
+          "origin": "Illuminate\\JsonSchema\\Deserializer",
+          "path": "src/Illuminate/JsonSchema/Deserializer.php",
+          "line": 281,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "schema",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, mixed>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "Types\\NumberType",
+          "doc_return": null,
+          "signature": "function buildNumber(array $schema): Types\\NumberType"
+        },
+        "applyNumericBounds": {
+          "origin": "Illuminate\\JsonSchema\\Deserializer",
+          "path": "src/Illuminate/JsonSchema/Deserializer.php",
+          "line": 298,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "type",
+              "type": "Types\\IntegerType|Types\\NumberType",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TType"
+            },
+            {
+              "name": "schema",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, mixed>"
+            },
+            {
+              "name": "cast",
+              "type": "?callable",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(callable(int|float): (int|float))|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TType",
+          "signature": "function applyNumericBounds(Types\\IntegerType|Types\\NumberType $type, array $schema, ?callable $cast = null)"
+        },
+        "applyCommon": {
+          "origin": "Illuminate\\JsonSchema\\Deserializer",
+          "path": "src/Illuminate/JsonSchema/Deserializer.php",
+          "line": 324,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "type",
+              "type": "Types\\Type",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "schema",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, mixed>"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": null,
+          "signature": "function applyCommon(Types\\Type $type, array $schema): void"
+        },
+        "resolveType": {
+          "origin": "Illuminate\\JsonSchema\\Deserializer",
+          "path": "src/Illuminate/JsonSchema/Deserializer.php",
+          "line": 356,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "schema",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, mixed>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": "array{0: string|array<int, string>, 1: bool}",
+          "signature": "function resolveType(array $schema): array"
+        },
+        "inferType": {
+          "origin": "Illuminate\\JsonSchema\\Deserializer",
+          "path": "src/Illuminate/JsonSchema/Deserializer.php",
+          "line": 390,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "schema",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, mixed>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "?string",
+          "doc_return": null,
+          "signature": "function inferType(array $schema): ?string"
+        },
+        "inferEnumType": {
+          "origin": "Illuminate\\JsonSchema\\Deserializer",
+          "path": "src/Illuminate/JsonSchema/Deserializer.php",
+          "line": 407,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "enum",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<int, mixed>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "?string",
+          "doc_return": null,
+          "signature": "function inferEnumType(array $enum): ?string"
+        },
+        "ensureUnionConstraintsAreSupported": {
+          "origin": "Illuminate\\JsonSchema\\Deserializer",
+          "path": "src/Illuminate/JsonSchema/Deserializer.php",
+          "line": 450,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "schema",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, mixed>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": null,
+          "signature": "function ensureUnionConstraintsAreSupported(array $schema): void"
+        },
+        "normalizeUnions": {
+          "origin": "Illuminate\\JsonSchema\\Deserializer",
+          "path": "src/Illuminate/JsonSchema/Deserializer.php",
+          "line": 477,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "schema",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, mixed>"
+            },
+            {
+              "name": "refs",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<int, string>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": "array{0: array<string, mixed>, 1: bool, 2: array<int, string>}",
+          "signature": "function normalizeUnions(array $schema, array $refs = []): array"
+        },
+        "isNullBranch": {
+          "origin": "Illuminate\\JsonSchema\\Deserializer",
+          "path": "src/Illuminate/JsonSchema/Deserializer.php",
+          "line": 531,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "branch",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, mixed>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": null,
+          "signature": "function isNullBranch(array $branch): bool"
+        },
+        "resolveRef": {
+          "origin": "Illuminate\\JsonSchema\\Deserializer",
+          "path": "src/Illuminate/JsonSchema/Deserializer.php",
+          "line": 547,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "schema",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, mixed>"
+            },
+            {
+              "name": "refs",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<int, string>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": "array{0: array<string, mixed>, 1: array<int, string>}",
+          "signature": "function resolveRef(array $schema, array $refs = []): array"
+        },
+        "lookupRef": {
+          "origin": "Illuminate\\JsonSchema\\Deserializer",
+          "path": "src/Illuminate/JsonSchema/Deserializer.php",
+          "line": 582,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "ref",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": "array<string, mixed>",
+          "signature": "function lookupRef(string $ref): array"
+        },
+        "toNumber": {
+          "origin": "Illuminate\\JsonSchema\\Deserializer",
+          "path": "src/Illuminate/JsonSchema/Deserializer.php",
+          "line": 618,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "mixed",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "int|float|null",
+          "doc_return": null,
+          "signature": "function toNumber(mixed $value): int|float|null"
+        },
+        "toInteger": {
+          "origin": "Illuminate\\JsonSchema\\Deserializer",
+          "path": "src/Illuminate/JsonSchema/Deserializer.php",
+          "line": 636,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "int|float",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "int",
+          "doc_return": null,
+          "signature": "function toInteger(int|float $value): int"
+        }
+      }
+    },
+    "Illuminate\\JsonSchema\\JsonSchema": {
+      "kind": "class",
+      "path": "src/Illuminate/JsonSchema/JsonSchema.php",
+      "line": 18,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "fromArray": {
+          "origin": "Illuminate\\JsonSchema\\JsonSchema",
+          "path": "src/Illuminate/JsonSchema/JsonSchema.php",
+          "line": 32,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "schema",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, mixed>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "Illuminate\\JsonSchema\\Types\\Type",
+          "doc_return": null,
+          "signature": "function fromArray(array $schema): Type"
+        },
+        "rules": {
+          "origin": "Illuminate\\JsonSchema\\JsonSchema",
+          "path": "src/Illuminate/JsonSchema/JsonSchema.php",
+          "line": 45,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "schema",
+              "type": "Illuminate\\JsonSchema\\Types\\Type|array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\JsonSchema\\Types\\Type|array<string, mixed>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": "array<string, array<int, mixed>>",
+          "signature": "function rules(Type|array $schema): array"
+        },
+        "__callStatic": {
+          "origin": "Illuminate\\JsonSchema\\JsonSchema",
+          "path": "src/Illuminate/JsonSchema/JsonSchema.php",
+          "line": 53,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "arguments",
+              "type": "mixed",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "Illuminate\\JsonSchema\\Types\\Type",
+          "doc_return": null,
+          "signature": "function __callStatic(string $name, mixed $arguments): Type"
+        }
+      },
+      "documented_methods": {
+        "object": {
+          "origin": "Illuminate\\JsonSchema\\JsonSchema",
+          "path": "src/Illuminate/JsonSchema/JsonSchema.php",
+          "line": 9,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "properties",
+              "type": "Closure|array<string,Types\\Type>",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "Types\\ObjectType",
+          "signature": "@method static Types\\ObjectType object(Closure|array<string,Types\\Type>$properties=[])",
+          "declaration_kind": "doc"
+        },
+        "anyOf": {
+          "origin": "Illuminate\\JsonSchema\\JsonSchema",
+          "path": "src/Illuminate/JsonSchema/JsonSchema.php",
+          "line": 10,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "schemas",
+              "type": "Closure|array<int,Types\\Type>",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "Types\\AnyOfType",
+          "signature": "@method static Types\\AnyOfType anyOf(Closure|array<int,Types\\Type>$schemas)",
+          "declaration_kind": "doc"
+        },
+        "integer": {
+          "origin": "Illuminate\\JsonSchema\\JsonSchema",
+          "path": "src/Illuminate/JsonSchema/JsonSchema.php",
+          "line": 11,
+          "visibility": "public",
+          "static": true,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "Types\\IntegerType",
+          "signature": "@method static Types\\IntegerType integer()",
+          "declaration_kind": "doc"
+        },
+        "number": {
+          "origin": "Illuminate\\JsonSchema\\JsonSchema",
+          "path": "src/Illuminate/JsonSchema/JsonSchema.php",
+          "line": 12,
+          "visibility": "public",
+          "static": true,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "Types\\NumberType",
+          "signature": "@method static Types\\NumberType number()",
+          "declaration_kind": "doc"
+        },
+        "string": {
+          "origin": "Illuminate\\JsonSchema\\JsonSchema",
+          "path": "src/Illuminate/JsonSchema/JsonSchema.php",
+          "line": 13,
+          "visibility": "public",
+          "static": true,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "Types\\StringType",
+          "signature": "@method static Types\\StringType string()",
+          "declaration_kind": "doc"
+        },
+        "boolean": {
+          "origin": "Illuminate\\JsonSchema\\JsonSchema",
+          "path": "src/Illuminate/JsonSchema/JsonSchema.php",
+          "line": 14,
+          "visibility": "public",
+          "static": true,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "Types\\BooleanType",
+          "signature": "@method static Types\\BooleanType boolean()",
+          "declaration_kind": "doc"
+        },
+        "array": {
+          "origin": "Illuminate\\JsonSchema\\JsonSchema",
+          "path": "src/Illuminate/JsonSchema/JsonSchema.php",
+          "line": 15,
+          "visibility": "public",
+          "static": true,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "Types\\ArrayType",
+          "signature": "@method static Types\\ArrayType array()",
+          "declaration_kind": "doc"
+        },
+        "union": {
+          "origin": "Illuminate\\JsonSchema\\JsonSchema",
+          "path": "src/Illuminate/JsonSchema/JsonSchema.php",
+          "line": 16,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "types",
+              "type": "array<int,string>",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "Types\\UnionType",
+          "signature": "@method static Types\\UnionType union(array<int,string>$types)",
+          "declaration_kind": "doc"
+        }
+      },
+      "mixins": []
+    },
+    "Illuminate\\JsonSchema\\JsonSchemaTypeFactory": {
+      "kind": "class",
+      "path": "src/Illuminate/JsonSchema/JsonSchemaTypeFactory.php",
+      "line": 8,
+      "parents": [
+        "Illuminate\\JsonSchema\\JsonSchema"
+      ],
+      "interfaces": [
+        "Illuminate\\Contracts\\JsonSchema\\JsonSchema"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "object": {
+          "origin": "Illuminate\\JsonSchema\\JsonSchemaTypeFactory",
+          "path": "src/Illuminate/JsonSchema/JsonSchemaTypeFactory.php",
+          "line": 15,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "properties",
+              "type": "Closure|array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(Closure(JsonSchemaTypeFactory): array<string, Types\\Type>)|array<string, Types\\Type>"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "Types\\ObjectType",
+          "doc_return": null,
+          "signature": "function object(Closure|array $properties = []): Types\\ObjectType"
+        },
+        "array": {
+          "origin": "Illuminate\\JsonSchema\\JsonSchemaTypeFactory",
+          "path": "src/Illuminate/JsonSchema/JsonSchemaTypeFactory.php",
+          "line": 27,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "Types\\ArrayType",
+          "doc_return": null,
+          "signature": "function array(): Types\\ArrayType"
+        },
+        "string": {
+          "origin": "Illuminate\\JsonSchema\\JsonSchemaTypeFactory",
+          "path": "src/Illuminate/JsonSchema/JsonSchemaTypeFactory.php",
+          "line": 35,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "Types\\StringType",
+          "doc_return": null,
+          "signature": "function string(): Types\\StringType"
+        },
+        "integer": {
+          "origin": "Illuminate\\JsonSchema\\JsonSchemaTypeFactory",
+          "path": "src/Illuminate/JsonSchema/JsonSchemaTypeFactory.php",
+          "line": 43,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "Types\\IntegerType",
+          "doc_return": null,
+          "signature": "function integer(): Types\\IntegerType"
+        },
+        "number": {
+          "origin": "Illuminate\\JsonSchema\\JsonSchemaTypeFactory",
+          "path": "src/Illuminate/JsonSchema/JsonSchemaTypeFactory.php",
+          "line": 51,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "Types\\NumberType",
+          "doc_return": null,
+          "signature": "function number(): Types\\NumberType"
+        },
+        "boolean": {
+          "origin": "Illuminate\\JsonSchema\\JsonSchemaTypeFactory",
+          "path": "src/Illuminate/JsonSchema/JsonSchemaTypeFactory.php",
+          "line": 59,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "Types\\BooleanType",
+          "doc_return": null,
+          "signature": "function boolean(): Types\\BooleanType"
+        },
+        "union": {
+          "origin": "Illuminate\\JsonSchema\\JsonSchemaTypeFactory",
+          "path": "src/Illuminate/JsonSchema/JsonSchemaTypeFactory.php",
+          "line": 69,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "types",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<int, string>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "Types\\UnionType",
+          "doc_return": null,
+          "signature": "function union(array $types): Types\\UnionType"
+        },
+        "anyOf": {
+          "origin": "Illuminate\\JsonSchema\\JsonSchemaTypeFactory",
+          "path": "src/Illuminate/JsonSchema/JsonSchemaTypeFactory.php",
+          "line": 79,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "schemas",
+              "type": "Closure|array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(Closure(JsonSchemaTypeFactory): array<int, Types\\Type>)|array<int, Types\\Type>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "Types\\AnyOfType",
+          "doc_return": null,
+          "signature": "function anyOf(Closure|array $schemas): Types\\AnyOfType"
+        }
+      }
+    },
+    "Illuminate\\JsonSchema\\Rules\\DistinctArrayItems": {
+      "kind": "class",
+      "path": "src/Illuminate/JsonSchema/Rules/DistinctArrayItems.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Validation\\ValidationRule"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "validate": {
+          "origin": "Illuminate\\JsonSchema\\Rules\\DistinctArrayItems",
+          "path": "src/Illuminate/JsonSchema/Rules/DistinctArrayItems.php",
+          "line": 17,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "attribute",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "value",
+              "type": "mixed",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "fail",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure(string, ?string=): \\Illuminate\\Translation\\PotentiallyTranslatedString"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": null,
+          "signature": "function validate(string $attribute, mixed $value, Closure $fail): void"
+        },
+        "normalize": {
+          "origin": "Illuminate\\JsonSchema\\Rules\\DistinctArrayItems",
+          "path": "src/Illuminate/JsonSchema/Rules/DistinctArrayItems.php",
+          "line": 35,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "mixed",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "mixed",
+          "doc_return": null,
+          "signature": "function normalize(mixed $value): mixed"
+        }
+      }
+    },
+    "Illuminate\\JsonSchema\\Rules\\MatchesAnyOf": {
+      "kind": "class",
+      "path": "src/Illuminate/JsonSchema/Rules/MatchesAnyOf.php",
+      "line": 9,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Validation\\ValidationRule"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\JsonSchema\\Rules\\MatchesAnyOf",
+          "path": "src/Illuminate/JsonSchema/Rules/MatchesAnyOf.php",
+          "line": 16,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "branches",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<int, array<string, array<int, mixed>>>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(protected array $branches)"
+        },
+        "validate": {
+          "origin": "Illuminate\\JsonSchema\\Rules\\MatchesAnyOf",
+          "path": "src/Illuminate/JsonSchema/Rules/MatchesAnyOf.php",
+          "line": 25,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "attribute",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "value",
+              "type": "mixed",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "fail",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure(string, ?string=): \\Illuminate\\Translation\\PotentiallyTranslatedString"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": null,
+          "signature": "function validate(string $attribute, mixed $value, Closure $fail): void"
+        }
+      }
+    },
+    "Illuminate\\JsonSchema\\Rules\\MatchesEnum": {
+      "kind": "class",
+      "path": "src/Illuminate/JsonSchema/Rules/MatchesEnum.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Validation\\ValidationRule"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\JsonSchema\\Rules\\MatchesEnum",
+          "path": "src/Illuminate/JsonSchema/Rules/MatchesEnum.php",
+          "line": 15,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "values",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<int, mixed>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(protected array $values)"
+        },
+        "validate": {
+          "origin": "Illuminate\\JsonSchema\\Rules\\MatchesEnum",
+          "path": "src/Illuminate/JsonSchema/Rules/MatchesEnum.php",
+          "line": 24,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "attribute",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "value",
+              "type": "mixed",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "fail",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure(string, ?string=): \\Illuminate\\Translation\\PotentiallyTranslatedString"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": null,
+          "signature": "function validate(string $attribute, mixed $value, Closure $fail): void"
+        },
+        "matches": {
+          "origin": "Illuminate\\JsonSchema\\Rules\\MatchesEnum",
+          "path": "src/Illuminate/JsonSchema/Rules/MatchesEnum.php",
+          "line": 36,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "mixed",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": null,
+          "signature": "function matches(mixed $value): bool"
+        }
+      }
+    },
+    "Illuminate\\JsonSchema\\Rules\\RejectEmptyString": {
+      "kind": "class",
+      "path": "src/Illuminate/JsonSchema/Rules/RejectEmptyString.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Validation\\ValidationRule"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "validate": {
+          "origin": "Illuminate\\JsonSchema\\Rules\\RejectEmptyString",
+          "path": "src/Illuminate/JsonSchema/Rules/RejectEmptyString.php",
+          "line": 24,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "attribute",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "value",
+              "type": "mixed",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "fail",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure(string, ?string=): \\Illuminate\\Translation\\PotentiallyTranslatedString"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": null,
+          "signature": "function validate(string $attribute, mixed $value, Closure $fail): void"
+        }
+      }
+    },
+    "Illuminate\\JsonSchema\\Serializer": {
+      "kind": "class",
+      "path": "src/Illuminate/JsonSchema/Serializer.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "serialize": {
+          "origin": "Illuminate\\JsonSchema\\Serializer",
+          "path": "src/Illuminate/JsonSchema/Serializer.php",
+          "line": 23,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "type",
+              "type": "Types\\Type",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": "array<string, mixed>",
+          "signature": "function serialize(Types\\Type $type): array"
+        },
+        "isRequired": {
+          "origin": "Illuminate\\JsonSchema\\Serializer",
+          "path": "src/Illuminate/JsonSchema/Serializer.php",
+          "line": 113,
+          "visibility": "protected",
+          "static": true,
+          "parameters": [
+            {
+              "name": "type",
+              "type": "Types\\Type",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": null,
+          "signature": "function isRequired(Types\\Type $type): bool"
+        },
+        "isNullable": {
+          "origin": "Illuminate\\JsonSchema\\Serializer",
+          "path": "src/Illuminate/JsonSchema/Serializer.php",
+          "line": 123,
+          "visibility": "protected",
+          "static": true,
+          "parameters": [
+            {
+              "name": "type",
+              "type": "Types\\Type",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": null,
+          "signature": "function isNullable(Types\\Type $type): bool"
+        }
+      }
+    },
+    "Illuminate\\JsonSchema\\Types\\AnyOfType": {
+      "kind": "class",
+      "path": "src/Illuminate/JsonSchema/Types/AnyOfType.php",
+      "line": 5,
+      "parents": [
+        "Illuminate\\JsonSchema\\Types\\Type"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\JsonSchema\\Types\\AnyOfType",
+          "path": "src/Illuminate/JsonSchema/Types/AnyOfType.php",
+          "line": 12,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "schemas",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<int, Type>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(protected array $schemas)"
+        },
+        "schemas": {
+          "origin": "Illuminate\\JsonSchema\\Types\\AnyOfType",
+          "path": "src/Illuminate/JsonSchema/Types/AnyOfType.php",
+          "line": 22,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": "array<int, Type>",
+          "signature": "function schemas(): array"
+        }
+      }
+    },
+    "Illuminate\\JsonSchema\\Types\\ArrayType": {
+      "kind": "class",
+      "path": "src/Illuminate/JsonSchema/Types/ArrayType.php",
+      "line": 5,
+      "parents": [
+        "Illuminate\\JsonSchema\\Types\\Type"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "min": {
+          "origin": "Illuminate\\JsonSchema\\Types\\ArrayType",
+          "path": "src/Illuminate/JsonSchema/Types/ArrayType.php",
+          "line": 30,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function min(int $value): static"
+        },
+        "max": {
+          "origin": "Illuminate\\JsonSchema\\Types\\ArrayType",
+          "path": "src/Illuminate/JsonSchema/Types/ArrayType.php",
+          "line": 40,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function max(int $value): static"
+        },
+        "items": {
+          "origin": "Illuminate\\JsonSchema\\Types\\ArrayType",
+          "path": "src/Illuminate/JsonSchema/Types/ArrayType.php",
+          "line": 50,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "type",
+              "type": "Type",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function items(Type $type): static"
+        },
+        "unique": {
+          "origin": "Illuminate\\JsonSchema\\Types\\ArrayType",
+          "path": "src/Illuminate/JsonSchema/Types/ArrayType.php",
+          "line": 60,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "unique",
+              "type": "bool",
+              "optional": true,
+              "default": "true",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function unique(bool $unique = true): static"
+        },
+        "default": {
+          "origin": "Illuminate\\JsonSchema\\Types\\ArrayType",
+          "path": "src/Illuminate/JsonSchema/Types/ArrayType.php",
+          "line": 72,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<int, mixed>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function default(array $value): static"
+        }
+      }
+    },
+    "Illuminate\\JsonSchema\\Types\\BooleanType": {
+      "kind": "class",
+      "path": "src/Illuminate/JsonSchema/Types/BooleanType.php",
+      "line": 5,
+      "parents": [
+        "Illuminate\\JsonSchema\\Types\\Type"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "default": {
+          "origin": "Illuminate\\JsonSchema\\Types\\BooleanType",
+          "path": "src/Illuminate/JsonSchema/Types/BooleanType.php",
+          "line": 10,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "bool",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function default(bool $value): static"
+        }
+      }
+    },
+    "Illuminate\\JsonSchema\\Types\\IntegerType": {
+      "kind": "class",
+      "path": "src/Illuminate/JsonSchema/Types/IntegerType.php",
+      "line": 5,
+      "parents": [
+        "Illuminate\\JsonSchema\\Types\\Type"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "min": {
+          "origin": "Illuminate\\JsonSchema\\Types\\IntegerType",
+          "path": "src/Illuminate/JsonSchema/Types/IntegerType.php",
+          "line": 25,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function min(int $value): static"
+        },
+        "max": {
+          "origin": "Illuminate\\JsonSchema\\Types\\IntegerType",
+          "path": "src/Illuminate/JsonSchema/Types/IntegerType.php",
+          "line": 35,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function max(int $value): static"
+        },
+        "multipleOf": {
+          "origin": "Illuminate\\JsonSchema\\Types\\IntegerType",
+          "path": "src/Illuminate/JsonSchema/Types/IntegerType.php",
+          "line": 45,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function multipleOf(int $value): static"
+        },
+        "default": {
+          "origin": "Illuminate\\JsonSchema\\Types\\IntegerType",
+          "path": "src/Illuminate/JsonSchema/Types/IntegerType.php",
+          "line": 55,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function default(int $value): static"
+        }
+      }
+    },
+    "Illuminate\\JsonSchema\\Types\\NumberType": {
+      "kind": "class",
+      "path": "src/Illuminate/JsonSchema/Types/NumberType.php",
+      "line": 5,
+      "parents": [
+        "Illuminate\\JsonSchema\\Types\\Type"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "min": {
+          "origin": "Illuminate\\JsonSchema\\Types\\NumberType",
+          "path": "src/Illuminate/JsonSchema/Types/NumberType.php",
+          "line": 25,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "int|float",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function min(int|float $value): static"
+        },
+        "max": {
+          "origin": "Illuminate\\JsonSchema\\Types\\NumberType",
+          "path": "src/Illuminate/JsonSchema/Types/NumberType.php",
+          "line": 35,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "int|float",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function max(int|float $value): static"
+        },
+        "multipleOf": {
+          "origin": "Illuminate\\JsonSchema\\Types\\NumberType",
+          "path": "src/Illuminate/JsonSchema/Types/NumberType.php",
+          "line": 45,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "int|float",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function multipleOf(int|float $value): static"
+        },
+        "default": {
+          "origin": "Illuminate\\JsonSchema\\Types\\NumberType",
+          "path": "src/Illuminate/JsonSchema/Types/NumberType.php",
+          "line": 55,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "int|float",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function default(int|float $value): static"
+        }
+      }
+    },
+    "Illuminate\\JsonSchema\\Types\\ObjectType": {
+      "kind": "class",
+      "path": "src/Illuminate/JsonSchema/Types/ObjectType.php",
+      "line": 5,
+      "parents": [
+        "Illuminate\\JsonSchema\\Types\\Type"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\JsonSchema\\Types\\ObjectType",
+          "path": "src/Illuminate/JsonSchema/Types/ObjectType.php",
+          "line": 17,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "properties",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, Type>"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(protected array $properties = [])"
+        },
+        "withoutAdditionalProperties": {
+          "origin": "Illuminate\\JsonSchema\\Types\\ObjectType",
+          "path": "src/Illuminate/JsonSchema/Types/ObjectType.php",
+          "line": 25,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function withoutAdditionalProperties(): static"
+        },
+        "default": {
+          "origin": "Illuminate\\JsonSchema\\Types\\ObjectType",
+          "path": "src/Illuminate/JsonSchema/Types/ObjectType.php",
+          "line": 37,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, mixed>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function default(array $value): static"
+        }
+      }
+    },
+    "Illuminate\\JsonSchema\\Types\\StringType": {
+      "kind": "class",
+      "path": "src/Illuminate/JsonSchema/Types/StringType.php",
+      "line": 5,
+      "parents": [
+        "Illuminate\\JsonSchema\\Types\\Type"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "min": {
+          "origin": "Illuminate\\JsonSchema\\Types\\StringType",
+          "path": "src/Illuminate/JsonSchema/Types/StringType.php",
+          "line": 30,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function min(int $value): static"
+        },
+        "max": {
+          "origin": "Illuminate\\JsonSchema\\Types\\StringType",
+          "path": "src/Illuminate/JsonSchema/Types/StringType.php",
+          "line": 40,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function max(int $value): static"
+        },
+        "pattern": {
+          "origin": "Illuminate\\JsonSchema\\Types\\StringType",
+          "path": "src/Illuminate/JsonSchema/Types/StringType.php",
+          "line": 50,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function pattern(string $value): static"
+        },
+        "format": {
+          "origin": "Illuminate\\JsonSchema\\Types\\StringType",
+          "path": "src/Illuminate/JsonSchema/Types/StringType.php",
+          "line": 62,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function format(string $value): static"
+        },
+        "default": {
+          "origin": "Illuminate\\JsonSchema\\Types\\StringType",
+          "path": "src/Illuminate/JsonSchema/Types/StringType.php",
+          "line": 72,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function default(string $value): static"
+        }
+      }
+    },
+    "Illuminate\\JsonSchema\\Types\\Type": {
+      "kind": "class",
+      "path": "src/Illuminate/JsonSchema/Types/Type.php",
+      "line": 10,
+      "parents": [
+        "Illuminate\\JsonSchema\\JsonSchema"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "required": {
+          "origin": "Illuminate\\JsonSchema\\Types\\Type",
+          "path": "src/Illuminate/JsonSchema/Types/Type.php",
+          "line": 47,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "required",
+              "type": "bool",
+              "optional": true,
+              "default": "true",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function required(bool $required = true): static"
+        },
+        "nullable": {
+          "origin": "Illuminate\\JsonSchema\\Types\\Type",
+          "path": "src/Illuminate/JsonSchema/Types/Type.php",
+          "line": 57,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "nullable",
+              "type": "bool",
+              "optional": true,
+              "default": "true",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function nullable(bool $nullable = true): static"
+        },
+        "title": {
+          "origin": "Illuminate\\JsonSchema\\Types\\Type",
+          "path": "src/Illuminate/JsonSchema/Types/Type.php",
+          "line": 67,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function title(string $value): static"
+        },
+        "description": {
+          "origin": "Illuminate\\JsonSchema\\Types\\Type",
+          "path": "src/Illuminate/JsonSchema/Types/Type.php",
+          "line": 77,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function description(string $value): static"
+        },
+        "enum": {
+          "origin": "Illuminate\\JsonSchema\\Types\\Type",
+          "path": "src/Illuminate/JsonSchema/Types/Type.php",
+          "line": 91,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "values",
+              "type": "array|string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "class-string<BackedEnum>|array<int, mixed>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function enum(array|string $values): static"
+        },
+        "toArray": {
+          "origin": "Illuminate\\JsonSchema\\Types\\Type",
+          "path": "src/Illuminate/JsonSchema/Types/Type.php",
+          "line": 112,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": "array<string, mixed>",
+          "signature": "function toArray(): array"
+        },
+        "toString": {
+          "origin": "Illuminate\\JsonSchema\\Types\\Type",
+          "path": "src/Illuminate/JsonSchema/Types/Type.php",
+          "line": 120,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": null,
+          "signature": "function toString(): string"
+        },
+        "__toString": {
+          "origin": "Illuminate\\JsonSchema\\Types\\Type",
+          "path": "src/Illuminate/JsonSchema/Types/Type.php",
+          "line": 128,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": null,
+          "signature": "function __toString(): string"
+        }
+      }
+    },
+    "Illuminate\\JsonSchema\\Types\\UnionType": {
+      "kind": "class",
+      "path": "src/Illuminate/JsonSchema/Types/UnionType.php",
+      "line": 7,
+      "parents": [
+        "Illuminate\\JsonSchema\\Types\\Type"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\JsonSchema\\Types\\UnionType",
+          "path": "src/Illuminate/JsonSchema/Types/UnionType.php",
+          "line": 30,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "types",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<int, string>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(array $types)"
+        },
+        "types": {
+          "origin": "Illuminate\\JsonSchema\\Types\\UnionType",
+          "path": "src/Illuminate/JsonSchema/Types/UnionType.php",
+          "line": 54,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": "array<int, string>",
+          "signature": "function types(): array"
+        }
+      }
+    },
+    "Illuminate\\JsonSchema\\ValidationRules": {
+      "kind": "class",
+      "path": "src/Illuminate/JsonSchema/ValidationRules.php",
+      "line": 14,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "for": {
+          "origin": "Illuminate\\JsonSchema\\ValidationRules",
+          "path": "src/Illuminate/JsonSchema/ValidationRules.php",
+          "line": 29,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "schema",
+              "type": "Illuminate\\JsonSchema\\Types\\Type|array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\JsonSchema\\Types\\Type|array<string, mixed>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": "array<string, array<int, mixed>>",
+          "signature": "function for(Type|array $schema): array"
+        },
+        "properties": {
+          "origin": "Illuminate\\JsonSchema\\ValidationRules",
+          "path": "src/Illuminate/JsonSchema/ValidationRules.php",
+          "line": 40,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "schema",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, mixed>"
+            },
+            {
+              "name": "prefix",
+              "type": "?string",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": "array<string, array<int, mixed>>",
+          "signature": "function properties(array $schema, ?string $prefix = null): array"
+        },
+        "rules": {
+          "origin": "Illuminate\\JsonSchema\\ValidationRules",
+          "path": "src/Illuminate/JsonSchema/ValidationRules.php",
+          "line": 67,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "schema",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, mixed>"
+            },
+            {
+              "name": "attribute",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "required",
+              "type": "bool",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "nested",
+              "type": "bool",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": "array<string, array<int, mixed>>",
+          "signature": "function rules(array $schema, string $attribute, bool $required, bool $nested = false): array"
+        },
+        "presenceRules": {
+          "origin": "Illuminate\\JsonSchema\\ValidationRules",
+          "path": "src/Illuminate/JsonSchema/ValidationRules.php",
+          "line": 101,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "schema",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, mixed>"
+            },
+            {
+              "name": "required",
+              "type": "bool",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "nested",
+              "type": "bool",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": "array<int, mixed>",
+          "signature": "function presenceRules(array $schema, bool $required, bool $nested): array"
+        },
+        "nestedRules": {
+          "origin": "Illuminate\\JsonSchema\\ValidationRules",
+          "path": "src/Illuminate/JsonSchema/ValidationRules.php",
+          "line": 123,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "type",
+              "type": "?string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "schema",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, mixed>"
+            },
+            {
+              "name": "attribute",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": "array<string, array<int, mixed>>",
+          "signature": "function nestedRules(?string $type, array $schema, string $attribute): array"
+        },
+        "typeRules": {
+          "origin": "Illuminate\\JsonSchema\\ValidationRules",
+          "path": "src/Illuminate/JsonSchema/ValidationRules.php",
+          "line": 148,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "type",
+              "type": "?string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "schema",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, mixed>"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": "array<int, mixed>",
+          "signature": "function typeRules(?string $type, array $schema): array"
+        },
+        "stringRules": {
+          "origin": "Illuminate\\JsonSchema\\ValidationRules",
+          "path": "src/Illuminate/JsonSchema/ValidationRules.php",
+          "line": 169,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "schema",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, mixed>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": "array<int, string>",
+          "signature": "function stringRules(array $schema): array"
+        },
+        "formatRules": {
+          "origin": "Illuminate\\JsonSchema\\ValidationRules",
+          "path": "src/Illuminate/JsonSchema/ValidationRules.php",
+          "line": 185,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "format",
+              "type": "?string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": "array<int, string>",
+          "signature": "function formatRules(?string $format): array"
+        },
+        "numberRules": {
+          "origin": "Illuminate\\JsonSchema\\ValidationRules",
+          "path": "src/Illuminate/JsonSchema/ValidationRules.php",
+          "line": 203,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "schema",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, mixed>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": "array<int, string>",
+          "signature": "function numberRules(array $schema): array"
+        },
+        "arrayRules": {
+          "origin": "Illuminate\\JsonSchema\\ValidationRules",
+          "path": "src/Illuminate/JsonSchema/ValidationRules.php",
+          "line": 228,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "schema",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, mixed>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": "array<int, mixed>",
+          "signature": "function arrayRules(array $schema): array"
+        },
+        "objectRules": {
+          "origin": "Illuminate\\JsonSchema\\ValidationRules",
+          "path": "src/Illuminate/JsonSchema/ValidationRules.php",
+          "line": 245,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "schema",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, mixed>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": "array<int, string>",
+          "signature": "function objectRules(array $schema): array"
+        },
+        "enumRules": {
+          "origin": "Illuminate\\JsonSchema\\ValidationRules",
+          "path": "src/Illuminate/JsonSchema/ValidationRules.php",
+          "line": 268,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "schema",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, mixed>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": "array<int, mixed>",
+          "signature": "function enumRules(array $schema): array"
+        },
+        "anyOf": {
+          "origin": "Illuminate\\JsonSchema\\ValidationRules",
+          "path": "src/Illuminate/JsonSchema/ValidationRules.php",
+          "line": 284,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "schemas",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<int, array<string, mixed>>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "Illuminate\\JsonSchema\\Rules\\MatchesAnyOf",
+          "doc_return": null,
+          "signature": "function anyOf(array $schemas): MatchesAnyOf"
+        },
+        "bounds": {
+          "origin": "Illuminate\\JsonSchema\\ValidationRules",
+          "path": "src/Illuminate/JsonSchema/ValidationRules.php",
+          "line": 299,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "schema",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, mixed>"
+            },
+            {
+              "name": "min",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "max",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": "array<int, string>",
+          "signature": "function bounds(array $schema, string $min, string $max): array"
+        },
+        "types": {
+          "origin": "Illuminate\\JsonSchema\\ValidationRules",
+          "path": "src/Illuminate/JsonSchema/ValidationRules.php",
+          "line": 320,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "schema",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, mixed>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": "array<int, string>",
+          "signature": "function types(array $schema): array"
+        },
+        "isNullable": {
+          "origin": "Illuminate\\JsonSchema\\ValidationRules",
+          "path": "src/Illuminate/JsonSchema/ValidationRules.php",
+          "line": 330,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "schema",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, mixed>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": null,
+          "signature": "function isNullable(array $schema): bool"
+        },
+        "parameters": {
+          "origin": "Illuminate\\JsonSchema\\ValidationRules",
+          "path": "src/Illuminate/JsonSchema/ValidationRules.php",
+          "line": 341,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "values",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<int, string>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": null,
+          "signature": "function parameters(array $values): string"
+        },
+        "escapeDelimiter": {
+          "origin": "Illuminate\\JsonSchema\\ValidationRules",
+          "path": "src/Illuminate/JsonSchema/ValidationRules.php",
+          "line": 349,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "pattern",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": null,
+          "signature": "function escapeDelimiter(string $pattern): string"
         }
       }
     },
