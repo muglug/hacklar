@@ -54,7 +54,7 @@ class CacheCommandMutex implements CommandMutex {
     }
 
     // Release the mutex for the given command.
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public async function forget(Command $command): Awaitable<bool> {
         $repository = $this->cache->store($this->store);
         $store = $repository->getStore();

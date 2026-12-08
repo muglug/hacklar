@@ -547,6 +547,8 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Console/SignalsTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Console/PromptsForMissingInputTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Console/CacheCommandMutexTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Console/CommandTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Console/CommandMutexTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/FoundationEnvironmentDetectorTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/Bootstrap/LoadEnvironmentVariablesTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Concurrency/ConcurrencyTest.hack

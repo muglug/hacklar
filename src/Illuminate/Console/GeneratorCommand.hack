@@ -145,7 +145,9 @@ abstract class GeneratorCommand
     public function __construct(
         protected Filesystem $files,
         protected Laravel $laravel,
-    ) {}
+    ) {
+        $this->setLaravel($laravel);
+    }
 
     // The command name, such as make:class; each generator overrides
     // Command::getName().
@@ -290,6 +292,12 @@ abstract class GeneratorCommand
         return \is_dir($this->laravel->path('Models'))
             ? $rootNamespace.'Models\\'.$model
             : $rootNamespace.$model;
+    }
+
+    // Get a list of possible model names.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function possibleModels(): vec<string> {
+        return $this->findAvailableModels();
     }
 
     // Get a list of possible event names.

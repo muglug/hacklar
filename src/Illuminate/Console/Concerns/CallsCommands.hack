@@ -1,6 +1,6 @@
 namespace Illuminate\Console\Concerns;
 
-use namespace HH\Lib\{IO, Vec};
+use namespace HH\Lib\{IO, Str, Vec};
 use type Illuminate\Console\OutputStyle;
 
 /**
@@ -50,26 +50,52 @@ trait CallsCommands {
         return $this->callSilent($command, $arguments);
     }
 
-    protected function runCommand(
+    abstract protected function restorePrompts(): void;
+
+    protected async function runCommand(
         string $command,
         vec<string> $arguments,
         OutputStyle $output,
     ): Awaitable<int> {
-        return $this->resolveCommand($command)
+        $result = await $this->resolveCommand($command)
             ->run(
                 $this->createInputFromArguments(
                     Vec\concat(vec[$command], $arguments),
                 ),
                 $output,
             );
+
+        $this->restorePrompts();
+
+        return $result;
     }
 
-    // The caller's --no-interaction and verbosity carry over, as Laravel's
-    // context() does; the output's settings already hold them, so the
-    // tokens pass through unchanged.
+    // The command line tokens, after the caller's context options.
     protected function createInputFromArguments(
         vec<string> $arguments,
     ): vec<string> {
-        return $arguments;
+        $context = vec[];
+        foreach ($this->context() as $option => $_) {
+            $context[] = $option === '--verbose'
+                ? '-'.Str\repeat('v', $this->getOutput()->verbosity)
+                : $option;
+        }
+        return Vec\concat($context, $arguments);
+    }
+
+    /**
+     * Get all of the context passed to the command: --no-interaction,
+     * --quiet and --verbose. The console application keeps these on the
+     * command's output rather than its input, so they are read from there;
+     * a nested command's tokens repeat the verbosity level (-vv). ANSI
+     * options are not ported.
+     */
+    protected function context(): dict<string, bool> {
+        $output = $this->getOutput();
+        $context = dict[];
+        if (!$output->interactive) $context['--no-interaction'] = true;
+        if ($output->verbosity < 0) $context['--quiet'] = true;
+        else if ($output->verbosity > 0) $context['--verbose'] = true;
+        return $context;
     }
 }
