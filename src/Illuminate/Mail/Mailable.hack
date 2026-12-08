@@ -101,6 +101,7 @@ type QueuedMailable = shape(
 class Mailable implements MailableContract {
     use \Illuminate\Support\Traits\Conditionable;
     use \Illuminate\Support\Traits\Tappable;
+    use \Illuminate\Support\Traits\Localizable;
 
     // The locale of the message.
     public ?string $locale = null;

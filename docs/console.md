@@ -60,7 +60,7 @@ When the console `Application` is bound in the schedule's container, `command()`
 
 The commands are `schedule:run`, `schedule:work`, `schedule:list`, `schedule:test`, `schedule:interrupt`, `schedule:pause`, `schedule:resume` (also `schedule:continue`), `schedule:clear-cache` and the hidden `schedule:finish`. Like Laravel, `schedule:run` reports a failed task and still exits 0. Sub-minute events repeat until the end of the minute, and `schedule:interrupt` stops that loop. `schedule:work` starts a `schedule:run` subprocess every minute. On SIGINT or SIGTERM it lets running ones finish before exiting. Several servers can share the scheduler's cache.
 
-Not ported: e-mail output, macros, callable strings, Command classes as `command()` arguments, Windows command lines and `CronExpressionTimezoneConverter`. Cron expressions are parsed by `HackCompat\Cron\CronExpression`.
+Not ported: macros, callable strings, Command classes as `command()` arguments, Windows command lines and `CronExpressionTimezoneConverter`. Cron expressions are parsed by `HackCompat\Cron\CronExpression`.
 
 ## Long-running ticks
 

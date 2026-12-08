@@ -86,6 +86,16 @@ class Attachment implements Attachable {
         return $attachment;
     }
 
+    // Create a mail attachment from a file on the default cloud disk.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    <<__NeedsConcrete>>
+    public static function fromCloudStorage(string $path): this {
+        return static::fromStorageDisk(
+            \Illuminate\Support\Facades\Storage::getDefaultCloudDriver(),
+            $path,
+        );
+    }
+
     // Set the attached file's filename.
     public function as(?string $name): this {
         $this->as = $name;
