@@ -4,9 +4,11 @@ namespace Illuminate\Support\Facades;
 // Laravel's Auth facade: typed forwarders to \Illuminate\Contracts\Auth\Factory<nonnull>.
 // AuthManager is reified on the user type, which a static facade cannot
 // name, so the facade forwards to the auth factory contract with the user
-// typed nonnull, and the guard methods through guard(). The container erases
-// the user type, so bind HackCompat\Support\Facades\AuthBinding, which holds
-// it, next to the manager.
+// typed nonnull, and the guard methods through guard(). The AuthManager and
+// SessionGuard methods Laravel's facade documents go to the bound factory,
+// which must be an AuthManager, and its default session guard. The container
+// erases the user type, so bind HackCompat\Support\Facades\AuthBinding,
+// which holds it, next to the manager.
 final class Auth extends Facade {
     <<__Override>>
     protected static function getFacadeAccessor(): string {
@@ -43,10 +45,169 @@ final class Auth extends Facade {
         >($callback);
     }
 
+    // The bound factory as the AuthManager whose methods Laravel's facade
+    // documents.
+    private static function manager(): \Illuminate\Auth\AuthManager<nonnull> {
+        $manager = static::getFacadeRoot();
+        invariant(
+            $manager is \Illuminate\Auth\AuthManager<_>,
+            'The auth factory is not an AuthManager',
+        );
+        return $manager;
+    }
+
+    public static function attempt(
+        \Illuminate\Http\Request $request,
+        dict<string, string> $credentials,
+        bool $remember = false,
+    ): Awaitable<?\Illuminate\Http\Response> {
+        return static::manager()->sessionGuard()
+            ->attempt($request, $credentials, $remember);
+    }
+
+    public static function attemptWhen(
+        \Illuminate\Http\Request $request,
+        dict<string, string> $credentials,
+        ?(function(nonnull): Awaitable<bool>) $allow,
+        bool $remember = false,
+    ): Awaitable<?\Illuminate\Http\Response> {
+        return static::manager()->sessionGuard()
+            ->attemptWhen($request, $credentials, $allow, $remember);
+    }
+
+    public static function attempting(
+        (function(
+            \Illuminate\Auth\Events\Attempting,
+        ): Awaitable<void>) $callback,
+    ): void {
+        static::manager()->sessionGuard()->attempting($callback);
+    }
+
+    public static function authenticate(
+        \Illuminate\Http\Request $request,
+        \HackCompat\Handler $next,
+    ): Awaitable<\Illuminate\Http\Response> {
+        return static::manager()->sessionGuard()->authenticate($request, $next);
+    }
+
+    public static function basic(
+        \Illuminate\Http\Request $request,
+        string $field = 'email',
+        dict<string, string> $extraConditions = dict[],
+    ): Awaitable<?\Illuminate\Http\Response> {
+        return static::manager()->sessionGuard()
+            ->basic($request, $field, $extraConditions);
+    }
+
     public static function check(
         \Illuminate\Http\Request $request,
     ): Awaitable<bool> {
         return static::getFacadeRoot()->guard()->check($request);
+    }
+
+    public static function createSessionDriver(
+        string $name,
+        \Illuminate\Auth\AuthGuardConfig $config,
+    ): \Illuminate\Auth\SessionGuard<nonnull> {
+        return static::manager()->createSessionDriver($name, $config);
+    }
+
+    public static function createUserProvider(
+        ?string $provider = null,
+    ): ?\Illuminate\Contracts\Auth\UserProvider<nonnull> {
+        return static::manager()->createUserProvider($provider);
+    }
+
+    public static function database(
+        \Hacklar\Executor $connection,
+        \Illuminate\Contracts\Hashing\Hasher $hasher,
+        string $default,
+        dict<string, \Illuminate\Auth\AuthGuardConfig> $guards,
+        dict<string, \Illuminate\Auth\DatabaseUserProviderConfig> $providers,
+        ?string $defaultProvider = null,
+        ?\Illuminate\Events\Dispatcher<
+            \Illuminate\Auth\SessionGuardEvent<\Illuminate\Auth\GenericUser>,
+        > $events = null,
+    ): \Illuminate\Auth\AuthManager<\Illuminate\Auth\GenericUser> {
+        return \Illuminate\Auth\AuthManager::database(
+            $connection,
+            $hasher,
+            $default,
+            $guards,
+            $providers,
+            $defaultProvider,
+            $events,
+        );
+    }
+
+    public static function extend(
+        string $driver,
+        (function(
+            string,
+            ?\Illuminate\Contracts\Auth\UserProvider<nonnull>,
+        ): \Illuminate\Contracts\Auth\Guard<nonnull>) $callback,
+    ): \Illuminate\Auth\AuthManager<nonnull> {
+        return static::manager()->extend($driver, $callback);
+    }
+
+    public static function forgetGuards(
+    ): \Illuminate\Auth\AuthManager<nonnull> {
+        return static::manager()->forgetGuards();
+    }
+
+    public static function forgetUser(
+        \Illuminate\Http\Request $request,
+    ): \Illuminate\Auth\SessionGuard<nonnull> {
+        return static::manager()->sessionGuard()->forgetUser($request);
+    }
+
+    public static function getDefaultDriver(
+        ?\Illuminate\Http\Request $request = null,
+    ): string {
+        return static::manager()->getDefaultDriver($request);
+    }
+
+    public static function getDefaultUserProvider(): ?string {
+        return static::manager()->getDefaultUserProvider();
+    }
+
+    public static function getDispatcher(): ?\Illuminate\Events\Dispatcher<
+        \Illuminate\Auth\SessionGuardEvent<nonnull>,
+    > {
+        return static::manager()->sessionGuard()->getDispatcher();
+    }
+
+    public static function getLastAttempted(
+        \Illuminate\Http\Request $request,
+    ): Awaitable<?nonnull> {
+        return static::manager()->sessionGuard()->getLastAttempted($request);
+    }
+
+    public static function getName(): string {
+        return static::manager()->sessionGuard()->getName();
+    }
+
+    public static function getProvider(
+    ): ?\Illuminate\Contracts\Auth\UserProvider<nonnull> {
+        return static::manager()->sessionGuard()->getProvider();
+    }
+
+    public static function getRecallerName(): string {
+        return static::manager()->sessionGuard()->getRecallerName();
+    }
+
+    public static function getRememberDuration(): int {
+        return static::manager()->sessionGuard()->getRememberDuration();
+    }
+
+    public static function getTimebox(): \Illuminate\Support\Timebox {
+        return static::manager()->sessionGuard()->getTimebox();
+    }
+
+    public static function getUser(
+        \Illuminate\Http\Request $request,
+    ): ?nonnull {
+        return static::manager()->sessionGuard()->getUser($request);
     }
 
     public static function guard(
@@ -62,6 +223,10 @@ final class Auth extends Facade {
         return static::getFacadeRoot()->guard()->guest($request);
     }
 
+    public static function hasResolvedGuards(): bool {
+        return static::manager()->hasResolvedGuards();
+    }
+
     public static function hasUser(\Illuminate\Http\Request $request): bool {
         return static::getFacadeRoot()->guard()->hasUser($request);
     }
@@ -70,6 +235,122 @@ final class Auth extends Facade {
         \Illuminate\Http\Request $request,
     ): Awaitable<?string> {
         return static::getFacadeRoot()->guard()->id($request);
+    }
+
+    public static function login(
+        \Illuminate\Http\Request $request,
+        nonnull $user,
+        bool $remember = false,
+    ): Awaitable<\Illuminate\Http\Response> {
+        return static::manager()->sessionGuard()
+            ->login($request, $user, $remember);
+    }
+
+    public static function loginUsingId(
+        \Illuminate\Http\Request $request,
+        string $id,
+        bool $remember = false,
+    ): Awaitable<?(nonnull, \Illuminate\Http\Response)> {
+        return static::manager()->sessionGuard()
+            ->loginUsingId($request, $id, $remember);
+    }
+
+    public static function logout(
+        \Illuminate\Http\Request $request,
+    ): Awaitable<\Illuminate\Http\Response> {
+        return static::manager()->sessionGuard()->logout($request);
+    }
+
+    public static function logoutCurrentDevice(
+        \Illuminate\Http\Request $request,
+    ): Awaitable<\Illuminate\Http\Response> {
+        return static::manager()->sessionGuard()->logoutCurrentDevice($request);
+    }
+
+    public static function logoutOtherDevices(
+        \Illuminate\Http\Request $request,
+        string $password,
+    ): Awaitable<?nonnull> {
+        return static::manager()->sessionGuard()
+            ->logoutOtherDevices($request, $password);
+    }
+
+    public static function once(
+        \Illuminate\Http\Request $request,
+        dict<string, string> $credentials,
+    ): Awaitable<bool> {
+        return static::manager()->sessionGuard()->once($request, $credentials);
+    }
+
+    public static function onceBasic(
+        \Illuminate\Http\Request $request,
+        string $field = 'email',
+        dict<string, string> $extraConditions = dict[],
+    ): Awaitable<void> {
+        return static::manager()->sessionGuard()
+            ->onceBasic($request, $field, $extraConditions);
+    }
+
+    public static function onceUsingId(
+        \Illuminate\Http\Request $request,
+        string $id,
+    ): Awaitable<?nonnull> {
+        return static::manager()->sessionGuard()->onceUsingId($request, $id);
+    }
+
+    public static function provider(
+        string $name,
+        (function(
+            string,
+        ): \Illuminate\Contracts\Auth\UserProvider<nonnull>) $callback,
+    ): \Illuminate\Auth\AuthManager<nonnull> {
+        return static::manager()->provider($name, $callback);
+    }
+
+    public static function redirectIfAuthenticated(
+        \Illuminate\Http\Request $request,
+        \HackCompat\Handler $next,
+        string $destination,
+    ): Awaitable<\Illuminate\Http\Response> {
+        return static::manager()->sessionGuard()
+            ->redirectIfAuthenticated($request, $next, $destination);
+    }
+
+    public static function requireUser(
+        \Illuminate\Http\Request $request,
+    ): Awaitable<nonnull> {
+        return static::manager()->sessionGuard()->requireUser($request);
+    }
+
+    public static function sessionGuard(
+        ?string $name = null,
+        ?\Illuminate\Http\Request $request = null,
+    ): \Illuminate\Auth\SessionGuard<nonnull> {
+        return static::manager()->sessionGuard($name, $request);
+    }
+
+    public static function setDefaultDriver(string $name): void {
+        static::manager()->setDefaultDriver($name);
+    }
+
+    public static function setDispatcher(
+        \Illuminate\Events\Dispatcher<
+            \Illuminate\Auth\SessionGuardEvent<nonnull>,
+        > $events,
+    ): void {
+        static::manager()->sessionGuard()->setDispatcher($events);
+    }
+
+    public static function setProvider(
+        \Illuminate\Contracts\Auth\UserProvider<nonnull> $provider,
+    ): void {
+        static::manager()->sessionGuard()->setProvider($provider);
+    }
+
+    public static function setRememberDuration(
+        int $minutes,
+    ): \Illuminate\Auth\SessionGuard<nonnull> {
+        return static::manager()->sessionGuard()->setRememberDuration($minutes);
     }
 
     public static function setUser(
@@ -92,9 +373,70 @@ final class Auth extends Facade {
         return static::getFacadeRoot()->guard()->user($request);
     }
 
+    public static function userResolver(): (function(
+        \Illuminate\Http\Request,
+        ?string,
+    ): Awaitable<?nonnull>) {
+        return static::manager()->userResolver();
+    }
+
     public static function validate(
         dict<string, string> $credentials,
     ): Awaitable<bool> {
         return static::getFacadeRoot()->guard()->validate($credentials);
+    }
+
+    public static function viaRemember(
+        \Illuminate\Http\Request $request,
+    ): Awaitable<bool> {
+        return static::manager()->sessionGuard()->viaRemember($request);
+    }
+
+    public static function withEloquentProviders<TFields>(
+        \Hacklar\Executor $connection,
+        \Illuminate\Contracts\Hashing\Hasher $hasher,
+        dict<
+            string,
+            \Illuminate\Auth\EloquentUserProviderConfig<TFields, nonnull>,
+        > $providers,
+        ?\Illuminate\Events\Dispatcher<
+            \Illuminate\Auth\SessionGuardEvent<nonnull>,
+        > $events = null,
+    ): \Illuminate\Auth\AuthManager<nonnull> {
+        return static::manager()->withEloquentProviders(
+            $connection,
+            $hasher,
+            $providers,
+            $events,
+        );
+    }
+
+    public static function withProvider<
+        <<__Enforceable>> reify TModel as nonnull,
+    >(
+        \Hacklar\BrowserAuth $auth,
+        \Illuminate\Contracts\Auth\UserProvider<TModel> $provider,
+        (function(TModel): string) $principal,
+        ?string $login = '/login',
+        string $name = 'web',
+    ): \Illuminate\Auth\SessionGuard<TModel> {
+        return \Illuminate\Auth\SessionGuard::withProvider<TModel>(
+            $auth,
+            $provider,
+            $principal,
+            $login,
+            $name,
+        );
+    }
+
+    public static function withSessionDriver(
+        \Hacklar\BrowserAuth $browser,
+        (function(nonnull): string) $principal,
+        ?\Illuminate\Events\Dispatcher<
+            \Illuminate\Auth\SessionGuardEvent<nonnull>,
+        > $events = null,
+    ): \Illuminate\Auth\AuthManager<nonnull> {
+        return
+            static::manager()->withSessionDriver($browser, $principal, $events);
     }
 }

@@ -239,6 +239,25 @@ BUS_FAKE = """
 """
 
 NOTIFICATION_FAKE = """
+    // Begin sending a notification to an anonymous notifiable on the given
+    // channels.
+    public static function routes(
+        dict<string, mixed> $channels,
+    ): \\Illuminate\\Notifications\\AnonymousNotifiable {
+        $notifiable = new \\Illuminate\\Notifications\\AnonymousNotifiable();
+        foreach ($channels as $channel => $route)
+            $notifiable->route($channel, $route);
+        return $notifiable;
+    }
+
+    // Begin sending a notification to an anonymous notifiable.
+    public static function route(
+        string $channel,
+        mixed $route,
+    ): \\Illuminate\\Notifications\\AnonymousNotifiable {
+        return (new \\Illuminate\\Notifications\\AnonymousNotifiable())->route($channel, $route);
+    }
+
     // Laravel's fake(): records notifications instead of sending them.
     // The container keeps the channel manager; the notification contracts
     // resolve to the fake.
@@ -317,6 +336,31 @@ STORAGE_FAKE = """
             ? $app->make<\\Illuminate\\Foundation\\Application>()->storagePath('framework/testing/disks')
             : \\sys_get_temp_dir().'/framework/testing/disks';
         return $base.'/'.$disk;
+    }
+"""
+
+PROCESS_EXTRA = """
+    // Laravel's fake($callback): fakes the factory's processes and keeps
+    // the factory as the facade root.
+    public static function fake(
+        \\Illuminate\\Process\\ProcessFakes $callback = null,
+    ): \\Illuminate\\Process\\Factory {
+        $factory = static::getFacadeRoot();
+        static::swap($factory->fake($callback));
+        return $factory;
+    }
+"""
+
+AUTH_EXTRA = """
+    // The bound factory as the AuthManager whose methods Laravel's facade
+    // documents.
+    private static function manager(): \\Illuminate\\Auth\\AuthManager<nonnull> {
+        $manager = static::getFacadeRoot();
+        invariant(
+            $manager is \\Illuminate\\Auth\\AuthManager<_>,
+            'The auth factory is not an AuthManager',
+        );
+        return $manager;
     }
 """
 
@@ -404,8 +448,10 @@ FACADES = {
             "comment": "Laravel's 'app' accessor: the application."},
     "Artisan": {"service": "\\Illuminate\\Foundation\\Console\\Kernel",
                 "comment": "Laravel resolves the console kernel contract; the concrete kernel, which the application binds as a singleton, carries the methods its facade documents."},
-    "Auth": {"service": "\\Illuminate\\Contracts\\Auth\\Factory<nonnull>", "generic": True, "via": "guard",
-             "comment": "AuthManager is reified on the user type, which a static facade cannot name, so the facade forwards to the auth factory contract with the user typed nonnull, and the guard methods through guard(). The container erases the user type, so bind HackCompat\\Support\\Facades\\AuthBinding, which holds it, next to the manager."},
+    "Auth": {"service": "\\Illuminate\\Contracts\\Auth\\Factory<nonnull>", "generic": True, "via": "guard", "extra": AUTH_EXTRA,
+             "narrow": [("\\Illuminate\\Auth\\AuthManager<nonnull>", "static::manager()"),
+                        ("\\Illuminate\\Auth\\SessionGuard<nonnull>", "static::manager()->sessionGuard()")],
+             "comment": "AuthManager is reified on the user type, which a static facade cannot name, so the facade forwards to the auth factory contract with the user typed nonnull, and the guard methods through guard(). The AuthManager and SessionGuard methods Laravel's facade documents go to the bound factory, which must be an AuthManager, and its default session guard. The container erases the user type, so bind HackCompat\\Support\\Facades\\AuthBinding, which holds it, next to the manager."},
     "Broadcast": {"service": "\\Illuminate\\Broadcasting\\BroadcastManager", "via": "connection",
                   "comment": "Laravel's broadcasting factory accessor; the manager the application binds."},
     "Bus": {"service": "\\Illuminate\\Bus\\Dispatcher", "fake": "BusFake", "extra": BUS_FAKE,
@@ -452,8 +498,8 @@ FACADES = {
                      "comment": "Laravel's channel manager. NotificationFake implements the notification contracts, not the final manager, so it is kept beside it."},
     "Pipeline": {"service": "\\Illuminate\\Pipeline\\Pipeline<mixed, mixed>", "generic": True, "uncached": True,
                  "comment": "Laravel's 'pipeline' accessor, resolved fresh each time. Pipeline<TPassable, TResult> is bound as Pipeline<mixed, mixed>; the container erases its type arguments, so PipelineServiceProvider also binds HackCompat\\Support\\Facades\\PipelineBinding, which holds it."},
-    "Process": {"service": "\\Illuminate\\Process\\Factory",
-                "comment": "Laravel's process factory, whose fake() and assertions are its own methods."},
+    "Process": {"service": "\\Illuminate\\Process\\Factory", "via": "newPendingProcess", "extra": PROCESS_EXTRA,
+                "comment": "Laravel's process factory, whose fake() and assertions are its own methods. The pending process methods the factory does not declare go through newPendingProcess(), as Laravel's Factory::__call forwards them."},
     "Queue": {"service": "\\Illuminate\\Queue\\QueueManager", "fake": "QueueFake", "extra": QUEUE_FAKE,
               "comment": "Laravel's 'queue' accessor. Its connection() takes the database connection, so the queue methods are not forwarded through it. QueueFake intercepts the job queue rather than extending the final manager, so it is kept beside it."},
     "RateLimiter": {"service": "\\Illuminate\\Cache\\RateLimiter",
@@ -484,7 +530,12 @@ FACADES = {
 }
 
 # Methods left out of a facade, by facade, with the reason in a comment.
-SKIP = {}
+SKIP = {
+    # The user resolvers return the manager's ?TUser; through the facade's
+    # AuthManager<nonnull> that is ?nonnull, which Hakana reads as nonnull
+    # and rejects. Register them on the typed AuthManager<User> instead.
+    "Auth": ("resolveUsersUsing", "viaRequest"),
+}
 
 BUILTIN = {
     "string", "int", "bool", "float", "num", "arraykey", "mixed", "nonnull", "null",

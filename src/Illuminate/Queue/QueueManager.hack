@@ -291,6 +291,24 @@ final class QueueManager
         $this->connections[$name] = tuple($connect, $defaultQueue);
     }
 
+    // Indicate that queue workers should not poll for restart or pause
+    // signals, so they do not read the application cache for them.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function withoutInterruptionPolling(): void {
+        Worker::$restartable = false;
+        Worker::$pausable = false;
+    }
+
+    // Laravel's extend(): addConnector() under another name.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function extend(
+        string $name,
+        Connectors\ConnectorInterface $connector,
+        ?string $defaultQueue = null,
+    ): void {
+        $this->addConnector($name, $connector, $defaultQueue);
+    }
+
     /**
      * Add a connection opened by a connector, as Laravel's addConnector
      * registers a driver's connector. A SyncConnector or NullConnector

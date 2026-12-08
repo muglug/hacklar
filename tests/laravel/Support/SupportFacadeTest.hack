@@ -18,7 +18,10 @@ use type Illuminate\Support\Facades\{Facade, Session, Storage};
  *
  * Added for this port: the generated Storage facade forwards the
  * FilesystemAdapter methods to the default disk, and the Session facade
- * forwards the Store methods to the current request's session.
+ * forwards the Store methods to the current request's session, and the
+ * Auth facade forwards the AuthManager methods to the bound manager; the
+ * Process facade's fake() and pending process methods, and the
+ * Notification facade's route() and routes().
  */
 final class SupportFacadeTest extends TestCase {
     <<__Override>>
@@ -119,6 +122,62 @@ final class SupportFacadeTest extends TestCase {
         } finally {
             (new \Illuminate\Filesystem\Filesystem())->deleteDirectory($root);
         }
+    }
+
+    public function testAuthForwardsManagerMethods(): void {
+        $manager = new \Illuminate\Auth\AuthManager<nonnull>(
+            'web',
+            dict[
+                'web' => shape('driver' => 'session'),
+                'api' => shape('driver' => 'session'),
+            ],
+        );
+        Facade::setFacadeApplication(new Container());
+        \Illuminate\Support\Facades\Auth::swap($manager);
+        self::assertSame(
+            'web',
+            \Illuminate\Support\Facades\Auth::getDefaultDriver(),
+        );
+        \Illuminate\Support\Facades\Auth::setDefaultDriver('api');
+        self::assertSame('api', $manager->getDefaultDriver());
+        self::assertFalse(
+            \Illuminate\Support\Facades\Auth::hasResolvedGuards(),
+        );
+    }
+
+    public async function testProcessFakeAndPendingProcessMethods(
+    ): Awaitable<void> {
+        $app = new Container();
+        $factory = new \Illuminate\Process\Factory();
+        $app->instance<\Illuminate\Process\Factory>($factory);
+        Facade::setFacadeApplication($app);
+        self::assertSame($factory, \Illuminate\Support\Facades\Process::fake());
+        $result = await \Illuminate\Support\Facades\Process::when(
+            true,
+            ($process, $_) ==> $process->path("/tmp"),
+        )
+            ->run('ls');
+        self::assertSame('', $result->output());
+        \Illuminate\Support\Facades\Process::assertRan('ls');
+    }
+
+    public function testNotificationRoutes(): void {
+        $notifiable = \Illuminate\Support\Facades\Notification::route(
+            'mail',
+            'taylor@laravel.com',
+        );
+        self::assertSame(
+            dict['mail' => 'taylor@laravel.com'],
+            $notifiable->routes,
+        );
+        $notifiable = \Illuminate\Support\Facades\Notification::routes(dict[
+            'mail' => 'taylor@laravel.com',
+            'sms' => '555',
+        ]);
+        self::assertSame(
+            dict['mail' => 'taylor@laravel.com', 'sms' => '555'],
+            $notifiable->routes,
+        );
     }
 
     public async function testSessionForwardsStoreMethodsToTheCurrentRequest(

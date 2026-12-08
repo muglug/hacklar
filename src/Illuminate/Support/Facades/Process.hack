@@ -3,7 +3,8 @@ namespace Illuminate\Support\Facades;
 
 // Laravel's Process facade: typed forwarders to \Illuminate\Process\Factory.
 // Laravel's process factory, whose fake() and assertions are its own
-// methods.
+// methods. The pending process methods the factory does not declare go
+// through newPendingProcess(), as Laravel's Factory::__call forwards them.
 final class Process extends Facade {
     <<__Override>>
     protected static function getFacadeAccessor(): string {
@@ -26,6 +27,16 @@ final class Process extends Facade {
         ): void) $callback,
     ): void {
         static::whenResolved<\Illuminate\Process\Factory>($callback);
+    }
+
+    // Laravel's fake($callback): fakes the factory's processes and keeps
+    // the factory as the facade root.
+    public static function fake(
+        \Illuminate\Process\ProcessFakes $callback = null,
+    ): \Illuminate\Process\Factory {
+        $factory = static::getFacadeRoot();
+        static::swap($factory->fake($callback));
+        return $factory;
     }
 
     public static function assertDidntRun(
@@ -192,5 +203,38 @@ final class Process extends Facade {
         num $timeout,
     ): \Illuminate\Process\PendingProcess {
         return static::getFacadeRoot()->timeout($timeout);
+    }
+
+    public static function unless(
+        mixed $value = null,
+        ?(function(
+            \Illuminate\Process\PendingProcess,
+            mixed,
+        ): mixed) $callback = null,
+        ?(function(\Illuminate\Process\PendingProcess, mixed): mixed) $default =
+            null,
+    ): \Illuminate\Process\PendingProcess {
+        return static::getFacadeRoot()->newPendingProcess()
+            ->unless($value, $callback, $default);
+    }
+
+    public static function when(
+        mixed $value = null,
+        ?(function(
+            \Illuminate\Process\PendingProcess,
+            mixed,
+        ): mixed) $callback = null,
+        ?(function(\Illuminate\Process\PendingProcess, mixed): mixed) $default =
+            null,
+    ): \Illuminate\Process\PendingProcess {
+        return static::getFacadeRoot()->newPendingProcess()
+            ->when($value, $callback, $default);
+    }
+
+    public static function withFakeHandlers(
+        dict<string, \Illuminate\Process\FakeProcessCallback> $fakeHandlers,
+    ): \Illuminate\Process\PendingProcess {
+        return static::getFacadeRoot()->newPendingProcess()
+            ->withFakeHandlers($fakeHandlers);
     }
 }

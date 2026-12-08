@@ -37,6 +37,28 @@ final class Notification extends Facade {
         );
     }
 
+    // Begin sending a notification to an anonymous notifiable on the given
+    // channels.
+    public static function routes(
+        dict<string, mixed> $channels,
+    ): \Illuminate\Notifications\AnonymousNotifiable {
+        $notifiable = new \Illuminate\Notifications\AnonymousNotifiable();
+        foreach ($channels as $channel => $route)
+            $notifiable->route($channel, $route);
+        return $notifiable;
+    }
+
+    // Begin sending a notification to an anonymous notifiable.
+    public static function route(
+        string $channel,
+        mixed $route,
+    ): \Illuminate\Notifications\AnonymousNotifiable {
+        return (new \Illuminate\Notifications\AnonymousNotifiable())->route(
+            $channel,
+            $route,
+        );
+    }
+
     // Laravel's fake(): records notifications instead of sending them.
     // The container keeps the channel manager; the notification contracts
     // resolve to the fake.

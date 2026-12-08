@@ -324,6 +324,18 @@ final class Request extends Facade {
         return static::getFacadeRoot()->getAcceptableContentTypes();
     }
 
+    public static function getBasePath(): string {
+        return static::getFacadeRoot()->getBasePath();
+    }
+
+    public static function getBaseUrl(): string {
+        return static::getFacadeRoot()->getBaseUrl();
+    }
+
+    public static function getCharsets(): vec<string> {
+        return static::getFacadeRoot()->getCharsets();
+    }
+
     public static function getClientIp(): ?string {
         return static::getFacadeRoot()->getClientIp();
     }
@@ -342,6 +354,18 @@ final class Request extends Facade {
 
     public static function getDefaultLocale(): string {
         return static::getFacadeRoot()->getDefaultLocale();
+    }
+
+    public static function getETags(): vec<string> {
+        return static::getFacadeRoot()->getETags();
+    }
+
+    public static function getEncodings(): vec<string> {
+        return static::getFacadeRoot()->getEncodings();
+    }
+
+    public static function getFormat(?string $mimeType): ?string {
+        return static::getFacadeRoot()->getFormat($mimeType);
     }
 
     public static function getHost(): string {
@@ -368,6 +392,10 @@ final class Request extends Facade {
         return \Illuminate\Http\Request::getMimeType($format);
     }
 
+    public static function getMimeTypes(string $format): vec<string> {
+        return \Illuminate\Http\Request::getMimeTypes($format);
+    }
+
     public static function getPassword(): ?string {
         return static::getFacadeRoot()->getPassword();
     }
@@ -380,6 +408,12 @@ final class Request extends Facade {
         return static::getFacadeRoot()->getPort();
     }
 
+    public static function getPreferredFormat(
+        ?string $default = 'html',
+    ): ?string {
+        return static::getFacadeRoot()->getPreferredFormat($default);
+    }
+
     public static function getPreferredLanguage(
         ?vec<string> $locales = null,
     ): ?string {
@@ -388,6 +422,16 @@ final class Request extends Facade {
 
     public static function getQueryString(): ?string {
         return static::getFacadeRoot()->getQueryString();
+    }
+
+    public static function getRealMethod(): string {
+        return static::getFacadeRoot()->getRealMethod();
+    }
+
+    public static function getRequestFormat(
+        ?string $default = 'html',
+    ): ?string {
+        return static::getFacadeRoot()->getRequestFormat($default);
     }
 
     public static function getRequestUri(): string {
@@ -407,6 +451,10 @@ final class Request extends Facade {
         return static::getFacadeRoot()->getSchemeAndHttpHost();
     }
 
+    public static function getScriptName(): string {
+        return static::getFacadeRoot()->getScriptName();
+    }
+
     public static function getSession(): \Illuminate\Session\Store {
         return static::getFacadeRoot()->getSession();
     }
@@ -415,8 +463,16 @@ final class Request extends Facade {
         return static::getFacadeRoot()->getUri();
     }
 
+    public static function getUriForPath(string $path): string {
+        return static::getFacadeRoot()->getUriForPath($path);
+    }
+
     public static function getUser(): ?string {
         return static::getFacadeRoot()->getUser();
+    }
+
+    public static function getUserInfo(): ?string {
+        return static::getFacadeRoot()->getUserInfo();
     }
 
     public static function getUserResolver(): (function(): ?nonnull) {
@@ -451,6 +507,10 @@ final class Request extends Facade {
 
     public static function hasHeader(string $key): bool {
         return static::getFacadeRoot()->hasHeader($key);
+    }
+
+    public static function hasPreviousSession(): bool {
+        return static::getFacadeRoot()->hasPreviousSession();
     }
 
     public static function hasSession(): bool {
@@ -565,8 +625,20 @@ final class Request extends Facade {
         return static::getFacadeRoot()->isMethod($method);
     }
 
+    public static function isMethodCacheable(): bool {
+        return static::getFacadeRoot()->isMethodCacheable();
+    }
+
+    public static function isMethodIdempotent(): bool {
+        return static::getFacadeRoot()->isMethodIdempotent();
+    }
+
     public static function isMethodSafe(): bool {
         return static::getFacadeRoot()->isMethodSafe();
+    }
+
+    public static function isNoCache(): bool {
+        return static::getFacadeRoot()->isNoCache();
     }
 
     public static function isNotFilled(
@@ -627,6 +699,10 @@ final class Request extends Facade {
         return static::getFacadeRoot()->missing($key, ...$more);
     }
 
+    public static function normalizeQueryString(?string $qs): string {
+        return \Illuminate\Http\Request::normalizeQueryString($qs);
+    }
+
     public static function offsetExists(arraykey $offset): bool {
         return static::getFacadeRoot()->offsetExists($offset);
     }
@@ -674,6 +750,10 @@ final class Request extends Facade {
 
     public static function precognitiveFields(): ?\Hacklar\PrecognitiveFields {
         return static::getFacadeRoot()->precognitiveFields();
+    }
+
+    public static function preferSafeContent(): bool {
+        return static::getFacadeRoot()->preferSafeContent();
     }
 
     public static function prefers(
@@ -749,8 +829,19 @@ final class Request extends Facade {
         return static::getFacadeRoot()->sessionWasRecalled();
     }
 
+    public static function setDefaultLocale(string $locale): void {
+        static::getFacadeRoot()->setDefaultLocale($locale);
+    }
+
     public static function setDefaultRequestLocale(string $locale): void {
         static::getFacadeRoot()->setDefaultRequestLocale($locale);
+    }
+
+    public static function setFormat(
+        string $format,
+        vec<string> $mimeTypes,
+    ): void {
+        static::getFacadeRoot()->setFormat($format, $mimeTypes);
     }
 
     public static function setJson(
@@ -763,6 +854,18 @@ final class Request extends Facade {
         \Illuminate\Session\Store $session,
     ): void {
         static::getFacadeRoot()->setLaravelSession($session);
+    }
+
+    public static function setLocale(string $locale): void {
+        static::getFacadeRoot()->setLocale($locale);
+    }
+
+    public static function setMethod(string $method): void {
+        static::getFacadeRoot()->setMethod($method);
+    }
+
+    public static function setRequestFormat(?string $format): void {
+        static::getFacadeRoot()->setRequestFormat($format);
     }
 
     public static function setRequestLocale(string $locale): void {
@@ -780,6 +883,12 @@ final class Request extends Facade {
         (function(): ?\Illuminate\Routing\Route) $callback,
     ): \Illuminate\Http\Request {
         return static::getFacadeRoot()->setRouteResolver($callback);
+    }
+
+    public static function setSession(
+        \Illuminate\Session\Store $session,
+    ): void {
+        static::getFacadeRoot()->setSession($session);
     }
 
     public static function setSessionUser(

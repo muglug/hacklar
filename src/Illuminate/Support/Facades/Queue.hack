@@ -184,6 +184,14 @@ final class Queue extends Facade {
         static::getFacadeRoot()->exceptionOccurred($callback);
     }
 
+    public static function extend(
+        string $name,
+        \Illuminate\Queue\Connectors\ConnectorInterface $connector,
+        ?string $defaultQueue = null,
+    ): void {
+        static::getFacadeRoot()->extend($name, $connector, $defaultQueue);
+    }
+
     public static function failing(
         (function(
             \Illuminate\Queue\Events\JobFailed,
@@ -428,6 +436,10 @@ final class Queue extends Facade {
             return;
         }
         static::getFacadeRoot()->whenJobRunsLongerThan($threshold, $handler);
+    }
+
+    public static function withoutInterruptionPolling(): void {
+        static::getFacadeRoot()->withoutInterruptionPolling();
     }
 
     public static function afterPushing(

@@ -957,6 +957,229 @@ final class Request implements \HackCompat\Support\InteractsWithData {
         return $this->defaultLocale;
     }
 
+    // Symfony's setLocale() and setDefaultLocale(), which Laravel's
+    // setRequestLocale() and setDefaultRequestLocale() call.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function setLocale(string $locale): void {
+        $this->setRequestLocale($locale);
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function setDefaultLocale(string $locale): void {
+        $this->setDefaultRequestLocale($locale);
+    }
+
+    // Symfony's setMethod(). Laravel reads the method override from the
+    // _method input in getMethod(); this request takes the method it was
+    // built with, so the real method and the method are the same.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function setMethod(string $method): void {
+        $this->method = $method;
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function getRealMethod(): string {
+        return $this->method();
+    }
+
+    // Symfony's isMethodIdempotent(): methods that may be repeated.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function isMethodIdempotent(): bool {
+        return C\contains(
+            keyset['HEAD', 'GET', 'PUT', 'DELETE', 'TRACE', 'OPTIONS', 'PURGE'],
+            $this->method(),
+        );
+    }
+
+    // Symfony's isMethodCacheable(): GET and HEAD.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function isMethodCacheable(): bool {
+        return C\contains(keyset['GET', 'HEAD'], $this->method());
+    }
+
+    // Symfony's getUserInfo(): the Basic credentials' user, and ":" and
+    // the password when there is one.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function getUserInfo(): ?string {
+        $user = $this->getUser();
+        $password = $this->getPassword();
+        if ($password is null || $password === '') return $user;
+        return ($user ?? '').':'.$password;
+    }
+
+    // Symfony's getBaseUrl(), getBasePath() and getScriptName(): the
+    // application is served from the root, with no front controller in
+    // its URLs, so each is empty.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function getBaseUrl(): string {
+        return '';
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function getBasePath(): string {
+        return '';
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function getScriptName(): string {
+        return '';
+    }
+
+    // Symfony's getUriForPath(): the absolute URL of a path.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function getUriForPath(string $path): string {
+        return $this->getSchemeAndHttpHost().$this->getBaseUrl().$path;
+    }
+
+    // Symfony's normalizeQueryString(): the query's pairs sorted by name
+    // and encoded per RFC 3986.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public static function normalizeQueryString(?string $qs): string {
+        if ($qs is null || $qs === '') return '';
+        $parsed = null;
+        \parse_str($qs, inout $parsed);
+        if (!($parsed is KeyedContainer<_, _>)) return '';
+        $sorted = Dict\sort_by_key(dict($parsed));
+        return \http_build_query($sorted, '', '&', \PHP_QUERY_RFC3986);
+    }
+
+    // Symfony's getETags(): the If-None-Match entity tags.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function getETags(): vec<string> {
+        return Vec\filter(
+            Regex\split($this->header('if-none-match') ?? '', re'/\s*,\s*/'),
+            $tag ==> $tag !== '',
+        );
+    }
+
+    // Symfony's isNoCache(): a no-cache Cache-Control directive or Pragma.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function isNoCache(): bool {
+        return $this->hasDirective('cache-control', 'no-cache') ||
+            $this->header('pragma') === 'no-cache';
+    }
+
+    // Symfony's preferSafeContent(): a secure request asking for safe
+    // content with Prefer: safe (RFC 8674).
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function preferSafeContent(): bool {
+        return $this->isSecure() && $this->hasDirective('prefer', 'safe');
+    }
+
+    private function hasDirective(string $header, string $directive): bool {
+        foreach (Str\split($this->header($header) ?? '', ',') as $part) {
+            $name = Str\split($part, '=', 2)[0];
+            if (Str\lowercase(Str\trim($name)) === $directive) return true;
+        }
+        return false;
+    }
+
+    // Symfony's getCharsets() and getEncodings(): the Accept-Charset and
+    // Accept-Encoding values, by quality.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function getCharsets(): vec<string> {
+        return $this->acceptValues('accept-charset');
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function getEncodings(): vec<string> {
+        return $this->acceptValues('accept-encoding');
+    }
+
+    private function acceptValues(string $header): vec<string> {
+        $ranked = vec[];
+        foreach (
+            Str\split($this->header($header) ?? '', ',') as $index => $item
+        ) {
+            $parts = Vec\map(Str\split($item, ';'), $part ==> Str\trim($part));
+            if ($parts[0] === '') continue;
+            $quality = 1.0;
+            foreach (Vec\drop($parts, 1) as $parameter) {
+                $pair = Str\split($parameter, '=', 2);
+                if (Str\trim($pair[0]) === 'q')
+                    $quality = (float)Str\trim($pair[1] ?? '1');
+            }
+            $ranked[] = tuple($parts[0], $quality, $index);
+        }
+        $ranked = Vec\sort(
+            $ranked,
+            ($a, $b) ==> $a[1] === $b[1] ? $a[2] <=> $b[2] : $b[1] <=> $a[1],
+        );
+        return Vec\map($ranked, $entry ==> $entry[0]);
+    }
+
+    // Symfony's format registry: the formats set with setFormat(), which
+    // take precedence over the built-in ones.
+    private static dict<string, vec<string>> $formats = dict[];
+
+    // Symfony's getMimeTypes(): the MIME types of a format.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public static function getMimeTypes(string $format): vec<string> {
+        $custom = self::$formats[$format] ?? null;
+        if ($custom is nonnull) return $custom;
+        $mime = self::getMimeType($format);
+        return $mime is null ? vec[] : vec[$mime];
+    }
+
+    // Symfony's getFormat(): the format of a MIME type.
+    public function getFormat(?string $mimeType): ?string {
+        if ($mimeType is null) return null;
+        $canonical = Str\trim(Str\split($mimeType, ';', 2)[0]);
+        foreach (self::$formats as $format => $mimeTypes)
+            if (
+                C\contains($mimeTypes, $mimeType) ||
+                C\contains($mimeTypes, $canonical)
+            )
+                return $format;
+        return self::formatOf($mimeType);
+    }
+
+    // Symfony's setFormat(): associate a format with MIME types.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function setFormat(string $format, vec<string> $mimeTypes): void {
+        self::$formats[$format] = $mimeTypes;
+    }
+
+    private ?string $requestFormat = null;
+
+    // Symfony's getRequestFormat(): the format set with setRequestFormat()
+    // (Symfony also reads a _format route attribute), else the default.
+    public function getRequestFormat(?string $default = 'html'): ?string {
+        return $this->requestFormat ?? $default;
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function setRequestFormat(?string $format): void {
+        $this->requestFormat = $format;
+    }
+
+    // Symfony's getPreferredFormat(): the request format, else the format
+    // of the first acceptable content type that has one, else the default.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function getPreferredFormat(?string $default = 'html'): ?string {
+        $format = $this->getRequestFormat(null);
+        if ($format is nonnull) return $format;
+        foreach ($this->getAcceptableContentTypes() as $mimeType) {
+            $format = $this->getFormat($mimeType);
+            if ($format is nonnull) return $format;
+        }
+        return $default;
+    }
+
+    // Symfony's setSession(): Laravel's setLaravelSession().
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function setSession(\Illuminate\Session\Store $session): void {
+        $this->setLaravelSession($session);
+    }
+
+    // Symfony's hasPreviousSession(): a session whose cookie the request
+    // sent.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function hasPreviousSession(): bool {
+        return $this->hasSession() &&
+            $this->hasCookie($this->session()->getName());
+    }
+
     // Symfony's getContentTypeFormat(): the format of the Content-Type.
     public function getContentTypeFormat(): ?string {
         $type = $this->header('content-type');

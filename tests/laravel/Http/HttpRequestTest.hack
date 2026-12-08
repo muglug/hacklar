@@ -50,6 +50,10 @@ use type Illuminate\Session\{NullSessionHandler, Store};
  *   request's body parameters (post(), get(), Symfony's request bag) are
  *   its decoded body, so $request->request->all() is post().
  *
+ * Added for this port: testSymfonyAccessors covers the Symfony request
+ * methods Laravel's Request facade documents (Symfony's own tests cover
+ * them upstream).
+ *
  * Left out:
  * - testOldMethodCanGetDefaultValueFromModelByKey: old() takes a plain
  *   default, not a model to read the key from.
@@ -2287,6 +2291,77 @@ final class HttpRequestTest extends TestCase {
             $uri,
             async $_ ==> new Response('hello'),
         );
+    }
+
+    public function testSymfonyAccessors(): void {
+        $request = Request::create(
+            'https://user:secret@example.com/path',
+            'GET',
+            dict[],
+            dict[],
+            dict[],
+            dict[
+                'HTTP_IF_NONE_MATCH' => '"a", W/"b" ,"c"',
+                'HTTP_CACHE_CONTROL' => 'max-age=0, no-cache',
+                'HTTP_PREFER' => 'safe',
+                'HTTP_ACCEPT_CHARSET' => 'iso-8859-5;q=0.5, utf-8',
+                'HTTP_ACCEPT_ENCODING' => 'gzip;q=0.8, br',
+                'HTTP_ACCEPT' => 'application/json, text/html;q=0.9',
+                'HTTP_AUTHORIZATION' => 'Basic '.\base64_encode('user:secret'),
+            ],
+        );
+        self::assertSame(vec['"a"', 'W/"b"', '"c"'], $request->getETags());
+        self::assertTrue($request->isNoCache());
+        self::assertTrue($request->preferSafeContent());
+        self::assertSame(vec['utf-8', 'iso-8859-5'], $request->getCharsets());
+        self::assertSame(vec['br', 'gzip'], $request->getEncodings());
+        self::assertSame('user:secret', $request->getUserInfo());
+        self::assertTrue($request->isMethodCacheable());
+        self::assertTrue($request->isMethodIdempotent());
+        self::assertSame(
+            'https://example.com/other',
+            $request->getUriForPath('/other'),
+        );
+
+        self::assertSame('json', $request->getPreferredFormat());
+        self::assertSame('html', $request->getRequestFormat());
+        $request->setRequestFormat('xml');
+        self::assertSame('xml', $request->getRequestFormat());
+        self::assertSame('xml', $request->getPreferredFormat());
+
+        self::assertSame(
+            'json',
+            $request->getFormat('application/json; charset=utf-8'),
+        );
+        self::assertSame(vec['text/html'], Request::getMimeTypes('html'));
+        $request->setFormat('csv', vec['text/csv']);
+        self::assertSame('csv', $request->getFormat('text/csv'));
+        self::assertSame(vec['text/csv'], Request::getMimeTypes('csv'));
+
+        $request->setMethod('post');
+        self::assertSame('POST', $request->getRealMethod());
+        self::assertFalse($request->isMethodCacheable());
+        self::assertFalse($request->isMethodIdempotent());
+
+        self::assertSame('', Request::normalizeQueryString(null));
+        self::assertSame(
+            'a=1&b=2&c%5B0%5D=x',
+            Request::normalizeQueryString('c[]=x&b=2&a=1'),
+        );
+
+        self::assertFalse($request->hasPreviousSession());
+        $request->setSession(
+            new Store('laravel_session', new NullSessionHandler()),
+        );
+        self::assertFalse($request->hasPreviousSession());
+        $plain = Request::create('http://example.com/', 'GET', dict[], dict[
+            'laravel_session' => 'id',
+        ]);
+        $plain->setSession(
+            new Store('laravel_session', new NullSessionHandler()),
+        );
+        self::assertTrue($plain->hasPreviousSession());
+        self::assertFalse($plain->preferSafeContent());
     }
 
     private static function flashed(Store $session): vec<mixed> {
