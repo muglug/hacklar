@@ -7,7 +7,8 @@ final class EleBroadcastItemQuery
     extends \Illuminate\Database\Eloquent\Builder<
         EleBroadcastItemFields,
         EleBroadcastItem,
-    > {
+    >
+    implements \HackCompat\Database\SoftDeletingQuery {
     const string TABLE = 'ele_broadcast_items';
     const vec<string> FIELDS = vec['id', 'name', 'deleted_at'];
     const vec<string> UPDATE_FIELDS = vec['id', 'name', 'deleted_at'];

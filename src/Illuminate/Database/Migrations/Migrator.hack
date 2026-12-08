@@ -141,8 +141,7 @@ final class Migrator {
             await $this->pretendToRun($migration, 'up');
             return;
         }
-        $shouldRun = $migration['should_run'] ?? null;
-        if ($shouldRun is nonnull && !$shouldRun()) {
+        if ($this->shouldSkip($migration)) {
             await $this->fireMigrationEvent(new MigrationSkipped($name));
             await $this->task($name, async () ==> MigrationResult::Skipped);
             return;
@@ -394,6 +393,19 @@ final class Migrator {
                 );
             }
         });
+    }
+
+    // Whether the migration's shouldRun() declines it. Laravel resolves the
+    // migration from its path; here the manifest record is passed.
+    public function shouldSkip(\HackCompat\Migration $migration): bool {
+        $shouldRun = $migration['should_run'] ?? null;
+        return $shouldRun is nonnull && !$shouldRun();
+    }
+
+    // The migration's name: its file name without the extension. The
+    // manifest's IDs are these names.
+    public function getMigrationName(string $path): string {
+        return Str\strip_suffix(\basename($path), '.hack');
     }
 
     // Migration IDs that runs leave out, as Laravel's withoutMigrations().

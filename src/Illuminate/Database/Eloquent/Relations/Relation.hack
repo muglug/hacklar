@@ -167,6 +167,18 @@ abstract class Relation<
         return $this->query->applyScopes()->clone();
     }
 
+    // Touch the related models' updated_at column through the relation's
+    // query unless the related model ignores touches.
+    public async function touch(): Awaitable<void> {
+        $related = $this->getRelated();
+        invariant(
+            $related is Model<_, _, _, _>,
+            'Expected a related Eloquent model',
+        );
+        if (!$related::isIgnoringTouch(\get_class($related)))
+            await $this->query->touch();
+    }
+
     public function getEager(): Awaitable<vec<TModel>> {
         return $this->get();
     }

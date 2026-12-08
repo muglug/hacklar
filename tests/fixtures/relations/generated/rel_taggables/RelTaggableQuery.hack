@@ -143,6 +143,7 @@ final class RelTaggableQuery
 
     public async function firstOrNew(
         RelTaggableInsert $attributes,
+        ?nothing $_values = null,
     ): Awaitable<RelTaggable> {
         $found = await $this->whereAttributes($attributes)->first();
         if ($found is nonnull) return $found;
@@ -152,6 +153,7 @@ final class RelTaggableQuery
 
     public async function firstOrCreate(
         RelTaggableInsert $attributes,
+        ?nothing $_values = null,
     ): Awaitable<RelTaggable> {
         $found = await $this->whereAttributes($attributes)->first();
         if ($found is nonnull) return $found;

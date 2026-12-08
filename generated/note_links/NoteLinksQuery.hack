@@ -141,6 +141,7 @@ final class NoteLinksQuery
 
     public async function firstOrNew(
         NoteLinksInsert $attributes,
+        ?nothing $_values = null,
     ): Awaitable<NoteLinks> {
         $found = await $this->whereAttributes($attributes)->first();
         if ($found is nonnull) return $found;
@@ -150,6 +151,7 @@ final class NoteLinksQuery
 
     public async function firstOrCreate(
         NoteLinksInsert $attributes,
+        ?nothing $_values = null,
     ): Awaitable<NoteLinks> {
         $found = await $this->whereAttributes($attributes)->first();
         if ($found is nonnull) return $found;

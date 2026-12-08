@@ -3,6 +3,9 @@ namespace Illuminate\Support\Facades;
 
 // Laravel's DB facade: typed forwarders to \Illuminate\Database\DatabaseManager.
 // Laravel's 'db' accessor; the connection methods go through connection().
+// Laravel's connection holds both PDOs; Hack's ReadWriteConnection wraps a
+// writer and a reader connection, so its own methods route reads, and the
+// remaining Connection methods go to connection()->writer().
 final class DB extends Facade {
     <<__Override>>
     protected static function getFacadeAccessor(): string {
@@ -41,8 +44,70 @@ final class DB extends Facade {
         static::getFacadeRoot()->add($name, $writer, $reader, $sticky);
     }
 
+    public static function affectingStatement(
+        \Hacklar\Sql $query,
+    ): Awaitable<int> {
+        return static::getFacadeRoot()->connection()
+            ->writer()
+            ->affectingStatement($query);
+    }
+
+    public static function afterCommit(
+        \Illuminate\Database\TransactionCallback $callback,
+    ): Awaitable<void> {
+        return static::getFacadeRoot()->connection()
+            ->writer()
+            ->afterCommit($callback);
+    }
+
+    public static function afterRollBack(
+        \Illuminate\Database\TransactionCallback $callback,
+    ): void {
+        static::getFacadeRoot()->connection()
+            ->writer()
+            ->afterRollBack($callback);
+    }
+
+    public static function allowQueryDurationHandlersToRunAgain(): void {
+        static::getFacadeRoot()->connection()
+            ->writer()
+            ->allowQueryDurationHandlersToRunAgain();
+    }
+
     public static function availableDrivers(): vec<string> {
         return static::getFacadeRoot()->availableDrivers();
+    }
+
+    public static function beforeExecuting(
+        (function(
+            \Hacklar\Sql,
+            \Illuminate\Database\Connection,
+        ): void) $callback,
+    ): \Illuminate\Database\Connection {
+        return static::getFacadeRoot()->connection()
+            ->writer()
+            ->beforeExecuting($callback);
+    }
+
+    public static function beforeStartingTransaction(
+        (function(\Illuminate\Database\Connection): void) $callback,
+    ): \Illuminate\Database\Connection {
+        return static::getFacadeRoot()->connection()
+            ->writer()
+            ->beforeStartingTransaction($callback);
+    }
+
+    public static function beginTransaction(): Awaitable<void> {
+        return
+            static::getFacadeRoot()->connection()->writer()->beginTransaction();
+    }
+
+    public static function close(): Awaitable<void> {
+        return static::getFacadeRoot()->connection()->writer()->close();
+    }
+
+    public static function commit(): Awaitable<void> {
+        return static::getFacadeRoot()->connection()->writer()->commit();
     }
 
     public static function connection(
@@ -55,12 +120,36 @@ final class DB extends Facade {
         return static::getFacadeRoot()->connection()->currentTransaction();
     }
 
+    public static function cursor(
+        \Hacklar\Sql $query,
+    ): AsyncGenerator<int, \HackCompat\RawRow, void> {
+        return static::getFacadeRoot()->connection()->writer()->cursor($query);
+    }
+
+    public static function delete(\Hacklar\Sql $query): Awaitable<int> {
+        return static::getFacadeRoot()->connection()->writer()->delete($query);
+    }
+
     public static function dialect(): \Hacklar\Dialect {
         return static::getFacadeRoot()->connection()->dialect();
     }
 
+    public static function disableQueryLog(): void {
+        static::getFacadeRoot()->connection()->writer()->disableQueryLog();
+    }
+
     public static function disconnect(?string $name = null): Awaitable<void> {
         return static::getFacadeRoot()->disconnect($name);
+    }
+
+    public static function enableQueryLog(): void {
+        static::getFacadeRoot()->connection()->writer()->enableQueryLog();
+    }
+
+    public static function escape(mixed $value, bool $binary = false): string {
+        return static::getFacadeRoot()->connection()
+            ->writer()
+            ->escape($value, $binary);
     }
 
     public static function execute(
@@ -69,17 +158,239 @@ final class DB extends Facade {
         return static::getFacadeRoot()->connection()->execute($sql);
     }
 
+    public static function flushQueryLog(): void {
+        static::getFacadeRoot()->connection()->writer()->flushQueryLog();
+    }
+
+    public static function forgetRecordModificationState(): void {
+        static::getFacadeRoot()->connection()
+            ->writer()
+            ->forgetRecordModificationState();
+    }
+
+    public static function getConfig(?string $option = null): mixed {
+        return
+            static::getFacadeRoot()->connection()->writer()->getConfig($option);
+    }
+
+    public static function getConnectionDetails(
+    ): \Illuminate\Database\ConnectionDetails {
+        return static::getFacadeRoot()->connection()
+            ->writer()
+            ->getConnectionDetails();
+    }
+
     public static function getConnections(
     ): dict<string, \Hacklar\ReadWriteConnection> {
         return static::getFacadeRoot()->getConnections();
+    }
+
+    public static function getDatabaseName(): string {
+        return
+            static::getFacadeRoot()->connection()->writer()->getDatabaseName();
     }
 
     public static function getDefaultConnection(): string {
         return static::getFacadeRoot()->getDefaultConnection();
     }
 
+    public static function getDriverName(): string {
+        return static::getFacadeRoot()->connection()->writer()->getDriverName();
+    }
+
+    public static function getDriverTitle(): string {
+        return
+            static::getFacadeRoot()->connection()->writer()->getDriverTitle();
+    }
+
+    public static function getEventDispatcher(): ?\Illuminate\Events\Dispatcher<
+        \Illuminate\Database\ConnectionDispatchedEvent,
+    > {
+        return static::getFacadeRoot()->connection()
+            ->writer()
+            ->getEventDispatcher();
+    }
+
+    public static function getLastCommitId(): Awaitable<?string> {
+        return
+            static::getFacadeRoot()->connection()->writer()->getLastCommitId();
+    }
+
+    public static function getName(): string {
+        return static::getFacadeRoot()->connection()->writer()->getName();
+    }
+
+    public static function getNameWithReadWriteType(): string {
+        return static::getFacadeRoot()->connection()
+            ->writer()
+            ->getNameWithReadWriteType();
+    }
+
+    public static function getPdo(): \Hacklar\Driver {
+        return static::getFacadeRoot()->connection()->writer()->getPdo();
+    }
+
+    public static function getPostProcessor(
+    ): \Illuminate\Database\Query\Processors\Processor {
+        return
+            static::getFacadeRoot()->connection()->writer()->getPostProcessor();
+    }
+
+    public static function getQueryGrammar(
+    ): \Illuminate\Database\Query\Grammars\Grammar {
+        return
+            static::getFacadeRoot()->connection()->writer()->getQueryGrammar();
+    }
+
+    public static function getQueryLog(
+    ): vec<\Illuminate\Database\QueryLogEntry> {
+        return static::getFacadeRoot()->connection()->writer()->getQueryLog();
+    }
+
+    public static function getRawPdo(): \Hacklar\Driver {
+        return static::getFacadeRoot()->connection()->writer()->getRawPdo();
+    }
+
+    public static function getRawQueryLog(
+    ): vec<\Illuminate\Database\RawQueryLogEntry> {
+        return
+            static::getFacadeRoot()->connection()->writer()->getRawQueryLog();
+    }
+
+    public static function getRawReadPdo(): \Hacklar\Driver {
+        return static::getFacadeRoot()->connection()->writer()->getRawReadPdo();
+    }
+
+    public static function getReadPdo(): \Hacklar\Driver {
+        return static::getFacadeRoot()->connection()->writer()->getReadPdo();
+    }
+
+    public static function getResolver(
+        string $driver,
+    ): ?\Illuminate\Database\ConnectionResolverCallback {
+        return \Illuminate\Database\Connection::getResolver($driver);
+    }
+
+    public static function getSchemaBuilder(
+    ): \Illuminate\Database\Schema\Builder {
+        return
+            static::getFacadeRoot()->connection()->writer()->getSchemaBuilder();
+    }
+
+    public static function getSchemaGrammar(
+    ): \Illuminate\Database\Schema\Grammars\Grammar {
+        return
+            static::getFacadeRoot()->connection()->writer()->getSchemaGrammar();
+    }
+
+    public static function getSchemaState(
+    ): \Illuminate\Database\Schema\SchemaState {
+        return
+            static::getFacadeRoot()->connection()->writer()->getSchemaState();
+    }
+
+    public static function getServerVersion(): Awaitable<string> {
+        return
+            static::getFacadeRoot()->connection()->writer()->getServerVersion();
+    }
+
+    public static function getTablePrefix(): string {
+        return
+            static::getFacadeRoot()->connection()->writer()->getTablePrefix();
+    }
+
+    public static function hasCommitId(
+        string $_value,
+        int $_wait = 0,
+    ): Awaitable<bool> {
+        return static::getFacadeRoot()->connection()
+            ->writer()
+            ->hasCommitId($_value, $_wait);
+    }
+
+    public static function hasDirectConnection(): bool {
+        return static::getFacadeRoot()->connection()
+            ->writer()
+            ->hasDirectConnection();
+    }
+
+    public static function hasModifiedRecords(): bool {
+        return static::getFacadeRoot()->connection()
+            ->writer()
+            ->hasModifiedRecords();
+    }
+
+    public static function insert(\Hacklar\Sql $query): Awaitable<bool> {
+        return static::getFacadeRoot()->connection()->writer()->insert($query);
+    }
+
+    public static function isUniqueConstraintError(
+        \Throwable $exception,
+    ): bool {
+        return static::getFacadeRoot()->connection()
+            ->writer()
+            ->isUniqueConstraintError($exception);
+    }
+
+    public static function latestReadWriteTypeUsed(): ?string {
+        return static::getFacadeRoot()->connection()
+            ->writer()
+            ->latestReadWriteTypeUsed();
+    }
+
+    public static function listen(
+        (function(\Illuminate\Database\QueryLogEntry): void) $callback,
+    ): void {
+        static::getFacadeRoot()->connection()->writer()->listen($callback);
+    }
+
+    public static function logQuery(\Hacklar\Sql $sql, float $time): void {
+        static::getFacadeRoot()->connection()->writer()->logQuery($sql, $time);
+    }
+
+    public static function logging(): bool {
+        return static::getFacadeRoot()->connection()->writer()->logging();
+    }
+
+    public static function mergeCommitIds(
+        vec<string> $_values,
+    ): Awaitable<string> {
+        return static::getFacadeRoot()->connection()
+            ->writer()
+            ->mergeCommitIds($_values);
+    }
+
+    public static function owns(\Hacklar\Transaction $tx): bool {
+        return static::getFacadeRoot()->connection()->writer()->owns($tx);
+    }
+
+    public static function prepareBindings(
+        vec<mixed> $bindings,
+    ): vec<\HackCompat\Scalar> {
+        return static::getFacadeRoot()->connection()
+            ->writer()
+            ->prepareBindings($bindings);
+    }
+
+    public static function pretend(
+        (function(\Illuminate\Database\Connection): Awaitable<void>) $callback,
+    ): Awaitable<vec<\Illuminate\Database\QueryLogEntry>> {
+        return
+            static::getFacadeRoot()->connection()->writer()->pretend($callback);
+    }
+
+    public static function pretending(): bool {
+        return static::getFacadeRoot()->connection()->writer()->pretending();
+    }
+
     public static function purge(?string $name = null): Awaitable<void> {
         return static::getFacadeRoot()->purge($name);
+    }
+
+    public static function raw(
+        \Hacklar\Sql $value,
+    ): \Illuminate\Database\Query\Expression {
+        return static::getFacadeRoot()->connection()->writer()->raw($value);
     }
 
     public static function read(
@@ -90,18 +401,183 @@ final class DB extends Facade {
         return \Hacklar\ReadWriteConnection::read($db, $sql, $useWritePdo);
     }
 
+    public static function reconnect(): Awaitable<void> {
+        return static::getFacadeRoot()->connection()->writer()->reconnect();
+    }
+
+    public static function recordsHaveBeenModified(bool $value = true): void {
+        static::getFacadeRoot()->connection()
+            ->writer()
+            ->recordsHaveBeenModified($value);
+    }
+
+    public static function resetTotalQueryDuration(): void {
+        static::getFacadeRoot()->connection()
+            ->writer()
+            ->resetTotalQueryDuration();
+    }
+
+    public static function resolverFor(
+        string $driver,
+        \Illuminate\Database\ConnectionResolverCallback $callback,
+    ): void {
+        \Illuminate\Database\Connection::resolverFor($driver, $callback);
+    }
+
+    public static function rollBack(?int $toLevel = null): Awaitable<void> {
+        return
+            static::getFacadeRoot()->connection()->writer()->rollBack($toLevel);
+    }
+
+    public static function scalar(\Hacklar\Sql $query): Awaitable<mixed> {
+        return static::getFacadeRoot()->connection()->writer()->scalar($query);
+    }
+
     public static function select(
         \Hacklar\Sql $sql,
     ): Awaitable<\HackCompat\QueryResult> {
         return static::getFacadeRoot()->connection()->select($sql);
     }
 
+    public static function selectFromWriteConnection(
+        \Hacklar\Sql $query,
+    ): Awaitable<vec<\HackCompat\RawRow>> {
+        return static::getFacadeRoot()->connection()
+            ->writer()
+            ->selectFromWriteConnection($query);
+    }
+
+    public static function selectOne(
+        \Hacklar\Sql $query,
+    ): Awaitable<?\HackCompat\RawRow> {
+        return
+            static::getFacadeRoot()->connection()->writer()->selectOne($query);
+    }
+
+    public static function setDatabaseName(
+        string $database,
+    ): \Illuminate\Database\Connection {
+        return static::getFacadeRoot()->connection()
+            ->writer()
+            ->setDatabaseName($database);
+    }
+
     public static function setDefaultConnection(string $name): void {
         static::getFacadeRoot()->setDefaultConnection($name);
     }
 
+    public static function setEventDispatcher(
+        \Illuminate\Events\Dispatcher<
+            \Illuminate\Database\ConnectionDispatchedEvent,
+        > $events,
+    ): void {
+        static::getFacadeRoot()->connection()
+            ->writer()
+            ->setEventDispatcher($events);
+    }
+
+    public static function setName(
+        string $name,
+    ): \Illuminate\Database\Connection {
+        return static::getFacadeRoot()->connection()->writer()->setName($name);
+    }
+
+    public static function setPdo(
+        \Hacklar\Driver $driver,
+    ): \Illuminate\Database\Connection {
+        return static::getFacadeRoot()->connection()->writer()->setPdo($driver);
+    }
+
+    public static function setPostProcessor(
+        \Illuminate\Database\Query\Processors\Processor $processor,
+    ): \Illuminate\Database\Connection {
+        return static::getFacadeRoot()->connection()
+            ->writer()
+            ->setPostProcessor($processor);
+    }
+
+    public static function setQueryGrammar(
+        \Illuminate\Database\Query\Grammars\Grammar $grammar,
+    ): \Illuminate\Database\Connection {
+        return static::getFacadeRoot()->connection()
+            ->writer()
+            ->setQueryGrammar($grammar);
+    }
+
+    public static function setReadWriteType(
+        ?string $readWriteType,
+    ): \Illuminate\Database\Connection {
+        return static::getFacadeRoot()->connection()
+            ->writer()
+            ->setReadWriteType($readWriteType);
+    }
+
+    public static function setReconnector(
+        \Illuminate\Database\Reconnector $reconnector,
+    ): \Illuminate\Database\Connection {
+        return static::getFacadeRoot()->connection()
+            ->writer()
+            ->setReconnector($reconnector);
+    }
+
+    public static function setRecordModificationState(
+        bool $value,
+    ): \Illuminate\Database\Connection {
+        return static::getFacadeRoot()->connection()
+            ->writer()
+            ->setRecordModificationState($value);
+    }
+
+    public static function setSchemaGrammar(
+        \Illuminate\Database\Schema\Grammars\Grammar $grammar,
+    ): \Illuminate\Database\Connection {
+        return static::getFacadeRoot()->connection()
+            ->writer()
+            ->setSchemaGrammar($grammar);
+    }
+
+    public static function setTablePrefix(
+        string $prefix,
+    ): \Illuminate\Database\Connection {
+        return static::getFacadeRoot()->connection()
+            ->writer()
+            ->setTablePrefix($prefix);
+    }
+
+    public static function setTransactionManager(
+        \Illuminate\Database\DatabaseTransactionsManager $manager,
+    ): \Illuminate\Database\Connection {
+        return static::getFacadeRoot()->connection()
+            ->writer()
+            ->setTransactionManager($manager);
+    }
+
+    public static function statement(\Hacklar\Sql $query): Awaitable<bool> {
+        return
+            static::getFacadeRoot()->connection()->writer()->statement($query);
+    }
+
+    public static function substituteBindingsIntoRawSql(
+        string $text,
+        vec<\HackCompat\Scalar> $bindings,
+    ): string {
+        return static::getFacadeRoot()->connection()
+            ->writer()
+            ->substituteBindingsIntoRawSql($text, $bindings);
+    }
+
     public static function supportedDrivers(): vec<string> {
         return static::getFacadeRoot()->supportedDrivers();
+    }
+
+    public static function threadCount(): Awaitable<?int> {
+        return static::getFacadeRoot()->connection()->writer()->threadCount();
+    }
+
+    public static function totalQueryDuration(): float {
+        return static::getFacadeRoot()->connection()
+            ->writer()
+            ->totalQueryDuration();
     }
 
     public static function transaction<T>(
@@ -113,6 +589,48 @@ final class DB extends Facade {
             ->transaction($work, $attempts, $immediate);
     }
 
+    public static function transactionLevel(): int {
+        return
+            static::getFacadeRoot()->connection()->writer()->transactionLevel();
+    }
+
+    public static function unprepared(\Hacklar\Sql $query): Awaitable<bool> {
+        return
+            static::getFacadeRoot()->connection()->writer()->unprepared($query);
+    }
+
+    public static function unsetEventDispatcher(): void {
+        static::getFacadeRoot()->connection()->writer()->unsetEventDispatcher();
+    }
+
+    public static function unsetTransactionManager(): void {
+        static::getFacadeRoot()->connection()
+            ->writer()
+            ->unsetTransactionManager();
+    }
+
+    public static function update(\Hacklar\Sql $query): Awaitable<int> {
+        return static::getFacadeRoot()->connection()->writer()->update($query);
+    }
+
+    public static function useDefaultPostProcessor(): void {
+        static::getFacadeRoot()->connection()
+            ->writer()
+            ->useDefaultPostProcessor();
+    }
+
+    public static function useDefaultQueryGrammar(): void {
+        static::getFacadeRoot()->connection()
+            ->writer()
+            ->useDefaultQueryGrammar();
+    }
+
+    public static function useDefaultSchemaGrammar(): void {
+        static::getFacadeRoot()->connection()
+            ->writer()
+            ->useDefaultSchemaGrammar();
+    }
+
     public static function usingConnection<T>(
         string $name,
         (function(): Awaitable<T>) $callback,
@@ -120,11 +638,64 @@ final class DB extends Facade {
         return static::getFacadeRoot()->usingConnection($name, $callback);
     }
 
+    public static function whenQueryingForLongerThan(
+        float $threshold,
+        (function(
+            \Illuminate\Database\Connection,
+            \Illuminate\Database\QueryLogEntry,
+        ): void) $handler,
+    ): void {
+        static::getFacadeRoot()->connection()
+            ->writer()
+            ->whenQueryingForLongerThan($threshold, $handler);
+    }
+
+    public static function whenTransactionRunsLongerThan(
+        num $threshold,
+        \Illuminate\Database\TransactionDurationHandler $handler,
+    ): void {
+        static::getFacadeRoot()->connection()
+            ->writer()
+            ->whenTransactionRunsLongerThan($threshold, $handler);
+    }
+
+    public static function withConnection<T>(
+        (function(\Hacklar\ConnectionScope): Awaitable<T>) $callback,
+    ): Awaitable<T> {
+        return static::getFacadeRoot()->connection()
+            ->writer()
+            ->withConnection($callback);
+    }
+
+    public static function withFreshQueryLog(
+        (function(): Awaitable<void>) $callback,
+    ): Awaitable<vec<\Illuminate\Database\QueryLogEntry>> {
+        return static::getFacadeRoot()->connection()
+            ->writer()
+            ->withFreshQueryLog($callback);
+    }
+
     public static function withSavepointIfNeeded<T>(
         (function(): Awaitable<T>) $work,
     ): Awaitable<T> {
         return
             static::getFacadeRoot()->connection()->withSavepointIfNeeded($work);
+    }
+
+    public static function withoutPretending<T>(
+        (function(): Awaitable<T>) $callback,
+    ): Awaitable<T> {
+        return static::getFacadeRoot()->connection()
+            ->writer()
+            ->withoutPretending($callback);
+    }
+
+    public static function withoutTablePrefix<T>(
+        (function(\Illuminate\Database\Connection): Awaitable<T>) $callback,
+    ): Awaitable<T> {
+        return static::getFacadeRoot()->connection()
+            ->writer()
+            ->withoutTablePrefix($callback);
     }
 
     public static function writer(): \Illuminate\Database\Connection {

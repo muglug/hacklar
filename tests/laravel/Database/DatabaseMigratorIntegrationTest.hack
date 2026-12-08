@@ -250,6 +250,42 @@ final class DatabaseMigratorIntegrationTest extends TestCase {
             $output->getBuffer(),
         );
     }
+
+    // From tests/Integration/Migration/MigratorTest.php: shouldSkip()
+    // reports a migration whose shouldRun() declines it.
+    public async function testShouldSkip(): Awaitable<void> {
+        list($migrator, $_db) = await self::migrator();
+        self::assertFalse(
+            $migrator->shouldSkip(
+                shape('id' => 'create_people', 'statements' => vec[]),
+            ),
+        );
+        self::assertFalse(
+            $migrator->shouldSkip(shape(
+                'id' => 'create_people',
+                'statements' => vec[],
+                'should_run' => () ==> true,
+            )),
+        );
+        self::assertTrue(
+            $migrator->shouldSkip(shape(
+                'id' => 'add_age_to_people',
+                'statements' => vec[],
+                'should_run' => () ==> false,
+            )),
+        );
+    }
+
+    // Added: the name is the file name without its extension.
+    public async function testGetMigrationName(): Awaitable<void> {
+        list($migrator, $_db) = await self::migrator();
+        self::assertSame(
+            '2014_10_12_000000_create_people_table',
+            $migrator->getMigrationName(
+                'database/migrations/2014_10_12_000000_create_people_table.hack',
+            ),
+        );
+    }
 }
 
 <<__EntryPoint>>

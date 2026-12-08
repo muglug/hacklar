@@ -521,10 +521,29 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
         string $type,
         int $id,
         vec<NotesSubjectConstraints> $constraints,
+        ?\Illuminate\Database\Eloquent\Relations\MorphTo<
+            NotesFields,
+            Notes,
+            NotesQuery,
+            int,
+            NotesSubject,
+            NotesSubjectConstraints,
+            NotesSubjectCounts,
+        > $relation = null,
     ): Awaitable<?NotesSubject> {
         switch ($type) {
             case 'post':
-                $query = Posts::query($db)->where(#id, $id);
+                $query = Posts::query($db);
+                if ($relation is nonnull) {
+                    $query = $relation->replayMacros($query);
+                    foreach ($relation->getMorphableEagerLoads() as $with) {
+                        $scope = $with['post'] ?? null;
+                        if ($scope is null) continue;
+                        $query->callScope($scope);
+                        break;
+                    }
+                }
+                $query = $query->where(#id, $id);
                 foreach ($constraints as $constraint) {
                     $scope = $constraint['post'] ?? null;
                     if ($scope is null) continue;
@@ -534,7 +553,17 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
                 $model = await $query->first();
                 return $model is null ? null : new NotesSubjectPost($model);
             case 'member':
-                $query = Users::query($db)->where(#id, $id);
+                $query = Users::query($db);
+                if ($relation is nonnull) {
+                    $query = $relation->replayMacros($query);
+                    foreach ($relation->getMorphableEagerLoads() as $with) {
+                        $scope = $with['member'] ?? null;
+                        if ($scope is null) continue;
+                        $query->callScope($scope);
+                        break;
+                    }
+                }
+                $query = $query->where(#id, $id);
                 foreach ($constraints as $constraint) {
                     $scope = $constraint['member'] ?? null;
                     if ($scope is null) continue;
@@ -554,32 +583,68 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
 
     public function subjectRelation(
     ): \Illuminate\Database\Eloquent\Relations\MorphTo<
+        NotesFields,
         Notes,
-        NotesSubject,
+        NotesQuery,
         int,
+        NotesSubject,
         NotesSubjectConstraints,
+        NotesSubjectCounts,
     > {
         return new \Illuminate\Database\Eloquent\Relations\MorphTo<
+            NotesFields,
             Notes,
-            NotesSubject,
+            NotesQuery,
             int,
+            NotesSubject,
             NotesSubjectConstraints,
+            NotesSubjectCounts,
         >(
+            $this->newQuery()->setEagerLoads(dict[]),
             $this,
-            'subject',
-            'subject_type',
             'subject_id',
             dict['post' => 'id', 'member' => 'id'],
-            () ==> $this->subjectReference(),
-            ($type, $id, $constraints) ==> self::findSubjectWithConstraints(
+            'subject_type',
+            'subject',
+            $model ==> $model->subjectReference(),
+            $target ==> $target is null
+                ? tuple(null, null)
+                : self::subjectKeys($target),
+            ($relation, $type, $id) ==> self::findSubjectWithConstraints(
                 $this->getConnection(),
                 $type,
                 $id,
-                $constraints,
+                $relation->getMorphableConstraints(),
+                $relation,
             ),
+            ($relation, $models) ==> self::loadSubjectValues(
+                $this->getConnection(),
+                $models,
+                $relation->getMorphableEagerLoadCounts(),
+                $relation->getMorphableConstraints(),
+                $relation,
+            ),
+            ($model, $target) ==> {
+                $model->setRelation(NotesRelations::subject, $target);
+            },
+            $type ==> self::createSubjectModel($this->getConnection(), $type),
             $target ==> $this->assignSubjectTarget($target),
             () ==> $this->assignSubjectTarget(null),
         );
+    }
+
+    private static function createSubjectModel(
+        Hacklar\Executor $db,
+        string $type,
+    ): \HackCompat\Database\EloquentModel {
+        switch ($type) {
+            case 'post':
+                return Posts::newModelOn($db);
+            case 'member':
+                return Users::newModelOn($db);
+            default:
+                invariant_violation('Unknown morph type %s', $type);
+        }
     }
 
     private function subjectReference(): (?string, ?int) {
@@ -623,6 +688,15 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
         vec<Notes> $models,
         vec<NotesSubjectCounts> $counts = vec[],
         vec<NotesSubjectConstraints> $constraints = vec[],
+        ?\Illuminate\Database\Eloquent\Relations\MorphTo<
+            NotesFields,
+            Notes,
+            NotesQuery,
+            int,
+            NotesSubject,
+            NotesSubjectConstraints,
+            NotesSubjectCounts,
+        > $relation = null,
     ): Awaitable<vec<?NotesSubject>> {
         $references = vec[];
         $keys = dict[];
@@ -650,6 +724,15 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
                         break;
                     }
                     $query = Posts::query($db)->withAggregate(...$projections);
+                    if ($relation is nonnull) {
+                        $query = $relation->replayMacros($query);
+                        foreach ($relation->getMorphableEagerLoads() as $with) {
+                            $scope = $with['post'] ?? null;
+                            if ($scope is null) continue;
+                            $query->callScope($scope);
+                            break;
+                        }
+                    }
                     foreach ($constraints as $constraint) {
                         $scope = $constraint['post'] ?? null;
                         if ($scope is null) continue;
@@ -675,6 +758,15 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
                         break;
                     }
                     $query = Users::query($db)->withAggregate(...$projections);
+                    if ($relation is nonnull) {
+                        $query = $relation->replayMacros($query);
+                        foreach ($relation->getMorphableEagerLoads() as $with) {
+                            $scope = $with['member'] ?? null;
+                            if ($scope is null) continue;
+                            $query->callScope($scope);
+                            break;
+                        }
+                    }
                     foreach ($constraints as $constraint) {
                         $scope = $constraint['member'] ?? null;
                         if ($scope is null) continue;
