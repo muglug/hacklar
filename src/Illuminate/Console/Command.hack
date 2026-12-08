@@ -12,6 +12,59 @@ abstract class Command {
     private ?CommandInput $input = null;
     private ?OutputStyle $output = null;
     private bool $hidden = false;
+    private ?Application $application = null;
+
+    // The console application the command is registered on, which call()
+    // runs other commands through.
+    public function setApplication(?Application $application = null): void {
+        $this->application = $application;
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function getApplication(): ?Application {
+        return $this->application;
+    }
+
+    // Laravel's CallsCommands: runs another command of the application with
+    // this command's output and returns its exit code. Arguments are the
+    // command's tokens, such as '--force'.
+    public function call(
+        string $command,
+        vec<string> $arguments = vec[],
+    ): Awaitable<int> {
+        return $this->runCommand($command, $arguments, $this->getOutput());
+    }
+
+    // Runs another command with its output discarded.
+    public function callSilent(
+        string $command,
+        vec<string> $arguments = vec[],
+    ): Awaitable<int> {
+        return $this->runCommand(
+            $command,
+            $arguments,
+            OutputStyle::scripted(
+                new \HH\Lib\IO\MemoryHandle(),
+                new \HH\Lib\IO\MemoryHandle(),
+                new \HH\Lib\IO\MemoryHandle(),
+                false,
+            ),
+        );
+    }
+
+    protected function runCommand(
+        string $command,
+        vec<string> $arguments,
+        OutputStyle $output,
+    ): Awaitable<int> {
+        $application = $this->application;
+        invariant(
+            $application is nonnull,
+            'The command is not registered on an application',
+        );
+        return
+            $application->run(Vec\concat(vec[$command], $arguments), $output);
+    }
 
     public function setInput(CommandInput $input): void {
         $this->input = $input;

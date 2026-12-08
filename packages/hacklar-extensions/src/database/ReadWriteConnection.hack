@@ -13,6 +13,10 @@ final class ReadWriteConnection
         private ?\Illuminate\Database\Connection $reader,
         private bool $sticky,
     ) {}
+    // The primary connection, which writes and transactions use.
+    public function writer(): \Illuminate\Database\Connection {
+        return $this->writer;
+    }
     public function dialect(): \Hacklar\Dialect {
         return $this->writer->dialect();
     }

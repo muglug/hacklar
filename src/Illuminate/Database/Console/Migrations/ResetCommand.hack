@@ -1,0 +1,36 @@
+namespace Illuminate\Database\Console\Migrations;
+
+use type Illuminate\Console\Application as Artisan;
+
+// Laravel's migrate:reset over the manifest's migrations (see BaseCommand).
+final class ResetCommand extends BaseCommand {
+    public function register(Artisan $artisan): void {
+        $this->setApplication($artisan);
+        $artisan->options(
+            'migrate:reset [--force] [--pretend]',
+            0,
+            0,
+            dict[
+                'force' => \Hacklar\OptionType::FLAG,
+                'pretend' => \Hacklar\OptionType::FLAG,
+            ],
+            $input ==> {
+                $this->setInput($input);
+                return $this->handle();
+            },
+        );
+    }
+
+    public async function handle(): Awaitable<void> {
+        if (!await $this->migrator->repositoryExists()) {
+            await \HackCompat\Console\Components::warn(
+                $this->getOutput(),
+                'Migration table not found.',
+            );
+            return;
+        }
+        await $this->migrator
+            ->setOutput($this->getOutput())
+            ->reset($this->getMigrationPaths(), $this->hasOption('pretend'));
+    }
+}

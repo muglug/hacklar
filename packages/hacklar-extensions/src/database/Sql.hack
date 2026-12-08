@@ -69,6 +69,31 @@ final class Sql {
         throw new \InvalidArgumentException('Expected a scalar database value');
     }
 
+    // A quoted string literal written into the statement, for positions
+    // that cannot take a bound parameter, such as DDL defaults and comments.
+    public static function literal(string $value): \Hacklar\Sql {
+        return new \Hacklar\Sql(
+            "'".Str\replace($value, "'", "''")."'",
+            vec[],
+            new SQL\Query('%s', $value),
+        );
+    }
+
+    // SQL text read back from an SQLite schema dump this application wrote
+    // with Illuminate\Database\Schema\SqliteSchemaState. Never pass
+    // request input or other untrusted text: it runs as written. Native
+    // MySQL queries are built only from literal formats, so the statement
+    // has no MySQL form and fails there with a syntax error.
+    public static function fromSqliteSchemaDump(
+        string $statement,
+    ): \Hacklar\Sql {
+        return new \Hacklar\Sql(
+            $statement,
+            vec[],
+            new SQL\Query('SQLITE SCHEMA DUMP STATEMENT'),
+        );
+    }
+
     public static function value(\HackCompat\Scalar $value): \Hacklar\Sql {
         return new \Hacklar\Sql('?', vec[$value], self::mysqlValue($value));
     }
