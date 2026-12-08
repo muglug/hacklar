@@ -719,6 +719,14 @@
       "git_blob": "6eab6e6d359e61ea9639d860279ada37fd6a1bfc",
       "sha256": "265ee8258c0e2b7204c826d13c0897f6dbabe03219460578b064009a46ae9c43"
     },
+    "src/Illuminate/Contracts/Image/Driver.php": {
+      "git_blob": "415c369066916dd7a99d89b18cb8d020234c4311",
+      "sha256": "1375c5797c3b3942c5e496cb2695533e6cceb6488774598c28d6ca3d1390e1b0"
+    },
+    "src/Illuminate/Contracts/Image/Transformation.php": {
+      "git_blob": "c814b7a5a56d00edc23c1a1dc6179dbbe02e7f57",
+      "sha256": "2e6745a7ea72f7ca29fd34b494c80a002e8b968f6dce331db2d2b4f89f67d489"
+    },
     "src/Illuminate/Contracts/JsonSchema/JsonSchema.php": {
       "git_blob": "cab0cfa55e925de584365c7bdeec83ac301349a6",
       "sha256": "c1ed4d7ec4853510fed631eb4c68b3550488a315918612467eb5fa370092d7d0"
@@ -1522,6 +1530,90 @@
     "src/Illuminate/Http/UploadedFile.php": {
       "git_blob": "679ef8f951987243aecb323cb298c7469e739d3e",
       "sha256": "ecd41e57abe4a24bd9de67ee0bf78b2ce4ae99c3408c3c47d38c41a4fe70878d"
+    },
+    "src/Illuminate/Image/Drivers/GdDriver.php": {
+      "git_blob": "f0798c74a7b1573a18631f4cacc0eaaa317f8813",
+      "sha256": "d40cee8c50d7bf0ce49881e37e1d7367e53fb63b7f370eb57bb26fc7f5091a70"
+    },
+    "src/Illuminate/Image/Drivers/ImagickDriver.php": {
+      "git_blob": "c9869624c0a0f1b09906e51c39c4f52aef61ee1f",
+      "sha256": "9c06f9e66081f29d81d43ba9414870dd3e5d269aab9259151e9f272e16abb4eb"
+    },
+    "src/Illuminate/Image/Drivers/InterventionDriver.php": {
+      "git_blob": "5ffa2068564a14fb20ca87a05fd861f230304840",
+      "sha256": "874b287b6a31233d96a38c3ac88cee6511b6114df5ebe5ff77b7e40dd0bee851"
+    },
+    "src/Illuminate/Image/Image.php": {
+      "git_blob": "67c3b503c5dc9a8c161f84964d15bc6295559c3c",
+      "sha256": "ba2ea5c1260c59176ed03032aa6048252f895e7afa2e5055f13a3d09c0b6e757"
+    },
+    "src/Illuminate/Image/ImageException.php": {
+      "git_blob": "56c4f7b20f477b673268ea83d912f00defe051ad",
+      "sha256": "c995233604a7d202de4b6d69be0b32e5c802aa5c29547e0f6906470989ce336d"
+    },
+    "src/Illuminate/Image/ImageManager.php": {
+      "git_blob": "efe17e9ec8f59ac34a00ecdf912fad37f3bcd2ba",
+      "sha256": "359720d275a703aceb0497b58cd2b1a324cef90859e435c42f81ec98abe6d5b2"
+    },
+    "src/Illuminate/Image/ImageOutputOptions.php": {
+      "git_blob": "c7261eba81c8db9b174b5533b8abec1d61097eb6",
+      "sha256": "bd4f3e3d6b222abdc108e9b4acc51b1e57e253911fc7be07baac17ae51c9a1c2"
+    },
+    "src/Illuminate/Image/ImagePipeline.php": {
+      "git_blob": "5b45b297324925d9f74a955916828336e4f02942",
+      "sha256": "6e31d45369430544774dd1e75e260e0f3201cfee5f99d68199cb762bd6e61cda"
+    },
+    "src/Illuminate/Image/ImageServiceProvider.php": {
+      "git_blob": "e2348ca29c801e320ed5d0d5056f145bbd055769",
+      "sha256": "4a2b79ac6a783cd532dd4c88ce07a7ca4c9e61a3ed8c92df042532e490629945"
+    },
+    "src/Illuminate/Image/Transformations/Blur.php": {
+      "git_blob": "533a8f33767f5bbaa957d1adc562efe23d763b0e",
+      "sha256": "b7c3e830e8d92f5a9154eec3545f9cc69a2efa3830b40fac708ac1ff99cf4261"
+    },
+    "src/Illuminate/Image/Transformations/Contain.php": {
+      "git_blob": "333170ba4ab78fda72d991d205b4e52ad8f45a14",
+      "sha256": "298ce9c2108fe05c02b03c6a70e16b37a2d4d13a84dfeb3b8888b387fb7ca3c6"
+    },
+    "src/Illuminate/Image/Transformations/Cover.php": {
+      "git_blob": "fe47a230ef7feab1e84660f2217627522f92ee4d",
+      "sha256": "1198a4aa93c152158ecdc25bd527563490ec421fa15bd1c54b52e44f5441ded2"
+    },
+    "src/Illuminate/Image/Transformations/Crop.php": {
+      "git_blob": "10be2e4b03afbf14556af1ea988e682ebabaf2f5",
+      "sha256": "5527b09ac3e5b47c5b74e0c0ca064dfc707eb7cb45383783d19392650a1bf449"
+    },
+    "src/Illuminate/Image/Transformations/FlipHorizontally.php": {
+      "git_blob": "90950a073b5c629e5eb83f10db4323d64217231e",
+      "sha256": "fb087738613f533f106c9e2dff748660e67416579480bf358fd372af27bcec67"
+    },
+    "src/Illuminate/Image/Transformations/FlipVertically.php": {
+      "git_blob": "8a9c999e203d4b74bcab14ab0f8aeb2b93b55ae4",
+      "sha256": "ad93dffa097cbafbc0df3dfd612e9bc7b6e5df7efc603078dd7c04a2d6401fdf"
+    },
+    "src/Illuminate/Image/Transformations/Grayscale.php": {
+      "git_blob": "2eff9d9f6497be85ce3aa0fc5801845b93cae564",
+      "sha256": "1d229336b47a249df8dab0893dbd227f3dfcef62527352969ead86560a527d5a"
+    },
+    "src/Illuminate/Image/Transformations/Orient.php": {
+      "git_blob": "b304dfec843451951c45248274ac273bc116c243",
+      "sha256": "86d7862e6251be2d281c05d2bf149c7fe48ae980aac3b27e3a7af67b8e2fb649"
+    },
+    "src/Illuminate/Image/Transformations/Resize.php": {
+      "git_blob": "198aa2598b11ce1ed180aa11371ec858d670a8c5",
+      "sha256": "fa68655d362690451677b43d2c05db7b873e55e6279e813f249486d5ac8c3f3d"
+    },
+    "src/Illuminate/Image/Transformations/Rotate.php": {
+      "git_blob": "a2d3c6b5733d7c9425030b24e684663d4d25894b",
+      "sha256": "8f97b51d0836d3676f0e21e09df3c0de0f41d675d32e6af889a9c373b39c324b"
+    },
+    "src/Illuminate/Image/Transformations/Scale.php": {
+      "git_blob": "8abfa59da1caf5722c9aa21da5b3cf27006b3607",
+      "sha256": "aee0f091edf08d5a624170c7693572d36f126b8b2d44be4701b152b22eb94486"
+    },
+    "src/Illuminate/Image/Transformations/Sharpen.php": {
+      "git_blob": "6af716a734d471d2d8e8bceaae8dc5e63e656603",
+      "sha256": "99b50354a1efeed0e39f53fd4de989659601623055dc7e0e9090fbeeb06511f8"
     },
     "src/Illuminate/JsonSchema/Deserializer.php": {
       "git_blob": "9a4f5350afcf81fb3225530b0b58c1266ced1e1b",
@@ -39827,6 +39919,132 @@
           "signature": "function getApplication()"
         }
       }
+    },
+    "Illuminate\\Contracts\\Image\\Driver": {
+      "kind": "interface",
+      "path": "src/Illuminate/Contracts/Image/Driver.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "process": {
+          "origin": "Illuminate\\Contracts\\Image\\Driver",
+          "path": "src/Illuminate/Contracts/Image/Driver.php",
+          "line": 12,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "contents",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "pipeline",
+              "type": "Illuminate\\Image\\ImagePipeline",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": null,
+          "signature": "function process(string $contents, ImagePipeline $pipeline): string"
+        },
+        "dimensions": {
+          "origin": "Illuminate\\Contracts\\Image\\Driver",
+          "path": "src/Illuminate/Contracts/Image/Driver.php",
+          "line": 19,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "contents",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": "array{0: int, 1: int}",
+          "signature": "function dimensions(string $contents): array"
+        },
+        "dominantColor": {
+          "origin": "Illuminate\\Contracts\\Image\\Driver",
+          "path": "src/Illuminate/Contracts/Image/Driver.php",
+          "line": 24,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "contents",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": null,
+          "signature": "function dominantColor(string $contents): string"
+        },
+        "transformUsing": {
+          "origin": "Illuminate\\Contracts\\Image\\Driver",
+          "path": "src/Illuminate/Contracts/Image/Driver.php",
+          "line": 31,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "transformation",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "class-string<\\Illuminate\\Contracts\\Image\\Transformation>"
+            },
+            {
+              "name": "callback",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function transformUsing(string $transformation, callable $callback): static"
+        }
+      }
+    },
+    "Illuminate\\Contracts\\Image\\Transformation": {
+      "kind": "interface",
+      "path": "src/Illuminate/Contracts/Image/Transformation.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {}
     },
     "Illuminate\\Contracts\\JsonSchema\\JsonSchema": {
       "kind": "interface",
@@ -122189,6 +122407,2290 @@
           "return_type": "",
           "doc_return": "array",
           "signature": "function parseOptions($options)"
+        }
+      }
+    },
+    "Illuminate\\Image\\Drivers\\GdDriver": {
+      "kind": "class",
+      "path": "src/Illuminate/Image/Drivers/GdDriver.php",
+      "line": 8,
+      "parents": [
+        "Illuminate\\Image\\Drivers\\InterventionDriver"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "createManager": {
+          "origin": "Illuminate\\Image\\Drivers\\GdDriver",
+          "path": "src/Illuminate/Image/Drivers/GdDriver.php",
+          "line": 13,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "Intervention\\Image\\ImageManager",
+          "doc_return": null,
+          "signature": "function createManager(): ImageManager"
+        }
+      }
+    },
+    "Illuminate\\Image\\Drivers\\ImagickDriver": {
+      "kind": "class",
+      "path": "src/Illuminate/Image/Drivers/ImagickDriver.php",
+      "line": 8,
+      "parents": [
+        "Illuminate\\Image\\Drivers\\InterventionDriver"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "createManager": {
+          "origin": "Illuminate\\Image\\Drivers\\ImagickDriver",
+          "path": "src/Illuminate/Image/Drivers/ImagickDriver.php",
+          "line": 13,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "Intervention\\Image\\ImageManager",
+          "doc_return": null,
+          "signature": "function createManager(): ImageManager"
+        }
+      }
+    },
+    "Illuminate\\Image\\Drivers\\InterventionDriver": {
+      "kind": "class",
+      "path": "src/Illuminate/Image/Drivers/InterventionDriver.php",
+      "line": 35,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Image\\Driver"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Image\\Drivers\\InterventionDriver",
+          "path": "src/Illuminate/Image/Drivers/InterventionDriver.php",
+          "line": 52,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct()"
+        },
+        "createManager": {
+          "origin": "Illuminate\\Image\\Drivers\\InterventionDriver",
+          "path": "src/Illuminate/Image/Drivers/InterventionDriver.php",
+          "line": 60,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "Intervention\\Image\\ImageManager",
+          "doc_return": null,
+          "signature": "function createManager(): ImageManager"
+        },
+        "ensureRequirementsAreMet": {
+          "origin": "Illuminate\\Image\\Drivers\\InterventionDriver",
+          "path": "src/Illuminate/Image/Drivers/InterventionDriver.php",
+          "line": 67,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": null,
+          "signature": "function ensureRequirementsAreMet(): void"
+        },
+        "process": {
+          "origin": "Illuminate\\Image\\Drivers\\InterventionDriver",
+          "path": "src/Illuminate/Image/Drivers/InterventionDriver.php",
+          "line": 80,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "contents",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "pipeline",
+              "type": "Illuminate\\Image\\ImagePipeline",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": null,
+          "signature": "function process(string $contents, ImagePipeline $pipeline): string"
+        },
+        "dimensions": {
+          "origin": "Illuminate\\Image\\Drivers\\InterventionDriver",
+          "path": "src/Illuminate/Image/Drivers/InterventionDriver.php",
+          "line": 153,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "contents",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": "array{0: int, 1: int}",
+          "signature": "function dimensions(string $contents): array"
+        },
+        "resolveBackground": {
+          "origin": "Illuminate\\Image\\Drivers\\InterventionDriver",
+          "path": "src/Illuminate/Image/Drivers/InterventionDriver.php",
+          "line": 167,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "image",
+              "type": "Intervention\\Image\\Interfaces\\ImageInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "background",
+              "type": "?string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "?string",
+          "doc_return": null,
+          "signature": "function resolveBackground(ImageInterface $image, ?string $background): ?string"
+        },
+        "dominantColor": {
+          "origin": "Illuminate\\Image\\Drivers\\InterventionDriver",
+          "path": "src/Illuminate/Image/Drivers/InterventionDriver.php",
+          "line": 177,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "contents",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": null,
+          "signature": "function dominantColor(string $contents): string"
+        },
+        "dominantColorFrom": {
+          "origin": "Illuminate\\Image\\Drivers\\InterventionDriver",
+          "path": "src/Illuminate/Image/Drivers/InterventionDriver.php",
+          "line": 191,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "image",
+              "type": "Intervention\\Image\\Interfaces\\ImageInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": null,
+          "signature": "function dominantColorFrom(ImageInterface $image): string"
+        },
+        "transformUsing": {
+          "origin": "Illuminate\\Image\\Drivers\\InterventionDriver",
+          "path": "src/Illuminate/Image/Drivers/InterventionDriver.php",
+          "line": 208,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "transformation",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "class-string<\\Illuminate\\Contracts\\Image\\Transformation>"
+            },
+            {
+              "name": "callback",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function transformUsing(string $transformation, callable $callback): static"
+        },
+        "transformationHandlerFor": {
+          "origin": "Illuminate\\Image\\Drivers\\InterventionDriver",
+          "path": "src/Illuminate/Image/Drivers/InterventionDriver.php",
+          "line": 218,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "transformation",
+              "type": "object",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "?callable",
+          "doc_return": null,
+          "signature": "function transformationHandlerFor(object $transformation): ?callable"
+        }
+      }
+    },
+    "Illuminate\\Image\\Image": {
+      "kind": "class",
+      "path": "src/Illuminate/Image/Image.php",
+      "line": 32,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Support\\Responsable",
+        "Stringable"
+      ],
+      "traits": [
+        "Illuminate\\Support\\Traits\\Conditionable",
+        "Illuminate\\Support\\Traits\\Macroable"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 64,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "contents",
+              "type": "Closure|string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "file",
+              "type": "?Illuminate\\Http\\UploadedFile",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        Closure|string $contents,\n        protected ?UploadedFile $file = null,\n    )"
+        },
+        "resolveOnce": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 78,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "loader",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "Closure",
+          "doc_return": null,
+          "signature": "function resolveOnce(Closure $loader): Closure"
+        },
+        "cover": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 93,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "width",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int<1, max>"
+            },
+            {
+              "name": "height",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int<1, max>"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function cover(int $width, int $height): static"
+        },
+        "contain": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 104,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "width",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int<1, max>"
+            },
+            {
+              "name": "height",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int<1, max>"
+            },
+            {
+              "name": "background",
+              "type": "?string",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function contain(int $width, int $height, ?string $background = null): static"
+        },
+        "crop": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 115,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "width",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int<1, max>"
+            },
+            {
+              "name": "height",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int<1, max>"
+            },
+            {
+              "name": "x",
+              "type": "int",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "y",
+              "type": "int",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function crop(int $width, int $height, int $x = 0, int $y = 0): static"
+        },
+        "resize": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 126,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "width",
+              "type": "?int",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int<1, max>|null"
+            },
+            {
+              "name": "height",
+              "type": "?int",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int<1, max>|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function resize(?int $width = null, ?int $height = null): static"
+        },
+        "rotate": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 141,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "angle",
+              "type": "float",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "background",
+              "type": "?string",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function rotate(float $angle, ?string $background = null): static"
+        },
+        "scale": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 152,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "width",
+              "type": "?int",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int<1, max>|null"
+            },
+            {
+              "name": "height",
+              "type": "?int",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int<1, max>|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function scale(?int $width = null, ?int $height = null): static"
+        },
+        "orient": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 167,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function orient(): static"
+        },
+        "blur": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 177,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "amount",
+              "type": "int",
+              "optional": true,
+              "default": "5",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int<0, 100>"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function blur(int $amount = 5): static"
+        },
+        "grayscale": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 185,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function grayscale(): static"
+        },
+        "sharpen": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 195,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "amount",
+              "type": "int",
+              "optional": true,
+              "default": "10",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int<0, 100>"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function sharpen(int $amount = 10): static"
+        },
+        "flipVertically": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 203,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function flipVertically(): static"
+        },
+        "flipHorizontally": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 211,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function flipHorizontally(): static"
+        },
+        "flip": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 219,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function flip(): static"
+        },
+        "flop": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 227,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function flop(): static"
+        },
+        "transform": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 235,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "transformation",
+              "type": "Illuminate\\Contracts\\Image\\Transformation",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function transform(Transformation $transformation): static"
+        },
+        "optimize": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 245,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "format",
+              "type": "string",
+              "optional": true,
+              "default": "'webp'",
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "quality",
+              "type": "int",
+              "optional": true,
+              "default": "ImageOutputOptions::DEFAULT_QUALITY",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function optimize(string $format = 'webp', int $quality = ImageOutputOptions::DEFAULT_QUALITY): static"
+        },
+        "quality": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 255,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "quality",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int<1, 100>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function quality(int $quality): static"
+        },
+        "toWebp": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 263,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function toWebp(): static"
+        },
+        "toJpg": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 271,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function toJpg(): static"
+        },
+        "toJpeg": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 279,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function toJpeg(): static"
+        },
+        "toPng": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 287,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function toPng(): static"
+        },
+        "toGif": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 295,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function toGif(): static"
+        },
+        "toAvif": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 303,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function toAvif(): static"
+        },
+        "toHeic": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 311,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function toHeic(): static"
+        },
+        "toJxl": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 319,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function toJxl(): static"
+        },
+        "toBmp": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 327,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function toBmp(): static"
+        },
+        "toFormat": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 337,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "format",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function toFormat(string $format): static"
+        },
+        "store": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 353,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": true,
+              "default": "''",
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "disk",
+              "type": "?string",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "options",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, mixed>"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "string|false",
+          "doc_return": null,
+          "signature": "function store(string $path = '', ?string $disk = null, array $options = []): string|false"
+        },
+        "storePublicly": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 363,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": true,
+              "default": "''",
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "disk",
+              "type": "?string",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "options",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, mixed>"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "string|false",
+          "doc_return": null,
+          "signature": "function storePublicly(string $path = '', ?string $disk = null, array $options = []): string|false"
+        },
+        "storeAs": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 375,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "name",
+              "type": "?string",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "disk",
+              "type": "?string",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "options",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, mixed>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "string|false",
+          "doc_return": null,
+          "signature": "function storeAs(string $path, ?string $name = null, ?string $disk = null, array $options = []): string|false"
+        },
+        "storePubliclyAs": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 395,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "name",
+              "type": "?string",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "disk",
+              "type": "?string",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "options",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, mixed>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "string|false",
+          "doc_return": null,
+          "signature": "function storePubliclyAs(string $path, ?string $name = null, ?string $disk = null, array $options = []): string|false"
+        },
+        "hashName": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 409,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": true,
+              "default": "''",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": null,
+          "signature": "function hashName(string $path = ''): string"
+        },
+        "toBytes": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 421,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": null,
+          "signature": "function toBytes(): string"
+        },
+        "toBase64": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 444,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": null,
+          "signature": "function toBase64(): string"
+        },
+        "toDataUri": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 452,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": null,
+          "signature": "function toDataUri(): string"
+        },
+        "extension": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 460,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": null,
+          "signature": "function extension(): string"
+        },
+        "mimeType": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 480,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": null,
+          "signature": "function mimeType(): string"
+        },
+        "dimensions": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 492,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": "array{0: int, 1: int}",
+          "signature": "function dimensions(): array"
+        },
+        "width": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 519,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "int",
+          "doc_return": null,
+          "signature": "function width(): int"
+        },
+        "height": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 527,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "int",
+          "doc_return": null,
+          "signature": "function height(): int"
+        },
+        "dominantColor": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 535,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": null,
+          "signature": "function dominantColor(): string"
+        },
+        "using": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 551,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "driver",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function using(string $driver): static"
+        },
+        "usingGd": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 563,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function usingGd(): static"
+        },
+        "usingImagick": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 571,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function usingImagick(): static"
+        },
+        "resolveDriver": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 579,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "Illuminate\\Contracts\\Image\\Driver",
+          "doc_return": null,
+          "signature": "function resolveDriver(): Driver"
+        },
+        "file": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 591,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "?Illuminate\\Http\\UploadedFile",
+          "doc_return": null,
+          "signature": "function file(): ?UploadedFile"
+        },
+        "newClone": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 599,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function newClone(): static"
+        },
+        "withOutput": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 612,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function withOutput(Closure $callback): static"
+        },
+        "withClone": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 620,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function withClone(Closure $callback): static"
+        },
+        "toResponse": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 634,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "Illuminate\\Http\\Response",
+          "doc_return": null,
+          "signature": "function toResponse($request): Response"
+        },
+        "__serialize": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 646,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "never",
+          "doc_return": null,
+          "signature": "function __serialize(): never"
+        },
+        "toString": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 654,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": null,
+          "signature": "function toString(): string"
+        },
+        "__toString": {
+          "origin": "Illuminate\\Image\\Image",
+          "path": "src/Illuminate/Image/Image.php",
+          "line": 662,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": null,
+          "signature": "function __toString(): string"
+        }
+      }
+    },
+    "Illuminate\\Image\\ImageException": {
+      "kind": "class",
+      "path": "src/Illuminate/Image/ImageException.php",
+      "line": 7,
+      "parents": [
+        "RuntimeException"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {}
+    },
+    "Illuminate\\Image\\ImageManager": {
+      "kind": "class",
+      "path": "src/Illuminate/Image/ImageManager.php",
+      "line": 18,
+      "parents": [
+        "Illuminate\\Support\\Manager"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "fromBytes": {
+          "origin": "Illuminate\\Image\\ImageManager",
+          "path": "src/Illuminate/Image/ImageManager.php",
+          "line": 30,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "contents",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "Image",
+          "doc_return": null,
+          "signature": "function fromBytes(string $contents): Image"
+        },
+        "fromStream": {
+          "origin": "Illuminate\\Image\\ImageManager",
+          "path": "src/Illuminate/Image/ImageManager.php",
+          "line": 40,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "stream",
+              "type": "mixed",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "resource"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "Image",
+          "doc_return": null,
+          "signature": "function fromStream(mixed $stream): Image"
+        },
+        "fromBase64": {
+          "origin": "Illuminate\\Image\\ImageManager",
+          "path": "src/Illuminate/Image/ImageManager.php",
+          "line": 50,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "base64",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "Image",
+          "doc_return": null,
+          "signature": "function fromBase64(string $base64): Image"
+        },
+        "fromPath": {
+          "origin": "Illuminate\\Image\\ImageManager",
+          "path": "src/Illuminate/Image/ImageManager.php",
+          "line": 60,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "Image",
+          "doc_return": null,
+          "signature": "function fromPath(string $path): Image"
+        },
+        "fromStorage": {
+          "origin": "Illuminate\\Image\\ImageManager",
+          "path": "src/Illuminate/Image/ImageManager.php",
+          "line": 70,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "disk",
+              "type": "BackedEnum|string|null",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "Image",
+          "doc_return": null,
+          "signature": "function fromStorage(string $path, BackedEnum|string|null $disk = null): Image"
+        },
+        "fromUpload": {
+          "origin": "Illuminate\\Image\\ImageManager",
+          "path": "src/Illuminate/Image/ImageManager.php",
+          "line": 82,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "file",
+              "type": "Illuminate\\Http\\UploadedFile",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "Image",
+          "doc_return": null,
+          "signature": "function fromUpload(UploadedFile $file): Image"
+        },
+        "fromUrl": {
+          "origin": "Illuminate\\Image\\ImageManager",
+          "path": "src/Illuminate/Image/ImageManager.php",
+          "line": 90,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "url",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "Image",
+          "doc_return": null,
+          "signature": "function fromUrl(string $url): Image"
+        },
+        "createDriver": {
+          "origin": "Illuminate\\Image\\ImageManager",
+          "path": "src/Illuminate/Image/ImageManager.php",
+          "line": 104,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "driver",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "Illuminate\\Contracts\\Image\\Driver",
+          "doc_return": null,
+          "signature": "function createDriver($driver): Driver"
+        },
+        "createGdDriver": {
+          "origin": "Illuminate\\Image\\ImageManager",
+          "path": "src/Illuminate/Image/ImageManager.php",
+          "line": 124,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "Illuminate\\Image\\Drivers\\GdDriver",
+          "doc_return": null,
+          "signature": "function createGdDriver(): GdDriver"
+        },
+        "createImagickDriver": {
+          "origin": "Illuminate\\Image\\ImageManager",
+          "path": "src/Illuminate/Image/ImageManager.php",
+          "line": 132,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "Illuminate\\Image\\Drivers\\ImagickDriver",
+          "doc_return": null,
+          "signature": "function createImagickDriver(): ImagickDriver"
+        },
+        "transformUsing": {
+          "origin": "Illuminate\\Image\\ImageManager",
+          "path": "src/Illuminate/Image/ImageManager.php",
+          "line": 142,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "driver",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "transformation",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "class-string<\\Illuminate\\Contracts\\Image\\Transformation>"
+            },
+            {
+              "name": "callback",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function transformUsing(string $driver, string $transformation, callable $callback): static"
+        },
+        "applyTransformationHandlers": {
+          "origin": "Illuminate\\Image\\ImageManager",
+          "path": "src/Illuminate/Image/ImageManager.php",
+          "line": 156,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "driver",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "instance",
+              "type": "Illuminate\\Contracts\\Image\\Driver",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": null,
+          "signature": "function applyTransformationHandlers(string $driver, Driver $instance): void"
+        },
+        "getDefaultDriver": {
+          "origin": "Illuminate\\Image\\ImageManager",
+          "path": "src/Illuminate/Image/ImageManager.php",
+          "line": 166,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": null,
+          "signature": "function getDefaultDriver(): string"
+        }
+      }
+    },
+    "Illuminate\\Image\\ImageOutputOptions": {
+      "kind": "class",
+      "path": "src/Illuminate/Image/ImageOutputOptions.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "hasChanges": {
+          "origin": "Illuminate\\Image\\ImageOutputOptions",
+          "path": "src/Illuminate/Image/ImageOutputOptions.php",
+          "line": 29,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": null,
+          "signature": "function hasChanges(): bool"
+        }
+      }
+    },
+    "Illuminate\\Image\\ImagePipeline": {
+      "kind": "class",
+      "path": "src/Illuminate/Image/ImagePipeline.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Image\\ImagePipeline",
+          "path": "src/Illuminate/Image/ImagePipeline.php",
+          "line": 19,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "output",
+              "type": "ImageOutputOptions",
+              "optional": true,
+              "default": "newImageOutputOptions",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(public ImageOutputOptions $output = new ImageOutputOptions)"
+        },
+        "add": {
+          "origin": "Illuminate\\Image\\ImagePipeline",
+          "path": "src/Illuminate/Image/ImagePipeline.php",
+          "line": 27,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "transformation",
+              "type": "Illuminate\\Contracts\\Image\\Transformation",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": null,
+          "signature": "function add(Transformation $transformation): void"
+        },
+        "hasChanges": {
+          "origin": "Illuminate\\Image\\ImagePipeline",
+          "path": "src/Illuminate/Image/ImagePipeline.php",
+          "line": 35,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": null,
+          "signature": "function hasChanges(): bool"
+        },
+        "__clone": {
+          "origin": "Illuminate\\Image\\ImagePipeline",
+          "path": "src/Illuminate/Image/ImagePipeline.php",
+          "line": 43,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": null,
+          "signature": "function __clone(): void"
+        }
+      }
+    },
+    "Illuminate\\Image\\ImageServiceProvider": {
+      "kind": "class",
+      "path": "src/Illuminate/Image/ImageServiceProvider.php",
+      "line": 8,
+      "parents": [
+        "Illuminate\\Support\\ServiceProvider"
+      ],
+      "interfaces": [
+        "Illuminate\\Contracts\\Support\\DeferrableProvider"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "register": {
+          "origin": "Illuminate\\Image\\ImageServiceProvider",
+          "path": "src/Illuminate/Image/ImageServiceProvider.php",
+          "line": 13,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": null,
+          "signature": "function register(): void"
+        },
+        "provides": {
+          "origin": "Illuminate\\Image\\ImageServiceProvider",
+          "path": "src/Illuminate/Image/ImageServiceProvider.php",
+          "line": 25,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": "array<int, string>",
+          "signature": "function provides(): array"
+        }
+      }
+    },
+    "Illuminate\\Image\\Transformations\\Blur": {
+      "kind": "class",
+      "path": "src/Illuminate/Image/Transformations/Blur.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Image\\Transformation"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Image\\Transformations\\Blur",
+          "path": "src/Illuminate/Image/Transformations/Blur.php",
+          "line": 12,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "amount",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "non-negative-int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(public readonly int $amount)"
+        }
+      }
+    },
+    "Illuminate\\Image\\Transformations\\Contain": {
+      "kind": "class",
+      "path": "src/Illuminate/Image/Transformations/Contain.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Image\\Transformation"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Image\\Transformations\\Contain",
+          "path": "src/Illuminate/Image/Transformations/Contain.php",
+          "line": 13,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "width",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "positive-int"
+            },
+            {
+              "name": "height",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "positive-int"
+            },
+            {
+              "name": "background",
+              "type": "?string",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public readonly int $width,\n        public readonly int $height,\n        public readonly ?string $background = null,\n    )"
+        }
+      }
+    },
+    "Illuminate\\Image\\Transformations\\Cover": {
+      "kind": "class",
+      "path": "src/Illuminate/Image/Transformations/Cover.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Image\\Transformation"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Image\\Transformations\\Cover",
+          "path": "src/Illuminate/Image/Transformations/Cover.php",
+          "line": 13,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "width",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "positive-int"
+            },
+            {
+              "name": "height",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "positive-int"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public readonly int $width,\n        public readonly int $height,\n    )"
+        }
+      }
+    },
+    "Illuminate\\Image\\Transformations\\Crop": {
+      "kind": "class",
+      "path": "src/Illuminate/Image/Transformations/Crop.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Image\\Transformation"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Image\\Transformations\\Crop",
+          "path": "src/Illuminate/Image/Transformations/Crop.php",
+          "line": 13,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "width",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "positive-int"
+            },
+            {
+              "name": "height",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "positive-int"
+            },
+            {
+              "name": "x",
+              "type": "int",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "y",
+              "type": "int",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public readonly int $width,\n        public readonly int $height,\n        public readonly int $x = 0,\n        public readonly int $y = 0,\n    )"
+        }
+      }
+    },
+    "Illuminate\\Image\\Transformations\\FlipHorizontally": {
+      "kind": "class",
+      "path": "src/Illuminate/Image/Transformations/FlipHorizontally.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Image\\Transformation"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {}
+    },
+    "Illuminate\\Image\\Transformations\\FlipVertically": {
+      "kind": "class",
+      "path": "src/Illuminate/Image/Transformations/FlipVertically.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Image\\Transformation"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {}
+    },
+    "Illuminate\\Image\\Transformations\\Grayscale": {
+      "kind": "class",
+      "path": "src/Illuminate/Image/Transformations/Grayscale.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Image\\Transformation"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {}
+    },
+    "Illuminate\\Image\\Transformations\\Orient": {
+      "kind": "class",
+      "path": "src/Illuminate/Image/Transformations/Orient.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Image\\Transformation"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {}
+    },
+    "Illuminate\\Image\\Transformations\\Resize": {
+      "kind": "class",
+      "path": "src/Illuminate/Image/Transformations/Resize.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Image\\Transformation"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Image\\Transformations\\Resize",
+          "path": "src/Illuminate/Image/Transformations/Resize.php",
+          "line": 13,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "width",
+              "type": "?int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "positive-int|null"
+            },
+            {
+              "name": "height",
+              "type": "?int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "positive-int|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public readonly ?int $width,\n        public readonly ?int $height,\n    )"
+        }
+      }
+    },
+    "Illuminate\\Image\\Transformations\\Rotate": {
+      "kind": "class",
+      "path": "src/Illuminate/Image/Transformations/Rotate.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Image\\Transformation"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Image\\Transformations\\Rotate",
+          "path": "src/Illuminate/Image/Transformations/Rotate.php",
+          "line": 9,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "angle",
+              "type": "float",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "background",
+              "type": "?string",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public readonly float $angle,\n        public readonly ?string $background = null,\n    )"
+        }
+      }
+    },
+    "Illuminate\\Image\\Transformations\\Scale": {
+      "kind": "class",
+      "path": "src/Illuminate/Image/Transformations/Scale.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Image\\Transformation"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Image\\Transformations\\Scale",
+          "path": "src/Illuminate/Image/Transformations/Scale.php",
+          "line": 13,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "width",
+              "type": "?int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "positive-int|null"
+            },
+            {
+              "name": "height",
+              "type": "?int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "positive-int|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public readonly ?int $width,\n        public readonly ?int $height,\n    )"
+        }
+      }
+    },
+    "Illuminate\\Image\\Transformations\\Sharpen": {
+      "kind": "class",
+      "path": "src/Illuminate/Image/Transformations/Sharpen.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Image\\Transformation"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Image\\Transformations\\Sharpen",
+          "path": "src/Illuminate/Image/Transformations/Sharpen.php",
+          "line": 12,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "amount",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "non-negative-int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(public readonly int $amount)"
         }
       }
     },

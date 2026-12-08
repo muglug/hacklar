@@ -2230,6 +2230,98 @@
     "Illuminate\\JsonSchema\\ValidationRules": {
       "hack": "src/Illuminate/JsonSchema/ValidationRules.hack",
       "php": "src/Illuminate/JsonSchema/ValidationRules.php"
+    },
+    "Illuminate\\Contracts\\Image\\Driver": {
+      "hack": "src/Illuminate/Contracts/Image/Driver.hack",
+      "php": "src/Illuminate/Contracts/Image/Driver.php"
+    },
+    "Illuminate\\Contracts\\Image\\Transformation": {
+      "hack": "src/Illuminate/Contracts/Image/Transformation.hack",
+      "php": "src/Illuminate/Contracts/Image/Transformation.php"
+    },
+    "Illuminate\\Image\\Image": {
+      "hack": "src/Illuminate/Image/Image.hack",
+      "php": "src/Illuminate/Image/Image.php"
+    },
+    "Illuminate\\Image\\ImageManager": {
+      "hack": "src/Illuminate/Image/ImageManager.hack",
+      "php": "src/Illuminate/Image/ImageManager.php"
+    },
+    "Illuminate\\Image\\ImagePipeline": {
+      "hack": "src/Illuminate/Image/ImagePipeline.hack",
+      "php": "src/Illuminate/Image/ImagePipeline.php"
+    },
+    "Illuminate\\Image\\ImageOutputOptions": {
+      "hack": "src/Illuminate/Image/ImageOutputOptions.hack",
+      "php": "src/Illuminate/Image/ImageOutputOptions.php"
+    },
+    "Illuminate\\Image\\ImageException": {
+      "hack": "src/Illuminate/Image/ImageException.hack",
+      "php": "src/Illuminate/Image/ImageException.php"
+    },
+    "Illuminate\\Image\\ImageServiceProvider": {
+      "hack": "src/Illuminate/Image/ImageServiceProvider.hack",
+      "php": "src/Illuminate/Image/ImageServiceProvider.php"
+    },
+    "Illuminate\\Image\\Drivers\\InterventionDriver": {
+      "hack": "src/Illuminate/Image/Drivers/InterventionDriver.hack",
+      "php": "src/Illuminate/Image/Drivers/InterventionDriver.php"
+    },
+    "Illuminate\\Image\\Drivers\\GdDriver": {
+      "hack": "src/Illuminate/Image/Drivers/GdDriver.hack",
+      "php": "src/Illuminate/Image/Drivers/GdDriver.php"
+    },
+    "Illuminate\\Image\\Drivers\\ImagickDriver": {
+      "hack": "src/Illuminate/Image/Drivers/ImagickDriver.hack",
+      "php": "src/Illuminate/Image/Drivers/ImagickDriver.php"
+    },
+    "Illuminate\\Image\\Transformations\\Blur": {
+      "hack": "src/Illuminate/Image/Transformations/Blur.hack",
+      "php": "src/Illuminate/Image/Transformations/Blur.php"
+    },
+    "Illuminate\\Image\\Transformations\\Contain": {
+      "hack": "src/Illuminate/Image/Transformations/Contain.hack",
+      "php": "src/Illuminate/Image/Transformations/Contain.php"
+    },
+    "Illuminate\\Image\\Transformations\\Cover": {
+      "hack": "src/Illuminate/Image/Transformations/Cover.hack",
+      "php": "src/Illuminate/Image/Transformations/Cover.php"
+    },
+    "Illuminate\\Image\\Transformations\\Crop": {
+      "hack": "src/Illuminate/Image/Transformations/Crop.hack",
+      "php": "src/Illuminate/Image/Transformations/Crop.php"
+    },
+    "Illuminate\\Image\\Transformations\\FlipHorizontally": {
+      "hack": "src/Illuminate/Image/Transformations/FlipHorizontally.hack",
+      "php": "src/Illuminate/Image/Transformations/FlipHorizontally.php"
+    },
+    "Illuminate\\Image\\Transformations\\FlipVertically": {
+      "hack": "src/Illuminate/Image/Transformations/FlipVertically.hack",
+      "php": "src/Illuminate/Image/Transformations/FlipVertically.php"
+    },
+    "Illuminate\\Image\\Transformations\\Grayscale": {
+      "hack": "src/Illuminate/Image/Transformations/Grayscale.hack",
+      "php": "src/Illuminate/Image/Transformations/Grayscale.php"
+    },
+    "Illuminate\\Image\\Transformations\\Orient": {
+      "hack": "src/Illuminate/Image/Transformations/Orient.hack",
+      "php": "src/Illuminate/Image/Transformations/Orient.php"
+    },
+    "Illuminate\\Image\\Transformations\\Resize": {
+      "hack": "src/Illuminate/Image/Transformations/Resize.hack",
+      "php": "src/Illuminate/Image/Transformations/Resize.php"
+    },
+    "Illuminate\\Image\\Transformations\\Rotate": {
+      "hack": "src/Illuminate/Image/Transformations/Rotate.hack",
+      "php": "src/Illuminate/Image/Transformations/Rotate.php"
+    },
+    "Illuminate\\Image\\Transformations\\Scale": {
+      "hack": "src/Illuminate/Image/Transformations/Scale.hack",
+      "php": "src/Illuminate/Image/Transformations/Scale.php"
+    },
+    "Illuminate\\Image\\Transformations\\Sharpen": {
+      "hack": "src/Illuminate/Image/Transformations/Sharpen.hack",
+      "php": "src/Illuminate/Image/Transformations/Sharpen.php"
     }
   },
   "php_dependency_paths": {
@@ -2256,6 +2348,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "10e91ef84bdca9204dfb8c8bf79433e8dc160184240a5b7c080955ac0d9c81c2",
+  "upstream_snapshot_sha256": "5622ada5095e6e1526bb58084e770fa2b3dbf96c780f184d6754d775ac165441",
   "baseline": "laravel-parity-baseline.json"
 }
