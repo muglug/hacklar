@@ -2,10 +2,16 @@ namespace Illuminate\Support\Testing\Fakes;
 
 use namespace Hacklar;
 use namespace HH\Lib\{C, Vec};
-final class EventFake<T> extends \Illuminate\Events\Dispatcher<T> {
+// Records the events it intercepts. Laravel's fake wraps the application
+// dispatcher; here the wrapped dispatcher is optional, and events the fake
+// lets through reach it (or the fake's own listeners without one).
+final class EventFake<T>
+    extends \Illuminate\Events\Dispatcher<T>
+    implements Fake {
     private vec<T> $recorded = vec[];
     public function __construct(
         private ?(function(T): bool) $intercept = null,
+        private ?\Illuminate\Events\Dispatcher<T> $dispatcher = null,
     ) {
         parent::__construct();
     }
@@ -15,6 +21,8 @@ final class EventFake<T> extends \Illuminate\Events\Dispatcher<T> {
         ?\Hacklar\Transaction $tx = null,
     ): Awaitable<?vec<mixed>> {
         if ($this->record($event)) return null;
+        if ($this->dispatcher is nonnull)
+            return await $this->dispatcher->dispatch($event, $tx);
         return await parent::dispatch($event, $tx);
     }
     <<__Override>>
@@ -23,6 +31,8 @@ final class EventFake<T> extends \Illuminate\Events\Dispatcher<T> {
         ?\Hacklar\Transaction $tx = null,
     ): Awaitable<mixed> {
         if ($this->record($event)) return null;
+        if ($this->dispatcher is nonnull)
+            return await $this->dispatcher->until($event, $tx);
         return await parent::until($event, $tx);
     }
     <<__Override>>
@@ -30,7 +40,10 @@ final class EventFake<T> extends \Illuminate\Events\Dispatcher<T> {
         T $event,
         (function(\Throwable): void) $report,
     ): Awaitable<void> {
-        if (!$this->record($event))
+        if ($this->record($event)) return;
+        if ($this->dispatcher is nonnull)
+            await $this->dispatcher->dispatchSafely($event, $report);
+        else
             await parent::dispatchSafely($event, $report);
     }
     private function record(T $event): bool {

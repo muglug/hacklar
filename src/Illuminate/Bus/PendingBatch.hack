@@ -29,7 +29,8 @@ case type AllowFailures = bool | string | vec<string>;
  * once outside a request. dispatchIf/dispatchUnless take a bool. The
  * Conditionable trait is not ported.
  */
-final class PendingBatch {
+<<__Sealed(\Illuminate\Support\Testing\Fakes\PendingBatchFake::class)>>
+class PendingBatch {
     // The batch name.
     public string $name = '';
 

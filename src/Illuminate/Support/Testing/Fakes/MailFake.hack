@@ -36,7 +36,7 @@ case type MailFakeCallback = MailFakeFilter | int | string | vec<string>;
  * in. Laravel's fake forwards other calls to the manager through __call;
  * that is not ported. Failed assertions throw invariant violations.
  */
-final class MailFake implements Factory, Mailer, MailQueue {
+final class MailFake implements Factory, Mailer, MailQueue, Fake {
     // The mailer currently being used to send a message.
     protected ?string $currentMailer;
 
@@ -345,17 +345,17 @@ final class MailFake implements Factory, Mailer, MailQueue {
 
     // Begin the process of mailing a mailable class instance.
     public function to(MailAddresses $users): PendingMail {
-        return (new PendingMail($this))->to($users);
+        return (new PendingMailFake($this))->to($users);
     }
 
     // Begin the process of mailing a mailable class instance.
     public function cc(MailAddresses $users): PendingMail {
-        return (new PendingMail($this))->cc($users);
+        return (new PendingMailFake($this))->cc($users);
     }
 
     // Begin the process of mailing a mailable class instance.
     public function bcc(MailAddresses $users): PendingMail {
-        return (new PendingMail($this))->bcc($users);
+        return (new PendingMailFake($this))->bcc($users);
     }
 
     // Send a new message with only a raw text part; the fake drops it.
