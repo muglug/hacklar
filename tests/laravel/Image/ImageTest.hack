@@ -80,9 +80,6 @@ type ImageTestOptions = shape(
  * - toResponse() takes any request; the cases pass null.
  * - Where upstream marks a case skipped (AVIF unrecognized by fileinfo,
  *   Imagick without JXL), the case returns early.
- *
- * Left out:
- * - test_implements_responsable: there is no Responsable contract here.
  */
 final class ImageTest extends TestCase {
 
@@ -1112,6 +1109,15 @@ final class ImageTest extends TestCase {
         $image = new Image($this->fakeImageContents());
 
         self::assertInstanceOf(\StringishObject::class, $image);
+    }
+
+    public function test_implements_responsable(): void {
+        $image = new Image($this->fakeImageContents());
+
+        self::assertInstanceOf(
+            \Illuminate\Contracts\Support\Responsable::class,
+            $image,
+        );
     }
 
     public function test_to_string_returns_data_uri(): void {

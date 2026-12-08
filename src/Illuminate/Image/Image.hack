@@ -40,11 +40,11 @@ case type ImageContents = string | (function(): string);
 // - when()/unless() return the callback's result, as Laravel's
 //   Conditionable does, so the immutable clones they make are kept;
 //   Macroable is not ported.
-// - There is no Responsable contract; toResponse() is kept.
 // - Serializing throws from __sleep() (Laravel's __serialize).
 // - toBytes() wraps driver Exceptions; Hack's exceptions take only an
 //   Exception as their previous, so Errors pass through unwrapped.
-final class Image implements \StringishObject {
+final class Image
+    implements \StringishObject, \Illuminate\Contracts\Support\Responsable {
     // The image processing pipeline.
     protected ImagePipeline $pipeline;
 

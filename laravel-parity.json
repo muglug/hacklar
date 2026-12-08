@@ -2574,6 +2574,150 @@
     "Illuminate\\Image\\Transformations\\Sharpen": {
       "hack": "src/Illuminate/Image/Transformations/Sharpen.hack",
       "php": "src/Illuminate/Image/Transformations/Sharpen.php"
+    },
+    "Illuminate\\Console\\View\\TaskResult": {
+      "hack": "src/Illuminate/Console/View/TaskResult.hack",
+      "php": "src/Illuminate/Console/View/TaskResult.php"
+    },
+    "Illuminate\\Console\\View\\Components\\Component": {
+      "hack": "src/Illuminate/Console/View/Components/Component.hack",
+      "php": "src/Illuminate/Console/View/Components/Component.php"
+    },
+    "Illuminate\\Console\\View\\Components\\Factory": {
+      "hack": "src/Illuminate/Console/View/Components/Factory.hack",
+      "php": "src/Illuminate/Console/View/Components/Factory.php"
+    },
+    "Illuminate\\Console\\View\\Components\\Alert": {
+      "hack": "src/Illuminate/Console/View/Components/Alert.hack",
+      "php": "src/Illuminate/Console/View/Components/Alert.php"
+    },
+    "Illuminate\\Console\\View\\Components\\Ask": {
+      "hack": "src/Illuminate/Console/View/Components/Ask.hack",
+      "php": "src/Illuminate/Console/View/Components/Ask.php"
+    },
+    "Illuminate\\Console\\View\\Components\\AskWithCompletion": {
+      "hack": "src/Illuminate/Console/View/Components/AskWithCompletion.hack",
+      "php": "src/Illuminate/Console/View/Components/AskWithCompletion.php"
+    },
+    "Illuminate\\Console\\View\\Components\\BulletList": {
+      "hack": "src/Illuminate/Console/View/Components/BulletList.hack",
+      "php": "src/Illuminate/Console/View/Components/BulletList.php"
+    },
+    "Illuminate\\Console\\View\\Components\\Choice": {
+      "hack": "src/Illuminate/Console/View/Components/Choice.hack",
+      "php": "src/Illuminate/Console/View/Components/Choice.php"
+    },
+    "Illuminate\\Console\\View\\Components\\Confirm": {
+      "hack": "src/Illuminate/Console/View/Components/Confirm.hack",
+      "php": "src/Illuminate/Console/View/Components/Confirm.php"
+    },
+    "Illuminate\\Console\\View\\Components\\Error": {
+      "hack": "src/Illuminate/Console/View/Components/Error.hack",
+      "php": "src/Illuminate/Console/View/Components/Error.php"
+    },
+    "Illuminate\\Console\\View\\Components\\Info": {
+      "hack": "src/Illuminate/Console/View/Components/Info.hack",
+      "php": "src/Illuminate/Console/View/Components/Info.php"
+    },
+    "Illuminate\\Console\\View\\Components\\Line": {
+      "hack": "src/Illuminate/Console/View/Components/Line.hack",
+      "php": "src/Illuminate/Console/View/Components/Line.php"
+    },
+    "Illuminate\\Console\\View\\Components\\Secret": {
+      "hack": "src/Illuminate/Console/View/Components/Secret.hack",
+      "php": "src/Illuminate/Console/View/Components/Secret.php"
+    },
+    "Illuminate\\Console\\View\\Components\\Success": {
+      "hack": "src/Illuminate/Console/View/Components/Success.hack",
+      "php": "src/Illuminate/Console/View/Components/Success.php"
+    },
+    "Illuminate\\Console\\View\\Components\\Task": {
+      "hack": "src/Illuminate/Console/View/Components/Task.hack",
+      "php": "src/Illuminate/Console/View/Components/Task.php"
+    },
+    "Illuminate\\Console\\View\\Components\\TwoColumnDetail": {
+      "hack": "src/Illuminate/Console/View/Components/TwoColumnDetail.hack",
+      "php": "src/Illuminate/Console/View/Components/TwoColumnDetail.php"
+    },
+    "Illuminate\\Console\\View\\Components\\Warn": {
+      "hack": "src/Illuminate/Console/View/Components/Warn.hack",
+      "php": "src/Illuminate/Console/View/Components/Warn.php"
+    },
+    "Illuminate\\Console\\View\\Components\\Mutators\\EnsureDynamicContentIsHighlighted": {
+      "hack": "src/Illuminate/Console/View/Components/Mutators/EnsureDynamicContentIsHighlighted.hack",
+      "php": "src/Illuminate/Console/View/Components/Mutators/EnsureDynamicContentIsHighlighted.php"
+    },
+    "Illuminate\\Console\\View\\Components\\Mutators\\EnsureNoPunctuation": {
+      "hack": "src/Illuminate/Console/View/Components/Mutators/EnsureNoPunctuation.hack",
+      "php": "src/Illuminate/Console/View/Components/Mutators/EnsureNoPunctuation.php"
+    },
+    "Illuminate\\Console\\View\\Components\\Mutators\\EnsurePunctuation": {
+      "hack": "src/Illuminate/Console/View/Components/Mutators/EnsurePunctuation.hack",
+      "php": "src/Illuminate/Console/View/Components/Mutators/EnsurePunctuation.php"
+    },
+    "Illuminate\\Console\\View\\Components\\Mutators\\EnsureRelativePaths": {
+      "hack": "src/Illuminate/Console/View/Components/Mutators/EnsureRelativePaths.hack",
+      "php": "src/Illuminate/Console/View/Components/Mutators/EnsureRelativePaths.php"
+    },
+    "Illuminate\\Console\\Concerns\\InteractsWithIO": {
+      "hack": "src/Illuminate/Console/Concerns/InteractsWithIO.hack",
+      "php": "src/Illuminate/Console/Concerns/InteractsWithIO.php"
+    },
+    "Illuminate\\Contracts\\Support\\Responsable": {
+      "hack": "src/Illuminate/Contracts/Support/Responsable.hack",
+      "php": "src/Illuminate/Contracts/Support/Responsable.php"
+    },
+    "Illuminate\\Http\\Resources\\Attributes\\Collects": {
+      "hack": "src/Illuminate/Http/Resources/Attributes/Collects.hack",
+      "php": "src/Illuminate/Http/Resources/Attributes/Collects.php"
+    },
+    "Illuminate\\Http\\Resources\\Attributes\\PreserveKeys": {
+      "hack": "src/Illuminate/Http/Resources/Attributes/PreserveKeys.hack",
+      "php": "src/Illuminate/Http/Resources/Attributes/PreserveKeys.php"
+    },
+    "Illuminate\\Http\\Resources\\CollectsResources": {
+      "hack": "src/Illuminate/Http/Resources/CollectsResources.hack",
+      "php": "src/Illuminate/Http/Resources/CollectsResources.php"
+    },
+    "Illuminate\\Http\\Resources\\ConditionallyLoadsAttributes": {
+      "hack": "src/Illuminate/Http/Resources/ConditionallyLoadsAttributes.hack",
+      "php": "src/Illuminate/Http/Resources/ConditionallyLoadsAttributes.php"
+    },
+    "Illuminate\\Http\\Resources\\DelegatesToResource": {
+      "hack": "src/Illuminate/Http/Resources/DelegatesToResource.hack",
+      "php": "src/Illuminate/Http/Resources/DelegatesToResource.php"
+    },
+    "Illuminate\\Http\\Resources\\MergeValue": {
+      "hack": "src/Illuminate/Http/Resources/MergeValue.hack",
+      "php": "src/Illuminate/Http/Resources/MergeValue.php"
+    },
+    "Illuminate\\Http\\Resources\\MissingValue": {
+      "hack": "src/Illuminate/Http/Resources/MissingValue.hack",
+      "php": "src/Illuminate/Http/Resources/MissingValue.php"
+    },
+    "Illuminate\\Http\\Resources\\PotentiallyMissing": {
+      "hack": "src/Illuminate/Http/Resources/PotentiallyMissing.hack",
+      "php": "src/Illuminate/Http/Resources/PotentiallyMissing.php"
+    },
+    "Illuminate\\Http\\Resources\\Json\\JsonResource": {
+      "hack": "src/Illuminate/Http/Resources/Json/JsonResource.hack",
+      "php": "src/Illuminate/Http/Resources/Json/JsonResource.php"
+    },
+    "Illuminate\\Http\\Resources\\Json\\ResourceCollection": {
+      "hack": "src/Illuminate/Http/Resources/Json/ResourceCollection.hack",
+      "php": "src/Illuminate/Http/Resources/Json/ResourceCollection.php"
+    },
+    "Illuminate\\Http\\Resources\\Json\\AnonymousResourceCollection": {
+      "hack": "src/Illuminate/Http/Resources/Json/AnonymousResourceCollection.hack",
+      "php": "src/Illuminate/Http/Resources/Json/AnonymousResourceCollection.php"
+    },
+    "Illuminate\\Http\\Resources\\Json\\ResourceResponse": {
+      "hack": "src/Illuminate/Http/Resources/Json/ResourceResponse.hack",
+      "php": "src/Illuminate/Http/Resources/Json/ResourceResponse.php"
+    },
+    "Illuminate\\Http\\Resources\\Json\\PaginatedResourceResponse": {
+      "hack": "src/Illuminate/Http/Resources/Json/PaginatedResourceResponse.hack",
+      "php": "src/Illuminate/Http/Resources/Json/PaginatedResourceResponse.php"
     }
   },
   "php_dependency_paths": {
@@ -2600,6 +2744,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "f4779b5e4d973902fc8fc55491557b21c99c66d257133c892bfd299ecca54c1d",
+  "upstream_snapshot_sha256": "1c8d951a6269907e4b66e462ebd6a0773c3fcdf66da9248d0cd5fd8dad125db8",
   "baseline": "laravel-parity-baseline.json"
 }
