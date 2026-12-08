@@ -1,6 +1,7 @@
 namespace Hacklar\Test\Laravel\Filesystem;
 
-use type Hacklar\Test\Laravel\{DataProvider, TestCase};
+use type Hacklar\Test\Laravel\TestCase;
+use type HackCompat\Testing\DataProvider;
 use function Illuminate\Filesystem\join_paths;
 
 /**

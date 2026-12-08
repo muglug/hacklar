@@ -1,6 +1,7 @@
 namespace Hacklar\Test\Laravel\Integration\Http\Resources\Json;
 
-use type Hacklar\Test\Laravel\{DataProvider, TestCase};
+use type Hacklar\Test\Laravel\TestCase;
+use type HackCompat\Testing\DataProvider;
 use type Hacklar\Test\Laravel\Integration\Http\Fixtures\Post;
 use type Illuminate\Http\Request;
 use type Illuminate\Http\Resources\Json\ResourceCollection;

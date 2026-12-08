@@ -2,7 +2,8 @@ namespace Hacklar\Test\Laravel\Auth;
 
 use namespace HH\Lib\Vec;
 use type HackCompat\Auth\{Policy, PolicyDefaults};
-use type Hacklar\Test\Laravel\{DataProvider, TestCase};
+use type Hacklar\Test\Laravel\TestCase;
+use type HackCompat\Testing\DataProvider;
 use type Illuminate\Auth\Access\{
     AuthorizationDecision,
     AuthorizationException,

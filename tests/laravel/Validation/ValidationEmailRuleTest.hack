@@ -1,7 +1,8 @@
 namespace Hacklar\Test\Laravel\Validation;
 
 use namespace HH\Lib\Str;
-use type Hacklar\Test\Laravel\{DataProvider, TestCase};
+use type Hacklar\Test\Laravel\TestCase;
+use type HackCompat\Testing\DataProvider;
 use type Illuminate\Translation\{ArrayLoader, Translator};
 use type Illuminate\Validation\{Rule, Validator};
 use type Illuminate\Validation\Rules\Email;

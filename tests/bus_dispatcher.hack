@@ -312,9 +312,13 @@ async function console_bus_dispatch(): Awaitable<void> {
         await $bus->dispatchAfterResponse(() ==> $io->line('after'));
         await $io->line('during');
     });
-    $result =
-        await \Hacklar\Testing\ConsoleCommand::run($console, vec['bus-defer']);
-    $result->assertSuccessful()->assertOutputContains("during\nafter\n");
+    $result = \Hacklar\Test\Support\artisan($console, vec['bus-defer'])
+        ->assertSuccessful();
+    await $result->run();
+    invariant(
+        \HH\Lib\Str\contains($result->output(), "during\nafter\n"),
+        'Deferred bus work runs after the command output',
+    );
 }
 
 async function direct_bus_contract(): Awaitable<void> {

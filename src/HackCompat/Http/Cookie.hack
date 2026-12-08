@@ -1,6 +1,6 @@
 namespace HackCompat\Http;
 
-use namespace HH\Lib\{Math, Regex, Str};
+use namespace HH\Lib\{C, Math, Regex, Str};
 
 /**
  * The value Laravel's cookie APIs return in place of Symfony's
@@ -47,6 +47,45 @@ final class Cookie {
                 'The "sameSite" parameter value is not valid.',
             );
         $this->sameSite = $sameSite;
+    }
+
+    // Symfony's Cookie::fromString: the cookie a Set-Cookie line sets.
+    public static function fromString(
+        string $cookie,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        bool $decode = false,
+    ): Cookie {
+        $parts = Str\split($cookie, ';');
+        $pair = Str\split(Str\trim($parts[0]), '=', 2);
+        $name = $decode ? \urldecode($pair[0]) : $pair[0];
+        $value = $pair[1] ?? null;
+        $attributes = dict[];
+        foreach (\HH\Lib\Vec\drop($parts, 1) as $part) {
+            $attribute = Str\split(Str\trim($part), '=', 2);
+            if ($attribute[0] === '') continue;
+            $attributes[Str\lowercase($attribute[0])] = $attribute[1] ?? '';
+        }
+        $expire = 0;
+        $expires = $attributes['expires'] ?? null;
+        if ($expires is nonnull) {
+            $time = \strtotime($expires);
+            if ($time is int) $expire = $time;
+        }
+        $maxAge = $attributes['max-age'] ?? null;
+        if ($maxAge is nonnull && ((int)$maxAge > 0 || $expire > \time()))
+            $expire = \time() + (int)$maxAge;
+        return new Cookie(
+            $name,
+            $value is null ? null : \rawurldecode($value),
+            $expire,
+            $attributes['path'] ?? '/',
+            $attributes['domain'] ?? null,
+            C\contains_key($attributes, 'secure'),
+            C\contains_key($attributes, 'httponly'),
+            true,
+            $attributes['samesite'] ?? null,
+            C\contains_key($attributes, 'partitioned'),
+        );
     }
 
     public function getName(): string {

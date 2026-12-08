@@ -1,6 +1,7 @@
 namespace Hacklar\Test\Laravel\Cache;
 
-use type Hacklar\Test\Laravel\{DataProvider, TestCase};
+use type Hacklar\Test\Laravel\TestCase;
+use type HackCompat\Testing\DataProvider;
 use type Illuminate\Cache\RateLimiter;
 use type Illuminate\Cache\RateLimiting\Limit;
 

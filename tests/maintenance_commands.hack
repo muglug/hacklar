@@ -2,13 +2,12 @@ namespace Hacklar\Test;
 
 use namespace HH\Lib\{OS, Regex, Str};
 use type HH\Lib\Ref;
-use type Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use type Illuminate\Contracts\Http\Kernel as HttpKernel;
 use type Illuminate\Foundation\{Application, FileBasedMaintenanceMode};
 use type Illuminate\Foundation\Events\MaintenanceModeEnabled;
 use type Illuminate\Http\Request;
 use type Hacklar\{MaintenanceModeEvents, MaintenanceModeView};
-use type Hacklar\Testing\ConsoleCommand;
+use type Illuminate\Testing\PendingCommand;
 
 async function maintenance_command_transitions(
     string $directory,
@@ -35,29 +34,31 @@ async function maintenance_command_transitions(
             $active = await $mode->active();
             $state->value[] = tuple($event is MaintenanceModeEnabled, $active);
         });
-    $console = $app->service<ConsoleKernel>();
-    $alreadyUp = await ConsoleCommand::run($console, vec['up']);
-    $alreadyUp->assertSuccessful()->assertOutputContains('already up');
-    $bad = await ConsoleCommand::run($console, vec['down', '--status=600']);
-    $bad->assertExitCode(2)->assertErrorContains('Invalid --status value');
-    $badRedirect = await ConsoleCommand::run(
-        $console,
-        vec['down', '--redirect=https://example.invalid'],
-    );
-    $badRedirect->assertExitCode(2)
-        ->assertErrorContains('Expected a local path');
-    $renderFailure =
-        await ConsoleCommand::run($console, vec['down', '--render=unknown']);
-    $renderFailure->assertExitCode(1)
-        ->assertErrorContains('Unknown maintenance template');
+    $artisan = (string $command, vec<string> $parameters = vec[]) ==>
+        new PendingCommand($app->container(), $command, $parameters);
+    await $artisan('up')
+        ->assertSuccessful()
+        ->expectsOutputToContain('already up')
+        ->run();
+    await $artisan('down', vec['--status=600'])
+        ->assertExitCode(2)
+        ->expectsOutputToContain('Invalid --status value')
+        ->run();
+    await $artisan('down', vec['--redirect=https://example.invalid'])
+        ->assertExitCode(2)
+        ->expectsOutputToContain('Expected a local path')
+        ->run();
+    await $artisan('down', vec['--render=unknown'])
+        ->assertExitCode(1)
+        ->expectsOutputToContain('Unknown maintenance template')
+        ->run();
     $active = await $mode->active();
     invariant(
         !$active && $state->value === vec[],
         'Failures and idempotent up preserve state',
     );
 
-    $down = await ConsoleCommand::run($console, vec[
-        'down',
+    await $artisan('down', vec[
         '--redirect=offline/',
         '--retry=2026-12-06T20:00:00-03:00',
         '--refresh=5',
@@ -65,10 +66,11 @@ async function maintenance_command_transitions(
         '--secret=staff/only',
         '--with-secret',
         '--render=offline',
-    ]);
-    $down->assertSuccessful()
-        ->assertOutputContains('Application is now in maintenance mode.')
-        ->assertOutputContains('[/staff/only]');
+    ])
+        ->assertSuccessful()
+        ->expectsOutputToContain('Application is now in maintenance mode.')
+        ->expectsOutputToContain('[/staff/only]')
+        ->run();
     $stored = await (new FileBasedMaintenanceMode($directory))->data();
     invariant(
         $stored ===
@@ -93,23 +95,23 @@ async function maintenance_command_transitions(
         'The HTTP middleware uses the state written by Artisan',
     );
 
-    $update = await ConsoleCommand::run(
-        $console,
-        vec['down', '--with-secret', '--retry=12'],
-    );
-    $update->assertSuccessful()
-        ->assertOutputContains('Maintenance mode options updated.');
+    $update = $artisan('down', vec['--with-secret', '--retry=12'])
+        ->assertSuccessful()
+        ->expectsOutputToContain('Maintenance mode options updated.');
+    await $update->run();
     $updated = await $mode->data();
     $random = $updated['secret'] ?? '';
     invariant(
         Regex\matches($random, re'/^[a-zA-Z0-9]{32}$/') &&
-            Str\contains($update->output, '[/'.$random.']') &&
+            Str\contains($update->output(), '[/'.$random.']') &&
             ($updated['retry'] ?? null) === 12 &&
             ($updated['status'] ?? null) === 503,
         'Repeated down replaces previous options and creates a usable secret',
     );
-    $up = await ConsoleCommand::run($console, vec['up']);
-    $up->assertSuccessful()->assertOutputContains('Application is now live.');
+    await $artisan('up')
+        ->assertSuccessful()
+        ->expectsOutputToContain('Application is now live.')
+        ->run();
     $active = await $mode->active();
     invariant(
         !$active &&

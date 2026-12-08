@@ -1,7 +1,8 @@
 namespace Hacklar\Test\Laravel\JsonSchema;
 
 use namespace HH\Lib\{C, Dict, Vec};
-use type Hacklar\Test\Laravel\{DataProvider, TestCase};
+use type Hacklar\Test\Laravel\TestCase;
+use type HackCompat\Testing\DataProvider;
 use type Illuminate\Contracts\JsonSchema\JsonSchema as JsonSchemaContract;
 use type Illuminate\JsonSchema\{JsonSchema, JsonSchemaTypeFactory};
 use type Illuminate\JsonSchema\Types\ObjectType;

@@ -10,7 +10,7 @@ use type Illuminate\Session\Middleware\StartSession;
 use type Illuminate\Validation\{AfterValidationCallback, Validator};
 use type Hacklar\{RouteModelBinding};
 use type HackCompat\{Handler};
-use type Hacklar\Testing\Client;
+use type Hacklar\Test\Support\FeatureTest;
 
 type PrecognitionInput = shape('name' => string, 'confirmation' => string);
 
@@ -153,16 +153,17 @@ function preview_application(Ref<vec<string>> $stages): Application {
 async function precognition_tests(): Awaitable<void> {
     $stages = new Ref<vec<string>>(vec[]);
     $client =
-        await Client::create(vec[], $_db ==> preview_application($stages));
+        await FeatureTest::create(vec[], $_db ==> preview_application($stages));
     try {
         $preview = dict['Precognition' => 'true'];
         $formData = dict['nickname' => 'Ada', 'confirmation' => 'yes'];
-        $normal = await $client->request('POST', '/form', $formData);
+        $normal = await $client->json('POST', '/form', $formData);
         invariant(
-            $normal->status === 201 &&
-                ($normal->headers['vary'] ?? null) ===
+            $normal->status() === 201 &&
+                ($normal->baseResponse->headers['vary'] ?? null) ===
                     'Accept-Language, Precognition' &&
-                ($normal->headers['Precognition'] ?? null) is null &&
+                ($normal->baseResponse->headers['Precognition'] ?? null)
+                    is null &&
                 $stages->value ===
                     vec[
                         'prepare',
@@ -177,7 +178,7 @@ async function precognition_tests(): Awaitable<void> {
         );
 
         $stages->value = vec[];
-        $partial = await $client->request(
+        $partial = await $client->json(
             'POST',
             '/form',
             dict['nickname' => 'Ada'],
@@ -187,28 +188,35 @@ async function precognition_tests(): Awaitable<void> {
             ],
         );
         invariant(
-            $partial->status === 204 &&
-                $partial->body === '' &&
-                ($partial->headers['Precognition'] ?? null) === 'true' &&
-                ($partial->headers['Precognition-Success'] ?? null) ===
+            $partial->status() === 204 &&
+                $partial->getContent() === '' &&
+                ($partial->baseResponse->headers['Precognition'] ?? null) ===
                     'true' &&
-                ($partial->headers['vary'] ?? null) ===
+                (
+                    $partial->baseResponse->headers['Precognition-Success'] ??
+                    null
+                ) ===
+                    'true' &&
+                ($partial->baseResponse->headers['vary'] ?? null) ===
                     'Accept-Language, Precognition' &&
                 $stages->value ===
                     vec['prepare', 'authorize', 'configure', 'after'],
             'A partial preview completes before required typed output and preserves the Vary response',
         );
-        $session = await $client->request('GET', '/session');
+        $session = await $client->json('GET', '/session');
         invariant(
-            Client::jsonObject($session) === dict['preview_write' => false],
+            ($session->json() as dict<_, _>) === dict['preview_write' => false],
             'Accepted previews leave the persisted session unchanged',
         );
 
         $stages->value = vec[];
-        $full = await $client->request('POST', '/form', $formData, $preview);
+        $full = await $client->json('POST', '/form', $formData, $preview);
         invariant(
-            $full->status === 204 &&
-                ($full->headers['Precognition-Success'] ?? null) === 'true' &&
+            $full->status() === 204 &&
+                (
+                    $full->baseResponse->headers['Precognition-Success'] ?? null
+                ) ===
+                    'true' &&
                 $stages->value ===
                     vec[
                         'prepare',
@@ -221,84 +229,89 @@ async function precognition_tests(): Awaitable<void> {
             'A full preview prepares and validates the form without calling the action',
         );
 
-        $auth = await $client->request(
+        $auth = await $client->json(
             'POST',
             '/form',
             dict['denied' => true],
             dict['Precognition' => 'true', 'Precognition-Validate-Only' => ''],
         );
         invariant(
-            $auth->status === 403 &&
-                ($auth->headers['Precognition'] ?? null) === 'true' &&
-                ($auth->headers['Vary'] ?? null) === 'Precognition' &&
-                ($auth->headers['Precognition-Success'] ?? null) is null,
+            $auth->status() === 403 &&
+                ($auth->baseResponse->headers['Precognition'] ?? null) ===
+                    'true' &&
+                ($auth->baseResponse->headers['Vary'] ?? null) ===
+                    'Precognition' &&
+                ($auth->baseResponse->headers['Precognition-Success'] ?? null)
+                    is null,
             'Authorization still controls preview responses',
         );
         $forbidden =
-            await $client->request('POST', '/form/locked', $formData, $preview);
-        $bound = await $client->request(
-            'POST',
-            '/form/writable',
-            $formData,
-            $preview,
-        );
-        $missing = await $client->request(
-            'POST',
-            '/form/missing',
-            $formData,
-            $preview,
-        );
+            await $client->json('POST', '/form/locked', $formData, $preview);
+        $bound =
+            await $client->json('POST', '/form/writable', $formData, $preview);
+        $missing =
+            await $client->json('POST', '/form/missing', $formData, $preview);
         invariant(
-            $forbidden->status === 403 &&
-                $bound->status === 204 &&
-                ($bound->headers['Precognition-Success'] ?? null) === 'true' &&
-                $missing->status === 404 &&
-                ($missing->headers['Precognition'] ?? null) === 'true',
+            $forbidden->status() === 403 &&
+                $bound->status() === 204 &&
+                (
+                    $bound->baseResponse->headers['Precognition-Success'] ??
+                    null
+                ) ===
+                    'true' &&
+                $missing->status() === 404 &&
+                ($missing->baseResponse->headers['Precognition'] ?? null) ===
+                    'true',
             'A preview resolves route bindings before authorizing the form',
         );
 
-        $after = await $client->request(
+        $after = await $client->json(
             'POST',
             '/form',
             dict['reject_after' => true],
             dict['Precognition' => 'true', 'Precognition-Validate-Only' => ''],
         );
         invariant(
-            $after->status === 422 &&
-                (Client::jsonObject($after)['errors'] ?? null) ===
+            $after->status() === 422 &&
+                (($after->json() as dict<_, _>)['errors'] ?? null) ===
                     dict['preview' => vec['Post-validation rejection.']] &&
-                ($after->headers['Precognition'] ?? null) === 'true',
+                ($after->baseResponse->headers['Precognition'] ?? null) ===
+                    'true',
             'An empty filter still runs and reports post-validation hooks',
         );
 
-        $raw = await $client->request('GET', '/raw', dict[], $preview);
-        $get = await $client->request('GET', '/previewable', dict[], $preview);
+        $raw = await $client->json('GET', '/raw', dict[], $preview);
+        $get = await $client->json('GET', '/previewable', dict[], $preview);
         invariant(
-            $raw->status === 200 &&
-                $raw->body === 'raw' &&
-                ($raw->headers['Precognition'] ?? null) is null &&
-                $get->status === 204 &&
-                ($get->headers['Precognition-Success'] ?? null) === 'true',
+            $raw->status() === 200 &&
+                $raw->getContent() === 'raw' &&
+                ($raw->baseResponse->headers['Precognition'] ?? null) is null &&
+                $get->status() === 204 &&
+                (
+                    $get->baseResponse->headers['Precognition-Success'] ?? null
+                ) ===
+                    'true',
             'Only opted-in routes skip their actions on a preview',
         );
 
-        $early =
-            await $client->request('GET', '/short-circuit', dict[], $preview);
+        $early = await $client->json('GET', '/short-circuit', dict[], $preview);
         invariant(
-            $early->status === 204 &&
-                ($early->headers['Precognition'] ?? null) === 'true' &&
-                ($early->headers['Precognition-Success'] ?? null) is null,
+            $early->status() === 204 &&
+                ($early->baseResponse->headers['Precognition'] ?? null) ===
+                    'true' &&
+                ($early->baseResponse->headers['Precognition-Success'] ?? null)
+                    is null,
             'A middleware short circuit carries the protocol header without signaling validation success',
         );
 
         await check_preview_fields($client);
     } finally {
-        await $client->db->close();
+        await $client->close();
     }
     echo "Precognitive request lifecycle passed\n";
 }
 
-async function check_preview_fields(Client $client): Awaitable<void> {
+async function check_preview_fields(FeatureTest $client): Awaitable<void> {
     $input = dict[
         'users' => vec[dict[], dict['email' => 'invalid']],
         'literal.dot' => 'invalid',
@@ -318,35 +331,41 @@ async function check_preview_fields(Client $client): Awaitable<void> {
             ],
         ] as $filter => $errors
     ) {
-        $response = await $client->request('POST', '/form', $input, dict[
+        $response = await $client->json('POST', '/form', $input, dict[
             'Precognition' => 'true',
             'Precognition-Validate-Only' => $filter,
         ]);
         invariant(
-            $response->status === 422 &&
-                (Client::jsonObject($response)['errors'] ?? null) === $errors &&
-                ($response->headers['Precognition'] ?? null) === 'true' &&
-                ($response->headers['Precognition-Success'] ?? null) is null,
+            $response->status() === 422 &&
+                (($response->json() as dict<_, _>)['errors'] ?? null) ===
+                    $errors &&
+                ($response->baseResponse->headers['Precognition'] ?? null) ===
+                    'true' &&
+                (
+                    $response->baseResponse->headers['Precognition-Success'] ??
+                    null
+                ) is null,
             'A preview filters concrete indices and preserves escaped dots and literal spaces',
         );
     }
 
-    $shallow = await $client->request('POST', '/form', $input, dict[
+    $shallow = await $client->json('POST', '/form', $input, dict[
         'Precognition' => 'true',
         'Precognition-Validate-Only' => 'users.*',
     ]);
-    $empty = await $client->request('POST', '/form', $input, dict[
+    $empty = await $client->json('POST', '/form', $input, dict[
         'Precognition' => 'true',
         'Precognition-Validate-Only' => '',
     ]);
-    $notAccepted = await $client->request('POST', '/form', $input, dict[
+    $notAccepted = await $client->json('POST', '/form', $input, dict[
         'Precognition-Validate-Only' => '',
     ]);
     invariant(
-        $shallow->status === 204 &&
-            $empty->status === 204 &&
-            $notAccepted->status === 422 &&
-            ($notAccepted->headers['Precognition'] ?? null) is null,
+        $shallow->status() === 204 &&
+            $empty->status() === 204 &&
+            $notAccepted->status() === 422 &&
+            ($notAccepted->baseResponse->headers['Precognition'] ?? null)
+                is null,
         'Wildcards match one segment and filter fields only on accepted requests',
     );
 

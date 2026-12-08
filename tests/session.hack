@@ -1043,7 +1043,9 @@ async function typed_session_contract(
             shape('principal' => $request->principal),
         ),
     );
-    $legacyJson = Hacklar\Testing\Client::jsonObject($legacy);
+    $legacyJson = (
+        (new \Illuminate\Testing\TestResponse($legacy))->json() as dict<_, _>
+    );
     invariant(
         $legacy->status === 200 &&
             ($legacyJson['principal'] ?? null) === 'customer-42',
@@ -1637,7 +1639,10 @@ async function auth_manager_contract(Connection $db): Awaitable<void> {
 
     $issued = await $browser->login(new Request('GET', '/'), 'guard-customer');
     $cookies = session_response_cookies($issued);
-    $csrf = Hacklar\Testing\Client::jsonObject($issued)['csrf'] ?? null;
+    $csrf = (
+        (new \Illuminate\Testing\TestResponse($issued))->json() as dict<_, _>
+    )['csrf'] ??
+        null;
     $headers = dict['x-user' => 'guard-next'];
     $apiRequest = new Request('GET', '/first', '', $headers, $cookies);
     $webRequest = new Request('GET', '/first', '', dict[], $cookies);
@@ -1645,8 +1650,14 @@ async function auth_manager_contract(Connection $db): Awaitable<void> {
         $apiResponse = await $app->handle($apiRequest);
         $webResponse = await $app->handle($webRequest);
     }
-    $api = Hacklar\Testing\Client::jsonObject($apiResponse);
-    $web = Hacklar\Testing\Client::jsonObject($webResponse);
+    $api = (
+        (new \Illuminate\Testing\TestResponse($apiResponse))->json()
+            as dict<_, _>
+    );
+    $web = (
+        (new \Illuminate\Testing\TestResponse($webResponse))->json()
+            as dict<_, _>
+    );
     invariant(
         $api ===
             dict['guard' => 'api', 'user' => 'guard-next', 'csrf' => null] &&
@@ -1660,19 +1671,27 @@ async function auth_manager_contract(Connection $db): Awaitable<void> {
             $callbackCalls->value === 2,
         'Concurrent requests use independent named defaults and resolve each callback once',
     );
-    $reselected = Hacklar\Testing\Client::jsonObject(
-        await $app->handle(
-            new Request('GET', '/restore', '', $headers, $cookies),
-        ),
+    $reselected = (
+        (
+            new \Illuminate\Testing\TestResponse(
+                await $app->handle(
+                    new Request('GET', '/restore', '', $headers, $cookies),
+                ),
+            )
+        )->json() as dict<_, _>
     );
     invariant(
         $reselected === $web,
         'Selecting the previously cached browser guard restores its typed user and CSRF token',
     );
-    $default = Hacklar\Testing\Client::jsonObject(
-        await $app->handle(
-            new Request('GET', '/default', '', $headers, $cookies),
-        ),
+    $default = (
+        (
+            new \Illuminate\Testing\TestResponse(
+                await $app->handle(
+                    new Request('GET', '/default', '', $headers, $cookies),
+                ),
+            )
+        )->json() as dict<_, _>
     );
     invariant(
         $default === $web &&
@@ -2267,8 +2286,12 @@ async function database_auth_provider_contract(
         'The built-in session driver accepts valid credentials',
     );
     $cookies = session_response_cookies($login);
-    $csrf = (Hacklar\Testing\Client::jsonObject($login)['csrf'] ?? null)
-        as string;
+    $csrf = (
+        (
+            (new \Illuminate\Testing\TestResponse($login))->json() as dict<_, _>
+        )['csrf'] ??
+        null
+    ) as string;
     invariant(
         isset(
             $cookies['__Host-lara'],
@@ -2281,7 +2304,10 @@ async function database_auth_provider_contract(
         new Request('GET', '/profile', '', dict[], $cookies),
     );
     invariant(
-        Hacklar\Testing\Client::jsonObject($profile) ===
+        (
+            (new \Illuminate\Testing\TestResponse($profile))->json()
+                as dict<_, _>
+        ) ===
             dict['id' => '42', 'tenant' => 'alpha'],
         'The next HTTP request restores a typed user through the configured database provider',
     );
@@ -2562,7 +2588,10 @@ async function eloquent_auth_provider_contract(
             },
         );
         invariant(
-            Hacklar\Testing\Client::jsonObject($response) ===
+            (
+                (new \Illuminate\Testing\TestResponse($response))->json()
+                    as dict<_, _>
+            ) ===
                 dict['id' => 141, 'email' => 'member@example.test'] &&
                 isset($cookies[Hacklar\RememberLogin::COOKIE]),
             'The browser session restores the generated model and preserves remember storage',

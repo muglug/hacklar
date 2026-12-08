@@ -43,6 +43,37 @@ final class Clock {
         if ($seconds is null) return (float)\microtime(true);
         return (float)$seconds + (float)$this->fraction / 1000000.0;
     }
+    // Carbon's setTestNow: freeze the clock at the time, to the
+    // microsecond, or let it run again with null.
+    public function setTestNow(?\DateTimeInterface $now = null): void {
+        if ($now is null) {
+            $this->frozen = null;
+            $this->fraction = 0;
+            return;
+        }
+        $this->frozen = (int)$now->getTimestamp();
+        $this->fraction = (int)$now->format('u');
+    }
+
+    // The current time to the microsecond, in the clock's zone.
+    public function preciseNow(): \DateTimeImmutable {
+        $micro = $this->microseconds();
+        $seconds = \HH\Lib\Math\int_div($micro, 1000000);
+        $fraction = $micro - $seconds * 1000000;
+        if ($fraction < 0) {
+            $seconds--;
+            $fraction += 1000000;
+        }
+        return (
+            \DateTimeImmutable::createFromFormat(
+                'U.u',
+                (string)$seconds.
+                '.'.
+                \HH\Lib\Str\pad_left((string)$fraction, 6, '0'),
+            ) as \DateTimeImmutable
+        )->setTimezone($this->zone);
+    }
+
     public function now(): \DateTimeImmutable {
         return (
             new \DateTimeImmutable('@'.(string)$this->timestamp())

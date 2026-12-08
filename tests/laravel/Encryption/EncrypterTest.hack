@@ -1,7 +1,8 @@
 namespace Hacklar\Test\Laravel\Encryption;
 
 use namespace HH\Lib\{Math, Str, Vec};
-use type Hacklar\Test\Laravel\{DataProvider, TestCase};
+use type Hacklar\Test\Laravel\TestCase;
+use type HackCompat\Testing\DataProvider;
 use type Illuminate\Contracts\Encryption\DecryptException;
 use type Illuminate\Encryption\Encrypter;
 

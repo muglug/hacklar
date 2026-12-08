@@ -9,7 +9,7 @@ use type Illuminate\Foundation\Http\Kernel;
 use type Illuminate\Http\{Request, Response};
 use type Hacklar\{HttpError};
 use type HackCompat\{Handler};
-use type Hacklar\Testing\Client;
+use type Hacklar\Test\Support\FeatureTest;
 
 final class RecordingHttpKernel implements HttpKernel {
     public vec<Request> $handled = vec[];
@@ -170,7 +170,7 @@ async function capture_kernel_response(
 async function http_kernel_client_contract(): Awaitable<void> {
     $deferred = new Ref(0);
     $probeSlot = new Ref<?RecordingHttpKernel>(null);
-    $client = await Client::create(vec[], $_db ==> {
+    $client = await FeatureTest::create(vec[], $_db ==> {
         $app = Application::configure()->withRouting(($router, $_) ==> {
             $router->get('/deferred', async $request ==> {
                 $request->deferred->push(async () ==> {
@@ -190,25 +190,25 @@ async function http_kernel_client_contract(): Awaitable<void> {
 
     try {
         $probe = $probeSlot->value as nonnull;
-        $first = await $client->request('GET', '/deferred');
-        $second = await $client->request('GET', '/deferred');
+        $first = await $client->json('GET', '/deferred');
+        $second = await $client->json('GET', '/deferred');
         invariant(
-            $first->body === 'client response' &&
-                $second->body === 'client response' &&
+            $first->getContent() === 'client response' &&
+                $second->getContent() === 'client response' &&
                 $deferred->value === 2 &&
                 C\count($probe->terminated) === 2 &&
-                $probe->terminated[0][1] === $first &&
-                $probe->terminated[1][1] === $second &&
+                $probe->terminated[0][1] === $first->baseResponse &&
+                $probe->terminated[1][1] === $second->baseResponse &&
                 $probe->terminated[0][2] === '' &&
                 $probe->terminated[1][2] === '',
             'The test client terminates each returned response once without sending it',
         );
 
         try {
-            $failure = await $client->request('GET', '/unexpected-failure');
+            $failure = await $client->json('GET', '/unexpected-failure');
             invariant_violation(
                 'Unexpected fallback response %d',
-                $failure->status,
+                $failure->status(),
             );
         } catch (\DomainException $error) {
             invariant(
@@ -219,6 +219,6 @@ async function http_kernel_client_contract(): Awaitable<void> {
             );
         }
     } finally {
-        await $client->db->close();
+        await $client->close();
     }
 }

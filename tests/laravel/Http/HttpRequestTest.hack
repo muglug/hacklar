@@ -1,7 +1,8 @@
 namespace Hacklar\Test\Laravel\Http;
 
 use namespace HH\Lib\Str;
-use type Hacklar\Test\Laravel\{DataProvider, TestCase};
+use type Hacklar\Test\Laravel\TestCase;
+use type HackCompat\Testing\DataProvider;
 use type Illuminate\Http\{Request, Response, UploadedFile};
 use type Illuminate\Routing\Route;
 use type Illuminate\Session\{NullSessionHandler, Store};

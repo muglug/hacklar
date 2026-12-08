@@ -10,6 +10,28 @@ use type Illuminate\Foundation\Application;
 use type Illuminate\Support\ServiceProvider;
 use type Illuminate\Foundation\Console\Kernel;
 use namespace Hacklar;
+use function Hacklar\Test\Support\artisan;
+
+// Run an argument vector through a console kernel with scripted input and
+// separate output and error handles, then terminate it as the console
+// entry point does. Returns the status, output and error output.
+async function console_scripted_run(
+    ConsoleKernelContract $kernel,
+    vec<string> $arguments,
+    ?string $input = null,
+): Awaitable<(int, string, string)> {
+    $output = new \HH\Lib\IO\MemoryHandle();
+    $errors = new \HH\Lib\IO\MemoryHandle();
+    $io = \Illuminate\Console\OutputStyle::scripted(
+        new \HH\Lib\IO\MemoryHandle($input ?? ''),
+        $output,
+        $errors,
+        $input is nonnull,
+    );
+    $code = await $kernel->handle($arguments, $io);
+    await $kernel->terminate($arguments, $code);
+    return tuple($code, $output->getBuffer(), $errors->getBuffer());
+}
 
 <<__EntryPoint>>
 async function console_testing_tests(): Awaitable<void> {
@@ -33,38 +55,49 @@ async function console_testing_tests(): Awaitable<void> {
         await $io->line('first');
     });
 
-    $scripted = await Hacklar\Testing\ConsoleCommand::run(
-        $console,
+    list($code, $output, $errors) = await console_scripted_run(
+        new Kernel(() ==> $console),
         vec['greet', 'Hello there'],
         "x\nOperator\ntest-secret\n",
     );
-    $scripted->assertSuccessful()
-        ->assertOutputContains('Name? [guest]')
-        ->assertOutputContains('Passphrase?')
-        ->assertOutputContains('Hello there Operator')
-        ->assertErrorContains('Name is too short')
-        ->assertErrorContains('Used supplied passphrase');
     invariant(
-        !Str\contains($scripted->output.$scripted->errors, 'test-secret'),
-        'Test handles keep password input out of output',
+        $code === 0 &&
+            Str\contains($output, 'Name? [guest]') &&
+            Str\contains($output, 'Passphrase?') &&
+            Str\contains($output, 'Hello there Operator') &&
+            Str\contains($errors, 'Name is too short') &&
+            Str\contains($errors, 'Used supplied passphrase') &&
+            !Str\contains($output.$errors, 'test-secret'),
+        'Scripted input answers prompts and keeps password input out of output',
     );
 
-    $again = await Hacklar\Testing\ConsoleCommand::run(
-        $console,
-        vec['greet', '--quiet'],
+    await artisan($console, vec['greet', 'Hello there'])
+        ->expectsQuestion('Name?', 'Operator')
+        ->expectsQuestion('Passphrase?', 'test-secret')
+        ->expectsOutput('Hello there Operator')
+        ->expectsOutput('Used supplied passphrase')
+        ->assertSuccessful()
+        ->run();
+    await artisan($console, vec['greet', '--quiet'])
+        ->expectsQuestion('Name?', 'Operator')
+        ->expectsQuestion('Passphrase?', 'default')
+        ->doesntExpectOutput()
+        ->assertSuccessful()
+        ->run();
+    await artisan($console, vec['greet', 'one', 'two'])
+        ->assertExitCode(2)
+        ->expectsOutputToContain('Usage: greet')
+        ->run();
+    await artisan($console, vec['fail'])
+        ->assertExitCode(1)
+        ->expectsOutputToContain('Unable to complete command')
+        ->run();
+    $pending = artisan($console, vec['deferred'])->assertSuccessful();
+    await $pending->run();
+    invariant(
+        Str\contains($pending->output(), "first\nsecond\n"),
+        'Deferred output follows the command output',
     );
-    $again->assertNoOutput()->assertSuccessful();
-    $usage = await Hacklar\Testing\ConsoleCommand::run(
-        $console,
-        vec['greet', 'one', 'two'],
-    );
-    $usage->assertExitCode(2)->assertErrorContains('Usage: greet');
-    $failure = await Hacklar\Testing\ConsoleCommand::run($console, vec['fail']);
-    $failure->assertExitCode(1)
-        ->assertErrorContains('Unable to complete command');
-    $pending =
-        await Hacklar\Testing\ConsoleCommand::run($console, vec['deferred']);
-    $pending->assertSuccessful()->assertOutputContains("first\nsecond\n");
     await console_kernel_contract();
     await console_kernel_calls();
     await console_command_helpers();
@@ -175,28 +208,23 @@ async function configured_console_routes_contract(): Awaitable<void> {
     }
 
     $registry = $app->service<ConsoleApplication>();
-    $partial = await Hacklar\Testing\ConsoleCommand::run(
-        $registry,
-        vec['file:partial'],
-    );
-    $partial->assertExitCode(2);
-    $base = await Hacklar\Testing\ConsoleCommand::run(
-        $registry,
-        vec['base', '--', '--literal'],
-    );
-    $base->assertSuccessful()->assertOutputContains("--literal
-");
+    await artisan($registry, vec['file:partial'])->assertExitCode(2)->run();
+    await artisan($registry, vec['base', '--', '--literal'])
+        ->assertSuccessful()
+        ->expectsOutput('--literal')
+        ->run();
 
-    $parsed = await Hacklar\Testing\ConsoleCommand::run(
+    await artisan(
         $kernel,
         vec['-v', 'file:inspect', '--workers=2', '--', '--literal'],
-    );
-    $parsed->assertSuccessful()->assertOutputContains("2 --literal
-");
-    $retry =
-        await Hacklar\Testing\ConsoleCommand::run($kernel, vec['file:retry']);
-    $retry->assertSuccessful()->assertOutputContains("recovered
-");
+    )
+        ->assertSuccessful()
+        ->expectsOutput('2 --literal')
+        ->run();
+    await artisan($kernel, vec['file:retry'])
+        ->assertSuccessful()
+        ->expectsOutput('recovered')
+        ->run();
 
     $late = (ConsoleApplication $console, Container $_services) ==> {
         $steps->events[] = 'late';
@@ -206,10 +234,10 @@ async function configured_console_routes_contract(): Awaitable<void> {
     };
     $builder->withRouting(null, shape('commands' => vec[$primary, $late]))
         ->withCommands(vec[$late, console_retry_route<>]);
-    $result =
-        await Hacklar\Testing\ConsoleCommand::run($kernel, vec['file:late']);
-    $result->assertSuccessful()->assertOutputContains("late
-");
+    await artisan($kernel, vec['file:late'])
+        ->assertSuccessful()
+        ->expectsOutput('late')
+        ->run();
     $kernel->bootstrap();
     invariant(
         $steps->attempts === 2 &&
@@ -331,11 +359,17 @@ async function console_kernel_contract(): Awaitable<void> {
     $kernel->bootstrap();
 
     $arguments = vec['-v', 'check', '--workers=2', '--', '--literal'];
-    $success = await Hacklar\Testing\ConsoleCommand::run($kernel, $arguments);
-    $success->assertSuccessful()->assertOutputContains("2 --literal\n");
+    list($code, $output, $_) = await console_scripted_run($kernel, $arguments);
+    invariant(
+        $code === 0 && Str\contains($output, "2 --literal\n"),
+        'The kernel runs the parsed command',
+    );
     $invalid = vec['check', '--workers=0'];
-    $failure = await Hacklar\Testing\ConsoleCommand::run($kernel, $invalid);
-    $failure->assertExitCode(2)->assertErrorContains('Invalid --workers value');
+    list($code, $_, $errors) = await console_scripted_run($kernel, $invalid);
+    invariant(
+        $code === 2 && Str\contains($errors, 'Invalid --workers value'),
+        'Invalid options fail with a usage status',
+    );
     invariant(
         $trace->value ===
             vec['bootstrap', 'handler', 'deferred', 'terminate', 'terminate'] &&
@@ -392,23 +426,20 @@ async function console_command_event_output(): Awaitable<void> {
     );
 
     $arguments = vec['-v', 'inspect', '--count=2', '-n', '--', '--literal'];
-    $result = await Hacklar\Testing\ConsoleCommand::run(
-        $kernel,
-        $arguments,
-        'scripted',
-    );
+    list($code, $output, $errors) =
+        await console_scripted_run($kernel, $arguments, 'scripted');
     $start = $started->value as nonnull;
     $finish = $finished->value as nonnull;
     invariant(
-        $result->code === 0 &&
-            $result->output === "starting\n2 --literal\ndeferred\nfinished\n" &&
-            $result->errors === '' &&
+        $code === 0 &&
+            $output === "starting\n2 --literal\ndeferred\nfinished\n" &&
+            $errors === '' &&
             $start->command === 'inspect' &&
             $finish->command === 'inspect' &&
             $start->input === $arguments &&
             $finish->input === $arguments &&
             $start->output === $finish->output &&
-            $finish->exitCode === $result->code &&
+            $finish->exitCode === $code &&
             $trace->value ===
                 vec['starting', 'handler', 'deferred', 'finished', 'terminate'],
         'Artisan events bracket command output and retain the original argument vector',
@@ -441,19 +472,19 @@ async function console_command_event_statuses(): Awaitable<void> {
     $console->command('failure', 0, 0, async $_ ==> {
         throw new Hacklar\CommandFailed('command failed');
     });
-    $usage = await Hacklar\Testing\ConsoleCommand::run($console, vec['arity']);
-    $usage->assertExitCode(2)->assertErrorContains('Usage: arity');
-    $option = await Hacklar\Testing\ConsoleCommand::run(
-        $console,
-        vec['option', '--unknown'],
-    );
-    $option->assertExitCode(2)->assertErrorContains('Unknown option --unknown');
-    $cancel =
-        await Hacklar\Testing\ConsoleCommand::run($console, vec['cancel']);
-    $cancel->assertExitCode(130);
-    $failure =
-        await Hacklar\Testing\ConsoleCommand::run($console, vec['failure']);
-    $failure->assertExitCode(1)->assertErrorContains('command failed');
+    await artisan($console, vec['arity'])
+        ->assertExitCode(2)
+        ->expectsOutputToContain('Usage: arity')
+        ->run();
+    await artisan($console, vec['option', '--unknown'])
+        ->assertExitCode(2)
+        ->expectsOutputToContain('Unknown option --unknown')
+        ->run();
+    await artisan($console, vec['cancel'])->assertExitCode(130)->run();
+    await artisan($console, vec['failure'])
+        ->assertExitCode(1)
+        ->expectsOutputToContain('command failed')
+        ->run();
 
     foreach (vec[0, 17] as $code) {
         $name = 'exception-'.(string)$code;
@@ -462,7 +493,7 @@ async function console_command_event_statuses(): Awaitable<void> {
             throw $exception;
         });
         try {
-            await Hacklar\Testing\ConsoleCommand::run($console, vec[$name]);
+            await artisan($console, vec[$name])->run();
             invariant_violation('Unexpected exceptions must propagate');
         } catch (\DomainException $failure) {
             invariant(
@@ -472,14 +503,11 @@ async function console_command_event_statuses(): Awaitable<void> {
         }
     }
 
-    $help = await Hacklar\Testing\ConsoleCommand::run(
-        $console,
-        vec['help', 'arity'],
-    );
-    $help->assertSuccessful()->assertOutputContains('Usage: arity');
-    $unknown =
-        await Hacklar\Testing\ConsoleCommand::run($console, vec['missing']);
-    $unknown->assertExitCode(2);
+    await artisan($console, vec['help', 'arity'])
+        ->assertSuccessful()
+        ->expectsOutputToContain('Usage: arity')
+        ->run();
+    await artisan($console, vec['missing'])->assertExitCode(2)->run();
     invariant(
         $events->value ===
             vec[

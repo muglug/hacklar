@@ -436,6 +436,24 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/queue_enqueue_events.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/failed_job_provider.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/queue_worker_timeouts.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Testing/AssertTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Testing/SeeInHtmlTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Testing/Fluent/AssertTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Testing/TestResponseTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Testing/AssertRedirectToRouteTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Testing/AssertRedirectToSignedRouteTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Testing/AssertRedirectToActionTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/Testing/Concerns/InteractsWithContainerTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/Testing/Concerns/InteractsWithViewsTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/Testing/Concerns/MakesHttpRequestsTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/Testing/DatabaseMigrationsTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/Testing/DatabaseTransactionsManagerTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/Testing/DatabaseTruncationTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/Testing/InteractsWithTestCaseLifecycleTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/Testing/RefreshDatabaseTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/Testing/Traits/CanConfigureMigrationCommandsTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/Testing/WormholeTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Testing/ArtisanCommandTest.hack
 	python3 tests/console.py
 	python3 tests/ticks.py
 	python3 tests/aws_credentials.py

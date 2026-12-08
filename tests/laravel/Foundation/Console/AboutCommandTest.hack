@@ -1,6 +1,7 @@
 namespace Hacklar\Test\Laravel\Foundation\Console;
 
-use type Hacklar\Test\Laravel\{DataProvider, TestCase};
+use type Hacklar\Test\Laravel\TestCase;
+use type HackCompat\Testing\DataProvider;
 use type HackCompat\Foundation\AboutFormat;
 use type Illuminate\Foundation\Console\AboutCommand;
 

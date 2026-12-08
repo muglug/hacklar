@@ -5,13 +5,13 @@ use type Facebook\XHP\HTML\{body, head, html};
 
 <<__EntryPoint>>
 async function feature_client_tests(): Awaitable<void> {
-    $client = await Hacklar\Testing\Client::create(
+    $client = await \Hacklar\Test\Support\FeatureTest::create(
         \App\migrations(),
         $db ==> \App\application($db),
     );
     try {
         $fakeQueue = $client->fakeQueue(keyset['account.reset'], keyset[]);
-        $sent = await $client->request(
+        $sent = await $client->json(
             'POST',
             '/account/reset/request',
             dict['email' => 'test@example.test'],
@@ -21,7 +21,7 @@ async function feature_client_tests(): Awaitable<void> {
         $stored = await $client->db
             ->execute(Hacklar\Sql::raw('SELECT id FROM lara_jobs'));
         invariant(
-            $sent->status === 202 &&
+            $sent->status() === 202 &&
                 $fakeQueue->jobs('account.reset')[0]['payload'] ===
                     'test@example.test' &&
                 $stored['rows'] === vec[],
@@ -207,7 +207,9 @@ async function feature_client_tests(): Awaitable<void> {
         );
         $browser->headers['x-inertia-version'] = '2026-12';
         $reply = await $inertia->page($browser, 'List', dict[]);
-        $page = Hacklar\Testing\Client::jsonObject($reply);
+        $page = (
+            (new \Illuminate\Testing\TestResponse($reply))->json() as dict<_, _>
+        );
         invariant(
             ($page['clearHistory'] ?? false) === true &&
                 ($page['encryptHistory'] ?? false) === true &&
@@ -226,7 +228,9 @@ async function feature_client_tests(): Awaitable<void> {
             null,
             shape('encrypt_history' => false),
         );
-        $page = Hacklar\Testing\Client::jsonObject($reply);
+        $page = (
+            (new \Illuminate\Testing\TestResponse($reply))->json() as dict<_, _>
+        );
         invariant(
             ($page['clearHistory'] ?? true) === false &&
                 ($page['encryptHistory'] ?? true) === false &&
@@ -248,7 +252,9 @@ async function feature_client_tests(): Awaitable<void> {
             null,
             shape('preserve_big_integers' => true),
         );
-        $largePage = Hacklar\Testing\Client::jsonObject($large);
+        $largePage = (
+            (new \Illuminate\Testing\TestResponse($large))->json() as dict<_, _>
+        );
         $largeProps = ($largePage['props'] ?? null) as dict<_, _>;
         invariant(
             ($largePage['preserveBigIntegers'] ?? false) === true &&
@@ -1027,25 +1033,28 @@ async function feature_client_tests(): Awaitable<void> {
                 'https://api.telnyx.com/v2/messages',
             'SMS endpoint',
         );
-        await $client->actingAs(new Hacklar\BrowserAuth($client->db), 'admin');
-        $profile = await $client->request('GET', '/profiles/admin');
-        invariant($profile->status === 200, 'Authenticated profile');
-        $created = await $client->request(
+        await $client->loginAs(new Hacklar\BrowserAuth($client->db), 'admin');
+        $profile = await $client->json('GET', '/profiles/admin');
+        invariant($profile->status() === 200, 'Authenticated profile');
+        $created = await $client->json(
             'POST',
             '/users',
             dict['id' => 1, 'name' => 'Ada', 'email' => 'ada@example.org'],
         );
-        invariant($created->status === 201, 'Create user on isolated database');
+        invariant(
+            $created->status() === 201,
+            'Create user on isolated database',
+        );
         await $client->assertDatabaseHas(
             'users',
             dict['id' => 1, 'name' => 'Ada'],
         );
-        $logout = await $client->request('POST', '/logout');
-        invariant($logout->status === 204, 'Authenticated CSRF token');
-        $guest = await $client->request('GET', '/me');
-        invariant($guest->status === 401, 'Logged out');
+        $logout = await $client->json('POST', '/logout');
+        invariant($logout->status() === 204, 'Authenticated CSRF token');
+        $guest = await $client->json('GET', '/me');
+        invariant($guest->status() === 401, 'Logged out');
     } finally {
-        await $client->db->close();
+        await $client->close();
     }
 }
 

@@ -20,7 +20,6 @@ use type Illuminate\Queue\Events\{
     WorkerStarting,
     WorkerStopping,
 };
-use type Hacklar\Testing\ConsoleCommand;
 use type Hacklar\{JobQueue, Sql, WorkerEvents};
 
 <<__EntryPoint>>
@@ -258,10 +257,10 @@ async function artisan_worker_defaults(
         );
         $base = vec['queue:work', '--connection=database', '--queue='.$lane];
         try {
-            await ConsoleCommand::run(
+            await \Hacklar\Test\Support\artisan(
                 $console,
                 Vec\concat($base, vec['--once', '--tries=1']),
-            );
+            )->run();
             invariant_violation('Expected the Artisan attempt limit to apply');
         } catch (MaxAttemptsExceededException $_) {
         }
@@ -275,7 +274,7 @@ async function artisan_worker_defaults(
             Sql::raw('UPDATE lara_jobs SET attempts = 4 WHERE id = ')
                 ->then(Sql::value($id)),
         );
-        $ran = await ConsoleCommand::run(
+        await \Hacklar\Test\Support\artisan(
             $console,
             Vec\concat($base, vec[
                 '--stop-when-empty',
@@ -283,8 +282,7 @@ async function artisan_worker_defaults(
                 '--timeout=0',
                 '--backoff=2,5',
             ]),
-        );
-        $ran->assertSuccessful();
+        )->assertSuccessful()->run();
         $snapshot = C\lastx($options->value);
         $status = await $queue->status();
         invariant(
@@ -295,12 +293,13 @@ async function artisan_worker_defaults(
                 $status['failed'] === 0,
             'Artisan parses timeout, retry and backoff settings and allows unlimited tries',
         );
-        $invalid = await ConsoleCommand::run(
+        await \Hacklar\Test\Support\artisan(
             $console,
             Vec\concat($base, vec['--backoff=2,-1']),
-        );
-        $invalid->assertExitCode(2)
-            ->assertErrorContains('Invalid --backoff value');
+        )
+            ->assertExitCode(2)
+            ->expectsOutputToContain('Invalid --backoff value')
+            ->run();
     } finally {
         await $queue->clear();
         await $queue->forgetFailed(null, \time());
