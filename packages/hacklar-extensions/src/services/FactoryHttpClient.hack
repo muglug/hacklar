@@ -9,7 +9,7 @@ use type Illuminate\Http\Client\Events\{
 };
 
 final class FactoryHttpClient
-    implements DeadlineHttpClient, StreamingHttpClient {
+    implements DeadlineHttpClient, StreamingHttpClient, ConfigurableHttpClient {
     public function __construct(
         private HttpClient $client,
         private (function(Request): Awaitable<?Response>) $resolve,
@@ -31,6 +31,14 @@ final class FactoryHttpClient
         if (!($client is DeadlineHttpClient)) return $this;
         $copy = clone $this;
         $copy->client = $client->withDeadline($deadline);
+        return $copy;
+    }
+
+    public function withTransportOptions(HttpTransportOptions $options): this {
+        $client = $this->client;
+        if (!($client is ConfigurableHttpClient)) return $this;
+        $copy = clone $this;
+        $copy->client = $client->withTransportOptions($options);
         return $copy;
     }
 

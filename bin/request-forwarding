@@ -1,0 +1,211 @@
+#!/usr/bin/env python3
+"""Generate the request methods a form request forwards to its request.
+
+Laravel's FormRequest extends Request. Here Request is final and a form
+request wraps the request it validates (see FormRequest for why), so,
+as bin/container-forwarding does for the application, this script writes
+one typed delegating method per public request method into a trait the
+form request uses. Methods the form request declares itself, and the
+InteractsWithData and Conditionable methods it takes from those traits,
+are skipped. A method returning `this` returns the form request, as
+Laravel's inherited methods do. Run it after changing the request or the
+form request; --check fails when the trait is stale.
+"""
+import argparse
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SOURCES = [
+    ROOT / "src/Illuminate/Http/Request.hack",
+    ROOT / "src/Illuminate/Http/Concerns/InteractsWithInput.hack",
+    ROOT / "src/Illuminate/Http/Concerns/InteractsWithContentTypes.hack",
+]
+FORM_REQUEST = ROOT / "src/Illuminate/Foundation/Http/FormRequest.hack"
+INHERITED = [
+    ROOT / "src/Illuminate/Support/Traits/InteractsWithData.hack",
+    ROOT / "src/Illuminate/Conditionable/Traits/Conditionable.hack",
+]
+TARGET = ROOT / "src/HackCompat/Foundation/Http/ForwardsRequestCalls.hack"
+HAKANA = os.environ.get("HAKANA_BIN") or shutil.which("hakana") or ROOT.parent / "hakana/target/release/hakana"
+REQUEST = "\\Illuminate\\Http\\Request"
+# Constructors of a request, which a form request is created from instead.
+SKIPPED = {"__construct", "capture", "create", "createFrom", "createFromBase"}
+BUILTIN = {
+    "Awaitable", "KeyedContainer", "Container", "Traversable", "KeyedTraversable",
+    "Vector", "Map", "Set", "Stringish", "XHPChild", "Throwable", "Exception",
+}
+
+
+def balanced(text, start, opening, closing):
+    depth = 0
+    for index in range(start, len(text)):
+        if text[index] == opening:
+            depth += 1
+        elif text[index] == closing:
+            depth -= 1
+            if depth == 0:
+                return index
+    raise ValueError(f"unbalanced {opening} at {start}")
+
+
+def split_top(text):
+    parts, depth, current = [], 0, ""
+    for char in text:
+        if char in "(<[{":
+            depth += 1
+        elif char in ")>]}":
+            depth -= 1
+        if char == "," and depth == 0:
+            if current.strip():
+                parts.append(current.strip())
+            current = ""
+        else:
+            current += char
+    if current.strip():
+        parts.append(current.strip())
+    return parts
+
+
+def imports(text):
+    """Map the file's short names to fully qualified ones."""
+    namespace = re.search(r"^namespace ([\w\\]+);", text, re.M).group(1)
+    names = {}
+    for match in re.finditer(r"^use (?:type |namespace )?([\w\\]+)(?:\\\{([^}]*)\}| as (\w+))?;", text, re.M):
+        base, group, alias = match.groups()
+        if group:
+            for item in group.split(","):
+                item = item.strip()
+                if item:
+                    names[item] = "\\" + base + "\\" + item
+        else:
+            names[alias or base.split("\\")[-1]] = "\\" + base
+    return namespace, names
+
+
+def methods(text):
+    found = []
+    pattern = r"^    public (static )?(async )?function (\w+)"
+    for match in re.finditer(pattern, text, re.M):
+        static, is_async, name = match.group(1), match.group(2), match.group(3)
+        index = match.end()
+        generics = ""
+        if text[index] == "<":
+            end = balanced(text, index, "<", ">")
+            generics = text[index + 1:end]
+            index = end + 1
+        end = balanced(text, index, "(", ")")
+        params = text[index + 1:end]
+        body = text.index("{", end)
+        tail = text[end + 1:body].strip()
+        found.append((name, bool(static), bool(is_async), generics, params, tail))
+    return found
+
+
+def declared(path):
+    return set(re.findall(r"^    (?:abstract |final )?(?:public|protected|private) (?:static )?(?:async )?function (\w+)",
+                          path.read_text(), re.M))
+
+
+def generic_names(generics):
+    names = []
+    for generic in split_top(generics):
+        words = [w for w in generic.split() if w not in {"reify", "<<__Enforceable>>"}]
+        names.append(words[0])
+    return names
+
+
+def argument(param):
+    variadic = "..." in param.split("$")[0]
+    name = re.search(r"\$(\w+)", param).group(1)
+    return ("..." if variadic else "") + "$" + name
+
+
+def qualify(text, generics, namespace, names):
+    local = set(generic_names(generics))
+    text = re.sub(r"\bself::", lambda _: REQUEST + "::", text)
+
+    def replace(match):
+        name = match.group(1)
+        if name in local or name in BUILTIN:
+            return name
+        if name in names:
+            return names[name]
+        return "\\" + namespace + "\\" + name
+
+    # Skip strings, variables, members and already qualified names.
+    return re.sub(r"(?<![\\\w$'>:])([A-Z]\w*)\b(?!\s*::\s*class)", replace, text)
+
+
+def render(method, namespace, names):
+    name, static, is_async, generics, params, tail = method
+    params = qualify(params, generics, namespace, names)
+    tail = qualify(tail, generics, namespace, names)
+    generics = qualify(generics, generics, namespace, names)
+    returns = re.match(r":\s*(.*?)(\s+where .*)?$", tail, re.S)
+    return_type = returns.group(1).strip()
+    where = returns.group(2) or ""
+    args = ", ".join(argument(p) for p in split_top(params))
+    type_args = generic_names(generics)
+    target = f"{REQUEST}::" if static else "$this->request()->"
+    call = target + name + (f"<{', '.join(type_args)}>" if type_args else "") + f"({args})"
+    if return_type == "this":
+        body = f"{call};\n        return $this;"
+    elif return_type in {"void", "noreturn"}:
+        body = f"{call};"
+    else:
+        body = f"return {call};"
+    modifiers = "public " + ("static " if static else "")
+    signature = f"{modifiers}function {name}" + (f"<{generics.strip()}>" if generics else "")
+    return f"    {signature}({params.strip()}): {return_type}{where} {{\n        {body}\n    }}\n"
+
+
+def generate():
+    own = declared(FORM_REQUEST)
+    inherited = set()
+    for path in INHERITED:
+        inherited |= {m[0] for m in methods(path.read_text())}
+    rendered, seen = [], set()
+    for path in SOURCES:
+        text = path.read_text()
+        namespace, names = imports(text)
+        for method in methods(text):
+            name = method[0]
+            if name in SKIPPED or name in own or name in inherited or name in seen:
+                continue
+            seen.add(name)
+            rendered.append(render(method, namespace, names))
+    source = (
+        "// Generated by bin/request-forwarding from the request.\n"
+        "namespace HackCompat\\Foundation\\Http;\n\n"
+        "// Typed stand-ins for the request methods Laravel's FormRequest\n"
+        "// inherits. Each method runs on the request the form request wraps;\n"
+        "// one returning the request returns the form request.\n"
+        "trait ForwardsRequestCalls {\n"
+        f"    abstract public function request(): {REQUEST};\n\n"
+        + "\n".join(rendered)
+        + "}\n"
+    )
+    return subprocess.run([str(HAKANA), "format", "--root", str(ROOT)], input=source,
+                          capture_output=True, text=True, check=True).stdout
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true")
+    args = parser.parse_args()
+    source = generate()
+    if args.check:
+        if not TARGET.exists() or TARGET.read_text() != source:
+            sys.exit("Request forwarding is stale. Run bin/request-forwarding.")
+        return
+    TARGET.parent.mkdir(parents=True, exist_ok=True)
+    TARGET.write_text(source)
+
+
+if __name__ == "__main__":
+    main()

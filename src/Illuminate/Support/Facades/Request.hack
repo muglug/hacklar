@@ -156,6 +156,12 @@ final class Request extends Facade {
         return \Illuminate\Http\Request::createFrom($from);
     }
 
+    public static function createFromBase(
+        \Illuminate\Http\Request $request,
+    ): \Illuminate\Http\Request {
+        return \Illuminate\Http\Request::createFromBase($request);
+    }
+
     public static function date(
         arraykey $key,
         ?string $format = null,
@@ -164,8 +170,20 @@ final class Request extends Facade {
         return static::getFacadeRoot()->date($key, $format, $tz);
     }
 
+    public static function dd(
+        \Illuminate\Http\Concerns\RequestInputKeys $keys = vec[],
+    ): noreturn {
+        static::getFacadeRoot()->dd($keys);
+    }
+
     public static function decodedPath(): string {
         return static::getFacadeRoot()->decodedPath();
+    }
+
+    public static function dump(
+        \Illuminate\Http\Concerns\RequestInputKeys $keys = vec[],
+    ): \Illuminate\Http\Request {
+        return static::getFacadeRoot()->dump($keys);
     }
 
     public static function duplicate(
@@ -306,8 +324,44 @@ final class Request extends Facade {
         return static::getFacadeRoot()->getAcceptableContentTypes();
     }
 
+    public static function getClientIp(): ?string {
+        return static::getFacadeRoot()->getClientIp();
+    }
+
+    public static function getClientIps(): vec<string> {
+        return static::getFacadeRoot()->getClientIps();
+    }
+
+    public static function getContent(): string {
+        return static::getFacadeRoot()->getContent();
+    }
+
+    public static function getContentTypeFormat(): ?string {
+        return static::getFacadeRoot()->getContentTypeFormat();
+    }
+
+    public static function getDefaultLocale(): string {
+        return static::getFacadeRoot()->getDefaultLocale();
+    }
+
+    public static function getHost(): string {
+        return static::getFacadeRoot()->getHost();
+    }
+
+    public static function getHttpHost(): string {
+        return static::getFacadeRoot()->getHttpHost();
+    }
+
+    public static function getLanguages(): vec<string> {
+        return static::getFacadeRoot()->getLanguages();
+    }
+
     public static function getLocale(): string {
         return static::getFacadeRoot()->getLocale();
+    }
+
+    public static function getMethod(): string {
+        return static::getFacadeRoot()->getMethod();
     }
 
     public static function getMimeType(string $format): ?string {
@@ -318,13 +372,47 @@ final class Request extends Facade {
         return static::getFacadeRoot()->getPassword();
     }
 
+    public static function getPathInfo(): string {
+        return static::getFacadeRoot()->getPathInfo();
+    }
+
+    public static function getPort(): int {
+        return static::getFacadeRoot()->getPort();
+    }
+
+    public static function getPreferredLanguage(
+        ?vec<string> $locales = null,
+    ): ?string {
+        return static::getFacadeRoot()->getPreferredLanguage($locales);
+    }
+
+    public static function getQueryString(): ?string {
+        return static::getFacadeRoot()->getQueryString();
+    }
+
+    public static function getRequestUri(): string {
+        return static::getFacadeRoot()->getRequestUri();
+    }
+
     public static function getRouteResolver(
     ): (function(): ?\Illuminate\Routing\Route) {
         return static::getFacadeRoot()->getRouteResolver();
     }
 
+    public static function getScheme(): string {
+        return static::getFacadeRoot()->getScheme();
+    }
+
+    public static function getSchemeAndHttpHost(): string {
+        return static::getFacadeRoot()->getSchemeAndHttpHost();
+    }
+
     public static function getSession(): \Illuminate\Session\Store {
         return static::getFacadeRoot()->getSession();
+    }
+
+    public static function getUri(): string {
+        return static::getFacadeRoot()->getUri();
     }
 
     public static function getUser(): ?string {
@@ -419,6 +507,10 @@ final class Request extends Facade {
         return static::getFacadeRoot()->httpHost();
     }
 
+    public static function image(string $key): ?\Illuminate\Image\Image {
+        return static::getFacadeRoot()->image($key);
+    }
+
     public static function input(
         ?arraykey $key = null,
         mixed $default = null,
@@ -469,6 +561,14 @@ final class Request extends Facade {
         return static::getFacadeRoot()->isJson();
     }
 
+    public static function isMethod(string $method): bool {
+        return static::getFacadeRoot()->isMethod($method);
+    }
+
+    public static function isMethodSafe(): bool {
+        return static::getFacadeRoot()->isMethodSafe();
+    }
+
     public static function isNotFilled(
         \Illuminate\Support\Traits\DataKeys $key,
         arraykey ...$more
@@ -478,6 +578,14 @@ final class Request extends Facade {
 
     public static function isPrecognitive(): bool {
         return static::getFacadeRoot()->isPrecognitive();
+    }
+
+    public static function isSecure(): bool {
+        return static::getFacadeRoot()->isSecure();
+    }
+
+    public static function isXmlHttpRequest(): bool {
+        return static::getFacadeRoot()->isXmlHttpRequest();
     }
 
     public static function json(): dict<arraykey, mixed> {
@@ -719,6 +827,10 @@ final class Request extends Facade {
         return static::getFacadeRoot()->unless($value, $callback, $default);
     }
 
+    public static function uri(): \Illuminate\Support\Uri {
+        return static::getFacadeRoot()->uri();
+    }
+
     public static function url(): string {
         return static::getFacadeRoot()->url();
     }
@@ -734,6 +846,29 @@ final class Request extends Facade {
 
     public static function uuid(arraykey $key): ?string {
         return static::getFacadeRoot()->uuid($key);
+    }
+
+    public static function validate(
+        dict<string, \Illuminate\Validation\RuleSet> $rules,
+        dict<string, string> $messages = dict[],
+        dict<string, string> $attributes = dict[],
+    ): dict<arraykey, mixed> {
+        return
+            static::getFacadeRoot()->validate($rules, $messages, $attributes);
+    }
+
+    public static function validateWithBag(
+        string $errorBag,
+        dict<string, \Illuminate\Validation\RuleSet> $rules,
+        dict<string, string> $messages = dict[],
+        dict<string, string> $attributes = dict[],
+    ): dict<arraykey, mixed> {
+        return static::getFacadeRoot()->validateWithBag(
+            $errorBag,
+            $rules,
+            $messages,
+            $attributes,
+        );
     }
 
     public static function wantsJson(): bool {

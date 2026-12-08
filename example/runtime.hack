@@ -308,7 +308,7 @@ function runtimeRoutes(
         $dimensions = \HH\Lib\Str\starts_with($file->getMimeType(), 'image/')
             ? $file->boundedDimensions(4096, 4096, 12000000)
             : null;
-        $key = await $file->store(
+        $key = await $file->storeVerified(
             $services->get<\Illuminate\Contracts\Filesystem\Filesystem>(),
             $limit,
             dict[

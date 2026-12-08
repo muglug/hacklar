@@ -27,6 +27,11 @@ final class Request {
         return $this->method;
     }
 
+    // The URL as a Uri.
+    public function uri(): \Illuminate\Support\Uri {
+        return \Illuminate\Support\Uri::of($this->url);
+    }
+
     public function url(): string {
         return $this->url;
     }

@@ -28,17 +28,51 @@ type MultipartPart = shape(
     ?'headers' => dict<string, string>,
 );
 case type MultipartAttachment = string | vec<MultipartPart>;
+// Guzzle's allow_redirects option: on or off, or redirect settings.
+type RedirectOptions = shape(
+    ?'max' => int,
+    ?'strict' => bool,
+    ?'protocols' => vec<string>,
+);
+case type AllowRedirects = bool | RedirectOptions;
+// Guzzle's sink option: a file path or a handle the body is written to.
+case type ResponseSink = string | IO\WriteHandle;
+// The Guzzle request options this client supports, as Laravel's
+// withOptions() takes them: headers and query are merged, the rest
+// replace. 'timeout' and 'connect_timeout' are seconds; 'auth' is a user,
+// password and optional scheme ('basic', 'digest' or 'ntlm').
+type PendingRequestOptions = shape(
+    ?'allow_redirects' => AllowRedirects,
+    ?'verify' => bool,
+    ?'timeout' => num,
+    ?'connect_timeout' => num,
+    ?'sink' => ResponseSink,
+    ?'headers' => dict<string, string>,
+    ?'query' => dict<string, string>,
+    ?'auth' => vec<string>,
+);
 type PreparedRequestBody = shape(
     'contents' => ?string,
     ?'content_type' => string,
     ?'boundary' => string,
 );
 
+// Laravel's PendingRequest over a Hacklar\HttpClient transport rather than
+// Guzzle. Requests return Awaitables. Redirects, stubs, request
+// attributes and the configured middleware run as typed ClientMiddleware
+// around the transport, in Guzzle's handler-stack order; TLS verification,
+// connect timeouts and digest/NTLM credentials reach transports that take
+// HttpTransportOptions. Not ported: the Guzzle and PSR-7 plumbing
+// (buildClient, buildHandlerStack, the *Handler builders, createClient,
+// getReusableClient, makePromise, the marshal/normalize/parse helpers,
+// populateResponse, multipart stream wrapping), the event dispatch
+// helpers (FactoryHttpClient dispatches the events), and macros.
 final class PendingRequest {
     use \Illuminate\Support\Traits\Conditionable;
 
     private bool $successOnly = false;
     private ?(function(Response, RequestException): void) $throwCallback = null;
+    private ?(function(Response): bool) $throwIfCallback = null;
     private dict<string, string> $queryParameters = dict[];
     private dict<string, string> $urlParameters = dict[];
     private int $attempts = 1;
@@ -55,6 +89,18 @@ final class PendingRequest {
     private vec<MultipartPart> $pendingFiles = vec[];
     private ?HttpClientCookieJar $cookieJar = null;
     private vec<ClientMiddleware> $middleware = vec[];
+    private AllowRedirects $allowRedirects = true;
+    private ?bool $verify = null;
+    private ?num $connectTimeout = null;
+    private ?ResponseSink $sink = null;
+    private ?(string, string, string) $transportAuth = null;
+    private dict<arraykey, mixed> $attributes = dict[];
+    private vec<HttpStubHandler> $stubCallbacks = vec[];
+    private bool $preventStrayRequests = false;
+    private vec<string> $allowedStrayRequestUrls = vec[];
+    private ?ClientRequestHandler $handler = null;
+    private bool $async = false;
+    private ?Awaitable<Response> $promise = null;
     public function __construct(
         private \Hacklar\HttpClient $client,
         private ?string $base = null,
@@ -160,12 +206,32 @@ final class PendingRequest {
         return $this->ensureSuccessful();
     }
 
-    public function throwIf(bool $condition): this {
-        return $condition ? $this->throw() : $this;
+    // With a callback condition, a failed response throws only when the
+    // callback returns true for it.
+    public function throwIf(
+        ResponseCondition $condition,
+        ?(function(Response, RequestException): void) $callback = null,
+    ): this {
+        if ($condition is bool) {
+            return $condition ? $this->throw($callback) : $this;
+        }
+        $this->throwIfCallback = $condition;
+        return $this->throw($callback);
     }
 
-    public function throwUnless(bool $condition): this {
-        return $this->throwIf(!$condition);
+    public function throwUnless(ResponseCondition $condition): this {
+        return $this->throwIf(
+            $condition is bool
+                ? !$condition
+                : (Response $response) ==> !$condition($response),
+        );
+    }
+
+    private function shouldThrow(Response $response): bool {
+        $condition = $this->throwIfCallback;
+        return $this->successOnly &&
+            !$response->successful() &&
+            ($condition is null || $condition($response));
     }
 
     private function failure(Response $response): RequestException {
@@ -214,8 +280,231 @@ final class PendingRequest {
             MiddlewareHttpClient::mapResponse($middleware),
         );
     }
-    public function withToken(string $token): this {
-        return $this->withHeaders(dict['Authorization' => 'Bearer '.$token]);
+    public function withToken(string $token, string $type = 'Bearer'): this {
+        return $this->withHeaders(
+            dict['Authorization' => Str\trim($type.' '.$token)],
+        );
+    }
+
+    // Digest and NTLM credentials are negotiated by the transport, as
+    // Guzzle's curl handler does; fakes ignore them.
+    public function withDigestAuth(string $username, string $password): this {
+        $this->transportAuth = tuple($username, $password, 'digest');
+        return $this;
+    }
+
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public function withNtlmAuth(string $username, string $password): this {
+        $this->transportAuth = tuple($username, $password, 'ntlm');
+        return $this;
+    }
+
+    // Attributes given to each request before it is sent; nested values
+    // merge as array_merge_recursive does.
+    public function withAttributes(dict<arraykey, mixed> $attributes): this {
+        $this->attributes =
+            self::mergeRecursive($this->attributes, $attributes);
+        return $this;
+    }
+
+    private static function mergeRecursive(
+        dict<arraykey, mixed> $into,
+        dict<arraykey, mixed> $from,
+    ): dict<arraykey, mixed> {
+        foreach ($from as $key => $value) {
+            if ($key is int) {
+                $next = 0;
+                foreach ($into as $index => $_) {
+                    if ($index is int && $index >= $next) $next = $index + 1;
+                }
+                $into[$next] = $value;
+                continue;
+            }
+            if (!C\contains_key($into, $key)) {
+                $into[$key] = $value;
+                continue;
+            }
+            $current = $into[$key];
+            $left = $current is dict<_, _>
+                ? dict($current)
+                : ($current is vec<_> ? dict($current) : dict[0 => $current]);
+            $right = $value is dict<_, _>
+                ? dict($value)
+                : ($value is vec<_> ? dict($value) : dict[0 => $value]);
+            $into[$key] = self::mergeRecursive($left, $right);
+        }
+        return $into;
+    }
+
+    // Laravel's withOptions(): the given Guzzle options over the current
+    // ones, merging headers and query parameters.
+    public function withOptions(PendingRequestOptions $options): this {
+        $redirects = $options['allow_redirects'] ?? null;
+        if ($redirects is nonnull) $this->allowRedirects = $redirects;
+        $verify = $options['verify'] ?? null;
+        if ($verify is nonnull) $this->verify = $verify;
+        $timeout = $options['timeout'] ?? null;
+        if ($timeout is nonnull) $this->timeout($timeout);
+        $connect = $options['connect_timeout'] ?? null;
+        if ($connect is nonnull) $this->connectTimeout($connect);
+        $sink = $options['sink'] ?? null;
+        if ($sink is nonnull) $this->sink($sink);
+        $headers = $options['headers'] ?? null;
+        if ($headers is nonnull) $this->withHeaders($headers);
+        $query = $options['query'] ?? null;
+        if ($query is nonnull) $this->withQueryParameters($query);
+        $auth = $options['auth'] ?? null;
+        if ($auth is nonnull) {
+            $user = $auth[0] ?? '';
+            $password = $auth[1] ?? '';
+            $scheme = Str\lowercase($auth[2] ?? 'basic');
+            if ($scheme === 'digest') $this->withDigestAuth($user, $password);
+            else if ($scheme === 'ntlm') $this->withNtlmAuth($user, $password);
+            else $this->withBasicAuth($user, $password);
+        }
+        return $this;
+    }
+
+    // The options as Guzzle would see them.
+    public function getOptions(): PendingRequestOptions {
+        $options = shape(
+            'allow_redirects' => $this->allowRedirects,
+            'headers' => $this->defaults,
+        );
+        if (!C\is_empty($this->queryParameters))
+            $options['query'] = $this->queryParameters;
+        $verify = $this->verify;
+        if ($verify is nonnull) $options['verify'] = $verify;
+        $timeout = $this->attemptTimeoutMs;
+        if ($timeout is nonnull) $options['timeout'] = $timeout / 1000;
+        $connect = $this->connectTimeout;
+        if ($connect is nonnull) $options['connect_timeout'] = $connect;
+        $sink = $this->sink;
+        if ($sink is nonnull) $options['sink'] = $sink;
+        $auth = $this->transportAuth;
+        if ($auth is nonnull)
+            $options['auth'] = vec[$auth[0], $auth[1], $auth[2]];
+        return $options;
+    }
+
+    // Laravel's mergeOptions(): the current options with the given ones
+    // over them, without changing this request.
+    public function mergeOptions(
+        PendingRequestOptions ...$options
+    ): PendingRequestOptions {
+        $copy = clone $this;
+        foreach ($options as $option)
+            $copy->withOptions($option);
+        return $copy->getOptions();
+    }
+
+    public function maxRedirects(int $max): this {
+        $current = $this->allowRedirects;
+        $settings = $current is bool ? shape() : $current;
+        $settings['max'] = $max;
+        $this->allowRedirects = $settings;
+        return $this;
+    }
+
+    public function withoutRedirecting(): this {
+        $this->allowRedirects = false;
+        return $this;
+    }
+
+    public function withoutVerifying(): this {
+        $this->verify = false;
+        return $this;
+    }
+
+    // Write each response body to a file path or handle as well.
+    public function sink(ResponseSink $to): this {
+        $this->sink = $to;
+        return $this;
+    }
+
+    // The connection deadline, in seconds.
+    public function connectTimeout(num $seconds): this {
+        invariant($seconds >= 0, 'HTTP connect timeout must be non-negative');
+        $this->connectTimeout = $seconds;
+        return $this;
+    }
+
+    // Requests here always return an Awaitable; async() records the flag,
+    // and getPromise() is the Awaitable of the last request sent while it
+    // was set, as Laravel's async() returns the Guzzle promise.
+    public function async(bool $async = true): this {
+        $this->async = $async;
+        return $this;
+    }
+
+    public function getPromise(): ?Awaitable<Response> {
+        return $this->promise;
+    }
+
+    // Stub handlers tried before the transport, as the factory's fake()
+    // registers them; the first response wins.
+    public function stub(vec<HttpStubHandler> $callback): this {
+        $this->stubCallbacks = $callback;
+        return $this;
+    }
+
+    // Throw StrayRequestException for requests no stub answers.
+    /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+    public function preventStrayRequests(bool $prevent = true): this {
+        $this->preventStrayRequests = $prevent;
+        return $this;
+    }
+
+    // URL patterns that may still reach the transport.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public function allowStrayRequests(vec<string> $only): this {
+        $this->allowedStrayRequestUrls = $only;
+        return $this;
+    }
+
+    public function isAllowedRequestUrl(string $url): bool {
+        if (!$this->preventStrayRequests) return true;
+        return C\any(
+            $this->allowedStrayRequestUrls,
+            $pattern ==> \Illuminate\Support\Str::is($pattern, $url),
+        );
+    }
+
+    // Replace the transport.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public function setClient(\Hacklar\HttpClient $client): this {
+        $this->client = $client;
+        return $this;
+    }
+
+    // Laravel's setHandler() replaces Guzzle's handler; here the handler
+    // answers each request in place of the transport.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function setHandler(ClientRequestHandler $handler): this {
+        $this->handler = $handler;
+        return $this;
+    }
+
+    // Dump each request, after the given values, before it is sent.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function dump(mixed ...$values): this {
+        return $this->beforeSending(($request, $_pending) ==> {
+            foreach ($values as $value)
+                \var_dump($value);
+            \var_dump($request);
+            return null;
+        });
+    }
+
+    // Dump each request before it is sent and end the script.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function dd(mixed ...$values): this {
+        return $this->beforeSending(($request, $_pending) ==> {
+            foreach ($values as $value)
+                \var_dump($value);
+            \var_dump($request);
+            exit(1);
+        });
     }
 
     public function withCookies(
@@ -384,7 +673,7 @@ final class PendingRequest {
                 $this->describeStream($response, $sentUrl),
             (\Hacklar\StreamResponse $response) ==> $response['body']->close(),
         );
-        if ($this->successOnly && !$response->successful()) {
+        if ($this->shouldThrow($response)) {
             $reply['body']->close();
             throw $this->failure($response);
         }
@@ -434,12 +723,26 @@ final class PendingRequest {
         return $factory;
     }
 
-    private async function sendRequest(
+    // Laravel's sendRequest(): the request, recorded as the promise when
+    // async() is set.
+    protected function sendRequest(
         string $method,
         string $path,
         ?string $body,
         mixed $data,
         ?vec<MultipartPart> $parts = null,
+    ): Awaitable<Response> {
+        $promise = $this->transferRequest($method, $path, $body, $data, $parts);
+        if ($this->async) $this->promise = $promise;
+        return $promise;
+    }
+
+    private async function transferRequest(
+        string $method,
+        string $path,
+        ?string $body,
+        mixed $data,
+        ?vec<MultipartPart> $parts,
     ): Awaitable<Response> {
         $url = $this->url($path);
         $deadline = $this->createDeadline();
@@ -456,9 +759,25 @@ final class PendingRequest {
             ),
             ($response, $sentUrl) ==> $this->newResponse($response, $sentUrl),
         );
-        if ($this->successOnly && !$reply->successful())
-            throw $this->failure($reply);
+        await $this->writeSink($reply);
+        if ($this->shouldThrow($reply)) throw $this->failure($reply);
         return $reply;
+    }
+
+    private async function writeSink(Response $response): Awaitable<void> {
+        $sink = $this->sink;
+        if ($sink is null) return;
+        if ($sink is string) {
+            $file = \HH\Lib\File\open_write_only(
+                $sink,
+                \HH\Lib\File\WriteMode::TRUNCATE,
+            );
+            using ($file->closeWhenDisposed()) {
+                await $file->writeAllAsync($response->body());
+            }
+            return;
+        }
+        await $sink->writeAllAsync($response->body());
     }
 
     private function headersFor(
@@ -621,9 +940,15 @@ final class PendingRequest {
         (function(T, string): Response) $describe,
         ?(function(T): void) $discard = null,
     ): Awaitable<(T, Response)> {
-        $limit = Math\maxva(1, $this->attempts);
+        $limit = $this->getMaximumAttempts();
         $test = $this->retryCondition;
         $client = $this->client;
+        $transport = $this->transportOptions();
+        if (
+            $transport !== shape() && $client is \Hacklar\ConfigurableHttpClient
+        )
+            $client = $client->withTransportOptions($transport);
+        $stack = $this->handlerStack();
         if ($deadline is nonnull && $client is \Hacklar\DeadlineHttpClient)
             $client = $client->withDeadline($deadline);
         for ($attempt = 1; ; $attempt++) {
@@ -635,9 +960,9 @@ final class PendingRequest {
             )
                 $attemptClient =
                     $attemptClient->withDeadline(new HttpDeadline($perAttempt));
-            $middleware = $this->middleware === vec[]
+            $middleware = $stack === vec[]
                 ? null
-                : new MiddlewareHttpClient($attemptClient, $this->middleware);
+                : new MiddlewareHttpClient($attemptClient, $stack);
             try {
                 $deadline?->remainingMilliseconds();
                 $reply = await $send($middleware ?? $attemptClient);
@@ -650,7 +975,7 @@ final class PendingRequest {
                     ($test is nonnull && !$test($failure, $this, $sentMethod))
                 )
                     throw $failure;
-                $delay = $this->delayFor($attempt, $failure);
+                $delay = $this->retryDelayInMilliseconds($attempt, $failure);
                 if (!self::delayFits($delay, $deadline)) throw $failure;
                 if ($delay > 0) await \HH\Asio\usleep($delay * 1000);
                 continue;
@@ -668,7 +993,8 @@ final class PendingRequest {
                     $test($failure, $this, $sent?->method() ?? $method);
                 if ($failure is null) return tuple($reply, $response);
                 if ($attempt < $limit && $shouldRetry) {
-                    $delay = $this->delayFor($attempt, $failure);
+                    $delay =
+                        $this->retryDelayInMilliseconds($attempt, $failure);
                     if (self::delayFits($delay, $deadline)) {
                         if ($discard is nonnull) $discard($reply);
                         if ($delay > 0) await \HH\Asio\usleep($delay * 1000);
@@ -684,10 +1010,211 @@ final class PendingRequest {
         }
     }
 
-    private function delayFor(int $attempt, \Exception $failure): int {
+    // The transport options for each attempt.
+    private function transportOptions(): \Hacklar\HttpTransportOptions {
+        $options = shape();
+        $verify = $this->verify;
+        if ($verify is nonnull) $options['verify'] = $verify;
+        $connect = $this->connectTimeout;
+        if ($connect is nonnull && $connect > 0)
+            $options['connect_timeout_ms'] = (int)Math\ceil($connect * 1000);
+        $auth = $this->transportAuth;
+        if ($auth is nonnull) $options['auth'] = $auth;
+        return $options;
+    }
+
+    // The middleware each request passes through, outermost first: the
+    // request attributes, the configured middleware, redirects, then the
+    // stubs and handler in place of the transport, as Guzzle's handler
+    // stack orders them.
+    private function handlerStack(): vec<ClientMiddleware> {
+        $stack = vec[];
+        $attributes = $this->attributes;
+        if (!C\is_empty($attributes))
+            $stack[] = MiddlewareHttpClient::mapRequest(
+                $request ==> $request->setRequestAttributes(
+                    self::mergeRecursive($request->attributes(), $attributes),
+                ),
+            );
+        $stack = Vec\concat($stack, $this->middleware);
+        $redirects = $this->allowRedirects;
+        if ($redirects !== false)
+            $stack[] = self::redirectMiddleware(
+                $redirects is bool ? shape() : $redirects,
+            );
+        if (
+            !C\is_empty($this->stubCallbacks) ||
+            $this->preventStrayRequests ||
+            $this->handler is nonnull
+        )
+            $stack[] = $this->stubMiddleware();
+        return $stack;
+    }
+
+    private function stubMiddleware(): ClientMiddleware {
+        $stubs = $this->stubCallbacks;
+        $handler = $this->handler;
+        return async (Request $request, ClientRequestHandler $next) ==> {
+            foreach ($stubs as $stub) {
+                $response = await $stub($request);
+                if ($response is nonnull) return $response;
+            }
+            if ($handler is nonnull) return await $handler($request);
+            if (!$this->isAllowedRequestUrl($request->url()))
+                throw new StrayRequestException($request->url());
+            return await $next($request);
+        };
+    }
+
+    // Guzzle's RedirectMiddleware: follows a 3xx response's Location up to
+    // the maximum (5), over http and https. 303, and 301 or 302 unless
+    // strict, turn other methods into a bodiless GET; a redirect to
+    // another origin drops the Authorization and Cookie headers.
+    private static function redirectMiddleware(
+        RedirectOptions $settings,
+    ): ClientMiddleware {
+        $max = $settings['max'] ?? 5;
+        $strict = $settings['strict'] ?? false;
+        $protocols = $settings['protocols'] ?? vec['http', 'https'];
+        return async (Request $request, ClientRequestHandler $next) ==> {
+            $response = await $next($request);
+            for ($count = 0; ; $count++) {
+                $status = $response->status();
+                $location = $response->header('Location');
+                if (
+                    $status < 300 ||
+                    $status >= 400 ||
+                    $status === 304 ||
+                    $location === ''
+                ) return $response;
+                // Laravel converts Guzzle's TooManyRedirectsException to a
+                // ConnectionException.
+                if ($count >= $max) {
+                    $response->close();
+                    throw new ConnectionException(
+                        'Will not follow more than '.(string)$max.' redirects',
+                    );
+                }
+                $target = self::resolveUrl($request->url(), $location);
+                $scheme = Str\lowercase(
+                    (string)(\parse_url($target, \PHP_URL_SCHEME) ?? ''),
+                );
+                if (!C\contains($protocols, $scheme)) {
+                    $response->close();
+                    throw new HttpClientException(
+                        'Redirect URI, '.
+                        $target.
+                        ', does not use one of the allowed redirect protocols: '.
+                        Str\join($protocols, ', '),
+                    );
+                }
+                list($headers, $body) = $request->transfer();
+                $method = $request->method();
+                if (
+                    $status === 303 ||
+                    (
+                        $status <= 302 &&
+                        !$strict &&
+                        $method !== 'GET' &&
+                        $method !== 'HEAD'
+                    )
+                ) {
+                    $method = $method === 'HEAD' ? 'HEAD' : 'GET';
+                    $body = null;
+                    foreach ($headers as $name => $_)
+                        if (
+                            C\contains(
+                                keyset['content-type', 'content-length'],
+                                Str\lowercase($name),
+                            )
+                        ) unset($headers[$name]);
+                }
+                if (self::origin($target) !== self::origin($request->url())) {
+                    foreach ($headers as $name => $_)
+                        if (
+                            C\contains(
+                                keyset['authorization', 'cookie'],
+                                Str\lowercase($name),
+                            )
+                        ) unset($headers[$name]);
+                }
+                $response->close();
+                $request = (new Request($method, $target, $headers, $body))
+                    ->setRequestAttributes($request->attributes());
+                $response = await $next($request);
+            }
+        };
+    }
+
+    private static function origin(string $url): string {
+        $parts = \parse_url($url);
+        if (!($parts is KeyedContainer<_, _>)) return '';
+        $scheme = Str\lowercase((string)(idx($parts, 'scheme') ?? ''));
+        $port = idx($parts, 'port') ?? ($scheme === 'https' ? 443 : 80);
+        return $scheme.
+            '://'.
+            Str\lowercase((string)(idx($parts, 'host') ?? '')).
+            ':'.
+            (string)$port;
+    }
+
+    // RFC 3986 reference resolution of a Location against the request URL.
+    private static function resolveUrl(string $base, string $location): string {
+        if (Regex\matches($location, re'/^[A-Za-z][A-Za-z0-9+.-]*:/')) {
+            return $location;
+        }
+        $parts = \parse_url($base);
+        $parts = $parts is KeyedContainer<_, _> ? dict($parts) : dict[];
+        $scheme = (string)($parts['scheme'] ?? 'http');
+        if (Str\starts_with($location, '//')) return $scheme.':'.$location;
+        $authority = (string)($parts['host'] ?? '');
+        $port = $parts['port'] ?? null;
+        if ($port is nonnull) $authority .= ':'.(string)$port;
+        $origin = $scheme.'://'.$authority;
+        $path = (string)($parts['path'] ?? '/');
+        if ($location === '') return $base;
+        if (Str\starts_with($location, '?'))
+            return $origin.$path.$location;
+        if (Str\starts_with($location, '#'))
+            return Str\split($base, '#', 2)[0].$location;
+        if (!Str\starts_with($location, '/')) {
+            $slash = Str\search_last($path, '/');
+            $location = (
+                $slash is null ? '/' : Str\slice($path, 0, $slash + 1)
+            ).
+                $location;
+        }
+        $split = Str\split($location, '?', 2);
+        $segments = vec[];
+        foreach (Str\split($split[0], '/') as $segment) {
+            if ($segment === '.') continue;
+            if ($segment === '..') {
+                if (C\count($segments) > 1)
+                    $segments = Vec\slice($segments, 0, C\count($segments) - 1);
+                continue;
+            }
+            $segments[] = $segment;
+        }
+        $resolved = Str\join($segments, '/');
+        if (!Str\starts_with($resolved, '/')) $resolved = '/'.$resolved;
+        return $origin.$resolved.(C\count($split) > 1 ? '?'.$split[1] : '');
+    }
+
+    // The attempts a request may take: one, or the retries plus one.
+    protected function getMaximumAttempts(): int {
+        return Math\maxva(1, $this->attempts);
+    }
+
+    // The delay before the attempt after the given one.
+    protected function retryDelayInMilliseconds(
+        int $attempt,
+        \Exception $exception,
+    ): int {
         $delay = $this->backoff[$attempt - 1] ?? $this->retryDelay;
-        return
-            Math\maxva(0, $delay is int ? $delay : $delay($attempt, $failure));
+        return Math\maxva(
+            0,
+            $delay is int ? $delay : $delay($attempt, $exception),
+        );
     }
 
     private static function delayFits(

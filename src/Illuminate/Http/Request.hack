@@ -725,9 +725,18 @@ final class Request implements \HackCompat\Support\InteractsWithData {
         $this->replace($source);
     }
 
+    // Symfony's get(): the query, then the request bag. A JSON request's
+    // bag is its decoded body, as Laravel's createFromBase() makes it.
     public function get(arraykey $key, mixed $default = null): mixed {
         if (C\contains_key($this->query, $key)) return $this->query[$key];
-        return C\contains_key($this->form, $key) ? $this->form[$key] : $default;
+        $bag = $this->requestBag();
+        return C\contains_key($bag, $key) ? $bag[$key] : $default;
+    }
+
+    // Symfony's request bag: the decoded body of a JSON request, else the
+    // form parameters.
+    protected function requestBag(): dict<arraykey, mixed> {
+        return $this->isJson() ? $this->json() : $this->form;
     }
 
     public function setJson(dict<arraykey, mixed> $json): this {
@@ -763,8 +772,286 @@ final class Request implements \HackCompat\Support\InteractsWithData {
         return $copy;
     }
 
+    // Laravel's createFrom(): a copy with the session, locale and
+    // resolvers. Requests here are final, so there is no $to to fill;
+    // FormRequest wraps the copy instead (see FormRequest).
     public static function createFrom(Request $from): Request {
         return $from->duplicate();
+    }
+
+    // Laravel's createFromBase() converts a Symfony request. There is no
+    // Symfony request here, so the base is another Request: the copy keeps
+    // its transport state (method, URI, headers, cookies, input, files,
+    // server parameters and body) but not its session, locale or
+    // resolvers, and empty file branches are filtered out.
+    public static function createFromBase(Request $request): Request {
+        $copy = new Request(
+            $request->method,
+            $request->path,
+            $request->body,
+            $request->headers,
+            $request->cookies,
+            $request->query,
+            $request->remoteAddress,
+            $request->form,
+            $request->rawQuery,
+            $request->scheme,
+            $request->uploads,
+        );
+        $copy->serverParameters = $request->serverParameters;
+        $filtered = $copy->filterFiles($request->convertedFiles);
+        foreach ($request->convertedFiles as $key => $file) {
+            $copy->convertedFiles[$key] = $filtered is KeyedContainer<_, _> &&
+                C\contains_key($filtered, $key)
+                ? $file
+                : null;
+        }
+        return $copy;
+    }
+
+    // Laravel's filterFiles(): the files without empty values, or null
+    // when there are none.
+    protected function filterFiles(mixed $files): mixed {
+        if (
+            $files is null ||
+            (($files is dict<_, _> || $files is vec<_>) && C\is_empty($files))
+        ) return null;
+        if (!($files is dict<_, _> || $files is vec<_>)) return $files;
+        $out = dict[];
+        foreach ($files as $key => $file) {
+            if ($file is dict<_, _> || $file is vec<_>)
+                $file = $this->filterFiles($file);
+            if (
+                $file is null ||
+                $file === '' ||
+                (($file is dict<_, _> || $file is vec<_>) && C\is_empty($file))
+            ) continue;
+            $out[$key] = $file;
+        }
+        return $out;
+    }
+
+    // Laravel's uri(): the full URL as a Uri.
+    public function uri(): \Illuminate\Support\Uri {
+        return \Illuminate\Support\Uri::of($this->fullUrl());
+    }
+
+    // Laravel registers validate() and validateWithBag() as request macros
+    // in FoundationServiceProvider; here they are methods. Rules are the
+    // typed rule sets the Validator takes, and a precognitive request
+    // validates only the fields it names.
+    public function validate(
+        dict<string, \Illuminate\Validation\RuleSet> $rules,
+        dict<string, string> $messages = dict[],
+        dict<string, string> $attributes = dict[],
+    ): dict<arraykey, mixed> {
+        $validator = new \Illuminate\Validation\Validator(
+            null,
+            $this->all(),
+            $rules,
+            $messages,
+            $attributes,
+        );
+        if ($this->isPrecognitive()) {
+            $validator->after(
+                \Illuminate\Foundation\Precognition::afterValidationHook($this),
+            )
+                ->setPrecognitiveFields($this->precognitiveFields());
+        }
+        return $validator->validate();
+    }
+
+    public function validateWithBag(
+        string $errorBag,
+        dict<string, \Illuminate\Validation\RuleSet> $rules,
+        dict<string, string> $messages = dict[],
+        dict<string, string> $attributes = dict[],
+    ): dict<arraykey, mixed> {
+        try {
+            return $this->validate($rules, $messages, $attributes);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            $e->errorBag = $errorBag;
+            throw $e;
+        }
+    }
+
+    // Symfony accessors Laravel's request inherits.
+
+    public function getMethod(): string {
+        return $this->method();
+    }
+
+    public function isMethod(string $method): bool {
+        return $this->method() === Str\uppercase($method);
+    }
+
+    // Symfony's isMethodSafe(): GET, HEAD, OPTIONS and TRACE.
+    public function isMethodSafe(): bool {
+        return C\contains(
+            keyset['GET', 'HEAD', 'OPTIONS', 'TRACE'],
+            $this->method(),
+        );
+    }
+
+    public function getScheme(): string {
+        return $this->scheme;
+    }
+
+    public function isSecure(): bool {
+        return $this->secure();
+    }
+
+    public function getHost(): string {
+        return $this->host();
+    }
+
+    // The port from the Host header, else the scheme's default.
+    public function getPort(): int {
+        return $this->authority()[1] ?? ($this->scheme === 'https' ? 443 : 80);
+    }
+
+    public function getHttpHost(): string {
+        return $this->httpHost();
+    }
+
+    public function getSchemeAndHttpHost(): string {
+        return $this->schemeAndHttpHost();
+    }
+
+    public function getUri(): string {
+        return $this->fullUrl();
+    }
+
+    // The path and query string as the client sent them.
+    public function getRequestUri(): string {
+        return Str\split($this->path, '?', 2)[0].
+            ($this->rawQuery === '' ? '' : '?'.$this->rawQuery);
+    }
+
+    public function getPathInfo(): string {
+        $path = Str\split($this->path, '?', 2)[0];
+        return $path === '' ? '/' : $path;
+    }
+
+    public function getQueryString(): ?string {
+        return $this->rawQuery === '' ? null : $this->rawQuery;
+    }
+
+    public function getClientIp(): ?string {
+        return $this->ip();
+    }
+
+    public function getClientIps(): vec<string> {
+        return $this->ips();
+    }
+
+    public function getContent(): string {
+        return $this->body;
+    }
+
+    public function isXmlHttpRequest(): bool {
+        return $this->ajax();
+    }
+
+    public function getDefaultLocale(): string {
+        return $this->defaultLocale;
+    }
+
+    // Symfony's getContentTypeFormat(): the format of the Content-Type.
+    public function getContentTypeFormat(): ?string {
+        $type = $this->header('content-type');
+        if ($type is null) return null;
+        $mime = Str\lowercase(Str\trim(Str\split($type, ';', 2)[0]));
+        foreach (
+            vec[
+                'html',
+                'txt',
+                'js',
+                'css',
+                'json',
+                'jsonld',
+                'xml',
+                'rdf',
+                'atom',
+                'rss',
+                'form',
+            ] as $format
+        ) {
+            if (self::getMimeType($format) === $mime) return $format;
+        }
+        if (
+            $mime === 'application/x-www-form-urlencoded' ||
+            $mime === 'multipart/form-data'
+        ) return 'form';
+        if ($mime === 'application/json' || $mime === 'application/x-json')
+            return 'json';
+        return null;
+    }
+
+    // Symfony's getLanguages(): the Accept-Language tags by quality, with
+    // a region written in uppercase after an underscore (en_US).
+    public function getLanguages(): vec<string> {
+        $header = $this->header('accept-language');
+        if ($header is null || Str\trim($header) === '') return vec[];
+        $ranked = vec[];
+        foreach (Str\split($header, ',') as $index => $item) {
+            $parts = Vec\map(Str\split($item, ';'), $part ==> Str\trim($part));
+            $tag = $parts[0];
+            if ($tag === '') continue;
+            $quality = 1.0;
+            foreach (Vec\drop($parts, 1) as $parameter) {
+                $pair = Str\split($parameter, '=', 2);
+                if (Str\trim($pair[0]) === 'q')
+                    $quality = (float)Str\trim($pair[1] ?? '1');
+            }
+            $ranked[] = tuple($tag, $quality, $index);
+        }
+        $ranked = Vec\sort(
+            $ranked,
+            ($a, $b) ==> $a[1] === $b[1] ? $a[2] <=> $b[2] : $b[1] <=> $a[1],
+        );
+        $languages = vec[];
+        foreach ($ranked as list($tag, $_quality, $_index)) {
+            $codes = Str\split($tag, '-');
+            if (C\count($codes) > 1) {
+                $first = Str\lowercase($codes[0]);
+                $language = $first === 'i' ? Str\lowercase($codes[1]) : $first;
+                foreach (Vec\drop($codes, $first === 'i' ? 2 : 1) as $code) {
+                    $language .= '_'.Str\uppercase($code);
+                }
+                $languages[] = $language;
+            } else {
+                $languages[] = $tag;
+            }
+        }
+        return $languages;
+    }
+
+    // Symfony's getPreferredLanguage(): the first accepted language that is
+    // offered (matching by primary language as a fallback), or the first
+    // offered language; with nothing offered, the first accepted one.
+    public function getPreferredLanguage(
+        ?vec<string> $locales = null,
+    ): ?string {
+        $preferred = $this->getLanguages();
+        if ($locales is null || C\is_empty($locales))
+            return $preferred[0] ?? null;
+        if (C\is_empty($preferred)) return $locales[0];
+        $normalize = (string $locale) ==>
+            Str\lowercase(Str\replace($locale, '-', '_'));
+        $offered = Vec\map($locales, $normalize);
+        foreach ($preferred as $language) {
+            $wanted = $normalize($language);
+            foreach ($offered as $index => $locale) {
+                if ($locale === $wanted) return $locales[$index];
+            }
+            $primary = Str\split($wanted, '_', 2)[0];
+            foreach ($offered as $index => $locale) {
+                if (Str\split($locale, '_', 2)[0] === $primary)
+                    return $locales[$index];
+            }
+        }
+        return $locales[0];
     }
 
     public function prefetch(): bool {
@@ -797,14 +1084,37 @@ final class Request implements \HackCompat\Support\InteractsWithData {
     public function filterPrecognitiveRules<TRule>(
         dict<string, TRule> $rules,
     ): dict<string, TRule> {
-        $fields = $this->precognitiveFields();
-        return $fields is null
-            ? $rules
-            : Dict\filter_keys($rules, $key ==> $fields->includes($key));
+        $header = $this->header('Precognition-Validate-Only');
+        if ($header is null) return $rules;
+        $validateOnly = $header === '' ? vec[] : Str\split($header, ',');
+        return Dict\filter_keys(
+            $rules,
+            $key ==>
+                $this->shouldValidatePrecognitiveAttribute($key, $validateOnly),
+        );
     }
 
     public function isPrecognitive(): bool {
         return $this->precognitive;
+    }
+
+    // Laravel's CanBePrecognitive check: whether the attribute matches one
+    // of the patterns, where * stands for one dot segment.
+    protected function shouldValidatePrecognitiveAttribute(
+        string $attribute,
+        vec<string> $validateOnly,
+    ): bool {
+        foreach ($validateOnly as $pattern) {
+            $regex = '/^'.
+                Str\replace(
+                    \preg_quote($pattern, '/') as string,
+                    '\\*',
+                    '[^.]+',
+                ).
+                '$/';
+            if (\preg_match($regex, $attribute) === 1) return true;
+        }
+        return false;
     }
 
     public function isForm(): bool {
