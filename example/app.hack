@@ -645,7 +645,13 @@ function application(
             $s ==> new \Illuminate\Bus\Dispatcher(
                 ($connection, $lane) ==> $resolveJobs($s, $connection, $lane),
                 $s->get<\Illuminate\Queue\QueueManager>()->queueRoutes(),
+                $s,
             ),
+        );
+        bindBatches(
+            $services,
+            $db,
+            ($connection, $lane) ==> $resolveJobs($services, $connection, $lane),
         );
         $services->bind<\Illuminate\Contracts\Bus\Dispatcher>(
             $s ==> $s->get<\Illuminate\Bus\Dispatcher>(),

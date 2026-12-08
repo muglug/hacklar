@@ -186,9 +186,8 @@ async function inline_queue_test(): Awaitable<void> {
             \App\migrations(),
         );
         await fake_queue_contract($db);
-        await fake_queue_groups_contract($db);
-        await fake_queue_plans_contract($db);
-        await inline_group_growth($db);
+        await fake_queue_chain_contract($db);
+        await inline_chain_growth($db);
         await sync_job_continuation($db);
         $run = await \Laravel\Workflow\WorkflowRuns::create(
             $db,
@@ -368,55 +367,36 @@ async function inline_queue_test(): Awaitable<void> {
     }
 }
 
-async function inline_group_growth(
+async function inline_chain_growth(
     \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
+    foreach (\App\Migrations\m_052_job_batches($db->dialect()) as $sql)
+        await $db->execute($sql);
     $queue =
         new Hacklar\JobQueue($db, null, null, Hacklar\ImmediateQueue::SYNC);
+    $bus = bind_test_batches($db, $queue);
     $seen = new \HH\Lib\Ref<vec<string>>(vec[]);
-    $entry = (string $value): Hacklar\GroupEntry ==>
-        shape('name' => 'inline.growth', 'payload' => $value);
+    $command = (string $value) ==> test_command('inline.growth', $value);
     $load = async (Hacklar\JobAttempt $attempt, string $value) ==> {
         $seen->value[] = $value;
         if ($value !== 'load' && $value !== 'standalone') return;
         invariant(
-            ($attempt->chainId() is nonnull) === ($value === 'load'),
-            'Inline job sees its membership before requesting a continuation',
+            ($attempt->command()?->chained !== vec[]) === ($value === 'load'),
+            'Inline job sees its chain before changing it',
         );
-        $attempt->prependToChain(vec[shape(
-            'group' => new Hacklar\JobGroupPlan(
-                Hacklar\JobGroupMode::BATCH,
-                vec[shape('job' => $entry('parallel'))],
-                $entry('barrier'),
-            ),
-        )]);
-        $attempt->appendToChain(vec[shape('job' => $entry('new tail'))]);
+        $attempt->prependToChain($bus->batch(vec[$command('parallel')]));
+        $attempt->appendToChain($command('new tail'));
     };
     $queue->manage('inline.growth', $load, $_ ==> shape());
-    $groups = $queue->groups();
-    await $db->transaction(async $tx ==> {
-        await $groups->dispatchPlan(
-            new Hacklar\JobGroupPlan(
-                Hacklar\JobGroupMode::CHAIN,
-                vec[
-                    shape('job' => $entry('load')),
-                    shape('job' => $entry('old tail')),
-                ],
-                $entry('done'),
-            ),
-            $tx,
-        );
-        invariant($seen->value === vec[], 'Inline group waits for commit');
-    });
+    await $bus->chain(vec[$command('load'), $command('old tail')])->dispatch();
     invariant(
-        $seen->value ===
-            vec['load', 'parallel', 'barrier', 'old tail', 'new tail', 'done'],
-        'Inline mutations honor nested callback and chain order',
+        $seen->value === vec['load', 'parallel', 'old tail', 'new tail'],
+        'Inline chain changes run a prepended batch before the rest of the chain',
     );
     $seen->value = vec[];
     await $queue->push('inline.growth', 'standalone');
     invariant(
-        $seen->value === vec['standalone', 'parallel', 'barrier', 'new tail'],
+        $seen->value === vec['standalone', 'parallel', 'new tail'],
         'Standalone synchronous queue handler can start a chain',
     );
 }
@@ -436,9 +416,7 @@ async function sync_job_continuation(
                 $attempt->transaction is nonnull,
                 'Sync job receives caller transaction',
             );
-            $attempt->appendToChain(vec[shape(
-                'job' => shape('name' => 'sync.tail', 'payload' => $value),
-            )]);
+            $attempt->appendToChain(test_command('sync.tail', $value));
         },
         $_ ==> shape(),
     );
@@ -599,239 +577,66 @@ async function fake_queue_contract(
     );
 }
 
-async function fake_queue_groups_contract(
+async function fake_queue_chain_contract(
     \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
+    foreach (\App\Migrations\m_052_job_batches($db->dialect()) as $sql)
+        await $db->execute($sql);
     $queue =
         new Hacklar\JobQueue($db, null, null, Hacklar\ImmediateQueue::SYNC);
+    $bus = bind_test_batches($db, $queue);
     $calls = new \HH\Lib\Ref<vec<string>>(vec[]);
     $handle = async (string $body) ==> {
         $calls->value[] = $body;
     };
     $queue->register('captured', $handle);
     $queue->register('live', $handle);
-    $groups = $queue->groups();
     $fake = new \Illuminate\Support\Testing\Fakes\QueueFake(
         $queue,
         keyset['captured'],
     );
-    $head = shape('name' => 'captured', 'payload' => "head\0");
-    $tail = shape('name' => 'live', 'payload' => "tail\xff");
-    $completion = shape('name' => 'live', 'payload' => 'callback');
-    $chain = await $db->transaction(
-        async $tx ==> {
-            $id = await $groups->dispatch(
-                Hacklar\JobGroupMode::CHAIN,
-                vec[$head, $tail],
-                $completion,
-                $tx,
-                shape('catch' => vec[$completion]),
-            );
-            $fake->assertNothingPushed();
-            return $id;
-        },
-        1,
-        true,
-    );
+    $head = test_command('captured', "head\0");
+    $tail = test_command('live', "tail\xff");
+    await $bus->chain(vec[$head, $tail])->dispatch();
     $fake->assertChained('captured', vec['live']);
     $fake->assertPushedWithChain('captured', vec['live']);
     $fake->assertPushedOnce('captured');
     $record = $fake->jobs('captured')[0];
     invariant(
-        $record['id'] === $chain &&
-            $record['payload'] === $head['payload'] &&
+        $record['payload'] === "head\0" &&
             $record['delay'] === 0 &&
-            ($record['chain'] ?? null) === vec[$tail] &&
-            ($record['group_options'] ?? null) ===
-                shape('catch' => vec[$completion]) &&
-            ($record['on_complete'] ?? null) === $completion,
-        'Chain fake retains the ordered tail and completion job',
-    );
-
-    $fake->assertBatchCount(0);
-    try {
-        await $db->transaction(
-            async $tx ==> {
-                await $groups->dispatch(
-                    Hacklar\JobGroupMode::BATCH,
-                    vec[$tail],
-                    null,
-                    $tx,
-                );
-                throw new \DomainException('Rollback captured batch');
-            },
-            1,
-            true,
-        );
-    } catch (\DomainException $_) {
-    }
-    $fake->assertBatchCount(0);
-    $batch = await $groups->dispatch(
-        Hacklar\JobGroupMode::BATCH,
-        vec[$tail, $head],
-        $completion,
-        null,
-        shape('allow_failures' => true),
-    );
-    $fake->assertBatchCount(1);
-    $metadata = $fake->batches()[0];
-    invariant(
-        $metadata['id'] === $batch &&
-            $metadata['entries'] === vec[$tail, $head] &&
-            $metadata['on_complete'] === $completion &&
-            $metadata['delay'] === 0 &&
-            $metadata['options'] === shape('allow_failures' => true) &&
-            $metadata['mode'] === Hacklar\JobGroupMode::BATCH,
-        'Batch fake captures mixed entries and the callback in dispatch order',
-    );
-    $chain_progress = await $groups->progress($chain);
-    $batch_progress = await $groups->progress($batch);
-    invariant(
-        $chain_progress is null &&
-            $batch_progress is null &&
+            ($record['chain'] ?? null) ===
+                vec[shape('name' => 'live', 'payload' => "tail\xff")] &&
             $calls->value === vec[],
-        'Faked groups neither create group records nor execute handlers',
+        'Chain fake retains the ordered tail and runs no handlers',
     );
 
-    $unfaked = await $groups->dispatch(
-        Hacklar\JobGroupMode::CHAIN,
-        vec[
-            shape('name' => 'live', 'payload' => 'live head'),
-            shape('name' => 'captured', 'payload' => 'live tail'),
-        ],
-        $completion,
-    );
-    $progress = await $groups->progress($unfaked);
+    await $bus->chain(vec[
+        test_command('live', 'live head'),
+        test_command('captured', 'live tail'),
+    ])
+        ->dispatch();
+    $fake->assertPushed('captured', 2);
     invariant(
-        ($progress['completed'] ?? null) === 2 &&
-            $calls->value === vec['live head', 'live tail', 'callback'],
-        'Chain with a live head retains live tail execution and completion',
-    );
-    $fake->assertPushed('captured');
-}
-
-async function fake_queue_plans_contract(
-    \Illuminate\Database\Connection $db,
-): Awaitable<void> {
-    $queue = new Hacklar\JobQueue(
-        $db,
-        null,
-        null,
-        Hacklar\ImmediateQueue::SYNC,
-        'plans',
-    );
-    $calls = new \HH\Lib\Ref<vec<string>>(vec[]);
-    foreach (vec['captured', 'live', 'excluded'] as $name)
-        $queue->register($name, async $message ==> {
-            $calls->value[] = $message;
-        });
-    $fake = new \Illuminate\Support\Testing\Fakes\QueueFake(
-        $queue,
-        keyset['captured', 'excluded'],
-        keyset['excluded'],
-    );
-    $head = shape('name' => 'captured', 'payload' => "binary\x00");
-    $childJob = shape('name' => 'live', 'payload' => "child\xff");
-    $complete = shape('name' => 'live', 'payload' => 'child completed');
-    $child = new Hacklar\JobGroupPlan(
-        Hacklar\JobGroupMode::BATCH,
-        vec[shape('job' => $childJob)],
-        $complete,
-        shape('allow_failures' => true),
-    );
-    $chain = new Hacklar\JobGroupPlan(
-        Hacklar\JobGroupMode::CHAIN,
-        vec[
-            shape(
-                'group' => new Hacklar\JobGroupPlan(
-                    Hacklar\JobGroupMode::BATCH,
-                    vec[],
-                ),
-            ),
-            shape('job' => $head),
-            shape('group' => $child),
-        ],
-    );
-    $groups = $queue->groups();
-    try {
-        await $db->transaction(
-            async $tx ==> {
-                await $groups->dispatchPlan($chain, $tx);
-                throw new \DomainException('Roll back nested queue plan');
-            },
-            1,
-            true,
-        );
-    } catch (\DomainException $_) {
-    }
-    invariant($fake->plans() === vec[], 'Rolled-back plan is absent');
-    $id = await $db->transaction(
-        async $tx ==> {
-            $capture = await $groups->dispatchPlan($chain, $tx);
-            invariant(
-                $fake->plans() === vec[],
-                'Plan is absent before outer commit',
-            );
-            return $capture;
-        },
-        1,
-        true,
-    );
-    $metadata = \HH\Lib\C\firstx($fake->plans());
-    $recorded = $metadata['plan'];
-    $batch = $recorded->steps[1]['group'] ?? null;
-    invariant(
-        $metadata['id'] === $id &&
-            $metadata['connection'] === 'sync' &&
-            $metadata['queue'] === 'plans' &&
-            $recorded->mode === Hacklar\JobGroupMode::CHAIN &&
-            ($recorded->steps[0]['job'] ?? null) === $head &&
-            $batch is nonnull &&
-            $batch->mode === Hacklar\JobGroupMode::BATCH &&
-            $batch->steps === vec[shape('job' => $childJob)] &&
-            $batch->onComplete === $complete &&
-            $batch->options === shape('allow_failures' => true),
-        'Capture retains the normalized plan, route, callbacks, and binary payloads',
-    );
-    $fakeBatch = await $groups->dispatchPlan($child);
-    invariant(
-        ($fake->plans()[1]['id'] ?? null) === $fakeBatch,
-        'Plan batches capture independently of the job name filter',
-    );
-    $startsWithBatch = await $groups->dispatchPlan(new Hacklar\JobGroupPlan(
-        Hacklar\JobGroupMode::CHAIN,
-        vec[shape('group' => $child)],
-    ));
-    invariant(
-        ($fake->plans()[2]['id'] ?? null) === $startsWithBatch,
-        'A batch at the head of a chain also captures as a unit',
-    );
-    $progress = await $groups->progress($id);
-    $batchProgress = await $groups->progress($fakeBatch);
-    invariant(
-        $progress is null &&
-            $batchProgress is null &&
-            $calls->value === vec[] &&
-            $fake->jobs() === vec[] &&
-            $fake->batches() === vec[],
-        'Captured plans do not stage rows, execute handlers, or change flat fakes',
+        $calls->value === vec['live head'] &&
+            ($fake->jobs('captured')[1]['chain'] ?? vec[]) === vec[] &&
+            $fake->jobs('captured')[1]['payload'] === 'live tail',
+        'A chain with a live head runs it and captures the chained tail',
     );
 
-    $live = await $groups->dispatchPlan(new Hacklar\JobGroupPlan(
-        Hacklar\JobGroupMode::CHAIN,
-        vec[
-            shape(
-                'job' => shape('name' => 'excluded', 'payload' => 'live head'),
-            ),
-            shape('group' => $child),
-        ],
-    ));
-    $progress = await $groups->progress($live);
+    $batch = await $bus->batch(vec[
+        test_command('captured', 'batched'),
+        test_command('live', 'batched sibling'),
+    ])
+        ->dispatch();
+    $captured = $fake->jobs('captured')[2];
+    $fresh = (await $batch->fresh()) as nonnull;
     invariant(
-        ($progress['finished'] ?? false) &&
-            $calls->value ===
-                vec['live head', "child\xff", 'child completed'] &&
-            \HH\Lib\C\count($fake->plans()) === 3,
-        'An excluded chain head keeps the entire nested plan live',
+        ($captured['batch_id'] ?? null) === $batch->id &&
+            $captured['payload'] === 'batched' &&
+            $calls->value === vec['live head', 'batched sibling'] &&
+            $fresh->totalJobs === 2 &&
+            $fresh->pendingJobs === 1,
+        'A captured batch job carries its batch ID while its sibling runs',
     );
 }

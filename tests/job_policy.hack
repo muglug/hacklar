@@ -494,122 +494,125 @@ async function wake_delivery_contract(
     );
 }
 
-async function durable_group_failure_contract(
+async function durable_chain_failure_contract(
+    \Illuminate\Database\Connection $db,
     Hacklar\JobQueue $jobs,
 ): Awaitable<void> {
-    $callbacks = new \HH\Lib\Ref<keyset<string>>(keyset[]);
-    $jobs->register('group-fatal', async $_ ==> {
-        throw new Hacklar\FailJob('Terminal group fixture');
-    });
-    $jobs->register('group-callback', async $kind ==> {
-        invariant(
-            !C\contains($callbacks->value, $kind),
-            'Callback dispatch repeated',
-        );
-        $callbacks->value[] = $kind;
-    });
-    $group = $jobs->groups();
-    $id = await $group->dispatch(
-        Hacklar\JobGroupMode::CHAIN,
-        vec[
-            shape('name' => 'group-fatal', 'payload' => ''),
-            shape('name' => 'group-callback', 'payload' => 'unexpected tail'),
-        ],
-        null,
-        null,
-        shape(
-            'catch' =>
-                vec[shape('name' => 'group-callback', 'payload' => 'catch')],
-            'finally' =>
-                vec[shape('name' => 'group-callback', 'payload' => 'finally')],
-        ),
+    $bus = bind_test_batches($db, $jobs);
+    $caught = new \HH\Lib\Ref<vec<string>>(vec[]);
+    \HackCompat\Bus\BatchCallbacks::registerChainCatch(
+        'test.chain-catch',
+        async $failure ==> {
+            $caught->value[] = $failure->getMessage();
+        },
     );
+    $jobs->register('chain-fatal', async $_ ==> {
+        throw new Hacklar\FailJob('Terminal chain fixture');
+    });
+    $jobs->register('chain-tail', async $_ ==> {
+        invariant_violation('The chain tail must not run');
+    });
+    await $bus
+        ->chain(vec[test_command('chain-fatal'), test_command('chain-tail')])
+        ->catch('test.chain-catch')
+        ->dispatch();
     await expect_job_failure<Hacklar\FailJob>($jobs);
-    $status = (await $group->progress($id)) as nonnull;
     invariant(
-        $status['failed'] === 1 &&
-            $status['finished'] &&
-            $status['completed'] === 0,
-        'Provider rejection settled the group and did not run the chain tail',
+        $caught->value === vec['Terminal chain fixture'],
+        'Provider rejection runs the chain catch callback once',
     );
-    invariant(await $jobs->workOne(), 'Deliver a group callback');
-    invariant(await $jobs->workOne(), 'Deliver the other group callback');
-    invariant(
-        C\count($callbacks->value) === 2 &&
-            C\contains($callbacks->value, 'catch') &&
-            C\contains($callbacks->value, 'finally'),
-        'Provider failure stages catch and finally once',
-    );
+    invariant(!await $jobs->workOne(), 'The chain tail is never queued');
 }
 
 async function durable_batch_retry_contract(
+    \Illuminate\Database\Connection $db,
     Hacklar\JobQueue $jobs,
 ): Awaitable<void> {
+    $bus = bind_test_batches($db, $jobs);
     $fail = new \HH\Lib\Ref(true);
     $outputs = new \HH\Lib\Ref<vec<string>>(vec[]);
+    $callbacks = new \HH\Lib\Ref<vec<string>>(vec[]);
+    foreach (vec['then', 'catch', 'finally'] as $kind)
+        \HackCompat\Bus\BatchCallbacks::register(
+            'test.batch-'.$kind,
+            async ($_batch, $_failure) ==> {
+                $callbacks->value[] = $kind;
+            },
+        );
     $jobs->register('batch-retry-item', async $value ==> {
         if ($value === 'retry' && $fail->value)
             throw new Hacklar\FailJob('First provider delivery fails');
         $outputs->value[] = $value;
     });
-    $groups = $jobs->groups();
-    $id = await $groups->dispatch(
-        Hacklar\JobGroupMode::BATCH,
-        vec[
-            shape('name' => 'batch-retry-item', 'payload' => 'untouched'),
-            shape('name' => 'batch-retry-item', 'payload' => 'retry'),
-        ],
-        null,
-        null,
-        shape('allow_failures' => true),
-    );
+    $batch = await $bus->batch(vec[
+        test_command('batch-retry-item', 'untouched'),
+        test_command('batch-retry-item', 'retry'),
+    ])
+        ->allowFailures()
+        ->then('test.batch-then')
+        ->catch('test.batch-catch')
+        ->finally('test.batch-finally')
+        ->dispatch();
     $rejections = 0;
     for ($i = 0; $i < 2; $i++) {
         try {
-            invariant(await $jobs->workOne(), 'Each batch member is delivered');
+            invariant(await $jobs->workOne(), 'Each batch job is delivered');
         } catch (Hacklar\FailJob $_) {
             $rejections++;
         }
     }
-    $status = (await $groups->progress($id)) as nonnull;
+    $status = (await $batch->fresh()) as nonnull;
     invariant(
-        $rejections === 1 && $status['finished'] && $status['failed'] === 1,
-        'Allowed-failure batch settled on the external transport',
+        $rejections === 1 &&
+            $status->pendingJobs === 1 &&
+            $status->failedJobs === 1 &&
+            !$status->finished() &&
+            C\count($status->failedJobIds) === 1 &&
+            $callbacks->value === vec['catch', 'finally'],
+        'Allowed-failure batch records the failure on the external transport',
     );
     $fail->value = false;
+    $failedJob = C\firstx($status->failedJobIds);
     invariant(
-        await $groups->retryFailed($id) === 1,
-        'Stage only the failed member',
+        await $jobs->failedJobs()->retry($failedJob),
+        'Retry the failed batch job',
     );
-    invariant(await $groups->retryFailed($id) === 0, 'Do not stage it twice');
+    invariant(
+        !await $jobs->failedJobs()->retry($failedJob),
+        'Do not retry it twice',
+    );
     invariant(
         await $jobs->workOne(),
         'Worker relays the replacement to the provider',
     );
-    $finished = (await $groups->progress($id)) as nonnull;
+    $finished = (await $batch->fresh()) as nonnull;
     invariant(
-        $finished['completed'] === 2 &&
-            $finished['failed'] === 0 &&
-            $finished['finished'] &&
-            $outputs->value === vec['untouched', 'retry'],
+        $finished->pendingJobs === 0 &&
+            $finished->failedJobs === 1 &&
+            $finished->failedJobIds === vec[] &&
+            $finished->finished() &&
+            $outputs->value === vec['untouched', 'retry'] &&
+            $callbacks->value === vec['catch', 'finally', 'then'],
         'Replacement delivery completes the batch with its successful sibling untouched',
     );
 }
 
-async function durable_group_member_policy_contract(
+async function durable_batch_job_policy_contract(
+    \Illuminate\Database\Connection $db,
     Hacklar\JobQueue $jobs,
 ): Awaitable<void> {
+    $bus = bind_test_batches($db, $jobs);
     $visits = new \HH\Lib\Ref<dict<string, vec<(string, int)>>>(dict[]);
     $failures = new \HH\Lib\Ref<vec<(string, int, string)>>(vec[]);
-    $batch = new \HH\Lib\Ref<?string>(null);
+    $batchId = new \HH\Lib\Ref<?string>(null);
     $jobs->manage(
-        'group-policy-item',
+        'batch-policy-item',
         async ($attempt, $payload) ==> {
             invariant(
-                $attempt->name === 'group-policy-item' &&
+                $attempt->name === 'batch-policy-item' &&
                     $attempt->batchId() is nonnull &&
-                    $attempt->batchId() === $batch->value,
-                'Attempt carries the member name and batch',
+                    $attempt->batchId() === $batchId->value,
+                'Attempt carries the job name and batch',
             );
             $visits->value[$payload] ??= vec[];
             $visits->value[$payload][] = tuple($attempt->id, $attempt->number);
@@ -617,11 +620,9 @@ async function durable_group_member_policy_contract(
                 throw new \DomainException('Expected limited job failure');
             if ($payload === 'releases') {
                 if ($attempt->number < 4) throw new Hacklar\ReleaseJob(0);
-                $attempt->addToBatch(
-                    vec[shape(
-                        'name' => 'group-policy-item',
-                        'payload' => 'added',
-                    )],
+                $batch = (await $attempt->batch()) as nonnull;
+                await $batch->add(
+                    vec[test_command('batch-policy-item', 'added')],
                 );
             }
         },
@@ -629,36 +630,31 @@ async function durable_group_member_policy_contract(
         async ($attempt, $payload, $failure) ==> {
             invariant(
                 $failure is \DomainException,
-                'Only the terminal member error calls its hook',
+                'Only the terminal job error calls its hook',
             );
             $failures->value[] =
                 tuple($attempt->id, $attempt->number, $payload);
         },
     );
-    $groups = $jobs->groups();
-    $id = await $groups->dispatch(
-        Hacklar\JobGroupMode::BATCH,
-        vec[
-            shape('name' => 'group-policy-item', 'payload' => 'releases'),
-            shape('name' => 'group-policy-item', 'payload' => 'fails'),
-        ],
-        null,
-        null,
-        shape('allow_failures' => true),
-    );
-    $batch->value = $id;
+    $batch = await $bus->batch(vec[
+        test_command('batch-policy-item', 'releases'),
+        test_command('batch-policy-item', 'fails'),
+    ])
+        ->allowFailures()
+        ->dispatch();
+    $batchId->value = $batch->id;
     $errors = 0;
     for ($i = 0; $i < 6; $i++) {
         try {
             invariant(
                 await $jobs->workOne(),
-                'Expected a real provider group delivery',
+                'Expected a real provider batch delivery',
             );
         } catch (\DomainException $_) {
             $errors++;
         }
     }
-    $status = (await $groups->progress($id)) as nonnull;
+    $status = (await $batch->fresh()) as nonnull;
     $releases = $visits->value['releases'] ?? vec[];
     $terminal = $visits->value['fails'] ?? vec[];
     $added = $visits->value['added'] ?? vec[];
@@ -678,10 +674,12 @@ async function durable_group_member_policy_contract(
             C\firstx($added)[1] === 1 &&
             $failures->value === vec[tuple($failed, 1, 'fails')] &&
             $errors === 1 &&
-            $status['completed'] === 2 &&
-            $status['failed'] === 1 &&
-            $status['finished'],
-        'The provider applies each member’s policy, attempt identity, and terminal hook',
+            $status->totalJobs === 3 &&
+            $status->processedJobs() === 2 &&
+            $status->failedJobs === 1 &&
+            $status->failedJobIds === vec[$failed] &&
+            !$status->finished(),
+        'The provider applies each batch job’s policy, attempt identity, and terminal hook',
     );
 }
 

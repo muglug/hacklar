@@ -248,9 +248,9 @@ async function redis_tests(): Awaitable<void> {
             $received->value === vec['direct', 'committed'],
             'Redis worker receipt',
         );
-        await durable_group_failure_contract($jobs);
-        await durable_batch_retry_contract($jobs);
-        await durable_group_member_policy_contract($jobs);
+        await durable_chain_failure_contract($db, $jobs);
+        await durable_batch_retry_contract($db, $jobs);
+        await durable_batch_job_policy_contract($db, $jobs);
         await typed_job_missing_provider_contract($db, $jobs);
         await wake_delivery_contract($db, $jobs);
         $jobs->register('captured.echo', async $_ ==> {
@@ -393,105 +393,51 @@ async function redis_outbox_connections(
             ],
         'The broker for each connection received its own original payload',
     );
-    await redis_legacy_batch($db, $reports, $reportsLow, $imports);
-    await (
-        new \Illuminate\Queue\RedisQueue($reportsRedis, 'high')
-    )->forgetFailed(null, \time());
-    await redis_misrouted_batch($db, $reports, $reportsRedis);
+    await redis_named_batch($db, $reports, $reportsLow, $imports);
 }
 
-async function redis_legacy_batch(
+async function redis_named_batch(
     \Illuminate\Database\Connection $db,
     Hacklar\JobQueue $reports,
     Hacklar\JobQueue $reportsLow,
     Hacklar\JobQueue $imports,
 ): Awaitable<void> {
+    $bus = bind_test_batches($db, $reports);
     $rejected = new \HH\Lib\Ref(true);
-    $reports->register('legacy.batch', async $_ ==> {
+    $reports->register('named.batch', async $_ ==> {
         if ($rejected->value)
             throw new Hacklar\FailJob('First delivery failed');
     });
-    $groups = $reports->groups();
-    $id = await $groups->dispatch(
-        Hacklar\JobGroupMode::BATCH,
-        vec[shape('name' => 'legacy.batch', 'payload' => '')],
-        null,
-        null,
-        shape('allow_failures' => true),
-    );
-    $row = (
-        await $db->execute(
-            Hacklar\Sql::raw(
-                'SELECT queue_route FROM lara_job_groups WHERE id = ',
-            )
-                ->then(Hacklar\Sql::value($id)),
-        )
-    )['rows'][0] ??
-        null;
-    $legacyRoute = \hash('sha256', 'lara_queue_outbox:high') as string;
-    invariant(
-        ($row['queue_route'] ?? null) ===
-            \hash('sha256', $legacyRoute.':reports'),
-        'Named batch fingerprints still match pre-isolation group history',
-    );
+    $batch = await $bus->batch(vec[test_command('named.batch')])
+        ->allowFailures()
+        ->dispatch();
     await expect_job_failure<Hacklar\FailJob>($reports);
+    $failed = (await $batch->fresh()) as nonnull;
+    invariant(
+        $failed->failedJobs === 1 && $failed->pendingJobs === 1,
+        'The named Redis connection records the batch failure',
+    );
+    $id = \HH\Lib\C\firstx($failed->failedJobIds);
     $rejected->value = false;
     invariant(
-        await $imports->groups()->retryFailed($id) === 0,
-        'A different connection cannot retry the batch on the same lane',
+        !await $imports->failedJobs()->retry($id),
+        'A different connection cannot retry the batch job on the same lane',
     );
     invariant(
-        await $reportsLow->groups()->retryFailed($id) === 0,
-        'A different lane cannot retry the batch on the same connection',
+        !await $reportsLow->failedJobs()->retry($id),
+        'A different lane cannot retry the batch job on the same connection',
     );
-    invariant(await $groups->retryFailed($id) === 1, 'Retry the named batch');
+    invariant(
+        await $reports->failedJobs()->retry($id),
+        'Retry the named batch job',
+    );
     invariant(await $reports->workOne(), 'Relay the retry to named Redis');
-    $finished = (await $groups->progress($id)) as nonnull;
+    $finished = (await $batch->fresh()) as nonnull;
     invariant(
-        $finished['completed'] === 1 &&
-            $finished['failed'] === 0 &&
-            $finished['finished'],
+        $finished->pendingJobs === 0 &&
+            $finished->failedJobIds === vec[] &&
+            $finished->finished(),
         'The original connection and lane complete the retry',
-    );
-}
-
-async function redis_misrouted_batch(
-    \Illuminate\Database\Connection $db,
-    Hacklar\JobQueue $reports,
-    Hacklar\Redis $broker,
-): Awaitable<void> {
-    $handled = new \HH\Lib\Ref(0);
-    $reports->register('alias.batch', async $_ ==> {
-        $handled->value++;
-    });
-    $groups = $reports->groups();
-    $id = await $groups->dispatch(
-        Hacklar\JobGroupMode::BATCH,
-        vec[shape('name' => 'alias.batch', 'payload' => '')],
-    );
-    $transport = new \Illuminate\Queue\RedisQueue($broker, 'high', 'reports');
-    await $transport->outbox()->relay($db, $transport);
-    $alias = $reports->forGroupRoute('reports-alias', null);
-    invariant(
-        await $alias->workOne(),
-        'Alias receives the shared broker message',
-    );
-    $progress = (await $groups->progress($id)) as nonnull;
-    invariant(
-        $handled->value === 0 && $progress['completed'] === 0,
-        'A worker on the wrong queue connection leaves the batch pending',
-    );
-    await \HH\Asio\usleep(1100000);
-    invariant(
-        await $reports->workOne(),
-        'The intended worker reclaims the job',
-    );
-    $progress = (await $groups->progress($id)) as nonnull;
-    invariant(
-        $handled->value === 1 &&
-            $progress['completed'] === 1 &&
-            $progress['finished'],
-        'The intended connection completes the batch after the wrong receipt',
     );
 }
 

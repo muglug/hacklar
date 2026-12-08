@@ -239,30 +239,34 @@ with tempfile.TemporaryDirectory() as directory:
     with sqlite3.connect(env["DB_DATABASE"]) as db:
         assert [db.execute("SELECT payload FROM lara_jobs WHERE id=?", (job,)).fetchone()[0] for job in ids] == ["one", "two"]
     artisan("queue:work", "--queue=bulk", "--stop-when-empty")
-    group = artisan("queue:group", "batch", "recover this", "untouched",
+    batch = artisan("queue:batch", "recover this", "untouched",
                     "--allow-failures", "--queue=batch-retry").decode().strip()
     with sqlite3.connect(env["DB_DATABASE"]) as db:
-        failed_item, = db.execute(
-            "SELECT initial_delivery FROM lara_job_items WHERE group_id=? AND position_no=0",
-            (group,),
-        ).fetchone()
+        failed_item, = [
+            job for job, payload in db.execute(
+                "SELECT id, payload FROM lara_jobs WHERE queue_name='batch-retry'",
+            )
+            if base64.b64decode(json.loads(payload)["payload"]) == b"recover this"
+        ]
         db.execute("UPDATE lara_jobs SET attempts=3, failed_at=0 WHERE id=?", (failed_item,))
-        db.execute("UPDATE lara_job_items SET has_error=1, failure='fixture' WHERE group_id=? AND position_no=0", (group,))
-        db.execute("UPDATE lara_job_group_history SET caught=1 WHERE id=?", (group,))
+        db.execute("UPDATE job_batches SET failed_jobs=1, failed_job_ids=? WHERE id=?",
+                   (json.dumps([failed_item]), batch))
     artisan("queue:work", "--queue=batch-retry", "--stop-when-empty")
-    assert json.loads(artisan("queue:progress", group))["failed"] == 1
-    assert artisan("queue:retry-batch", group, "--queue=batch-retry") == b"1\n"
+    status = json.loads(artisan("queue:batch-status", batch))
+    assert status["totalJobs"] == 2 and status["pendingJobs"] == 1 and status["failedJobs"] == 1
+    assert status["finishedAt"] is None
+    assert b"DONE" in artisan("queue:retry-batch", batch)
     artisan("queue:work", "--queue=batch-retry", "--stop-when-empty")
-    recovered = json.loads(artisan("queue:progress", group))
-    assert recovered["completed"] == 2 and recovered["failed"] == 0 and recovered["finished"]
-    artisan("queue:forget", failed_item, "--queue=batch-retry")
-    routed = artisan(
-        "queue:group", "chain", "first member", "--queue=group-origin",
-        "--members=" + json.dumps([{"message": "second member", "queue": "group-remote"}]),
-    ).decode().strip()
+    recovered = json.loads(artisan("queue:batch-status", batch))
+    assert recovered["pendingJobs"] == 0 and recovered["finishedAt"] is not None
+    with sqlite3.connect(env["DB_DATABASE"]) as db:
+        assert db.execute("SELECT failed_job_ids FROM job_batches WHERE id=?", (batch,)).fetchone() == ("[]",)
     artisan(
-        "queue:append", routed, "--queue=group-origin",
-        "--members=" + json.dumps([{"message": "appended member", "queue": "group-tail"}]),
+        "queue:chain", "first member", "--queue=group-origin",
+        "--members=" + json.dumps([
+            {"message": "second member", "queue": "group-remote"},
+            {"message": "appended member", "queue": "group-tail"},
+        ]),
     )
     assert json.loads(artisan("queue:status", "--queue=group-origin"))["ready"] == 1
     assert json.loads(artisan("queue:status", "--queue=group-remote"))["ready"] == 0
@@ -272,8 +276,9 @@ with tempfile.TemporaryDirectory() as directory:
     artisan("queue:work", "--queue=group-remote", "--once")
     assert json.loads(artisan("queue:status", "--queue=group-tail"))["ready"] == 1
     artisan("queue:work", "--queue=group-tail", "--once")
-    finished = json.loads(artisan("queue:progress", routed))
-    assert finished["finished"] and finished["total"] == finished["completed"] == 3
+    assert json.loads(artisan("queue:status", "--queue=group-tail"))["ready"] == 0
+    with sqlite3.connect(env["DB_DATABASE"]) as db:
+        assert db.execute("SELECT value FROM cache WHERE \"key\" LIKE '%last-announcement'").fetchone() == ('s:15:"appended member";',)
     artisan("announce", "keep default")
     artisan("announce", "clear delayed", "120", "--queue=obsolete")
     artisan("announce", "clear ready", "--queue=obsolete")

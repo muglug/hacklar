@@ -16,10 +16,6 @@ final class RedisQueue extends \Hacklar\QueueTransport {
         );
     }
 
-    public function legacyOutboxRoute(): string {
-        return self::OUTBOX.':'.$this->queue;
-    }
-
     public function __construct(
         private \Hacklar\Redis $redis,
         private string $queue = 'default',

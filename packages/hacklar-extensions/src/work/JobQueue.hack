@@ -14,34 +14,10 @@ type QueueDispatch = shape(
     'delay' => int,
     'connection' => string,
     'queue' => string,
-    ?'chain' => vec<\Hacklar\GroupEntry>,
-    ?'on_complete' => ?\Hacklar\GroupEntry,
-    ?'group_options' => \Hacklar\JobGroupOptions,
+    ?'chain' => vec<\Hacklar\QueueEntry>,
+    ?'batch_id' => string,
 );
 type QueueInterceptor = (function(\Hacklar\QueueDispatch): ?(function(): void));
-type QueueGroupDispatch = shape(
-    'id' => string,
-    'mode' => \Hacklar\JobGroupMode,
-    'entries' => vec<\Hacklar\GroupEntry>,
-    'on_complete' => ?\Hacklar\GroupEntry,
-    'available_at' => int,
-    'delay' => int,
-    'connection' => string,
-    'queue' => string,
-    'options' => \Hacklar\JobGroupOptions,
-);
-type QueueGroupInterceptor = (function(
-    \Hacklar\QueueGroupDispatch,
-): ?(function(): void));
-type QueuePlanDispatch = shape(
-    'id' => string,
-    'plan' => \Hacklar\JobGroupPlan,
-    'connection' => string,
-    'queue' => string,
-);
-type QueuePlanInterceptor = (function(
-    \Hacklar\QueuePlanDispatch,
-): ?(function(): void));
 type WorkflowStartDispatch = shape(
     'id' => string,
     'name' => string,
@@ -84,7 +60,6 @@ type JobDecision = shape(
 type JobResume = shape('at' => int, 'suspended' => bool);
 
 final class JobQueue {
-    const string GROUP_JOB = 'lara.group';
     const string DEBOUNCE_JOB = 'lara.debounced';
     const string WORKFLOW_RETRY_JOB = 'lara.workflow.retry';
     const string WORKFLOW_WAKE_JOB = 'lara.workflow.wake';
@@ -110,8 +85,6 @@ final class JobQueue {
     private ?\Laravel\Workflow\WorkflowDriver $workflowDriver = null;
     private ?\Hacklar\WorkflowStartInterceptor $workflowStartInterceptor = null;
     private ?\Hacklar\QueueInterceptor $interceptor = null;
-    private ?\Hacklar\QueueGroupInterceptor $groupInterceptor = null;
-    private ?\Hacklar\QueuePlanInterceptor $planInterceptor = null;
     private string $route;
     private string $sqlPartition;
     private string $connection;
@@ -185,27 +158,18 @@ final class JobQueue {
         return $this->sqlPartition === 'default';
     }
 
-    public function groupConnection(): string {
-        return $this->connection;
+    // The job queue for another connection and lane, sharing this queue's
+    // registered jobs; chained jobs are dispatched through it.
+    // Resolves the queue for a bus command's connection and queue names,
+    // with this queue's connection and queue as the defaults.
+    public function resolver(): \Illuminate\Bus\QueueResolver {
+        return (?string $connection, ?string $lane) ==>
+            $connection is null && $lane is null
+                ? $this
+                : $this->forRoute($connection ?? $this->connection, $lane);
     }
 
-    public function groupLane(): string {
-        return $this->queue;
-    }
-
-    public function groupRoute(): string {
-        // Stored group routes already include the connection name. Keep
-        // their logical lane stable independently of the physical partition.
-        $transport = $this->transport;
-        if ($transport is \Illuminate\Queue\RedisQueue)
-            $route = \hash('sha256', $transport->legacyOutboxRoute()) as string;
-        else if ($transport is null)
-            $route = \hash('sha256', 'database:'.$this->queue) as string;
-        else $route = $this->route;
-        return \hash('sha256', $route.':'.$this->connection) as string;
-    }
-
-    public function forGroupRoute(
+    public function forRoute(
         string $connection,
         ?string $lane,
     ): \Hacklar\JobQueue {
@@ -237,7 +201,7 @@ final class JobQueue {
             invariant(
                 $this->immediate is null &&
                     \Hacklar\ImmediateQueue::coerce($connection) is null,
-                'Groups cannot switch to or from a synchronous or discard connection',
+                'Chains cannot switch to or from a synchronous or discard connection',
             );
             $target = $catalog->open(
                 $this->db,
@@ -264,8 +228,6 @@ final class JobQueue {
         $target->workflowDriver = $this->workflowDriver;
         $target->workflowStartInterceptor = $this->workflowStartInterceptor;
         $target->interceptor = $this->interceptor;
-        $target->groupInterceptor = $this->groupInterceptor;
-        $target->planInterceptor = $this->planInterceptor;
         $target->observers = $this->observers;
         $target->deliveryEvents = $this->deliveryEvents;
         return $target;
@@ -276,23 +238,6 @@ final class JobQueue {
         return $this;
     }
 
-    public function groupJobLane(string $name, string $payload): ?string {
-        return $this->policy($name, $payload)->queue;
-    }
-
-    public function requiresDirectWorkflowDispatch(string $name): bool {
-        return $this->workflowDriver is nonnull &&
-            C\contains_key($this->flows, $name);
-    }
-
-    public function groups(): \Hacklar\JobGroups {
-        return new \Hacklar\JobGroups(
-            $this->db,
-            $this,
-            $this->immediate === \Hacklar\ImmediateQueue::DISCARD,
-            $this->immediate is null ? $this->groupRoute() : null,
-        );
-    }
     private vec<(function(\Hacklar\JobLifecycle): void)> $observers = vec[];
     public function observe(
         (function(\Hacklar\JobLifecycle): void) $observer,
@@ -417,46 +362,103 @@ final class JobQueue {
         );
     }
 
-    private async function policyForDelivery(
-        \Hacklar\Executor $db,
-        string $delivery,
+    // The command a delivery runs, unwrapping a batch or chain envelope,
+    // and the policy of its job.
+    private function policyForDelivery(
         string $name,
         string $payload,
         ?WorkerOptions $worker = null,
-    ): Awaitable<(\Hacklar\JobPolicy, ?\Hacklar\GroupMember)> {
-        $member = null;
-        if ($name === self::GROUP_JOB)
-            $member = await $this->groups()
-                ->resolveMember($db, $payload, $delivery);
-        $policy = $this->policy(
-            $member['name'] ?? $name,
-            $member['payload'] ?? $payload,
-            $worker,
+    ): (\Hacklar\JobPolicy, \Hacklar\QueuedCommand) {
+        $command = \Hacklar\QueuedCommand::fromQueueEntry($name, $payload);
+        $entry = $command->entry;
+        return tuple(
+            $this->policy($entry['name'], $entry['payload'], $worker),
+            $command,
         );
-        return tuple($policy, $member);
     }
 
     private function attemptFor(
         string $id,
-        string $name,
         int $number,
-        ?\Hacklar\GroupMember $member = null,
-        bool $standalone = false,
+        \Hacklar\QueuedCommand $command,
+        ?\Hacklar\Transaction $transaction = null,
+        ?string $connection = null,
     ): \Hacklar\JobAttempt {
-        $callback = $member['graph_callback'] ?? false;
         return new \Hacklar\JobAttempt(
             $id,
-            $name,
+            $command->entry['name'],
             $this->queue,
             $number,
-            $this->connection,
-            null,
-            $callback ? null : ($member['batch_id'] ?? null),
-            $callback ? null : ($member['chain_id'] ?? null),
-            $standalone &&
-                $member is null &&
-                C\contains_key($this->managed, $name),
+            $connection ?? $this->connection,
+            $transaction,
+            $command,
         );
+    }
+
+    // Laravel's CallQueuedHandler, after a job succeeds or deletes itself:
+    // dispatch the next job in its chain, then record the batch success.
+    private async function completeQueueable(
+        \Hacklar\JobAttempt $attempt,
+    ): Awaitable<void> {
+        $command = $attempt->command();
+        if ($command is null) return;
+        if (!C\is_empty($command->chained))
+            await $command->dispatchNextJobInChain(
+                new \Illuminate\Bus\Dispatcher($this->resolver()),
+            );
+        await $this->recordBatchSuccess($attempt);
+    }
+
+    private async function recordBatchSuccess(
+        \Hacklar\JobAttempt $attempt,
+    ): Awaitable<void> {
+        $batch = await $attempt->batch();
+        if ($batch is nonnull) await $batch->recordSuccessfulJob($attempt->id);
+    }
+
+    // Laravel's CallQueuedHandler::failed: record the batch failure and run
+    // the chain's catch callbacks.
+    private async function failQueueable(
+        \Hacklar\JobAttempt $attempt,
+        \Throwable $failure,
+    ): Awaitable<void> {
+        $command = $attempt->command();
+        if ($command is null || $failure is \Hacklar\InvalidJobPayload) return;
+        try {
+            $batch = await $attempt->batch();
+            if ($batch is nonnull)
+                await $batch->recordFailedJob($attempt->id, $failure);
+            await $command->invokeChainCatchCallbacks($failure);
+        } catch (\Throwable $error) {
+            $this->logger
+                ?->log(
+                    \Hacklar\LogLevel::ERROR,
+                    'Job batch or chain failure callback failed',
+                    dict[
+                        'job_id' => $attempt->id,
+                        'exception' => \get_class($error),
+                    ],
+                );
+        }
+    }
+
+    // A job whose models are missing is deleted, and counts as a batch success.
+    private async function skipQueueable(
+        \Hacklar\JobAttempt $attempt,
+    ): Awaitable<void> {
+        try {
+            await $this->recordBatchSuccess($attempt);
+        } catch (\Throwable $error) {
+            $this->logger
+                ?->log(
+                    \Hacklar\LogLevel::ERROR,
+                    'Job batch callback failed',
+                    dict[
+                        'job_id' => $attempt->id,
+                        'exception' => \get_class($error),
+                    ],
+                );
+        }
     }
 
     private function jobContext(
@@ -475,7 +477,15 @@ final class JobQueue {
     ): Awaitable<void> {
         $name = $attempt->name;
         $managed = $this->managed[$name] ?? null;
-        if ($context is nonnull) {
+        $command = $attempt->command();
+        if (
+            $name === \Illuminate\Bus\ChainedBatch::JOB && $command is nonnull
+        ) {
+            // The chained batch takes over the rest of the chain.
+            await \Illuminate\Bus\ChainedBatch::fromQueuedCommand($command)
+                ->handle();
+            $command->chained = vec[];
+        } else if ($context is nonnull) {
             list($work, $contents) = $context;
             await $this->contextual[$name]($work, $contents);
         } else if ($managed is nonnull) {
@@ -491,11 +501,17 @@ final class JobQueue {
     ): Awaitable<\Hacklar\JobAttemptResult> {
         invariant(
             $number > 0 &&
-                $name !== self::GROUP_JOB &&
+                $name !== \Hacklar\QueuedCommand::JOB &&
                 !$this->isWorkflow($name),
             'Expected a job and positive attempt number',
         );
-        $attempt = $this->attemptFor($this->newId($name), $name, $number);
+        $attempt = $this->attemptFor(
+            $this->newId($name),
+            $number,
+            new \Hacklar\QueuedCommand(
+                shape('name' => $name, 'payload' => $payload),
+            ),
+        );
         $policy = null;
         try {
             $policy = $this->policy($name, $payload);
@@ -533,10 +549,7 @@ final class JobQueue {
         string $payload,
         ?\Hacklar\Transaction $tx = null,
     ): Awaitable<void> {
-        invariant(
-            $name !== self::GROUP_JOB && !$this->isWorkflow($name),
-            'Expected a registered job',
-        );
+        invariant(!$this->isWorkflow($name), 'Expected a registered job');
         $id = $this->newId($name);
         $connection = (string)\Hacklar\ImmediateQueue::SYNC;
         if (
@@ -551,22 +564,14 @@ final class JobQueue {
             )
         )
             return;
-        $attempt = new \Hacklar\JobAttempt(
-            $id,
-            $name,
-            $this->queue,
-            1,
-            $connection,
-            $tx,
-            null,
-            null,
-            C\contains_key($this->managed, $name),
-        );
-        $policy = null;
+        list($policy, $command) = $this->policyForDelivery($name, $payload);
+        $name = $command->entry['name'];
+        $payload = $command->entry['payload'];
+        invariant(!$this->isWorkflow($name), 'Expected a registered job');
+        $attempt = $this->attemptFor($id, 1, $command, $tx, $connection);
         $delivery = $this->synchronousDelivery($id, $name, 1);
         if ($delivery is nonnull) await $delivery->processing();
         try {
-            $policy = $this->policy($name, $payload);
             $attempt->begin($policy->timeoutMs ?? 60000);
             $run = () ==> $this->run(
                 $id,
@@ -574,11 +579,13 @@ final class JobQueue {
                 $payload,
                 true,
                 $attempt,
-                $finished ==> $this->dispatchContinuation($finished, $tx),
+                $finished ==> $this->completeQueueable($finished),
             );
             await ($delivery is null ? $run() : $delivery->measure($run));
         } catch (\Throwable $failure) {
-            if (!$this->settleMissingInline($attempt, $policy, $failure)) {
+            if ($this->settleMissingInline($attempt, $policy, $failure)) {
+                await $this->skipQueueable($attempt);
+            } else {
                 if ($delivery is nonnull)
                     await $delivery->exceptionOccurred($failure);
                 await $this->reportFailure($attempt, $payload, $failure);
@@ -659,8 +666,7 @@ final class JobQueue {
         \Hacklar\WorkflowFailureHandler $failed,
     ): void {
         invariant(
-            $name !== self::GROUP_JOB &&
-                C\contains_key($this->flows, $name) &&
+            C\contains_key($this->flows, $name) &&
                 !C\contains_key($this->onWorkflowFailed, $name),
             'Expected a registered workflow without a failure hook',
         );
@@ -1029,11 +1035,7 @@ final class JobQueue {
     ): Awaitable<string> {
         $transport = $this->transport;
         $at = \time() + $delay;
-        if (
-            $transport is null ||
-            $name === self::GROUP_JOB ||
-            C\contains_key($this->flows, $name)
-        )
+        if ($transport is null || C\contains_key($this->flows, $name))
             return await $this->enqueueDispatch(
                 $this->db,
                 $name,
@@ -1190,18 +1192,12 @@ final class JobQueue {
         return \HH\Lib\Vec\map($messages, $message ==> $message['id']);
     }
 
-    public function intercept(
-        \Hacklar\QueueInterceptor $interceptor,
-        ?\Hacklar\QueueGroupInterceptor $groups,
-        ?\Hacklar\QueuePlanInterceptor $plans = null,
-    ): void {
+    public function intercept(\Hacklar\QueueInterceptor $interceptor): void {
         invariant(
             $this->interceptor is null,
             'Queue already has a dispatch interceptor',
         );
         $this->interceptor = $interceptor;
-        $this->groupInterceptor = $groups;
-        $this->planInterceptor = $plans;
     }
 
     public function interceptWorkflowStarts(
@@ -1214,44 +1210,6 @@ final class JobQueue {
         $this->workflowStartInterceptor = $interceptor;
     }
 
-    public function interceptPlan(
-        \Hacklar\Transaction $tx,
-        string $id,
-        \Hacklar\JobGroupPlan $plan,
-    ): bool {
-        $interceptor = $this->planInterceptor;
-        if ($interceptor is null) return false;
-        return self::commitCapture($tx, $interceptor(shape(
-            'id' => $id,
-            'plan' => $plan,
-            'connection' => $this->connection,
-            'queue' => $this->queue,
-        )));
-    }
-
-    public function interceptGroup(
-        \Hacklar\Transaction $tx,
-        string $id,
-        \Hacklar\JobGroupMode $mode,
-        vec<\Hacklar\GroupEntry> $entries,
-        ?\Hacklar\GroupEntry $onComplete,
-        \Hacklar\JobGroupOptions $options = shape(),
-    ): bool {
-        $interceptor = $this->groupInterceptor;
-        if ($interceptor is null) return false;
-        return self::commitCapture($tx, $interceptor(shape(
-            'id' => $id,
-            'mode' => $mode,
-            'entries' => $entries,
-            'on_complete' => $onComplete,
-            'available_at' => \time(),
-            'delay' => 0,
-            'connection' => $this->connection,
-            'queue' => $this->queue,
-            'options' => $options,
-        )));
-    }
-
     private function intercepted(
         ?\Hacklar\Transaction $tx,
         string $id,
@@ -1262,13 +1220,8 @@ final class JobQueue {
         ?string $connection = null,
     ): bool {
         $interceptor = $this->interceptor;
-        if (
-            $interceptor is null ||
-            $name === self::GROUP_JOB ||
-            $this->isWorkflow($name)
-        )
-            return false;
-        return self::commitCapture($tx, $interceptor(shape(
+        if ($interceptor is null || $this->isWorkflow($name)) return false;
+        $dispatch = shape(
             'id' => $id,
             'name' => $name,
             'payload' => $payload,
@@ -1276,7 +1229,20 @@ final class JobQueue {
             'delay' => $delay,
             'connection' => $connection ?? $this->connection,
             'queue' => $this->queue,
-        )));
+        );
+        // A fake sees the job inside a bus envelope, with its chain and batch.
+        if ($name === \Hacklar\QueuedCommand::JOB) {
+            $command = \Hacklar\QueuedCommand::unserialize($payload);
+            $dispatch['name'] = $command->entry['name'];
+            $dispatch['payload'] = $command->entry['payload'];
+            $dispatch['chain'] = Vec\map(
+                $command->chained,
+                $link ==> \Hacklar\QueuedCommand::unserialize($link)->entry,
+            );
+            $batch = $command->batchId;
+            if ($batch is nonnull) $dispatch['batch_id'] = $batch;
+        }
+        return self::commitCapture($tx, $interceptor($dispatch));
     }
 
     private static function commitCapture(
@@ -1360,8 +1326,7 @@ final class JobQueue {
     private function includesWorkflow(vec<\Hacklar\QueueEntry> $entries): bool {
         return C\any(
             $entries,
-            $entry ==> $entry['name'] === self::GROUP_JOB ||
-                C\contains_key($this->flows, $entry['name']),
+            $entry ==> C\contains_key($this->flows, $entry['name']),
         );
     }
 
@@ -1625,9 +1590,7 @@ final class JobQueue {
         if ($events is null || $this->immediate is nonnull) return null;
         $ordinary = Vec\filter($messages, $message ==> {
             $name = $message['name'];
-            return $name !== self::GROUP_JOB &&
-                $name !== self::DEBOUNCE_JOB &&
-                !$this->isWorkflow($name);
+            return $name !== self::DEBOUNCE_JOB && !$this->isWorkflow($name);
         });
         return $ordinary === vec[]
             ? null
@@ -1724,9 +1687,7 @@ final class JobQueue {
         ?\Hacklar\Transaction $tx = null,
     ): Awaitable<string> {
         invariant(
-            $name !== self::GROUP_JOB &&
-                C\contains_key($this->flows, $name) &&
-                $key !== '',
+            C\contains_key($this->flows, $name) && $key !== '',
             'Expected registered workflow and nonempty key',
         );
         $encodedContext = $context?->encode('');
@@ -2589,30 +2550,29 @@ final class JobQueue {
         string $name,
         string $payload,
     ): Awaitable<void> {
-        if ($name === self::GROUP_JOB) {
-            await $this->runInlineGroup($id, $payload);
-            return;
-        }
+        $command = \Hacklar\QueuedCommand::fromQueueEntry($name, $payload);
+        $name = $command->entry['name'];
+        $payload = $command->entry['payload'];
         $policy = C\contains($this->typed, $name)
             ? $this->policy($name, $payload)
             : null;
+        $timeout =
+            ($policy ?? $this->policy($name, $payload))->timeoutMs ?? 60000;
         $queued = \time();
         $number = 1;
         do {
-            $attempt = $policy is null
-                ? null
-                : $this->attemptFor($id, $name, $number, null, true);
+            $attempt = $this->attemptFor($id, $number, $command);
             $delivery = $this->synchronousDelivery($id, $name, $number);
             if ($delivery is nonnull) await $delivery->processing();
             try {
-                $attempt?->begin($policy?->timeoutMs ?? 60000);
+                $attempt->begin($timeout);
                 $run = () ==> $this->run(
                     $id,
                     $name,
                     $payload,
                     true,
                     $attempt,
-                    $finished ==> $this->dispatchContinuation($finished),
+                    $finished ==> $this->completeQueueable($finished),
                 );
                 $resume = await (
                     $delivery is null ? $run() : $delivery->measure($run)
@@ -2628,22 +2588,15 @@ final class JobQueue {
                         );
                 }
             } catch (\Throwable $failure) {
-                if (
-                    $attempt is nonnull &&
-                    $this->settleMissingInline($attempt, $policy, $failure)
-                ) return;
+                if ($this->settleMissingInline($attempt, $policy, $failure)) {
+                    await $this->skipQueueable($attempt);
+                    return;
+                }
                 if ($delivery is nonnull)
                     await $delivery->exceptionOccurred($failure);
                 // A managed job's failed hook runs as it does for dispatchSync
                 // and Laravel's sync queue, whether or not the job is typed.
-                $reported = $attempt ??
-                    (
-                        C\contains_key($this->managed, $name)
-                            ? $this->attemptFor($id, $name, $number, null, true)
-                            : null
-                    );
-                if ($reported is nonnull)
-                    await $this->reportFailure($reported, $payload, $failure);
+                await $this->reportFailure($attempt, $payload, $failure);
                 if ($delivery is nonnull) await $delivery->failed($failure);
                 throw $failure;
             } finally {
@@ -2657,75 +2610,9 @@ final class JobQueue {
         } while ($resume is nonnull);
     }
 
-    private async function runInlineGroup(
-        string $id,
-        string $payload,
-    ): Awaitable<void> {
-        list($policy, $member) = await $this->policyForDelivery(
-            $this->db,
-            $id,
-            self::GROUP_JOB,
-            $payload,
-        );
-        if ($member is null) return;
-        $queued = \time();
-        $number = 1;
-        do {
-            $attempt =
-                $this->attemptFor($id, $member['name'], $number, $member);
-            $delivery =
-                $this->synchronousDelivery($id, $member['name'], $number);
-            if ($delivery is nonnull) await $delivery->processing();
-            try {
-                $attempt->begin($policy->timeoutMs ?? 60000);
-                $run = () ==> $this->runGroup($payload, $attempt, true);
-                $resume = await (
-                    $delivery is null ? $run() : $delivery->measure($run)
-                );
-                if ($resume is nonnull && !$resume['suspended']) {
-                    $number++;
-                    if (!$policy->allows($number, $queued, $resume['at']))
-                        throw new \Hacklar\JobAttemptsExhausted(
-                            'Release exceeded the job retry budget',
-                        );
-                }
-            } catch (\Throwable $failure) {
-                if (
-                    $failure is \Hacklar\JobModelMissing &&
-                    !$policy->failWhenMissingModels
-                ) {
-                    if (await $this->groups()->skipDelivery($payload, $id))
-                        $this->emitMissing($attempt);
-                    return;
-                }
-                if ($delivery is nonnull)
-                    await $delivery->exceptionOccurred($failure);
-                if (
-                    await $this->groups()->failDelivery($payload, $failure, $id)
-                ) {
-                    if ($failure is \Hacklar\JobModelMissing)
-                        $this->emitMissing($attempt, $failure);
-                    await $this->reportFailure(
-                        $attempt,
-                        $member['payload'],
-                        $failure,
-                    );
-                    if ($delivery is nonnull) await $delivery->failed($failure);
-                }
-                throw $failure;
-            } finally {
-                if ($delivery is nonnull)
-                    await $delivery->completeSynchronous();
-            }
-            if ($resume is nonnull)
-                await \HH\Asio\usleep(
-                    1000000 * \HH\Lib\Math\maxva(0, $resume['at'] - \time()),
-                );
-        } while ($resume is nonnull);
-    }
-
     public function registered(string $name): bool {
-        return $name === self::GROUP_JOB ||
+        return $name === \Hacklar\QueuedCommand::JOB ||
+            $name === \Illuminate\Bus\ChainedBatch::JOB ||
             self::storedWorkflowJob($name) ||
             C\contains_key($this->managed, $name) ||
             C\contains_key($this->contextual, $name) ||
@@ -2933,41 +2820,6 @@ final class JobQueue {
         await $this->clearErrors($id);
         return true;
     }
-    private function runGroup(
-        string $payload,
-        \Hacklar\JobAttempt $attempt,
-        bool $lastAttempt,
-    ): Awaitable<?\Hacklar\JobResume> {
-        return $this->groups()->run(
-            $attempt,
-            $payload,
-            (string $id, string $name, string $input, string $initial) ==>
-                $this->run(
-                    $this->isWorkflow($name) ? $initial : $id,
-                    $name,
-                    $input,
-                    $lastAttempt,
-                    $attempt,
-                ),
-        );
-    }
-
-    private async function dispatchContinuation(
-        \Hacklar\JobAttempt $attempt,
-        ?\Hacklar\Transaction $tx = null,
-    ): Awaitable<void> {
-        $steps = $attempt->standaloneSteps();
-        if ($steps !== vec[])
-            await $this->groups()
-                ->dispatchPlan(
-                    new \Hacklar\JobGroupPlan(
-                        \Hacklar\JobGroupMode::CHAIN,
-                        $steps,
-                    ),
-                    $tx,
-                );
-    }
-
     private async function run(
         string $id,
         string $name,
@@ -3106,10 +2958,10 @@ final class JobQueue {
                 if ($execution is null) {
                     $execution = $this->attemptFor(
                         $id,
-                        $name,
                         1,
-                        null,
-                        $complete is nonnull,
+                        new \Hacklar\QueuedCommand(
+                            shape('name' => $name, 'payload' => $payload),
+                        ),
                     );
                     $execution->begin(
                         $this->policy($name, $payload)->timeoutMs ?? 60000,
@@ -3585,13 +3437,10 @@ final class JobQueue {
         \Hacklar\JobAttempt $execution,
         \Hacklar\JobPolicy $policy,
         int $defaultDelay,
-        ?\Hacklar\GroupMember $member,
         ?(function(\Hacklar\JobAttempt): Awaitable<void>) $complete = null,
         ?JobDeliveryEvents $events = null,
     ): Awaitable<\Hacklar\JobDecision> {
         if ($events is nonnull) await $events->processing();
-        $group = $job['name'] === self::GROUP_JOB;
-        if ($group && $member is null) return self::completed();
         $driverJob = $this->workflowDriver is nonnull &&
             self::storedWorkflowJob($job['name']);
         $now = \time();
@@ -3623,18 +3472,15 @@ final class JobQueue {
             $execution->begin($timeout);
             $last = !$policy->allows($next, $queuedAt, $now);
             $events?->start();
-            if ($group)
-                $resume =
-                    await $this->runGroup($job['payload'], $execution, $last);
-            else
-                $resume = await $this->run(
-                    $job['id'],
-                    $job['name'],
-                    $job['payload'],
-                    $last,
-                    $execution,
-                    $complete,
-                );
+            $entry = $execution->command()?->entry;
+            $resume = await $this->run(
+                $job['id'],
+                $entry['name'] ?? $job['name'],
+                $entry['payload'] ?? $job['payload'],
+                $last,
+                $execution,
+                $complete,
+            );
         } catch (\Hacklar\JobModelMissing $error) {
             return $policy->failWhenMissingModels
                 ? shape(
@@ -3708,7 +3554,6 @@ final class JobQueue {
         \Hacklar\JobAttempt $attempt,
         \Hacklar\JobPolicy $policy,
         \Hacklar\JobDecision $decision,
-        ?\Hacklar\GroupMember $member,
         ?JobDeliveryEvents $events,
     ): Awaitable<void> {
         $kind = $decision['disposition'];
@@ -3721,8 +3566,10 @@ final class JobQueue {
                 await $this->clearErrors($job['id']);
         }
         $failure = $decision['failure'];
-        if ($kind === \Hacklar\JobDisposition::SKIPPED)
+        if ($kind === \Hacklar\JobDisposition::SKIPPED) {
             $this->emitMissing($attempt);
+            await $this->skipQueueable($attempt);
+        }
         if ($kind === \Hacklar\JobDisposition::FAILED && $failure is nonnull) {
             if ($failure is \Hacklar\JobModelMissing)
                 $this->emitMissing($attempt, $failure);
@@ -3733,7 +3580,7 @@ final class JobQueue {
             }
             await $this->reportFailure(
                 $attempt,
-                $member['payload'] ?? $job['payload'],
+                $attempt->command()?->entry['payload'] ?? $job['payload'],
                 $failure,
             );
         }
@@ -3765,6 +3612,7 @@ final class JobQueue {
         string $payload,
         \Throwable $failure,
     ): Awaitable<void> {
+        await $this->failQueueable($attempt, $failure);
         if (
             $failure is \Hacklar\JobModelMissing ||
             $failure is \Hacklar\InvalidJobPayload
@@ -3797,25 +3645,6 @@ final class JobQueue {
                 $default,
                 (int)\HH\Lib\Math\ceil($timeout / 1000.0) + 5,
             );
-    }
-
-    private async function completeBrokerContinuation(
-        \Hacklar\JobAttempt $attempt,
-        string $route,
-    ): Awaitable<void> {
-        $steps = $attempt->standaloneSteps();
-        if ($steps === vec[]) return;
-        await $this->db->transaction(
-            $tx ==> \Hacklar\JobContinuation::stage(
-                $tx,
-                $route,
-                $attempt->id,
-                $this->groups(),
-                $steps,
-            ),
-            1,
-            $this->db->dialect() === \Hacklar\Dialect::SQLITE,
-        );
     }
 
     public async function workOne(
@@ -3856,51 +3685,13 @@ final class JobQueue {
                 await $transport->postpone($job, \time() + 1);
                 return true;
             }
-            $route = C\contains_key($this->managed, $job['name'])
-                ? $this->connection."\0".$this->queue."\0".$this->route
-                : null;
-            if ($route is nonnull) {
-                $settled = await \Hacklar\JobContinuation::settled(
-                    $this->db,
-                    $route,
-                    $job['id'],
-                );
-                if ($settled) {
-                    await $transport->finish($job, null);
-                    return true;
-                }
-            }
-            list($policy, $member) = await $this->policyForDelivery(
-                $this->db,
-                $job['id'],
+            list($policy, $command) = $this->policyForDelivery(
                 $job['name'],
                 $job['payload'],
                 $worker,
             );
-            if ($member is null && $job['name'] === self::GROUP_JOB) {
-                $misrouted = await $this->groups()
-                    ->misroutedDelivery($this->db, $job['payload'], $job['id']);
-                if ($misrouted) {
-                    await $transport->postpone($job, \time() + 1);
-                    $this->logger?->log(
-                        \Hacklar\LogLevel::WARNING,
-                        'Group delivery received on another queue route',
-                        dict[
-                            'job_id' => $job['id'],
-                            'connection' => $this->connection,
-                            'queue' => $this->queue,
-                        ],
-                    );
-                    return true;
-                }
-            }
-            $attempt = $this->attemptFor(
-                $job['id'],
-                $member['name'] ?? $job['name'],
-                $job['attempts'] ?? 1,
-                $member,
-                $route is nonnull,
-            );
+            $attempt =
+                $this->attemptFor($job['id'], $job['attempts'] ?? 1, $command);
             $visibility = $transport->retryAfter();
             $lease = $this->reservation($policy, $visibility);
             if ($lease > $visibility) await $transport->hold($job, $lease);
@@ -3909,49 +3700,16 @@ final class JobQueue {
                 $attempt,
                 $policy,
                 $visibility,
-                $member,
-                $route is null
-                    ? null
-                    : (\Hacklar\JobAttempt $finished) ==>
-                        $this->completeBrokerContinuation($finished, $route),
+                (\Hacklar\JobAttempt $finished) ==>
+                    $this->completeQueueable($finished),
                 $delivery,
             );
-            if (
-                $route is nonnull &&
-                $decision['disposition'] !== \Hacklar\JobDisposition::COMPLETED
-            ) {
-                $settled = await \Hacklar\JobContinuation::settled(
-                    $this->db,
-                    $route,
-                    $job['id'],
-                );
-                if ($settled) $decision = self::completed();
-            }
             $delivery?->recordFailure($decision['failure']);
             switch ($decision['disposition']) {
                 case \Hacklar\JobDisposition::FAILED:
-                    if ($job['name'] === self::GROUP_JOB) {
-                        $won = await $this->groups()->failDelivery(
-                            $job['payload'],
-                            $decision['failure'] as nonnull,
-                            $job['id'],
-                        );
-                        if (!$won) {
-                            await $transport->finish($job, null);
-                            $decision = self::completed();
-                            break;
-                        }
-                    }
                     await $transport->reject($job, $decision['failure']);
                     break;
                 case \Hacklar\JobDisposition::SKIPPED:
-                    if ($job['name'] === self::GROUP_JOB) {
-                        if (
-                            !await $this->groups()
-                                ->skipDelivery($job['payload'], $job['id'])
-                        )
-                            $decision = self::completed();
-                    }
                     await $transport->finish($job, null);
                     break;
                 case \Hacklar\JobDisposition::POSTPONED:
@@ -3962,14 +3720,7 @@ final class JobQueue {
                     await $transport->finish($job, $decision['at']);
                     break;
             }
-            await $this->settled(
-                $job,
-                $attempt,
-                $policy,
-                $decision,
-                $member,
-                $delivery,
-            );
+            await $this->settled($job, $attempt, $policy, $decision, $delivery);
             return true;
         }
 
@@ -3993,13 +3744,8 @@ final class JobQueue {
                 $name = ($row['name'] ?? null) as string;
                 $payload = ($row['payload'] ?? null) as string;
                 $id = ($row['id'] ?? null) as string;
-                list($policy, $member) = await $this->policyForDelivery(
-                    $tx,
-                    $id,
-                    $name,
-                    $payload,
-                    $worker,
-                );
+                list($policy, $command) =
+                    $this->policyForDelivery($name, $payload, $worker);
                 $now = \time();
                 $lease = $now + $this->reservation($policy, 60);
                 $queuedAt = \Hacklar\Value::integer($row['queued_at'] ?? $now);
@@ -4025,69 +3771,32 @@ final class JobQueue {
                             1,
                     ),
                     $policy,
-                    $member,
+                    $command,
                 );
             },
             1,
             $this->db->dialect() === \Hacklar\Dialect::SQLITE,
         );
         if ($claimed is null) return false;
-        list($job, $policy, $member) = $claimed;
+        list($job, $policy, $command) = $claimed;
         if ($delivery is nonnull) await $delivery->popped($job);
-        $standalone = C\contains_key($this->managed, $job['name']);
-        $attempt = $this->attemptFor(
-            $job['id'],
-            $member['name'] ?? $job['name'],
-            $job['attempts'],
-            $member,
-            $standalone,
-        );
+        $attempt = $this->attemptFor($job['id'], $job['attempts'], $command);
         $lease = \Hacklar\Sql::raw(' WHERE id = ')
             ->then(\Hacklar\Sql::value($job['id']))
             ->then(\Hacklar\Sql::raw(' AND attempts = '))
             ->then(\Hacklar\Sql::value($job['attempts']))
             ->then(\Hacklar\Sql::raw(' AND available = '))
             ->then(\Hacklar\Sql::value((int)$job['token']));
-        $continuation = new \HH\Lib\Ref<?bool>(null);
-        $complete = async (\Hacklar\JobAttempt $finished) ==> {
-            if ($finished->standaloneSteps() === vec[]) return;
-            $continuation->value = await $this->db->transaction(
-                async $tx ==> {
-                    $removed = await $tx->execute(
-                        \Hacklar\Sql::raw('DELETE FROM lara_jobs')->then(
-                            $lease,
-                        ),
-                    );
-                    if ($removed['affected'] !== 1) return false;
-                    await $this->dispatchContinuation($finished, $tx);
-                    return true;
-                },
-                1,
-                $this->db->dialect() === \Hacklar\Dialect::SQLITE,
-            );
-        };
         $decision = await $this->decide(
             $job,
             $attempt,
             $policy,
             60,
-            $member,
-            $standalone ? $complete : null,
+            (\Hacklar\JobAttempt $finished) ==>
+                $this->completeQueueable($finished),
             $delivery,
         );
         $delivery?->recordFailure($decision['failure']);
-        if ($continuation->value is nonnull) {
-            if ($continuation->value)
-                await $this->settled(
-                    $job,
-                    $attempt,
-                    $policy,
-                    $decision,
-                    $member,
-                    $delivery,
-                );
-            return true;
-        }
         $kind = $decision['disposition'];
         switch ($kind) {
             case \Hacklar\JobDisposition::COMPLETED:
@@ -4113,52 +3822,10 @@ final class JobQueue {
                 break;
         }
         $update = $update->then($lease);
-        if (
-            (
-                $kind === \Hacklar\JobDisposition::FAILED ||
-                $kind === \Hacklar\JobDisposition::SKIPPED
-            ) &&
-            $job['name'] === self::GROUP_JOB
-        ) {
-            $applied = await $this->db->transaction(
-                async $tx ==> {
-                    $result = await $tx->execute($update);
-                    if ($result['affected'] !== 1) return null;
-                    if ($kind === \Hacklar\JobDisposition::SKIPPED) {
-                        $skipped = await $this->groups()
-                            ->settleMissing($tx, $job['payload'], $job['id']);
-                        return $skipped ? $decision : self::completed();
-                    }
-                    $won = await $this->groups()->settleFailure(
-                        $tx,
-                        $job['payload'],
-                        $decision['failure'] as nonnull,
-                        $job['id'],
-                    );
-                    if ($won) return $decision;
-                    await $tx->execute(
-                        \Hacklar\Sql::raw('DELETE FROM lara_jobs')->then(
-                            $lease,
-                        ),
-                    );
-                    return self::completed();
-                },
-                1,
-                $this->db->dialect() === \Hacklar\Dialect::SQLITE,
-            );
-        } else {
-            $updated = await $this->db->execute($update);
-            $applied = $updated['affected'] === 1 ? $decision : null;
-        }
+        $updated = await $this->db->execute($update);
+        $applied = $updated['affected'] === 1 ? $decision : null;
         if ($applied is nonnull)
-            await $this->settled(
-                $job,
-                $attempt,
-                $policy,
-                $applied,
-                $member,
-                $delivery,
-            );
+            await $this->settled($job, $attempt, $policy, $applied, $delivery);
         return true;
     }
 }

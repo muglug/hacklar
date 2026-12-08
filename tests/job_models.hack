@@ -420,60 +420,52 @@ async function typed_job_missing_provider_contract(
         },
         $_ ==> shape('fail_when_missing_models' => false),
     );
+    $bus = bind_test_batches($db, $jobs);
     $seen = new Ref<vec<string>>(vec[]);
     $jobs->register('typed.provider.observe', async $value ==> {
         $seen->value[] = $value;
     });
-    $entry = (string $value) ==>
-        shape('name' => 'typed.provider.observe', 'payload' => $value);
-    $groups = $jobs->groups();
-    $chain = await $groups->dispatch(
-        Hacklar\JobGroupMode::CHAIN,
-        vec[$job->entry($user), $entry('chain tail')],
-        $entry('chain then'),
-        null,
-        shape(
-            'catch' => vec[$entry('chain catch')],
-            'finally' => vec[$entry('chain finally')],
-        ),
+    \HackCompat\Bus\BatchCallbacks::registerChainCatch(
+        'test.missing-chain-catch',
+        async $_ ==> {
+            $seen->value[] = 'chain catch';
+        },
     );
-    invariant(await $jobs->workOne(), 'Consume the skipped chain');
-    invariant(await $jobs->workOne(), 'Consume the chain final callback');
-    $status = (await $groups->progress($chain)) as nonnull;
-    invariant(
-        $status['finished'] &&
-            $status['failed'] === 0 &&
-            $status['errors'] === 0 &&
-            $seen->value === vec['chain finally'],
-        'The chain stops without invoking its tail, success or failure callbacks',
-    );
-    $batch = await $groups->dispatch(
-        Hacklar\JobGroupMode::BATCH,
-        vec[$job->entry($user), $entry('batch sibling')],
-        $entry('batch then'),
-        null,
-        shape(
-            'catch' => vec[$entry('batch catch')],
-            'finally' => vec[$entry('batch finally')],
-        ),
-    );
-    for ($i = 0; $i < 4; $i++)
-        invariant(
-            await $jobs->workOne(),
-            'Expected a member or batch callback',
+    foreach (vec['then', 'catch', 'finally'] as $kind)
+        \HackCompat\Bus\BatchCallbacks::register(
+            'test.missing-batch-'.$kind,
+            async ($_batch, $_failure) ==> {
+                $seen->value[] = 'batch '.$kind;
+            },
         );
-    $status = (await $groups->progress($batch)) as nonnull;
+    $observe = (string $value) ==>
+        test_command('typed.provider.observe', $value);
+    await $bus->chain(vec[$job->command($user), $observe('chain tail')])
+        ->catch('test.missing-chain-catch')
+        ->dispatch();
+    invariant(await $jobs->workOne(), 'Consume the skipped chain head');
+    invariant(!await $jobs->workOne(), 'The chain tail is never queued');
     invariant(
-        $status['finished'] &&
-            $status['completed'] === 2 &&
-            $status['errors'] === 0 &&
+        $seen->value === vec[],
+        'The chain stops without invoking its tail or catch callback',
+    );
+    $batch = await $bus->batch(vec[
+        $job->command($user),
+        $observe('batch sibling'),
+    ])
+        ->then('test.missing-batch-then')
+        ->catch('test.missing-batch-catch')
+        ->finally('test.missing-batch-finally')
+        ->dispatch();
+    for ($i = 0; $i < 2; $i++)
+        invariant(await $jobs->workOne(), 'Expected a batch job');
+    $status = (await $batch->fresh()) as nonnull;
+    invariant(
+        $status->finished() &&
+            $status->pendingJobs === 0 &&
+            $status->failedJobs === 0 &&
             Vec\sort($seen->value) ===
-                vec[
-                    'batch finally',
-                    'batch sibling',
-                    'batch then',
-                    'chain finally',
-                ],
-        'The batch counts the missing member and runs siblings, then and finally',
+                vec['batch finally', 'batch sibling', 'batch then'],
+        'The batch counts the missing job and runs siblings, then and finally',
     );
 }

@@ -123,9 +123,7 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/mail_delivery.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/notifications.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/social.hack
-	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/job_groups.hack
-	DB_CONNECTION=sqlite LARA_GROUP_ROUTE_TRANSPORT=database "$(HHVM_BIN)" $(HHBC_FLAGS) tests/job_group_routes.hack
-	DB_CONNECTION=sqlite LARA_NESTED_MEMBER_TRANSPORT=database "$(HHVM_BIN)" $(HHBC_FLAGS) tests/nested_job_groups.hack
+	DB_CONNECTION=sqlite LARA_NESTED_MEMBER_TRANSPORT=database "$(HHVM_BIN)" $(HHBC_FLAGS) tests/nested_batches.hack
 	DB_CONNECTION=sqlite "$(HHVM_BIN)" $(HHBC_FLAGS) tests/cache.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/head.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/vite_assets.hack
@@ -285,6 +283,12 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Mail/MailableQueuedTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Mail/AttachmentTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Mail/AttachableTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Bus/BusBatchTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Bus/BusBatchableTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Bus/BusPendingBatchTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Queue/PruneBatchesCommandTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Queue/RetryBatchCommandTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Queue/JobChainingTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Mail/MailResendTransportTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Mail/MailSesTransportTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Mail/MailSesV2TransportTest.hack
@@ -336,8 +340,8 @@ test-mysql: hhbc
 	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/model_lookup.hack
 	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/cache.hack
 	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/schedule_lifecycle.hack
-	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/job_groups.hack
 	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/job_models.hack
+	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/nested_batches.hack
 	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/queue_worker_events.hack
 	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/queue_delivery_events.hack
 	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/sync_delivery_events.hack
@@ -360,8 +364,7 @@ test-redis: hhbc
 	DB_CONNECTION=sqlite TEST_QUEUE_TIMEOUT_REDIS=1 "$(HHVM_BIN)" $(HHBC_FLAGS) tests/queue_worker_timeouts.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/redis_throttle.hack
 	TEST_CACHE_REDIS=1 "$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/CacheRedisStoreTest.hack
-	DB_CONNECTION=sqlite LARA_GROUP_ROUTE_TRANSPORT=redis "$(HHVM_BIN)" $(HHBC_FLAGS) tests/job_group_routes.hack
-	DB_CONNECTION=sqlite LARA_NESTED_MEMBER_TRANSPORT=redis "$(HHVM_BIN)" $(HHBC_FLAGS) tests/nested_job_groups.hack
+	DB_CONNECTION=sqlite LARA_NESTED_MEMBER_TRANSPORT=redis "$(HHVM_BIN)" $(HHBC_FLAGS) tests/nested_batches.hack
 
 .PHONY: test-redis-tls
 test-redis-tls: hhbc

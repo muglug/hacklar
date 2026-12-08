@@ -246,6 +246,21 @@ final class MailableQueuedTestDispatcher implements QueueingDispatcher {
         await $this->dispatch($command);
     }
 
+    public async function findBatch(
+        string $_batchId,
+    ): Awaitable<?\Illuminate\Bus\Batch> {
+        return null;
+    }
+
+    public function batch(
+        vec<\Illuminate\Bus\BatchJob> $jobs,
+    ): \Illuminate\Bus\PendingBatch {
+        return new \Illuminate\Bus\PendingBatch(
+            \Illuminate\Container\Container::getInstance(),
+            $jobs,
+        );
+    }
+
     public async function dispatchToQueue(
         QueuedCommand $command,
     ): Awaitable<string> {

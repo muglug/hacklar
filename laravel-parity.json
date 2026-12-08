@@ -2154,6 +2154,90 @@
     "Illuminate\\Mail\\Transport\\SesV2Transport": {
       "hack": "src/Illuminate/Mail/Transport/SesV2Transport.hack",
       "php": "src/Illuminate/Mail/Transport/SesV2Transport.php"
+    },
+    "Illuminate\\Bus\\Batch": {
+      "hack": "src/Illuminate/Bus/Batch.hack",
+      "php": "src/Illuminate/Bus/Batch.php"
+    },
+    "Illuminate\\Bus\\BatchFactory": {
+      "hack": "src/Illuminate/Bus/BatchFactory.hack",
+      "php": "src/Illuminate/Bus/BatchFactory.php"
+    },
+    "Illuminate\\Bus\\BatchRepository": {
+      "hack": "src/Illuminate/Bus/BatchRepository.hack",
+      "php": "src/Illuminate/Bus/BatchRepository.php"
+    },
+    "Illuminate\\Bus\\Batchable": {
+      "hack": "src/Illuminate/Bus/Batchable.hack",
+      "php": "src/Illuminate/Bus/Batchable.php"
+    },
+    "Illuminate\\Bus\\ChainedBatch": {
+      "hack": "src/Illuminate/Bus/ChainedBatch.hack",
+      "php": "src/Illuminate/Bus/ChainedBatch.php"
+    },
+    "Illuminate\\Bus\\DatabaseBatchRepository": {
+      "hack": "src/Illuminate/Bus/DatabaseBatchRepository.hack",
+      "php": "src/Illuminate/Bus/DatabaseBatchRepository.php"
+    },
+    "Illuminate\\Bus\\DebounceLock": {
+      "hack": "src/Illuminate/Bus/DebounceLock.hack",
+      "php": "src/Illuminate/Bus/DebounceLock.php"
+    },
+    "Illuminate\\Bus\\PendingBatch": {
+      "hack": "src/Illuminate/Bus/PendingBatch.hack",
+      "php": "src/Illuminate/Bus/PendingBatch.php"
+    },
+    "Illuminate\\Bus\\PrunableBatchRepository": {
+      "hack": "src/Illuminate/Bus/PrunableBatchRepository.hack",
+      "php": "src/Illuminate/Bus/PrunableBatchRepository.php"
+    },
+    "Illuminate\\Bus\\Queueable": {
+      "hack": "src/Illuminate/Bus/Queueable.hack",
+      "php": "src/Illuminate/Bus/Queueable.php"
+    },
+    "Illuminate\\Bus\\UniqueLock": {
+      "hack": "src/Illuminate/Bus/UniqueLock.hack",
+      "php": "src/Illuminate/Bus/UniqueLock.php"
+    },
+    "Illuminate\\Bus\\UpdatedBatchJobCounts": {
+      "hack": "src/Illuminate/Bus/UpdatedBatchJobCounts.hack",
+      "php": "src/Illuminate/Bus/UpdatedBatchJobCounts.php"
+    },
+    "Illuminate\\Bus\\Events\\BatchCanceled": {
+      "hack": "src/Illuminate/Bus/Events/BatchCanceled.hack",
+      "php": "src/Illuminate/Bus/Events/BatchCanceled.php"
+    },
+    "Illuminate\\Bus\\Events\\BatchDispatched": {
+      "hack": "src/Illuminate/Bus/Events/BatchDispatched.hack",
+      "php": "src/Illuminate/Bus/Events/BatchDispatched.php"
+    },
+    "Illuminate\\Bus\\Events\\BatchFinished": {
+      "hack": "src/Illuminate/Bus/Events/BatchFinished.hack",
+      "php": "src/Illuminate/Bus/Events/BatchFinished.php"
+    },
+    "Illuminate\\Bus\\Events\\BatchStarted": {
+      "hack": "src/Illuminate/Bus/Events/BatchStarted.hack",
+      "php": "src/Illuminate/Bus/Events/BatchStarted.php"
+    },
+    "Illuminate\\Foundation\\Bus\\PendingChain": {
+      "hack": "src/Illuminate/Foundation/Bus/PendingChain.hack",
+      "php": "src/Illuminate/Foundation/Bus/PendingChain.php"
+    },
+    "Illuminate\\Support\\Testing\\Fakes\\BatchFake": {
+      "hack": "src/Illuminate/Support/Testing/Fakes/BatchFake.hack",
+      "php": "src/Illuminate/Support/Testing/Fakes/BatchFake.php"
+    },
+    "Illuminate\\Support\\Testing\\Fakes\\BatchRepositoryFake": {
+      "hack": "src/Illuminate/Support/Testing/Fakes/BatchRepositoryFake.hack",
+      "php": "src/Illuminate/Support/Testing/Fakes/BatchRepositoryFake.php"
+    },
+    "Illuminate\\Queue\\Console\\PruneBatchesCommand": {
+      "hack": "src/Illuminate/Queue/Console/PruneBatchesCommand.hack",
+      "php": "src/Illuminate/Queue/Console/PruneBatchesCommand.php"
+    },
+    "Illuminate\\Queue\\Console\\RetryBatchCommand": {
+      "hack": "src/Illuminate/Queue/Console/RetryBatchCommand.hack",
+      "php": "src/Illuminate/Queue/Console/RetryBatchCommand.php"
     }
   },
   "php_dependency_paths": {
@@ -2180,6 +2264,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "1592d9e601ef7e5c1c417a8bebce1612a16b09c38fc145cb6ff2c856d988a51b",
+  "upstream_snapshot_sha256": "0e8f20f51ff680ca2f54ead73393c1b64440c1726cb316a5b1b5dd3c0465a398",
   "baseline": "laravel-parity-baseline.json"
 }

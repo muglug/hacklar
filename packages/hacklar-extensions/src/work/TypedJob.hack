@@ -6,7 +6,7 @@ final class TypedJob<T as nonnull> {
         public \Hacklar\JobPayload<T> $input,
     ) {}
 
-    public function entry(T $input): \Hacklar\GroupEntry {
+    public function entry(T $input): \Hacklar\QueueEntry {
         return shape(
             'name' => $this->name,
             'payload' => $this->input->encode($input),

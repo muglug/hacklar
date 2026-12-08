@@ -180,7 +180,7 @@ async function fake_workflow_http_and_transactions(
         'Job fake remains independent',
     );
 
-    $alternate = $queue->forGroupRoute('database', 'workflow-alt');
+    $alternate = $queue->forRoute('database', 'workflow-alt');
     $soonest = \time() + 50;
     $delayed = await $alternate->push('fake.notice', 'alternate route', 50);
     $fake->assertStarted(

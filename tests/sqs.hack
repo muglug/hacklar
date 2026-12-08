@@ -176,9 +176,9 @@ async function sqs_tests(): Awaitable<void> {
         );
         await retry_delivery_contract($db, $jobs);
         await retry_policy_transport_contract($jobs);
-        await durable_group_failure_contract($jobs);
-        await durable_batch_retry_contract($jobs);
-        await durable_group_member_policy_contract($jobs);
+        await durable_chain_failure_contract($db, $jobs);
+        await durable_batch_retry_contract($db, $jobs);
+        await durable_batch_job_policy_contract($db, $jobs);
         await typed_job_missing_provider_contract($db, $jobs);
         await wake_delivery_contract($db, $jobs);
         echo "SQS delay, visibility, overflow, failure and retry passed\n";

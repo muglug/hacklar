@@ -87,13 +87,17 @@ function announcementMembersJson(string $encoded): vec<mixed> {
     return $decoded;
 }
 
-function announcementGroupEntries(
+// The announce commands --members describes, each with an optional queue
+// and connection, after one command per message.
+function announcementCommands(
     vec<string> $messages,
     ?string $encoded,
-): vec<Hacklar\GroupEntry> {
-    $entries = \HH\Lib\Vec\map(
+): vec<Hacklar\QueuedCommand> {
+    $commands = \HH\Lib\Vec\map(
         $messages,
-        $message ==> shape('name' => 'announce', 'payload' => $message),
+        $message ==> new Hacklar\QueuedCommand(
+            shape('name' => 'announce', 'payload' => $message),
+        ),
     );
     foreach (
         $encoded is null ? vec[] : announcementMembersJson($encoded) as $member
@@ -112,16 +116,43 @@ function announcementGroupEntries(
             throw new Hacklar\CommandUsageError(
                 'Expected a message and optional queue and connection names',
             );
-        $entry = shape('name' => 'announce', 'payload' => $message);
-        if ($queue is nonnull) $entry['queue'] = $queue;
-        if ($connection is nonnull) $entry['connection'] = $connection;
-        $entries[] = $entry;
-    }
-    if (C\is_empty($entries) || C\count($entries) > 100)
-        throw new Hacklar\CommandUsageError(
-            'Expected between 1 and 100 group members',
+        $commands[] = new Hacklar\QueuedCommand(
+            shape('name' => 'announce', 'payload' => $message),
+            $connection,
+            $queue,
         );
-    return $entries;
+    }
+    if (C\is_empty($commands) || C\count($commands) > 100)
+        throw new Hacklar\CommandUsageError('Expected between 1 and 100 jobs');
+    return $commands;
+}
+
+/**
+ * Binds the job batch services on the global container, as Laravel's
+ * BusServiceProvider registers them on the application container: the
+ * database batch repository over the job_batches table, the batch event
+ * dispatcher, and a bus dispatcher when none is bound.
+ */
+function bindBatches(
+    \Illuminate\Container\Container $services,
+    \Illuminate\Database\Connection $db,
+    \Illuminate\Bus\QueueResolver $queues,
+): void {
+    $services->singleton<\Illuminate\Bus\BatchRepository>(
+        $_ ==> new \Illuminate\Bus\DatabaseBatchRepository(
+            new \Illuminate\Bus\BatchFactory($queues),
+            $db,
+            'job_batches',
+        ),
+    );
+    if (!$services->bound<\HackCompat\Bus\BatchEvents>())
+        $services->singleton<\HackCompat\Bus\BatchEvents>(
+            $_ ==> new \HackCompat\Bus\BatchEvents(),
+        );
+    if (!$services->bound<\Illuminate\Contracts\Bus\Dispatcher>())
+        $services->singleton<\Illuminate\Contracts\Bus\Dispatcher>(
+            $s ==> new \Illuminate\Bus\Dispatcher($queues, null, $s),
+        );
 }
 
 function commands(
@@ -752,101 +783,113 @@ function commands(
             await $input->io->line(\json_encode($ids) as string);
         },
     );
-    $groupEntryOptions = \HH\Lib\Dict\merge(
-        $queueOptions,
-        dict['members' => Hacklar\OptionType::VALUE],
+    $batchQueues = (?string $connection, ?string $lane) ==> jobs(
+        $db,
+        $lane,
+        $connection,
+        false,
+        $queueRegistry,
+        $workflowEvents,
+        null,
+        $workflow,
+    )->withDeliveryEvents($queueEvents);
+    $batchServices = \Illuminate\Container\Container::getInstance();
+    bindBatches($batchServices, $db, $batchQueues);
+    $bus = new \Illuminate\Bus\Dispatcher(
+        $batchQueues,
+        $queueManager->queueRoutes(),
+        $batchServices,
     );
+    $batches = () ==> $batchServices->get<\Illuminate\Bus\BatchRepository>();
     $console->options(
-        'queue:group MODE [MESSAGE...] [--members=JSON] [--allow-failures] [--queue=NAME] [--connection=DRIVER]',
+        'queue:batch MESSAGE... [--name=NAME] [--allow-failures] [--queue=NAME] [--connection=DRIVER]',
         1,
-        101,
+        100,
         \HH\Lib\Dict\merge(
-            $groupEntryOptions,
-            dict['allow-failures' => Hacklar\OptionType::FLAG],
+            $queueOptions,
+            dict[
+                'name' => Hacklar\OptionType::VALUE,
+                'allow-failures' => Hacklar\OptionType::FLAG,
+            ],
         ),
         async $input ==> {
-            $entries = announcementGroupEntries(
-                \HH\Lib\Vec\drop($input->arguments, 1),
-                $input->option('members'),
-            );
-            $group = await $selectedQueue($input)->groups()->dispatch(
-                Hacklar\JobGroupMode::assert($input->arguments[0]),
-                $entries,
-                null,
-                null,
-                shape('allow_failures' => $input->flag('allow-failures')),
-            );
-            await $input->io->line($group);
+            $batch = $bus->batch(announcementCommands($input->arguments, null))
+                ->name($input->option('name') ?? '')
+                ->allowFailures($input->flag('allow-failures'));
+            $connection = $input->option('connection');
+            if ($connection is nonnull) $batch->onConnection($connection);
+            $queue = $input->option('queue');
+            if ($queue is nonnull) $batch->onQueue($queue);
+            await $input->io->line((await $batch->dispatch())->id);
         },
     );
     $console->options(
-        'queue:append ID [MESSAGE...] [--members=JSON] [--queue=NAME] [--connection=DRIVER]',
-        1,
+        'queue:batch-add ID MESSAGE...',
+        2,
         101,
-        $groupEntryOptions,
+        dict[],
         async $input ==> {
-            $args = $input->arguments;
-            await $selectedQueue($input)->groups()->append(
-                $args[0],
-                announcementGroupEntries(
-                    \HH\Lib\Vec\drop($args, 1),
+            $batch = await $bus->findBatch($input->arguments[0]);
+            if ($batch is null)
+                throw new Hacklar\CommandUsageError('No batch with that ID');
+            await $batch->add(announcementCommands(
+                \HH\Lib\Vec\drop($input->arguments, 1),
+                null,
+            ));
+        },
+    );
+    $console->options(
+        'queue:chain [MESSAGE...] [--members=JSON] [--queue=NAME] [--connection=DRIVER]',
+        0,
+        100,
+        \HH\Lib\Dict\merge(
+            $queueOptions,
+            dict['members' => Hacklar\OptionType::VALUE],
+        ),
+        async $input ==> {
+            $result = await $bus->chain(
+                announcementCommands(
+                    $input->arguments,
                     $input->option('members'),
                 ),
-            );
+            )
+                ->onConnection($input->option('connection'))
+                ->onQueue($input->option('queue'))
+                ->dispatch();
+            await $input->io->line($result['job_id'] ?? '');
         },
     );
-    $console->options(
-        'queue:prune-batches [--hours=N]',
-        0,
-        0,
-        dict['hours' => Hacklar\OptionType::VALUE],
-        async $input ==> {
-            $hours = $input->integerBetween('hours', 24, 0, 2147483647);
-            await $input->io->out(
-                (string)(
-                    await $defaultJobs()->groups()
-                        ->prune(\time() - $hours * 3600)
-                ).
-                "\n",
-            );
-        },
-    );
-    $console->interactive('queue:progress ID', 1, 1, async ($args, $io) ==> {
-        await $io->out(
-            (
-                \json_encode(await $defaultJobs()->groups()->progress($args[0]))
-                    as string
-            ).
-            "\n",
-        );
-    });
-    $console->interactive('queue:children ID', 1, 1, async ($args, $io) ==> {
-        await $io->line(
-            \json_encode(await $defaultJobs()->groups()->children($args[0]))
-                as string,
-        );
-    });
-    $console->command('queue:cancel ID', 1, 1, async $args ==> {
-        invariant(
-            await $defaultJobs()->groups()->cancel($args[0]),
-            'No active group with that ID',
-        );
-    });
-    $console->options(
-        'queue:retry-batch ID [--queue=NAME] [--connection=DRIVER]',
+    $console->interactive(
+        'queue:batch-status ID',
         1,
         1,
-        $queueOptions,
-        async $input ==> {
-            $count = await $selectedQueue($input)->groups()
-                ->retryFailed($input->arguments[0]);
-            if ($count === 0)
-                throw new Hacklar\CommandUsageError(
-                    'No failed members in a retryable batch on this queue',
-                );
-            await $input->io->line((string)$count);
+        async ($args, $io) ==> {
+            $batch = await $batches()->find($args[0]);
+            if ($batch is null)
+                throw new Hacklar\CommandUsageError('No batch with that ID');
+            await $io->line(\json_encode($batch->toArray()) as string);
         },
     );
+    $console->command('queue:batch-cancel ID', 1, 1, async $args ==> {
+        $batch = await $batches()->find($args[0]);
+        invariant($batch is nonnull, 'No batch with that ID');
+        await $batch->cancel();
+    });
+    (new \Illuminate\Queue\Console\PruneBatchesCommand($batches()))
+        ->register($console);
+    (
+        new \Illuminate\Queue\Console\RetryBatchCommand(
+            $batches(),
+            ($id, $batch) ==> {
+                $connection = $batch->options['connection'] ?? null;
+                $queue = $batch->options['queue'] ?? null;
+                return $batchQueues(
+                    $connection is string ? $connection : null,
+                    $queue is string ? $queue : null,
+                )->failedJobs()->retry($id);
+            },
+        )
+    )->register($console);
     $controls = new \Laravel\Feature\FeatureFlags($db);
     $scope = (string $connection, string $name) ==> $connection.':'.$name;
     $operatingScope = (\Illuminate\Console\CommandInput $input) ==> {

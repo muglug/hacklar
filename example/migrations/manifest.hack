@@ -21,10 +21,6 @@ function registered(Hacklar\Dialect $dialect): vec<\HackCompat\Migration> {
         ),
         shape('id' => '016_secrets', 'statements' => m_016_secrets($dialect)),
         shape(
-            'id' => '017_job_groups',
-            'statements' => m_017_job_groups($dialect),
-        ),
-        shape(
             'id' => '018_remember_logins',
             'statements' => m_018_remember_logins($dialect),
         ),
@@ -51,10 +47,6 @@ function registered(Hacklar\Dialect $dialect): vec<\HackCompat\Migration> {
         shape(
             'id' => '024_workflow_attributes',
             'statements' => m_024_workflow_attributes($dialect),
-        ),
-        shape(
-            'id' => '025_job_group_history',
-            'statements' => m_025_job_group_history($dialect),
         ),
         shape(
             'id' => '026_workflow_retention',
@@ -101,36 +93,8 @@ function registered(Hacklar\Dialect $dialect): vec<\HackCompat\Migration> {
             'statements' => m_037_workflow_waits($dialect),
         ),
         shape(
-            'id' => '038_job_group_failures',
-            'statements' => m_038_job_group_failures($dialect),
-        ),
-        shape(
-            'id' => '039_job_group_retries',
-            'statements' => m_039_job_group_retries($dialect),
-        ),
-        shape(
             'id' => '040_workflow_context',
             'statements' => m_040_workflow_context($dialect),
-        ),
-        shape(
-            'id' => '042_job_group_delivery',
-            'statements' => m_042_job_group_delivery($dialect),
-        ),
-        shape(
-            'id' => '043_job_group_routes',
-            'statements' => m_043_job_group_routes($dialect),
-        ),
-        shape(
-            'id' => '044_job_group_graph',
-            'statements' => m_044_job_group_graph($dialect),
-        ),
-        shape(
-            'id' => '045_job_group_order',
-            'statements' => m_045_job_group_order($dialect),
-        ),
-        shape(
-            'id' => '046_job_continuations',
-            'statements' => m_046_job_continuations($dialect),
         ),
         shape(
             'id' => '047_workflow_tokens',
@@ -147,6 +111,10 @@ function registered(Hacklar\Dialect $dialect): vec<\HackCompat\Migration> {
         shape(
             'id' => '051_session_metadata',
             'statements' => m_051_session_metadata($dialect),
+        ),
+        shape(
+            'id' => '052_job_batches',
+            'statements' => m_052_job_batches($dialect),
         ),
     ];
 }

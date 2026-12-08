@@ -1,6 +1,6 @@
 namespace Hacklar;
 
-use namespace HH\Lib\{C, Math, Vec};
+use namespace HH\Lib\Math;
 use type Illuminate\Queue\WorkerOptions;
 type JobOptions = shape(
     ?'tries' => int,
@@ -44,22 +44,14 @@ type JobAttemptResult = shape(
     ?'delay' => int,
     ?'failure' => \Throwable,
 );
-type BatchChanges = shape(
-    'entries' => vec<\Hacklar\GroupEntry>,
-    'steps' => vec<\Hacklar\GroupStep>,
-    'cancel' => bool,
-);
-type ChainChanges = shape(
-    'prepend' => vec<\Hacklar\GroupStep>,
-    'append' => vec<\Hacklar\GroupStep>,
-);
 
+/**
+ * One attempt at a queued job. The bus command it runs carries Laravel's
+ * Queueable chain and Batchable batch ID, so a job reads its batch and
+ * changes its chain here, as a Laravel job does through its own traits.
+ */
 final class JobAttempt {
     private ?int $deadline = null;
-    private vec<\Hacklar\GroupStep> $batchSteps = vec[];
-    private bool $batchCancelled = false;
-    private vec<\Hacklar\GroupStep> $chainPrepend = vec[];
-    private vec<\Hacklar\GroupStep> $chainAppend = vec[];
 
     public function __construct(
         public string $id,
@@ -68,78 +60,40 @@ final class JobAttempt {
         public int $number,
         public string $connection = 'database',
         public ?\Hacklar\Transaction $transaction = null,
-        private ?string $batch = null,
-        private ?string $chain = null,
-        private bool $standalone = false,
+        private ?\Hacklar\QueuedCommand $command = null,
     ) {}
 
+    // The bus command this attempt runs.
+    public function command(): ?\Hacklar\QueuedCommand {
+        return $this->command;
+    }
+
+    // The ID of the batch the job belongs to.
     public function batchId(): ?string {
-        return $this->batch;
+        return $this->command?->batchId;
     }
 
-    public function chainId(): ?string {
-        return $this->chain;
+    // The batch the job belongs to, as Laravel's Batchable::batch().
+    public async function batch(): Awaitable<?\Illuminate\Bus\Batch> {
+        $command = $this->command;
+        if ($command is null) return null;
+        return await $command->batch();
     }
 
-    public function prependToChain(vec<\Hacklar\GroupStep> $steps): void {
-        $this->requireChainSupport();
-        $this->chainPrepend = Vec\concat($steps, $this->chainPrepend);
+    // Prepend a job to the chain, as Laravel's Queueable::prependToChain().
+    public function prependToChain(\Illuminate\Bus\Chainable $job): void {
+        $this->requireCommand()->prependToChain($job);
     }
 
-    public function appendToChain(vec<\Hacklar\GroupStep> $steps): void {
-        $this->requireChainSupport();
-        $this->chainAppend = Vec\concat($this->chainAppend, $steps);
+    // Append a job to the chain, as Laravel's Queueable::appendToChain().
+    public function appendToChain(\Illuminate\Bus\Chainable $job): void {
+        $this->requireCommand()->appendToChain($job);
     }
 
-    private function requireChainSupport(): void {
-        invariant(
-            $this->standalone ||
-                $this->chain is nonnull ||
-                $this->batch is nonnull,
-            'The attempt cannot continue a chain',
-        );
-    }
-
-    public function chainChanges(): \Hacklar\ChainChanges {
-        return shape(
-            'prepend' => $this->chainPrepend,
-            'append' => $this->chainAppend,
-        );
-    }
-
-    public function standaloneSteps(): vec<\Hacklar\GroupStep> {
-        return $this->standalone
-            ? Vec\concat($this->chainPrepend, $this->chainAppend)
-            : vec[];
-    }
-
-    public function addToBatch(vec<\Hacklar\GroupEntry> $entries): void {
-        $this->addStepsToBatch(
-            Vec\map($entries, $entry ==> shape('job' => $entry)),
-        );
-    }
-
-    public function addStepsToBatch(vec<\Hacklar\GroupStep> $steps): void {
-        invariant($this->batchId() is nonnull, 'The job has no batch');
-        $this->batchSteps = Vec\concat($this->batchSteps, $steps);
-    }
-
-    public function cancelBatch(): void {
-        invariant($this->batchId() is nonnull, 'The job has no batch');
-        $this->batchCancelled = true;
-    }
-
-    public function batchChanges(): \Hacklar\BatchChanges {
-        $entries = vec[];
-        foreach ($this->batchSteps as $step) {
-            $entry = $step['job'] ?? null;
-            if ($entry is nonnull) $entries[] = $entry;
-        }
-        return shape(
-            'entries' => $entries,
-            'steps' => $this->batchSteps,
-            'cancel' => $this->batchCancelled,
-        );
+    private function requireCommand(): \Hacklar\QueuedCommand {
+        $command = $this->command;
+        invariant($command is nonnull, 'The attempt has no bus command');
+        return $command;
     }
 
     public function begin(int $timeoutMs): void {

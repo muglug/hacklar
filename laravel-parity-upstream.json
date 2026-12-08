@@ -103,13 +103,73 @@
       "git_blob": "690cf3d4aca2e63da927dc9ec74cb9d69900a365",
       "sha256": "87b778c3deed86ec104ac5a311a2bdb745cdb6e76a068c178caef0f873395334"
     },
+    "src/Illuminate/Bus/Batch.php": {
+      "git_blob": "3e7b114a5a0674247648e93d5c84409c70417b2d",
+      "sha256": "a4caaefa301d356317f250292c8c0717adc8c1718c2c06cf65292908205479cb"
+    },
+    "src/Illuminate/Bus/BatchFactory.php": {
+      "git_blob": "9a3ed600aff6f5687ca8e7391ed6e990a06e9b0a",
+      "sha256": "d30bc794f7c9c5e76b6832280413d952233560b357d18b32c92f6e2702b8c7c5"
+    },
+    "src/Illuminate/Bus/BatchRepository.php": {
+      "git_blob": "310569f213086483436d7f5a1b5e79025b54dd66",
+      "sha256": "2bb2f2924d7e14cb97dc426d054f89470901638947ea5db7bbda5fde8c7e22e8"
+    },
+    "src/Illuminate/Bus/Batchable.php": {
+      "git_blob": "d9add3490d0975d520686efb0a40760604b834ab",
+      "sha256": "28170f49d2ccec0b20319f5e23a970d9af37607bec040ee51d59e66d46fe6e4a"
+    },
+    "src/Illuminate/Bus/ChainedBatch.php": {
+      "git_blob": "7dc1a39ecaab961a95ab13a21448305ae1e4013d",
+      "sha256": "a8d46019573d4ac0d3f855574ecdaac1ef76f2323f58202780d7b242d82746a2"
+    },
+    "src/Illuminate/Bus/DatabaseBatchRepository.php": {
+      "git_blob": "c56ea7edf1e4dce36c09e383207b703772caf44b",
+      "sha256": "6f9997a44e0726a27d14ee61e50ce4f53fa06f63b7f6c531e94815be746270ad"
+    },
+    "src/Illuminate/Bus/DebounceLock.php": {
+      "git_blob": "84a7538cb930868931b4eb647ddd324759567b3c",
+      "sha256": "a36034baf9872342459511a11de126553af7c1da81c93d934a7e40af57e081e1"
+    },
     "src/Illuminate/Bus/Dispatcher.php": {
       "git_blob": "c6247846f6f66b1547bc95ff51e2ae8bdb4842a8",
       "sha256": "564a161ed32fb722c93aab91a3c8276b55be650371a70821d124523ee7a74c82"
     },
+    "src/Illuminate/Bus/Events/BatchCanceled.php": {
+      "git_blob": "63d5b7be5e6e62a699557710b124b19789f65d03",
+      "sha256": "bd62b58aa694ff1316eb456b96c6dbf98a94702b1fd67d12e1bba022f7211119"
+    },
+    "src/Illuminate/Bus/Events/BatchDispatched.php": {
+      "git_blob": "57acae64cc5ca84e3c0bf81d86767f64bdb04ff4",
+      "sha256": "4460f35eb1862f0ca629dddd3428f5af62a2e271beb2c4b0089ea32694254694"
+    },
+    "src/Illuminate/Bus/Events/BatchFinished.php": {
+      "git_blob": "315fe0967c7f07a1ed4e83694758b871aeed3495",
+      "sha256": "d5b5c034a12305b476cfc23c5f1a70e94c961635598b2dd511efe4e283dacb79"
+    },
+    "src/Illuminate/Bus/Events/BatchStarted.php": {
+      "git_blob": "2671b36ddb97e990db5d06f1b5d63da0f1f2266f",
+      "sha256": "30dc2ccfd1f18724c22437a7b109432e8a216d8e99b1175435aa1cc13c1c6a8e"
+    },
+    "src/Illuminate/Bus/PendingBatch.php": {
+      "git_blob": "82ba08fe4339358ae11348edd0f4560434797e58",
+      "sha256": "6bb72256531cbf9224647a638793e59ccbfd2dbef75e5361d57158b665fe5730"
+    },
+    "src/Illuminate/Bus/PrunableBatchRepository.php": {
+      "git_blob": "3f972553b5974010f33f0b889ec79b169c5874ed",
+      "sha256": "8cdaa9bfd0d6ae985cbe7a5fa45b378356e26b075e4a890146b6052ea9be6927"
+    },
     "src/Illuminate/Bus/Queueable.php": {
       "git_blob": "3ffb0a2399e13e8ec9529bbcb64de6481871d853",
       "sha256": "cab21df5c45052cbbe17c0f840ef45d0ee32595fc54929dcbcdea5ebbe5b761b"
+    },
+    "src/Illuminate/Bus/UniqueLock.php": {
+      "git_blob": "3117aebd7480070d1d8ce15f86f0b972bb1d2429",
+      "sha256": "6a34d6dacda6ee1f4a66c4cc8d7ad729fd711708ef93537a05c53c6b4c059fa6"
+    },
+    "src/Illuminate/Bus/UpdatedBatchJobCounts.php": {
+      "git_blob": "f68de3bba6146bcb7cf9212b9ef78fdf393ef376",
+      "sha256": "26bac08575c48c3cc4c5f95be8c86fc06a1079c4934c95fe95bc7221566b1139"
     },
     "src/Illuminate/Cache/ArrayLock.php": {
       "git_blob": "6cf04dbfbd26e8320a87b20dbf55d795fa394457",
@@ -610,6 +670,10 @@
     "src/Illuminate/Contracts/Console/Application.php": {
       "git_blob": "ba628c9f215d2976cc74d6beaf100071fc25bce7",
       "sha256": "16a8048561c95b925c180d688a453a4e97d55759aced16a2441057420a60f04b"
+    },
+    "src/Illuminate/Contracts/Console/Isolatable.php": {
+      "git_blob": "d652be3b8bac4d6ee70663f337cc646519856501",
+      "sha256": "06d7e4e9acff6b03c2b34db91903fa820505aa358d33066f1552b4fe7001a433"
     },
     "src/Illuminate/Contracts/Console/Kernel.php": {
       "git_blob": "842f5a6a954715033bfa0975a2e65316bca8024f",
@@ -1259,6 +1323,14 @@
       "git_blob": "2c608430063f12bfb13aadd0c58d10e6a50c942b",
       "sha256": "5a2cb89c753886ac2e6dccc1564ff8d72c098819d8da00f72b3f190d35729801"
     },
+    "src/Illuminate/Foundation/Bus/Dispatchable.php": {
+      "git_blob": "1fef9872f833eb5364627999bd7890100c278bce",
+      "sha256": "551294291775e57fbd590f0ed288a91cca683d42fac08e60c87e39b73617d47b"
+    },
+    "src/Illuminate/Foundation/Bus/PendingChain.php": {
+      "git_blob": "b2976e756b1b0dc61b9f88068912248df73e256a",
+      "sha256": "e0ba7b691b6c931b43b3e27a05c600586eefef3ebd338b106f61aeb6da5ea1b4"
+    },
     "src/Illuminate/Foundation/CacheBasedMaintenanceMode.php": {
       "git_blob": "630df4f3a530680945ecdc2ce4287221ad06c3ec",
       "sha256": "51271dd3b01fc68c6a2141b2267040eb216bf9f498d1e196b96e230892cb6789"
@@ -1723,9 +1795,17 @@
       "git_blob": "093c25fea59654ca068c836d5c4bee1a0f276f53",
       "sha256": "842e5e09e3f00fcdda63729265447ea91360df85368df9fa71d572b837dea47b"
     },
+    "src/Illuminate/Queue/Console/PruneBatchesCommand.php": {
+      "git_blob": "586b4dd6bac3a80800f3ba87d6e7e44d4f13dcd0",
+      "sha256": "81dd1796b8db30fffa1a5a67bea738a030c3cb5479c3542c95588889e6732f97"
+    },
     "src/Illuminate/Queue/Console/PruneFailedJobsCommand.php": {
       "git_blob": "4339e178601f5ddc395c6aed02092feaa2c73958",
       "sha256": "d971be8ce0b95ba8ca79b7918f75aaf39093b444f3f2a1058e4cfec7d3d90b09"
+    },
+    "src/Illuminate/Queue/Console/RetryBatchCommand.php": {
+      "git_blob": "3a715ce0032619dff7bf4a94a72480c994698b8e",
+      "sha256": "8fa84fcb287095b60727609d499b60a4166f3f50d8fb368b1792b3ee20b23b25"
     },
     "src/Illuminate/Queue/Events/JobAttempted.php": {
       "git_blob": "8e300183cbf468e4d0b10942a2947eb33b7b4450",
@@ -2158,6 +2238,14 @@
     "src/Illuminate/Support/Stringable.php": {
       "git_blob": "51d55bc93aae44df6285ee173f4b2194b5a12b9c",
       "sha256": "5c99d4bfc5f356704a381ed84af9ae6000cfa51c289afc99411b5cf085d08114"
+    },
+    "src/Illuminate/Support/Testing/Fakes/BatchFake.php": {
+      "git_blob": "523f5ac13c7d330a869386e5115ccb0cac4cb1c7",
+      "sha256": "6facaa7436fa53cde6ea0313ae60e6e0374a3d1364c22b654653a5c5d37e54c4"
+    },
+    "src/Illuminate/Support/Testing/Fakes/BatchRepositoryFake.php": {
+      "git_blob": "5021d6fad816186b06e82e25b62bf82ecd234c3d",
+      "sha256": "3216e82eeaf9432299f234de6b17580805db7e71dcc5e37d90ea8aed6dbc1d3a"
     },
     "src/Illuminate/Support/Testing/Fakes/EventFake.php": {
       "git_blob": "30f24b2a3f1a6eb7718d2f6f49e0077930ed085b",
@@ -9373,6 +9461,2163 @@
         }
       }
     },
+    "Illuminate\\Bus\\Batch": {
+      "kind": "class",
+      "path": "src/Illuminate/Bus/Batch.php",
+      "line": 20,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Support\\Arrayable",
+        "JsonSerializable"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Bus\\Batch",
+          "path": "src/Illuminate/Bus/Batch.php",
+          "line": 109,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "queue",
+              "type": "Illuminate\\Contracts\\Queue\\Factory",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "repository",
+              "type": "BatchRepository",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "id",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "name",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "totalJobs",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "pendingJobs",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "failedJobs",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "failedJobIds",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "options",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "createdAt",
+              "type": "Carbon\\CarbonImmutable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "cancelledAt",
+              "type": "?Carbon\\CarbonImmutable",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "finishedAt",
+              "type": "?Carbon\\CarbonImmutable",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 10,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        QueueFactory $queue,\n        BatchRepository $repository,\n        string $id,\n        string $name,\n        int $totalJobs,\n        int $pendingJobs,\n        int $failedJobs,\n        array $failedJobIds,\n        array $options,\n        CarbonImmutable $createdAt,\n        ?CarbonImmutable $cancelledAt = null,\n        ?CarbonImmutable $finishedAt = null,\n    )"
+        },
+        "fresh": {
+          "origin": "Illuminate\\Bus\\Batch",
+          "path": "src/Illuminate/Bus/Batch.php",
+          "line": 142,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "self|null",
+          "signature": "function fresh()"
+        },
+        "add": {
+          "origin": "Illuminate\\Bus\\Batch",
+          "path": "src/Illuminate/Bus/Batch.php",
+          "line": 153,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "jobs",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Support\\Enumerable|object|array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "self|null",
+          "signature": "function add($jobs)"
+        },
+        "prepareBatchedChain": {
+          "origin": "Illuminate\\Bus\\Batch",
+          "path": "src/Illuminate/Bus/Batch.php",
+          "line": 203,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "chain",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Support\\Collection",
+          "signature": "function prepareBatchedChain(array $chain)"
+        },
+        "processedJobs": {
+          "origin": "Illuminate\\Bus\\Batch",
+          "path": "src/Illuminate/Bus/Batch.php",
+          "line": 217,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function processedJobs()"
+        },
+        "progress": {
+          "origin": "Illuminate\\Bus\\Batch",
+          "path": "src/Illuminate/Bus/Batch.php",
+          "line": 227,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int<0, 100>",
+          "signature": "function progress()"
+        },
+        "recordSuccessfulJob": {
+          "origin": "Illuminate\\Bus\\Batch",
+          "path": "src/Illuminate/Bus/Batch.php",
+          "line": 237,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "jobId",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function recordSuccessfulJob(string $jobId)"
+        },
+        "decrementPendingJobs": {
+          "origin": "Illuminate\\Bus\\Batch",
+          "path": "src/Illuminate/Bus/Batch.php",
+          "line": 277,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "jobId",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Bus\\UpdatedBatchJobCounts",
+          "signature": "function decrementPendingJobs(string $jobId)"
+        },
+        "invokeCallbacks": {
+          "origin": "Illuminate\\Bus\\Batch",
+          "path": "src/Illuminate/Bus/Batch.php",
+          "line": 285,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "type",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "e",
+              "type": "?Throwable",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": null,
+          "signature": "function invokeCallbacks(string $type, ?Throwable $e = null): void"
+        },
+        "finished": {
+          "origin": "Illuminate\\Bus\\Batch",
+          "path": "src/Illuminate/Bus/Batch.php",
+          "line": 299,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function finished()"
+        },
+        "hasProgressCallbacks": {
+          "origin": "Illuminate\\Bus\\Batch",
+          "path": "src/Illuminate/Bus/Batch.php",
+          "line": 309,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function hasProgressCallbacks()"
+        },
+        "hasThenCallbacks": {
+          "origin": "Illuminate\\Bus\\Batch",
+          "path": "src/Illuminate/Bus/Batch.php",
+          "line": 319,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function hasThenCallbacks()"
+        },
+        "allowsFailures": {
+          "origin": "Illuminate\\Bus\\Batch",
+          "path": "src/Illuminate/Bus/Batch.php",
+          "line": 329,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function allowsFailures()"
+        },
+        "hasFailures": {
+          "origin": "Illuminate\\Bus\\Batch",
+          "path": "src/Illuminate/Bus/Batch.php",
+          "line": 339,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function hasFailures()"
+        },
+        "recordFailedJob": {
+          "origin": "Illuminate\\Bus\\Batch",
+          "path": "src/Illuminate/Bus/Batch.php",
+          "line": 350,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "jobId",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "e",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Throwable"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function recordFailedJob(string $jobId, $e)"
+        },
+        "incrementFailedJobs": {
+          "origin": "Illuminate\\Bus\\Batch",
+          "path": "src/Illuminate/Bus/Batch.php",
+          "line": 390,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "jobId",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Bus\\UpdatedBatchJobCounts",
+          "signature": "function incrementFailedJobs(string $jobId)"
+        },
+        "isFirstJobProcessed": {
+          "origin": "Illuminate\\Bus\\Batch",
+          "path": "src/Illuminate/Bus/Batch.php",
+          "line": 400,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "counts",
+              "type": "UpdatedBatchJobCounts",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": "bool",
+          "signature": "function isFirstJobProcessed(UpdatedBatchJobCounts $counts): bool"
+        },
+        "hasCatchCallbacks": {
+          "origin": "Illuminate\\Bus\\Batch",
+          "path": "src/Illuminate/Bus/Batch.php",
+          "line": 410,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function hasCatchCallbacks()"
+        },
+        "hasFailureCallbacks": {
+          "origin": "Illuminate\\Bus\\Batch",
+          "path": "src/Illuminate/Bus/Batch.php",
+          "line": 418,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": null,
+          "signature": "function hasFailureCallbacks(): bool"
+        },
+        "hasFinallyCallbacks": {
+          "origin": "Illuminate\\Bus\\Batch",
+          "path": "src/Illuminate/Bus/Batch.php",
+          "line": 428,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function hasFinallyCallbacks()"
+        },
+        "cancel": {
+          "origin": "Illuminate\\Bus\\Batch",
+          "path": "src/Illuminate/Bus/Batch.php",
+          "line": 439,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "exception",
+              "type": "?Throwable",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Throwable|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function cancel(?Throwable $exception = null)"
+        },
+        "canceled": {
+          "origin": "Illuminate\\Bus\\Batch",
+          "path": "src/Illuminate/Bus/Batch.php",
+          "line": 455,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function canceled()"
+        },
+        "cancelled": {
+          "origin": "Illuminate\\Bus\\Batch",
+          "path": "src/Illuminate/Bus/Batch.php",
+          "line": 465,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function cancelled()"
+        },
+        "delete": {
+          "origin": "Illuminate\\Bus\\Batch",
+          "path": "src/Illuminate/Bus/Batch.php",
+          "line": 475,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function delete()"
+        },
+        "invokeHandlerCallback": {
+          "origin": "Illuminate\\Bus\\Batch",
+          "path": "src/Illuminate/Bus/Batch.php",
+          "line": 486,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "handler",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            },
+            {
+              "name": "batch",
+              "type": "Batch",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "e",
+              "type": "?Throwable",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function invokeHandlerCallback($handler, Batch $batch, ?Throwable $e = null)"
+        },
+        "toArray": {
+          "origin": "Illuminate\\Bus\\Batch",
+          "path": "src/Illuminate/Bus/Batch.php",
+          "line": 502,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function toArray()"
+        },
+        "jsonSerialize": {
+          "origin": "Illuminate\\Bus\\Batch",
+          "path": "src/Illuminate/Bus/Batch.php",
+          "line": 522,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": null,
+          "signature": "function jsonSerialize(): array"
+        },
+        "__get": {
+          "origin": "Illuminate\\Bus\\Batch",
+          "path": "src/Illuminate/Bus/Batch.php",
+          "line": 533,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function __get($key)"
+        }
+      }
+    },
+    "Illuminate\\Bus\\BatchFactory": {
+      "kind": "class",
+      "path": "src/Illuminate/Bus/BatchFactory.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Bus\\BatchFactory",
+          "path": "src/Illuminate/Bus/BatchFactory.php",
+          "line": 22,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "queue",
+              "type": "Illuminate\\Contracts\\Queue\\Factory",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Queue\\Factory"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(QueueFactory $queue)"
+        },
+        "make": {
+          "origin": "Illuminate\\Bus\\BatchFactory",
+          "path": "src/Illuminate/Bus/BatchFactory.php",
+          "line": 43,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "repository",
+              "type": "BatchRepository",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Bus\\BatchRepository"
+            },
+            {
+              "name": "id",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "name",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "totalJobs",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "pendingJobs",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "failedJobs",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "failedJobIds",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "options",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "createdAt",
+              "type": "Carbon\\CarbonImmutable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Carbon\\CarbonImmutable"
+            },
+            {
+              "name": "cancelledAt",
+              "type": "?Carbon\\CarbonImmutable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Carbon\\CarbonImmutable|null"
+            },
+            {
+              "name": "finishedAt",
+              "type": "?Carbon\\CarbonImmutable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Carbon\\CarbonImmutable|null"
+            }
+          ],
+          "required": 11,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Bus\\Batch",
+          "signature": "function make(BatchRepository $repository,\n                         string $id,\n                         string $name,\n                         int $totalJobs,\n                         int $pendingJobs,\n                         int $failedJobs,\n                         array $failedJobIds,\n                         array $options,\n                         CarbonImmutable $createdAt,\n                         ?CarbonImmutable $cancelledAt,\n                         ?CarbonImmutable $finishedAt)"
+        }
+      }
+    },
+    "Illuminate\\Bus\\BatchRepository": {
+      "kind": "interface",
+      "path": "src/Illuminate/Bus/BatchRepository.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "get": {
+          "origin": "Illuminate\\Bus\\BatchRepository",
+          "path": "src/Illuminate/Bus/BatchRepository.php",
+          "line": 16,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "limit",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "before",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Bus\\Batch[]",
+          "signature": "function get($limit, $before)"
+        },
+        "find": {
+          "origin": "Illuminate\\Bus\\BatchRepository",
+          "path": "src/Illuminate/Bus/BatchRepository.php",
+          "line": 24,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "batchId",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Bus\\Batch|null",
+          "signature": "function find(string $batchId)"
+        },
+        "store": {
+          "origin": "Illuminate\\Bus\\BatchRepository",
+          "path": "src/Illuminate/Bus/BatchRepository.php",
+          "line": 32,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "batch",
+              "type": "PendingBatch",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Bus\\PendingBatch"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Bus\\Batch",
+          "signature": "function store(PendingBatch $batch)"
+        },
+        "incrementTotalJobs": {
+          "origin": "Illuminate\\Bus\\BatchRepository",
+          "path": "src/Illuminate/Bus/BatchRepository.php",
+          "line": 41,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "batchId",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "amount",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function incrementTotalJobs(string $batchId, int $amount)"
+        },
+        "decrementPendingJobs": {
+          "origin": "Illuminate\\Bus\\BatchRepository",
+          "path": "src/Illuminate/Bus/BatchRepository.php",
+          "line": 50,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "batchId",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "jobId",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Bus\\UpdatedBatchJobCounts",
+          "signature": "function decrementPendingJobs(string $batchId, string $jobId)"
+        },
+        "incrementFailedJobs": {
+          "origin": "Illuminate\\Bus\\BatchRepository",
+          "path": "src/Illuminate/Bus/BatchRepository.php",
+          "line": 59,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "batchId",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "jobId",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Bus\\UpdatedBatchJobCounts",
+          "signature": "function incrementFailedJobs(string $batchId, string $jobId)"
+        },
+        "markAsFinished": {
+          "origin": "Illuminate\\Bus\\BatchRepository",
+          "path": "src/Illuminate/Bus/BatchRepository.php",
+          "line": 67,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "batchId",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function markAsFinished(string $batchId)"
+        },
+        "cancel": {
+          "origin": "Illuminate\\Bus\\BatchRepository",
+          "path": "src/Illuminate/Bus/BatchRepository.php",
+          "line": 75,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "batchId",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function cancel(string $batchId)"
+        },
+        "delete": {
+          "origin": "Illuminate\\Bus\\BatchRepository",
+          "path": "src/Illuminate/Bus/BatchRepository.php",
+          "line": 83,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "batchId",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function delete(string $batchId)"
+        },
+        "transaction": {
+          "origin": "Illuminate\\Bus\\BatchRepository",
+          "path": "src/Illuminate/Bus/BatchRepository.php",
+          "line": 93,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(Closure(): TReturn)"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TReturn",
+          "signature": "function transaction(Closure $callback)"
+        },
+        "rollBack": {
+          "origin": "Illuminate\\Bus\\BatchRepository",
+          "path": "src/Illuminate/Bus/BatchRepository.php",
+          "line": 100,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function rollBack()"
+        }
+      }
+    },
+    "Illuminate\\Bus\\Batchable": {
+      "kind": "trait",
+      "path": "src/Illuminate/Bus/Batchable.php",
+      "line": 10,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "batch": {
+          "origin": "Illuminate\\Bus\\Batchable",
+          "path": "src/Illuminate/Bus/Batchable.php",
+          "line": 31,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Bus\\Batch|null",
+          "signature": "function batch()"
+        },
+        "batching": {
+          "origin": "Illuminate\\Bus\\Batchable",
+          "path": "src/Illuminate/Bus/Batchable.php",
+          "line": 47,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function batching()"
+        },
+        "withBatchId": {
+          "origin": "Illuminate\\Bus\\Batchable",
+          "path": "src/Illuminate/Bus/Batchable.php",
+          "line": 60,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "batchId",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function withBatchId(string $batchId)"
+        },
+        "withFakeBatch": {
+          "origin": "Illuminate\\Bus\\Batchable",
+          "path": "src/Illuminate/Bus/Batchable.php",
+          "line": 82,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "id",
+              "type": "string",
+              "optional": true,
+              "default": "''",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "name",
+              "type": "string",
+              "optional": true,
+              "default": "''",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "totalJobs",
+              "type": "int",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "pendingJobs",
+              "type": "int",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "failedJobs",
+              "type": "int",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "failedJobIds",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "options",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "createdAt",
+              "type": "?Carbon\\CarbonImmutable",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Carbon\\CarbonImmutable|null"
+            },
+            {
+              "name": "cancelledAt",
+              "type": "?Carbon\\CarbonImmutable",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Carbon\\CarbonImmutable|null"
+            },
+            {
+              "name": "finishedAt",
+              "type": "?Carbon\\CarbonImmutable",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Carbon\\CarbonImmutable|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array{0: $this, 1: \\Illuminate\\Support\\Testing\\Fakes\\BatchFake}",
+          "signature": "function withFakeBatch(string $id = '',\n                                  string $name = '',\n                                  int $totalJobs = 0,\n                                  int $pendingJobs = 0,\n                                  int $failedJobs = 0,\n                                  array $failedJobIds = [],\n                                  array $options = [],\n                                  ?CarbonImmutable $createdAt = null,\n                                  ?CarbonImmutable $cancelledAt = null,\n                                  ?CarbonImmutable $finishedAt = null)"
+        }
+      }
+    },
+    "Illuminate\\Bus\\ChainedBatch": {
+      "kind": "class",
+      "path": "src/Illuminate/Bus/ChainedBatch.php",
+      "line": 13,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Queue\\ShouldQueue"
+      ],
+      "traits": [
+        "Illuminate\\Bus\\Batchable",
+        "Illuminate\\Foundation\\Bus\\Dispatchable",
+        "Illuminate\\Queue\\InteractsWithQueue",
+        "Illuminate\\Bus\\Queueable"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Bus\\ChainedBatch",
+          "path": "src/Illuminate/Bus/ChainedBatch.php",
+          "line": 43,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "batch",
+              "type": "PendingBatch",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Bus\\PendingBatch"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(PendingBatch $batch)"
+        },
+        "prepareNestedBatches": {
+          "origin": "Illuminate\\Bus\\ChainedBatch",
+          "path": "src/Illuminate/Bus/ChainedBatch.php",
+          "line": 60,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "jobs",
+              "type": "Illuminate\\Support\\Collection",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Support\\Collection"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "Illuminate\\Support\\Collection",
+          "doc_return": "\\Illuminate\\Support\\Collection",
+          "signature": "function prepareNestedBatches(Collection $jobs): Collection"
+        },
+        "handle": {
+          "origin": "Illuminate\\Bus\\ChainedBatch",
+          "path": "src/Illuminate/Bus/ChainedBatch.php",
+          "line": 75,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function handle()"
+        },
+        "toPendingBatch": {
+          "origin": "Illuminate\\Bus\\ChainedBatch",
+          "path": "src/Illuminate/Bus/ChainedBatch.php",
+          "line": 87,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Bus\\PendingBatch",
+          "signature": "function toPendingBatch()"
+        },
+        "attachRemainderOfChainToEndOfBatch": {
+          "origin": "Illuminate\\Bus\\ChainedBatch",
+          "path": "src/Illuminate/Bus/ChainedBatch.php",
+          "line": 119,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "batch",
+              "type": "PendingBatch",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Bus\\PendingBatch"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Bus\\PendingBatch",
+          "signature": "function attachRemainderOfChainToEndOfBatch(PendingBatch $batch)"
+        }
+      }
+    },
+    "Illuminate\\Bus\\DatabaseBatchRepository": {
+      "kind": "class",
+      "path": "src/Illuminate/Bus/DatabaseBatchRepository.php",
+      "line": 14,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Bus\\PrunableBatchRepository"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Bus\\DatabaseBatchRepository",
+          "path": "src/Illuminate/Bus/DatabaseBatchRepository.php",
+          "line": 44,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "factory",
+              "type": "BatchFactory",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Bus\\BatchFactory"
+            },
+            {
+              "name": "connection",
+              "type": "Illuminate\\Database\\Connection",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Connection"
+            },
+            {
+              "name": "table",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(BatchFactory $factory, Connection $connection, string $table)"
+        },
+        "get": {
+          "origin": "Illuminate\\Bus\\DatabaseBatchRepository",
+          "path": "src/Illuminate/Bus/DatabaseBatchRepository.php",
+          "line": 58,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "limit",
+              "type": "",
+              "optional": true,
+              "default": "50",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "before",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Bus\\Batch[]",
+          "signature": "function get($limit = 50, $before = null)"
+        },
+        "find": {
+          "origin": "Illuminate\\Bus\\DatabaseBatchRepository",
+          "path": "src/Illuminate/Bus/DatabaseBatchRepository.php",
+          "line": 77,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "batchId",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Bus\\Batch|null",
+          "signature": "function find(string $batchId)"
+        },
+        "store": {
+          "origin": "Illuminate\\Bus\\DatabaseBatchRepository",
+          "path": "src/Illuminate/Bus/DatabaseBatchRepository.php",
+          "line": 95,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "batch",
+              "type": "PendingBatch",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Bus\\PendingBatch"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Bus\\Batch",
+          "signature": "function store(PendingBatch $batch)"
+        },
+        "incrementTotalJobs": {
+          "origin": "Illuminate\\Bus\\DatabaseBatchRepository",
+          "path": "src/Illuminate/Bus/DatabaseBatchRepository.php",
+          "line": 122,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "batchId",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "amount",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function incrementTotalJobs(string $batchId, int $amount)"
+        },
+        "decrementPendingJobs": {
+          "origin": "Illuminate\\Bus\\DatabaseBatchRepository",
+          "path": "src/Illuminate/Bus/DatabaseBatchRepository.php",
+          "line": 138,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "batchId",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "jobId",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Bus\\UpdatedBatchJobCounts",
+          "signature": "function decrementPendingJobs(string $batchId, string $jobId)"
+        },
+        "incrementFailedJobs": {
+          "origin": "Illuminate\\Bus\\DatabaseBatchRepository",
+          "path": "src/Illuminate/Bus/DatabaseBatchRepository.php",
+          "line": 161,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "batchId",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "jobId",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Bus\\UpdatedBatchJobCounts",
+          "signature": "function incrementFailedJobs(string $batchId, string $jobId)"
+        },
+        "updateAtomicValues": {
+          "origin": "Illuminate\\Bus\\DatabaseBatchRepository",
+          "path": "src/Illuminate/Bus/DatabaseBatchRepository.php",
+          "line": 184,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "batchId",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "callback",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int|null",
+          "signature": "function updateAtomicValues(string $batchId, Closure $callback)"
+        },
+        "markAsFinished": {
+          "origin": "Illuminate\\Bus\\DatabaseBatchRepository",
+          "path": "src/Illuminate/Bus/DatabaseBatchRepository.php",
+          "line": 203,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "batchId",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function markAsFinished(string $batchId)"
+        },
+        "cancel": {
+          "origin": "Illuminate\\Bus\\DatabaseBatchRepository",
+          "path": "src/Illuminate/Bus/DatabaseBatchRepository.php",
+          "line": 216,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "batchId",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function cancel(string $batchId)"
+        },
+        "delete": {
+          "origin": "Illuminate\\Bus\\DatabaseBatchRepository",
+          "path": "src/Illuminate/Bus/DatabaseBatchRepository.php",
+          "line": 230,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "batchId",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function delete(string $batchId)"
+        },
+        "prune": {
+          "origin": "Illuminate\\Bus\\DatabaseBatchRepository",
+          "path": "src/Illuminate/Bus/DatabaseBatchRepository.php",
+          "line": 241,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "before",
+              "type": "DateTimeInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "DateTimeInterface"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function prune(DateTimeInterface $before)"
+        },
+        "pruneUnfinished": {
+          "origin": "Illuminate\\Bus\\DatabaseBatchRepository",
+          "path": "src/Illuminate/Bus/DatabaseBatchRepository.php",
+          "line": 264,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "before",
+              "type": "DateTimeInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "DateTimeInterface"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function pruneUnfinished(DateTimeInterface $before)"
+        },
+        "pruneCancelled": {
+          "origin": "Illuminate\\Bus\\DatabaseBatchRepository",
+          "path": "src/Illuminate/Bus/DatabaseBatchRepository.php",
+          "line": 287,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "before",
+              "type": "DateTimeInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "DateTimeInterface"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function pruneCancelled(DateTimeInterface $before)"
+        },
+        "transaction": {
+          "origin": "Illuminate\\Bus\\DatabaseBatchRepository",
+          "path": "src/Illuminate/Bus/DatabaseBatchRepository.php",
+          "line": 312,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(Closure(): TReturn)"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TReturn",
+          "signature": "function transaction(Closure $callback)"
+        },
+        "rollBack": {
+          "origin": "Illuminate\\Bus\\DatabaseBatchRepository",
+          "path": "src/Illuminate/Bus/DatabaseBatchRepository.php",
+          "line": 322,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function rollBack()"
+        },
+        "serialize": {
+          "origin": "Illuminate\\Bus\\DatabaseBatchRepository",
+          "path": "src/Illuminate/Bus/DatabaseBatchRepository.php",
+          "line": 333,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function serialize($value)"
+        },
+        "unserialize": {
+          "origin": "Illuminate\\Bus\\DatabaseBatchRepository",
+          "path": "src/Illuminate/Bus/DatabaseBatchRepository.php",
+          "line": 348,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "serialized",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function unserialize($serialized)"
+        },
+        "toBatch": {
+          "origin": "Illuminate\\Bus\\DatabaseBatchRepository",
+          "path": "src/Illuminate/Bus/DatabaseBatchRepository.php",
+          "line": 368,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "batch",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "object"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Bus\\Batch",
+          "signature": "function toBatch($batch)"
+        },
+        "getConnection": {
+          "origin": "Illuminate\\Bus\\DatabaseBatchRepository",
+          "path": "src/Illuminate/Bus/DatabaseBatchRepository.php",
+          "line": 390,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Database\\Connection",
+          "signature": "function getConnection()"
+        },
+        "setConnection": {
+          "origin": "Illuminate\\Bus\\DatabaseBatchRepository",
+          "path": "src/Illuminate/Bus/DatabaseBatchRepository.php",
+          "line": 401,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "connection",
+              "type": "Illuminate\\Database\\Connection",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Connection"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function setConnection(Connection $connection)"
+        }
+      }
+    },
+    "Illuminate\\Bus\\DebounceLock": {
+      "kind": "class",
+      "path": "src/Illuminate/Bus/DebounceLock.php",
+      "line": 11,
+      "parents": [],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Support\\Traits\\ReadsClassAttributes"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Bus\\DebounceLock",
+          "path": "src/Illuminate/Bus/DebounceLock.php",
+          "line": 27,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "cache",
+              "type": "Illuminate\\Contracts\\Cache\\Repository",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Cache\\Repository"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(Cache $cache)"
+        },
+        "acquire": {
+          "origin": "Illuminate\\Bus\\DebounceLock",
+          "path": "src/Illuminate/Bus/DebounceLock.php",
+          "line": 42,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "job",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "debounceFor",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            },
+            {
+              "name": "maxWait",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array{owner: string, maxWaitExceeded: bool}",
+          "signature": "function acquire($job, $debounceFor = null, $maxWait = null)"
+        },
+        "maxWaitExceeded": {
+          "origin": "Illuminate\\Bus\\DebounceLock",
+          "path": "src/Illuminate/Bus/DebounceLock.php",
+          "line": 61,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "cache",
+              "type": "Illuminate\\Contracts\\Cache\\Repository",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "key",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "ttl",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "maxWait",
+              "type": "?int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 4,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": null,
+          "signature": "function maxWaitExceeded(Cache $cache, string $key, int $ttl, ?int $maxWait): bool"
+        },
+        "getCurrentOwner": {
+          "origin": "Illuminate\\Bus\\DebounceLock",
+          "path": "src/Illuminate/Bus/DebounceLock.php",
+          "line": 94,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "job",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|null",
+          "signature": "function getCurrentOwner($job)"
+        },
+        "release": {
+          "origin": "Illuminate\\Bus\\DebounceLock",
+          "path": "src/Illuminate/Bus/DebounceLock.php",
+          "line": 106,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "job",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "owner",
+              "type": "string",
+              "optional": true,
+              "default": "''",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function release($job, string $owner = '')"
+        },
+        "releaseMaxWait": {
+          "origin": "Illuminate\\Bus\\DebounceLock",
+          "path": "src/Illuminate/Bus/DebounceLock.php",
+          "line": 126,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "job",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function releaseMaxWait($job)"
+        },
+        "getDebounceDelay": {
+          "origin": "Illuminate\\Bus\\DebounceLock",
+          "path": "src/Illuminate/Bus/DebounceLock.php",
+          "line": 137,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "job",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int|null",
+          "signature": "function getDebounceDelay($job)"
+        },
+        "getMaxDebounceWait": {
+          "origin": "Illuminate\\Bus\\DebounceLock",
+          "path": "src/Illuminate/Bus/DebounceLock.php",
+          "line": 148,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "job",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int|null",
+          "signature": "function getMaxDebounceWait($job)"
+        },
+        "getKey": {
+          "origin": "Illuminate\\Bus\\DebounceLock",
+          "path": "src/Illuminate/Bus/DebounceLock.php",
+          "line": 159,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "job",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getKey($job)"
+        },
+        "resolveCache": {
+          "origin": "Illuminate\\Bus\\DebounceLock",
+          "path": "src/Illuminate/Bus/DebounceLock.php",
+          "line": 178,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "job",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Cache\\Repository",
+          "signature": "function resolveCache($job)"
+        }
+      }
+    },
     "Illuminate\\Bus\\Dispatcher": {
       "kind": "class",
       "path": "src/Illuminate/Bus/Dispatcher.php",
@@ -9823,6 +12068,784 @@
         }
       }
     },
+    "Illuminate\\Bus\\Events\\BatchCanceled": {
+      "kind": "class",
+      "path": "src/Illuminate/Bus/Events/BatchCanceled.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Bus\\Events\\BatchCanceled",
+          "path": "src/Illuminate/Bus/Events/BatchCanceled.php",
+          "line": 16,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "batch",
+              "type": "Illuminate\\Bus\\Batch",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Bus\\Batch"
+            },
+            {
+              "name": "exception",
+              "type": "?Throwable",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Throwable|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public Batch $batch,\n        public ?Throwable $exception = null,\n    )"
+        }
+      }
+    },
+    "Illuminate\\Bus\\Events\\BatchDispatched": {
+      "kind": "class",
+      "path": "src/Illuminate/Bus/Events/BatchDispatched.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Bus\\Events\\BatchDispatched",
+          "path": "src/Illuminate/Bus/Events/BatchDispatched.php",
+          "line": 14,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "batch",
+              "type": "Illuminate\\Bus\\Batch",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Bus\\Batch"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public Batch $batch,\n    )"
+        }
+      }
+    },
+    "Illuminate\\Bus\\Events\\BatchFinished": {
+      "kind": "class",
+      "path": "src/Illuminate/Bus/Events/BatchFinished.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Bus\\Events\\BatchFinished",
+          "path": "src/Illuminate/Bus/Events/BatchFinished.php",
+          "line": 14,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "batch",
+              "type": "Illuminate\\Bus\\Batch",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Bus\\Batch"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public Batch $batch,\n    )"
+        }
+      }
+    },
+    "Illuminate\\Bus\\Events\\BatchStarted": {
+      "kind": "class",
+      "path": "src/Illuminate/Bus/Events/BatchStarted.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Bus\\Events\\BatchStarted",
+          "path": "src/Illuminate/Bus/Events/BatchStarted.php",
+          "line": 14,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "batch",
+              "type": "Illuminate\\Bus\\Batch",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Bus\\Batch"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public Batch $batch,\n    )"
+        }
+      }
+    },
+    "Illuminate\\Bus\\PendingBatch": {
+      "kind": "class",
+      "path": "src/Illuminate/Bus/PendingBatch.php",
+      "line": 22,
+      "parents": [],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Support\\Traits\\Conditionable"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Bus\\PendingBatch",
+          "path": "src/Illuminate/Bus/PendingBatch.php",
+          "line": 67,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "container",
+              "type": "Illuminate\\Contracts\\Container\\Container",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Container\\Container"
+            },
+            {
+              "name": "jobs",
+              "type": "Illuminate\\Support\\Collection",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Support\\Collection"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(Container $container, Collection $jobs)"
+        },
+        "add": {
+          "origin": "Illuminate\\Bus\\PendingBatch",
+          "path": "src/Illuminate/Bus/PendingBatch.php",
+          "line": 82,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "jobs",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "iterable|object|array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function add($jobs)"
+        },
+        "ensureJobIsBatchable": {
+          "origin": "Illuminate\\Bus\\PendingBatch",
+          "path": "src/Illuminate/Bus/PendingBatch.php",
+          "line": 103,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "job",
+              "type": "object|array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "object|array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": "void",
+          "signature": "function ensureJobIsBatchable(object|array $job): void"
+        },
+        "before": {
+          "origin": "Illuminate\\Bus\\PendingBatch",
+          "path": "src/Illuminate/Bus/PendingBatch.php",
+          "line": 126,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function before($callback)"
+        },
+        "beforeCallbacks": {
+          "origin": "Illuminate\\Bus\\PendingBatch",
+          "path": "src/Illuminate/Bus/PendingBatch.php",
+          "line": 138,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function beforeCallbacks()"
+        },
+        "progress": {
+          "origin": "Illuminate\\Bus\\PendingBatch",
+          "path": "src/Illuminate/Bus/PendingBatch.php",
+          "line": 149,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function progress($callback)"
+        },
+        "progressCallbacks": {
+          "origin": "Illuminate\\Bus\\PendingBatch",
+          "path": "src/Illuminate/Bus/PendingBatch.php",
+          "line": 161,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function progressCallbacks()"
+        },
+        "then": {
+          "origin": "Illuminate\\Bus\\PendingBatch",
+          "path": "src/Illuminate/Bus/PendingBatch.php",
+          "line": 172,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function then($callback)"
+        },
+        "thenCallbacks": {
+          "origin": "Illuminate\\Bus\\PendingBatch",
+          "path": "src/Illuminate/Bus/PendingBatch.php",
+          "line": 184,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function thenCallbacks()"
+        },
+        "catch": {
+          "origin": "Illuminate\\Bus\\PendingBatch",
+          "path": "src/Illuminate/Bus/PendingBatch.php",
+          "line": 195,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function catch($callback)"
+        },
+        "catchCallbacks": {
+          "origin": "Illuminate\\Bus\\PendingBatch",
+          "path": "src/Illuminate/Bus/PendingBatch.php",
+          "line": 207,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function catchCallbacks()"
+        },
+        "finally": {
+          "origin": "Illuminate\\Bus\\PendingBatch",
+          "path": "src/Illuminate/Bus/PendingBatch.php",
+          "line": 218,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function finally($callback)"
+        },
+        "finallyCallbacks": {
+          "origin": "Illuminate\\Bus\\PendingBatch",
+          "path": "src/Illuminate/Bus/PendingBatch.php",
+          "line": 230,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function finallyCallbacks()"
+        },
+        "allowFailures": {
+          "origin": "Illuminate\\Bus\\PendingBatch",
+          "path": "src/Illuminate/Bus/PendingBatch.php",
+          "line": 243,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "param",
+              "type": "",
+              "optional": true,
+              "default": "true",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool|TParam|array<array-key, TParam>"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function allowFailures($param = true)"
+        },
+        "allowsFailures": {
+          "origin": "Illuminate\\Bus\\PendingBatch",
+          "path": "src/Illuminate/Bus/PendingBatch.php",
+          "line": 265,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function allowsFailures()"
+        },
+        "failureCallbacks": {
+          "origin": "Illuminate\\Bus\\PendingBatch",
+          "path": "src/Illuminate/Bus/PendingBatch.php",
+          "line": 275,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": "array<array-key, Closure|callable>",
+          "signature": "function failureCallbacks(): array"
+        },
+        "registerCallback": {
+          "origin": "Illuminate\\Bus\\PendingBatch",
+          "path": "src/Illuminate/Bus/PendingBatch.php",
+          "line": 283,
+          "visibility": "private",
+          "static": false,
+          "parameters": [
+            {
+              "name": "type",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "callback",
+              "type": "Closure|callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": null,
+          "signature": "function registerCallback(string $type, Closure|callable $callback): void"
+        },
+        "name": {
+          "origin": "Illuminate\\Bus\\PendingBatch",
+          "path": "src/Illuminate/Bus/PendingBatch.php",
+          "line": 296,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function name(string $name)"
+        },
+        "onConnection": {
+          "origin": "Illuminate\\Bus\\PendingBatch",
+          "path": "src/Illuminate/Bus/PendingBatch.php",
+          "line": 309,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "connection",
+              "type": "UnitEnum|string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "UnitEnum|string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function onConnection(UnitEnum|string $connection)"
+        },
+        "connection": {
+          "origin": "Illuminate\\Bus\\PendingBatch",
+          "path": "src/Illuminate/Bus/PendingBatch.php",
+          "line": 321,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|null",
+          "signature": "function connection()"
+        },
+        "onQueue": {
+          "origin": "Illuminate\\Bus\\PendingBatch",
+          "path": "src/Illuminate/Bus/PendingBatch.php",
+          "line": 332,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "queue",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "UnitEnum|string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function onQueue($queue)"
+        },
+        "queue": {
+          "origin": "Illuminate\\Bus\\PendingBatch",
+          "path": "src/Illuminate/Bus/PendingBatch.php",
+          "line": 344,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|null",
+          "signature": "function queue()"
+        },
+        "withOption": {
+          "origin": "Illuminate\\Bus\\PendingBatch",
+          "path": "src/Illuminate/Bus/PendingBatch.php",
+          "line": 356,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function withOption(string $key, $value)"
+        },
+        "dispatch": {
+          "origin": "Illuminate\\Bus\\PendingBatch",
+          "path": "src/Illuminate/Bus/PendingBatch.php",
+          "line": 370,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Bus\\Batch",
+          "signature": "function dispatch()"
+        },
+        "dispatchAfterResponse": {
+          "origin": "Illuminate\\Bus\\PendingBatch",
+          "path": "src/Illuminate/Bus/PendingBatch.php",
+          "line": 398,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Bus\\Batch",
+          "signature": "function dispatchAfterResponse()"
+        },
+        "dispatchExistingBatch": {
+          "origin": "Illuminate\\Bus\\PendingBatch",
+          "path": "src/Illuminate/Bus/PendingBatch.php",
+          "line": 421,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "batch",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Bus\\Batch"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function dispatchExistingBatch($batch)"
+        },
+        "dispatchIf": {
+          "origin": "Illuminate\\Bus\\PendingBatch",
+          "path": "src/Illuminate/Bus/PendingBatch.php",
+          "line": 442,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "boolean",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool|Closure"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Bus\\Batch|null",
+          "signature": "function dispatchIf($boolean)"
+        },
+        "dispatchUnless": {
+          "origin": "Illuminate\\Bus\\PendingBatch",
+          "path": "src/Illuminate/Bus/PendingBatch.php",
+          "line": 453,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "boolean",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool|Closure"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Bus\\Batch|null",
+          "signature": "function dispatchUnless($boolean)"
+        },
+        "store": {
+          "origin": "Illuminate\\Bus\\PendingBatch",
+          "path": "src/Illuminate/Bus/PendingBatch.php",
+          "line": 464,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "repository",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Bus\\BatchRepository"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Bus\\Batch",
+          "signature": "function store($repository)"
+        }
+      },
+      "documented_methods": {},
+      "mixins": []
+    },
+    "Illuminate\\Bus\\PrunableBatchRepository": {
+      "kind": "interface",
+      "path": "src/Illuminate/Bus/PrunableBatchRepository.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Bus\\BatchRepository"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "prune": {
+          "origin": "Illuminate\\Bus\\PrunableBatchRepository",
+          "path": "src/Illuminate/Bus/PrunableBatchRepository.php",
+          "line": 15,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "before",
+              "type": "DateTimeInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "DateTimeInterface"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function prune(DateTimeInterface $before)"
+        }
+      }
+    },
     "Illuminate\\Bus\\Queueable": {
       "kind": "trait",
       "path": "src/Illuminate/Bus/Queueable.php",
@@ -10218,6 +13241,167 @@
           "return_type": "",
           "doc_return": "void",
           "signature": "function assertDoesntHaveChain()"
+        }
+      }
+    },
+    "Illuminate\\Bus\\UniqueLock": {
+      "kind": "class",
+      "path": "src/Illuminate/Bus/UniqueLock.php",
+      "line": 10,
+      "parents": [],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Support\\Traits\\ReadsClassAttributes"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Bus\\UniqueLock",
+          "path": "src/Illuminate/Bus/UniqueLock.php",
+          "line": 26,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "cache",
+              "type": "Illuminate\\Contracts\\Cache\\Repository",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Cache\\Repository"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(Cache $cache)"
+        },
+        "acquire": {
+          "origin": "Illuminate\\Bus\\UniqueLock",
+          "path": "src/Illuminate/Bus/UniqueLock.php",
+          "line": 37,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "job",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function acquire($job)"
+        },
+        "release": {
+          "origin": "Illuminate\\Bus\\UniqueLock",
+          "path": "src/Illuminate/Bus/UniqueLock.php",
+          "line": 67,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "job",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function release($job)"
+        },
+        "getKey": {
+          "origin": "Illuminate\\Bus\\UniqueLock",
+          "path": "src/Illuminate/Bus/UniqueLock.php",
+          "line": 94,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "job",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getKey($job)"
+        }
+      }
+    },
+    "Illuminate\\Bus\\UpdatedBatchJobCounts": {
+      "kind": "class",
+      "path": "src/Illuminate/Bus/UpdatedBatchJobCounts.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Bus\\UpdatedBatchJobCounts",
+          "path": "src/Illuminate/Bus/UpdatedBatchJobCounts.php",
+          "line": 27,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "pendingJobs",
+              "type": "int",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "failedJobs",
+              "type": "int",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(int $pendingJobs = 0, int $failedJobs = 0)"
+        },
+        "allJobsHaveRanExactlyOnce": {
+          "origin": "Illuminate\\Bus\\UpdatedBatchJobCounts",
+          "path": "src/Illuminate/Bus/UpdatedBatchJobCounts.php",
+          "line": 38,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function allJobsHaveRanExactlyOnce()"
         }
       }
     },
@@ -35729,6 +38913,16 @@
           "signature": "function output()"
         }
       }
+    },
+    "Illuminate\\Contracts\\Console\\Isolatable": {
+      "kind": "interface",
+      "path": "src/Illuminate/Contracts/Console/Isolatable.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {}
     },
     "Illuminate\\Contracts\\Console\\Kernel": {
       "kind": "interface",
@@ -101167,6 +104361,446 @@
         }
       }
     },
+    "Illuminate\\Foundation\\Bus\\Dispatchable": {
+      "kind": "trait",
+      "path": "src/Illuminate/Foundation/Bus/Dispatchable.php",
+      "line": 9,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "dispatch": {
+          "origin": "Illuminate\\Foundation\\Bus\\Dispatchable",
+          "path": "src/Illuminate/Foundation/Bus/Dispatchable.php",
+          "line": 17,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "arguments",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": true,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": true,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Foundation\\Bus\\PendingDispatch",
+          "signature": "function dispatch(...$arguments)"
+        },
+        "dispatchIf": {
+          "origin": "Illuminate\\Foundation\\Bus\\Dispatchable",
+          "path": "src/Illuminate/Foundation/Bus/Dispatchable.php",
+          "line": 29,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "boolean",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool|Closure"
+            },
+            {
+              "name": "arguments",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": true,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": true,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Foundation\\Bus\\PendingDispatch|\\Illuminate\\Support\\Fluent",
+          "signature": "function dispatchIf($boolean, ...$arguments)"
+        },
+        "dispatchUnless": {
+          "origin": "Illuminate\\Foundation\\Bus\\Dispatchable",
+          "path": "src/Illuminate/Foundation/Bus/Dispatchable.php",
+          "line": 51,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "boolean",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool|Closure"
+            },
+            {
+              "name": "arguments",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": true,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": true,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Foundation\\Bus\\PendingDispatch|\\Illuminate\\Support\\Fluent",
+          "signature": "function dispatchUnless($boolean, ...$arguments)"
+        },
+        "dispatchSync": {
+          "origin": "Illuminate\\Foundation\\Bus\\Dispatchable",
+          "path": "src/Illuminate/Foundation/Bus/Dispatchable.php",
+          "line": 74,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "arguments",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": true,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": true,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function dispatchSync(...$arguments)"
+        },
+        "dispatchAfterResponse": {
+          "origin": "Illuminate\\Foundation\\Bus\\Dispatchable",
+          "path": "src/Illuminate/Foundation/Bus/Dispatchable.php",
+          "line": 85,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "arguments",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": true,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": true,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function dispatchAfterResponse(...$arguments)"
+        },
+        "withChain": {
+          "origin": "Illuminate\\Foundation\\Bus\\Dispatchable",
+          "path": "src/Illuminate/Foundation/Bus/Dispatchable.php",
+          "line": 96,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "chain",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Foundation\\Bus\\PendingChain",
+          "signature": "function withChain($chain)"
+        },
+        "newPendingDispatch": {
+          "origin": "Illuminate\\Foundation\\Bus\\Dispatchable",
+          "path": "src/Illuminate/Foundation/Bus/Dispatchable.php",
+          "line": 107,
+          "visibility": "protected",
+          "static": true,
+          "parameters": [
+            {
+              "name": "job",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Foundation\\Bus\\PendingDispatch",
+          "signature": "function newPendingDispatch($job)"
+        }
+      }
+    },
+    "Illuminate\\Foundation\\Bus\\PendingChain": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Bus/PendingChain.php",
+      "line": 15,
+      "parents": [],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Support\\Traits\\Conditionable"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Foundation\\Bus\\PendingChain",
+          "path": "src/Illuminate/Foundation/Bus/PendingChain.php",
+          "line": 67,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "job",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "chain",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct($job, $chain)"
+        },
+        "onConnection": {
+          "origin": "Illuminate\\Foundation\\Bus\\PendingChain",
+          "path": "src/Illuminate/Foundation/Bus/PendingChain.php",
+          "line": 79,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "connection",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\UnitEnum|string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function onConnection($connection)"
+        },
+        "onQueue": {
+          "origin": "Illuminate\\Foundation\\Bus\\PendingChain",
+          "path": "src/Illuminate/Foundation/Bus/PendingChain.php",
+          "line": 92,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "queue",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\UnitEnum|string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function onQueue($queue)"
+        },
+        "prepend": {
+          "origin": "Illuminate\\Foundation\\Bus\\PendingChain",
+          "path": "src/Illuminate/Foundation/Bus/PendingChain.php",
+          "line": 105,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "job",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function prepend($job)"
+        },
+        "append": {
+          "origin": "Illuminate\\Foundation\\Bus\\PendingChain",
+          "path": "src/Illuminate/Foundation/Bus/PendingChain.php",
+          "line": 128,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "job",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function append($job)"
+        },
+        "delay": {
+          "origin": "Illuminate\\Foundation\\Bus\\PendingChain",
+          "path": "src/Illuminate/Foundation/Bus/PendingChain.php",
+          "line": 149,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "delay",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\DateTimeInterface|\\DateInterval|int|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function delay($delay)"
+        },
+        "catch": {
+          "origin": "Illuminate\\Foundation\\Bus\\PendingChain",
+          "path": "src/Illuminate/Foundation/Bus/PendingChain.php",
+          "line": 162,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function catch($callback)"
+        },
+        "catchCallbacks": {
+          "origin": "Illuminate\\Foundation\\Bus\\PendingChain",
+          "path": "src/Illuminate/Foundation/Bus/PendingChain.php",
+          "line": 176,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function catchCallbacks()"
+        },
+        "dispatch": {
+          "origin": "Illuminate\\Foundation\\Bus\\PendingChain",
+          "path": "src/Illuminate/Foundation/Bus/PendingChain.php",
+          "line": 186,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Foundation\\Bus\\PendingDispatch",
+          "signature": "function dispatch()"
+        },
+        "dispatchIf": {
+          "origin": "Illuminate\\Foundation\\Bus\\PendingChain",
+          "path": "src/Illuminate/Foundation/Bus/PendingChain.php",
+          "line": 222,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "boolean",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool|Closure"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Foundation\\Bus\\PendingDispatch|null",
+          "signature": "function dispatchIf($boolean)"
+        },
+        "dispatchUnless": {
+          "origin": "Illuminate\\Foundation\\Bus\\PendingChain",
+          "path": "src/Illuminate/Foundation/Bus/PendingChain.php",
+          "line": 233,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "boolean",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool|Closure"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Foundation\\Bus\\PendingDispatch|null",
+          "signature": "function dispatchUnless($boolean)"
+        }
+      }
+    },
     "Illuminate\\Foundation\\CacheBasedMaintenanceMode": {
       "kind": "class",
       "path": "src/Illuminate/Foundation/CacheBasedMaintenanceMode.php",
@@ -139110,6 +142744,32 @@
       "trait_aliases": [],
       "methods": {}
     },
+    "Illuminate\\Queue\\Console\\PruneBatchesCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Queue/Console/PruneBatchesCommand.php",
+      "line": 13,
+      "parents": [
+        "Illuminate\\Console\\Command"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "handle": {
+          "origin": "Illuminate\\Queue\\Console\\PruneBatchesCommand",
+          "path": "src/Illuminate/Queue/Console/PruneBatchesCommand.php",
+          "line": 37,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function handle()"
+        }
+      }
+    },
     "Illuminate\\Queue\\Console\\PruneFailedJobsCommand": {
       "kind": "class",
       "path": "src/Illuminate/Queue/Console/PruneFailedJobsCommand.php",
@@ -139133,6 +142793,60 @@
           "return_type": "",
           "doc_return": "int|null",
           "signature": "function handle()"
+        }
+      }
+    },
+    "Illuminate\\Queue\\Console\\RetryBatchCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Queue/Console/RetryBatchCommand.php",
+      "line": 11,
+      "parents": [
+        "Illuminate\\Console\\Command"
+      ],
+      "interfaces": [
+        "Illuminate\\Contracts\\Console\\Isolatable"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "handle": {
+          "origin": "Illuminate\\Queue\\Console\\RetryBatchCommand",
+          "path": "src/Illuminate/Queue/Console/RetryBatchCommand.php",
+          "line": 33,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function handle()"
+        },
+        "isolatableId": {
+          "origin": "Illuminate\\Queue\\Console\\RetryBatchCommand",
+          "path": "src/Illuminate/Queue/Console/RetryBatchCommand.php",
+          "line": 82,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function isolatableId()"
+        },
+        "getBatchJobIds": {
+          "origin": "Illuminate\\Queue\\Console\\RetryBatchCommand",
+          "path": "src/Illuminate/Queue/Console/RetryBatchCommand.php",
+          "line": 92,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function getBatchJobIds()"
         }
       }
     },
@@ -188754,6 +192468,600 @@
           "return_type": "",
           "doc_return": "string",
           "signature": "function __toString()"
+        }
+      }
+    },
+    "Illuminate\\Support\\Testing\\Fakes\\BatchFake": {
+      "kind": "class",
+      "path": "src/Illuminate/Support/Testing/Fakes/BatchFake.php",
+      "line": 11,
+      "parents": [
+        "Illuminate\\Bus\\Batch"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Support\\Testing\\Fakes\\BatchFake",
+          "path": "src/Illuminate/Support/Testing/Fakes/BatchFake.php",
+          "line": 41,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "id",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "name",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "totalJobs",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "pendingJobs",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "failedJobs",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "failedJobIds",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "options",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "createdAt",
+              "type": "Carbon\\CarbonImmutable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Carbon\\CarbonImmutable"
+            },
+            {
+              "name": "cancelledAt",
+              "type": "?Carbon\\CarbonImmutable",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Carbon\\CarbonImmutable|null"
+            },
+            {
+              "name": "finishedAt",
+              "type": "?Carbon\\CarbonImmutable",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Carbon\\CarbonImmutable|null"
+            }
+          ],
+          "required": 8,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        string $id,\n        string $name,\n        int $totalJobs,\n        int $pendingJobs,\n        int $failedJobs,\n        array $failedJobIds,\n        array $options,\n        CarbonImmutable $createdAt,\n        ?CarbonImmutable $cancelledAt = null,\n        ?CarbonImmutable $finishedAt = null,\n    )"
+        },
+        "fresh": {
+          "origin": "Illuminate\\Support\\Testing\\Fakes\\BatchFake",
+          "path": "src/Illuminate/Support/Testing/Fakes/BatchFake.php",
+          "line": 71,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "self",
+          "signature": "function fresh()"
+        },
+        "add": {
+          "origin": "Illuminate\\Support\\Testing\\Fakes\\BatchFake",
+          "path": "src/Illuminate/Support/Testing/Fakes/BatchFake.php",
+          "line": 83,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "jobs",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Support\\Enumerable|object|array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "self",
+          "signature": "function add($jobs)"
+        },
+        "recordSuccessfulJob": {
+          "origin": "Illuminate\\Support\\Testing\\Fakes\\BatchFake",
+          "path": "src/Illuminate/Support/Testing/Fakes/BatchFake.php",
+          "line": 103,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "jobId",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function recordSuccessfulJob(string $jobId)"
+        },
+        "decrementPendingJobs": {
+          "origin": "Illuminate\\Support\\Testing\\Fakes\\BatchFake",
+          "path": "src/Illuminate/Support/Testing/Fakes/BatchFake.php",
+          "line": 115,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "jobId",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function decrementPendingJobs(string $jobId)"
+        },
+        "recordFailedJob": {
+          "origin": "Illuminate\\Support\\Testing\\Fakes\\BatchFake",
+          "path": "src/Illuminate/Support/Testing/Fakes/BatchFake.php",
+          "line": 128,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "jobId",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "e",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Throwable"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function recordFailedJob(string $jobId, $e)"
+        },
+        "incrementFailedJobs": {
+          "origin": "Illuminate\\Support\\Testing\\Fakes\\BatchFake",
+          "path": "src/Illuminate/Support/Testing/Fakes/BatchFake.php",
+          "line": 140,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "jobId",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Bus\\UpdatedBatchJobCounts",
+          "signature": "function incrementFailedJobs(string $jobId)"
+        },
+        "cancel": {
+          "origin": "Illuminate\\Support\\Testing\\Fakes\\BatchFake",
+          "path": "src/Illuminate/Support/Testing/Fakes/BatchFake.php",
+          "line": 151,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "exception",
+              "type": "?Throwable",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function cancel(?Throwable $exception = null)"
+        },
+        "delete": {
+          "origin": "Illuminate\\Support\\Testing\\Fakes\\BatchFake",
+          "path": "src/Illuminate/Support/Testing/Fakes/BatchFake.php",
+          "line": 162,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function delete()"
+        },
+        "deleted": {
+          "origin": "Illuminate\\Support\\Testing\\Fakes\\BatchFake",
+          "path": "src/Illuminate/Support/Testing/Fakes/BatchFake.php",
+          "line": 172,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function deleted()"
+        }
+      }
+    },
+    "Illuminate\\Support\\Testing\\Fakes\\BatchRepositoryFake": {
+      "kind": "class",
+      "path": "src/Illuminate/Support/Testing/Fakes/BatchRepositoryFake.php",
+      "line": 12,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Bus\\BatchRepository"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "get": {
+          "origin": "Illuminate\\Support\\Testing\\Fakes\\BatchRepositoryFake",
+          "path": "src/Illuminate/Support/Testing/Fakes/BatchRepositoryFake.php",
+          "line": 28,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "limit",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "before",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Bus\\Batch[]",
+          "signature": "function get($limit, $before)"
+        },
+        "find": {
+          "origin": "Illuminate\\Support\\Testing\\Fakes\\BatchRepositoryFake",
+          "path": "src/Illuminate/Support/Testing/Fakes/BatchRepositoryFake.php",
+          "line": 39,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "batchId",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Bus\\Batch|null",
+          "signature": "function find(string $batchId)"
+        },
+        "store": {
+          "origin": "Illuminate\\Support\\Testing\\Fakes\\BatchRepositoryFake",
+          "path": "src/Illuminate/Support/Testing/Fakes/BatchRepositoryFake.php",
+          "line": 50,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "batch",
+              "type": "Illuminate\\Bus\\PendingBatch",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Bus\\PendingBatch"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Bus\\Batch",
+          "signature": "function store(PendingBatch $batch)"
+        },
+        "incrementTotalJobs": {
+          "origin": "Illuminate\\Support\\Testing\\Fakes\\BatchRepositoryFake",
+          "path": "src/Illuminate/Support/Testing/Fakes/BatchRepositoryFake.php",
+          "line": 77,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "batchId",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "amount",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function incrementTotalJobs(string $batchId, int $amount)"
+        },
+        "decrementPendingJobs": {
+          "origin": "Illuminate\\Support\\Testing\\Fakes\\BatchRepositoryFake",
+          "path": "src/Illuminate/Support/Testing/Fakes/BatchRepositoryFake.php",
+          "line": 89,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "batchId",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "jobId",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Bus\\UpdatedBatchJobCounts",
+          "signature": "function decrementPendingJobs(string $batchId, string $jobId)"
+        },
+        "incrementFailedJobs": {
+          "origin": "Illuminate\\Support\\Testing\\Fakes\\BatchRepositoryFake",
+          "path": "src/Illuminate/Support/Testing/Fakes/BatchRepositoryFake.php",
+          "line": 101,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "batchId",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "jobId",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Bus\\UpdatedBatchJobCounts",
+          "signature": "function incrementFailedJobs(string $batchId, string $jobId)"
+        },
+        "markAsFinished": {
+          "origin": "Illuminate\\Support\\Testing\\Fakes\\BatchRepositoryFake",
+          "path": "src/Illuminate/Support/Testing/Fakes/BatchRepositoryFake.php",
+          "line": 112,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "batchId",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function markAsFinished(string $batchId)"
+        },
+        "cancel": {
+          "origin": "Illuminate\\Support\\Testing\\Fakes\\BatchRepositoryFake",
+          "path": "src/Illuminate/Support/Testing/Fakes/BatchRepositoryFake.php",
+          "line": 125,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "batchId",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function cancel(string $batchId)"
+        },
+        "delete": {
+          "origin": "Illuminate\\Support\\Testing\\Fakes\\BatchRepositoryFake",
+          "path": "src/Illuminate/Support/Testing/Fakes/BatchRepositoryFake.php",
+          "line": 138,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "batchId",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function delete(string $batchId)"
+        },
+        "transaction": {
+          "origin": "Illuminate\\Support\\Testing\\Fakes\\BatchRepositoryFake",
+          "path": "src/Illuminate/Support/Testing/Fakes/BatchRepositoryFake.php",
+          "line": 151,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(Closure(): TReturn)"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TReturn",
+          "signature": "function transaction(Closure $callback)"
+        },
+        "rollBack": {
+          "origin": "Illuminate\\Support\\Testing\\Fakes\\BatchRepositoryFake",
+          "path": "src/Illuminate/Support/Testing/Fakes/BatchRepositoryFake.php",
+          "line": 161,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function rollBack()"
         }
       }
     },
