@@ -14,6 +14,10 @@ final class RequestUserGuard<<<__Enforceable>> reify TUser as nonnull>
     public function __construct(
         private (function(Request): Awaitable<?TUser>) $findUser,
         private (function(TUser): string) $principal,
+        // Validates credentials, as Laravel's token guard does; without
+        // it validate() is false.
+        private ?(function(dict<string, string>): Awaitable<bool>) $validator =
+            null,
     ) {
         $this->key = 'auth.request.'.\Illuminate\Support\Str::uuid();
     }
@@ -74,9 +78,11 @@ final class RequestUserGuard<<<__Enforceable>> reify TUser as nonnull>
 
     // This guard authenticates a request's credentials through its callback.
     public async function validate(
-        dict<string, string> $_credentials,
+        dict<string, string> $credentials,
     ): Awaitable<bool> {
-        return false;
+        $validator = $this->validator;
+        if ($validator is null) return false;
+        return await $validator($credentials);
     }
 
     public async function validateRequest(Request $request): Awaitable<bool> {

@@ -75,6 +75,8 @@ final class QueueFake implements Fake {
     use \Illuminate\Queue\Attributes\ReadsQueueAttributes;
 
     private QueueManager $manager;
+    // The container the manager methods read configuration from.
+    private ?\Illuminate\Container\Container $app = null;
     // The jobs the fake records, in order; delayed jobs are pushed too.
     private vec<QueueFakeRecord> $jobs = vec[];
     private vec<QueueFakeRecord> $delayed = vec[];
@@ -867,6 +869,60 @@ final class QueueFake implements Fake {
         ?\Illuminate\Queue\CreatePayloadCallback $callback,
     ): void {
         \Illuminate\Queue\Queue::createPayloadUsing($callback);
+    }
+
+    // Laravel's extend(): addConnector() under another name.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function extend(
+        string $driver,
+        \Illuminate\Queue\Connectors\ConnectorInterface $connector,
+        ?string $defaultQueue = null,
+    ): void {
+        $this->manager->extend($driver, $connector, $defaultQueue);
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function withoutInterruptionPolling(): void {
+        $this->manager->withoutInterruptionPolling();
+    }
+
+    // The connection the queue routes give the command.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function resolveConnectionFromQueueRoute(
+        \Hacklar\QueuedCommand $queueable,
+    ): ?string {
+        return $this->queueRoutes()->getConnection($queueable);
+    }
+
+    // The queue the queue routes give the command.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function resolveQueueFromQueueRoute(
+        \Hacklar\QueuedCommand $queueable,
+    ): ?string {
+        return $this->queueRoutes()->getQueue($queueable);
+    }
+
+    // The container: the one given to setApplication(), else the global
+    // instance.
+    public function getApplication(): \Illuminate\Container\Container {
+        return $this->app ?? \Illuminate\Container\Container::getInstance();
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function setApplication(
+        \Illuminate\Container\Container $app,
+    ): this {
+        $this->app = $app;
+        return $this;
+    }
+
+    // The queue connection configuration, as Laravel's manager reads it.
+    /* HAKANA_IGNORE[UnusedPrivateMethod] Laravel API. */
+    protected function getConfig(?string $name): mixed {
+        if ($name is null || $name === 'null') return dict['driver' => 'null'];
+        return $this->getApplication()
+            ->get<\Illuminate\Config\Repository>()
+            ->get('queue.connections.'.$name);
     }
 
     // The dispatch a pushed job is recorded as.

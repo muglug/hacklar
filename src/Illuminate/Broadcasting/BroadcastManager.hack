@@ -84,6 +84,8 @@ type BroadcasterCreator = (function(
  */
 final class BroadcastManager implements FactoryContract {
     use Mercure\CreatesMercureDrivers;
+    use \Illuminate\Queue\Attributes\ReadsQueueAttributes;
+    use \Illuminate\Support\Queue\Concerns\ResolvesQueueRoutes;
 
     // The array of resolved broadcast drivers.
     protected dict<string, BroadcasterContract> $drivers = dict[];
@@ -251,24 +253,34 @@ final class BroadcastManager implements FactoryContract {
             $connection = $event->broadcastQueueConnection();
         }
 
+        // The event class's Queue and Connection attributes, then the
+        // queue routes, as Laravel falls back to them.
+        $class = \HH\classname_to_class(\get_class($event));
+        $queue ??= static::getAttributeValue(
+            $class,
+            \Illuminate\Queue\Attributes\Queue::class,
+        )?->queue;
+        $connection ??= static::getAttributeValue(
+            $class,
+            \Illuminate\Queue\Attributes\Connection::class,
+        )?->connection;
+
         if ($event is \Illuminate\Contracts\Broadcasting\ShouldBeUnique) {
             $unique = new UniqueBroadcastEvent($event);
-            $lock = $unique->uniqueJob();
-            if (
-                !await (new \Illuminate\Bus\UniqueLock($unique->uniqueVia()))
-                    ->acquire($lock)
-            ) {
+            if (await $this->mustBeUniqueAndCannotAcquireLock($unique)) {
                 await \HackCompat\Queue\UniqueJobEvents::skipped(
                     $this->app,
-                    $lock,
+                    $unique->uniqueJob(),
                 );
                 return;
             }
-            $unique->lockedBy($lock);
             $broadcastEvent = $unique;
         } else {
             $broadcastEvent = new BroadcastEvent($event);
         }
+        $command = $broadcastEvent->toQueuedCommand();
+        $queue ??= $this->resolveQueueFromQueueRoute($command);
+        $connection ??= $this->resolveConnectionFromQueueRoute($command);
         $broadcastEvent->onConnection($connection)->onQueue($queue);
 
         await $this->run(
@@ -288,16 +300,57 @@ final class BroadcastManager implements FactoryContract {
         (function(): Awaitable<void>) $work,
     ): Awaitable<void> {
         $guarded = $event is \Illuminate\Contracts\Broadcasting\ShouldRescue
-            ? async () ==> {
-                try {
-                    await $work();
-                } catch (\Exception $_) {
-                    // Laravel's rescue() reports and discards the failure.
-                }
-            }
+            ? () ==> $this->rescue($work)
             : $work;
         if ($transaction is nonnull) $transaction->afterCommit($guarded);
         else await $guarded();
+    }
+
+    // Determine if the broadcastable event must be unique and its lock
+    // cannot be acquired; an acquired lock's owner goes with the job.
+    protected async function mustBeUniqueAndCannotAcquireLock(
+        UniqueBroadcastEvent $event,
+    ): Awaitable<bool> {
+        $lock = $event->uniqueJob();
+        if (
+            !await (new \Illuminate\Bus\UniqueLock($event->uniqueVia()))
+                ->acquire($lock)
+        )
+            return true;
+        $event->lockedBy($lock);
+        return false;
+    }
+
+    // Execute the given callback using "rescue" if possible: Laravel's
+    // rescue() reports and discards the failure; there is no report() here,
+    // so it is discarded.
+    protected async function rescue(
+        (function(): Awaitable<void>) $callback,
+    ): Awaitable<void> {
+        try {
+            await $callback();
+        } catch (\Exception $_) {
+        }
+    }
+
+    // Attempt to get the connection from the local cache.
+    protected function get(string $name): BroadcasterContract {
+        return $this->drivers[$name] ?? $this->resolve($name);
+    }
+
+    // Call a custom driver creator.
+    protected function callCustomCreator(
+        BroadcastConnectionConfig $config,
+    ): BroadcasterContract {
+        return
+            $this->customCreators[$config['driver'] ?? '']($this->app, $config);
+    }
+
+    // Create an instance of the driver: Reverb speaks Pusher's protocol.
+    protected function createReverbDriver(
+        BroadcastConnectionConfig $config,
+    ): BroadcasterContract {
+        return $this->createPusherDriver($config);
     }
 
     // Get a broadcaster instance by name.
@@ -309,7 +362,7 @@ final class BroadcastManager implements FactoryContract {
     public function driver(?string $name = null): BroadcasterContract {
         $name =
             ($name ?? '') === '' ? $this->getDefaultDriver() : $name as nonnull;
-        $driver = $this->drivers[$name] ?? $this->resolve($name);
+        $driver = $this->get($name);
         $this->drivers[$name] = $driver;
         return $driver;
     }
@@ -322,8 +375,8 @@ final class BroadcastManager implements FactoryContract {
                 'Broadcast connection ['.$name.'] is not defined.',
             );
         $driver = $config['driver'] ?? '';
-        $creator = $this->customCreators[$driver] ?? null;
-        if ($creator is nonnull) return $creator($this->app, $config);
+        if (\HH\Lib\C\contains_key($this->customCreators, $driver))
+            return $this->callCustomCreator($config);
         if (
             !\HH\Lib\C\contains(
                 vec[
@@ -344,6 +397,7 @@ final class BroadcastManager implements FactoryContract {
         try {
             switch ($driver) {
                 case 'reverb':
+                    return $this->createReverbDriver($config);
                 case 'pusher':
                     return $this->createPusherDriver($config);
                 case 'ably':

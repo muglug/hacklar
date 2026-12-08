@@ -924,6 +924,37 @@ final class AuthAccessGateTest extends TestCase {
         );
     }
 
+    // From Integration/Auth/GatePolicyResolutionTest: a UsePolicy attribute
+    // names a registered policy instance and beats a parent's policy; a
+    // policy registered for the class itself still wins.
+    public function testPolicyCanBeGivenByAttribute(): void {
+        $gate = $this->getBasicGate();
+        $postPolicy = new AccessGateTestPolicy();
+        $audioPolicy = new AccessGateTestPolicyWithBefore();
+        $gate->policy(AccessGateTestDummy::class, $postPolicy);
+        $gate->policy(AccessGateTestStaticClass::class, $audioPolicy);
+
+        self::assertSame(
+            $audioPolicy,
+            $gate->getPolicyFor(new AccessGateTestAttributedDummy()),
+        );
+        self::assertSame(
+            $postPolicy,
+            $gate->getPolicyFor(new AccessGateTestSubDummy()),
+        );
+        self::assertSame(
+            $audioPolicy,
+            $gate->resolvePolicy(nameof AccessGateTestPolicyWithBefore),
+        );
+        self::assertNull($gate->resolvePolicy('Missing\Policy'));
+
+        $gate->policy(AccessGateTestAttributedDummy::class, $postPolicy);
+        self::assertSame(
+            $postPolicy,
+            $gate->getPolicyFor(new AccessGateTestAttributedDummy()),
+        );
+    }
+
     private function getBasicGate(bool $isAdmin = false): Gate<mixed> {
         return new Gate<mixed>(() ==> $isAdmin ? 'admin' : '1');
     }
@@ -1183,10 +1214,15 @@ final class AccessGateTestStaticClass {
 /* HAKANA_IGNORE[InterfaceSingleImplementor] Upstream registers a policy for this interface. */
 interface AccessGateTestDummyInterface {}
 
-/* HAKANA_IGNORE[MissingFinalOrAbstract] Subclassed by AccessGateTestSubDummy. */
+/* HAKANA_IGNORE[MissingFinalOrAbstract] Subclassed by the sub and attributed dummies. */
 class AccessGateTestDummy implements AccessGateTestDummyInterface {}
 
 final class AccessGateTestSubDummy extends AccessGateTestDummy {}
+
+<<\Illuminate\Database\Eloquent\Attributes\UsePolicy(
+    nameof AccessGateTestPolicyWithBefore,
+)>>
+final class AccessGateTestAttributedDummy extends AccessGateTestDummy {}
 
 final class AccessGateTestPolicy implements Policy<mixed> {
     use HandlesAuthorization;

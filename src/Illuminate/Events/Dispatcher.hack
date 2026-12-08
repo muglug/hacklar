@@ -5,6 +5,8 @@ use type Hacklar\{DeferredProviderEventContext, EventDecision};
 
 type EventListener<T> = (function(T, ?\Hacklar\Transaction): Awaitable<mixed>);
 type EventCallback<T> = (function(T): Awaitable<mixed>);
+// A listener given to listen(), or the name given to listenQueued().
+case type EventListenerSource<T> = string | EventCallback<T>;
 type EventListenerRegistration<T> = shape(
     'position' => int,
     'listener' => EventListener<T>,
@@ -17,6 +19,8 @@ type EventListenerRegistration<T> = shape(
 )>>
 class Dispatcher<T> implements \Illuminate\Contracts\Events\Dispatcher<T> {
     private vec<EventListenerRegistration<T>> $listeners = vec[];
+    private vec<EventCallback<T>> $listenerCallbacks = vec[];
+    private keyset<string> $queuedListenerNames = keyset[];
     // The container the broadcasting factory is resolved from.
     protected ?\Illuminate\Container\Container $container = null;
     private vec<T> $pushed = vec[];
@@ -44,8 +48,26 @@ class Dispatcher<T> implements \Illuminate\Contracts\Events\Dispatcher<T> {
      * collected by dispatch().
      */
     public function listen(EventCallback<T> ...$listeners): void {
-        foreach ($listeners as $listener)
+        foreach ($listeners as $listener) {
+            $this->listenerCallbacks[] = $listener;
             $this->addListener($this->makeListener($listener));
+        }
+    }
+
+    /**
+     * Hack-only: whether the listener was given to listen(), or a queued
+     * listener of that name to listenQueued(). Laravel's
+     * EventFake::assertListening() reads the listener out of the wrapping
+     * closure with reflection; here the dispatcher remembers them.
+     */
+    public function hasListener(EventListenerSource<T> $listener): bool {
+        if ($listener is string)
+            return C\contains_key($this->queuedListenerNames, $listener);
+        foreach ($this->listenerCallbacks as $callback) {
+            /* HAKANA_IGNORE[StrictObjectEquality] A listener matches itself. */
+            if ($callback === $listener) return true;
+        }
+        return false;
     }
 
     // Laravel's makeListener() resolves a class or closure into a
@@ -121,6 +143,7 @@ class Dispatcher<T> implements \Illuminate\Contracts\Events\Dispatcher<T> {
         \Hacklar\QueuedListenerOptions<T> $options = shape(),
     ): void {
         invariant($delay >= 0, 'Invalid listener delay');
+        $this->queuedListenerNames[] = $name;
         $job = 'event.'.$name;
         $debounce = $options['debounce'] ?? null;
         invariant(

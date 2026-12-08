@@ -28,13 +28,18 @@ final class Paginator<TItem>
         ?int $currentPage = null,
         PaginatorOptions $options = shape(),
     ) {
-        $this->hasMore = C\count($items) > $perPage;
-        parent::__construct(
-            Vec\take($items, $perPage),
-            $perPage,
-            $currentPage,
-            $options,
-        );
+        $this->hasMore = false;
+        parent::__construct(vec[], $perPage, $currentPage, $options);
+        $this->setItems($items);
+    }
+
+    // Set the items for the paginator: one page, noting whether more
+    // follow.
+    protected function setItems(vec<TItem> $items): void {
+        $this->hasMore = C\count($items) > $this->perPage();
+        $this->setCollection(new \Illuminate\Support\Collection(
+            dict(Vec\take($items, $this->perPage())),
+        ));
     }
 
     public function hasMorePagesWhen(bool $hasMore = true): this {

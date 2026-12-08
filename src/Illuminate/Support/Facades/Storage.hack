@@ -98,13 +98,13 @@ final class Storage extends Facade {
     public static function allDirectories(
         ?string $directory = null,
     ): Awaitable<vec<string>> {
-        return static::adapter()->allDirectories($directory);
+        return static::getFacadeRoot()->disk()->allDirectories($directory);
     }
 
     public static function allFiles(
         ?string $directory = null,
     ): Awaitable<vec<string>> {
-        return static::adapter()->allFiles($directory);
+        return static::getFacadeRoot()->disk()->allFiles($directory);
     }
 
     public static function append(
@@ -112,7 +112,8 @@ final class Storage extends Facade {
         string $data,
         string $separator = "\n",
     ): Awaitable<bool> {
-        return static::adapter()->append($path, $data, $separator);
+        return
+            static::getFacadeRoot()->disk()->append($path, $data, $separator);
     }
 
     public static function assertCount(
@@ -177,7 +178,7 @@ final class Storage extends Facade {
     }
 
     public static function copy(string $from, string $to): Awaitable<bool> {
-        return static::adapter()->copy($from, $to);
+        return static::getFacadeRoot()->disk()->copy($from, $to);
     }
 
     public static function copyToDisk(
@@ -246,7 +247,7 @@ final class Storage extends Facade {
     }
 
     public static function exists(string $path): Awaitable<bool> {
-        return static::adapter()->exists($path);
+        return static::getFacadeRoot()->disk()->exists($path);
     }
 
     public static function extend(
@@ -278,7 +279,7 @@ final class Storage extends Facade {
     }
 
     public static function get(string $path): Awaitable<?string> {
-        return static::adapter()->get($path);
+        return static::getFacadeRoot()->disk()->get($path);
     }
 
     public static function getConfig(): dict<string, mixed> {
@@ -293,8 +294,8 @@ final class Storage extends Facade {
         return static::getFacadeRoot()->getDefaultDriver();
     }
 
-    public static function getVisibility(string $_path): string {
-        return static::adapter()->getVisibility($_path);
+    public static function getVisibility(string $path): string {
+        return static::getFacadeRoot()->disk()->getVisibility($path);
     }
 
     public static function image(string $path): \Illuminate\Image\Image {
@@ -309,7 +310,7 @@ final class Storage extends Facade {
     }
 
     public static function lastModified(string $path): Awaitable<int> {
-        return static::adapter()->lastModified($path);
+        return static::getFacadeRoot()->disk()->lastModified($path);
     }
 
     public static function makeDirectory(string $key): Awaitable<void> {
@@ -325,7 +326,7 @@ final class Storage extends Facade {
     }
 
     public static function move(string $from, string $to): Awaitable<bool> {
-        return static::adapter()->move($from, $to);
+        return static::getFacadeRoot()->disk()->move($from, $to);
     }
 
     public static function moveToDisk(
@@ -338,7 +339,7 @@ final class Storage extends Facade {
     }
 
     public static function path(string $path): string {
-        return static::adapter()->path($path);
+        return static::getFacadeRoot()->disk()->path($path);
     }
 
     public static function prepend(
@@ -346,7 +347,8 @@ final class Storage extends Facade {
         string $data,
         string $separator = "\n",
     ): Awaitable<bool> {
-        return static::adapter()->prepend($path, $data, $separator);
+        return
+            static::getFacadeRoot()->disk()->prepend($path, $data, $separator);
     }
 
     public static function providesTemporaryUploadUrls(): bool {
@@ -379,7 +381,7 @@ final class Storage extends Facade {
         \HackCompat\Filesystem\FileSource $contents,
         \HackCompat\Filesystem\StorageOptions $options = dict[],
     ): Awaitable<bool> {
-        return static::adapter()->put($path, $contents, $options);
+        return static::getFacadeRoot()->disk()->put($path, $contents, $options);
     }
 
     public static function putFile(
@@ -387,7 +389,7 @@ final class Storage extends Facade {
         \HackCompat\Filesystem\FileSource $file,
         \HackCompat\Filesystem\StorageOptions $options = dict[],
     ): Awaitable<?string> {
-        return static::adapter()->putFile($path, $file, $options);
+        return static::getFacadeRoot()->disk()->putFile($path, $file, $options);
     }
 
     public static function putFileAs(
@@ -396,7 +398,8 @@ final class Storage extends Facade {
         string $name,
         \HackCompat\Filesystem\StorageOptions $options = dict[],
     ): Awaitable<?string> {
-        return static::adapter()->putFileAs($path, $file, $name, $options);
+        return static::getFacadeRoot()->disk()
+            ->putFileAs($path, $file, $name, $options);
     }
 
     public static function read(string $key): Awaitable<?string> {
@@ -445,11 +448,12 @@ final class Storage extends Facade {
         string $path,
         string $visibility,
     ): bool {
-        return static::adapter()->setVisibility($path, $visibility);
+        return
+            static::getFacadeRoot()->disk()->setVisibility($path, $visibility);
     }
 
     public static function size(string $path): Awaitable<int> {
-        return static::adapter()->size($path);
+        return static::getFacadeRoot()->disk()->size($path);
     }
 
     public static function stat(

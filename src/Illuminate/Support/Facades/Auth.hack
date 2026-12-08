@@ -112,6 +112,13 @@ final class Auth extends Facade {
         return static::manager()->createSessionDriver($name, $config);
     }
 
+    public static function createTokenDriver(
+        string $name,
+        \Illuminate\Auth\AuthGuardConfig $config,
+    ): \Illuminate\Contracts\Auth\Guard<nonnull> {
+        return static::manager()->createTokenDriver($name, $config);
+    }
+
     public static function createUserProvider(
         ?string $provider = null,
     ): ?\Illuminate\Contracts\Auth\UserProvider<nonnull> {

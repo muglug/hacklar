@@ -14,7 +14,6 @@ type DebounceAcquisition = shape('owner' => string, 'maxWaitExceeded' => bool);
  * DebounceFor attribute, and the cache key hashes the job's display name
  * with md5, since HHVM has no xxh128. Cache access is asynchronous.
  */
-/* HAKANA_IGNORE[UnusedClass] Laravel API; JobQueue keeps its own unique and debounce locks. */
 final class DebounceLock {
     // Create a new debounce lock manager instance.
     public function __construct(protected Cache $cache) {}
@@ -23,6 +22,7 @@ final class DebounceLock {
      * Store a debounce owner token for the given job. Overwrites any
      * existing token, implementing last-writer-wins semantics.
      */
+    /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
     public async function acquire(
         DebouncedJob $job,
         ?int $debounceFor = null,
@@ -81,6 +81,7 @@ final class DebounceLock {
     }
 
     // Get the current owner for the given job.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public async function getCurrentOwner(
         DebouncedJob $job,
     ): Awaitable<?string> {
@@ -89,6 +90,7 @@ final class DebounceLock {
     }
 
     // Remove the debounce token for the given job.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public async function release(
         DebouncedJob $job,
         string $owner = '',
@@ -107,6 +109,7 @@ final class DebounceLock {
     }
 
     // Remove the maximum wait timestamp for the given job.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public async function releaseMaxWait(DebouncedJob $job): Awaitable<void> {
         await $this->resolveCache($job)
             ->forget(self::getKey($job).':first_dispatched_at');

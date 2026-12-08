@@ -3,16 +3,19 @@ namespace Hacklar\Test\Laravel\Broadcasting;
 use type Hacklar\Test\Laravel\TestCase;
 use type HackCompat\Testing\DataProvider;
 use type Illuminate\Broadcasting\Broadcasters\{Broadcaster, ChannelOptions};
+use type Illuminate\Contracts\Routing\BindingRegistrar;
 use type Illuminate\Http\Request;
+use type Illuminate\Routing\RouteBinder;
 
 /**
  * Port of laravel/framework tests/Broadcasting/BroadcasterTest.php.
  *
  * Hack differences:
  * - Channel callbacks receive the user and the channel's named parameters
- *   as a dict of strings: there is no implicit or explicit route-model
- *   binding of channel parameters, so extractAuthParameters() takes no
- *   callback and returns the named parameters.
+ *   as a dict: extractAuthParameters() takes no callback and returns the
+ *   named parameters as strings, and resolveBinding() applies the
+ *   router's explicit bindings (testExplicitBindingResolvesParameters);
+ *   implicit model binding reflects on the callback and is not ported.
  * - Channel options are a typed shape with only 'guards'.
  * - The request's user resolver takes no guard; retrieveUser() reads the
  *   request's user.
@@ -21,9 +24,8 @@ use type Illuminate\Http\Request;
  * - testCanUseChannelClasses, testCanRegisterChannelsAsClasses,
  *   testUnknownChannelAuthHandlerTypeThrowsException: channels are
  *   callbacks; channel classes are constructed by name.
- * - testModelRouteBinding, testNotFoundThrowsHttpException and the explicit
- *   binding half of testExtractingParametersWhileCheckingForUserAccess:
- *   channel parameters are not route-model bound.
+ * - testModelRouteBinding, testNotFoundThrowsHttpException: implicit
+ *   route-model binding of channel parameters.
  * - testRetrieveUserWithOneGuardUsingAStringForSpecifyingGuard,
  *   testRetrieveUserWithMultipleGuardsAndRespectGuardsOrder,
  *   testRetrieveUserDontUseDefaultGuardWhenOneGuardSpecified,
@@ -62,6 +64,31 @@ final class BroadcasterTest extends TestCase {
             dict[],
             $this->broadcaster->extractAuthParameters('asd', 'asd'),
         );
+    }
+
+    // The explicit binding half of Laravel's
+    // testExtractingParametersWhileCheckingForUserAccess.
+    public async function testExplicitBindingResolvesParameters(
+    ): Awaitable<void> {
+        $previous = \Illuminate\Container\Container::getInstance();
+        $container = new \Illuminate\Container\Container();
+        \Illuminate\Container\Container::setInstance($container);
+        try {
+            $container->instance<BindingRegistrar>(
+                new BroadcasterTestBindingRegistrar(),
+            );
+            $broadcaster = new FakeBroadcaster();
+            self::assertSame(
+                'bound',
+                await $broadcaster->resolveBinding('model', '1'),
+            );
+            self::assertSame(
+                'something',
+                await $broadcaster->resolveBinding('nonModel', 'something'),
+            );
+        } finally {
+            \Illuminate\Container\Container::setInstance($previous);
+        }
     }
 
     public function testCanRegisterChannelsWithoutOptions(): void {
@@ -200,7 +227,23 @@ final class BroadcasterTest extends TestCase {
     }
 }
 
+final class BroadcasterTestBindingRegistrar implements BindingRegistrar {
+    public function bind(string $_key, RouteBinder $_binder): void {}
+
+    public function getBindingCallback(string $key): ?RouteBinder {
+        return $key === 'model' ? async ($_value, $_route) ==> 'bound' : null;
+    }
+}
+
 final class FakeBroadcaster extends Broadcaster {
+    <<__Override>>
+    public function resolveBinding(
+        string $key,
+        string $value,
+    ): Awaitable<mixed> {
+        return parent::resolveBinding($key, $value);
+    }
+
     public async function auth(Request $_request): Awaitable<mixed> {
         return null;
     }

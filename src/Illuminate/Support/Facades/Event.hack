@@ -176,6 +176,12 @@ final class Event extends Facade {
         return static::getFacadeRoot()->getRawListeners();
     }
 
+    public static function hasListener(
+        \Illuminate\Events\EventListenerSource<mixed> $listener,
+    ): bool {
+        return static::getFacadeRoot()->hasListener($listener);
+    }
+
     public static function hasListeners(): bool {
         return static::getFacadeRoot()->hasListeners();
     }
@@ -268,6 +274,14 @@ final class Event extends Facade {
         >()->assertDispatchedTimes<TEvent>($times);
     }
 
+    public static function assertListening(
+        \Illuminate\Events\EventListenerSource<mixed> $expectedListener,
+    ): void {
+        static::fakeInstance<
+            \Illuminate\Support\Testing\Fakes\EventFake<mixed>,
+        >()->assertListening($expectedListener);
+    }
+
     public static function assertNotDispatched<
         <<__Enforceable>> reify TEvent as mixed,
     >(?(function(TEvent): bool) $callback = null): void {
@@ -294,6 +308,14 @@ final class Event extends Facade {
         return static::fakeInstance<
             \Illuminate\Support\Testing\Fakes\EventFake<mixed>,
         >()->dispatchedEvents();
+    }
+
+    public static function except(
+        (function(mixed): bool) ...$eventsToDispatch
+    ): \Illuminate\Support\Testing\Fakes\EventFake<mixed> {
+        return static::fakeInstance<
+            \Illuminate\Support\Testing\Fakes\EventFake<mixed>,
+        >()->except(...$eventsToDispatch);
     }
 
     public static function hasDispatched<

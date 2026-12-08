@@ -9,6 +9,7 @@ use type Illuminate\Filesystem\{
     AwsS3V3Adapter,
     FilesystemManager,
     LocalFilesystemAdapter,
+    ReadThroughFilesystemAdapter,
 };
 
 /**
@@ -25,7 +26,10 @@ use type Illuminate\Filesystem\{
  * configured public URL. Left out: the S3 credential provider, access point and ECS cases (the
  * S3 adapter signs with static credentials or the default chain), the ftp
  * and sftp drivers, read-only, scoped and read-through disks built from
- * config, lazy root creation, testCustomDriverStaticClosure and
+ * config (the read-through cases build the adapter over two local disks,
+ * with the Promotion setting for Laravel's copy option; the read-only
+ * primary cases and the visibility case are left out, as local disks are
+ * writable and visibility is per disk), lazy root creation, testCustomDriverStaticClosure and
  * testInvokableObjectDriverClosure (closure binding and first-class
  * callables are the same here).
  */
@@ -147,6 +151,214 @@ final class FilesystemManagerTest extends TestCase {
         self::assertSame($disk, $manager->cloud());
         self::assertSame('s3', $manager->getDefaultCloudDriver());
         self::assertSame('local', $manager->getDefaultDriver());
+    }
+
+    public async function testCanBuildReadThroughDisks(): Awaitable<void> {
+        list($primary, $fallback, $readThrough) = $this->readThroughDisks();
+
+        await $fallback->put('fallback.txt', 'fallback contents');
+        await $fallback->put('hidden-from-listing.txt', 'contents');
+        await $primary->put('primary.txt', 'primary contents');
+        await $primary->put('preferred.txt', 'primary version');
+        await $fallback->put('preferred.txt', 'fallback version');
+
+        self::assertTrue(await $readThrough->exists('fallback.txt'));
+        self::assertSame(
+            \HH\Lib\Str\length('fallback contents'),
+            await $readThrough->size('fallback.txt'),
+        );
+        self::assertSame(
+            \HH\Lib\Str\length('fallback contents'),
+            await $readThrough->fileSize('fallback.txt'),
+        );
+        self::assertTrue(await $primary->missing('fallback.txt'));
+        self::assertSame(
+            vec['preferred.txt', 'primary.txt'],
+            await $readThrough->files('', false),
+        );
+
+        self::assertSame(
+            'fallback contents',
+            await $readThrough->get('fallback.txt'),
+        );
+        self::assertSame(
+            'fallback contents',
+            await $primary->get('fallback.txt'),
+        );
+        self::assertSame(
+            'primary version',
+            await $readThrough->get('preferred.txt'),
+        );
+
+        await $readThrough->put('written.txt', 'written contents');
+
+        self::assertSame(
+            'written contents',
+            await $primary->get('written.txt'),
+        );
+        self::assertTrue(await $fallback->missing('written.txt'));
+    }
+
+    public async function testReadThroughDisksPromoteStreams(
+    ): Awaitable<void> {
+        list($primary, $fallback, $readThrough) = $this->readThroughDisks();
+
+        await $fallback->put('stream.txt', 'stream contents');
+
+        $stream = await $readThrough->readStream('stream.txt') as nonnull;
+
+        self::assertSame('stream contents', await $stream->readAllAsync());
+        self::assertSame('stream contents', await $primary->get('stream.txt'));
+
+        $stream->close();
+    }
+
+    public async function testReadThroughDisksDoNotCopyWhenDisabled(
+    ): Awaitable<void> {
+        list($primary, $fallback, $readThrough) =
+            $this->readThroughDisks(\Hacklar\Promotion::NEVER);
+
+        await $fallback->put('fallback.txt', 'fallback contents');
+
+        self::assertSame(
+            'fallback contents',
+            await $readThrough->get('fallback.txt'),
+        );
+        self::assertTrue(await $primary->missing('fallback.txt'));
+
+        await $fallback->put('stream.txt', 'stream contents');
+
+        $stream = await $readThrough->readStream('stream.txt') as nonnull;
+
+        self::assertSame('stream contents', await $stream->readAllAsync());
+        self::assertTrue(await $primary->missing('stream.txt'));
+
+        $stream->close();
+    }
+
+    public async function testReadThroughDisksDeleteFilesFromBothDisks(
+    ): Awaitable<void> {
+        list($primary, $fallback, $readThrough) = $this->readThroughDisks();
+
+        await $fallback->put('file.txt', 'contents');
+        await $readThrough->get('file.txt');
+
+        await $readThrough->delete('file.txt');
+        self::assertTrue(await $primary->missing('file.txt'));
+        self::assertTrue(await $fallback->missing('file.txt'));
+        self::assertTrue(await $readThrough->missing('file.txt'));
+    }
+
+    public async function testReadThroughDisksDeleteDirectoriesFromBothDisks(
+    ): Awaitable<void> {
+        list($primary, $fallback, $readThrough) = $this->readThroughDisks();
+
+        await $primary->put('directory/primary.txt', 'primary contents');
+        await $fallback->put('directory/fallback.txt', 'fallback contents');
+
+        await $readThrough->deleteDirectory('directory');
+        self::assertTrue(await $primary->directoryMissing('directory'));
+        self::assertTrue(await $fallback->directoryMissing('directory'));
+        self::assertTrue(await $readThrough->directoryMissing('directory'));
+    }
+
+    public async function testReadThroughDisksDoNotResurrectMovedFiles(
+    ): Awaitable<void> {
+        list($primary, $fallback, $readThrough) = $this->readThroughDisks();
+
+        await $fallback->put('source.txt', 'contents');
+        await $readThrough->get('source.txt');
+
+        self::assertTrue(
+            await $readThrough->move('source.txt', 'destination.txt'),
+        );
+        self::assertSame('contents', await $primary->get('destination.txt'));
+        self::assertTrue(await $primary->missing('source.txt'));
+        self::assertTrue(await $fallback->missing('source.txt'));
+        self::assertTrue(await $readThrough->missing('source.txt'));
+    }
+
+    public async function testReadThroughDisksMoveFilesThatOnlyExistOnTheFallbackDisk(
+    ): Awaitable<void> {
+        list($primary, $fallback, $readThrough) = $this->readThroughDisks();
+
+        await $fallback->put('source.txt', 'contents');
+
+        self::assertTrue(
+            await $readThrough->move('source.txt', 'destination.txt'),
+        );
+        self::assertSame('contents', await $primary->get('destination.txt'));
+        self::assertTrue(await $fallback->missing('source.txt'));
+        self::assertTrue(await $readThrough->missing('source.txt'));
+    }
+
+    public async function testReadThroughDisksCopyFilesThatOnlyExistOnTheFallbackDisk(
+    ): Awaitable<void> {
+        list($primary, $fallback, $readThrough) = $this->readThroughDisks();
+
+        await $fallback->put('source.txt', 'contents');
+
+        self::assertTrue(
+            await $readThrough->copy('source.txt', 'destination.txt'),
+        );
+        self::assertSame('contents', await $primary->get('destination.txt'));
+        self::assertSame('contents', await $fallback->get('source.txt'));
+        self::assertSame('contents', await $readThrough->get('source.txt'));
+    }
+
+    public async function testReadThroughDisksCopyFromTheFallbackDiskWithoutPromotingTheSourceWhenDisabled(
+    ): Awaitable<void> {
+        list($primary, $fallback, $readThrough) =
+            $this->readThroughDisks(\Hacklar\Promotion::NEVER);
+
+        await $fallback->put('source.txt', 'contents');
+
+        self::assertTrue(
+            await $readThrough->copy('source.txt', 'destination.txt'),
+        );
+        self::assertSame('contents', await $primary->get('destination.txt'));
+        self::assertTrue(await $primary->missing('source.txt'));
+        self::assertSame('contents', await $fallback->get('source.txt'));
+
+        self::assertTrue(await $readThrough->move('source.txt', 'moved.txt'));
+        self::assertSame('contents', await $primary->get('moved.txt'));
+        self::assertTrue(await $primary->missing('source.txt'));
+        self::assertTrue(await $fallback->missing('source.txt'));
+    }
+
+    public async function testReadThroughDisksFailToMoveOrCopyMissingFiles(
+    ): Awaitable<void> {
+        list($_, $_, $readThrough) = $this->readThroughDisks();
+
+        self::assertFalse(
+            await $readThrough->move('missing.txt', 'destination.txt'),
+        );
+        self::assertFalse(
+            await $readThrough->copy('missing.txt', 'destination.txt'),
+        );
+    }
+
+    private function readThroughDisks(
+        \Hacklar\Promotion $promotion = \Hacklar\Promotion::BEST_EFFORT,
+    ): (
+        LocalFilesystemAdapter,
+        LocalFilesystemAdapter,
+        ReadThroughFilesystemAdapter,
+    ) {
+        \mkdir($this->root.'/primary');
+        \mkdir($this->root.'/fallback');
+        $primary = new LocalFilesystemAdapter($this->root.'/primary');
+        $fallback = new LocalFilesystemAdapter($this->root.'/fallback');
+        return tuple(
+            $primary,
+            $fallback,
+            new ReadThroughFilesystemAdapter(
+                $primary,
+                $fallback,
+                $promotion,
+                new \Illuminate\Log\Logger(\Hacklar\LogLevel::ERROR, $_ ==> {}),
+            ),
+        );
     }
 
     private function filesystemManagerWithLocalDisks(): FilesystemManager {

@@ -157,6 +157,7 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/SupportFluentTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Auth/AuthAccessResponseTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Auth/AuthAccessGateTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Auth/AuthTokenGuardTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Routing/RouteUriTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Routing/RoutingSortedMiddlewareTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Routing/RoutingResponseFactoryTest.hack
@@ -210,6 +211,8 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Pagination/CursorPaginatorTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Pagination/CursorTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Pagination/UrlWindowTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Pagination/PaginatorResourceTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Pagination/CursorResourceTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Translation/TranslationFileLoaderTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Translation/TranslationMessageSelectorTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Translation/TranslationTranslatorTest.hack
@@ -231,6 +234,8 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/SupportTestingBusFakeTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/SupportTestingQueueFakeTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/SupportTestingNotificationFakeTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/SupportTestingEventFakeTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/SupportTestingMailFakeTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Session/ArraySessionHandlerTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Session/CacheBasedSessionHandlerTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Session/EncryptedSessionStoreTest.hack
@@ -335,6 +340,7 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Bus/BusBatchTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Bus/BusBatchableTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Bus/BusPendingBatchTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Bus/BusPendingDispatchTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Queue/PruneBatchesCommandTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Queue/RetryBatchCommandTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Queue/JobChainingTest.hack
@@ -428,6 +434,8 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Broadcasting/BroadcastEventTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Broadcasting/PusherBroadcasterTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Broadcasting/RedisBroadcasterTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Broadcasting/BroadcastManagerTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Mail/MailManagerTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Broadcasting/UsePusherChannelsNamesTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Notifications/NotificationActionTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Notifications/NotificationBroadcastChannelTest.hack

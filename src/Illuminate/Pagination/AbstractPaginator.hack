@@ -17,10 +17,14 @@ abstract class AbstractPaginator<TItem>
         \Countable,
         PaginationNavigation,
         \Illuminate\Contracts\Pagination\Paginator<TItem> {
+    use \Illuminate\Support\Traits\TransformsToResourceCollection;
+
     private static ?(function(): string) $currentPathResolver = null;
     private static ?(function(string): int) $currentPageResolver = null;
     private static ?(function(): ?dict<arraykey, mixed>) $queryStringResolver =
         null;
+    private static ?(function(): \Illuminate\Contracts\View\Factory)
+        $viewFactoryResolver = null;
 
     public int $onEachSide = 3;
 
@@ -47,11 +51,43 @@ abstract class AbstractPaginator<TItem>
         $this->onEachSide = $options['onEachSide'] ?? $this->onEachSide;
         $this->options = $options;
         $this->currentPage = 1;
-        if ($currentPage is null || $currentPage === 0) {
-            $this->currentPage = self::resolveCurrentPage($this->pageName);
-        } else if ($this->isValidPageNumber($currentPage)) {
-            $this->currentPage = $currentPage;
-        }
+        $this->currentPage =
+            $this->setCurrentPage($currentPage, $this->pageName);
+    }
+
+    /**
+     * Get the current page for the request: the given page, else the
+     * resolved one, or 1 when it is not a valid page number. Laravel
+     * defines this on Paginator (without the page name) and on
+     * LengthAwarePaginator; both share it here.
+     */
+    protected function setCurrentPage(
+        ?int $currentPage,
+        string $pageName,
+    ): int {
+        if ($currentPage is null || $currentPage === 0)
+            $currentPage = self::resolveCurrentPage($pageName);
+        return $this->isValidPageNumber($currentPage) ? $currentPage : 1;
+    }
+
+    /**
+     * Get an instance of the view factory from the resolver. Pagination
+     * links render as XHP through PaginationView, so the factory is only
+     * kept for callers that ask for it, as Laravel's service provider sets
+     * the resolver.
+     */
+    public static function viewFactory(): \Illuminate\Contracts\View\Factory {
+        $resolver = self::$viewFactoryResolver;
+        if ($resolver is null)
+            throw new \LogicException('No pagination view factory resolver.');
+        return $resolver();
+    }
+
+    // Set the view factory resolver callback.
+    public static function viewFactoryResolver(
+        (function(): \Illuminate\Contracts\View\Factory) $resolver,
+    ): void {
+        self::$viewFactoryResolver = $resolver;
     }
 
     public static function defaultView(?PaginationView $view): void {

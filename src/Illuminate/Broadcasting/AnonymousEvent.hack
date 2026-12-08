@@ -6,7 +6,9 @@ use type Illuminate\Contracts\Support\Arrayable;
 /**
  * Laravel's anonymous broadcast event. send() and sendNow() are
  * asynchronous and dispatch through the manager that created the event
- * (the container's when none is given).
+ * (the container's when none is given). Dispatchable's dispatch() sends it
+ * through an event dispatcher over the global container, which broadcasts
+ * it as Laravel's event dispatcher does; there are no listeners.
  */
 final class AnonymousEvent
     implements
@@ -14,8 +16,17 @@ final class AnonymousEvent
         \HackCompat\Broadcasting\HasBroadcastName,
         \HackCompat\Broadcasting\HasBroadcastPayload,
         \HackCompat\Broadcasting\ShouldBroadcastNowWhen {
+    use \Illuminate\Foundation\Events\Dispatchable;
     use InteractsWithBroadcasting;
     use InteractsWithSockets;
+
+    // The dispatcher anonymous events are dispatched through.
+    public static function dispatcher(
+    ): \Illuminate\Events\Dispatcher<AnonymousEvent> {
+        return new \Illuminate\Events\Dispatcher(
+            \Illuminate\Container\Container::getInstance(),
+        );
+    }
 
     // The connection the event should be broadcast on.
     protected ?string $connection = null;

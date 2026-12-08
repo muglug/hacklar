@@ -22,8 +22,12 @@ type BusCommandFilter = (function(mixed): bool);
 // filter, or (assertDispatched only) a count.
 case type BusFakeCallback = BusCommandFilter | int;
 
-// An entry of assertChained(): a job name, or a truth test for a batch.
-case type ExpectedChainLink = string | ChainedBatchTruthTest;
+// An entry of assertChained(): a job name, a truth test for a batch, or
+// the command itself, compared by its serialized form.
+case type ExpectedChainLink = string | ChainedBatchTruthTest | QueuedCommand;
+
+// A job except() lets through: a job name, or a truth test.
+case type BusExceptedCommand = string | BusCommandFilter;
 
 // What assertBatched() takes: a truth test, or the jobs to compare.
 case type ExpectedBatch = (function(PendingBatchFake): bool)
@@ -35,13 +39,21 @@ case type ExpectedBatch = (function(PendingBatchFake): bool)
  * 'Closure', as get_class() names them in Laravel. Which commands are faked
  * is chosen by name (Laravel also takes closures). A faked dispatchNow()
  * still runs its closure, since it has to return the closure's result.
- * Laravel's serializeAndRestore(), pipeThrough(), map() and the command
- * handler lookups belong to its dispatcher's handler mapping, which Hack's
- * dispatcher does not have, and are not ported. Failed assertions throw
- * invariant violations.
+ * serializeAndRestore() round-trips a queued command through its JSON.
+ * pipeThrough(), map() and the command handler lookups belong to Laravel's
+ * handler mapping (command class to handler class), which Hack's
+ * dispatcher does not have, as a Hack command is its own closure or a
+ * registered job; they are not ported. Chain entries take a typed
+ * QueuedCommand where Laravel takes a closure typed by its parameter
+ * (closure reflection), and property arrays are not taken. Failed
+ * assertions throw invariant violations.
  */
 final class BusFake implements QueueingDispatcher, Fake {
-    protected vec<string> $jobsToDispatch = vec[];
+    protected vec<BusExceptedCommand> $jobsToDispatch = vec[];
+
+    // Indicates if commands should be serialized and restored when pushed
+    // to the Bus.
+    protected bool $serializeAndRestore = false;
 
     protected BatchRepository $batchRepository;
 
@@ -62,7 +74,7 @@ final class BusFake implements QueueingDispatcher, Fake {
     }
 
     // Specify the jobs that should be dispatched instead of faked.
-    public function except(string ...$jobsToDispatch): this {
+    public function except(BusExceptedCommand ...$jobsToDispatch): this {
         $this->jobsToDispatch =
             Vec\concat($this->jobsToDispatch, $jobsToDispatch);
         return $this;
@@ -235,32 +247,50 @@ final class BusFake implements QueueingDispatcher, Fake {
     }
 
     /**
-     * Assert a chain was dispatched: the first entry names the dispatched
-     * job, the rest name the jobs chained onto it, or test a chained batch.
+     * Assert a chain was dispatched: the first entry names (or is) the
+     * dispatched job, the rest name or are the jobs chained onto it, or
+     * test a chained batch.
      */
     public function assertChained(vec<ExpectedChainLink> $expectedChain): void {
         $first = C\firstx($expectedChain);
         $rest = Vec\drop($expectedChain, 1);
-        $command = $first is string ? $first : ChainedBatch::JOB;
-        $candidates = $this->dispatched(
-            $command,
-            $first is ChainedBatchTruthTest
-                ? $job ==> $job is QueuedCommand &&
-                    $first->test(
-                        ChainedBatch::fromQueuedCommand($job)->toPendingBatch(),
-                    )
-                : null,
-        );
+        $callback = null;
+        if ($first is string) {
+            $command = $first;
+        } else if ($first is ChainedBatchTruthTest) {
+            $command = ChainedBatch::JOB;
+            $callback = $job ==> $job is QueuedCommand &&
+                $first->test(
+                    ChainedBatch::fromQueuedCommand($job)->toPendingBatch(),
+                );
+        } else {
+            $command = $first->entry['name'];
+            $expected = $first->serialize();
+            $callback = $job ==> $job is QueuedCommand &&
+                $this->resetChainPropertiesToDefaults($job)->serialize() ===
+                    $expected;
+        }
         invariant(
-            !C\is_empty($candidates),
+            !C\is_empty($this->dispatched($command, $callback)),
             '%s',
             'The expected ['.$command.'] job was not dispatched.',
         );
+        $this->assertDispatchedWithChainOfObjects($command, $rest, $callback);
+    }
+
+    // Assert if a job was dispatched with the given chain, matched by
+    // name, truth test or serialized command.
+    protected function assertDispatchedWithChainOfObjects(
+        string $command,
+        vec<ExpectedChainLink> $expectedChain,
+        ?BusCommandFilter $callback,
+    ): void {
         invariant(
             C\any(
-                $candidates,
-                $job ==>
-                    $job is QueuedCommand && self::chainMatches($job, $rest),
+                $this->dispatched($command, $callback),
+                $job ==> $job is QueuedCommand
+                    ? self::chainMatches($job, $expectedChain)
+                    : C\is_empty($expectedChain),
             ),
             '%s',
             'The expected chain was not dispatched.',
@@ -277,15 +307,11 @@ final class BusFake implements QueueingDispatcher, Fake {
         ?BusCommandFilter $callback = null,
     ): void {
         invariant(
-            C\any(
-                $this->dispatched($command, $callback),
-                $job ==> !($job is QueuedCommand) || C\is_empty($job->chained),
-            ),
+            !C\is_empty($this->dispatched($command, $callback)),
             '%s',
-            'The expected ['.
-            $command.
-            '] job was not dispatched without a chain.',
+            'The expected ['.$command.'] job was not dispatched.',
         );
+        $this->assertDispatchedWithChainOfObjects($command, vec[], $callback);
     }
 
     // A truth test for a batch in assertChained().
@@ -384,7 +410,7 @@ final class BusFake implements QueueingDispatcher, Fake {
         Command<T> $command,
     ): Awaitable<DispatchResult<T>> {
         if ($this->shouldFakeJob($command)) {
-            $this->commands = self::record($this->commands, $command);
+            $this->commands = $this->record($this->commands, $command);
             return shape();
         }
         return await $this->dispatcher()->dispatch($command);
@@ -395,7 +421,7 @@ final class BusFake implements QueueingDispatcher, Fake {
         ?Transaction $transaction = null,
     ): Awaitable<?T> {
         if ($this->shouldFakeJob($command)) {
-            $this->commandsSync = self::record($this->commandsSync, $command);
+            $this->commandsSync = $this->record($this->commandsSync, $command);
             return null;
         }
         return await $this->dispatcher()->dispatchSync($command, $transaction);
@@ -405,7 +431,7 @@ final class BusFake implements QueueingDispatcher, Fake {
         (function(): Awaitable<T>) $command,
     ): Awaitable<T> {
         if ($this->shouldFakeJob($command)) {
-            $this->commands = self::record($this->commands, $command);
+            $this->commands = $this->record($this->commands, $command);
             return await $command();
         }
         return await $this->dispatcher()->dispatchNow($command);
@@ -415,7 +441,7 @@ final class BusFake implements QueueingDispatcher, Fake {
         QueuedCommand $command,
     ): Awaitable<string> {
         if ($this->shouldFakeJob($command)) {
-            $this->commands = self::record($this->commands, $command);
+            $this->commands = $this->record($this->commands, $command);
             return '';
         }
         return await $this->dispatcher()->dispatchToQueue($command);
@@ -426,7 +452,7 @@ final class BusFake implements QueueingDispatcher, Fake {
     ): Awaitable<void> {
         if ($this->shouldFakeJob($command)) {
             $this->commandsAfterResponse =
-                self::record($this->commandsAfterResponse, $command);
+                $this->record($this->commandsAfterResponse, $command);
             return;
         }
         await $this->dispatcher()->dispatchAfterResponse($command);
@@ -486,22 +512,67 @@ final class BusFake implements QueueingDispatcher, Fake {
         return $this->batches;
     }
 
+    // Specify if commands should be serialized and restored when being
+    // batched.
+    /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+    public function serializeAndRestore(
+        bool $serializeAndRestore = true,
+    ): this {
+        $this->serializeAndRestore = $serializeAndRestore;
+        return $this;
+    }
+
+    // Serialize and unserialize the command to simulate the queueing
+    // process: a queued command round-trips through its JSON.
+    protected function serializeAndRestoreCommand(
+        QueuedCommand $command,
+    ): QueuedCommand {
+        return QueuedCommand::unserialize($command->serialize());
+    }
+
+    // Return the command representation that should be stored.
+    protected function getCommandRepresentation(mixed $command): mixed {
+        return $this->serializeAndRestore && $command is QueuedCommand
+            ? $this->serializeAndRestoreCommand($command)
+            : $command;
+    }
+
+    // Reset the chain properties to their default values on the job.
+    protected function resetChainPropertiesToDefaults(
+        QueuedCommand $job,
+    ): QueuedCommand {
+        $job = clone $job;
+        $job->chainConnection = null;
+        $job->chainQueue = null;
+        $job->chainCatchCallbacks = null;
+        $job->chained = vec[];
+        return $job;
+    }
+
     // The recorded commands with the command added under its name.
-    private static function record(
+    private function record(
         dict<string, vec<mixed>> $commands,
         mixed $command,
     ): dict<string, vec<mixed>> {
         $name = self::name($command);
         $commands[$name] ??= vec[];
-        $commands[$name][] = $command;
+        $commands[$name][] = $this->getCommandRepresentation($command);
         return $commands;
     }
 
-    protected function shouldFakeJob(mixed $command): bool {
+    // Determine if a command should be dispatched or not.
+    protected function shouldDispatchCommand(mixed $command): bool {
         $name = self::name($command);
-        if (C\contains($this->jobsToDispatch, $name)) return false;
+        return C\any(
+            $this->jobsToDispatch,
+            $job ==> $job is string ? $job === $name : $job($command),
+        );
+    }
+
+    protected function shouldFakeJob(mixed $command): bool {
+        if ($this->shouldDispatchCommand($command)) return false;
         return C\is_empty($this->jobsToFake) ||
-            C\contains($this->jobsToFake, $name);
+            C\contains($this->jobsToFake, self::name($command));
     }
 
     private function dispatcher(): QueueingDispatcher {
@@ -533,6 +604,8 @@ final class BusFake implements QueueingDispatcher, Fake {
             $link = QueuedCommand::unserialize($job->chained[$index]);
             if ($want is string) {
                 if ($link->entry['name'] !== $want) return false;
+            } else if ($want is QueuedCommand) {
+                if ($want->serialize() !== $job->chained[$index]) return false;
             } else if (
                 $link->entry['name'] !== ChainedBatch::JOB ||
                 !$want->test(

@@ -1,4 +1,14 @@
 namespace Illuminate\Auth;
+
+// What RequestGuard::validate() takes: the request to identify.
+type RequestGuardCredentials = shape(?'request' => \Illuminate\Http\Request);
+
+/**
+ * Laravel's RequestGuard: a callback identifies the request's user. The
+ * request is a parameter of each call (one guard serves concurrent
+ * requests), so setRequest() is not ported, and the callback resolves the
+ * principal itself, so there is no user provider to get or set.
+ */
 final class RequestGuard {
     public function __construct(
         private (function(
@@ -57,6 +67,29 @@ final class RequestGuard {
     ): Awaitable<?nonnull> {
         await $this->id($request);
         return $request->user<nonnull>();
+    }
+
+    // Get the currently authenticated user or throw an exception.
+    public async function authenticate(
+        \Illuminate\Http\Request $request,
+    ): Awaitable<nonnull> {
+        $user = await $this->user($request);
+        if ($user is null) throw new AuthenticationException();
+        return $user;
+    }
+
+    // Validate a user's credentials: whether the callback identifies the
+    // given request, without recording it.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public async function validate(
+        RequestGuardCredentials $credentials = shape(),
+    ): Awaitable<bool> {
+        $request = $credentials['request'] ?? null;
+        if ($request is null) return false;
+        $identity = await ($this->identify)($request);
+        $principal =
+            $identity is string ? $identity : ($identity['principal'] ?? '');
+        return $principal !== '';
     }
 
     public async function check(

@@ -18,6 +18,8 @@ abstract class AbstractCursorPaginator<TItem>
         \Countable,
         PaginationNavigation,
         \Illuminate\Contracts\Pagination\CursorPaginator<TItem> {
+    use \Illuminate\Support\Traits\TransformsToResourceCollection;
+
     private static ?(function(string): ?Cursor) $currentCursorResolver = null;
     private string $path;
     private dict<arraykey, mixed> $query;
@@ -32,7 +34,7 @@ abstract class AbstractCursorPaginator<TItem>
         private vec<TItem> $items,
         private int $perPage,
         private ?Cursor $cursor,
-        private bool $hasMore,
+        protected bool $hasMore,
         CursorPaginatorOptions<TItem> $options,
     ) {
         $path = $options['path'] ?? '/';
@@ -128,11 +130,23 @@ abstract class AbstractCursorPaginator<TItem>
         }
         $values = dict[];
         foreach ($this->parameters as $parameter) {
-            $value = \Hacklar\Value::scalar($attributes[$parameter] ?? null);
+            $value = \Hacklar\Value::scalar(
+                $this->ensureParameterIsPrimitive(
+                    $attributes[$parameter] ?? null,
+                ),
+            );
             invariant($value is nonnull, 'Cursor columns must be non-null');
             $values[$parameter] = $value;
         }
         return $values;
+    }
+
+    // Ensure the parameter is a primitive type: a Stringable object is
+    // cast to its string.
+    protected function ensureParameterIsPrimitive(mixed $parameter): mixed {
+        return $parameter is \StringishObject
+            ? $parameter->__toString()
+            : $parameter;
     }
 
     public function getCursorForItem(TItem $item, bool $isNext = true): Cursor {
@@ -268,6 +282,18 @@ abstract class AbstractCursorPaginator<TItem>
 
     public async function toHtml(): Awaitable<string> {
         return await $this->render()->toStringAsync();
+    }
+
+    // Render the paginator's links. XHP renders asynchronously, so this
+    // joins toHtml().
+    public function __toString(): string {
+        return \HH\Asio\join($this->toHtml());
+    }
+
+    // Get an instance of the view factory from the resolver.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public static function viewFactory(): \Illuminate\Contracts\View\Factory {
+        return Paginator::viewFactory();
     }
 
     protected function appendArray(dict<arraykey, mixed> $keys): this {

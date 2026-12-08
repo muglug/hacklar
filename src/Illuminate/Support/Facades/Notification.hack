@@ -337,4 +337,12 @@ final class Notification extends Facade {
             \Illuminate\Support\Testing\Fakes\NotificationFake,
         >()->sentNotifications();
     }
+
+    public static function serializeAndRestore(
+        ?\HackCompat\Notifications\QueuedNotifications $registry,
+    ): \Illuminate\Support\Testing\Fakes\NotificationFake {
+        return static::fakeInstance<
+            \Illuminate\Support\Testing\Fakes\NotificationFake,
+        >()->serializeAndRestore($registry);
+    }
 }
