@@ -315,7 +315,7 @@ final class FilesystemManager implements Factory {
     ): Awaitable<string> {
         $disk = $this->get($name);
         while ($disk is \Illuminate\Filesystem\ReadThroughFilesystemAdapter)
-            $disk = await $disk->sourceDisk($key);
+            $disk = await $disk->readerFor($key);
         if ($disk is \Illuminate\Filesystem\AwsS3V3Adapter)
             return $disk->publicUrl($key);
         $identity = \spl_object_hash($disk);

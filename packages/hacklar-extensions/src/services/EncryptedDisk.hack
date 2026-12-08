@@ -2,12 +2,16 @@ namespace Hacklar;
 
 use namespace HH\Lib\{IO, Str};
 
-final class EncryptedDisk
-    implements \Illuminate\Contracts\Filesystem\Filesystem {
+// A disk that encrypts what it writes to another disk; Laravel's disk
+// methods come from FilesystemAdapter.
+final class EncryptedDisk extends \Illuminate\Filesystem\FilesystemAdapter {
     public function __construct(
         private \Illuminate\Contracts\Filesystem\Filesystem $disk,
         private \Illuminate\Encryption\Encrypter $crypt,
-    ) {}
+        dict<string, mixed> $config = dict[],
+    ) {
+        parent::__construct($config);
+    }
     public async function read(string $key): Awaitable<?string> {
         $value = await $this->disk->read($key);
         return $value is null ? null : $this->crypt->decryptString($value);
