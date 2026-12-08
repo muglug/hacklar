@@ -1308,12 +1308,14 @@ final class Router
         return $resolved;
     }
 
-    // Laravel converts the route's return value to a response here; route
-    // actions already return responses, so only the events remain.
+    // Laravel converts the route's return value to a response here and
+    // prepares it; route actions already return responses, so only the
+    // preparing and the events remain.
     public async function prepareResponse(
         \Illuminate\Http\Request $request,
         \Illuminate\Http\Response $response,
     ): Awaitable<\Illuminate\Http\Response> {
+        self::prepareContentType($response);
         $events = $this->events;
         if ($events is null) return $response;
         await $events->dispatch(
@@ -1323,6 +1325,28 @@ final class Router
             new Events\ResponsePrepared($request, $response),
         );
         return $response;
+    }
+
+    // Symfony's Response::prepare() as far as the Content-Type goes:
+    // responses with content default to text/html, and text types gain
+    // the utf-8 charset.
+    private static function prepareContentType(
+        \Illuminate\Http\Response $response,
+    ): void {
+        $status = $response->getStatusCode();
+        if ($status < 200 || $status === 204 || $status === 304) return;
+        $type = null;
+        foreach ($response->headers as $name => $value) {
+            if (Str\lowercase($name) === 'content-type') $type = $value;
+        }
+        if ($type is null) {
+            $response->header('Content-Type', 'text/html; charset=utf-8');
+        } else if (
+            Str\starts_with_ci($type, 'text/') &&
+            !Str\contains_ci($type, 'charset')
+        ) {
+            $response->header('Content-Type', $type.'; charset=utf-8');
+        }
     }
 
     protected function runRouteWithinStack(

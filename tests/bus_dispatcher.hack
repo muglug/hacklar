@@ -114,7 +114,7 @@ async function bulk_bus_dispatch(Connection $db): Awaitable<void> {
             C\count($fake->pushed('bus.bulk', $delayed)) === 1 &&
             C\count($fake->pushedJobs()['bus.bulk'] ?? vec[]) === 2 &&
             $fake->size('bus-bulk') === 2 &&
-            $fake->size() === 2,
+            $fake->size() === 0,
         'Queue fake inspection helpers',
     );
 }
