@@ -28,6 +28,8 @@ final class EleCastItemQuery
         'uri',
     ];
     const vec<string> PRIMARY_KEY = vec['id'];
+    const type TInsert = EleCastItemInsert;
+    const type TUpdate = EleCastItemUpdate;
 
     private EleCastItem $model;
 
@@ -61,6 +63,12 @@ final class EleCastItemQuery
     protected function column<T>(
         \HH\EnumClass\Label<EleCastItemFields, Hacklar\Column<T>> $key,
     ): Hacklar\Column<T> {
+        return EleCastItemFields::valueOf($key);
+    }
+
+    protected function namedColumn(
+        \HH\EnumClass\Label<EleCastItemFields, Hacklar\NamedColumn> $key,
+    ): Hacklar\NamedColumn {
         return EleCastItemFields::valueOf($key);
     }
 

@@ -11,11 +11,25 @@ trait ForwardsRelationQueries<
 > {
     abstract public function getQuery(): TQuery;
 
+    public function addSelect(
+        \HH\EnumClass\Label<TFields, \Hacklar\NamedColumn> ...$columns
+    ): this {
+        $this->getQuery()->addSelect(...$columns);
+        return $this;
+    }
+
     public function afterQuery(
         \Illuminate\Database\Eloquent\AfterQueryCallback<TModel> $callback,
     ): this {
         $this->getQuery()->afterQuery($callback);
         return $this;
+    }
+
+    public function aggregate(
+        \HackCompat\Database\Aggregate $function,
+        \HH\EnumClass\Label<TFields, \Hacklar\NamedColumn> ...$columns
+    ): Awaitable<mixed> {
+        return $this->getQuery()->aggregate($function, ...$columns);
     }
 
     public function anyOf(
@@ -95,6 +109,12 @@ trait ForwardsRelationQueries<
         return $this->getQuery()->chunkMap<T>($callback, $count);
     }
 
+    public function cleanBindings(
+        vec<mixed> $bindings,
+    ): vec<\HackCompat\Scalar> {
+        return $this->getQuery()->cleanBindings($bindings);
+    }
+
     public function clone(): TQuery {
         return $this->getQuery()->clone();
     }
@@ -121,6 +141,24 @@ trait ForwardsRelationQueries<
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
     ): Awaitable<int> {
         return $this->getQuery()->countDistinct<T>($key);
+    }
+
+    public function crossJoin<TJoined>(
+        \Illuminate\Database\Query\Builder<TJoined> $table,
+        ?(function(
+            \Illuminate\Database\Query\JoinClause<TFields, TJoined>,
+        ): mixed) $first = null,
+    ): this {
+        $this->getQuery()->crossJoin<TJoined>($table, $first);
+        return $this;
+    }
+
+    public function crossJoinSub<TJoined>(
+        \Illuminate\Database\Query\Builder<TJoined> $query,
+        string $as,
+    ): this {
+        $this->getQuery()->crossJoinSub<TJoined>($query, $as);
+        return $this;
     }
 
     public function cursor(): AsyncGenerator<int, TModel, void> {
@@ -287,6 +325,24 @@ trait ForwardsRelationQueries<
         return $this;
     }
 
+    public function from(?string $as = null): this {
+        $this->getQuery()->from($as);
+        return $this;
+    }
+
+    public function fromRaw(\Hacklar\Sql $expression): this {
+        $this->getQuery()->fromRaw($expression);
+        return $this;
+    }
+
+    public function fromSub<TOther>(
+        \Illuminate\Database\Query\Builder<TOther> $query,
+        string $as,
+    ): this {
+        $this->getQuery()->fromSub<TOther>($query, $as);
+        return $this;
+    }
+
     public function getBindings(): vec<\HackCompat\Scalar> {
         return $this->getQuery()->getBindings();
     }
@@ -326,6 +382,15 @@ trait ForwardsRelationQueries<
         return $this->getQuery()->getOffset();
     }
 
+    public function getProcessor(
+    ): \Illuminate\Database\Query\Processors\Processor {
+        return $this->getQuery()->getProcessor();
+    }
+
+    public function getRawBindings(): dict<string, vec<\HackCompat\Scalar>> {
+        return $this->getQuery()->getRawBindings();
+    }
+
     public function groupBy<T>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
     ): this {
@@ -335,6 +400,14 @@ trait ForwardsRelationQueries<
 
     public function groupByRaw(\Hacklar\Sql $sql): this {
         $this->getQuery()->groupByRaw($sql);
+        return $this;
+    }
+
+    public function groupLimit<T>(
+        int $value,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+    ): this {
+        $this->getQuery()->groupLimit<T>($value, $column);
         return $this;
     }
 
@@ -453,6 +526,64 @@ trait ForwardsRelationQueries<
         return $this->getQuery()->incrementEach($columns);
     }
 
+    public function insertOrIgnoreUsing<TOther>(
+        vec<\HH\MemberOf<TFields, \Hacklar\NamedColumn>> $columns,
+        \Illuminate\Database\Query\Builder<TOther> $query,
+    ): Awaitable<int> {
+        return $this->getQuery()->insertOrIgnoreUsing<TOther>($columns, $query);
+    }
+
+    public function insertUsing<TOther>(
+        vec<\HH\MemberOf<TFields, \Hacklar\NamedColumn>> $columns,
+        \Illuminate\Database\Query\Builder<TOther> $query,
+    ): Awaitable<int> {
+        return $this->getQuery()->insertUsing<TOther>($columns, $query);
+    }
+
+    public function join<TJoined>(
+        \Illuminate\Database\Query\Builder<TJoined> $table,
+        (function(
+            \Illuminate\Database\Query\JoinClause<TFields, TJoined>,
+        ): mixed) $first,
+        string $type = 'inner',
+    ): this {
+        $this->getQuery()->join<TJoined>($table, $first, $type);
+        return $this;
+    }
+
+    public function joinLateral<TJoined>(
+        \Illuminate\Database\Query\Builder<TJoined> $query,
+        string $as,
+        string $type = 'inner',
+    ): this {
+        $this->getQuery()->joinLateral<TJoined>($query, $as, $type);
+        return $this;
+    }
+
+    public function joinSub<TJoined>(
+        \Illuminate\Database\Query\Builder<TJoined> $query,
+        string $as,
+        (function(
+            \Illuminate\Database\Query\JoinClause<TFields, TJoined>,
+        ): mixed) $first,
+        string $type = 'inner',
+    ): this {
+        $this->getQuery()->joinSub<TJoined>($query, $as, $first, $type);
+        return $this;
+    }
+
+    public function joinWhere<TJoined, T as \HackCompat\Scalar>(
+        \Illuminate\Database\Query\Builder<TJoined> $table,
+        \HH\EnumClass\Label<TJoined, \Hacklar\Column<T>> $first,
+        T $value,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+        string $type = 'inner',
+    ): this {
+        $this->getQuery()
+            ->joinWhere<TJoined, T>($table, $first, $value, $operator, $type);
+        return $this;
+    }
+
     public function latest<T>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
     ): this {
@@ -482,6 +613,46 @@ trait ForwardsRelationQueries<
         return $this->getQuery()->lazyByIdDesc<T>($chunkSize, $column, $alias);
     }
 
+    public function leftJoin<TJoined>(
+        \Illuminate\Database\Query\Builder<TJoined> $table,
+        (function(
+            \Illuminate\Database\Query\JoinClause<TFields, TJoined>,
+        ): mixed) $first,
+    ): this {
+        $this->getQuery()->leftJoin<TJoined>($table, $first);
+        return $this;
+    }
+
+    public function leftJoinLateral<TJoined>(
+        \Illuminate\Database\Query\Builder<TJoined> $query,
+        string $as,
+    ): this {
+        $this->getQuery()->leftJoinLateral<TJoined>($query, $as);
+        return $this;
+    }
+
+    public function leftJoinSub<TJoined>(
+        \Illuminate\Database\Query\Builder<TJoined> $query,
+        string $as,
+        (function(
+            \Illuminate\Database\Query\JoinClause<TFields, TJoined>,
+        ): mixed) $first,
+    ): this {
+        $this->getQuery()->leftJoinSub<TJoined>($query, $as, $first);
+        return $this;
+    }
+
+    public function leftJoinWhere<TJoined, T as \HackCompat\Scalar>(
+        \Illuminate\Database\Query\Builder<TJoined> $table,
+        \HH\EnumClass\Label<TJoined, \Hacklar\Column<T>> $first,
+        T $value,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): this {
+        $this->getQuery()
+            ->leftJoinWhere<TJoined, T>($table, $first, $value, $operator);
+        return $this;
+    }
+
     public function limit(int $value, int $offset = 0): this {
         $this->getQuery()->limit($value, $offset);
         return $this;
@@ -489,6 +660,11 @@ trait ForwardsRelationQueries<
 
     public function lock(bool $value = true): this {
         $this->getQuery()->lock($value);
+        return $this;
+    }
+
+    public function lockForNoKeyUpdate(): this {
+        $this->getQuery()->lockForNoKeyUpdate();
         return $this;
     }
 
@@ -503,10 +679,22 @@ trait ForwardsRelationQueries<
         return $this->getQuery()->max<T>($column);
     }
 
+    public function mergeWheres(vec<\Hacklar\Sql> $wheres): this {
+        $this->getQuery()->mergeWheres($wheres);
+        return $this;
+    }
+
     public function min<T as \HackCompat\Scalar>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
     ): Awaitable<?T> {
         return $this->getQuery()->min<T>($column);
+    }
+
+    public function numericAggregate(
+        \HackCompat\Database\Aggregate $function,
+        \HH\EnumClass\Label<TFields, \Hacklar\NamedColumn> ...$columns
+    ): Awaitable<num> {
+        return $this->getQuery()->numericAggregate($function, ...$columns);
     }
 
     public function numericStats<TGroup as ?arraykey, T as ?num>(
@@ -1209,6 +1397,13 @@ trait ForwardsRelationQueries<
         return $this->getQuery()->pluckJson<T>($key, $path);
     }
 
+    public function qualifiedColumn<T>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        ?string $table = null,
+    ): \Hacklar\Sql {
+        return $this->getQuery()->qualifiedColumn<T>($column, $table);
+    }
+
     public function qualifyColumn<T>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
     ): string {
@@ -1219,6 +1414,12 @@ trait ForwardsRelationQueries<
         vec<\HH\MemberOf<TFields, \Hacklar\NamedColumn>> $columns,
     ): vec<string> {
         return $this->getQuery()->qualifyColumns($columns);
+    }
+
+    public function raw(
+        \Hacklar\Sql $value,
+    ): \Illuminate\Database\Query\Expression {
+        return $this->getQuery()->raw($value);
     }
 
     public function rawValue(\Hacklar\Sql $expression): Awaitable<mixed> {
@@ -1268,8 +1469,68 @@ trait ForwardsRelationQueries<
         return $this;
     }
 
+    public function rightJoin<TJoined>(
+        \Illuminate\Database\Query\Builder<TJoined> $table,
+        (function(
+            \Illuminate\Database\Query\JoinClause<TFields, TJoined>,
+        ): mixed) $first,
+    ): this {
+        $this->getQuery()->rightJoin<TJoined>($table, $first);
+        return $this;
+    }
+
+    public function rightJoinSub<TJoined>(
+        \Illuminate\Database\Query\Builder<TJoined> $query,
+        string $as,
+        (function(
+            \Illuminate\Database\Query\JoinClause<TFields, TJoined>,
+        ): mixed) $first,
+    ): this {
+        $this->getQuery()->rightJoinSub<TJoined>($query, $as, $first);
+        return $this;
+    }
+
+    public function rightJoinWhere<TJoined, T as \HackCompat\Scalar>(
+        \Illuminate\Database\Query\Builder<TJoined> $table,
+        \HH\EnumClass\Label<TJoined, \Hacklar\Column<T>> $first,
+        T $value,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): this {
+        $this->getQuery()
+            ->rightJoinWhere<TJoined, T>($table, $first, $value, $operator);
+        return $this;
+    }
+
     public function scopes((function(TQuery): mixed) ...$scopes): this {
         $this->getQuery()->scopes(...$scopes);
+        return $this;
+    }
+
+    public function select(
+        \HH\EnumClass\Label<TFields, \Hacklar\NamedColumn> ...$columns
+    ): this {
+        $this->getQuery()->select(...$columns);
+        return $this;
+    }
+
+    public function selectExpression(
+        \Illuminate\Contracts\Database\Query\Expression $expression,
+        string $as,
+    ): this {
+        $this->getQuery()->selectExpression($expression, $as);
+        return $this;
+    }
+
+    public function selectRaw(\Hacklar\Sql $expression): this {
+        $this->getQuery()->selectRaw($expression);
+        return $this;
+    }
+
+    public function selectSub<TOther>(
+        \Illuminate\Database\Query\Builder<TOther> $query,
+        string $as,
+    ): this {
+        $this->getQuery()->selectSub<TOther>($query, $as);
         return $this;
     }
 
@@ -1302,6 +1563,38 @@ trait ForwardsRelationQueries<
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
     ): Awaitable<T> {
         return $this->getQuery()->soleValue<T>($column);
+    }
+
+    public function straightJoin<TJoined>(
+        \Illuminate\Database\Query\Builder<TJoined> $table,
+        (function(
+            \Illuminate\Database\Query\JoinClause<TFields, TJoined>,
+        ): mixed) $first,
+    ): this {
+        $this->getQuery()->straightJoin<TJoined>($table, $first);
+        return $this;
+    }
+
+    public function straightJoinSub<TJoined>(
+        \Illuminate\Database\Query\Builder<TJoined> $query,
+        string $as,
+        (function(
+            \Illuminate\Database\Query\JoinClause<TFields, TJoined>,
+        ): mixed) $first,
+    ): this {
+        $this->getQuery()->straightJoinSub<TJoined>($query, $as, $first);
+        return $this;
+    }
+
+    public function straightJoinWhere<TJoined, T as \HackCompat\Scalar>(
+        \Illuminate\Database\Query\Builder<TJoined> $table,
+        \HH\EnumClass\Label<TJoined, \Hacklar\Column<T>> $first,
+        T $value,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): this {
+        $this->getQuery()
+            ->straightJoinWhere<TJoined, T>($table, $first, $value, $operator);
+        return $this;
     }
 
     public function sum<T as ?num>(
@@ -1341,6 +1634,21 @@ trait ForwardsRelationQueries<
 
     public function truncate(): Awaitable<void> {
         return $this->getQuery()->truncate();
+    }
+
+    public function union<TOther>(
+        \Illuminate\Database\Query\Builder<TOther> $query,
+        bool $all = false,
+    ): this {
+        $this->getQuery()->union<TOther>($query, $all);
+        return $this;
+    }
+
+    public function unionAll<TOther>(
+        \Illuminate\Database\Query\Builder<TOther> $query,
+    ): this {
+        $this->getQuery()->unionAll<TOther>($query);
+        return $this;
     }
 
     public function useIndex(string $index): this {

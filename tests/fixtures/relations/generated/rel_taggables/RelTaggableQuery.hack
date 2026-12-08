@@ -11,6 +11,8 @@ final class RelTaggableQuery
     const vec<string> UPDATE_FIELDS = vec[];
     const vec<string> PRIMARY_KEY =
         vec['tag_id', 'taggable_type', 'taggable_id'];
+    const type TInsert = RelTaggableInsert;
+    const type TUpdate = nothing;
 
     private RelTaggable $model;
 
@@ -44,6 +46,12 @@ final class RelTaggableQuery
     protected function column<T>(
         \HH\EnumClass\Label<RelTaggableFields, Hacklar\Column<T>> $key,
     ): Hacklar\Column<T> {
+        return RelTaggableFields::valueOf($key);
+    }
+
+    protected function namedColumn(
+        \HH\EnumClass\Label<RelTaggableFields, Hacklar\NamedColumn> $key,
+    ): Hacklar\NamedColumn {
         return RelTaggableFields::valueOf($key);
     }
 

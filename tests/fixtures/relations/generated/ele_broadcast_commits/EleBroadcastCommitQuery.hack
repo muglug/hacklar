@@ -12,6 +12,8 @@ final class EleBroadcastCommitQuery
     const vec<string> FIELDS = vec['id', 'name'];
     const vec<string> UPDATE_FIELDS = vec['id', 'name'];
     const vec<string> PRIMARY_KEY = vec['id'];
+    const type TInsert = EleBroadcastCommitInsert;
+    const type TUpdate = EleBroadcastCommitUpdate;
 
     private EleBroadcastCommit $model;
 
@@ -45,6 +47,12 @@ final class EleBroadcastCommitQuery
     protected function column<T>(
         \HH\EnumClass\Label<EleBroadcastCommitFields, Hacklar\Column<T>> $key,
     ): Hacklar\Column<T> {
+        return EleBroadcastCommitFields::valueOf($key);
+    }
+
+    protected function namedColumn(
+        \HH\EnumClass\Label<EleBroadcastCommitFields, Hacklar\NamedColumn> $key,
+    ): Hacklar\NamedColumn {
         return EleBroadcastCommitFields::valueOf($key);
     }
 

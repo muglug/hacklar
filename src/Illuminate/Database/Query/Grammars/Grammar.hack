@@ -2,8 +2,20 @@ namespace Illuminate\Database\Query\Grammars;
 
 use namespace HH\Lib\{C, Str, Vec};
 use type HackCompat\Database\{DatePart, IndexHintType};
-use type Illuminate\Database\Query\{IndexHint, JoinClause};
+use type Illuminate\Database\Query\{IndexHint, JoinClause, JoinLateralClause};
 use type Hacklar\Sql;
+
+// The parts of an update, as compileUpdate() takes them.
+type UpdateComponents = shape(
+    'table' => string,
+    'assignments' => Sql,
+    'joins' => vec<Sql>,
+    'where' => Sql,
+    ?'limit' => ?int,
+    // The query's select of its target rows' rowid, for engines that update
+    // joined or limited rows by rowid.
+    'rowids' => Sql,
+);
 
 // The parts of a select that the typed builder has collected, each
 // already a checked fragment, as compileSelect() takes them.
@@ -91,12 +103,294 @@ abstract class Grammar extends \Illuminate\Database\Grammar {
         return Sql::raw('');
     }
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function compileJoins(vec<JoinClause> $joins): Sql {
+    // A FROM clause over a subquery or raw expression, as fromSub() and
+    // fromRaw() give it.
+    public function compileFromExpression(Sql $expression): Sql {
+        return Sql::raw(' FROM ')->then($expression);
+    }
+
+    // A table reference with an optional alias: "table AS alias".
+    public function compileTableAlias(string $table, ?string $alias): Sql {
+        $sql = Sql::identifier($table);
+        return $alias is null
+            ? $sql
+            : $sql->then(Sql::raw(' AS '))->then(Sql::identifier($alias));
+    }
+
+    // A parenthesized subquery with its alias, as joinSub(), fromSub() and
+    // selectSub() wrap one.
+    public function compileSubquery(Sql $query, string $as): Sql {
+        return $query->parens()
+            ->then(Sql::raw(' AS '))
+            ->then(Sql::identifier($as));
+    }
+
+    // The compiled joins, each preceded by a space.
+    public function compileJoins(vec<Sql> $joins): Sql {
         return Sql::join(
-            Vec\map($joins, $join ==> Sql::raw(' ')->then($join->toSql())),
+            Vec\map($joins, $join ==> Sql::raw(' ')->then($join)),
             Sql::raw(''),
         );
+    }
+
+    // One join: "<TYPE> JOIN table [ON conditions]".
+    public function compileJoin<TParent, TJoined>(
+        JoinClause<TParent, TJoined> $join,
+    ): Sql {
+        if ($join is JoinLateralClause<_, _>)
+            return $this->compileJoinLateral($join, $join->table);
+        switch ($join->type) {
+            case 'inner':
+                $keyword = Sql::raw('INNER JOIN ');
+                break;
+            case 'left':
+                $keyword = Sql::raw('LEFT JOIN ');
+                break;
+            case 'right':
+                $keyword = Sql::raw('RIGHT JOIN ');
+                break;
+            case 'cross':
+                $keyword = Sql::raw('CROSS JOIN ');
+                break;
+            case 'straight_join':
+                if (!$this->supportsStraightJoins())
+                    throw new \RuntimeException(
+                        'This database engine does not support straight joins.',
+                    );
+                $keyword = Sql::raw('STRAIGHT_JOIN ');
+                break;
+            default:
+                throw new \InvalidArgumentException(
+                    'Unsupported join type ['.$join->type.'].',
+                );
+        }
+        $sql = $keyword->then($join->table);
+        $conditions = $join->getConditions();
+        return $conditions is null
+            ? $sql
+            : $sql->then(Sql::raw(' ON '))->then($conditions);
+    }
+
+    public function compileJoinLateral<TParent, TJoined>(
+        JoinLateralClause<TParent, TJoined> $_join,
+        Sql $_expression,
+    ): Sql {
+        throw new \RuntimeException(
+            'This database engine does not support lateral joins.',
+        );
+    }
+
+    protected function supportsStraightJoins(): bool {
+        return false;
+    }
+
+    // The base select followed by each UNION or UNION ALL query, then the
+    // orders, limit and offset that apply to the whole union.
+    public function compileUnions(
+        Sql $select,
+        vec<(bool, Sql)> $unions,
+        vec<Sql> $orders = vec[],
+        ?int $limit = null,
+        ?int $offset = null,
+    ): Sql {
+        $sql = $this->wrapUnion($select);
+        foreach ($unions as list($all, $query))
+            $sql = $sql->then($this->compileUnion($query, $all));
+        $sql = $sql->then($this->compileOrders($orders));
+        if ($limit is nonnull) {
+            $sql = $sql->then($this->compileLimit($limit));
+        } else if (($offset ?? 0) > 0) {
+            $sql = $sql->then($this->compileNoLimit());
+        }
+        if ($offset is nonnull && $offset > 0)
+            $sql = $sql->then($this->compileOffset($offset));
+        return $sql;
+    }
+
+    public function compileUnion(Sql $query, bool $all): Sql {
+        return ($all ? Sql::raw(' UNION ALL ') : Sql::raw(' UNION '))
+            ->then($this->wrapUnion($query));
+    }
+
+    protected function wrapUnion(Sql $sql): Sql {
+        return $sql->parens();
+    }
+
+    // An aggregate over the whole union: Laravel's compileUnionAggregate().
+    public function compileUnionAggregate(Sql $expression, Sql $union): Sql {
+        return Sql::raw('SELECT ')->then($expression)
+            ->then(Sql::raw(' AS stat_value FROM '))
+            ->then($union->parens())
+            ->then(Sql::raw(' AS '))
+            ->then(Sql::identifier('temp_table'));
+    }
+
+    // The first $limit rows (after $offset) of each $partition group, in the
+    // query's order, numbered with ROW_NUMBER() as Laravel's groupLimit()
+    // does for eager-load limits.
+    public function compileGroupLimit(
+        SelectComponents $query,
+        Sql $partition,
+        int $limit,
+    ): Sql {
+        $offset = $query['offset'] ?? 0;
+        if ($offset > 0) $limit += $offset;
+        $orders = $query['orders'] ?? vec[];
+        $over = Sql::raw('PARTITION BY ')->then($partition);
+        if (!C\is_empty($orders))
+            $over = $over->then($this->compileOrders($orders));
+        $query['columns'] = $query['columns']
+            ->then(Sql::raw(', ROW_NUMBER() OVER ('))
+            ->then($over)
+            ->then(Sql::raw(') AS '))
+            ->then(Sql::identifier('laravel_row'));
+        $query['orders'] = vec[];
+        $query['offset'] = 0;
+        $row = Sql::identifier('laravel_row');
+        $sql = Sql::raw('SELECT * FROM ')
+            ->then($this->compileSelect($query)->parens())
+            ->then(Sql::raw(' AS '))
+            ->then(Sql::identifier('laravel_table'))
+            ->then(Sql::raw(' WHERE '))
+            ->then($row)
+            ->then(Sql::raw(' <= '))
+            ->then(Sql::integer($limit));
+        if ($offset > 0)
+            $sql = $sql->then(Sql::raw(' AND '))
+                ->then($row)
+                ->then(Sql::raw(' > '))
+                ->then(Sql::integer($offset));
+        return $sql->then(Sql::raw(' ORDER BY '))->then($row);
+    }
+
+    // "INSERT INTO table (columns) VALUES (...), (...)"; every row lists the
+    // same columns, as Laravel requires.
+    public function compileInsert(
+        string $table,
+        vec<dict<string, \HackCompat\Scalar>> $values,
+    ): Sql {
+        return
+            $this->compileInsertWith(Sql::raw('INSERT INTO '), $table, $values);
+    }
+
+    public function compileInsertOrIgnore(
+        string $_table,
+        vec<dict<string, \HackCompat\Scalar>> $_values,
+    ): Sql {
+        throw new \RuntimeException(
+            'This database engine does not support inserting while ignoring errors.',
+        );
+    }
+
+    public function compileInsertOrIgnoreReturning(
+        string $_table,
+        vec<dict<string, \HackCompat\Scalar>> $_values,
+        vec<string> $_returning,
+        ?vec<string> $_uniqueBy,
+    ): Sql {
+        throw new \RuntimeException(
+            'This database engine does not support insert or ignore with returning.',
+        );
+    }
+
+    public function compileInsertGetId(
+        string $table,
+        dict<string, \HackCompat\Scalar> $values,
+        ?string $_sequence = null,
+    ): Sql {
+        return $this->compileInsert($table, vec[$values]);
+    }
+
+    // "INSERT INTO table (columns) <select>"; no columns inserts every column.
+    public function compileInsertUsing(
+        string $table,
+        vec<string> $columns,
+        Sql $query,
+    ): Sql {
+        return $this->compileInsertUsingWith(
+            Sql::raw('INSERT INTO '),
+            $table,
+            $columns,
+            $query,
+        );
+    }
+
+    public function compileInsertOrIgnoreUsing(
+        string $_table,
+        vec<string> $_columns,
+        Sql $_query,
+    ): Sql {
+        throw new \RuntimeException(
+            'This database engine does not support inserting while ignoring errors.',
+        );
+    }
+
+    protected function compileInsertWith(
+        Sql $keyword,
+        string $table,
+        vec<dict<string, \HackCompat\Scalar>> $values,
+    ): Sql {
+        $sql = $keyword->then(Sql::identifier($table));
+        $first = C\first($values);
+        if ($first is null || C\is_empty($first))
+            return $sql->then($this->compileDefaultValues());
+        $columns = Vec\map(Vec\keys($first), $name ==> Sql::identifier($name));
+        $rows = vec[];
+        foreach ($values as $row) {
+            $tuple = vec[];
+            foreach ($first as $name => $_) {
+                if (
+                    !C\contains_key($row, $name) ||
+                    C\count($row) !== C\count($first)
+                )
+                    throw new \InvalidArgumentException(
+                        'Every inserted row must have the same columns.',
+                    );
+                $tuple[] = Sql::value($row[$name]);
+            }
+            $rows[] = Sql::join($tuple, Sql::raw(', '))->parens();
+        }
+        return $sql->then(Sql::raw(' '))
+            ->then(Sql::join($columns, Sql::raw(', '))->parens())
+            ->then(Sql::raw(' VALUES '))
+            ->then(Sql::join($rows, Sql::raw(', ')));
+    }
+
+    // An insert of one row of column defaults.
+    protected function compileDefaultValues(): Sql {
+        return Sql::raw(' DEFAULT VALUES');
+    }
+
+    protected function compileInsertUsingWith(
+        Sql $keyword,
+        string $table,
+        vec<string> $columns,
+        Sql $query,
+    ): Sql {
+        $sql = $keyword->then(Sql::identifier($table));
+        if (!C\is_empty($columns))
+            $sql = $sql->then(Sql::raw(' '))
+                ->then(
+                    Sql::join(
+                        Vec\map($columns, $column ==> Sql::identifier($column)),
+                        Sql::raw(', '),
+                    )->parens(),
+                );
+        return $sql->then(Sql::raw(' '))->then($query);
+    }
+
+    // "UPDATE table [joins] SET ... WHERE ... [LIMIT n]".
+    public function compileUpdate(UpdateComponents $query): Sql {
+        $joins = $query['joins'];
+        $sql = Sql::raw('UPDATE ')->then(Sql::identifier($query['table']))
+            ->then($this->compileJoins($joins))
+            ->then(Sql::raw(' SET '))
+            ->then($query['assignments'])
+            ->then($this->compileWheres($query['where']));
+        $limit = $query['limit'] ?? null;
+        return $limit is null || !C\is_empty($joins)
+            ? $sql
+            : $sql->then($this->compileLimit($limit));
     }
 
     public function compileWheres(Sql $predicate): Sql {

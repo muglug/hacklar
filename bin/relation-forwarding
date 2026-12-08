@@ -187,6 +187,10 @@ def render(name, method):
     # written against the relation's query type.
     if any(re.search(r"\):\s*[^,]*\bthis\b", p) for p in raw_params):
         return None
+    # Hack has no type access on a generic, so TQuery::TInsert cannot stand
+    # in for the builder's this::TInsert row shapes.
+    if any("this::" in p for p in raw_params):
+        return None
     params = [re.sub(r"\bthis\b", "TQuery", p) for p in raw_params]
     returns_this = method["return"] == "this" and name not in RETURNS_COPY
     return_type = method["return"] if returns_this else re.sub(r"\bthis\b", "TQuery", method["return"])
@@ -261,6 +265,8 @@ def render_static(name, method):
     if any(re.search(r"\):\s*[^,]*\bthis\b", p) for p in raw_params):
         return None
     if any(p.startswith("inout ") for p in raw_params):
+        return None
+    if any("this::" in p for p in raw_params):
         return None
     params = [re.sub(r"\bthis\b", lambda _: BUILDER, p) for p in raw_params]
     return_type = re.sub(r"\bthis\b", lambda _: BUILDER, method["return"])

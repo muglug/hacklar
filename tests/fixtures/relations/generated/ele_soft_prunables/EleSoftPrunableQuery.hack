@@ -12,6 +12,8 @@ final class EleSoftPrunableQuery
     const vec<string> FIELDS = vec['id', 'name', 'deleted_at'];
     const vec<string> UPDATE_FIELDS = vec['id', 'name', 'deleted_at'];
     const vec<string> PRIMARY_KEY = vec['id'];
+    const type TInsert = EleSoftPrunableInsert;
+    const type TUpdate = EleSoftPrunableUpdate;
 
     private EleSoftPrunable $model;
 
@@ -45,6 +47,12 @@ final class EleSoftPrunableQuery
     protected function column<T>(
         \HH\EnumClass\Label<EleSoftPrunableFields, Hacklar\Column<T>> $key,
     ): Hacklar\Column<T> {
+        return EleSoftPrunableFields::valueOf($key);
+    }
+
+    protected function namedColumn(
+        \HH\EnumClass\Label<EleSoftPrunableFields, Hacklar\NamedColumn> $key,
+    ): Hacklar\NamedColumn {
         return EleSoftPrunableFields::valueOf($key);
     }
 

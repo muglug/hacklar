@@ -10,6 +10,8 @@ final class EleUuidItemQuery
     const vec<string> FIELDS = vec['id', 'name'];
     const vec<string> UPDATE_FIELDS = vec['name'];
     const vec<string> PRIMARY_KEY = vec['id'];
+    const type TInsert = EleUuidItemInsert;
+    const type TUpdate = EleUuidItemUpdate;
 
     private EleUuidItem $model;
 
@@ -43,6 +45,12 @@ final class EleUuidItemQuery
     protected function column<T>(
         \HH\EnumClass\Label<EleUuidItemFields, Hacklar\Column<T>> $key,
     ): Hacklar\Column<T> {
+        return EleUuidItemFields::valueOf($key);
+    }
+
+    protected function namedColumn(
+        \HH\EnumClass\Label<EleUuidItemFields, Hacklar\NamedColumn> $key,
+    ): Hacklar\NamedColumn {
         return EleUuidItemFields::valueOf($key);
     }
 

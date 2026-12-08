@@ -9,6 +9,8 @@ final class NoteLinksQuery
     const vec<string> FIELDS = vec['note_id', 'linked_type', 'linked_id'];
     const vec<string> UPDATE_FIELDS = vec[];
     const vec<string> PRIMARY_KEY = vec['note_id', 'linked_type', 'linked_id'];
+    const type TInsert = NoteLinksInsert;
+    const type TUpdate = nothing;
 
     private NoteLinks $model;
 
@@ -42,6 +44,12 @@ final class NoteLinksQuery
     protected function column<T>(
         \HH\EnumClass\Label<NoteLinksFields, Hacklar\Column<T>> $key,
     ): Hacklar\Column<T> {
+        return NoteLinksFields::valueOf($key);
+    }
+
+    protected function namedColumn(
+        \HH\EnumClass\Label<NoteLinksFields, Hacklar\NamedColumn> $key,
+    ): Hacklar\NamedColumn {
         return NoteLinksFields::valueOf($key);
     }
 

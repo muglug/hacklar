@@ -9,6 +9,8 @@ final class RelImageQuery
     const vec<string> FIELDS = vec['id', 'name'];
     const vec<string> UPDATE_FIELDS = vec['id', 'name'];
     const vec<string> PRIMARY_KEY = vec['id'];
+    const type TInsert = RelImageInsert;
+    const type TUpdate = RelImageUpdate;
 
     private RelImage $model;
 
@@ -37,6 +39,12 @@ final class RelImageQuery
     protected function column<T>(
         \HH\EnumClass\Label<RelImageFields, Hacklar\Column<T>> $key,
     ): Hacklar\Column<T> {
+        return RelImageFields::valueOf($key);
+    }
+
+    protected function namedColumn(
+        \HH\EnumClass\Label<RelImageFields, Hacklar\NamedColumn> $key,
+    ): Hacklar\NamedColumn {
         return RelImageFields::valueOf($key);
     }
 

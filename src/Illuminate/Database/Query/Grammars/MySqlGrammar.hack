@@ -2,7 +2,7 @@ namespace Illuminate\Database\Query\Grammars;
 
 use namespace HH\Lib\{Str, Vec};
 use type HackCompat\Database\{DatePart, IndexHintType};
-use type Illuminate\Database\Query\IndexHint;
+use type Illuminate\Database\Query\{IndexHint, JoinLateralClause};
 use type Hacklar\Sql;
 
 // Laravel's MySQL query grammar.
@@ -143,5 +143,52 @@ class MySqlGrammar extends Grammar {
             ->then(Sql::raw(', '))
             ->then($path)
             ->then(Sql::raw('))'));
+    }
+
+    <<__Override>>
+    public function compileJoinLateral<TParent, TJoined>(
+        JoinLateralClause<TParent, TJoined> $join,
+        Sql $expression,
+    ): Sql {
+        return ($join->type === 'left' ? Sql::raw('LEFT') : Sql::raw('INNER'))
+            ->then(Sql::raw(' JOIN LATERAL '))
+            ->then($expression)
+            ->then(Sql::raw(' ON TRUE'));
+    }
+
+    <<__Override>>
+    protected function supportsStraightJoins(): bool {
+        return true;
+    }
+
+    <<__Override>>
+    protected function compileDefaultValues(): Sql {
+        return Sql::raw(' () VALUES ()');
+    }
+
+    <<__Override>>
+    public function compileInsertOrIgnore(
+        string $table,
+        vec<dict<string, \HackCompat\Scalar>> $values,
+    ): Sql {
+        return $this->compileInsertWith(
+            Sql::raw('INSERT IGNORE INTO '),
+            $table,
+            $values,
+        );
+    }
+
+    <<__Override>>
+    public function compileInsertOrIgnoreUsing(
+        string $table,
+        vec<string> $columns,
+        Sql $query,
+    ): Sql {
+        return $this->compileInsertUsingWith(
+            Sql::raw('INSERT IGNORE INTO '),
+            $table,
+            $columns,
+            $query,
+        );
     }
 }

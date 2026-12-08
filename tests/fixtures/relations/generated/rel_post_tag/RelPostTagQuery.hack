@@ -11,6 +11,8 @@ final class RelPostTagQuery
         vec['post_id', 'tag_id', 'flag', 'created_at', 'updated_at'];
     const vec<string> UPDATE_FIELDS = vec[];
     const vec<string> PRIMARY_KEY = vec['post_id', 'tag_id'];
+    const type TInsert = RelPostTagInsert;
+    const type TUpdate = nothing;
 
     private RelPostTag $model;
 
@@ -44,6 +46,12 @@ final class RelPostTagQuery
     protected function column<T>(
         \HH\EnumClass\Label<RelPostTagFields, Hacklar\Column<T>> $key,
     ): Hacklar\Column<T> {
+        return RelPostTagFields::valueOf($key);
+    }
+
+    protected function namedColumn(
+        \HH\EnumClass\Label<RelPostTagFields, Hacklar\NamedColumn> $key,
+    ): Hacklar\NamedColumn {
         return RelPostTagFields::valueOf($key);
     }
 

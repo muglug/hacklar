@@ -12,6 +12,8 @@ final class EleBroadcastItemQuery
     const vec<string> FIELDS = vec['id', 'name', 'deleted_at'];
     const vec<string> UPDATE_FIELDS = vec['id', 'name', 'deleted_at'];
     const vec<string> PRIMARY_KEY = vec['id'];
+    const type TInsert = EleBroadcastItemInsert;
+    const type TUpdate = EleBroadcastItemUpdate;
 
     private EleBroadcastItem $model;
 
@@ -45,6 +47,12 @@ final class EleBroadcastItemQuery
     protected function column<T>(
         \HH\EnumClass\Label<EleBroadcastItemFields, Hacklar\Column<T>> $key,
     ): Hacklar\Column<T> {
+        return EleBroadcastItemFields::valueOf($key);
+    }
+
+    protected function namedColumn(
+        \HH\EnumClass\Label<EleBroadcastItemFields, Hacklar\NamedColumn> $key,
+    ): Hacklar\NamedColumn {
         return EleBroadcastItemFields::valueOf($key);
     }
 

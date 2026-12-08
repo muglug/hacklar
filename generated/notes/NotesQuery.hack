@@ -9,6 +9,8 @@ final class NotesQuery
     const vec<string> FIELDS = vec['id', 'body', 'subject_type', 'subject_id'];
     const vec<string> UPDATE_FIELDS = vec['body', 'subject_type', 'subject_id'];
     const vec<string> PRIMARY_KEY = vec['id'];
+    const type TInsert = NotesInsert;
+    const type TUpdate = NotesUpdate;
 
     private Notes $model;
 
@@ -37,6 +39,12 @@ final class NotesQuery
     protected function column<T>(
         \HH\EnumClass\Label<NotesFields, Hacklar\Column<T>> $key,
     ): Hacklar\Column<T> {
+        return NotesFields::valueOf($key);
+    }
+
+    protected function namedColumn(
+        \HH\EnumClass\Label<NotesFields, Hacklar\NamedColumn> $key,
+    ): Hacklar\NamedColumn {
         return NotesFields::valueOf($key);
     }
 

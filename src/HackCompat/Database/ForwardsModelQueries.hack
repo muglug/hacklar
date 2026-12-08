@@ -10,10 +10,25 @@ trait ForwardsModelQueries<TFields, TModel> {
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel>;
 
     <<__NeedsConcrete>>
+    public static function addSelect(
+        \HH\EnumClass\Label<TFields, \Hacklar\NamedColumn> ...$columns
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->addSelect(...$columns);
+    }
+
+    <<__NeedsConcrete>>
     public static function afterQuery(
         \Illuminate\Database\Eloquent\AfterQueryCallback<TModel> $callback,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
         return static::forwardedQuery()->afterQuery($callback);
+    }
+
+    <<__NeedsConcrete>>
+    public static function aggregate(
+        \HackCompat\Database\Aggregate $function,
+        \HH\EnumClass\Label<TFields, \Hacklar\NamedColumn> ...$columns
+    ): Awaitable<mixed> {
+        return static::forwardedQuery()->aggregate($function, ...$columns);
     }
 
     <<__NeedsConcrete>>
@@ -123,6 +138,13 @@ trait ForwardsModelQueries<TFields, TModel> {
     }
 
     <<__NeedsConcrete>>
+    public static function cleanBindings(
+        vec<mixed> $bindings,
+    ): vec<\HackCompat\Scalar> {
+        return static::forwardedQuery()->cleanBindings($bindings);
+    }
+
+    <<__NeedsConcrete>>
     public static function clone(
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
         return static::forwardedQuery()->clone();
@@ -153,6 +175,24 @@ trait ForwardsModelQueries<TFields, TModel> {
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
     ): Awaitable<int> {
         return static::forwardedQuery()->countDistinct<T>($key);
+    }
+
+    <<__NeedsConcrete>>
+    public static function crossJoin<TJoined>(
+        \Illuminate\Database\Query\Builder<TJoined> $table,
+        ?(function(
+            \Illuminate\Database\Query\JoinClause<TFields, TJoined>,
+        ): mixed) $first = null,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->crossJoin<TJoined>($table, $first);
+    }
+
+    <<__NeedsConcrete>>
+    public static function crossJoinSub<TJoined>(
+        \Illuminate\Database\Query\Builder<TJoined> $query,
+        string $as,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->crossJoinSub<TJoined>($query, $as);
     }
 
     <<__NeedsConcrete>>
@@ -347,6 +387,28 @@ trait ForwardsModelQueries<TFields, TModel> {
     }
 
     <<__NeedsConcrete>>
+    public static function from(
+        ?string $as = null,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->from($as);
+    }
+
+    <<__NeedsConcrete>>
+    public static function fromRaw(
+        \Hacklar\Sql $expression,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->fromRaw($expression);
+    }
+
+    <<__NeedsConcrete>>
+    public static function fromSub<TOther>(
+        \Illuminate\Database\Query\Builder<TOther> $query,
+        string $as,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->fromSub<TOther>($query, $as);
+    }
+
+    <<__NeedsConcrete>>
     public static function get(): Awaitable<vec<TModel>> {
         return static::forwardedQuery()->get();
     }
@@ -396,9 +458,21 @@ trait ForwardsModelQueries<TFields, TModel> {
     }
 
     <<__NeedsConcrete>>
+    public static function getProcessor(
+    ): \Illuminate\Database\Query\Processors\Processor {
+        return static::forwardedQuery()->getProcessor();
+    }
+
+    <<__NeedsConcrete>>
     public static function getQuery(
     ): \Illuminate\Database\Query\Builder<TFields> {
         return static::forwardedQuery()->getQuery();
+    }
+
+    <<__NeedsConcrete>>
+    public static function getRawBindings(
+    ): dict<string, vec<\HackCompat\Scalar>> {
+        return static::forwardedQuery()->getRawBindings();
     }
 
     <<__NeedsConcrete>>
@@ -413,6 +487,14 @@ trait ForwardsModelQueries<TFields, TModel> {
         \Hacklar\Sql $sql,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
         return static::forwardedQuery()->groupByRaw($sql);
+    }
+
+    <<__NeedsConcrete>>
+    public static function groupLimit<T>(
+        int $value,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->groupLimit<T>($value, $column);
     }
 
     <<__NeedsConcrete>>
@@ -525,6 +607,80 @@ trait ForwardsModelQueries<TFields, TModel> {
     }
 
     <<__NeedsConcrete>>
+    public static function insertOrIgnoreUsing<TOther>(
+        vec<\HH\MemberOf<TFields, \Hacklar\NamedColumn>> $columns,
+        \Illuminate\Database\Query\Builder<TOther> $query,
+    ): Awaitable<int> {
+        return static::forwardedQuery()->insertOrIgnoreUsing<TOther>(
+            $columns,
+            $query,
+        );
+    }
+
+    <<__NeedsConcrete>>
+    public static function insertUsing<TOther>(
+        vec<\HH\MemberOf<TFields, \Hacklar\NamedColumn>> $columns,
+        \Illuminate\Database\Query\Builder<TOther> $query,
+    ): Awaitable<int> {
+        return static::forwardedQuery()->insertUsing<TOther>($columns, $query);
+    }
+
+    <<__NeedsConcrete>>
+    public static function join<TJoined>(
+        \Illuminate\Database\Query\Builder<TJoined> $table,
+        (function(
+            \Illuminate\Database\Query\JoinClause<TFields, TJoined>,
+        ): mixed) $first,
+        string $type = 'inner',
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->join<TJoined>($table, $first, $type);
+    }
+
+    <<__NeedsConcrete>>
+    public static function joinLateral<TJoined>(
+        \Illuminate\Database\Query\Builder<TJoined> $query,
+        string $as,
+        string $type = 'inner',
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return
+            static::forwardedQuery()->joinLateral<TJoined>($query, $as, $type);
+    }
+
+    <<__NeedsConcrete>>
+    public static function joinSub<TJoined>(
+        \Illuminate\Database\Query\Builder<TJoined> $query,
+        string $as,
+        (function(
+            \Illuminate\Database\Query\JoinClause<TFields, TJoined>,
+        ): mixed) $first,
+        string $type = 'inner',
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->joinSub<TJoined>(
+            $query,
+            $as,
+            $first,
+            $type,
+        );
+    }
+
+    <<__NeedsConcrete>>
+    public static function joinWhere<TJoined, T as \HackCompat\Scalar>(
+        \Illuminate\Database\Query\Builder<TJoined> $table,
+        \HH\EnumClass\Label<TJoined, \Hacklar\Column<T>> $first,
+        T $value,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+        string $type = 'inner',
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->joinWhere<TJoined, T>(
+            $table,
+            $first,
+            $value,
+            $operator,
+            $type,
+        );
+    }
+
+    <<__NeedsConcrete>>
     public static function latest<T>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
@@ -562,6 +718,51 @@ trait ForwardsModelQueries<TFields, TModel> {
     }
 
     <<__NeedsConcrete>>
+    public static function leftJoin<TJoined>(
+        \Illuminate\Database\Query\Builder<TJoined> $table,
+        (function(
+            \Illuminate\Database\Query\JoinClause<TFields, TJoined>,
+        ): mixed) $first,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->leftJoin<TJoined>($table, $first);
+    }
+
+    <<__NeedsConcrete>>
+    public static function leftJoinLateral<TJoined>(
+        \Illuminate\Database\Query\Builder<TJoined> $query,
+        string $as,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->leftJoinLateral<TJoined>($query, $as);
+    }
+
+    <<__NeedsConcrete>>
+    public static function leftJoinSub<TJoined>(
+        \Illuminate\Database\Query\Builder<TJoined> $query,
+        string $as,
+        (function(
+            \Illuminate\Database\Query\JoinClause<TFields, TJoined>,
+        ): mixed) $first,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return
+            static::forwardedQuery()->leftJoinSub<TJoined>($query, $as, $first);
+    }
+
+    <<__NeedsConcrete>>
+    public static function leftJoinWhere<TJoined, T as \HackCompat\Scalar>(
+        \Illuminate\Database\Query\Builder<TJoined> $table,
+        \HH\EnumClass\Label<TJoined, \Hacklar\Column<T>> $first,
+        T $value,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->leftJoinWhere<TJoined, T>(
+            $table,
+            $first,
+            $value,
+            $operator,
+        );
+    }
+
+    <<__NeedsConcrete>>
     public static function limit(
         int $value,
         int $offset = 0,
@@ -574,6 +775,12 @@ trait ForwardsModelQueries<TFields, TModel> {
         bool $value = true,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
         return static::forwardedQuery()->lock($value);
+    }
+
+    <<__NeedsConcrete>>
+    public static function lockForNoKeyUpdate(
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->lockForNoKeyUpdate();
     }
 
     <<__NeedsConcrete>>
@@ -590,10 +797,26 @@ trait ForwardsModelQueries<TFields, TModel> {
     }
 
     <<__NeedsConcrete>>
+    public static function mergeWheres(
+        vec<\Hacklar\Sql> $wheres,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->mergeWheres($wheres);
+    }
+
+    <<__NeedsConcrete>>
     public static function min<T as \HackCompat\Scalar>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
     ): Awaitable<?T> {
         return static::forwardedQuery()->min<T>($column);
+    }
+
+    <<__NeedsConcrete>>
+    public static function numericAggregate(
+        \HackCompat\Database\Aggregate $function,
+        \HH\EnumClass\Label<TFields, \Hacklar\NamedColumn> ...$columns
+    ): Awaitable<num> {
+        return
+            static::forwardedQuery()->numericAggregate($function, ...$columns);
     }
 
     <<__NeedsConcrete>>
@@ -1409,6 +1632,14 @@ trait ForwardsModelQueries<TFields, TModel> {
     }
 
     <<__NeedsConcrete>>
+    public static function qualifiedColumn<T>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        ?string $table = null,
+    ): \Hacklar\Sql {
+        return static::forwardedQuery()->qualifiedColumn<T>($column, $table);
+    }
+
+    <<__NeedsConcrete>>
     public static function qualifyColumn<T>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
     ): string {
@@ -1420,6 +1651,13 @@ trait ForwardsModelQueries<TFields, TModel> {
         vec<\HH\MemberOf<TFields, \Hacklar\NamedColumn>> $columns,
     ): vec<string> {
         return static::forwardedQuery()->qualifyColumns($columns);
+    }
+
+    <<__NeedsConcrete>>
+    public static function raw(
+        \Hacklar\Sql $value,
+    ): \Illuminate\Database\Query\Expression {
+        return static::forwardedQuery()->raw($value);
     }
 
     <<__NeedsConcrete>>
@@ -1476,12 +1714,82 @@ trait ForwardsModelQueries<TFields, TModel> {
     }
 
     <<__NeedsConcrete>>
+    public static function rightJoin<TJoined>(
+        \Illuminate\Database\Query\Builder<TJoined> $table,
+        (function(
+            \Illuminate\Database\Query\JoinClause<TFields, TJoined>,
+        ): mixed) $first,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->rightJoin<TJoined>($table, $first);
+    }
+
+    <<__NeedsConcrete>>
+    public static function rightJoinSub<TJoined>(
+        \Illuminate\Database\Query\Builder<TJoined> $query,
+        string $as,
+        (function(
+            \Illuminate\Database\Query\JoinClause<TFields, TJoined>,
+        ): mixed) $first,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->rightJoinSub<TJoined>(
+            $query,
+            $as,
+            $first,
+        );
+    }
+
+    <<__NeedsConcrete>>
+    public static function rightJoinWhere<TJoined, T as \HackCompat\Scalar>(
+        \Illuminate\Database\Query\Builder<TJoined> $table,
+        \HH\EnumClass\Label<TJoined, \Hacklar\Column<T>> $first,
+        T $value,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->rightJoinWhere<TJoined, T>(
+            $table,
+            $first,
+            $value,
+            $operator,
+        );
+    }
+
+    <<__NeedsConcrete>>
     public static function scopes(
         (function(
             \Illuminate\Database\Eloquent\Builder<TFields, TModel>,
         ): mixed) ...$scopes
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
         return static::forwardedQuery()->scopes(...$scopes);
+    }
+
+    <<__NeedsConcrete>>
+    public static function select(
+        \HH\EnumClass\Label<TFields, \Hacklar\NamedColumn> ...$columns
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->select(...$columns);
+    }
+
+    <<__NeedsConcrete>>
+    public static function selectExpression(
+        \Illuminate\Contracts\Database\Query\Expression $expression,
+        string $as,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->selectExpression($expression, $as);
+    }
+
+    <<__NeedsConcrete>>
+    public static function selectRaw(
+        \Hacklar\Sql $expression,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->selectRaw($expression);
+    }
+
+    <<__NeedsConcrete>>
+    public static function selectSub<TOther>(
+        \Illuminate\Database\Query\Builder<TOther> $query,
+        string $as,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->selectSub<TOther>($query, $as);
     }
 
     <<__NeedsConcrete>>
@@ -1527,6 +1835,46 @@ trait ForwardsModelQueries<TFields, TModel> {
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
     ): Awaitable<T> {
         return static::forwardedQuery()->soleValue<T>($column);
+    }
+
+    <<__NeedsConcrete>>
+    public static function straightJoin<TJoined>(
+        \Illuminate\Database\Query\Builder<TJoined> $table,
+        (function(
+            \Illuminate\Database\Query\JoinClause<TFields, TJoined>,
+        ): mixed) $first,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->straightJoin<TJoined>($table, $first);
+    }
+
+    <<__NeedsConcrete>>
+    public static function straightJoinSub<TJoined>(
+        \Illuminate\Database\Query\Builder<TJoined> $query,
+        string $as,
+        (function(
+            \Illuminate\Database\Query\JoinClause<TFields, TJoined>,
+        ): mixed) $first,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->straightJoinSub<TJoined>(
+            $query,
+            $as,
+            $first,
+        );
+    }
+
+    <<__NeedsConcrete>>
+    public static function straightJoinWhere<TJoined, T as \HackCompat\Scalar>(
+        \Illuminate\Database\Query\Builder<TJoined> $table,
+        \HH\EnumClass\Label<TJoined, \Hacklar\Column<T>> $first,
+        T $value,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->straightJoinWhere<TJoined, T>(
+            $table,
+            $first,
+            $value,
+            $operator,
+        );
     }
 
     <<__NeedsConcrete>>
@@ -1578,6 +1926,21 @@ trait ForwardsModelQueries<TFields, TModel> {
     <<__NeedsConcrete>>
     public static function truncate(): Awaitable<void> {
         return static::forwardedQuery()->truncate();
+    }
+
+    <<__NeedsConcrete>>
+    public static function union<TOther>(
+        \Illuminate\Database\Query\Builder<TOther> $query,
+        bool $all = false,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->union<TOther>($query, $all);
+    }
+
+    <<__NeedsConcrete>>
+    public static function unionAll<TOther>(
+        \Illuminate\Database\Query\Builder<TOther> $query,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->unionAll<TOther>($query);
     }
 
     <<__NeedsConcrete>>

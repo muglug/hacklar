@@ -10,6 +10,8 @@ final class RelContractQuery
     const vec<string> FIELDS = vec['id', 'user_id', 'title'];
     const vec<string> UPDATE_FIELDS = vec['id', 'user_id', 'title'];
     const vec<string> PRIMARY_KEY = vec['id'];
+    const type TInsert = RelContractInsert;
+    const type TUpdate = RelContractUpdate;
 
     private RelContract $model;
 
@@ -43,6 +45,12 @@ final class RelContractQuery
     protected function column<T>(
         \HH\EnumClass\Label<RelContractFields, Hacklar\Column<T>> $key,
     ): Hacklar\Column<T> {
+        return RelContractFields::valueOf($key);
+    }
+
+    protected function namedColumn(
+        \HH\EnumClass\Label<RelContractFields, Hacklar\NamedColumn> $key,
+    ): Hacklar\NamedColumn {
         return RelContractFields::valueOf($key);
     }
 

@@ -9,6 +9,8 @@ final class RelTagQuery
     const vec<string> FIELDS = vec['id', 'name'];
     const vec<string> UPDATE_FIELDS = vec['id', 'name'];
     const vec<string> PRIMARY_KEY = vec['id'];
+    const type TInsert = RelTagInsert;
+    const type TUpdate = RelTagUpdate;
 
     private RelTag $model;
 
@@ -37,6 +39,12 @@ final class RelTagQuery
     protected function column<T>(
         \HH\EnumClass\Label<RelTagFields, Hacklar\Column<T>> $key,
     ): Hacklar\Column<T> {
+        return RelTagFields::valueOf($key);
+    }
+
+    protected function namedColumn(
+        \HH\EnumClass\Label<RelTagFields, Hacklar\NamedColumn> $key,
+    ): Hacklar\NamedColumn {
         return RelTagFields::valueOf($key);
     }
 

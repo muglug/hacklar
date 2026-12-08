@@ -267,7 +267,7 @@ abstract class Builder<TFields, TModel>
         )
             ->then(\Hacklar\Sql::raw(' AS lara_json_value'));
         $builder = $this->applyScopes();
-        $result = await $builder->read($builder->select($projection));
+        $result = await $builder->read($builder->selectSql($projection));
         $values = vec[];
         foreach ($result['rows'] as $row) {
             $json = $row['lara_json_value'] ?? null;
@@ -298,8 +298,8 @@ abstract class Builder<TFields, TModel>
             !$builder->locking,
             'A related-model predicate cannot lock rows',
         );
-        $selected = $builder->select(
-            \Hacklar\Sql::identifier($this->column($key)->name()),
+        $selected = $builder->selectSql(
+            $builder->columnSql($this->column($key)->name()),
         );
         // MySQL requires a derived table if a subquery used by IN has a LIMIT.
         return $builder->take is null
@@ -587,11 +587,11 @@ abstract class Builder<TFields, TModel>
         vec<string> $names,
     ): Awaitable<vec<\HackCompat\RawRow>> {
         $fields = vec[];
-        foreach ($names as $name)
-            $fields[] = \Hacklar\Sql::identifier($name);
         $builder = $this->applyScopes();
+        foreach ($names as $name)
+            $fields[] = $builder->columnSql($name);
         $result = await $builder->read(
-            $builder->select(
+            $builder->selectSql(
                 \Hacklar\Sql::join($fields, \Hacklar\Sql::raw(', ')),
             ),
         );
@@ -610,14 +610,14 @@ abstract class Builder<TFields, TModel>
     }
 
     private function projectedModelColumns(): Sql {
-        $columns = vec[$this->modelColumns()];
+        $columns = vec[$this->projection()];
         foreach ($this->aggregateProjections as $projection)
             $columns[] = $projection->toSql($this->db, static::TABLE);
         return Sql::join($columns, Sql::raw(', '));
     }
 
     private function selectModel(): Sql {
-        return $this->select($this->projectedModelColumns());
+        return $this->selectSql($this->projectedModelColumns());
     }
 
     public async function hydrate(
@@ -657,7 +657,8 @@ abstract class Builder<TFields, TModel>
 
     public async function getModels(): Awaitable<vec<TModel>> {
         $result = await $this->read($this->selectModel());
-        return await $this->hydrate($result['rows']);
+        return
+            await $this->hydrate($this->withoutGroupLimitKeys($result['rows']));
     }
 
     public function get(): Awaitable<vec<TModel>> {
@@ -921,8 +922,16 @@ abstract class Builder<TFields, TModel>
         );
     }
 
+    // The rows a write changes: its where clauses, or for a limited,
+    // joined or derived query, the primary keys that query selects.
     private function writePredicate(): \Hacklar\Sql {
-        if ($this->take is null && ($this->skip ?? 0) === 0)
+        if (
+            $this->take is null &&
+            ($this->skip ?? 0) === 0 &&
+            !$this->isJoined() &&
+            $this->fromExpression is null &&
+            $this->alias is null
+        )
             return $this->predicate();
         $keys = \HH\Lib\Vec\map(
             static::PRIMARY_KEY,
@@ -930,7 +939,13 @@ abstract class Builder<TFields, TModel>
         );
         invariant(!C\is_empty($keys), 'A limited write requires a primary key');
         $columns = \Hacklar\Sql::join($keys, \Hacklar\Sql::raw(', '));
-        $selected = $this->select($columns);
+        $selected = $this->selectSql(\Hacklar\Sql::join(
+            \HH\Lib\Vec\map(
+                static::PRIMARY_KEY,
+                $key ==> $this->columnSql($key),
+            ),
+            \Hacklar\Sql::raw(', '),
+        ));
         return (C\count($keys) === 1 ? $columns : $columns->parens())
             ->then(\Hacklar\Sql::raw(' IN (SELECT * FROM '))
             ->then($selected->parens())
@@ -1058,11 +1073,20 @@ abstract class Builder<TFields, TModel>
         // MySQL rejects index hints on single-table DELETE.
         $builder = clone $this;
         $builder->indexHint = null;
-        // A limited delete removes the selected keys, as Laravel's grammars
-        // compile DELETE ... LIMIT for drivers without it.
+        // A limited, joined or derived delete removes the selected keys, as
+        // Laravel's grammars compile DELETE ... LIMIT and joined deletes for
+        // drivers without them.
+        $grammar = $builder->getGrammar();
         $from = $builder->oneOfMany is null &&
-            ($builder->take is nonnull || ($builder->skip ?? 0) > 0)
-            ? $builder->fromPredicate($builder->writePredicate())
+            (
+                $builder->take is nonnull ||
+                ($builder->skip ?? 0) > 0 ||
+                $builder->isJoined() ||
+                $builder->fromExpression is nonnull ||
+                $builder->alias is nonnull
+            )
+            ? $grammar->compileFrom(static::TABLE)
+                ->then($grammar->compileWheres($builder->writePredicate()))
             : $builder->fromWhere();
         $result = await $this->db
             ->execute(\Hacklar\Sql::raw('DELETE')->then($from));

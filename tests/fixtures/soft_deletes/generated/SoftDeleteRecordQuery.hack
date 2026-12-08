@@ -12,6 +12,8 @@ final class SoftDeleteRecordQuery
     const vec<string> FIELDS = vec['id', 'name', 'archived_at', 'updated_at'];
     const vec<string> UPDATE_FIELDS = vec['name', 'updated_at'];
     const vec<string> PRIMARY_KEY = vec['id'];
+    const type TInsert = SoftDeleteRecordInsert;
+    const type TUpdate = SoftDeleteRecordUpdate;
 
     private SoftDeleteRecord $model;
 
@@ -45,6 +47,12 @@ final class SoftDeleteRecordQuery
     protected function column<T>(
         \HH\EnumClass\Label<SoftDeleteRecordFields, Hacklar\Column<T>> $key,
     ): Hacklar\Column<T> {
+        return SoftDeleteRecordFields::valueOf($key);
+    }
+
+    protected function namedColumn(
+        \HH\EnumClass\Label<SoftDeleteRecordFields, Hacklar\NamedColumn> $key,
+    ): Hacklar\NamedColumn {
         return SoftDeleteRecordFields::valueOf($key);
     }
 
