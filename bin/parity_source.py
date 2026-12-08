@@ -152,6 +152,87 @@ def import_aliases(parts):
     return aliases
 
 
+def doc_lines(doc):
+    """The docblock body with the leading ` * ` of each line removed."""
+    body = doc.strip()
+    body = body[3:] if body.startswith("/**") else body
+    body = body[:-2] if body.endswith("*/") else body
+    return "\n".join(re.sub(r"^\s*\*? ?", "", line) for line in body.split("\n"))
+
+
+def doc_type(text, start):
+    """Read one PHPDoc type at start, across lines while brackets are open.
+
+    A type ends at whitespace outside brackets, except around `|`, `&` and the
+    `:` of a callable return type (`callable(int): bool`)."""
+    index = start
+    while index < len(text) and text[index] in " \t":
+        index += 1
+    out, depth = [], 0
+    while index < len(text):
+        character = text[index]
+        if character in "'\"":
+            end = text.find(character, index + 1)
+            end = len(text) - 1 if end < 0 else end
+            out.append(text[index:end + 1])
+            index = end + 1
+            continue
+        if character in "<({[":
+            depth += 1
+        elif character in ">)}]":
+            if depth == 0:
+                break
+            depth -= 1
+        elif character.isspace():
+            ahead = index
+            while ahead < len(text) and text[ahead].isspace() and (depth or text[ahead] != "\n"):
+                ahead += 1
+            joined = ahead < len(text) and (depth or text[ahead] in "|&:" or (out and out[-1][-1] in "|&:"))
+            if not joined:
+                break
+            out.append(" ")
+            index = ahead
+            continue
+        out.append(character)
+        index += 1
+    return "".join(out).strip(), index
+
+
+def doc_tags(doc):
+    """@param, @return and @template types from a PHPDoc block."""
+    text = doc_lines(doc)
+    params, returns, templates = {}, None, []
+    for match in re.finditer(r"@(?:phpstan-|psalm-)?(param|return|template(?:-covariant|-contravariant)?)\b", text):
+        value, end = doc_type(text, match.end())
+        if not value:
+            continue
+        tag = match.group(1)
+        if tag == "param":
+            name = re.match(r"\s*(?:&\s*)?(?:\.\.\.\s*)?\$(\w+)", text[end:])
+            if name and name.group(1) not in params:
+                params[name.group(1)] = value
+        elif tag == "return":
+            returns = returns or value
+        else:
+            bound = re.match(r"\s+(?:of|as)\s+", text[end:])
+            templates.append([value, doc_type(text, end + bound.end())[0] if bound else None])
+    return params, returns, templates
+
+
+def hack_generics(tokens):
+    """[name, bound] pairs from a Hack `<...>` generic parameter list."""
+    result = []
+    for part in split(tokens):
+        words = [t for t in part if t.text not in {"+", "-", "reify"}]
+        if words and words[0].text == "<" and len(words) > 1 and words[1].text == "<":
+            words = words[next(i for i in range(2, len(words)) if words[i].text == ">" and words[i - 1].text == ">") + 1:]
+        if not words:
+            continue
+        bound = next((i for i, t in enumerate(words) if t.text == "as"), None)
+        result.append([words[0].text, compact(words[bound + 1:]) if bound is not None else None])
+    return result
+
+
 def documented_methods(doc, origin, path, line):
     result = {}
     for match in re.finditer(r"@method\s+(?:(static)\s+)?([^\n]+?)\s+(\w+)\(", doc):
@@ -197,6 +278,16 @@ def parse(source, path, language="hack"):
             end = matching(tokens, header_end)
             node = {"kind": text, "path": path, "line": tokens[index].line,
                     "parents": [], "interfaces": [], "traits": [], "trait_aliases": [], "methods": {}}
+            if index > 0 and tokens[index - 1].text == "final":
+                node["final"] = True
+            class_docs = [t for t in tokens[:index] if t.kind == "doc"]
+            if language == "php":
+                class_generics = doc_tags(class_docs[-1].text)[2] if class_docs else []
+            else:
+                class_generics = (hack_generics(tokens[name_index + 2:matching(tokens, name_index + 1)])
+                                  if tokens[name_index + 1].text == "<" else [])
+            if class_generics:
+                node["generics"] = class_generics
             if text == "enum":
                 backing_type = tokens[index + 3].text if tokens[index + 2].text == ":" else None
                 node["enum"] = {"backing_type": backing_type, "cases": {}}
@@ -253,8 +344,9 @@ def parse(source, path, language="hack"):
                 elif current == "function" and pos + 1 < end and tokens[pos + 1].text != "(":
                     method_index = pos + (2 if tokens[pos + 1].text == "&" else 1)
                     method = tokens[method_index].text
-                    param_start = method_index + 1
+                    param_start, generics = method_index + 1, []
                     if tokens[param_start].text == "<":
+                        generics = hack_generics(tokens[param_start + 1:matching(tokens, param_start)])
                         param_start = matching(tokens, param_start) + 1
                     if tokens[param_start].text != "(":
                         raise ValueError(f"Invalid signature at {path}:{tokens[pos].line}")
@@ -267,12 +359,14 @@ def parse(source, path, language="hack"):
                         tail_end += 1
                     tail = tokens[param_end + 1:tail_end]
                     colon = next((i for i, t in enumerate(tail) if t.text == ":"), None)
+                    # A Hack `where` constraint follows the return type.
+                    where = next((i for i, t in enumerate(tail) if t.text == "where"), len(tail))
                     prefix = tokens[boundary:pos]
                     words = {t.text for t in prefix if t.kind != "doc"}
                     docs = [t.text for t in prefix if t.kind == "doc"]
-                    doc_return = re.search(r"@return\s+([^\n]+)", docs[-1]) if docs else None
-                    doc_params = dict((name, typ.strip()) for typ, name in
-                        re.findall(r"@param\s+([^\n]+?)\s+\$(\w+)", docs[-1])) if docs else {}
+                    doc_params, doc_return, doc_generics = doc_tags(docs[-1]) if docs else ({}, None, [])
+                    if language == "php":
+                        generics = doc_generics
                     for param in params:
                         param["type"] = resolve_type(param["type"], aliases)
                         if param["name"] in doc_params:
@@ -284,10 +378,14 @@ def parse(source, path, language="hack"):
                         "parameters": params,
                         "required": max((i + 1 for i, p in enumerate(params) if not p["optional"] and not p["variadic"]), default=0),
                         "variadic": any(p["variadic"] for p in params),
-                        "return_type": resolve_type(compact(tail[colon + 1:]), aliases) if colon is not None else "",
-                        "doc_return": resolve_type(doc_return.group(1).rstrip(" */"), aliases) if doc_return else None,
+                        "return_type": resolve_type(compact(tail[colon + 1:where]), aliases) if colon is not None else "",
+                        "doc_return": resolve_type(doc_return, aliases) if doc_return else None,
                         "signature": source[tokens[pos].start:tokens[tail_end].start].strip(),
                     }
+                    # Type parameters let the comparator tell a generic from a class name.
+                    if generics:
+                        node["methods"][method]["generics"] = generics
+
                     pos = matching(tokens, tail_end) if tokens[tail_end].text == "{" else tail_end
                     boundary = pos + 1
                 elif current in {"{", "(", "["}:
@@ -299,6 +397,40 @@ def parse(source, path, language="hack"):
             index = end
         index += 1
     return symbols
+
+
+def type_aliases(source):
+    """Transparent Hack aliases (`type` and `case type`, not `newtype`) by full name:
+    {"params": [...], "type": text}. A comparison may expand them; they name the same type."""
+    tokens = tokenize(source)
+    namespace, aliases, result, index = "", {}, {}, 0
+    while index < len(tokens):
+        text = tokens[index].text
+        if text == "namespace":
+            namespace = tokens[index + 1].text
+        elif text == "use":
+            end = next(i for i in range(index, len(tokens)) if tokens[i].text == ";")
+            aliases.update(import_aliases(tokens[index + 1:end]))
+            index = end
+        elif text == "{":
+            index = matching(tokens, index)
+        elif (text == "type" and index + 2 < len(tokens) and re.fullmatch(r"[A-Za-z_]\w*", tokens[index + 1].text)
+              and (index == 0 or tokens[index - 1].text in {";", "}", "case"} or tokens[index - 1].kind == "doc")):
+            name, start, params = tokens[index + 1].text, index + 2, []
+            if tokens[start].text == "<":
+                close = matching(tokens, start)
+                params = [g for g, _ in hack_generics(tokens[start + 1:close])]
+                start = close + 1
+            end = next(i for i in range(start, len(tokens)) if tokens[i].text == ";")
+            if tokens[start].text == "=":
+                body = tokens[start + 1:end]
+                where = next((i for i, t in enumerate(body) if t.text == "where"), len(body))
+                value = compact(body[:where]).lstrip("|")
+                full = namespace + "\\" + name if namespace else name
+                result[full] = {"params": params, "type": resolve_type(value, aliases)}
+            index = end
+        index += 1
+    return result
 
 
 def effective_methods(name, symbols, forwarding=None, visiting=None):
@@ -323,7 +455,9 @@ def effective_methods(name, symbols, forwarding=None, visiting=None):
                 copy["visibility"] = alias["visibility"]
             methods[alias["alias"] or alias["method"]] = copy
     methods.update(node.get("documented_methods", {}))
-    methods.update(node["methods"])
+    # Methods carry their class's type parameters so a comparison can tell them from class names.
+    methods.update({method: dict(signature, class_generics=node["generics"]) if node.get("generics") else signature
+                    for method, signature in node["methods"].items()})
     for target in (forwarding or {}).get(name, []):
         forwarded, missing = effective_methods(target, symbols, forwarding, visiting)
         for method, signature in forwarded.items():

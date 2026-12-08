@@ -10,16 +10,11 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "bin"))
-from parity_compare import compare, compare_enum, normalize_type
-from parity_source import effective_methods, parse
+from parity_compare import Context, compare, compare_enum, display_type, types_match
+from parity_source import doc_tags, effective_methods, parse
 
 
 class SourceTest(unittest.TestCase):
-    def test_type_normalization_preserves_union_alternatives(self):
-        self.assertEqual(normalize_type("array|string"), "array|string")
-        self.assertNotEqual(normalize_type("array|string"), normalize_type("dict<string,int>"))
-        self.assertEqual(normalize_type("?int"), normalize_type("int|null"))
-
     def test_unexpected_method_fingerprint_ignores_trailing_commas(self):
         def findings(signature):
             methods = parse(f"class A {{ public function extra{signature} {{}} }}", "source.hack")["A"]["methods"]
@@ -104,6 +99,38 @@ class SourceTest(unittest.TestCase):
         self.assertEqual([p["type"] for p in method["parameters"]], [r"Shared\Type", "helper", "VALUE"])
         self.assertEqual(method["return_type"], r"Shared\Result")
 
+    def test_phpdoc_types_span_lines_and_callable_parameters(self):
+        params, returns, templates = doc_tags("""/**
+         * @template TKey of array-key
+         * @template-covariant TValue
+         * @param  callable(int $signal): void  $callback  The handler.
+         * @param  mixed  ...$values
+         * @param  array{
+         *     name: string,
+         *     age?: int
+         * }  $person
+         * @return array<string, mixed> The result.
+         */""")
+        self.assertEqual(params, {"callback": "callable(int $signal): void", "values": "mixed",
+                                  "person": "array{ name: string, age?: int }"})
+        self.assertEqual(returns, "array<string, mixed>")
+        self.assertEqual(templates, [["TKey", "array-key"], ["TValue", None]])
+
+    def test_hack_generics_finality_and_where_constraints(self):
+        symbols = parse("""namespace Test;
+          final class Box<Tk as arraykey, +Tv> {
+            public function map<<<__Enforceable>> reify T, Tu as Tv>(T $x): Awaitable<int> where Tv as int {}
+          }
+        """, "source.hack")
+        node = symbols["Test\\Box"]
+        method = node["methods"]["map"]
+        self.assertTrue(node["final"])
+        self.assertEqual(method["generics"], [["T", None], ["Tu", "Tv"]])
+        self.assertEqual(node["generics"], [["Tk", "arraykey"], ["Tv", None]])
+        inherited, _ = effective_methods("Test\\Box", symbols)
+        self.assertEqual(inherited["map"]["class_generics"], [["Tk", "arraykey"], ["Tv", None]])
+        self.assertEqual(method["return_type"], "Awaitable<int>")
+
     def test_documented_macro_methods_are_not_lost(self):
         symbols = parse("""namespace Test;
           /** @method array validate(array $rules, ...$params) */
@@ -167,6 +194,191 @@ class SourceTest(unittest.TestCase):
         method = symbols["Test\\A"]["methods"]["real"]
         self.assertEqual(method["parameters"][0]["name"], "key")
         self.assertEqual(method["parameters"][0]["type"], "string")
+
+
+def method(origin="Test\\Thing", generics=(), class_generics=(), **extra):
+    return {"origin": origin, "generics": [list(g) for g in generics],
+            "class_generics": [list(g) for g in class_generics], **extra}
+
+
+class TypeTest(unittest.TestCase):
+    """The audit table in bin/parity_compare.py: sound translations match, real differences do not."""
+
+    def same(self, php, hack, parameter=True, php_method=None, hack_method=None, **options):
+        context = Context("Test\\Thing", php_method or method(), hack_method or method(), **options)
+        context.parameter = parameter
+        return types_match(php, hack, context)
+
+    def assertSound(self, php, hack, **options):
+        self.assertTrue(self.same(php, hack, **options), f"{php} -> {hack} should be a sound translation")
+
+    def assertDifferent(self, php, hack, **options):
+        self.assertFalse(self.same(php, hack, **options), f"{php} -> {hack} should stay a finding")
+
+    def test_scalar_spellings_and_refinements(self):
+        for php, hack in [("integer", "int"), ("boolean", "bool"), ("double", "float"), ("true|false", "bool"),
+                          ("non-empty-string", "string"), ("numeric-string", "string"), ("positive-int", "int"),
+                          ("int<0, max>", "int"), ("'asc'|'desc'", "string"), ("1|2|3", "int"),
+                          ("never", "noreturn"), ("\\Throwable", "Throwable")]:
+            self.assertSound(php, hack)
+        self.assertDifferent("string", "int")
+        self.assertDifferent("numeric", "num")
+        self.assertDifferent("'v'|'vv'|Symfony\\Output::VERBOSITY_*|null", "?arraykey")
+
+    def test_unions_and_nullability(self):
+        self.assertSound("int|string", "arraykey")
+        self.assertSound("array-key|null", "?arraykey")
+        self.assertSound("float|int", "num")
+        self.assertSound("?int", "int|null")
+        self.assertSound("string|null", "?string")
+        self.assertSound("mixed|null", "mixed")
+        self.assertSound("mixed", "?nonnull")
+        self.assertSound("mixed", "nonnull", parameter=False)
+        self.assertDifferent("mixed", "nonnull")
+        self.assertDifferent("string", "arraykey")
+        self.assertDifferent("int|string", "string")
+        self.assertDifferent("string", "?string", parameter=False)
+        self.assertDifferent("string|null", "string")
+        self.assertDifferent("UnitEnum|string", "string")
+        self.assertDifferent("mixed", "string", parameter=False)
+        self.assertDifferent("int", "mixed")
+
+    def test_static_self_and_forwarding(self):
+        self.assertSound("$this", "this", parameter=False)
+        self.assertSound("static", "this", parameter=False)
+        self.assertSound("self", "this", parameter=False)
+        self.assertSound("Thing", "this", parameter=False)
+        self.assertSound("self", "Test\\Thing", parameter=False)
+        self.assertDifferent("static", "Thing", parameter=False)
+        self.assertSound("static", "Thing", parameter=False, hack_final=True)
+        self.assertDifferent("static", "Test\\Other", parameter=False, hack_final=True)
+        self.assertDifferent("$this", "void", parameter=False)
+        collection = method(class_generics=[("TKey", None), ("TValue", None)], generics=[("TOther", None)])
+        hack_collection = method(class_generics=[("Tk", None), ("Tv", None)])
+        self.assertSound("static<TKey, TValue>", "this", parameter=False, php_method=collection,
+                         hack_method=hack_collection)
+        self.assertDifferent("static<TKey, TOther>", "Thing<Tk, Tv>", parameter=False, php_method=collection,
+                             hack_method=hack_collection, hack_final=True)
+        self.assertDifferent("static<int, static<TKey, TValue>>", "this", parameter=False,
+                             php_method=collection, hack_method=hack_collection)
+        forwarded = method("Test\\Query", forwarded_from="Test\\Builder")
+        self.assertSound("$this", "Test\\Builder<TFields>", parameter=False, php_method=forwarded,
+                         static_target="Test\\Builder")
+        self.assertDifferent("$this", "this", parameter=False, php_method=forwarded, static_target="Test\\Builder")
+        self.assertSound("$this", "this", parameter=False, php_method=forwarded)
+        self.assertDifferent("Test\\Query", "this", parameter=False, php_method=forwarded)
+
+    def test_callables_and_class_strings(self):
+        for php in ["callable", "Closure", "\\Closure(int): string", "callable(string $x): bool",
+                    "Closure(): (array<int>|string)"]:
+            self.assertSound(php, "(function(int): string)")
+        self.assertSound("(Closure(TValue): mixed)|null", "?(function(int): mixed)")
+        self.assertDifferent("\\Closure(): mixed|null", "(function(): mixed)")
+        self.assertDifferent("callable|string", "(function(): void)")
+        self.assertDifferent("callable", "HackCompat\\Console\\SignalHandler")
+        self.assertSound("class-string", "classname<T>", hack_method=method(generics=[("T", None)]))
+        self.assertSound("class-string<Test\\Model>", "classname<Test\\Model>")
+        self.assertSound("class-string<Test\\Model>", "class<Test\\Model>")
+        self.assertDifferent("class-string<Test\\Model>", "classname<nonnull>")
+        self.assertDifferent("string", "classname<Test\\Model>")
+
+    def test_arrays_compare_documented_elements(self):
+        for hack in ["vec<string>", "dict<string, int>", "keyset<int>", "shape('a' => int)", "(int, string)",
+                     "KeyedContainer<arraykey, mixed>", "Container<int>"]:
+            self.assertSound("array", hack)
+        self.assertSound("array<string, mixed>", "dict<string, mixed>")
+        self.assertSound("array<int, string>", "vec<string>")
+        self.assertSound("string[]", "vec<string>")
+        self.assertSound("array<string>", "keyset<string>")
+        self.assertSound("list<string>", "vec<string>")
+        self.assertSound("non-empty-list<int>", "vec<int>")
+        self.assertSound("array{a: int, b?: string}", "shape('a' => int, ?'b' => string)")
+        self.assertSound("array{int, string}", "(int, string)")
+        self.assertSound("(int|string)[]", "vec<arraykey>")
+        self.assertDifferent("array<string, mixed>", "vec<string>")
+        self.assertDifferent("array<string, mixed>", "dict<arraykey, mixed>")
+        self.assertDifferent("array<int, string>", "vec<arraykey>")
+        self.assertDifferent("list<string>", "dict<int, string>")
+        self.assertDifferent("array{a: int}", "shape('a' => string)")
+        self.assertDifferent("array{a: int}", "shape(?'a' => int)")
+        self.assertDifferent("array", "Traversable<mixed>")
+        self.assertDifferent("array|string", "vec<string>")
+        self.assertDifferent("Illuminate\\Contracts\\Support\\Arrayable|array", "vec<string>")
+        self.assertDifferent("array", "TInsert", hack_method=method(class_generics=[("TInsert", None)]))
+
+    def test_iterables(self):
+        self.assertSound("iterable", "Traversable<mixed>")
+        self.assertSound("iterable<string>", "Traversable<string>")
+        self.assertSound("iterable<string>", "KeyedTraversable<int, string>")
+        self.assertSound("iterable<int, string>", "KeyedTraversable<int, string>")
+        self.assertSound("\\Traversable", "KeyedTraversable<arraykey, mixed>")
+        self.assertDifferent("iterable", "vec<string>")
+        self.assertDifferent("iterable", "(int, int)")
+        self.assertDifferent("iterable<int, string>", "Traversable<string>")
+        self.assertDifferent("iterable<int, string>", "KeyedContainer<int, string>")
+
+    def test_generic_arguments_and_relative_names(self):
+        self.assertSound("Test\\Collection", "Test\\Collection<int, string>")
+        self.assertSound("Test\\Builder<*>", "Test\\Builder<TModel>")
+        self.assertSound("Test\\Collection<int, string>", "Collection<int, string>")
+        self.assertSound("Collection", "Test\\Collection<int, string>")
+        self.assertDifferent("Test\\Collection<int, string>", "Test\\Collection<int, int>")
+        self.assertDifferent("Test\\Collection<int, string>", "Test\\Collection")
+        self.assertDifferent("Test\\Collection", "Other\\Collection")
+        self.assertDifferent("Symfony\\InputInterface", "Illuminate\\Console\\CommandInput")
+
+    def test_awaitable_is_the_async_return(self):
+        self.assertSound("string", "Awaitable<string>", parameter=False)
+        self.assertDifferent("string", "Awaitable<?string>", parameter=False)
+        self.assertDifferent("string", "Awaitable<string>")
+        self.assertDifferent("array<int>", "vec<Awaitable<int>>", parameter=False)
+
+    def test_type_parameters(self):
+        php = method(generics=[("TReturn", None), ("TKey", "array-key")])
+        hack = method(generics=[("T", None), ("Tk", "arraykey")])
+        context = Context("Test\\Thing", php, hack)
+        self.assertTrue(types_match("TReturn", "T", context))
+        self.assertTrue(types_match("array<TKey, TReturn>", "dict<Tk, T>", context))
+        self.assertFalse(types_match("TKey", "T", context))
+        self.assertTrue(self.same("mixed", "T", php_method=php, hack_method=hack))
+        self.assertFalse(self.same("mixed", "Tk", php_method=php, hack_method=hack))
+        self.assertTrue(self.same("TReturn", "mixed", php_method=php, hack_method=hack))
+        self.assertFalse(self.same("TReturn", "mixed", parameter=False, php_method=php, hack_method=hack))
+        self.assertFalse(self.same("TKey", "mixed", php_method=php, hack_method=hack))
+        self.assertTrue(self.same("(Closure($this): TReturn)|TReturn|null", "mixed", php_method=php, hack_method=hack))
+        self.assertFalse(self.same("TReturn", "string", php_method=php, hack_method=hack))
+
+    def test_class_type_parameters(self):
+        php = method(class_generics=[("TKey", "array-key"), ("TValue", None)])
+        hack = method(class_generics=[("Tk", "arraykey"), ("Tv", None)])
+        self.assertTrue(self.same("TValue", "Tv", php_method=php, hack_method=hack))
+        self.assertFalse(self.same("TKey", "Tv", php_method=php, hack_method=hack))
+        self.assertFalse(self.same("mixed", "Tv", php_method=php, hack_method=hack))
+        self.assertFalse(self.same("TValue", "mixed", php_method=php, hack_method=hack))
+        # Lists of different lengths: one renaming must hold for the whole class.
+        shared = {}
+        php = method(class_generics=[("TRelated", None), ("TDeclaring", None)])
+        hack = method(class_generics=[("TFields", None), ("TModel", None), ("TParent", None)])
+        self.assertTrue(self.same("TRelated", "TModel", php_method=php, hack_method=hack, class_renaming=shared))
+        self.assertFalse(self.same("TRelated", "TParent", php_method=php, hack_method=hack, class_renaming=shared))
+        self.assertTrue(self.same("TDeclaring", "TParent", php_method=php, hack_method=hack, class_renaming=shared))
+
+    def test_unparsed_types_only_match_themselves(self):
+        self.assertDifferent("($key is null ? array : mixed)", "mixed", parameter=False)
+        self.assertDifferent("A&B", "A")
+        self.assertEqual(display_type("\\Foo\\Bar<int,  \\Baz>|null"), "Foo\\Bar<int, Baz>|null")
+
+    def test_compare_reports_display_types_and_uses_doc_types(self):
+        php = {"m": {"origin": "Test\\Thing", "visibility": "public", "static": False, "required": 1,
+                     "variadic": False, "parameters": [{"name": "items", "type": "array", "default": None,
+                     "by_reference": False, "doc_type": "array<string, int>"}], "return_type": "",
+                     "doc_return": "static", "signature": "function m(array $items)"}}
+        hack = {"m": {"origin": "Test\\Thing", "visibility": "public", "static": False, "required": 1,
+                      "variadic": False, "parameters": [{"name": "items", "type": "vec<int>", "default": None,
+                      "by_reference": False}], "return_type": "this", "signature": ""}}
+        findings = compare("Test\\Thing", php, hack)
+        self.assertEqual([(f["kind"], f["expected"], f["actual"]) for f in findings],
+                         [("parameter_type_0", "array<string, int>", "vec<int>")])
 
 
 class GateTest(unittest.TestCase):
