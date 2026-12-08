@@ -10,7 +10,8 @@ use type Illuminate\Database\MultipleRecordsFoundException;
  * streams, first() and sole(). Callbacks are async and receive the
  * models; a callback returning false stops early. Laravel's paginator
  * factories are the Eloquent builder's own paginate methods, and tap(),
- * pipe(), when() and unless() are on the query builder.
+ * pipe(), when() and unless() are on the query builder (Conditionable),
+ * which JoinClause shares.
  */
 trait BuildsQueries<TFields, TModel> {
     require extends \Illuminate\Database\Query\Builder<TFields>;
@@ -29,6 +30,10 @@ trait BuildsQueries<TFields, TModel> {
     public async function first(): Awaitable<?TModel> {
         $models = await $this->limit(1, $this->skip ?? 0)->get();
         return $models[0] ?? null;
+    }
+
+    public async function firstOrFail(): Awaitable<TModel> {
+        return $this->requireModel(await $this->first());
     }
 
     public async function sole(): Awaitable<TModel> {
@@ -144,9 +149,14 @@ trait BuildsQueries<TFields, TModel> {
         return $page->take($count)->get();
     }
 
-    protected function lastId(TModel $model, string $name): arraykey {
-        $id = $this->getModelAttributes($model)[$name] ?? null;
-        invariant($id is arraykey, 'Chunked models need an id in %s', $name);
+    // The id of the last model of a chunk, read from the $alias attribute.
+    protected function getLastIdFromChunk(
+        vec<TModel> $results,
+        string $alias,
+    ): arraykey {
+        $last = C\lastx($results);
+        $id = $this->getModelAttributes($last)[$alias] ?? null;
+        invariant($id is arraykey, 'Chunked models need an id in %s', $alias);
         return $id;
     }
 
@@ -190,7 +200,7 @@ trait BuildsQueries<TFields, TModel> {
             $n = C\count($models);
             if ($n === 0) break;
             if (await $callback($models, $page) === false) return false;
-            $lastId = $this->lastId($models[$n - 1], $alias ?? $name);
+            $lastId = $this->getLastIdFromChunk($models, $alias ?? $name);
             $page++;
         } while ($n === $count);
         return true;
@@ -217,4 +227,30 @@ trait BuildsQueries<TFields, TModel> {
         );
     }
 
+    protected async function orderedLazyById<T as arraykey>(
+        int $chunkSize,
+        ?Label<TFields, \Hacklar\Column<T>> $column,
+        ?string $alias,
+        bool $descending = false,
+    ): AsyncGenerator<int, TModel, void> {
+        invariant($chunkSize > 0, 'Chunk size must be positive');
+        $name = $this->idColumnName($column);
+        $lastId = null;
+        $index = 0;
+        do {
+            $models = await $this->pageAfterId(
+                $name,
+                $chunkSize,
+                $lastId,
+                $descending,
+            );
+            foreach ($models as $model) {
+                yield $index => $model;
+                $index++;
+            }
+            $n = C\count($models);
+            if ($n > 0)
+                $lastId = $this->getLastIdFromChunk($models, $alias ?? $name);
+        } while ($n === $chunkSize);
+    }
 }

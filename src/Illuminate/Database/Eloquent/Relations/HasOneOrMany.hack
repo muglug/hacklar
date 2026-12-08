@@ -327,4 +327,54 @@ abstract class HasOneOrMany<
     ): Awaitable<vec<TModel>> {
         return $this->createManyQuietly($records);
     }
+
+    // Laravel's restoreOrCreate(): the matching related model, trashed or
+    // not, or a new one, restored. The related query must soft delete.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public async function restoreOrCreate<TInsert, TUpdate>(
+        TInsert $attributes,
+        ?TUpdate $values = null,
+    ): Awaitable<TModel>
+    where
+        TQuery as \HackCompat\Database\RowWrites<
+            TFields,
+            TModel,
+            TInsert,
+            TUpdate,
+        >,
+        TQuery as \HackCompat\Database\SoftDeletingQuery,
+        TModel as \HackCompat\Database\Restorable {
+        self::includeTrashed($this->query);
+        $instance =
+            await $this->firstOrCreate<TInsert, TUpdate>($attributes, $values);
+        await $instance->restore();
+        return $instance;
+    }
+
+    // Laravel's createOrRestore(): a new related model, or the trashed or
+    // live one that conflicts with it, restored.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public async function createOrRestore<TInsert, TUpdate>(
+        TInsert $attributes,
+    ): Awaitable<TModel>
+    where
+        TQuery as \HackCompat\Database\RowWrites<
+            TFields,
+            TModel,
+            TInsert,
+            TUpdate,
+        >,
+        TQuery as \HackCompat\Database\SoftDeletingQuery,
+        TModel as \HackCompat\Database\Restorable {
+        self::includeTrashed($this->query);
+        $instance = await $this->createOrFirst<TInsert, TUpdate>($attributes);
+        await $instance->restore();
+        return $instance;
+    }
+
+    private static function includeTrashed(
+        \HackCompat\Database\SoftDeletingQuery $query,
+    ): void {
+        $query->withTrashed();
+    }
 }

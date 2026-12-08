@@ -928,10 +928,6 @@ abstract class Builder<TFields, TModel>
         return $models;
     }
 
-    public async function firstOrFail(): Awaitable<TModel> {
-        return $this->requireModel(await $this->first());
-    }
-
     protected function requireModel(
         ?TModel $model,
         MissingModelIds $ids = vec[],
@@ -1496,6 +1492,8 @@ abstract class Builder<TFields, TModel>
         return $this->column($column)->read($this->getModelAttributes($model));
     }
 
+    // Kept on the builder rather than BuildsQueries: Hakana does not
+    // resolve the trait's TModel in their forwarders' generator types.
     public function lazyById<T as arraykey>(
         int $chunkSize = 1000,
         ?Label<TFields, \Hacklar\Column<T>> $column = null,
@@ -1510,33 +1508,6 @@ abstract class Builder<TFields, TModel>
         ?string $alias = null,
     ): AsyncGenerator<int, TModel, void> {
         return $this->orderedLazyById($chunkSize, $column, $alias, true);
-    }
-
-    protected async function orderedLazyById<T as arraykey>(
-        int $chunkSize,
-        ?Label<TFields, \Hacklar\Column<T>> $column,
-        ?string $alias,
-        bool $descending = false,
-    ): AsyncGenerator<int, TModel, void> {
-        invariant($chunkSize > 0, 'Chunk size must be positive');
-        $name = $this->idColumnName($column);
-        $lastId = null;
-        $index = 0;
-        do {
-            $models = await $this->pageAfterId(
-                $name,
-                $chunkSize,
-                $lastId,
-                $descending,
-            );
-            foreach ($models as $model) {
-                yield $index => $model;
-                $index++;
-            }
-            $n = C\count($models);
-            if ($n > 0)
-                $lastId = $this->lastId($models[$n - 1], $alias ?? $name);
-        } while ($n === $chunkSize);
     }
 
     // Streams every model of one query.
