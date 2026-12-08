@@ -14,7 +14,7 @@ case type SessionEntries = string | \Hacklar\SessionValues;
 case type SessionInput = vec<mixed> | dict<arraykey, mixed>;
 
 /* HAKANA_IGNORE[MissingFinalOrAbstract] The encrypted store specializes serialization hooks. */
-class Store {
+class Store implements \Illuminate\Contracts\Session\Session {
     // The session cookie's default name; Laravel's comes from config.
     const string COOKIE = '__Host-lara-data';
     // The number of characters in a session ID.

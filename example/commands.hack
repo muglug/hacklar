@@ -916,6 +916,12 @@ function commands(
         )
     )->register($console);
     (
+        new \Illuminate\Queue\Console\ListenCommand(
+            new \Illuminate\Queue\Listener(\dirname(__DIR__)),
+            $queueManager,
+        )
+    )->register($console);
+    (
         new \Illuminate\Queue\Console\WorkCommand(
             $queueManager,
             async ($connection, $names, $options) ==> {
@@ -1205,6 +1211,45 @@ function databaseCommands(
         new \Illuminate\Database\Console\Migrations\MigrateMakeCommand(
             $creator,
             __DIR__.'/migrations',
+        )
+    )->register($console);
+    $files = new \Illuminate\Filesystem\Filesystem();
+    $migrations = __DIR__.'/migrations';
+    (new \Illuminate\Queue\Console\TableCommand($files, $creator, $migrations))
+        ->register($console);
+    (
+        new \Illuminate\Queue\Console\FailedTableCommand(
+            $files,
+            $creator,
+            $migrations,
+        )
+    )->register($console);
+    (
+        new \Illuminate\Queue\Console\BatchesTableCommand(
+            $files,
+            $creator,
+            $migrations,
+        )
+    )->register($console);
+    (
+        new \Illuminate\Cache\Console\CacheTableCommand(
+            $files,
+            $creator,
+            $migrations,
+        )
+    )->register($console);
+    (
+        new \Illuminate\Session\Console\SessionTableCommand(
+            $files,
+            $creator,
+            $migrations,
+        )
+    )->register($console);
+    (
+        new \Illuminate\Notifications\Console\NotificationTableCommand(
+            $files,
+            $creator,
+            $migrations,
         )
     )->register($console);
     (

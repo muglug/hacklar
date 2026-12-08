@@ -233,8 +233,13 @@ final class BroadcastManager implements FactoryContract {
             if (
                 !await (new \Illuminate\Bus\UniqueLock($unique->uniqueVia()))
                     ->acquire($lock)
-            )
+            ) {
+                await \HackCompat\Queue\UniqueJobEvents::skipped(
+                    $this->app,
+                    $lock,
+                );
                 return;
+            }
             $unique->lockedBy($lock);
             $broadcastEvent = $unique;
         } else {

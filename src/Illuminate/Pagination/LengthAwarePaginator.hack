@@ -29,7 +29,9 @@ type LengthAwarePaginatorArray<T> = shape(
     'total' => int,
 );
 
-final class LengthAwarePaginator<TItem> extends AbstractPaginator<TItem> {
+final class LengthAwarePaginator<TItem>
+    extends AbstractPaginator<TItem>
+    implements \Illuminate\Contracts\Pagination\LengthAwarePaginator<TItem> {
     private int $lastPage;
 
     public function __construct(

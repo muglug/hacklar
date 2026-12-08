@@ -9,6 +9,7 @@ use type Hacklar\DataPath;
 final class ValidatedInput
     implements
         Arrayable<arraykey, mixed>,
+        \Illuminate\Contracts\Support\ValidatedData,
         \HackCompat\Support\InteractsWithData {
     use \Illuminate\Support\Traits\InteractsWithData;
 

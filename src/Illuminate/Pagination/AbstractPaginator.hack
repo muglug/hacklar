@@ -12,7 +12,11 @@ type PaginatorOptions = shape(
 );
 
 abstract class AbstractPaginator<TItem>
-    implements \IteratorAggregate<TItem>, \Countable, PaginationNavigation {
+    implements
+        \IteratorAggregate<TItem>,
+        \Countable,
+        PaginationNavigation,
+        \Illuminate\Contracts\Pagination\Paginator<TItem> {
     private static ?(function(): string) $currentPathResolver = null;
     private static ?(function(string): int) $currentPageResolver = null;
     private static ?(function(): ?dict<arraykey, mixed>) $queryStringResolver =

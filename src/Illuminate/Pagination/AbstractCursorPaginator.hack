@@ -13,7 +13,11 @@ type CursorPaginatorOptions<TItem> = shape(
 );
 
 abstract class AbstractCursorPaginator<TItem>
-    implements \IteratorAggregate<TItem>, \Countable, PaginationNavigation {
+    implements
+        \IteratorAggregate<TItem>,
+        \Countable,
+        PaginationNavigation,
+        \Illuminate\Contracts\Pagination\CursorPaginator<TItem> {
     private static ?(function(string): ?Cursor) $currentCursorResolver = null;
     private string $path;
     private dict<arraykey, mixed> $query;

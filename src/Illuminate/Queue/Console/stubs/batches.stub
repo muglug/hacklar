@@ -1,0 +1,30 @@
+namespace {{ namespace }};
+
+use namespace Hacklar;
+use type Illuminate\Database\Schema\Blueprint;
+use type Illuminate\Database\Schema\Grammars\Grammar;
+
+// Run the migrations.
+function m_{{ id }}(Hacklar\Dialect $dialect): vec<Hacklar\Sql> {
+    $blueprint = new Blueprint(Grammar::for($dialect), '{{table}}', $table ==> {
+        $table->string('id')->primary();
+        $table->string('name');
+        $table->integer('total_jobs');
+        $table->integer('pending_jobs');
+        $table->integer('failed_jobs');
+        $table->longText('failed_job_ids');
+        $table->mediumText('options')->nullable();
+        $table->integer('cancelled_at')->nullable();
+        $table->integer('created_at');
+        $table->integer('finished_at')->nullable();
+    });
+    $blueprint->create();
+    return $blueprint->toSql();
+}
+
+// Reverse the migrations.
+function m_{{ id }}_down(Hacklar\Dialect $dialect): vec<Hacklar\Sql> {
+    $blueprint = new Blueprint(Grammar::for($dialect), '{{table}}');
+    $blueprint->dropIfExists();
+    return $blueprint->toSql();
+}
