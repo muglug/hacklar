@@ -1,6 +1,6 @@
 namespace Illuminate\Support\Defer;
 
-use namespace HH\Lib\{C, Dict};
+use namespace HH\Lib\{C, Dict, Keyset};
 
 type DeferredWork = (function(): Awaitable<void>);
 
@@ -43,8 +43,9 @@ final class DeferredCallbackCollection implements \Countable {
                 $pending,
                 ($key, $work) ==> $when($key, $work),
             );
-        $this->work =
+        $remaining =
             Dict\filter_keys($pending, $key ==> !C\contains_key($run, $key));
+        $this->work = $remaining;
         foreach ($run as $work) {
             try {
                 await $work();
@@ -52,6 +53,15 @@ final class DeferredCallbackCollection implements \Countable {
                 \error_log('Deferred callback failed: '.\get_class($error));
             }
         }
+        // Callbacks deferred by the ones that just ran are invoked too, as
+        // Laravel does.
+        if (
+            C\any(
+                Keyset\keys($this->work),
+                $key ==> !C\contains_key($remaining, $key),
+            )
+        )
+            await $this->invokeWhen($when);
     }
 
     public function forget(string $name): void {
