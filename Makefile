@@ -340,6 +340,7 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Bus/BusBatchTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Bus/BusBatchableTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Bus/BusPendingBatchTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Bus/BusPendingDispatchTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Queue/PruneBatchesCommandTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Queue/RetryBatchCommandTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Queue/JobChainingTest.hack

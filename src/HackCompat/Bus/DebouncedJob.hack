@@ -8,6 +8,7 @@ namespace HackCompat\Bus;
  * descriptor.
  */
 final class DebouncedJob {
+    /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
     public function __construct(
         public string $displayName,
         public string $debounceId = '',

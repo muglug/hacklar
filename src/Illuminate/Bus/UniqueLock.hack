@@ -10,7 +10,6 @@ use type Illuminate\Contracts\Cache\LockProvider;
  * hashes the job's display name with md5, since HHVM has no xxh128.
  * Acquiring and releasing are asynchronous.
  */
-/* HAKANA_IGNORE[UnusedClass] Laravel API; JobQueue keeps its own unique and debounce locks. */
 final class UniqueLock {
     // Create a new unique lock manager instance.
     public function __construct(protected Cache $cache) {}
