@@ -372,7 +372,7 @@ final class Auth extends Facade {
     public static function setUser(
         \Illuminate\Http\Request $request,
         nonnull $user,
-    ): Awaitable<void> {
+    ): Awaitable<\Illuminate\Contracts\Auth\Guard<nonnull>> {
         return static::getFacadeRoot()->guard()->setUser($request, $user);
     }
 

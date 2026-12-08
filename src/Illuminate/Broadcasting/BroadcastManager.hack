@@ -10,7 +10,7 @@ use type Illuminate\Broadcasting\Broadcasters\{
     PusherBroadcaster,
     RedisBroadcaster,
 };
-use type Illuminate\Container\Container;
+use type Illuminate\Contracts\Container\Container;
 use type Illuminate\Contracts\Broadcasting\{
     Broadcaster as BroadcasterContract,
     Factory as FactoryContract,
@@ -179,7 +179,7 @@ final class BroadcastManager implements FactoryContract {
         ?Container $app = null,
     ): ?string {
         if ($request is null) {
-            $app ??= Container::getInstance();
+            $app ??= \Illuminate\Container\Container::getInstance();
             if (!$app->bound<Request>()) return null;
             $request = $app->get<Request>();
         }

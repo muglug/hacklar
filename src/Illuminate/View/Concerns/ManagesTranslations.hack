@@ -11,7 +11,8 @@ trait ManagesTranslations {
     // The translation replacements for the translation being rendered.
     protected dict<arraykey, mixed> $translationReplacements = dict[];
 
-    abstract public function getContainer(): ?\Illuminate\Container\Container;
+    abstract public function getContainer(
+    ): ?\Illuminate\Contracts\Container\Container;
 
     // Start a translation block.
     public function startTranslation(

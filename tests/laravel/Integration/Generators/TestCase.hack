@@ -123,7 +123,7 @@ abstract class TestCase extends \Hacklar\Test\Laravel\TestCase {
         $matches = $this->files
             ->glob($this->app()->databasePath('migrations/*'.$file));
         self::assertNotEmpty($matches);
-        $haystack = $this->files->get(($matches as nonnull)[0]);
+        $haystack = $this->files->get($matches[0]);
         foreach ($contains as $needle)
             self::assertStringContainsString($needle, $haystack);
     }

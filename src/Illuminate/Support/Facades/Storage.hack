@@ -208,16 +208,16 @@ final class Storage extends Facade {
         return static::getFacadeRoot()->createScopedDriver($config);
     }
 
-    public static function delete(string $key): Awaitable<void> {
+    public static function delete(string $key): Awaitable<bool> {
         return static::getFacadeRoot()->disk()->delete($key);
     }
 
-    public static function deleteDirectory(string $directory): Awaitable<void> {
+    public static function deleteDirectory(string $directory): Awaitable<bool> {
         return static::getFacadeRoot()->disk()->deleteDirectory($directory);
     }
 
     public static function directories(
-        string $directory,
+        ?string $directory = null,
         bool $recursive = false,
     ): Awaitable<vec<string>> {
         return static::getFacadeRoot()->disk()
@@ -272,7 +272,7 @@ final class Storage extends Facade {
     }
 
     public static function files(
-        string $directory,
+        ?string $directory = null,
         bool $recursive = false,
     ): Awaitable<vec<string>> {
         return static::getFacadeRoot()->disk()->files($directory, $recursive);
@@ -319,7 +319,7 @@ final class Storage extends Facade {
         return static::getFacadeRoot()->disk()->lastModified($path);
     }
 
-    public static function makeDirectory(string $path): Awaitable<void> {
+    public static function makeDirectory(string $path): Awaitable<bool> {
         return static::getFacadeRoot()->disk()->makeDirectory($path);
     }
 
@@ -532,7 +532,7 @@ final class Storage extends Facade {
         string $path,
         \HH\Lib\IO\ReadHandle $resource,
         ?int $limit = null,
-    ): Awaitable<void> {
+    ): Awaitable<bool> {
         return static::getFacadeRoot()->disk()
             ->writeStream($path, $resource, $limit);
     }

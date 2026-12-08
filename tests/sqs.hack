@@ -151,6 +151,17 @@ async function sqs_tests(): Awaitable<void> {
             );
         }
         $purgePeer = new Hacklar\Testing\FakeHttpClient($request ==> {
+            if (
+                ($request['headers']['X-Amz-Target'] ?? '') ===
+                    'AmazonSQS.GetQueueAttributes'
+            )
+                return shape(
+                    'status' => 200,
+                    'body' =>
+                        '{"Attributes":{"ApproximateNumberOfMessages":"3",'.
+                        '"ApproximateNumberOfMessagesDelayed":"1",'.
+                        '"ApproximateNumberOfMessagesNotVisible":"2"}}',
+                );
             invariant(
                 ($request['headers']['X-Amz-Target'] ?? '') ===
                     'AmazonSQS.PurgeQueue' &&
@@ -170,8 +181,8 @@ async function sqs_tests(): Awaitable<void> {
             null,
         );
         invariant(
-            await $purge->clear() is null,
-            'SQS acknowledges purge without a deletion count',
+            await $purge->clear() === 6,
+            'SQS clear returns the approximate size counted before the purge',
         );
         await retry_delivery_contract($db, $jobs);
         await retry_policy_transport_contract($jobs);

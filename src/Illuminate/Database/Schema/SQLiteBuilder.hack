@@ -119,12 +119,16 @@ final class SQLiteBuilder extends Builder {
 
     // Empties the database file at the path.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public async function refreshDatabaseFile(string $path): Awaitable<void> {
-        await $this->createDatabase($path);
+    public async function refreshDatabaseFile(
+        ?string $path = null,
+    ): Awaitable<void> {
+        await $this->createDatabase(
+            $path ?? $this->connection->getDatabaseName(),
+        );
     }
 
     <<__Override>>
-    public async function getCurrentSchemaListing(): Awaitable<?vec<string>> {
+    public async function getCurrentSchemaListing(): Awaitable<vec<string>> {
         return vec['main'];
     }
 }

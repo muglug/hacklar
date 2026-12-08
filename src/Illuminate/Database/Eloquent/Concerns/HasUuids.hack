@@ -6,7 +6,7 @@ use type Illuminate\Support\Str;
 trait HasUuids {
     use HasUniqueStringIds;
 
-    public function newUniqueId(): ?string {
+    public function newUniqueId(): string {
         return Str::uuid7();
     }
 

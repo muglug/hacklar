@@ -18,7 +18,7 @@ final class ConnectionFactory {
 
     public function __construct(
         /* HAKANA_IGNORE[UnusedPublicOrProtectedProperty] Laravel API. */
-        protected \Illuminate\Container\Container $container,
+        protected \Illuminate\Contracts\Container\Container $container,
     ) {}
 
     public async function make(

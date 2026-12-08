@@ -91,7 +91,7 @@ class JsonResponse extends Response {
 
     /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
     public static function fromJsonString(
-        string $data,
+        ?string $data = null,
         int $status = 200,
         dict<string, string> $headers = dict[],
     ): JsonResponse {

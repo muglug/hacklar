@@ -987,10 +987,9 @@ trait ForwardsModelQueries<TFields, TModel, TInsert, TUpdate> {
 
     <<__NeedsConcrete>>
     public static function limit(
-        int $value,
-        int $offset = 0,
+        ?int $value,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->limit($value, $offset);
+        return static::forwardedQuery()->limit($value);
     }
 
     <<__NeedsConcrete>>
@@ -2306,7 +2305,7 @@ trait ForwardsModelQueries<TFields, TModel, TInsert, TUpdate> {
 
     <<__NeedsConcrete>>
     public static function take(
-        int $value,
+        ?int $value,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
         return static::forwardedQuery()->take($value);
     }

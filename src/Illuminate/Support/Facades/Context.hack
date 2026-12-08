@@ -119,8 +119,10 @@ final class Context extends Facade {
         return static::getFacadeRoot()->flush();
     }
 
-    public static function forget(string $key): void {
-        static::getFacadeRoot()->forget($key);
+    public static function forget(
+        string $key,
+    ): \Illuminate\Log\Context\Repository {
+        return static::getFacadeRoot()->forget($key);
     }
 
     public static function forgetHidden(

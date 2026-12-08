@@ -328,7 +328,7 @@ final class Cache extends Facade {
     }
 
     public static function setApplication(
-        \Illuminate\Container\Container $app,
+        \Illuminate\Contracts\Container\Container $app,
     ): \Illuminate\Cache\CacheManager {
         return static::getFacadeRoot()->setApplication($app);
     }

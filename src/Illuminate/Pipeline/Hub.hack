@@ -1,7 +1,7 @@
 namespace Illuminate\Pipeline;
 
 use namespace HH\Lib\C;
-use type Illuminate\Container\Container;
+use type Illuminate\Contracts\Container\Container;
 use type Illuminate\Contracts\Pipeline\Hub as HubContract;
 
 // A named pipeline: given a fresh Pipeline and the object, runs it.

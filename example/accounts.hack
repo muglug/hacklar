@@ -66,7 +66,7 @@ function mailFactory(): \Illuminate\Contracts\Mail\Factory {
  * sender defaults to Laravel's hello@example.com.
  */
 function mailManager(
-    \Illuminate\Container\Container $services,
+    \Illuminate\Contracts\Container\Container $services,
 ): \Illuminate\Mail\MailManager {
     $drivers = \HH\Lib\Vec\map(
         \HH\Lib\Str\split(setting('MAIL_MAILER', 'file'), ','),

@@ -257,22 +257,24 @@ final class AwsS3V3Adapter
     }
 
     public async function files(
-        string $directory,
+        ?string $directory = null,
         bool $recursive = false,
     ): Awaitable<vec<string>> {
         list($objects, $_) = await $this->listObjects(
-            $this->directoryPrefix($directory),
+            $this->directoryPrefix($directory ?? ''),
             $recursive,
         );
         return
             Vec\sort(Vec\filter($objects, $key ==> !Str\ends_with($key, '/')));
     }
     public async function directories(
-        string $directory,
+        ?string $directory = null,
         bool $recursive = false,
     ): Awaitable<vec<string>> {
-        list($_, $directories) =
-            await $this->listObjects($this->directoryPrefix($directory), false);
+        list($_, $directories) = await $this->listObjects(
+            $this->directoryPrefix($directory ?? ''),
+            false,
+        );
         if ($recursive)
             for ($i = 0; $i < \HH\Lib\C\count($directories); $i++) {
                 list($_, $children) = await $this->listObjects(
@@ -285,9 +287,10 @@ final class AwsS3V3Adapter
         return Vec\sort($directories);
     }
 
-    public async function makeDirectory(string $path): Awaitable<void> {
+    public async function makeDirectory(string $path): Awaitable<bool> {
         $url = $this->url($path).'/';
         self::check(await $this->http->request('PUT', $url, dict[], ''));
+        return true;
     }
 
     public async function directoryExists(string $path): Awaitable<bool> {
@@ -303,7 +306,7 @@ final class AwsS3V3Adapter
         return $objects !== vec[] || $directories !== vec[];
     }
 
-    public async function deleteDirectory(string $directory): Awaitable<void> {
+    public async function deleteDirectory(string $directory): Awaitable<bool> {
         invariant($directory !== '', 'Expected storage directory');
         $directories = await $this->directories($directory, true);
         list($objects, $_) =
@@ -315,6 +318,7 @@ final class AwsS3V3Adapter
         )
             self::check(await $this->http
                 ->request('DELETE', $this->url($child).'/', dict[], null));
+        return true;
     }
 
     public async function readStream(
@@ -351,7 +355,7 @@ final class AwsS3V3Adapter
         string $path,
         IO\ReadHandle $resource,
         ?int $limit = null,
-    ): Awaitable<void> {
+    ): Awaitable<bool> {
         $url = $this->url($path);
         invariant($limit is null || $limit >= 0, 'Invalid storage size limit');
         $first = await $resource->readAllAsync(self::PART_SIZE);
@@ -360,7 +364,7 @@ final class AwsS3V3Adapter
             throw new \Hacklar\HttpError(413, 'File is too large');
         if ($size < self::PART_SIZE) {
             await $this->write($path, $first);
-            return;
+            return true;
         }
         $created = await $this->http->request(
             'POST',
@@ -429,6 +433,7 @@ final class AwsS3V3Adapter
             }
             throw $error;
         }
+        return true;
     }
 
     private static function document(
@@ -525,9 +530,10 @@ final class AwsS3V3Adapter
         );
         if ($response['status'] !== 412) self::check($response);
     }
-    public async function delete(string $paths): Awaitable<void> {
+    public async function delete(string $paths): Awaitable<bool> {
         $response = await $this->http
             ->request('DELETE', $this->url($paths), dict[], null);
         self::check($response);
+        return true;
     }
 }

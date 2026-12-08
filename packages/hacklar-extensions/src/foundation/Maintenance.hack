@@ -24,6 +24,8 @@ final class Maintenance {
             invariant($retry >= 0, 'Expected nonnegative retry interval');
             $this->disk->writeNow(self::MARKER, (string)$retry);
         });
-        $console->command('up', 0, 0, $_ ==> $this->disk->delete(self::MARKER));
+        $console->command('up', 0, 0, async $_ ==> {
+            await $this->disk->delete(self::MARKER);
+        });
     }
 }

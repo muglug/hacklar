@@ -1,7 +1,7 @@
 namespace Illuminate\Cache;
 
 use namespace HH\Lib\C;
-use type Illuminate\Container\Container;
+use type Illuminate\Contracts\Container\Container;
 use type Illuminate\Contracts\Cache\Store;
 use type Illuminate\Events\Dispatcher;
 

@@ -92,11 +92,12 @@ final class RequestUserGuard<<<__Enforceable>> reify TUser as nonnull>
     public async function setUser(
         Request $request,
         TUser $user,
-    ): Awaitable<void> {
+    ): Awaitable<this> {
         $id = ($this->principal)($user);
         invariant($id !== '', 'An authenticated principal cannot be empty');
         $state = await $this->state($request);
         $state->override = shape('principal' => $id, 'user' => $user);
         $request->setRequestUser($id, $user);
+        return $this;
     }
 }

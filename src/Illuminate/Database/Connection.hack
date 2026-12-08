@@ -477,7 +477,7 @@ class Connection
 
     // Laravel's commit IDs are MySQL GTIDs; other drivers have none.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public async function getLastCommitId(): Awaitable<?string> {
+    public async function getLastCommitId(): Awaitable<string> {
         throw new \RuntimeException(
             'Commit IDs are not supported by this database connection.',
         );
@@ -510,8 +510,9 @@ class Connection
 
     public function setEventDispatcher(
         \Illuminate\Events\Dispatcher<ConnectionDispatchedEvent> $events,
-    ): void {
+    ): this {
         $this->events = $events;
+        return $this;
     }
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */

@@ -178,18 +178,19 @@ class ThrottleRequests {
             );
     }
 
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel returns the response. */
     protected function addHeaders(
         Response $response,
         int $maxAttempts,
         int $remainingAttempts,
-    ): void {
+    ): Response {
         $limitHeaders = keyset['x-ratelimit-limit', 'x-ratelimit-remaining'];
         foreach ($response->headers as $name => $value) {
             if (
                 Str\lowercase($name) === 'x-ratelimit-remaining' &&
                 (int)$value <= $remainingAttempts
             ) {
-                return;
+                return $response;
             }
         }
         foreach ($response->headers as $name => $_value) {
@@ -203,6 +204,7 @@ class ThrottleRequests {
         ) {
             $response->headers[$key] = (string)$value;
         }
+        return $response;
     }
 
     protected function getHeaders(

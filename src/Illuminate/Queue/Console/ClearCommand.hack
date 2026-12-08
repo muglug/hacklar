@@ -50,25 +50,20 @@ final class ClearCommand extends \Illuminate\Console\Command {
             $queue ==> $queue !== '',
         ));
         $count = 0;
-        $purged = false;
         foreach ($names as $name) {
-            $cleared = await ($this->queues)($connection, $name)->clear();
-            if ($cleared is null) $purged = true;
-            else $count += $cleared;
+            $count += await ($this->queues)($connection, $name)->clear();
         }
         $list = Str\join($names, ', ');
         $queues = Strings::plural('queue', C\count($names));
         await $this->components->info(
-            $purged
-                ? 'Requested a purge of the ['.$list.'] '.$queues
-                : 'Cleared '.
-                (string)$count.
-                ' '.
-                Strings::plural('job', $count).
-                ' from the ['.
-                $list.
-                '] '.
-                $queues,
+            'Cleared '.
+            (string)$count.
+            ' '.
+            Strings::plural('job', $count).
+            ' from the ['.
+            $list.
+            '] '.
+            $queues,
         );
     }
 

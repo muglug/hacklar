@@ -830,17 +830,15 @@ abstract class Builder<TFields>
             : $page->where($key, $cursor, \Hacklar\Comparison::GT);
     }
 
-    public function limit(int $value, int $offset = 0): this {
-        invariant($value >= 0 && $offset >= 0, 'Negative limit or offset');
-        $next = $this;
+    // Like Laravel, null removes the limit and a negative value is ignored.
+    public function limit(?int $value): this {
+        if ($value is nonnull && $value < 0) return $this;
         if (!C\is_empty($this->unions)) {
-            $next->unionLimit = $value;
-            $next->unionOffset = $offset;
-            return $next;
+            $this->unionLimit = $value;
+        } else {
+            $this->take = $value;
         }
-        $next->take = $value;
-        $next->skip = $offset;
-        return $next;
+        return $this;
     }
 
     public function lockForUpdate(): this {
@@ -955,7 +953,7 @@ abstract class Builder<TFields>
         $builder = $this->applyBeforeQueryCallbacks();
         if ($builder->take === 0) return false;
         $result = await $builder->read(
-            $builder->limit(1, $builder->skip ?? 0)
+            $builder->limit(1)
                 ->selectSql(\Hacklar\Sql::raw('1')),
         );
         return !C\is_empty($result['rows']);
@@ -1956,28 +1954,23 @@ abstract class Builder<TFields>
         return $this->reorder($column, \Hacklar\Direction::DESC);
     }
 
-    public function take(int $value): this {
-        invariant($value >= 0, 'Negative limit');
-        if (!C\is_empty($this->unions)) {
-            $this->unionLimit = $value;
-            return $this;
-        }
-        $this->take = $value;
-        return $this;
+    public function take(?int $value): this {
+        return $this->limit($value);
     }
 
     public function skip(int $value): this {
-        invariant($value >= 0, 'Negative offset');
-        if (!C\is_empty($this->unions)) {
-            $this->unionOffset = $value;
-            return $this;
-        }
-        $this->skip = $value;
-        return $this;
+        return $this->offset($value);
     }
 
+    // Like Laravel, a negative offset counts as zero.
     public function offset(int $value): this {
-        return $this->skip($value);
+        $value = $value < 0 ? 0 : $value;
+        if (!C\is_empty($this->unions)) {
+            $this->unionOffset = $value;
+        } else {
+            $this->skip = $value;
+        }
+        return $this;
     }
 
     public function getLimit(): ?int {

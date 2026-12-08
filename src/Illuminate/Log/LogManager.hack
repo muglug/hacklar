@@ -2,7 +2,7 @@ namespace Illuminate\Log;
 
 use namespace HH\Lib\{C, Dict, Str, Vec};
 use type Illuminate\Config\Repository as Config;
-use type Illuminate\Container\Container;
+use type Illuminate\Contracts\Container\Container;
 use type Illuminate\Contracts\Log\ContextLogProcessor;
 
 // A channel's configuration: an item of logging.channels.

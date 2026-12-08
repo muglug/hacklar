@@ -1167,7 +1167,10 @@ final class ImageTest extends TestCase {
         );
 
         $manager = new ImageManager($container);
-        $manager->extend('fake', (Container $_app) ==> $driver);
+        $manager->extend(
+            'fake',
+            (\Illuminate\Contracts\Container\Container $_app) ==> $driver,
+        );
         $container->instance<ImageManager>($manager);
 
         Container::setInstance($container);

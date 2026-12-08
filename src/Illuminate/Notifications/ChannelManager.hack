@@ -1,7 +1,7 @@
 namespace Illuminate\Notifications;
 
 use type HackCompat\Notifications\{NotificationChannel, QueuedNotifications};
-use type Illuminate\Container\Container;
+use type Illuminate\Contracts\Container\Container;
 use type Illuminate\Contracts\Notifications\Notifiables;
 
 type NotificationChannelCreator = (function(Container): NotificationChannel);

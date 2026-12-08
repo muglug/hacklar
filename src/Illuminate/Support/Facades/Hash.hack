@@ -69,7 +69,8 @@ final class Hash extends Facade {
         return static::getFacadeRoot()->forgetDrivers();
     }
 
-    public static function getContainer(): \Illuminate\Container\Container {
+    public static function getContainer(
+    ): \Illuminate\Contracts\Container\Container {
         return static::getFacadeRoot()->getContainer();
     }
 
@@ -105,7 +106,7 @@ final class Hash extends Facade {
     }
 
     public static function setContainer(
-        \Illuminate\Container\Container $container,
+        \Illuminate\Contracts\Container\Container $container,
     ): \Illuminate\Hashing\HashManager {
         return static::getFacadeRoot()->setContainer($container);
     }

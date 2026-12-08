@@ -2,7 +2,7 @@ namespace Illuminate\Bus;
 
 use namespace HH\Lib\{C, Vec};
 use type Illuminate\Bus\Events\BatchDispatched;
-use type Illuminate\Container\Container;
+use type Illuminate\Contracts\Container\Container;
 
 // A job that may be added to a batch: a job, a nested batch or a chain.
 case type BatchJob = \Hacklar\QueuedCommand

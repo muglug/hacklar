@@ -123,7 +123,8 @@ final class Mail extends Facade {
         return static::getFacadeRoot()->forgetMailers();
     }
 
-    public static function getApplication(): \Illuminate\Container\Container {
+    public static function getApplication(
+    ): \Illuminate\Contracts\Container\Container {
         return static::getFacadeRoot()->getApplication();
     }
 
@@ -290,7 +291,7 @@ final class Mail extends Facade {
     }
 
     public static function setApplication(
-        \Illuminate\Container\Container $app,
+        \Illuminate\Contracts\Container\Container $app,
     ): \Illuminate\Mail\MailManager {
         return static::getFacadeRoot()->setApplication($app);
     }

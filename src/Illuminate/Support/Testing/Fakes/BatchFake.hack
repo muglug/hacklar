@@ -45,12 +45,12 @@ final class BatchFake extends Batch {
     }
 
     <<__Override>>
-    public async function fresh(): Awaitable<?Batch> {
+    public async function fresh(): Awaitable<this> {
         return $this;
     }
 
     <<__Override>>
-    public async function add(vec<BatchJob> $jobs): Awaitable<?Batch> {
+    public async function add(vec<BatchJob> $jobs): Awaitable<this> {
         foreach ($jobs as $job)
             $this->added[] = $job;
 

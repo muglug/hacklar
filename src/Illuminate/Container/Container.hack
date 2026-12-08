@@ -361,7 +361,7 @@ class Container implements \Illuminate\Contracts\Container\Container {
         if (!$this->bound<T>()) $this->scoped<T>($factory);
     }
 
-    public function instance<reify T as nonnull>(T $value): void {
+    public function instance<reify T as nonnull>(T $value): T {
         $key = self::key<T>();
         invariant(
             !C\contains_key($this->resolving, $key),
@@ -376,6 +376,7 @@ class Container implements \Illuminate\Contracts\Container\Container {
         $this->removeAbstractAlias($key);
         $this->instances[$key] = $value;
         if ($notify) $this->rebound($key);
+        return $value;
     }
 
     public function extend<<<__Enforceable>> reify T as nonnull>(

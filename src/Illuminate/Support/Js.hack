@@ -23,9 +23,16 @@ final class Js implements Htmlable, \StringishObject {
         \JSON_UNESCAPED_UNICODE;
 
     // Create a new class instance.
-    public function __construct(mixed $data, int $flags = 0, int $depth = 512) {
-        $this->js =
-            $this->convertDataToJavaScriptExpression($data, $flags, $depth);
+    public function __construct(
+        mixed $data,
+        ?int $flags = 0,
+        int $depth = 512,
+    ) {
+        $this->js = $this->convertDataToJavaScriptExpression(
+            $data,
+            $flags ?? 0,
+            $depth,
+        );
     }
 
     // Create a new JavaScript string from the given data.

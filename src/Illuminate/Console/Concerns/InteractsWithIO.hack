@@ -160,9 +160,11 @@ trait InteractsWithIO {
         await $this->newLine();
     }
 
-    public async function newLine(int $count = 1): Awaitable<void> {
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent, as in Laravel. */
+    public async function newLine(int $count = 1): Awaitable<this> {
         for ($i = 0; $i < $count; $i++)
             await $this->line('');
+        return $this;
     }
 
     public function ask(

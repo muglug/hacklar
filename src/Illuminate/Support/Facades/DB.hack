@@ -245,7 +245,7 @@ final class DB extends Facade {
             ->getEventDispatcher();
     }
 
-    public static function getLastCommitId(): Awaitable<?string> {
+    public static function getLastCommitId(): Awaitable<string> {
         return
             static::getFacadeRoot()->connection()->writer()->getLastCommitId();
     }
@@ -529,7 +529,7 @@ final class DB extends Facade {
     }
 
     public static function setApplication(
-        \Illuminate\Container\Container $app,
+        \Illuminate\Contracts\Container\Container $app,
     ): \Illuminate\Database\DatabaseManager {
         return static::getFacadeRoot()->setApplication($app);
     }
@@ -550,8 +550,8 @@ final class DB extends Facade {
         \Illuminate\Events\Dispatcher<
             \Illuminate\Database\ConnectionDispatchedEvent,
         > $events,
-    ): void {
-        static::getFacadeRoot()->connection()
+    ): \Illuminate\Database\Connection {
+        return static::getFacadeRoot()->connection()
             ->writer()
             ->setEventDispatcher($events);
     }

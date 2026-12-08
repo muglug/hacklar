@@ -91,7 +91,7 @@ final class ProviderRepository {
         if (!$this->files->isFile($path) || \is_link($path)) return null;
         try {
             $size = $this->files->size($path);
-            if ($size is null || $size > self::MAX_MANIFEST_BYTES) return null;
+            if ($size > self::MAX_MANIFEST_BYTES) return null;
             $data = \json_decode(
                 $this->files->get($path),
                 true,

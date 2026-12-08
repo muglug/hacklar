@@ -512,9 +512,11 @@ final class SqsQueue extends \Illuminate\Queue\Queue {
         );
     }
     <<__Override>>
-    public async function clear(): Awaitable<?int> {
+    // Like Laravel, returns the approximate size counted before the purge.
+    public async function clear(): Awaitable<int> {
+        $size = await $this->size();
         await $this->call('PurgeQueue', dict[]);
-        return null;
+        return $size;
     }
 
     public async function status(): Awaitable<\Hacklar\QueueStatus> {

@@ -195,7 +195,7 @@ final class FileSessionTestFilesystem extends Filesystem {
     }
 
     <<__Override>>
-    public function lastModified(string $path): ?int {
+    public function lastModified(string $path): int {
         invariant(
             \HH\Lib\C\contains_key($this->lastModified, $path),
             'Unexpected lastModified(%s)',

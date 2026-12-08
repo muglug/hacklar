@@ -153,7 +153,8 @@ final class View extends Facade {
             static::getFacadeRoot()->getConsumableComponentData($key, $default);
     }
 
-    public static function getContainer(): ?\Illuminate\Container\Container {
+    public static function getContainer(
+    ): ?\Illuminate\Contracts\Container\Container {
         return static::getFacadeRoot()->getContainer();
     }
 
@@ -334,7 +335,7 @@ final class View extends Facade {
     }
 
     public static function setContainer(
-        \Illuminate\Container\Container $container,
+        \Illuminate\Contracts\Container\Container $container,
     ): void {
         static::getFacadeRoot()->setContainer($container);
     }

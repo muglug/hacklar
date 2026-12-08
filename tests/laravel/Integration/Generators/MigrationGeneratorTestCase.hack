@@ -70,7 +70,7 @@ abstract class MigrationGeneratorTestCase
         string $suffix,
     ): void {
         $files = Vec\filter(
-            $this->files->glob($this->path.'/*.hack') ?? vec[],
+            $this->files->glob($this->path.'/*.hack'),
             $file ==> \HH\Lib\Str\ends_with($file, '_'.$suffix),
         );
         self::assertCount(1, $files);

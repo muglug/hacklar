@@ -1,7 +1,7 @@
 namespace Illuminate\View;
 
 use namespace HH\Lib\{C, Dict, Str, Vec};
-use type Illuminate\Container\Container;
+use type Illuminate\Contracts\Container\Container;
 use type Illuminate\Contracts\View\{
     Factory as FactoryContract,
     SharedData,

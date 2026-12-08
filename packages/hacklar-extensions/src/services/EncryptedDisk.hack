@@ -31,24 +31,24 @@ final class EncryptedDisk extends \Illuminate\Filesystem\FilesystemAdapter {
         return $meta;
     }
     public function files(
-        string $directory,
+        ?string $directory = null,
         bool $recursive = false,
     ): Awaitable<vec<string>> {
         return $this->disk->files($directory, $recursive);
     }
     public function directories(
-        string $directory,
+        ?string $directory = null,
         bool $recursive = false,
     ): Awaitable<vec<string>> {
         return $this->disk->directories($directory, $recursive);
     }
-    public function makeDirectory(string $key): Awaitable<void> {
+    public function makeDirectory(string $key): Awaitable<bool> {
         return $this->disk->makeDirectory($key);
     }
     public function directoryExists(string $key): Awaitable<bool> {
         return $this->disk->directoryExists($key);
     }
-    public function deleteDirectory(string $key): Awaitable<void> {
+    public function deleteDirectory(string $key): Awaitable<bool> {
         return $this->disk->deleteDirectory($key);
     }
     public async function readStream(
@@ -62,15 +62,16 @@ final class EncryptedDisk extends \Illuminate\Filesystem\FilesystemAdapter {
         string $key,
         IO\ReadHandle $source,
         ?int $limit = null,
-    ): Awaitable<void> {
+    ): Awaitable<bool> {
         $buffer = new IO\MemoryHandle();
         await \Hacklar\FileTransfer::pipe($source, $buffer, $limit);
         await $this->write($key, $buffer->getBuffer());
+        return true;
     }
     public function write(string $key, string $contents): Awaitable<void> {
         return $this->disk->write($key, $this->crypt->encryptString($contents));
     }
-    public function delete(string $key): Awaitable<void> {
+    public function delete(string $key): Awaitable<bool> {
         return $this->disk->delete($key);
     }
 }

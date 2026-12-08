@@ -493,13 +493,13 @@ abstract class FilesystemAdapter
     public function allFiles(
         ?string $directory = null,
     ): Awaitable<vec<string>> {
-        return $this->files($directory ?? '', true);
+        return $this->files($directory, true);
     }
 
     public function allDirectories(
         ?string $directory = null,
     ): Awaitable<vec<string>> {
-        return $this->directories($directory ?? '', true);
+        return $this->directories($directory, true);
     }
 
     public async function assertExists(

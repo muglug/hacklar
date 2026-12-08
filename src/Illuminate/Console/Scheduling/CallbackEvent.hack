@@ -1,6 +1,6 @@
 namespace Illuminate\Console\Scheduling;
 
-use type Illuminate\Container\Container;
+use type Illuminate\Contracts\Container\Container;
 
 /**
  * Laravel's scheduled callback. The callback is a closure returning an

@@ -69,7 +69,7 @@ final class Pipeline extends Facade {
     }
 
     public static function setContainer(
-        \Illuminate\Container\Container $container,
+        \Illuminate\Contracts\Container\Container $container,
     ): \Illuminate\Pipeline\Pipeline<mixed, mixed> {
         return static::getFacadeRoot()->setContainer($container);
     }

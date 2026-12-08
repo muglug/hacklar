@@ -165,7 +165,7 @@ class PreventRequestsDuringMaintenance {
     protected function bypassResponse(
         Request $request,
         string $secret,
-    ): Response {
+    ): \Illuminate\Http\RedirectResponse {
         $intended = $request->session?->pull('url.intended');
         $location = $intended is string ? self::localRedirect($intended) : '/';
         $response = new \Illuminate\Http\RedirectResponse(

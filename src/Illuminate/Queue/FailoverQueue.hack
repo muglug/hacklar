@@ -296,7 +296,7 @@ final class FailoverQueue extends Queue {
     }
 
     <<__Override>>
-    public async function clear(): Awaitable<?int> {
+    public async function clear(): Awaitable<int> {
         return await $this->primary()->clear();
     }
 

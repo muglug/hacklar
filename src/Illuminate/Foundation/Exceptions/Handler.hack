@@ -685,7 +685,7 @@ final class Handler {
         /* HAKANA_IGNORE[UnusedParameter] Laravel API. */
         \Illuminate\Http\Request $request,
         ValidationException $exception,
-    ): \Illuminate\Http\Response {
+    ): \Illuminate\Http\JsonResponse {
         return $this->withErrorHeaders(
             $exception,
             \Illuminate\Http\Response::json(
@@ -702,7 +702,7 @@ final class Handler {
         /* HAKANA_IGNORE[UnusedParameter] Laravel API. */
         \Illuminate\Http\Request $request,
         \Throwable $e,
-    ): \Illuminate\Http\Response {
+    ): \Illuminate\Http\JsonResponse {
         $status = $this->statusFor($e);
         return $this->withErrorHeaders(
             $e,
@@ -782,10 +782,10 @@ final class Handler {
     }
 
     // Adds an HTTP error's headers and the no-store and nosniff headers.
-    private function withErrorHeaders(
+    private function withErrorHeaders<T as \Illuminate\Http\Response>(
         \Throwable $e,
-        \Illuminate\Http\Response $response,
-    ): \Illuminate\Http\Response {
+        T $response,
+    ): T {
         $headers = dict[];
         if ($e is ThrottleRequestsException && $this->isHttpException($e)) {
             $headers = $e->getHeaders();

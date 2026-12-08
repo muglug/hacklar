@@ -68,7 +68,7 @@ final class Concurrency extends Facade {
     public static function extend(
         string $name,
         (function(
-            \Illuminate\Container\Container,
+            \Illuminate\Contracts\Container\Container,
             \Illuminate\Support\InstanceConfig,
         ): \Illuminate\Contracts\Concurrency\Driver) $callback,
     ): \Illuminate\Concurrency\ConcurrencyManager {
@@ -110,7 +110,7 @@ final class Concurrency extends Facade {
     }
 
     public static function setApplication(
-        \Illuminate\Container\Container $app,
+        \Illuminate\Contracts\Container\Container $app,
     ): \Illuminate\Concurrency\ConcurrencyManager {
         return static::getFacadeRoot()->setApplication($app);
     }

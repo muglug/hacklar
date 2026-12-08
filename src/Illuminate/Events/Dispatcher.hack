@@ -22,7 +22,7 @@ class Dispatcher<T> implements \Illuminate\Contracts\Events\Dispatcher<T> {
     private vec<EventCallback<T>> $listenerCallbacks = vec[];
     private keyset<string> $queuedListenerNames = keyset[];
     // The container the broadcasting factory is resolved from.
-    protected ?\Illuminate\Container\Container $container = null;
+    protected ?\Illuminate\Contracts\Container\Container $container = null;
     private vec<T> $pushed = vec[];
     private vec<(T, ?\Hacklar\Transaction, bool)> $deferredEvents = vec[];
     private bool $deferringEvents = false;
@@ -37,7 +37,7 @@ class Dispatcher<T> implements \Illuminate\Contracts\Events\Dispatcher<T> {
      * run, with the dispatch's transaction.
      */
     public function __construct(
-        ?\Illuminate\Container\Container $container = null,
+        ?\Illuminate\Contracts\Container\Container $container = null,
     ) {
         $this->container = $container;
     }

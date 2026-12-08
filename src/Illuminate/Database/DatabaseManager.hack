@@ -43,7 +43,7 @@ final class DatabaseManager implements ConnectionResolverInterface {
     private Reconnector $reconnector;
 
     public function __construct(
-        private ?\Illuminate\Container\Container $app = null,
+        private ?\Illuminate\Contracts\Container\Container $app = null,
         private ?Connectors\ConnectionFactory $factory = null,
         /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         private ?\Illuminate\Events\Dispatcher<ConnectionDispatchedEvent>
@@ -399,7 +399,9 @@ final class DatabaseManager implements ConnectionResolverInterface {
 
     /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function setApplication(\Illuminate\Container\Container $app): this {
+    public function setApplication(
+        \Illuminate\Contracts\Container\Container $app,
+    ): this {
         $this->app = $app;
         return $this;
     }

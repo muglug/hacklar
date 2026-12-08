@@ -122,7 +122,8 @@ final class Route {
 
     // Adds a prefix to the route's URI, as Laravel's prefix() does.
     /* HAKANA_IGNORE[UnusedReturnValue] Fluent, as in Laravel. */
-    public function prefix(string $prefix): this {
+    public function prefix(?string $prefix): this {
+        $prefix ??= '';
         $this->updatePrefixOnAction($prefix);
         $uri = Str\trim_right($prefix, '/').'/'.Str\trim_left($this->uri, '/');
         $parsed = RouteUri::parse($uri !== '/' ? Str\trim($uri, '/') : $uri);

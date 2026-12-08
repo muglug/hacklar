@@ -1,6 +1,6 @@
 namespace Illuminate\Console\Scheduling;
 
-use type Illuminate\Cache\Repository as Cache;
+use type Illuminate\Contracts\Cache\Repository as Cache;
 use type Illuminate\Console\Application as Artisan;
 
 /**

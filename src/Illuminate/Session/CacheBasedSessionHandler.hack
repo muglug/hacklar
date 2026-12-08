@@ -1,7 +1,7 @@
 namespace Illuminate\Session;
 
 use type HackCompat\Session\SessionHandlerInterface;
-use type Illuminate\Cache\Repository;
+use type Illuminate\Contracts\Cache\Repository;
 
 final class CacheBasedSessionHandler implements SessionHandlerInterface {
     use \HackCompat\Session\SessionHandlerLifecycle;

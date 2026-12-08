@@ -90,10 +90,7 @@ abstract class MigrationGeneratorCommand extends Command {
     protected function migrationExists(string $table): bool {
         return !C\is_empty(
             $this->files
-                ->glob(
-                    $this->migrationPath.'/*_create_'.$table.'_table.hack',
-                ) ??
-                vec[],
+                ->glob($this->migrationPath.'/*_create_'.$table.'_table.hack'),
         );
     }
 }

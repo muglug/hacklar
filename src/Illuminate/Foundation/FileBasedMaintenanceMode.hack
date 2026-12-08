@@ -22,8 +22,8 @@ final class FileBasedMaintenanceMode implements MaintenanceMode {
         $this->disk->writeNow(self::MARKER, \json_encode($payload) as string);
     }
 
-    public function deactivate(): Awaitable<void> {
-        return $this->disk->delete(self::MARKER);
+    public async function deactivate(): Awaitable<void> {
+        await $this->disk->delete(self::MARKER);
     }
 
     public async function active(): Awaitable<bool> {

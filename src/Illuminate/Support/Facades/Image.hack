@@ -83,7 +83,8 @@ final class Image extends Facade {
         return static::getFacadeRoot()->fromUrl($url);
     }
 
-    public static function getContainer(): \Illuminate\Container\Container {
+    public static function getContainer(
+    ): \Illuminate\Contracts\Container\Container {
         return static::getFacadeRoot()->getContainer();
     }
 
@@ -97,7 +98,7 @@ final class Image extends Facade {
     }
 
     public static function setContainer(
-        \Illuminate\Container\Container $container,
+        \Illuminate\Contracts\Container\Container $container,
     ): \Illuminate\Image\ImageManager {
         return static::getFacadeRoot()->setContainer($container);
     }

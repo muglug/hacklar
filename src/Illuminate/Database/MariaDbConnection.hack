@@ -28,7 +28,7 @@ final class MariaDbConnection extends MySqlConnection {
 
     /* HAKANA_IGNORE[UnusedInheritedMethod] Laravel API. */
     <<__Override>>
-    public async function getLastCommitId(): Awaitable<?string> {
+    public async function getLastCommitId(): Awaitable<string> {
         $gtid = await $this->selectOne(\Hacklar\Sql::raw(
             'select @@log_bin as log_bin, @@global.gtid_binlog_pos as executed',
         ));
@@ -38,7 +38,7 @@ final class MariaDbConnection extends MySqlConnection {
                 "The MariaDB configuration 'log_bin = ON' is required to retrieve the last commit ID.",
             );
         $executed = $gtid['executed'] ?? null;
-        return $executed is string ? $executed : null;
+        return $executed is string ? $executed : '';
     }
 
     // Keeps the highest sequence number per domain and server.

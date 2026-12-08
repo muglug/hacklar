@@ -1,6 +1,6 @@
 namespace Illuminate\Support;
 
-use type Illuminate\Container\Container;
+use type Illuminate\Contracts\Container\Container;
 use type Illuminate\Contracts\Config\Repository as ConfigRepository;
 
 /**
