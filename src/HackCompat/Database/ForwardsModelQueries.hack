@@ -363,6 +363,12 @@ trait ForwardsModelQueries<TFields, TModel> {
     }
 
     <<__NeedsConcrete>>
+    public static function getGrammar(
+    ): \Illuminate\Database\Query\Grammars\Grammar {
+        return static::forwardedQuery()->getGrammar();
+    }
+
+    <<__NeedsConcrete>>
     public static function getLimit(): ?int {
         return static::forwardedQuery()->getLimit();
     }

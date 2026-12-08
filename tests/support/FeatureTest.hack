@@ -28,7 +28,7 @@ final class FeatureTest extends \Illuminate\Foundation\Testing\TestCase {
         vec<\HackCompat\Migration> $migrations,
         (function(Connection): Application) $build,
     ): Awaitable<FeatureTest> {
-        $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
+        $db = await \Illuminate\Database\Connectors\SQLiteConnector::open(
             ':memory:',
         );
         try {

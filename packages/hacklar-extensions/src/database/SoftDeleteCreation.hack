@@ -25,6 +25,12 @@ abstract final class SoftDeleteCreation {
     }
 
     public static function isDuplicateKey(\Throwable $error): bool {
+        if ($error is \Illuminate\Database\UniqueConstraintViolationException)
+            return true;
+        if ($error is \Illuminate\Database\QueryException) {
+            $previous = $error->getPrevious();
+            return $previous is nonnull && self::isDuplicateKey($previous);
+        }
         if ($error is \AsyncMysqlQueryException)
             return $error->getResult()->mysql_errno() === 1062;
         if (!($error is \PDOException)) return false;

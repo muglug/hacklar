@@ -5534,6 +5534,190 @@
     "Illuminate\\Contracts\\Routing\\Registrar": {
       "hack": "src/Illuminate/Contracts/Routing/Registrar.hack",
       "php": "src/Illuminate/Contracts/Routing/Registrar.php"
+    },
+    "Illuminate\\Contracts\\Database\\Eloquent\\Builder": {
+      "hack": "src/Illuminate/Contracts/Database/Eloquent/Builder.hack",
+      "php": "src/Illuminate/Contracts/Database/Eloquent/Builder.php"
+    },
+    "Illuminate\\Contracts\\Database\\Eloquent\\Castable": {
+      "hack": "src/Illuminate/Contracts/Database/Eloquent/Castable.hack",
+      "php": "src/Illuminate/Contracts/Database/Eloquent/Castable.php"
+    },
+    "Illuminate\\Contracts\\Database\\Eloquent\\CastsInboundAttributes": {
+      "hack": "src/Illuminate/Contracts/Database/Eloquent/CastsInboundAttributes.hack",
+      "php": "src/Illuminate/Contracts/Database/Eloquent/CastsInboundAttributes.php"
+    },
+    "Illuminate\\Contracts\\Database\\Eloquent\\ComparesCastableAttributes": {
+      "hack": "src/Illuminate/Contracts/Database/Eloquent/ComparesCastableAttributes.hack",
+      "php": "src/Illuminate/Contracts/Database/Eloquent/ComparesCastableAttributes.php"
+    },
+    "Illuminate\\Contracts\\Database\\Eloquent\\DeviatesCastableAttributes": {
+      "hack": "src/Illuminate/Contracts/Database/Eloquent/DeviatesCastableAttributes.hack",
+      "php": "src/Illuminate/Contracts/Database/Eloquent/DeviatesCastableAttributes.php"
+    },
+    "Illuminate\\Contracts\\Database\\Eloquent\\SerializesCastableAttributes": {
+      "hack": "src/Illuminate/Contracts/Database/Eloquent/SerializesCastableAttributes.hack",
+      "php": "src/Illuminate/Contracts/Database/Eloquent/SerializesCastableAttributes.php"
+    },
+    "Illuminate\\Contracts\\Database\\Eloquent\\SupportsPartialRelations": {
+      "hack": "src/Illuminate/Contracts/Database/Eloquent/SupportsPartialRelations.hack",
+      "php": "src/Illuminate/Contracts/Database/Eloquent/SupportsPartialRelations.php"
+    },
+    "Illuminate\\Contracts\\Database\\ModelIdentifier": {
+      "hack": "src/Illuminate/Contracts/Database/ModelIdentifier.hack",
+      "php": "src/Illuminate/Contracts/Database/ModelIdentifier.php"
+    },
+    "Illuminate\\Contracts\\Database\\Query\\Builder": {
+      "hack": "src/Illuminate/Contracts/Database/Query/Builder.hack",
+      "php": "src/Illuminate/Contracts/Database/Query/Builder.php"
+    },
+    "Illuminate\\Database\\ClassMorphViolationException": {
+      "hack": "src/Illuminate/Database/ClassMorphViolationException.hack",
+      "php": "src/Illuminate/Database/ClassMorphViolationException.php"
+    },
+    "Illuminate\\Database\\Concerns\\BuildsQueries": {
+      "hack": "src/Illuminate/Database/Concerns/BuildsQueries.hack",
+      "php": "src/Illuminate/Database/Concerns/BuildsQueries.php"
+    },
+    "Illuminate\\Database\\Concerns\\BuildsWhereDateClauses": {
+      "hack": "src/Illuminate/Database/Concerns/BuildsWhereDateClauses.hack",
+      "php": "src/Illuminate/Database/Concerns/BuildsWhereDateClauses.php"
+    },
+    "Illuminate\\Database\\Concerns\\CompilesJsonPaths": {
+      "hack": "src/Illuminate/Database/Concerns/CompilesJsonPaths.hack",
+      "php": "src/Illuminate/Database/Concerns/CompilesJsonPaths.php"
+    },
+    "Illuminate\\Database\\Concerns\\ExplainsQueries": {
+      "hack": "src/Illuminate/Database/Concerns/ExplainsQueries.hack",
+      "php": "src/Illuminate/Database/Concerns/ExplainsQueries.php"
+    },
+    "Illuminate\\Database\\Concerns\\ManagesTransactions": {
+      "hack": "src/Illuminate/Database/Concerns/ManagesTransactions.hack",
+      "php": "src/Illuminate/Database/Concerns/ManagesTransactions.php"
+    },
+    "Illuminate\\Database\\ConfigurationUrlParser": {
+      "hack": "src/Illuminate/Database/ConfigurationUrlParser.hack",
+      "php": "src/Illuminate/Database/ConfigurationUrlParser.php"
+    },
+    "Illuminate\\Database\\ConnectionInterface": {
+      "hack": "src/Illuminate/Database/ConnectionInterface.hack",
+      "php": "src/Illuminate/Database/ConnectionInterface.php"
+    },
+    "Illuminate\\Database\\Connectors\\Concerns\\ConfiguresPooledConnections": {
+      "hack": "src/Illuminate/Database/Connectors/Concerns/ConfiguresPooledConnections.hack",
+      "php": "src/Illuminate/Database/Connectors/Concerns/ConfiguresPooledConnections.php"
+    },
+    "Illuminate\\Database\\Connectors\\ConnectionFactory": {
+      "hack": "src/Illuminate/Database/Connectors/ConnectionFactory.hack",
+      "php": "src/Illuminate/Database/Connectors/ConnectionFactory.php"
+    },
+    "Illuminate\\Database\\Connectors\\Connector": {
+      "hack": "src/Illuminate/Database/Connectors/Connector.hack",
+      "php": "src/Illuminate/Database/Connectors/Connector.php"
+    },
+    "Illuminate\\Database\\Connectors\\ConnectorInterface": {
+      "hack": "src/Illuminate/Database/Connectors/ConnectorInterface.hack",
+      "php": "src/Illuminate/Database/Connectors/ConnectorInterface.php"
+    },
+    "Illuminate\\Database\\Connectors\\MariaDbConnector": {
+      "hack": "src/Illuminate/Database/Connectors/MariaDbConnector.hack",
+      "php": "src/Illuminate/Database/Connectors/MariaDbConnector.php"
+    },
+    "Illuminate\\Database\\Console\\Concerns\\InteractsWithPooledConnections": {
+      "hack": "src/Illuminate/Database/Console/Concerns/InteractsWithPooledConnections.hack",
+      "php": "src/Illuminate/Database/Console/Concerns/InteractsWithPooledConnections.php"
+    },
+    "Illuminate\\Database\\Console\\Factories\\FactoryMakeCommand": {
+      "hack": "src/Illuminate/Database/Console/Factories/FactoryMakeCommand.hack",
+      "php": "src/Illuminate/Database/Console/Factories/FactoryMakeCommand.php"
+    },
+    "Illuminate\\Database\\DatabaseServiceProvider": {
+      "hack": "src/Illuminate/Database/DatabaseServiceProvider.hack",
+      "php": "src/Illuminate/Database/DatabaseServiceProvider.php"
+    },
+    "Illuminate\\Database\\DatabaseTransactionRecord": {
+      "hack": "src/Illuminate/Database/DatabaseTransactionRecord.hack",
+      "php": "src/Illuminate/Database/DatabaseTransactionRecord.php"
+    },
+    "Illuminate\\Database\\DatabaseTransactionsManager": {
+      "hack": "src/Illuminate/Database/DatabaseTransactionsManager.hack",
+      "php": "src/Illuminate/Database/DatabaseTransactionsManager.php"
+    },
+    "Illuminate\\Database\\DeadlockException": {
+      "hack": "src/Illuminate/Database/DeadlockException.hack",
+      "php": "src/Illuminate/Database/DeadlockException.php"
+    },
+    "Illuminate\\Database\\DetectsConcurrencyErrors": {
+      "hack": "src/Illuminate/Database/DetectsConcurrencyErrors.hack",
+      "php": "src/Illuminate/Database/DetectsConcurrencyErrors.php"
+    },
+    "Illuminate\\Database\\DetectsLostConnections": {
+      "hack": "src/Illuminate/Database/DetectsLostConnections.hack",
+      "php": "src/Illuminate/Database/DetectsLostConnections.php"
+    },
+    "Illuminate\\Database\\LostConnectionException": {
+      "hack": "src/Illuminate/Database/LostConnectionException.hack",
+      "php": "src/Illuminate/Database/LostConnectionException.php"
+    },
+    "Illuminate\\Database\\MariaDbConnection": {
+      "hack": "src/Illuminate/Database/MariaDbConnection.hack",
+      "php": "src/Illuminate/Database/MariaDbConnection.php"
+    },
+    "Illuminate\\Database\\MigrationServiceProvider": {
+      "hack": "src/Illuminate/Database/MigrationServiceProvider.hack",
+      "php": "src/Illuminate/Database/MigrationServiceProvider.php"
+    },
+    "Illuminate\\Database\\Migrations\\Migration": {
+      "hack": "src/Illuminate/Database/Migrations/Migration.hack",
+      "php": "src/Illuminate/Database/Migrations/Migration.php"
+    },
+    "Illuminate\\Database\\MySqlConnection": {
+      "hack": "src/Illuminate/Database/MySqlConnection.hack",
+      "php": "src/Illuminate/Database/MySqlConnection.php"
+    },
+    "Illuminate\\Database\\Query\\Grammars\\Grammar": {
+      "hack": "src/Illuminate/Database/Query/Grammars/Grammar.hack",
+      "php": "src/Illuminate/Database/Query/Grammars/Grammar.php"
+    },
+    "Illuminate\\Database\\Query\\Grammars\\MariaDbGrammar": {
+      "hack": "src/Illuminate/Database/Query/Grammars/MariaDbGrammar.hack",
+      "php": "src/Illuminate/Database/Query/Grammars/MariaDbGrammar.php"
+    },
+    "Illuminate\\Database\\Query\\Grammars\\MySqlGrammar": {
+      "hack": "src/Illuminate/Database/Query/Grammars/MySqlGrammar.hack",
+      "php": "src/Illuminate/Database/Query/Grammars/MySqlGrammar.php"
+    },
+    "Illuminate\\Database\\Query\\Grammars\\SQLiteGrammar": {
+      "hack": "src/Illuminate/Database/Query/Grammars/SQLiteGrammar.hack",
+      "php": "src/Illuminate/Database/Query/Grammars/SQLiteGrammar.php"
+    },
+    "Illuminate\\Database\\Query\\JoinClause": {
+      "hack": "src/Illuminate/Database/Query/JoinClause.hack",
+      "php": "src/Illuminate/Database/Query/JoinClause.php"
+    },
+    "Illuminate\\Database\\QueryException": {
+      "hack": "src/Illuminate/Database/QueryException.hack",
+      "php": "src/Illuminate/Database/QueryException.php"
+    },
+    "Illuminate\\Database\\RecordNotFoundException": {
+      "hack": "src/Illuminate/Database/RecordNotFoundException.hack",
+      "php": "src/Illuminate/Database/RecordNotFoundException.php"
+    },
+    "Illuminate\\Database\\SQLiteConnection": {
+      "hack": "src/Illuminate/Database/SQLiteConnection.hack",
+      "php": "src/Illuminate/Database/SQLiteConnection.php"
+    },
+    "Illuminate\\Database\\SQLiteDatabaseDoesNotExistException": {
+      "hack": "src/Illuminate/Database/SQLiteDatabaseDoesNotExistException.hack",
+      "php": "src/Illuminate/Database/SQLiteDatabaseDoesNotExistException.php"
+    },
+    "Illuminate\\Database\\Schema\\BlueprintState": {
+      "hack": "src/Illuminate/Database/Schema/BlueprintState.hack",
+      "php": "src/Illuminate/Database/Schema/BlueprintState.php"
+    },
+    "Illuminate\\Database\\UniqueConstraintViolationException": {
+      "hack": "src/Illuminate/Database/UniqueConstraintViolationException.hack",
+      "php": "src/Illuminate/Database/UniqueConstraintViolationException.php"
     }
   },
   "php_dependency_paths": {
@@ -5560,6 +5744,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "21f5ae228a5ec6a9a86a17528d6e8fb223c67ee46c13d78d51b3d2b387d89c11",
+  "upstream_snapshot_sha256": "81d7b0f8021b93deed3078c9e1a60c77153a00a25034fc12922d33191cc60035",
   "baseline": "laravel-parity-baseline.json"
 }

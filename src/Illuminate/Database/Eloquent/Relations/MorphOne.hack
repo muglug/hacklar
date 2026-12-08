@@ -11,14 +11,10 @@ final class MorphOne<
     TKey as ?arraykey,
     TCreate,
 >
-    extends MorphOneOrMany<
+    extends
+        MorphOneOrMany<TFields, TModel, TParent, TQuery, TKey, TCreate, ?TModel>
+    implements \Illuminate\Contracts\Database\Eloquent\SupportsPartialRelations<
         TFields,
-        TModel,
-        TParent,
-        TQuery,
-        TKey,
-        TCreate,
-        ?TModel,
     > {
     use Concerns\CanBeOneOfMany<
         TFields,

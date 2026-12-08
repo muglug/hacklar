@@ -42,7 +42,7 @@ final class PruneCommandTest extends TestCase {
         int $rows,
         bool $softDeletes = false,
     ): Awaitable<Connection> {
-        $db = await SQLiteConnector::connect(':memory:');
+        $db = await SQLiteConnector::open(':memory:');
         await $db->statement(Sql::raw(
             'CREATE TABLE prunables (value INTEGER, deleted_at DATETIME)',
         ));

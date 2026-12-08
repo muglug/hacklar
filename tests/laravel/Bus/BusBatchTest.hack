@@ -576,7 +576,7 @@ final class BusBatchTest extends TestCase {
 
     private async function connection(
     ): Awaitable<\Illuminate\Database\Connection> {
-        $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
+        $db = await \Illuminate\Database\Connectors\SQLiteConnector::open(
             ':memory:',
         );
         foreach (\App\Migrations\m_052_job_batches($db->dialect()) as $sql)

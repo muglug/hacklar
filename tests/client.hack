@@ -775,10 +775,9 @@ async function feature_client_tests(): Awaitable<void> {
             invariant_violation('Task did not time out');
         } catch (\Laravel\Task\TaskTimeout $_) {
         }
-        $replica =
-            await \Illuminate\Database\Connectors\SQLiteConnector::connect(
-                ':memory:',
-            );
+        $replica = await \Illuminate\Database\Connectors\SQLiteConnector::open(
+            ':memory:',
+        );
         try {
             $registry = new \Illuminate\Database\DatabaseManager();
             $registry->add('sticky', $client->db, $replica);

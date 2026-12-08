@@ -6,8 +6,11 @@ use type HH\EnumClass\Label;
 // Builds queries against one table. Columns are enum class labels on the
 // table's generated fields class, so the typechecker rejects unknown columns
 // and mismatched values; raw fragments go through \Hacklar\Sql.
-abstract class Builder<TFields> {
+abstract class Builder<TFields>
+    implements \Illuminate\Contracts\Database\Query\Builder {
     use \Illuminate\Support\Traits\Conditionable;
+    use \Illuminate\Database\Concerns\BuildsWhereDateClauses<TFields>;
+    use \Illuminate\Database\Concerns\ExplainsQueries;
 
     abstract const string TABLE;
     abstract const vec<string> FIELDS;
@@ -36,6 +39,17 @@ abstract class Builder<TFields> {
     private vec<(function(this): mixed)> $beforeQueryCallbacks = vec[];
 
     public function __construct(protected \Hacklar\Executor $db) {}
+
+    // The connection's query grammar, or the dialect's when the builder
+    // runs on a transaction or scope.
+    public function getGrammar(): \Illuminate\Database\Query\Grammars\Grammar {
+        $db = $this->db;
+        if ($db is \Illuminate\Database\Connection)
+            return $db->getQueryGrammar();
+        if ($db is \Hacklar\ReadWriteConnection)
+            return $db->writer()->getQueryGrammar();
+        return Grammars\Grammar::for($db->dialect());
+    }
 
     protected function predicate(): \Hacklar\Sql {
         return \Hacklar\Sql::allOf($this->conditions());
@@ -142,12 +156,10 @@ abstract class Builder<TFields> {
         vec<arraykey> $path,
         \Hacklar\JsonScalar $expected,
     ): this {
-        return $this->condition(\Hacklar\JsonQuery::eq(
-            $this->db->dialect(),
-            $this->document($key),
-            $path,
-            $expected,
-        ));
+        return $this->condition(
+            $this->getGrammar()
+                ->compileJsonEquals($this->document($key), $path, $expected),
+        );
     }
 
     public function whereJsonIn<T as ?string>(
@@ -156,12 +168,12 @@ abstract class Builder<TFields> {
         vec<\Hacklar\JsonScalar> $values,
     ): this {
         $document = $this->document($key);
-        $dialect = $this->db->dialect();
+        $grammar = $this->getGrammar();
         return $this->condition(\Hacklar\Sql::anyOf(
             \HH\Lib\Vec\map(
                 $values,
                 $value ==>
-                    \Hacklar\JsonQuery::eq($dialect, $document, $path, $value),
+                    $grammar->compileJsonEquals($document, $path, $value),
             ),
         ));
     }
@@ -171,12 +183,13 @@ abstract class Builder<TFields> {
         vec<arraykey> $path,
         bool $present = true,
     ): this {
-        return $this->condition(\Hacklar\JsonQuery::hasKey(
-            $this->db->dialect(),
-            $this->document($key),
-            $path,
-            $present,
-        ));
+        return $this->condition(
+            $this->getGrammar()->compileJsonContainsKey(
+                $this->document($key),
+                $path,
+                $present,
+            ),
+        );
     }
 
     public function whereJsonContains<T as ?string>(
@@ -185,13 +198,14 @@ abstract class Builder<TFields> {
         vec<\Hacklar\JsonScalar> $values,
         bool $present = true,
     ): this {
-        return $this->condition(\Hacklar\JsonQuery::contains(
-            $this->db->dialect(),
-            $this->document($key),
-            $path,
-            $values,
-            $present,
-        ));
+        return $this->condition(
+            $this->getGrammar()->compileJsonContains(
+                $this->document($key),
+                $path,
+                $values,
+                $present,
+            ),
+        );
     }
 
     public function whereJsonOverlaps<T as ?string>(
@@ -200,13 +214,14 @@ abstract class Builder<TFields> {
         vec<\Hacklar\JsonScalar> $values,
         bool $present = true,
     ): this {
-        return $this->condition(\Hacklar\JsonQuery::overlaps(
-            $this->db->dialect(),
-            $this->document($key),
-            $path,
-            $values,
-            $present,
-        ));
+        return $this->condition(
+            $this->getGrammar()->compileJsonOverlaps(
+                $this->document($key),
+                $path,
+                $values,
+                $present,
+            ),
+        );
     }
 
     public function orWhereJsonOverlaps<T as ?string>(
@@ -243,25 +258,13 @@ abstract class Builder<TFields> {
         string $value,
         bool $booleanMode = false,
     ): this {
-        if ($this->db->dialect() !== \Hacklar\Dialect::MYSQL)
-            throw new \RuntimeException(
-                'This database engine does not support fulltext search operations.',
-            );
         invariant(!C\is_empty($columns), 'Full text search needs columns');
         $names = Vec\map(
             $columns,
             $column ==> \Hacklar\Sql::column(static::TABLE, $column->name()),
         );
         return $this->condition(
-            \Hacklar\Sql::raw('MATCH (')
-                ->then(\Hacklar\Sql::join($names, \Hacklar\Sql::raw(', ')))
-                ->then(\Hacklar\Sql::raw(') AGAINST ('))
-                ->then(\Hacklar\Sql::value($value))
-                ->then(
-                    $booleanMode
-                        ? \Hacklar\Sql::raw(' IN BOOLEAN MODE)')
-                        : \Hacklar\Sql::raw(' IN NATURAL LANGUAGE MODE)'),
-                ),
+            $this->getGrammar()->compileFullText($names, $value, $booleanMode),
         );
     }
 
@@ -312,17 +315,11 @@ abstract class Builder<TFields> {
         string $value,
         bool $not,
     ): \Hacklar\Sql {
-        if ($this->db->dialect() !== \Hacklar\Dialect::MYSQL)
-            throw new \RuntimeException(
-                'This database engine does not support binary comparison operations.',
-            );
-        return \Hacklar\Sql::identifier($this->column($key)->name())
-            ->then(
-                $not
-                    ? \Hacklar\Sql::raw(' != binary ')
-                    : \Hacklar\Sql::raw(' = binary '),
-            )
-            ->then(\Hacklar\Sql::value($value));
+        return $this->getGrammar()->compileBinaryComparison(
+            \Hacklar\Sql::identifier($this->column($key)->name()),
+            $value,
+            $not,
+        );
     }
 
     // Compares a row of columns with a row of values, as "(a, b) > (?, ?)".
@@ -373,13 +370,14 @@ abstract class Builder<TFields> {
         \Hacklar\Comparison $comparison,
         int $length,
     ): this {
-        return $this->condition(\Hacklar\JsonQuery::length(
-            $this->db->dialect(),
-            $this->document($key),
-            $path,
-            $comparison,
-            $length,
-        ));
+        return $this->condition(
+            $this->getGrammar()->compileJsonLength(
+                $this->document($key),
+                $path,
+                $comparison,
+                $length,
+            ),
+        );
     }
 
     protected function searchColumns(
@@ -463,7 +461,7 @@ abstract class Builder<TFields> {
     }
 
     // Adds the group's clauses as one alternative: "... or (group)".
-    private function orGroup(
+    protected function orGroup(
         (function(this): \Illuminate\Database\Query\Builder<TFields>) $group,
     ): this {
         $clauses = $this->grouped($group);
@@ -526,48 +524,32 @@ abstract class Builder<TFields> {
             'FOR UPDATE requires a MySQL transaction',
         );
         $next = $this;
-        $next->locking = $this->db->dialect() === \Hacklar\Dialect::MYSQL;
+        $next->locking = true;
         return $next;
     }
 
     protected function select(\Hacklar\Sql $columns): \Hacklar\Sql {
-        $sql = $this->selectKeyword()
-            ->then(
-                $this->distinct
-                    ? \Hacklar\Sql::raw('DISTINCT ')
-                    : \Hacklar\Sql::raw(''),
-            )
-            ->then($columns)
-            ->then($this->fromWhere())
-            ->then($this->groupingSql());
-        if (!C\is_empty($this->orders) || !C\is_empty($this->rawOrders)) {
-            $sql = $sql->then(\Hacklar\Sql::raw(' ORDER BY '))
-                ->then($this->orderSql());
-        }
-        $offset = $this->skip ?? 0;
-        if ($this->take is nonnull) {
-            $sql = $sql->then(\Hacklar\Sql::raw(' LIMIT '))
-                ->then(\Hacklar\Sql::value($this->take));
-        } else if ($offset > 0) {
-            // Both engines need a LIMIT before an OFFSET.
-            $sql = $sql->then(
-                $this->db->dialect() === \Hacklar\Dialect::MYSQL
-                    ? \Hacklar\Sql::raw(' LIMIT 18446744073709551615')
-                    : \Hacklar\Sql::raw(' LIMIT -1'),
-            );
-        }
-        if ($offset > 0)
-            $sql = $sql->then(\Hacklar\Sql::raw(' OFFSET '))
-                ->then(\Hacklar\Sql::value($offset));
-        if ($this->locking) {
-            $sql = $sql->then(\Hacklar\Sql::raw(' FOR UPDATE'));
-        } else if ($this->sharedLocking) {
-            $sql = $sql->then(\Hacklar\Sql::raw(' LOCK IN SHARE MODE'));
-        }
-        return $sql;
+        return $this->getGrammar()->compileSelect(shape(
+            'columns' => $columns,
+            'distinct' => $this->distinct,
+            'from' => $this->fromWhere(),
+            'groups' => $this->groups,
+            'havings' => $this->havingClause(),
+            'orders' => $this->orderTerms(),
+            'limit' => $this->take,
+            'offset' => $this->skip ?? 0,
+            'lock' =>
+                $this->locking ? true : ($this->sharedLocking ? false : null),
+            'timeout' => $this->timeout,
+        ));
     }
 
     protected function orderSql(): \Hacklar\Sql {
+        return \Hacklar\Sql::join($this->orderTerms(), \Hacklar\Sql::raw(', '));
+    }
+
+    // Each ORDER BY term, in order.
+    protected function orderTerms(): vec<\Hacklar\Sql> {
         $orders = vec[];
         foreach ($this->orders as $column => $direction)
             $orders[] = (
@@ -580,27 +562,14 @@ abstract class Builder<TFields> {
             );
         foreach ($this->rawOrders as $order)
             $orders[] = $order;
-        return \Hacklar\Sql::join($orders, \Hacklar\Sql::raw(', '));
-    }
-
-    // SELECT, with MySQL's execution time hint when a timeout is set.
-    protected function selectKeyword(): \Hacklar\Sql {
-        $timeout = $this->timeout;
-        if (
-            $timeout is null || $this->db->dialect() !== \Hacklar\Dialect::MYSQL
-        )
-            return \Hacklar\Sql::raw('SELECT ');
-        return \Hacklar\Sql::raw('SELECT /*+ MAX_EXECUTION_TIME(')
-            ->then(\Hacklar\Sql::integer($timeout * 1000))
-            ->then(\Hacklar\Sql::raw(') */ '));
+        return $orders;
     }
 
     protected function fromPredicate(\Hacklar\Sql $predicate): \Hacklar\Sql {
-        return \Hacklar\Sql::raw(' FROM ')
-            ->then(\Hacklar\Sql::identifier(static::TABLE))
-            ->then($this->indexHintSql())
-            ->then(\Hacklar\Sql::raw(' WHERE '))
-            ->then($predicate);
+        $grammar = $this->getGrammar();
+        return $grammar->compileFrom(static::TABLE)
+            ->then($grammar->compileIndexHint($this->indexHint))
+            ->then($grammar->compileWheres($predicate));
     }
 
     public async function count(): Awaitable<int> {
@@ -834,36 +803,6 @@ abstract class Builder<TFields> {
         return $this;
     }
 
-    // MySQL takes USE, FORCE and IGNORE INDEX with a comma-separated list.
-    // SQLite only has INDEXED BY for one forced index and ignores the rest,
-    // as Laravel's SQLite grammar does.
-    protected function indexHintSql(): \Hacklar\Sql {
-        $hint = $this->indexHint;
-        if ($hint is null) return \Hacklar\Sql::raw('');
-        $indexes = Vec\map(Str\split($hint->index, ','), $i ==> Str\trim($i));
-        if ($this->db->dialect() !== \Hacklar\Dialect::MYSQL) {
-            if (
-                $hint->type !== \HackCompat\Database\IndexHintType::FORCE ||
-                C\count($indexes) > 1 ||
-                Str\lowercase($indexes[0]) === 'primary'
-            ) return \Hacklar\Sql::raw('');
-            return \Hacklar\Sql::raw(' INDEXED BY ')
-                ->then(\Hacklar\Sql::identifier($indexes[0]));
-        }
-        $list = \Hacklar\Sql::join(
-            Vec\map($indexes, $i ==> \Hacklar\Sql::identifier($i)),
-            \Hacklar\Sql::raw(', '),
-        )->parens();
-        switch ($hint->type) {
-            case \HackCompat\Database\IndexHintType::USE:
-                return \Hacklar\Sql::raw(' USE INDEX ')->then($list);
-            case \HackCompat\Database\IndexHintType::FORCE:
-                return \Hacklar\Sql::raw(' FORCE INDEX ')->then($list);
-            case \HackCompat\Database\IndexHintType::IGNORE:
-                return \Hacklar\Sql::raw(' IGNORE INDEX ')->then($list);
-        }
-    }
-
     // Seconds a MySQL read may run before the server stops it; null clears it.
     public function timeout(?int $seconds): this {
         if ($seconds is nonnull && $seconds <= 0)
@@ -1087,16 +1026,9 @@ abstract class Builder<TFields> {
 
     // The GROUP BY and HAVING clauses, or nothing.
     protected function groupingSql(): \Hacklar\Sql {
-        $sql = \Hacklar\Sql::raw('');
-        if (!C\is_empty($this->groups))
-            $sql = $sql->then(\Hacklar\Sql::raw(' GROUP BY '))
-                ->then(
-                    \Hacklar\Sql::join($this->groups, \Hacklar\Sql::raw(', ')),
-                );
-        $having = $this->havingClause();
-        if ($having is nonnull)
-            $sql = $sql->then(\Hacklar\Sql::raw(' HAVING '))->then($having);
-        return $sql;
+        $grammar = $this->getGrammar();
+        return $grammar->compileGroups($this->groups)
+            ->then($grammar->compileHavings($this->havingClause()));
     }
 
     private function name<T>(Label<TFields, \Hacklar\Column<T>> $key): string {
@@ -1408,13 +1340,10 @@ abstract class Builder<TFields> {
         T $value,
     ): this {
         return $this->condition(
-            $this->field($column)
-                ->then(
-                    $this->db->dialect() === \Hacklar\Dialect::MYSQL
-                        ? \Hacklar\Sql::raw(' <=> ')
-                        : \Hacklar\Sql::raw(' IS '),
-                )
-                ->then(\Hacklar\Sql::value($value)),
+            $this->getGrammar()->compileNullSafeEquals(
+                $this->field($column),
+                \Hacklar\Sql::value($value),
+            ),
         );
     }
 
@@ -1528,46 +1457,7 @@ abstract class Builder<TFields> {
         Label<TFields, \Hacklar\Column<T>> $key,
         \HackCompat\Database\DatePart $part,
     ): \Hacklar\Sql {
-        $field = $this->field($key)->parens();
-        if ($this->db->dialect() === \Hacklar\Dialect::MYSQL) {
-            switch ($part) {
-                case \HackCompat\Database\DatePart::Date:
-                    return \Hacklar\Sql::raw('DATE')->then($field);
-                case \HackCompat\Database\DatePart::Time:
-                    // TIME() of a text column keeps microseconds, which a
-                    // plain HH:MM:SS value would not match.
-                    return \Hacklar\Sql::raw('TIME_FORMAT(')
-                        ->then($this->field($key))
-                        ->then(\Hacklar\Sql::raw(','))
-                        ->then(\Hacklar\Sql::value('%H:%i:%s'))
-                        ->then(\Hacklar\Sql::raw(')'));
-                case \HackCompat\Database\DatePart::Day:
-                    return \Hacklar\Sql::raw('DAY')->then($field);
-                case \HackCompat\Database\DatePart::Month:
-                    return \Hacklar\Sql::raw('MONTH')->then($field);
-                case \HackCompat\Database\DatePart::Year:
-                    return \Hacklar\Sql::raw('YEAR')->then($field);
-            }
-        }
-        switch ($part) {
-            case \HackCompat\Database\DatePart::Date:
-                $format = \Hacklar\Sql::raw("strftime('%%Y-%%m-%%d', ");
-                break;
-            case \HackCompat\Database\DatePart::Time:
-                $format = \Hacklar\Sql::raw("strftime('%%H:%%M:%%S', ");
-                break;
-            case \HackCompat\Database\DatePart::Day:
-                $format = \Hacklar\Sql::raw("strftime('%%d', ");
-                break;
-            case \HackCompat\Database\DatePart::Month:
-                $format = \Hacklar\Sql::raw("strftime('%%m', ");
-                break;
-            case \HackCompat\Database\DatePart::Year:
-                $format = \Hacklar\Sql::raw("strftime('%%Y', ");
-                break;
-        }
-        return $format->then($this->field($key))
-            ->then(\Hacklar\Sql::raw(')'));
+        return $this->getGrammar()->compileDatePart($part, $this->field($key));
     }
 
     private function compareDatePart<T as ?string>(
@@ -1707,140 +1597,6 @@ abstract class Builder<TFields> {
         return $this->orGroup($q ==> $q->whereYear($key, $year, $operator));
     }
 
-    private static function currentTime(): \DateTimeImmutable {
-        return new \DateTimeImmutable();
-    }
-
-    private function relativeToNow<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
-        \Hacklar\Comparison $operator,
-    ): this {
-        return $this->condition(\Hacklar\Sql::compare(
-            $this->name($key),
-            $operator,
-            self::currentTime()->format('Y-m-d H:i:s') as string,
-        ));
-    }
-
-    private function relativeToToday<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
-        \Hacklar\Comparison $operator,
-    ): this {
-        return $this->whereDate(
-            $key,
-            self::currentTime()->format('Y-m-d') as string,
-            $operator,
-        );
-    }
-
-    public function wherePast<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $columns,
-    ): this {
-        return $this->relativeToNow($columns, \Hacklar\Comparison::LT);
-    }
-
-    public function orWherePast<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $columns,
-    ): this {
-        return $this->orGroup($q ==> $q->wherePast($columns));
-    }
-
-    public function whereNowOrPast<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $columns,
-    ): this {
-        return $this->relativeToNow($columns, \Hacklar\Comparison::LTE);
-    }
-
-    public function orWhereNowOrPast<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $columns,
-    ): this {
-        return $this->orGroup($q ==> $q->whereNowOrPast($columns));
-    }
-
-    public function whereFuture<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $columns,
-    ): this {
-        return $this->relativeToNow($columns, \Hacklar\Comparison::GT);
-    }
-
-    public function orWhereFuture<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $columns,
-    ): this {
-        return $this->orGroup($q ==> $q->whereFuture($columns));
-    }
-
-    public function whereNowOrFuture<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $columns,
-    ): this {
-        return $this->relativeToNow($columns, \Hacklar\Comparison::GTE);
-    }
-
-    public function orWhereNowOrFuture<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $columns,
-    ): this {
-        return $this->orGroup($q ==> $q->whereNowOrFuture($columns));
-    }
-
-    public function whereToday<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $columns,
-    ): this {
-        return $this->relativeToToday($columns, \Hacklar\Comparison::EQ);
-    }
-
-    public function orWhereToday<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $columns,
-    ): this {
-        return $this->orGroup($q ==> $q->whereToday($columns));
-    }
-
-    public function whereBeforeToday<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $columns,
-    ): this {
-        return $this->relativeToToday($columns, \Hacklar\Comparison::LT);
-    }
-
-    public function orWhereBeforeToday<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $columns,
-    ): this {
-        return $this->orGroup($q ==> $q->whereBeforeToday($columns));
-    }
-
-    public function whereAfterToday<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $columns,
-    ): this {
-        return $this->relativeToToday($columns, \Hacklar\Comparison::GT);
-    }
-
-    public function orWhereAfterToday<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $columns,
-    ): this {
-        return $this->orGroup($q ==> $q->whereAfterToday($columns));
-    }
-
-    public function whereTodayOrBefore<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $columns,
-    ): this {
-        return $this->relativeToToday($columns, \Hacklar\Comparison::LTE);
-    }
-
-    public function orWhereTodayOrBefore<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $columns,
-    ): this {
-        return $this->orGroup($q ==> $q->whereTodayOrBefore($columns));
-    }
-
-    public function whereTodayOrAfter<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $columns,
-    ): this {
-        return $this->relativeToToday($columns, \Hacklar\Comparison::GTE);
-    }
-
-    public function orWhereTodayOrAfter<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $columns,
-    ): this {
-        return $this->orGroup($q ==> $q->whereTodayOrAfter($columns));
-    }
-
     public function orderByDesc<T>(
         Label<TFields, \Hacklar\Column<T>> $column,
     ): this {
@@ -1865,16 +1621,7 @@ abstract class Builder<TFields> {
     }
 
     public function inRandomOrder(?int $seed = null): this {
-        if ($this->db->dialect() !== \Hacklar\Dialect::MYSQL) {
-            invariant($seed is null, 'SQLite cannot seed a random order');
-            return $this->orderByRaw(\Hacklar\Sql::raw('RANDOM()'));
-        }
-        return $this->orderByRaw(
-            $seed is null
-                ? \Hacklar\Sql::raw('RAND()')
-                : \Hacklar\Sql::raw('RAND(')->then(\Hacklar\Sql::value($seed))
-                    ->then(\Hacklar\Sql::raw(')')),
-        );
+        return $this->orderByRaw($this->getGrammar()->compileRandom($seed));
     }
 
     // Drops every order, then orders by the column when one is given.
@@ -1947,7 +1694,7 @@ abstract class Builder<TFields> {
 
     // A shared lock on MySQL; SQLite locks the whole database instead.
     public function sharedLock(): this {
-        $this->sharedLocking = $this->db->dialect() === \Hacklar\Dialect::MYSQL;
+        $this->sharedLocking = true;
         return $this;
     }
 
@@ -2140,18 +1887,6 @@ abstract class Builder<TFields> {
         return $row is null ? null : ($row['lara_raw'] ?? null);
     }
 
-    // The engine's plan for this query.
-    public async function explain(): Awaitable<vec<\HackCompat\RawRow>> {
-        $result = await $this->read(
-            (
-                $this->db->dialect() === \Hacklar\Dialect::MYSQL
-                    ? \Hacklar\Sql::raw('EXPLAIN ')
-                    : \Hacklar\Sql::raw('EXPLAIN QUERY PLAN ')
-            )->then($this->toSql()),
-        );
-        return $result['rows'];
-    }
-
     // The query text with its bindings inlined, for logging and debugging.
     // Never execute it: run the query itself so values stay bound.
     // Writes the SQL and its bindings to standard output, for debugging.
@@ -2180,51 +1915,13 @@ abstract class Builder<TFields> {
 
     public function toRawSql(): string {
         $sql = $this->toSql();
-        $text = $sql->text();
-        $bindings = $sql->bindings();
-        $mysql = $this->db->dialect() === \Hacklar\Dialect::MYSQL;
-        $out = '';
-        $next = 0;
-        $quote = null;
-        $length = Str\length($text);
-        for ($i = 0; $i < $length; $i++) {
-            $char = $text[$i];
-            if ($quote is nonnull) {
-                if ($char === $quote) $quote = null;
-                $out .= $char;
-            } else if ($char === "'" || $char === '`' || $char === '"') {
-                $quote = $char;
-                $out .= $char;
-            } else if ($char === '?' && $next < C\count($bindings)) {
-                $out .= self::literal($bindings[$next], $mysql);
-                $next++;
-            } else {
-                $out .= $char;
-            }
-        }
-        return $out;
-    }
-
-    private static function literal(
-        \HackCompat\Scalar $value,
-        bool $mysql,
-    ): string {
-        if ($value is null) return 'NULL';
-        if ($value is int) return (string)$value;
-        if ($value is float) return (string)$value;
-        $escaped = Str\replace($value, "'", "''");
-        if ($mysql) $escaped = Str\replace($escaped, '\\', '\\\\');
-        return "'".$escaped."'";
+        return $this->getGrammar()
+            ->substituteBindingsIntoRawSql($sql->text(), $sql->bindings());
     }
 
     // Removes every row of the table, ignoring where clauses.
     public async function truncate(): Awaitable<void> {
-        await $this->db->execute(
-            (
-                $this->db->dialect() === \Hacklar\Dialect::MYSQL
-                    ? \Hacklar\Sql::raw('TRUNCATE TABLE ')
-                    : \Hacklar\Sql::raw('DELETE FROM ')
-            )->then(\Hacklar\Sql::identifier(static::TABLE)),
-        );
+        await $this->db
+            ->execute($this->getGrammar()->compileTruncate(static::TABLE));
     }
 }

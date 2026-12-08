@@ -16,7 +16,7 @@ use type Illuminate\Database\Migrations\DatabaseMigrationRepository;
 final class DatabaseMigrationRepositoryTest extends TestCase {
     private static async function repository(
     ): Awaitable<DatabaseMigrationRepository> {
-        $db = await SQLiteConnector::connect(':memory:');
+        $db = await SQLiteConnector::open(':memory:');
         $repository = new DatabaseMigrationRepository($db, 'migrations');
         await $repository->createRepository();
         return $repository;
@@ -84,7 +84,7 @@ final class DatabaseMigrationRepositoryTest extends TestCase {
 
     public async function testCreateRepositoryCreatesProperDatabaseTable(
     ): Awaitable<void> {
-        $db = await SQLiteConnector::connect(':memory:');
+        $db = await SQLiteConnector::open(':memory:');
         $repo = new DatabaseMigrationRepository($db, 'migrations');
         self::assertFalse(await $repo->repositoryExists());
         await $repo->createRepository();
@@ -103,7 +103,7 @@ final class DatabaseMigrationRepositoryTest extends TestCase {
     // count as batch 1.
     public async function testCreateRepositoryAddsTheBatchColumn(
     ): Awaitable<void> {
-        $db = await SQLiteConnector::connect(':memory:');
+        $db = await SQLiteConnector::open(':memory:');
         await $db->statement(\Hacklar\Sql::raw(
             'CREATE TABLE migrations (id VARCHAR(190) PRIMARY KEY)',
         ));

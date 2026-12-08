@@ -43,9 +43,8 @@ async function scheduled_jobs_test(): Awaitable<void> {
         'Parse leap day',
     );
     cron_expressions($now);
-    $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
-        ':memory:',
-    );
+    $db =
+        await \Illuminate\Database\Connectors\SQLiteConnector::open(':memory:');
     try {
         await \Illuminate\Database\Migrations\Migrator::run(
             $db,

@@ -22,7 +22,7 @@ final class DatabaseMigrationRollbackCommandTest extends TestCase {
     private static async function migrated(
         vec<string> $options = vec['migrate'],
     ): Awaitable<(\Illuminate\Console\Application, Connection)> {
-        $db = await SQLiteConnector::connect(':memory:');
+        $db = await SQLiteConnector::open(':memory:');
         $artisan = migration_artisan(
             $db,
             \HH\Lib\Vec\concat(migrations_one(), migrations_two()),

@@ -48,7 +48,7 @@ final class DatabaseSeederTestOnceSeeder extends Seeder {
 final class DatabaseSeederTest extends TestCase {
     public async function testCallResolveTheClassAndCallsRun(
     ): Awaitable<void> {
-        $db = await SQLiteConnector::connect(':memory:');
+        $db = await SQLiteConnector::open(':memory:');
         $container = new Container();
         $command = new SeedCommand(dict[], $db);
         list($style, $output) = scripted_output();
@@ -81,14 +81,14 @@ final class DatabaseSeederTest extends TestCase {
     public async function testSetCommand(): Awaitable<void> {
         $seeder = new DatabaseSeederTestSeeder();
         $command =
-            new SeedCommand(dict[], await SQLiteConnector::connect(':memory:'));
+            new SeedCommand(dict[], await SQLiteConnector::open(':memory:'));
         self::assertSame($seeder, $seeder->setCommand($command));
     }
 
     // Added: callOnce() skips seeders whose class has run.
     public async function testCallOnceSkipsCalledSeeders(): Awaitable<void> {
         Seeder::flushCalled();
-        $db = await SQLiteConnector::connect(':memory:');
+        $db = await SQLiteConnector::open(':memory:');
         $child = new DatabaseSeederTestSeeder();
         await $db->transaction(
             $tx ==> (new DatabaseSeederTestOnceSeeder($child))->invoke($tx),

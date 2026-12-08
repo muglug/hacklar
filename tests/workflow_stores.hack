@@ -54,9 +54,8 @@ async function verify_workflow_stores(): Awaitable<void> {
 async function in_process_memory_workflow_store(
     \Illuminate\Database\Connection $app,
 ): Awaitable<void> {
-    $memory = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
-        ':memory:',
-    );
+    $memory =
+        await \Illuminate\Database\Connectors\SQLiteConnector::open(':memory:');
     try {
         await \Illuminate\Database\Migrations\Migrator::run(
             $memory,
@@ -102,11 +101,10 @@ async function connect_workflow_test_store(
     string $path,
 ): Awaitable<\Illuminate\Database\Connection> {
     if (\App\setting('DB_CONNECTION', 'sqlite') !== 'mysql') {
-        return await \Illuminate\Database\Connectors\SQLiteConnector::connect(
-            $path,
-        );
+        return
+            await \Illuminate\Database\Connectors\SQLiteConnector::open($path);
     }
-    return await \Illuminate\Database\Connectors\MySqlConnector::connect(
+    return await \Illuminate\Database\Connectors\MySqlConnector::open(
         \App\setting('DB_HOST', '127.0.0.1'),
         \Illuminate\Support\Env::integer('DB_PORT', 3306),
         \App\setting('LARA_TEST_WORKFLOW_DATABASE', 'larahack_workflow_test'),

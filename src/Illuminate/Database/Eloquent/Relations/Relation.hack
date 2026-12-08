@@ -223,8 +223,8 @@ abstract class Relation<
             if ($class === $className) return $alias;
         }
         if (self::$requireMorphMap)
-            throw new \LogicException(
-                'No morph map defined for model ['.$className.'].',
+            throw new \Illuminate\Database\ClassMorphViolationException(
+                $className,
             );
         return $className;
     }

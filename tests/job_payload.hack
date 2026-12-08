@@ -11,9 +11,8 @@ type JobPayloadFixture = shape(
 
 <<__EntryPoint>>
 async function verify_job_payload(): Awaitable<void> {
-    $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
-        ':memory:',
-    );
+    $db =
+        await \Illuminate\Database\Connectors\SQLiteConnector::open(':memory:');
     try {
         await \Illuminate\Database\Migrations\Migrator::run(
             $db,
@@ -145,9 +144,8 @@ async function model_payload_primary(
     \Illuminate\Database\Connection $writer,
     Hacklar\JobPayload<Models\Users> $payload,
 ): Awaitable<void> {
-    $reader = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
-        ':memory:',
-    );
+    $reader =
+        await \Illuminate\Database\Connectors\SQLiteConnector::open(':memory:');
     try {
         await \Illuminate\Database\Migrations\Migrator::run(
             $reader,

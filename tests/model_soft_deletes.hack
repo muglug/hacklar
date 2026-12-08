@@ -32,9 +32,7 @@ async function model_soft_delete_tests(): Awaitable<void> {
     $db = await (
         \App\setting('DB_CONNECTION', 'sqlite') === 'mysql'
             ? \App\connect()
-            : \Illuminate\Database\Connectors\SQLiteConnector::connect(
-                ':memory:',
-            )
+            : \Illuminate\Database\Connectors\SQLiteConnector::open(':memory:')
     );
     $previousScopes = Models\SoftDeleteRecord::getAllGlobalScopes();
     try {

@@ -123,9 +123,7 @@ async function queue_pause_manager_contract(): Awaitable<void> {
     $db = await (
         \App\setting('DB_CONNECTION', 'sqlite') === 'mysql'
             ? \App\connect()
-            : \Illuminate\Database\Connectors\SQLiteConnector::connect(
-                ':memory:',
-            )
+            : \Illuminate\Database\Connectors\SQLiteConnector::open(':memory:')
     );
     try {
         await $db->execute(Sql::raw(
@@ -350,9 +348,8 @@ async function worker_operating_limits_contract(): Awaitable<void> {
 }
 
 async function worker_memory_cli_contract(): Awaitable<void> {
-    $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
-        ':memory:',
-    );
+    $db =
+        await \Illuminate\Database\Connectors\SQLiteConnector::open(':memory:');
     $previous = \ini_set('memory_limit', '128M');
     $allocation = Str\repeat('x', 2097152);
     try {

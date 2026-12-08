@@ -213,9 +213,8 @@ async function redis_tests(): Awaitable<void> {
     invariant($resumed is nonnull, 'Resumed job');
     await $transport->finish($resumed, null);
 
-    $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
-        ':memory:',
-    );
+    $db =
+        await \Illuminate\Database\Connectors\SQLiteConnector::open(':memory:');
     try {
         await \Illuminate\Database\Migrations\Migrator::run(
             $db,

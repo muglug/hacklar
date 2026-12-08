@@ -8,7 +8,7 @@ async function verify_workflow_retry(): Awaitable<void> {
     $mysql = \App\setting('DB_CONNECTION', 'sqlite') === 'mysql';
     if ($mysql) $db = await \App\connect();
     else
-        $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
+        $db = await \Illuminate\Database\Connectors\SQLiteConnector::open(
             ':memory:',
         );
     try {

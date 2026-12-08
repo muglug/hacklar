@@ -114,7 +114,7 @@ final class BusPendingBatchTest extends TestCase {
 
         $pendingBatch = new PendingBatch($container, vec[self::job()]);
 
-        $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
+        $db = await \Illuminate\Database\Connectors\SQLiteConnector::open(
             ':memory:',
         );
         foreach (\App\Migrations\m_052_job_batches($db->dialect()) as $sql)

@@ -25,9 +25,7 @@ async function job_model_queue_tests(): Awaitable<void> {
     $db = await (
         $mysql
             ? \App\connect()
-            : \Illuminate\Database\Connectors\SQLiteConnector::connect(
-                ':memory:',
-            )
+            : \Illuminate\Database\Connectors\SQLiteConnector::open(':memory:')
     );
     try {
         if ($mysql) {

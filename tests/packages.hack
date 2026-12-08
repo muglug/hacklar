@@ -147,9 +147,8 @@ async function package_tests(): Awaitable<void> {
             ($response->headers['x-package'] ?? '') === 'active',
         'Cross-package bindings and middleware',
     );
-    $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
-        ':memory:',
-    );
+    $db =
+        await \Illuminate\Database\Connectors\SQLiteConnector::open(':memory:');
     try {
         $ids = await \Illuminate\Database\Migrations\Migrator::run(
             $db,

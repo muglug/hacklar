@@ -1,25 +1,39 @@
 namespace Illuminate\Database\Connectors;
-final class SQLiteConnector implements \Hacklar\Driver {
-    private function __construct(private ?\PDO $connection) {}
 
-    // The optional executable argument is retained for existing callers.
-    // With a dispatcher, the connection uses it and fires Laravel's
-    // ConnectionEstablished once the database is open.
-    public static async function connect(
+use namespace HH\Lib\Str;
+use type Illuminate\Database\ConnectionConfig;
+use type Hacklar\Sql;
+
+/**
+ * Laravel's SQLiteConnector. Pragma values are written as bound literals
+ * or integers, and configured pragma names as quoted identifiers, as raw
+ * SQL is built only from literals. PDO's busy timeout stays 0: the driver
+ * retries a statement while another transaction holds the lock.
+ *
+ * open() is a Hack-only shortcut that opens (creating) the file, turns on
+ * foreign keys and wraps the driver in a SQLiteConnection, firing
+ * ConnectionEstablished when given a dispatcher.
+ */
+final class SQLiteConnector extends Connector implements ConnectorInterface {
+    // The executable argument is retained for existing callers.
+    public static async function open(
         string $path,
         string $_hhvm = 'hhvm',
         /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         ?\Illuminate\Events\Dispatcher<
             \Illuminate\Database\ConnectionDispatchedEvent,
         > $events = null,
-    ): Awaitable<\Illuminate\Database\Connection> {
+    ): Awaitable<\Illuminate\Database\SQLiteConnection> {
         $pdo = new \PDO('sqlite:'.$path);
         $pdo->setAttribute(\PDO::ATTR_ERRMODE, \PDO::ERRMODE_EXCEPTION);
         $pdo->setAttribute(\PDO::ATTR_TIMEOUT, 0);
-        $db = new \Illuminate\Database\Connection(
-            new \Illuminate\Database\Connectors\SQLiteConnector($pdo),
+        $db = new \Illuminate\Database\SQLiteConnection(
+            new \HackCompat\Database\SQLiteDriver($pdo),
+            $path,
+            '',
+            dict['driver' => 'sqlite', 'database' => $path],
         );
-        await $db->execute(\Hacklar\Sql::raw('PRAGMA foreign_keys = ON'));
+        await $db->execute(Sql::raw('PRAGMA foreign_keys = ON'));
         if ($events is nonnull) {
             $db->setEventDispatcher($events);
             await $events->dispatch(
@@ -29,74 +43,107 @@ final class SQLiteConnector implements \Hacklar\Driver {
         return $db;
     }
 
-    public function dialect(): \Hacklar\Dialect {
-        return \Hacklar\Dialect::SQLITE;
+    public async function connect(
+        ConnectionConfig $config,
+    ): Awaitable<\Hacklar\Driver> {
+        $options = $this->getOptions($config);
+        $path = $this->parseDatabasePath(
+            static::stringOption($config, 'database') ?? '',
+        );
+        $pdo = $this->createConnection('sqlite:'.$path, $config, $options);
+        $pdo->setAttribute(\PDO::ATTR_TIMEOUT, 0);
+        $connection = new \HackCompat\Database\SQLiteDriver($pdo);
+        await $this->configurePragmas($connection, $config);
+        await $this->configureForeignKeyConstraints($connection, $config);
+        await $this->configureBusyTimeout($connection, $config);
+        await $this->configureJournalMode($connection, $config);
+        await $this->configureSynchronous($connection, $config);
+        return $connection;
     }
 
-    private static function startStatement(
-        \PDO $pdo,
-        \Hacklar\Sql $sql,
-    ): \PDOStatement {
-        $stmt = $pdo->prepare($sql->text()) as \PDOStatement;
-        foreach ($sql->bindings() as $index => $value) {
-            // HHVM's SQLite PDO binds PARAM_INT as a 32-bit integer, so a
-            // wider int is bound as its decimal string, which an INTEGER
-            // column's affinity turns back into the same integer.
-            if ($value is int && ($value > 2147483647 || $value < -2147483648))
-                $value = (string)$value;
-            $type = $value is null
-                ? \PDO::PARAM_NULL
-                : ($value is int ? \PDO::PARAM_INT : \PDO::PARAM_STR);
-            $stmt->bindValue($index + 1, $value, $type);
-        }
-        $stmt->execute();
-        return $stmt;
+    protected function parseDatabasePath(string $path): string {
+        $database = $path;
+        if (
+            $path === ':memory:' ||
+            Str\contains($path, '?mode=memory') ||
+            Str\contains($path, '&mode=memory') ||
+            Str\starts_with($path, 'file:')
+        ) return $path;
+        $resolved = \realpath($path);
+        if (!($resolved is string))
+            throw new \Illuminate\Database\SQLiteDatabaseDoesNotExistException(
+                $database,
+            );
+        return $resolved;
     }
 
-    public async function execute(
-        \Hacklar\Sql $sql,
-        bool $inside_transaction = false,
-    ): Awaitable<\HackCompat\QueryResult> {
-        $pdo = $this->connection;
-        invariant($pdo is nonnull, 'SQLite connection is closed');
-        // A competing transaction may need this request's scheduler to release its lock.
-        // SQLite permits retrying the initial step in autocommit mode and COMMIT.
-        // A busy statement inside a managed transaction must instead roll it back.
-        $deadline = \clock_gettime_ns(\CLOCK_MONOTONIC) + 60000000000;
-        while (true) {
-            try {
-                $stmt = self::startStatement($pdo, $sql);
-                break;
-            } catch (\PDOException $error) {
-                $info = $error->errorInfo;
-                if (
-                    !($info is vec<_>) ||
-                    ($info[1] ?? null) !== 5 /* SQLITE_BUSY */ ||
-                    $inside_transaction ||
-                    \clock_gettime_ns(\CLOCK_MONOTONIC) >= $deadline
-                ) {
-                    throw $error;
-                }
-                await \HH\Asio\usleep(10000);
-            }
-        }
-
-        $rows = vec[];
-        if ($stmt->columnCount() > 0) {
-            while (true) {
-                $row = $stmt->fetch(\PDO::FETCH_ASSOC);
-                if ($row === false) break;
-                $fields = dict[];
-                foreach (($row as dict<_, _>) as $name => $value) {
-                    $fields[(string)$name] = $value;
-                }
-                $rows[] = $fields;
-            }
-        }
-        return shape('rows' => $rows, 'affected' => $stmt->rowCount());
+    protected async function configurePragmas(
+        \Hacklar\Driver $connection,
+        ConnectionConfig $config,
+    ): Awaitable<void> {
+        $pragmas = $config['pragmas'] ?? null;
+        if (!($pragmas is KeyedContainer<_, _>)) return;
+        foreach ($pragmas as $pragma => $value)
+            await $connection->execute(
+                Sql::raw('pragma ')
+                    ->then(Sql::identifier((string)$pragma))
+                    ->then(Sql::raw(' = '))
+                    ->then(self::pragmaValue($value)),
+            );
     }
 
-    public async function close(): Awaitable<void> {
-        $this->connection = null;
+    private static function pragmaValue(mixed $value): Sql {
+        if ($value is int) return Sql::integer($value);
+        if ($value is bool) return Sql::integer($value ? 1 : 0);
+        if ($value is string) return Sql::literal($value);
+        throw new \InvalidArgumentException('Unsupported pragma value.');
+    }
+
+    protected async function configureForeignKeyConstraints(
+        \Hacklar\Driver $connection,
+        ConnectionConfig $config,
+    ): Awaitable<void> {
+        if (!\HH\Lib\C\contains_key($config, 'foreign_key_constraints'))
+            return;
+        await $connection->execute(
+            static::truthy($config['foreign_key_constraints'] ?? null)
+                ? Sql::raw('pragma foreign_keys = 1')
+                : Sql::raw('pragma foreign_keys = 0'),
+        );
+    }
+
+    protected async function configureBusyTimeout(
+        \Hacklar\Driver $connection,
+        ConnectionConfig $config,
+    ): Awaitable<void> {
+        $timeout = static::stringOption($config, 'busy_timeout');
+        if ($timeout is null) return;
+        await $connection->execute(
+            Sql::raw('pragma busy_timeout = ')->then(
+                Sql::integer((int)$timeout),
+            ),
+        );
+    }
+
+    protected async function configureJournalMode(
+        \Hacklar\Driver $connection,
+        ConnectionConfig $config,
+    ): Awaitable<void> {
+        $mode = static::stringOption($config, 'journal_mode');
+        if ($mode is null) return;
+        await $connection->execute(
+            Sql::raw('pragma journal_mode = ')->then(Sql::literal($mode)),
+        );
+    }
+
+    protected async function configureSynchronous(
+        \Hacklar\Driver $connection,
+        ConnectionConfig $config,
+    ): Awaitable<void> {
+        $synchronous = static::stringOption($config, 'synchronous');
+        if ($synchronous is null) return;
+        await $connection->execute(
+            Sql::raw('pragma synchronous = ')->then(Sql::literal($synchronous)),
+        );
     }
 }

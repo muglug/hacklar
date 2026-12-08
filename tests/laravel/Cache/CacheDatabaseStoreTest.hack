@@ -230,7 +230,7 @@ final class CacheDatabaseStoreTest extends TestCase {
 
     // An in-memory SQLite database with the cache and lock tables.
     private static async function database(): Awaitable<Connection> {
-        $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
+        $db = await \Illuminate\Database\Connectors\SQLiteConnector::open(
             ':memory:',
         );
         await $db->execute(

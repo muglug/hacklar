@@ -143,9 +143,7 @@ async function nested_batch_tests(): Awaitable<void> {
     $db = await (
         $mysql
             ? \App\connect()
-            : \Illuminate\Database\Connectors\SQLiteConnector::connect(
-                ':memory:',
-            )
+            : \Illuminate\Database\Connectors\SQLiteConnector::open(':memory:')
     );
     try {
         await \Illuminate\Database\Migrations\Migrator::run(

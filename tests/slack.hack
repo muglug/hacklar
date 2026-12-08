@@ -722,9 +722,8 @@ async function slack_interactions(): Awaitable<void> {
     }
     invariant($failed, 'Slack fails jobs for unknown actions permanently');
 
-    $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
-        ':memory:',
-    );
+    $db =
+        await \Illuminate\Database\Connectors\SQLiteConnector::open(':memory:');
     try {
         $jobs =
             new Hacklar\JobQueue($db, null, null, Hacklar\ImmediateQueue::SYNC);

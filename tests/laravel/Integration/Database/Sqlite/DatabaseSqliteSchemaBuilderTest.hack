@@ -19,7 +19,7 @@ use type Illuminate\Database\Schema\{Blueprint, Builder};
  */
 final class DatabaseSqliteSchemaBuilderTest extends TestCase {
     private static async function database(): Awaitable<(Connection, Builder)> {
-        $connection = await SQLiteConnector::connect(':memory:');
+        $connection = await SQLiteConnector::open(':memory:');
         $schema = $connection->getSchemaBuilder();
         await $schema->create('users', (Blueprint $table) ==> {
             $table->integer('id');

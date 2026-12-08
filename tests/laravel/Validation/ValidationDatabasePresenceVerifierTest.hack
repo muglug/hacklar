@@ -19,7 +19,7 @@ use type Illuminate\Validation\DatabasePresenceVerifier;
  */
 final class ValidationDatabasePresenceVerifierTest extends TestCase {
     private async function verifier(): Awaitable<DatabasePresenceVerifier> {
-        $conn = await SQLiteConnector::connect(':memory:');
+        $conn = await SQLiteConnector::open(':memory:');
         await $conn->statement(Sql::raw(
             'CREATE TABLE "table" (id INTEGER PRIMARY KEY, "column" TEXT, foo TEXT, bar TEXT, baz TEXT, faz TEXT, "not" TEXT)',
         ));

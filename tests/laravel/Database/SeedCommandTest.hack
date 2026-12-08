@@ -66,7 +66,7 @@ final class SeedCommandTest extends TestCase {
     }
 
     public async function testHandle(): Awaitable<void> {
-        $db = await SQLiteConnector::connect(':memory:');
+        $db = await SQLiteConnector::open(':memory:');
         $seeder = new SeedCommandTestSeeder();
         list($code, $output) = await run_artisan(
             self::artisan($db, dict['DatabaseSeeder' => () ==> $seeder]),
@@ -82,7 +82,7 @@ final class SeedCommandTest extends TestCase {
 
     public async function testFailedSeederRestoresPreviousDefaultConnection(
     ): Awaitable<void> {
-        $db = await SQLiteConnector::connect(':memory:');
+        $db = await SQLiteConnector::open(':memory:');
         await $db->statement(
             \Hacklar\Sql::raw('CREATE TABLE seeded (name VARCHAR(10))'),
         );
@@ -114,7 +114,7 @@ final class SeedCommandTest extends TestCase {
     }
 
     public async function testWithoutModelEvents(): Awaitable<void> {
-        $db = await SQLiteConnector::connect(':memory:');
+        $db = await SQLiteConnector::open(':memory:');
         $seeder = new UserWithoutModelEventsSeeder();
         list($code, $output) = await run_artisan(
             self::artisan(
@@ -135,7 +135,7 @@ final class SeedCommandTest extends TestCase {
 
     // Added: an unknown class fails as Laravel's container does.
     public async function testUnknownSeederClassFails(): Awaitable<void> {
-        $db = await SQLiteConnector::connect(':memory:');
+        $db = await SQLiteConnector::open(':memory:');
         await self::assertThrowsAsync(
             \InvalidArgumentException::class,
             () ==> run_artisan(self::artisan($db, dict[]), vec['db:seed']),

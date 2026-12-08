@@ -627,7 +627,7 @@ async function cache_test(): Awaitable<void> {
     $mysql = \App\setting('DB_CONNECTION', 'sqlite') === 'mysql';
     $open = $mysql
         ? \App\connect()
-        : \Illuminate\Database\Connectors\SQLiteConnector::connect(':memory:');
+        : \Illuminate\Database\Connectors\SQLiteConnector::open(':memory:');
     $db = await $open;
     try {
         await $db->execute(

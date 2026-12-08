@@ -81,5 +81,11 @@ abstract final class FoundationCommands {
             ->register($console);
         (new \Illuminate\Routing\Console\MiddlewareMakeCommand($files, $app))
             ->register($console);
+        (
+            new \Illuminate\Database\Console\Factories\FactoryMakeCommand(
+                $files,
+                $app,
+            )
+        )->register($console);
     }
 }

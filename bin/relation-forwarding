@@ -23,6 +23,10 @@ SOURCES = [
     ROOT / "src/Illuminate/Database/Eloquent/Builder.hack",
     # Builder's relation-existence methods live in this trait.
     ROOT / "src/Illuminate/Database/Eloquent/Concerns/QueriesRelationships.hack",
+    # Builder methods that live in Laravel's query concerns.
+    ROOT / "src/Illuminate/Database/Concerns/BuildsWhereDateClauses.hack",
+    ROOT / "src/Illuminate/Database/Concerns/ExplainsQueries.hack",
+    ROOT / "src/Illuminate/Database/Concerns/BuildsQueries.hack",
 ]
 RELATIONS = ROOT / "src/Illuminate/Database/Eloquent/Relations"
 TARGET = ROOT / "src/HackCompat/Database/ForwardsRelationQueries.hack"

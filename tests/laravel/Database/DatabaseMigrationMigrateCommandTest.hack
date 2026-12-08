@@ -26,7 +26,7 @@ final class DatabaseMigrationMigrateCommandTest extends TestCase {
 
     public async function testBasicMigrationsCallMigratorWithProperArguments(
     ): Awaitable<void> {
-        $db = await SQLiteConnector::connect(':memory:');
+        $db = await SQLiteConnector::open(':memory:');
         list($code, $output) = await run_artisan(
             migration_artisan($db, migrations_one()),
             vec['migrate'],
@@ -49,7 +49,7 @@ final class DatabaseMigrationMigrateCommandTest extends TestCase {
             \bin2hex(\random_bytes(6)).
             '.sql';
         try {
-            $dumped = await SQLiteConnector::connect(':memory:');
+            $dumped = await SQLiteConnector::open(':memory:');
             await run_artisan(
                 migration_artisan($dumped, vec[migrations_one()[0]]),
                 vec['migrate'],
@@ -58,7 +58,7 @@ final class DatabaseMigrationMigrateCommandTest extends TestCase {
                 ->withMigrationTable('lara_migrations')
                 ->dump($dumped, $path);
 
-            $db = await SQLiteConnector::connect(':memory:');
+            $db = await SQLiteConnector::open(':memory:');
             list($code, $output) = await run_artisan(
                 migration_artisan($db, migrations_one(), $path),
                 vec['migrate'],
@@ -83,7 +83,7 @@ final class DatabaseMigrationMigrateCommandTest extends TestCase {
 
     public async function testMigrationRepositoryCreatedWhenNecessary(
     ): Awaitable<void> {
-        $db = await SQLiteConnector::connect(':memory:');
+        $db = await SQLiteConnector::open(':memory:');
         list($_, $output) = await run_artisan(
             migration_artisan($db, migrations_one()),
             vec['migrate'],
@@ -95,7 +95,7 @@ final class DatabaseMigrationMigrateCommandTest extends TestCase {
     }
 
     public async function testTheCommandMayBePretended(): Awaitable<void> {
-        $db = await SQLiteConnector::connect(':memory:');
+        $db = await SQLiteConnector::open(':memory:');
         list($code, $_) = await run_artisan(
             migration_artisan($db, migrations_one()),
             vec['migrate', '--pretend'],
@@ -106,7 +106,7 @@ final class DatabaseMigrationMigrateCommandTest extends TestCase {
     }
 
     public async function testStepMayBeSet(): Awaitable<void> {
-        $db = await SQLiteConnector::connect(':memory:');
+        $db = await SQLiteConnector::open(':memory:');
         await run_artisan(
             migration_artisan($db, migrations_one()),
             vec['migrate', '--step'],
@@ -121,7 +121,7 @@ final class DatabaseMigrationMigrateCommandTest extends TestCase {
     }
 
     public async function testSchemaOnlySkipsMigrations(): Awaitable<void> {
-        $db = await SQLiteConnector::connect(':memory:');
+        $db = await SQLiteConnector::open(':memory:');
         list($code, $_) = await run_artisan(
             migration_artisan($db, migrations_one()),
             vec['migrate', '--schema-only'],
@@ -133,7 +133,7 @@ final class DatabaseMigrationMigrateCommandTest extends TestCase {
     // Added: migrate:status lists the ledger's batches, and fails before
     // the ledger exists, as Laravel's does.
     public async function testStatusListsBatches(): Awaitable<void> {
-        $db = await SQLiteConnector::connect(':memory:');
+        $db = await SQLiteConnector::open(':memory:');
         $artisan = migration_artisan($db, migrations_one());
         list($code, $output) =
             await run_artisan($artisan, vec['migrate:status']);

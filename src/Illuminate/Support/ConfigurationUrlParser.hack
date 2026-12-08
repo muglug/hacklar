@@ -9,11 +9,12 @@ case type ConfigurationUrlParserConfig = string | dict<string, mixed>;
  * Laravel's Illuminate\Support\ConfigurationUrlParser: hydrates database
  * (and Redis) configuration options from a configuration URL.
  */
-final class ConfigurationUrlParser {
+<<__Sealed(\Illuminate\Database\ConfigurationUrlParser::class)>>
+class ConfigurationUrlParser {
     use \Illuminate\Support\Traits\ParsesSqlServerConfigurationUrls;
 
     // The drivers aliases map.
-    private static dict<string, string> $driverAliases = dict[
+    protected static dict<string, string> $driverAliases = dict[
         'mssql' => 'sqlsrv',
         'mysql2' => 'mysql', // RDS
         'postgres' => 'pgsql',
@@ -27,7 +28,6 @@ final class ConfigurationUrlParser {
 
     // Parse the database configuration, hydrating options using a database
     // configuration URL if possible.
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function parseConfiguration(
         ConfigurationUrlParserConfig $config,
     ): dict<string, mixed> {
