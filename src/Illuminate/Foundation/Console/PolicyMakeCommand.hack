@@ -9,7 +9,8 @@ use type Hacklar\OptionType;
  * methods. The gate identifies users by an identity string, so the
  * methods take a string user and there is no --guard; viewAny and create,
  * which receive no model, are left to the gate's defined abilities.
- * Laravel's prompt for the model is left out.
+ * After prompting for the name, it asks for the model, as Laravel's
+ * suggest() does.
  */
 final class PolicyMakeCommand extends \Illuminate\Console\GeneratorCommand {
     protected string $type = 'Policy';
@@ -71,5 +72,28 @@ final class PolicyMakeCommand extends \Illuminate\Console\GeneratorCommand {
     <<__Override>>
     protected function getDefaultNamespace(string $rootNamespace): string {
         return $rootNamespace.'\\Policies';
+    }
+
+    // Perform actions after the user was prompted for missing arguments.
+    <<__Override>>
+    protected async function afterPromptingForMissingArguments(
+        \Illuminate\Console\CommandInput $input,
+    ): Awaitable<void> {
+        if (
+            $this->isReservedName($this->getNameInput()) ||
+            $this->didReceiveOptions($input)
+        ) {
+            return;
+        }
+
+        $model = await $this->outputComponents()->askWithCompletion(
+            'What model should this policy apply to? (Optional)',
+            $this->findAvailableModels(),
+            '',
+        );
+
+        if ($model !== '') {
+            $input->setOption('model', $model);
+        }
     }
 }

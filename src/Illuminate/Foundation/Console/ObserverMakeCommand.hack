@@ -6,8 +6,9 @@ use type Hacklar\OptionType;
 /**
  * Laravel's make:observer. An observer with --model is a
  * Hacklar\ModelObserverProvider whose registration maps the model events
- * to its static methods; one without is an empty class. Laravel's prompt
- * for the model is left out.
+ * to its static methods; one without is an empty class.
+ * After prompting for the name, it asks for the model, as Laravel's
+ * suggest() does.
  */
 final class ObserverMakeCommand extends \Illuminate\Console\GeneratorCommand {
     protected string $type = 'Observer';
@@ -77,5 +78,28 @@ final class ObserverMakeCommand extends \Illuminate\Console\GeneratorCommand {
     <<__Override>>
     protected function getDefaultNamespace(string $rootNamespace): string {
         return $rootNamespace.'\\Observers';
+    }
+
+    // Perform actions after the user was prompted for missing arguments.
+    <<__Override>>
+    protected async function afterPromptingForMissingArguments(
+        \Illuminate\Console\CommandInput $input,
+    ): Awaitable<void> {
+        if (
+            $this->isReservedName($this->getNameInput()) ||
+            $this->didReceiveOptions($input)
+        ) {
+            return;
+        }
+
+        $model = await $this->outputComponents()->askWithCompletion(
+            'What model should be observed? (Optional)',
+            $this->findAvailableModels(),
+            '',
+        );
+
+        if ($model !== '') {
+            $input->setOption('model', $model);
+        }
     }
 }
