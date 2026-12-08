@@ -5,7 +5,7 @@ namespace Illuminate\Queue\Middleware;
  * and unless() take the condition's value where Laravel also takes a
  * closure.
  */
-final class Release implements \HackCompat\Queue\JobMiddleware {
+final class Release implements \HackCompat\Queue\QueueableMiddleware {
     public function __construct(
         protected bool $release = false,
         protected int $releaseAfter = 0,
@@ -25,6 +25,24 @@ final class Release implements \HackCompat\Queue\JobMiddleware {
         int $releaseAfter = 0,
     ): Release {
         return new self(!$condition, $releaseAfter);
+    }
+
+    // Hack-only: the settings a queued through() list carries.
+    public function toQueuePayload(): dict<string, mixed> {
+        return dict[
+            'release' => $this->release,
+            'releaseAfter' => $this->releaseAfter,
+        ];
+    }
+
+    // Hack-only: the middleware a queued through() list describes.
+    public static function fromQueuePayload(
+        dict<string, mixed> $settings,
+    ): Release {
+        return new self(
+            \HackCompat\Queue\QueuedMiddleware::bool($settings, 'release'),
+            \HackCompat\Queue\QueuedMiddleware::int($settings, 'releaseAfter'),
+        );
     }
 
     // Handle the job.

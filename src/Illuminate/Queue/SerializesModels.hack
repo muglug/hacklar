@@ -11,4 +11,13 @@ namespace Illuminate\Queue;
  */
 trait SerializesModels {
     use SerializesAndRestoresModelIdentifiers;
+
+    // A property's value, read for serialization. Laravel's __serialize()
+    // walks the properties by reflection and reads each through this;
+    // HHVM's serialize() never calls __serialize(), so only jobs that
+    // serialize themselves call it.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function getPropertyValue(\ReflectionProperty $property): mixed {
+        return $property->getValue($this);
+    }
 }

@@ -4,6 +4,7 @@ namespace Illuminate\Console\View\Components;
 // interactive secrets, so Laravel's $fallback flag is not ported.
 final class Secret extends Component {
     public function render(string $question): Awaitable<string> {
-        return $this->output->secret($question);
+        return
+            $this->usingQuestionHelper(() ==> $this->output->secret($question));
     }
 }

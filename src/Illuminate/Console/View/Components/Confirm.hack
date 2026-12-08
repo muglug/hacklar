@@ -5,6 +5,8 @@ final class Confirm extends Component {
         string $question,
         bool $default = false,
     ): Awaitable<bool> {
-        return $this->output->confirm($question, $default);
+        return $this->usingQuestionHelper(
+            () ==> $this->output->confirm($question, $default),
+        );
     }
 }

@@ -14,8 +14,9 @@ type QueuedClosureJob = (function(CallQueuedClosure): Awaitable<void>);
  * line by reflection. It uses Laravel's Batchable, Dispatchable,
  * InteractsWithQueue and Queueable: dispatch() sends the job through the
  * bus as a bus command (toQueuedCommand()), with its connection, queue,
- * delay, chain and batch. SerializesModels is not used, as the job carries
- * no payload and HHVM's serialize() does not call __serialize().
+ * delay, chain and batch. It uses SerializesModels as upstream does, but
+ * the job carries no payload and HHVM's serialize() does not call
+ * __serialize(), so nothing is swapped for model identifiers.
  */
 final class CallQueuedClosure
     implements \Illuminate\Contracts\Queue\ShouldQueue {
@@ -23,6 +24,7 @@ final class CallQueuedClosure
     use \Illuminate\Foundation\Bus\Dispatchable;
     use InteractsWithQueue;
     use \Illuminate\Bus\Queueable;
+    use SerializesModels;
 
     // The name assigned to the job.
     public ?string $name = null;
@@ -124,7 +126,7 @@ final class CallQueuedClosure
         $command->chainCatchCallbacks = $this->chainCatchCallbacks;
         $command->batchId = $this->batchId;
         $command->afterCommit = $this->afterCommit;
-        return $command;
+        return $this->withJobOptions($command);
     }
 
     // Hack-only: push the job straight onto $connection and $queue of the

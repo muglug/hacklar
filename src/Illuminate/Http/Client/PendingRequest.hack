@@ -62,8 +62,9 @@ type PreparedRequestBody = shape(
 // attributes and the configured middleware run as typed ClientMiddleware
 // around the transport, in Guzzle's handler-stack order; TLS verification,
 // connect timeouts and digest/NTLM credentials reach transports that take
-// HttpTransportOptions. Not ported: the Guzzle and PSR-7 plumbing
-// (buildClient, buildHandlerStack, the *Handler builders, createClient,
+// HttpTransportOptions; buildHandlerStack() and buildStubHandler() build
+// that stack. Not ported: the Guzzle and PSR-7 plumbing (buildClient,
+// pushHandlers, the other *Handler builders, createClient,
 // getReusableClient, makePromise, the marshal/normalize/parse helpers,
 // populateResponse, multipart stream wrapping), the event dispatch
 // helpers (FactoryHttpClient dispatches the events), and macros.
@@ -948,7 +949,7 @@ final class PendingRequest {
             $transport !== shape() && $client is \Hacklar\ConfigurableHttpClient
         )
             $client = $client->withTransportOptions($transport);
-        $stack = $this->handlerStack();
+        $stack = $this->buildHandlerStack();
         if ($deadline is nonnull && $client is \Hacklar\DeadlineHttpClient)
             $client = $client->withDeadline($deadline);
         for ($attempt = 1; ; $attempt++) {
@@ -1027,7 +1028,9 @@ final class PendingRequest {
     // request attributes, the configured middleware, redirects, then the
     // stubs and handler in place of the transport, as Guzzle's handler
     // stack orders them.
-    private function handlerStack(): vec<ClientMiddleware> {
+    // Laravel's buildHandlerStack(): the typed middleware around the
+    // transport, in Guzzle's handler-stack order.
+    protected function buildHandlerStack(): vec<ClientMiddleware> {
         $stack = vec[];
         $attributes = $this->attributes;
         if (!C\is_empty($attributes))
@@ -1047,11 +1050,13 @@ final class PendingRequest {
             $this->preventStrayRequests ||
             $this->handler is nonnull
         )
-            $stack[] = $this->stubMiddleware();
+            $stack[] = $this->buildStubHandler();
         return $stack;
     }
 
-    private function stubMiddleware(): ClientMiddleware {
+    // Laravel's buildStubHandler(): fake responses, the fake handler and
+    // the stray request check.
+    protected function buildStubHandler(): ClientMiddleware {
         $stubs = $this->stubCallbacks;
         $handler = $this->handler;
         return async (Request $request, ClientRequestHandler $next) ==> {

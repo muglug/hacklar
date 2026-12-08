@@ -266,6 +266,13 @@ final class Context extends Facade {
         return static::getFacadeRoot()->rememberHidden($key, $callback);
     }
 
+    public static function restoreModel<TModel as nonnull, TKey as nonnull>(
+        \Illuminate\Contracts\Database\ModelIdentifier $value,
+        \Hacklar\JobModel<TModel, TKey> $model,
+    ): Awaitable<TModel> {
+        return static::getFacadeRoot()->restoreModel($value, $model);
+    }
+
     public static function scope<T>(
         (function(): T) $callback,
         dict<string, \Hacklar\ContextValue> $data = dict[],

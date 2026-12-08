@@ -14,8 +14,10 @@ type DiskDriverCreator = (function(FilesystemManager, DiskConfig): Filesystem);
  * name with a factory (add()), or built from a config array (build(), and
  * FilesystemServiceProvider adds each configured disk this way). The local
  * and s3 drivers are ported, and extend() registers other drivers. A disk
- * may be mounted at a public path, served by publicResponse(). Left out:
- * the ftp, sftp, scoped and read-through drivers (no Flysystem adapters),
+ * may be mounted at a public path, served by publicResponse(). A scoped
+ * disk builds its parent disk's config again with the prefix appended; a
+ * parent named by string is resolved and its config read back. Left out:
+ * the ftp, sftp and read-through drivers (no Flysystem adapters),
  * Laravel's "serve" option for local temporary URLs, and __call
  * forwarding to the default disk.
  */
@@ -131,6 +133,8 @@ final class FilesystemManager implements Factory {
                 return $this->createLocalDriver($config);
             case 's3':
                 return $this->createS3Driver($config);
+            case 'scoped':
+                return $this->createScopedDriver($config);
             default:
                 throw new \InvalidArgumentException(
                     'Driver ['.$driver.'] is not supported.',
@@ -191,6 +195,52 @@ final class FilesystemManager implements Factory {
             ($config['visibility'] ?? 'private') !== 'public',
             $config,
         );
+    }
+
+    // Create a scoped driver: the parent disk with the prefix appended to
+    // its own, and the scoped visibility and throw settings.
+    public function createScopedDriver(DiskConfig $config): Filesystem {
+        $disk = $config['disk'] ?? null;
+        $prefix = $config['prefix'] ?? null;
+        if ($disk is null || $disk === '' || $disk === dict[])
+            throw new \InvalidArgumentException(
+                'Scoped disk is missing "disk" configuration option.',
+            );
+        if (!($prefix is string) || $prefix === '')
+            throw new \InvalidArgumentException(
+                'Scoped disk is missing "prefix" configuration option.',
+            );
+        $parent = dict[];
+        if ($disk is string) {
+            $resolved = $this->disk($disk);
+            if (!($resolved is FilesystemAdapter))
+                throw new \InvalidArgumentException(
+                    'Scoped disk ['.$disk.'] has no configuration to scope.',
+                );
+            $parent = $resolved->getConfig();
+        } else if ($disk is dict<_, _>) {
+            foreach ($disk as $key => $value)
+                $parent[(string)$key] = $value;
+        } else {
+            throw new \InvalidArgumentException(
+                'Scoped disk has an invalid "disk" configuration option.',
+            );
+        }
+        $parentPrefix = $parent['prefix'] ?? null;
+        if (!($parentPrefix is string) || $parentPrefix === '') {
+            $parent['prefix'] = $prefix;
+        } else {
+            $separator = $parent['directory_separator'] ?? '/';
+            $separator = $separator is string ? $separator : '/';
+            $parent['prefix'] = Str\trim_right($parentPrefix, $separator).
+                $separator.
+                Str\trim_left($prefix, $separator);
+        }
+        foreach (vec['visibility', 'throw'] as $key) {
+            if (($config[$key] ?? null) is nonnull)
+                $parent[$key] = $config[$key];
+        }
+        return $this->build($parent);
     }
 
     // Set the given disk instance.

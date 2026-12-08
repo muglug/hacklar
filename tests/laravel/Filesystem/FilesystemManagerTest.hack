@@ -25,8 +25,8 @@ use type Illuminate\Filesystem\{
  * The S3 adapter's url() is the object's endpoint URL and publicUrl() the
  * configured public URL. Left out: the S3 credential provider, access point and ECS cases (the
  * S3 adapter signs with static credentials or the default chain), the ftp
- * and sftp drivers, read-only, scoped and read-through disks built from
- * config (the read-through cases build the adapter over two local disks,
+ * and sftp drivers, the scoped visibility and throw cases, read-only and
+ * read-through disks built from config (the read-through cases build the adapter over two local disks,
  * with the Promotion setting for Laravel's copy option; the read-only
  * primary cases and the visibility case are left out, as local disks are
  * writable and visibility is per disk), lazy root creation, testCustomDriverStaticClosure and
@@ -65,6 +65,90 @@ final class FilesystemManagerTest extends TestCase {
             'visibility' => 'public',
         ]);
         self::assertInstanceOf(FilesystemContract::class, $disk);
+    }
+
+    public async function testCanBuildScopedDisks(): Awaitable<void> {
+        $filesystem = self::manager();
+        $root = $this->root.'/to-be-scoped';
+        $filesystem->add(
+            'local',
+            $m ==> $m->build(dict['driver' => 'local', 'root' => $root]),
+        );
+        $local = $filesystem->disk('local');
+        $scoped = $filesystem->build(dict[
+            'driver' => 'scoped',
+            'disk' => 'local',
+            'prefix' => 'path-prefix',
+        ]);
+
+        await $scoped->put('dirname/filename.txt', 'file content');
+        self::assertSame(
+            'file content',
+            await $local->get('path-prefix/dirname/filename.txt'),
+        );
+    }
+
+    public async function testCanBuildScopedDiskFromScopedDisk(
+    ): Awaitable<void> {
+        $filesystem = self::manager();
+        $root = $this->root.'/root-to-be-scoped';
+        $filesystem->add(
+            'local',
+            $m ==> $m->build(dict['driver' => 'local', 'root' => $root]),
+        );
+        $filesystem->add(
+            'scoped-from-root',
+            $m ==> $m->build(dict[
+                'driver' => 'scoped',
+                'disk' => 'local',
+                'prefix' => 'scoped-from-root-prefix',
+            ]),
+        );
+        $nestedScoped = $filesystem->build(dict[
+            'driver' => 'scoped',
+            'disk' => 'scoped-from-root',
+            'prefix' => 'nested-scoped-prefix',
+        ]);
+
+        await $nestedScoped->put('dirname/filename.txt', 'file content');
+        self::assertSame(
+            'file content',
+            await $filesystem->disk('local')
+                ->get(
+                    'scoped-from-root-prefix/nested-scoped-prefix/dirname/filename.txt',
+                ),
+        );
+    }
+
+    public async function testCanBuildInlineScopedDisks(): Awaitable<void> {
+        $root = $this->root.'/to-be-scoped';
+        $scoped = self::manager()->build(dict[
+            'driver' => 'scoped',
+            'disk' => dict['driver' => 'local', 'root' => $root],
+            'prefix' => 'path-prefix',
+        ]);
+
+        await $scoped->put('dirname/filename.txt', 'file content');
+        self::assertTrue(\is_dir($root.'/path-prefix'));
+        self::assertSame(
+            'file content',
+            \file_get_contents($root.'/path-prefix/dirname/filename.txt'),
+        );
+    }
+
+    public function testScopedDiskRequiresADiskAndPrefix(): void {
+        self::assertThrows(
+            \InvalidArgumentException::class,
+            () ==> self::manager()
+                ->build(dict['driver' => 'scoped', 'prefix' => 'p']),
+            'Scoped disk is missing "disk" configuration option.',
+        );
+        self::assertThrows(
+            \InvalidArgumentException::class,
+            () ==> self::manager()
+                ->build(dict['driver' => 'scoped', 'disk' => 'local']),
+            'Scoped disk is missing "prefix" configuration option.',
+        );
     }
 
     public function testCanSetDiskUsingEnum(): void {

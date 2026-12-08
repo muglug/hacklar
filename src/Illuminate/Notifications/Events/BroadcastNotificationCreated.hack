@@ -15,6 +15,7 @@ final class BroadcastNotificationCreated
         \HackCompat\Broadcasting\HasBroadcastPayload,
         \HackCompat\Broadcasting\HasBroadcastQueue {
     use \Illuminate\Bus\Queueable;
+    use \Illuminate\Queue\SerializesModels;
 
     // Create a new event instance.
     public function __construct(

@@ -20,6 +20,9 @@ use function Hacklar\Test\Laravel\Database\eloquent_database;
  * - The users are the fixture RelUser, with its posts, on an in-memory
  *   SQLite database behind Model's connection resolver.
  * - Restored collections are vecs of models.
+ * - getQueryForModelRestoration() takes the model and the keys and returns
+ *   its typed Builder; the generated jobModel() restores through the
+ *   model's newQueryForRestoration(), so the hook is exercised directly.
  *
  * Left out:
  * - The multi-connection, morph map, custom collection, typed property and
@@ -131,6 +134,26 @@ final class ModelSerializationTest extends TestCase {
         );
     }
 
+    public async function testRestorationQueryConstrainsTheKeysWithoutScopes(
+    ): Awaitable<void> {
+        $db = await self::seed();
+        $job = new ModelSerializationJob();
+        $model = new Models\RelUser($db);
+
+        $users = await $job->restorationQuery($model, vec[2, 1])
+            ->orderBy(#id)
+            ->get();
+        self::assertSame(vec[1, 2], Vec\map($users, $user ==> $user->id));
+
+        $user = await $job->restorationQuery($model, 2)->first();
+        self::assertSame('taylor@laravel.com', $user?->email);
+
+        self::assertSame(
+            vec[],
+            await $job->restorationQuery($model, vec[])->get(),
+        );
+    }
+
     private static async function seed(): Awaitable<Connection> {
         $db = await eloquent_database();
         foreach (
@@ -166,6 +189,14 @@ final class ModelSerializationJob {
         \Hacklar\JobModel<TModel, TKey> $model,
     ): Awaitable<mixed> {
         return $this->getRestoredPropertyValue($value, $model);
+    }
+
+    public function restorationQuery<TFields, TInsert, TUpdate, TModel>(
+        \Illuminate\Database\Eloquent\Model<TFields, TInsert, TUpdate, TModel>
+            $model,
+        \Illuminate\Database\Eloquent\RestorationKeys<\HackCompat\Scalar> $ids,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return $this->getQueryForModelRestoration($model, $ids);
     }
 
     public function restoreUser(

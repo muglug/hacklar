@@ -10,6 +10,8 @@ final class Choice extends Component {
         vec<string> $choices,
         ?string $default = null,
     ): Awaitable<string> {
-        return $this->output->choice($question, $choices, $default);
+        return $this->usingQuestionHelper(
+            () ==> $this->output->choice($question, $choices, $default),
+        );
     }
 }

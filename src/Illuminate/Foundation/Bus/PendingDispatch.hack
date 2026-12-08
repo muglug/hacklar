@@ -19,9 +19,8 @@ use type Illuminate\Support\Facades\Bus;
  * unique job context, acquireDebounceLock, the release on failure) for
  * them. Without descriptors the job's registration (JobQueue) keeps its
  * locks. There is no PreparesForDispatch check (bus commands do not
- * implement it) and no deduplicator, as the Queueable trait takes no
- * closure. Dispatching goes through the Bus facade, so Bus::fake()
- * records it.
+ * implement it). The deduplicator is called when the command is queued.
+ * Dispatching goes through the Bus facade, so Bus::fake() records it.
  */
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Laravel's pending dispatch is extensible. */
 class PendingDispatch {
@@ -56,6 +55,16 @@ class PendingDispatch {
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function onGroup(string $group): this {
         $this->job->onGroup($group);
+        return $this;
+    }
+
+    // Set the desired job deduplicator callback.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public function withDeduplicator(
+        ?(function(string, ?string): string) $deduplicator,
+    ): this {
+        $this->job->withDeduplicator($deduplicator);
         return $this;
     }
 

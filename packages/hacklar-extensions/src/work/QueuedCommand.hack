@@ -8,7 +8,10 @@ use namespace HH\Lib\{C, Vec};
  * batch ID. A command with a batch or chain is queued as the envelope job
  * JOB, whose payload is the serialized command; JobQueue unwraps it, runs
  * the job, and then records the batch outcome and dispatches the next job
- * in the chain, as Laravel's CallQueuedHandler does.
+ * in the chain, as Laravel's CallQueuedHandler does. The envelope also
+ * carries the command's through() middleware, its message group and its
+ * deduplication ID (the deduplicator's result, computed when it is
+ * queued).
  */
 final class QueuedCommand {
     use \Illuminate\Bus\Queueable;
@@ -16,6 +19,11 @@ final class QueuedCommand {
 
     // The envelope job name for commands that carry a batch or a chain.
     const string JOB = 'bus.queued';
+
+    // The deduplication ID the envelope carries: the deduplicator's
+    // result for the payload and queue, computed when the command is first
+    // serialized.
+    public ?string $deduplicationId = null;
 
     public function __construct(
         public \Hacklar\QueueEntry $entry,
@@ -32,7 +40,21 @@ final class QueuedCommand {
     public function needsEnvelope(): bool {
         return $this->batchId is nonnull ||
             !C\is_empty($this->chained) ||
-            !C\is_empty($this->chainCatchCallbacks ?? vec[]);
+            !C\is_empty($this->chainCatchCallbacks ?? vec[]) ||
+            !C\is_empty($this->middleware) ||
+            $this->messageGroup is nonnull ||
+            $this->deduplicator is nonnull ||
+            $this->deduplicationId is nonnull;
+    }
+
+    // The deduplication ID for SQS FIFO queues: the stored one, or the
+    // deduplicator's result for the payload and queue.
+    public function deduplicationId(): ?string {
+        $deduplicator = $this->deduplicator;
+        if ($this->deduplicationId is null && $deduplicator is nonnull)
+            $this->deduplicationId =
+                $deduplicator($this->entry['payload'], $this->queue);
+        return $this->deduplicationId;
     }
 
     // The entry to queue: the job itself, or the envelope that carries it.
@@ -67,6 +89,14 @@ final class QueuedCommand {
             $fields['chainQueue'] = $this->chainQueue;
         if ($this->chainCatchCallbacks is nonnull)
             $fields['chainCatchCallbacks'] = $this->chainCatchCallbacks;
+        if (!C\is_empty($this->middleware))
+            $fields['middleware'] =
+                \HackCompat\Queue\QueuedMiddleware::encode($this->middleware);
+        if ($this->messageGroup is nonnull)
+            $fields['messageGroup'] = $this->messageGroup;
+        $deduplicationId = $this->deduplicationId();
+        if ($deduplicationId is nonnull)
+            $fields['deduplicationId'] = $deduplicationId;
         return self::encodeJson($fields);
     }
 
@@ -100,6 +130,14 @@ final class QueuedCommand {
         $catch = $fields['chainCatchCallbacks'] ?? null;
         $command->chainCatchCallbacks =
             $catch is null ? null : self::strings($catch);
+        $middleware = $fields['middleware'] ?? null;
+        if ($middleware is nonnull)
+            $command->middleware =
+                \HackCompat\Queue\QueuedMiddleware::decode($middleware);
+        $command->messageGroup =
+            self::optionalString($fields['messageGroup'] ?? null);
+        $command->deduplicationId =
+            self::optionalString($fields['deduplicationId'] ?? null);
         return $command;
     }
 

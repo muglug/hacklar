@@ -238,18 +238,22 @@ final class SqsQueue extends \Illuminate\Queue\Queue {
     }
 
     // Get the SendMessage options of a job: a FIFO queue's message group
-    // and deduplication ID, or another queue's delay.
+    // and deduplication ID, or another queue's delay. Laravel reads the
+    // group and deduplicator from the job object; here they come from the
+    // bus envelope ($command: its onGroup() group and withDeduplicator()
+    // result), with the configured group and a random ID as defaults.
     public function getQueueableOptions(
         string $_job,
         string $queue,
         string $_payload,
         int $delay = 0,
+        ?\Hacklar\QueuedCommand $command = null,
     ): dict<string, mixed> {
         if (Str\ends_with($queue, '.fifo'))
             return dict[
-                'MessageGroupId' => $this->group,
-                'MessageDeduplicationId' => \bin2hex(SecureRandom\string(24))
-                    as string,
+                'MessageGroupId' => $command?->messageGroup ?? $this->group,
+                'MessageDeduplicationId' => $command?->deduplicationId() ??
+                    (\bin2hex(SecureRandom\string(24)) as string),
             ];
         return dict['DelaySeconds' => $delay];
     }
@@ -331,6 +335,9 @@ final class SqsQueue extends \Illuminate\Queue\Queue {
                 $this->queueUrl,
                 $encoded,
                 $delay,
+                $name === \Hacklar\QueuedCommand::JOB
+                    ? \Hacklar\QueuedCommand::unserialize($payload)
+                    : null,
             ) as $key => $value
         )
             $params[$key] = $value;

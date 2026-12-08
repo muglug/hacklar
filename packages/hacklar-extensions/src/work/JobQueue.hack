@@ -297,6 +297,18 @@ final class JobQueue
         $this->handlers[$name] = $handler;
         if ($options !== shape()) $this->policies[$name] = $_ ==> $options;
     }
+    // The handler wrapped in the through() middleware the attempt's
+    // queued command carries.
+    private static function throughCommandMiddleware(
+        \Illuminate\Queue\Jobs\Job $attempt,
+        \Hacklar\ManagedJobHandler $handler,
+    ): \Hacklar\ManagedJobHandler {
+        $middleware = $attempt->command()?->middleware ?? vec[];
+        return C\is_empty($middleware)
+            ? $handler
+            : \HackCompat\Queue\QueuedMiddleware::pipe($middleware, $handler);
+    }
+
     public function manage(
         string $name,
         \Hacklar\ManagedJobHandler $handler,
@@ -305,6 +317,15 @@ final class JobQueue
         vec<\Hacklar\JobAttemptMiddleware> $middleware = vec[],
     ): void {
         invariant(!$this->registered($name), 'Duplicate job handler');
+        // The job's through() middleware runs inside the registered
+        // middleware, as Laravel runs the $middleware property after the
+        // job's middleware() method.
+        $inner = $handler;
+        $handler = (\Illuminate\Queue\Jobs\Job $attempt, string $payload) ==>
+            self::throughCommandMiddleware($attempt, $inner)(
+                $attempt,
+                $payload,
+            );
         foreach (\HH\Lib\Vec\reverse($middleware) as $wrap) {
             $next = $handler;
             $handler = (
@@ -496,7 +517,13 @@ final class JobQueue
             await $this->contextual[$name]($work, $contents);
         } else if ($managed is nonnull) {
             await $managed($attempt, $payload);
-        } else await $this->handlers[$name]($payload);
+        } else {
+            $handler = $this->handlers[$name];
+            await self::throughCommandMiddleware(
+                $attempt,
+                async ($_attempt, $payload) ==> await $handler($payload),
+            )($attempt, $payload);
+        }
         $attempt->check();
         // A handler or middleware that called fail(), release() or delete()
         // on its job settles the delivery as Laravel's worker does.

@@ -192,8 +192,9 @@ class BroadcastEvent implements \Illuminate\Contracts\Queue\ShouldQueue {
         );
         $delay = $this->delay;
         if ($delay is nonnull && $delay > 0) $entry['delay'] = $delay;
-        return
-            new \Hacklar\QueuedCommand($entry, $this->connection, $this->queue);
+        return $this->withJobOptions(
+            new \Hacklar\QueuedCommand($entry, $this->connection, $this->queue),
+        );
     }
 
     /**

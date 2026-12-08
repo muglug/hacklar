@@ -22,15 +22,16 @@ use type Illuminate\Contracts\Notifications\Notifiables;
  * Laravel also lets the notification's backoff() and retryUntil() methods
  * and properties win, which Hack cannot look up by name. The worker runs
  * the registered notification.send handler, so its registered options
- * govern retries. SerializesModels is not used: HHVM's serialize() does
- * not call __serialize()/__unserialize(), and the registered codecs carry
- * the notifiables instead. Middleware is not ported.
+ * govern retries. It uses SerializesModels as upstream does, but HHVM's
+ * serialize() does not call __serialize()/__unserialize(), so the
+ * registered codecs carry the notifiables instead. Middleware is not ported.
  */
 final class SendQueuedNotifications
     implements \Illuminate\Contracts\Queue\ShouldQueue {
     use \Illuminate\Bus\Queueable;
     use \Illuminate\Queue\InteractsWithQueue;
     use \Illuminate\Queue\Attributes\ReadsQueueAttributes;
+    use \Illuminate\Queue\SerializesModels;
 
     // The job name; it addresses queued notifications already in the queue store.
     const string JOB = 'notification.send';
@@ -178,8 +179,9 @@ final class SendQueuedNotifications
         );
         $delay = $this->delay;
         if ($delay is nonnull && $delay > 0) $entry['delay'] = $delay;
-        return
-            new \Hacklar\QueuedCommand($entry, $this->connection, $this->queue);
+        return $this->withJobOptions(
+            new \Hacklar\QueuedCommand($entry, $this->connection, $this->queue),
+        );
     }
 
     /**

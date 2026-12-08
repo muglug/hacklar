@@ -1,6 +1,6 @@
 namespace Illuminate\Console\View\Components;
 
-use namespace HH\Lib\{Math, Str};
+use namespace HH\Lib\Math;
 
 type LineStyle =
     shape('bgColor' => string, 'fgColor' => string, 'title' => string);
@@ -51,16 +51,15 @@ final class Line extends Component {
         ]);
         $line = self::STYLES[$style];
         $marginTop = Math\maxva(0, 2 - $this->output->newLinesWritten());
-        $title = $line['title'];
-        $badge = $title === ''
-            ? ''
-            : $this->style(
-                ' '.Str\uppercase($title).' ',
-                'bg='.$line['bgColor'].';fg='.$line['fgColor'],
-            ).
-            ' ';
         return $this->renderView(
-            Str\repeat("\n", $marginTop).'  '.$badge.$string."\n",
+            'line',
+            dict[
+                'bgColor' => $line['bgColor'],
+                'fgColor' => $line['fgColor'],
+                'title' => $line['title'],
+                'marginTop' => $marginTop,
+                'content' => $string,
+            ],
             $verbosity,
         );
     }

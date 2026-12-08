@@ -14,7 +14,7 @@ type RateLimitedLimit =
  * that returns an HTTP response or nothing leaves the job unthrottled.
  */
 <<__Sealed(RateLimitedWithRedis::class)>>
-class RateLimited implements \HackCompat\Queue\JobMiddleware {
+class RateLimited implements \HackCompat\Queue\QueueableMiddleware {
     // The rate limiter instance.
     protected RateLimiter $limiter;
 
@@ -26,6 +26,43 @@ class RateLimited implements \HackCompat\Queue\JobMiddleware {
 
     public function __construct(protected string $limiterName) {
         $this->limiter = Container::getInstance()->make<RateLimiter>();
+    }
+
+    // Hack-only: the settings a queued through() list carries.
+    public function toQueuePayload(): dict<string, mixed> {
+        return dict[
+            'limiterName' => $this->limiterName,
+            'releaseAfter' => $this->releaseAfter,
+            'shouldRelease' => $this->shouldRelease,
+        ];
+    }
+
+    // Hack-only: the middleware a queued through() list describes.
+    public static function fromQueuePayload(
+        dict<string, mixed> $settings,
+    ): RateLimited {
+        return (
+            new RateLimited(\HackCompat\Queue\QueuedMiddleware::string(
+                $settings,
+                'limiterName',
+            ))
+        )
+            ->restoreQueuedSettings($settings);
+    }
+
+    // Hack-only: apply the release settings of a queued through() list.
+    protected function restoreQueuedSettings(
+        dict<string, mixed> $settings,
+    ): this {
+        $this->releaseAfter = \HackCompat\Queue\QueuedMiddleware::optionalInt(
+            $settings,
+            'releaseAfter',
+        );
+        $this->shouldRelease = \HackCompat\Queue\QueuedMiddleware::bool(
+            $settings,
+            'shouldRelease',
+        );
+        return $this;
     }
 
     // Process the job.

@@ -32,6 +32,8 @@ use type Illuminate\Support\ServiceProvider;
 class QueueServiceProvider
     extends ServiceProvider
     implements DeferrableProvider {
+    use SerializesAndRestoresModelIdentifiers;
+
     // Register the service provider.
     <<__Override>>
     public function register(): void {

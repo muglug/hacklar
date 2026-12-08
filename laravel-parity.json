@@ -5750,6 +5750,10 @@
     "Illuminate\\Queue\\SerializesModels": {
       "hack": "src/Illuminate/Queue/SerializesModels.hack",
       "php": "src/Illuminate/Queue/SerializesModels.php"
+    },
+    "Illuminate\\Foundation\\Http\\Concerns\\InteractsWithModels": {
+      "hack": "src/Illuminate/Foundation/Http/Concerns/InteractsWithModels.hack",
+      "php": "src/Illuminate/Foundation/Http/Concerns/InteractsWithModels.php"
     }
   },
   "php_dependency_paths": {

@@ -42,8 +42,8 @@ use type Illuminate\Validation\{
  * convertUploadedFiles, shouldValidatePrecognitiveAttribute) cannot be
  * forwarded across objects, and capture()/createFromBase() build plain
  * requests; a form request is created from one with createFrom().
- * Laravel's InteractsWithModels and the magic accessors and macros are
- * not ported.
+ * InteractsWithModels takes the model's query where Laravel takes or
+ * guesses the model class. The magic accessors and macros are not ported.
  *
  * Form requests validate the request with validate(). The ErrorBag, RedirectTo,
  * RedirectToRoute and StopOnFirstFailure class attributes are read when
@@ -58,6 +58,7 @@ abstract class FormRequest<+T>
     implements ValidatesWhenResolved<T>, \HackCompat\Support\InteractsWithData {
     use ValidatesWhenResolvedTrait<T>;
     use \Illuminate\Support\Traits\InteractsWithData;
+    use \Illuminate\Foundation\Http\Concerns\InteractsWithModels;
     use \Illuminate\Support\Traits\Conditionable;
     use \HackCompat\Foundation\Http\ForwardsRequestCalls;
 
