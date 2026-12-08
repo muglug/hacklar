@@ -5,7 +5,8 @@ namespace Illuminate\Broadcasting;
  * X-Socket-ID header of the given request, or of the container's request
  * when none is given (Laravel reads the bound request).
  */
-trait InteractsWithSockets implements \HackCompat\Broadcasting\BroadcastsToOthers {
+trait InteractsWithSockets
+    implements \HackCompat\Broadcasting\BroadcastsToOthers {
     // The socket ID for the user that raised the event.
     public ?string $socket = null;
 
@@ -18,6 +19,7 @@ trait InteractsWithSockets implements \HackCompat\Broadcasting\BroadcastsToOther
     }
 
     // Broadcast the event to everyone.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function broadcastToEveryone(): this {
         $this->socket = null;
         return $this;

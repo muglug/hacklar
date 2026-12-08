@@ -45,7 +45,10 @@ final class BroadcasterTest extends TestCase {
         self::assertEquals(
             dict['model' => '1', 'nonModel' => 'something'],
             $this->broadcaster
-                ->extractAuthParameters('asd.{model}.{nonModel}', 'asd.1.something'),
+                ->extractAuthParameters(
+                    'asd.{model}.{nonModel}',
+                    'asd.1.something',
+                ),
         );
         self::assertEquals(
             dict['model' => '1', 'model2' => 'uid', 'nonModel' => 'something'],
@@ -145,10 +148,7 @@ final class BroadcasterTest extends TestCase {
             Request::create('/', 'GET', dict['socket_id' => '1234.1234']),
         );
 
-        self::assertSame(
-            dict['id' => '12345', 'socket' => '1234.1234'],
-            $user,
-        );
+        self::assertSame(dict['id' => '12345', 'socket' => '1234.1234'], $user);
     }
 
     public async function testUserAuthenticationWithInvalidUser(

@@ -467,7 +467,10 @@ function notifications(
     $manager->extend('sms', $_ ==> {
         $key = setting('TELNYX_KEY', '');
         $from = setting('SMS_FROM', '');
-        invariant($key !== '' && $from !== '', 'Configure TELNYX_KEY and SMS_FROM');
+        invariant(
+            $key !== '' && $from !== '',
+            'Configure TELNYX_KEY and SMS_FROM',
+        );
         return new SmsChannel(new Hacklar\CurlClient(), $key, $from);
     });
     $manager->extend('slack', $_ ==> {

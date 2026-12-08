@@ -33,7 +33,9 @@ class TextNotification
         return $this->subject."\n".$this->text;
     }
 
-    public function toSlack(NotifiableEntity $_notifiable): \Laravel\Slack\Message {
+    public function toSlack(
+        NotifiableEntity $_notifiable,
+    ): \Laravel\Slack\Message {
         return new \Laravel\Slack\Message(
             \Laravel\Slack\markdownf("*%s*\n%s", $this->subject, $this->text),
         );

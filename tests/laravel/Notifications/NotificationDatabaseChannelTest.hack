@@ -41,7 +41,8 @@ final class NotificationDatabaseChannelTest extends TestCase {
         );
     }
 
-    public async function testCorrectPayloadIsSentToDatabase(): Awaitable<void> {
+    public async function testCorrectPayloadIsSentToDatabase(
+    ): Awaitable<void> {
         $notification = new NotificationDatabaseChannelTestNotification();
         $notification->id = '1';
         $notifiable = new DatabaseChannelTestNotifiable();
@@ -61,7 +62,8 @@ final class NotificationDatabaseChannelTest extends TestCase {
     }
 
     public async function testCustomizeTypeIsSentToDatabase(): Awaitable<void> {
-        $notification = new NotificationDatabaseChannelCustomizeTypeTestNotification();
+        $notification =
+            new NotificationDatabaseChannelCustomizeTypeTestNotification();
         $notification->id = '1';
         $notifiable = new DatabaseChannelTestNotifiable();
 

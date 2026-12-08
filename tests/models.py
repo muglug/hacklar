@@ -403,7 +403,8 @@ class GeneratorTest(unittest.TestCase):
         relation = {"type": "kind", "key": "subject", "targets": {"member": "profiles"}}
         config_path.write_text(json.dumps({"morph_to": {"owner": relation}}))
         code = models["render"](self.snapshot)
-        self.assertIn("case type NotesOwner = NotesOwnerMember;", code["types.hack"])
+        self.assertIn("type NotesOwner = NotesOwnerMember;", code["types.hack"])
+        self.assertNotIn("case type NotesOwner", code["types.hack"])
         self.assertIn("public Profiles $model", code["types.hack"])
         self.assertIn("Awaitable<dict<int, ?NotesOwner>>", code["Notes.hack"])
         self.assertIn("Profiles::query($db)->withAggregate(...$projections)", code["Notes.hack"])

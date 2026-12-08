@@ -50,8 +50,8 @@ final class BroadcastNotificationCreated
     protected function channelName(): vec<string> {
         $notifiable = $this->notifiable;
         if (
-            $notifiable is
-                \HackCompat\Notifications\ReceivesBroadcastNotifications
+            $notifiable
+                is \HackCompat\Notifications\ReceivesBroadcastNotifications
         )
             return $notifiable->receivesBroadcastNotificationsOn(
                 $this->notification,
@@ -59,7 +59,11 @@ final class BroadcastNotificationCreated
         $class = Str\replace(\get_class($notifiable), '\\', '.');
         $key = $notifiable is \Illuminate\Database\Eloquent\Model<_, _, _, _>
             ? $notifiable->getKey()
-            : ($notifiable is AnonymousNotifiable ? $notifiable->getKey() : null);
+            : (
+                $notifiable is AnonymousNotifiable
+                    ? $notifiable->getKey()
+                    : null
+            );
         return vec[$class.'.'.($key is arraykey ? (string)$key : '')];
     }
 

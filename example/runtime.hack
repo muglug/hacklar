@@ -19,11 +19,13 @@ function broadcastManager(
     $port = setting('REVERB_PORT', '6001');
     $url = setting('REVERB_URL', '');
     if ($url !== '') {
-        $parts = \parse_url($url);
-        if ($parts is KeyedContainer<_, _>) {
+        $parsed = \parse_url($url);
+        if ($parsed is KeyedContainer<_, _>) {
+            $parts = dict($parsed);
             $scheme = (string)($parts['scheme'] ?? $scheme);
             $host = (string)($parts['host'] ?? $host);
-            $port = (string)($parts['port'] ?? ($scheme === 'https' ? 443 : 80));
+            $port =
+                (string)($parts['port'] ?? ($scheme === 'https' ? 443 : 80));
         }
     }
     $manager = new \Illuminate\Broadcasting\BroadcastManager(
@@ -52,9 +54,8 @@ function broadcastManager(
     $manager->extend('database', ($_, $_) ==> new DatabaseBroadcaster($db));
     $manager->extend(
         'log',
-        ($_, $_) ==> new \Illuminate\Broadcasting\Broadcasters\LogBroadcaster(
-            logger(),
-        ),
+        ($_, $_) ==>
+            new \Illuminate\Broadcasting\Broadcasters\LogBroadcaster(logger()),
     );
     broadcastChannels($manager);
     return $manager;
@@ -394,18 +395,22 @@ function runtimeRoutes(
             )->interactions($r);
         },
     );
-    $services->get<\Illuminate\Broadcasting\BroadcastManager>()->routes(
-        shape(
-            'middleware' => vec[
-                async ($r, $next) ==> {
-                    $user = await $browser->requireUser($r);
-                    $r->setUserResolver(() ==> $user);
-                    return await $next($r);
-                },
-            ],
-        ),
-        $routes,
-    );
+    $services->get<\Illuminate\Broadcasting\BroadcastManager>()
+        ->routes(
+            shape(
+                'middleware' => vec[
+                    async (
+                        \Illuminate\Http\Request $r,
+                        \HackCompat\Handler $next,
+                    ): Awaitable<\Illuminate\Http\Response> ==> {
+                        $user = await $browser->requireUser($r);
+                        $r->setUserResolver(() ==> $user);
+                        return await $next($r);
+                    },
+                ],
+            ),
+            $routes,
+        );
     $routes->addRoute(
         Hacklar\Method::GET,
         '/broadcast/{channel}',
@@ -743,7 +748,8 @@ function jobs(
     $broadcastServices->instance<\Illuminate\Contracts\Broadcasting\Factory>(
         broadcasting($db),
     );
-    $events = new \Illuminate\Events\Dispatcher<Announcement>($broadcastServices);
+    $events =
+        new \Illuminate\Events\Dispatcher<Announcement>($broadcastServices);
     $log = logger();
     $packages = packages();
     $registry = $connections ?? $workflow['connections'] ?? queueConnections();

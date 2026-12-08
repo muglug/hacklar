@@ -24,7 +24,9 @@ final class RedisBroadcaster extends Broadcaster {
     ): Awaitable<mixed> {
         $name = self::channelName($request) ?? '';
         $channelName = $this->normalizeChannelName(
-            $this->prefix === '' ? $name : Str\replace($name, $this->prefix, ''),
+            $this->prefix === ''
+                ? $name
+                : Str\replace($name, $this->prefix, ''),
         );
         if (
             $name === '' ||
@@ -43,9 +45,8 @@ final class RedisBroadcaster extends Broadcaster {
         mixed $result,
     ): Awaitable<mixed> {
         if ($result is bool) return \json_encode($result);
-        $channelName = $this->normalizeChannelName(
-            self::channelName($request) ?? '',
-        );
+        $channelName =
+            $this->normalizeChannelName(self::channelName($request) ?? '');
         $user = $this->retrieveUser($request, $channelName);
         return \json_encode(dict[
             'channel_data' => dict[
@@ -95,7 +96,8 @@ final class RedisBroadcaster extends Broadcaster {
      * ARGV[2...] - The channels
      */
     protected function broadcastMultipleChannelsScript(): string {
-        return "for i = 2, #ARGV do\n  redis.call('publish', ARGV[i], ARGV[1])\nend";
+        return
+            "for i = 2, #ARGV do\n  redis.call('publish', ARGV[i], ARGV[1])\nend";
     }
 
     // Format the channel array into an array of strings.

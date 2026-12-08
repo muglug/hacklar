@@ -15,7 +15,8 @@ use type Illuminate\Support\Str;
  * (see MailMessage). A Mailable returned by toMail() is sent through the
  * mailer it names.
  */
-final class MailChannel implements \HackCompat\Notifications\NotificationChannel {
+final class MailChannel
+    implements \HackCompat\Notifications\NotificationChannel {
     // Create a new mail channel instance.
     public function __construct(protected MailFactory $mailer) {}
 
@@ -26,15 +27,16 @@ final class MailChannel implements \HackCompat\Notifications\NotificationChannel
     ): Awaitable<mixed> {
         $message = $notification->toMail($notifiable);
         $route = $notifiable->routeNotificationFor('mail', $notification);
-        if (
-            !self::hasRoute($route) && !($message is \Illuminate\Mail\Mailable)
-        )
+        if (!self::hasRoute($route) && !($message is \Illuminate\Mail\Mailable))
             return null;
         if ($message is \Illuminate\Mail\Mailable)
-            return await $message->send($this->mailer->mailer($message->mailer));
+            return
+                await $message->send($this->mailer->mailer($message->mailer));
         if (!($message is MailMessage))
-            throw new \RuntimeException('Notification is missing toMail method.');
-        return await $this->mailer->mailer($message->mailer)
+            throw
+                new \RuntimeException('Notification is missing toMail method.');
+        return await $this->mailer
+            ->mailer($message->mailer)
             ->send(
                 $this->buildView($message),
                 Dict\merge(
@@ -51,12 +53,14 @@ final class MailChannel implements \HackCompat\Notifications\NotificationChannel
         Notification $notification,
         MailMessage $message,
     ): (function(Message): void) {
-        return $mailMessage ==> $this->buildMessage(
-            $mailMessage,
-            $notifiable,
-            $notification,
-            $message,
-        );
+        return (Message $mailMessage): void ==> {
+            $this->buildMessage(
+                $mailMessage,
+                $notifiable,
+                $notification,
+                $message,
+            );
+        };
     }
 
     // Build the notification's view.
@@ -66,12 +70,13 @@ final class MailChannel implements \HackCompat\Notifications\NotificationChannel
         $view = $message->view;
         if ($view is nonnull) return $view;
         return shape(
-            'html' => async $data ==> await NotificationMail::html(
-                $message->markdown,
-                Dict\merge($data, $message->data()),
-            ),
-            'text' => async $data ==>
-                await NotificationMail::text(Dict\merge($data, $message->data())),
+            'html' => async (dict<string, mixed> $data): Awaitable<string> ==>
+                await NotificationMail::html(
+                    $message->markdown,
+                    Dict\merge($data, $message->data()),
+                ),
+            'text' => async (dict<string, mixed> $data): Awaitable<string> ==>
+                NotificationMail::text(Dict\merge($data, $message->data())),
         );
     }
 
@@ -82,8 +87,8 @@ final class MailChannel implements \HackCompat\Notifications\NotificationChannel
         return dict[
             '__laravel_notification_id' => $notification->id,
             '__laravel_notification' => \get_class($notification),
-            '__laravel_notification_queued' =>
-                $notification is \Illuminate\Contracts\Queue\ShouldQueue,
+            '__laravel_notification_queued' => $notification
+                is \Illuminate\Contracts\Queue\ShouldQueue,
         ];
     }
 
@@ -94,7 +99,12 @@ final class MailChannel implements \HackCompat\Notifications\NotificationChannel
         Notification $notification,
         MailMessage $message,
     ): void {
-        $this->addressMessage($mailMessage, $notifiable, $notification, $message);
+        $this->addressMessage(
+            $mailMessage,
+            $notifiable,
+            $notification,
+            $message,
+        );
         $subject = $message->subject;
         $mailMessage->subject(
             $subject is nonnull && $subject !== ''
@@ -132,7 +142,10 @@ final class MailChannel implements \HackCompat\Notifications\NotificationChannel
     }
 
     // Add the "from" and "reply to" addresses to the message.
-    protected function addSender(Message $mailMessage, MailMessage $message): void {
+    protected function addSender(
+        Message $mailMessage,
+        MailMessage $message,
+    ): void {
         $from = $message->from;
         if ($from is nonnull) $mailMessage->from($from[0], $from[1]);
         foreach ($message->replyTo as list($address, $name))
@@ -165,7 +178,9 @@ final class MailChannel implements \HackCompat\Notifications\NotificationChannel
             foreach ($route as $email => $recipient) {
                 if (\is_numeric($email))
                     $recipients[(string)($recipient as arraykey)] = '';
-                else $recipients[(string)$email] = (string)($recipient as arraykey);
+                else
+                    $recipients[(string)$email] =
+                        (string)($recipient as arraykey);
             }
             return $recipients;
         }
@@ -188,6 +203,7 @@ final class MailChannel implements \HackCompat\Notifications\NotificationChannel
     }
 
     // Run the callbacks for the message.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     protected function runCallbacks(
         Message $mailMessage,
         MailMessage $message,

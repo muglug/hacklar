@@ -32,7 +32,9 @@ class Dispatcher<T> {
      * (the given container, else the global instance) before the listeners
      * run, with the dispatch's transaction.
      */
-    public function __construct(?\Illuminate\Container\Container $container = null) {
+    public function __construct(
+        ?\Illuminate\Container\Container $container = null,
+    ) {
         $this->container = $container;
     }
 
@@ -196,7 +198,8 @@ class Dispatcher<T> {
         ?\Hacklar\Transaction $tx,
         bool $halt,
     ): Awaitable<(?vec<mixed>, mixed)> {
-        if ($this->shouldBroadcast($event)) await $this->broadcastEvent($event, $tx);
+        if ($this->shouldBroadcast($event))
+            await $this->broadcastEvent($event, $tx);
         $responses = vec[];
         foreach ($this->listenersFor($event) as $registration) {
             $listener = $registration['listener'];

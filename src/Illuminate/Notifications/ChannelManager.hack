@@ -44,7 +44,8 @@ final class ChannelManager
         protected Container $container,
         ?\Illuminate\Events\Dispatcher<NotificationEvent> $events = null,
     ) {
-        $this->events = $events ?? new \Illuminate\Events\Dispatcher($container);
+        $this->events =
+            $events ?? new \Illuminate\Events\Dispatcher($container);
         $this->queued = new QueuedNotifications();
     }
 
@@ -69,6 +70,7 @@ final class ChannelManager
     }
 
     // Get a channel instance.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function channel(?string $name = null): NotificationChannel {
         return $this->driver($name);
     }
@@ -121,6 +123,7 @@ final class ChannelManager
     }
 
     // Register a custom driver creator.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function extend(
         string $driver,
         NotificationChannelCreator $callback,
@@ -131,17 +134,20 @@ final class ChannelManager
     }
 
     // Get all of the created drivers.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function getDrivers(): dict<string, NotificationChannel> {
         return $this->drivers;
     }
 
     // Forget all of the resolved driver instances.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function forgetDrivers(): this {
         $this->drivers = dict[];
         return $this;
     }
 
     // Get the container instance used by the manager.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function getContainer(): Container {
         return $this->container;
     }

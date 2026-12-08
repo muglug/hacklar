@@ -47,7 +47,8 @@ final class NotificationSendQueuedNotificationTest extends TestCase {
         self::assertNull($job->channels);
     }
 
-    public async function testSerializationOfNormalNotifiable(): Awaitable<void> {
+    public async function testSerializationOfNormalNotifiable(
+    ): Awaitable<void> {
         $registry = (new QueuedNotifications())->notification<TestNotification>(
             $_ ==> null,
             $_ ==> new TestNotification(),
@@ -55,7 +56,7 @@ final class NotificationSendQueuedNotificationTest extends TestCase {
         $notifiable = (new AnonymousNotifiable())->route('mail', 'a@b.test');
         $job = new SendQueuedNotifications($notifiable, new TestNotification());
 
-        $command = await $job->toQueuedCommand($registry);
+        $command = $job->toQueuedCommand($registry);
         $payload = (
             new \Hacklar\QueuedDelivery(
                 SendQueuedNotifications::JOB,
@@ -72,10 +73,7 @@ final class NotificationSendQueuedNotificationTest extends TestCase {
         );
         $first = $restored->notifiables[0];
         self::assertInstanceOf(AnonymousNotifiable::class, $first);
-        self::assertSame(
-            'a@b.test',
-            $first->routeNotificationFor('mail'),
-        );
+        self::assertSame('a@b.test', $first->routeNotificationFor('mail'));
     }
 
     <<__Override>>
@@ -107,8 +105,8 @@ final class TestNotification extends Notification {
 
 final class RecordingChannel
     implements \HackCompat\Notifications\NotificationChannel {
-    public vec<(\HackCompat\Notifications\NotifiableEntity, Notification)> $sent =
-        vec[];
+    public vec<(\HackCompat\Notifications\NotifiableEntity, Notification)>
+        $sent = vec[];
 
     public async function send(
         \HackCompat\Notifications\NotifiableEntity $notifiable,

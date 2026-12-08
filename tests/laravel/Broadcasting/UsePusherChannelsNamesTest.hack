@@ -37,7 +37,10 @@ final class UsePusherChannelsNamesTest extends TestCase {
         $broadcaster = new FakeBroadcasterUsingPusherChannelsNames();
 
         self::assertFalse(
-            $broadcaster->testChannelNameMatchesPattern('TestChannel', 'Test.{id}'),
+            $broadcaster->testChannelNameMatchesPattern(
+                'TestChannel',
+                'Test.{id}',
+            ),
         );
     }
 

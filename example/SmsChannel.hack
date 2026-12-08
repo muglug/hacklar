@@ -22,15 +22,16 @@ final class SmsChannel
         NotifiableEntity $notifiable,
         Notification $notification,
     ): Awaitable<mixed> {
+        $id = $notification->id;
         if (!($notification is SmsNotification))
-            throw new \RuntimeException('Notification is missing toSms method.');
+            throw
+                new \RuntimeException('Notification is missing toSms method.');
         $to = $notifiable->routeNotificationFor('sms', $notification);
         if (!($to is string) || $to === '') return null;
-        $headers = dict[
+        $headers = dict<string, string>[
             'Authorization' => 'Bearer '.$this->token,
             'Content-Type' => 'application/json',
         ];
-        $id = $notification->id;
         if (
             $notification is \Illuminate\Contracts\Queue\ShouldQueue &&
             $id is nonnull

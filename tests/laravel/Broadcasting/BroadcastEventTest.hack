@@ -47,7 +47,9 @@ type BroadcastCall = (?string, vec<string>, string, dict<string, mixed>);
 final class BroadcastEventTest extends TestCase {
     public function testUniqueBroadcastEventUniqueForMethodOverridesAttribute(
     ): void {
-        $job = new UniqueBroadcastEvent(new TestBroadcastEventWithUniqueForMethod());
+        $job = new UniqueBroadcastEvent(
+            new TestBroadcastEventWithUniqueForMethod(),
+        );
 
         self::assertSame(120, $job->uniqueFor);
     }
@@ -105,7 +107,9 @@ final class BroadcastEventTest extends TestCase {
         $manager = new RecordingBroadcastingFactory();
 
         await (
-            new BroadcastEvent(new TestBroadcastEventWithChannelsPerConnection())
+            new BroadcastEvent(
+                new TestBroadcastEventWithChannelsPerConnection(),
+            )
         )->handle($manager);
 
         self::assertEquals(
@@ -209,7 +213,8 @@ class TestBroadcastEvent implements ShouldBroadcast {
     private string $title = 'Developer';
 
     public function __construct() {
-        $this->collection = new \Illuminate\Support\Collection(dict['foo' => 'bar']);
+        $this->collection =
+            new \Illuminate\Support\Collection(dict['foo' => 'bar']);
     }
 
     public function broadcastOn(): vec<Channel> {
@@ -249,7 +254,8 @@ final class TestBroadcastEventWithManualData
     }
 }
 
-final class TestBroadcastEventWithSpecificBroadcaster extends TestBroadcastEvent {
+final class TestBroadcastEventWithSpecificBroadcaster
+    extends TestBroadcastEvent {
     use \Illuminate\Broadcasting\InteractsWithBroadcasting;
 
     public function __construct() {
@@ -267,6 +273,7 @@ final class TestBroadcastEventWithChannelsPerConnection
         return vec['first_connection', 'second_connection'];
     }
 
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function broadcastVia(?string $_connection = null): this {
         return $this;
     }

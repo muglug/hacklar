@@ -34,6 +34,7 @@ final class NotificationSender {
     protected bool $failedEventWasDispatched = false;
 
     // Create a new notification sender instance.
+    /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
     public function __construct(
         protected ChannelManager $manager,
         protected ?\Illuminate\Contracts\Bus\QueueingDispatcher $bus,
@@ -78,7 +79,10 @@ final class NotificationSender {
             $notificationId = \Illuminate\Support\Str::uuid();
             foreach ($viaChannels as $channel) {
                 if (
-                    !($notifiable is AnonymousNotifiable && $channel === 'database')
+                    !(
+                        $notifiable is AnonymousNotifiable &&
+                        $channel === 'database'
+                    )
                 )
                     await $this->sendToNotifiable(
                         $notifiable,
@@ -99,7 +103,8 @@ final class NotificationSender {
         return $notification->locale ??
             $this->locale ??
             (
-                $notifiable is \Illuminate\Contracts\Translation\HasLocalePreference
+                $notifiable
+                    is \Illuminate\Contracts\Translation\HasLocalePreference
                     ? $notifiable->preferredLocale()
                     : null
             );
@@ -128,9 +133,11 @@ final class NotificationSender {
         }
         $this->failedEventWasDispatched = false;
         try {
-            $response = await $this->manager->driver($channel)
+            $response = await $this->manager
+                ->driver($channel)
                 ->send($notifiable, $notification);
         } catch (\Throwable $exception) {
+            /* HAKANA_IGNORE[RedundantTruthinessCheck] A NotificationFailed listener sets the flag during send(). */
             if (!$this->failedEventWasDispatched)
                 await $this->events->dispatch(new NotificationFailed(
                     $notifiable,
@@ -143,7 +150,12 @@ final class NotificationSender {
         }
         $notification->afterSending($notifiable, $channel, $response);
         await $this->events->dispatch(
-            new NotificationSent($notifiable, $notification, $channel, $response),
+            new NotificationSent(
+                $notifiable,
+                $notification,
+                $channel,
+                $response,
+            ),
         );
     }
 
@@ -187,21 +199,24 @@ final class NotificationSender {
                     $notification->queue;
                 $delay = $notification->withDelay($notifiable, $channel) ??
                     $notification->delay;
-                $job = (new SendQueuedNotifications(
-                    $notifiable,
-                    $notification,
-                    vec[$channel],
-                ))
+                $job = (
+                    new SendQueuedNotifications(
+                        $notifiable,
+                        $notification,
+                        vec[$channel],
+                    )
+                )
                     ->onConnection($connection)
                     ->onQueue($queue)
                     ->delay($delay);
-                $commands[] = await $job->toQueuedCommand(
+                $commands[] = $job->toQueuedCommand(
                     $this->manager->queuedNotifications(),
                 );
             }
         }
         $dispatch = async () ==> {
-            foreach ($commands as $command) await $bus->dispatch($command);
+            foreach ($commands as $command)
+                await $bus->dispatch($command);
         };
         if ($transaction is nonnull) $transaction->afterCommit($dispatch);
         else await $dispatch();
@@ -215,6 +230,7 @@ final class NotificationSender {
     }
 
     // Set the locale to be used when sending notifications.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function locale(?string $locale): this {
         $this->locale = $locale;
         return $this;

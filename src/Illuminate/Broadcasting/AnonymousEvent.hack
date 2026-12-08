@@ -39,18 +39,21 @@ final class AnonymousEvent
     ) {}
 
     // Set the connection the event should be broadcast on.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function via(string $connection): this {
         $this->connection = $connection;
         return $this;
     }
 
     // Set the name the event should be broadcast as.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function as(string $name): this {
         $this->name = $name;
         return $this;
     }
 
     // Set the payload the event should be broadcast with.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function with(dict<string, mixed> $payload): this {
         $this->payload = Dict\map(
             $payload,
@@ -60,12 +63,14 @@ final class AnonymousEvent
     }
 
     // Broadcast the event to everyone except the current user.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function toOthers(): this {
         $this->includeCurrentUser = false;
         return $this;
     }
 
     // Broadcast the event.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public async function sendNow(): Awaitable<void> {
         $this->shouldBroadcastNow = true;
         await $this->send();

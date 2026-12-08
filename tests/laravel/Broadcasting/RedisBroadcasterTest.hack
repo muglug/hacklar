@@ -37,9 +37,8 @@ final class RedisBroadcasterTest extends TestCase {
 
         self::assertSame(
             \json_encode(true),
-            await $this->broadcaster->auth(
-                self::requestWithUserForChannel('private-test'),
-            ),
+            await $this->broadcaster
+                ->auth(self::requestWithUserForChannel('private-test')),
         );
     }
 
@@ -48,9 +47,8 @@ final class RedisBroadcasterTest extends TestCase {
         $this->broadcaster->channel('test', async ($_, $_) ==> false);
 
         await self::assertDenied(
-            () ==> $this->broadcaster->auth(
-                self::requestWithUserForChannel('private-test'),
-            ),
+            () ==> $this->broadcaster
+                ->auth(self::requestWithUserForChannel('private-test')),
         );
     }
 
@@ -59,9 +57,8 @@ final class RedisBroadcasterTest extends TestCase {
         $this->broadcaster->channel('test', async ($_, $_) ==> true);
 
         await self::assertDenied(
-            () ==> $this->broadcaster->auth(
-                self::requestWithoutUserForChannel('private-test'),
-            ),
+            () ==> $this->broadcaster
+                ->auth(self::requestWithoutUserForChannel('private-test')),
         );
     }
 
@@ -77,9 +74,8 @@ final class RedisBroadcasterTest extends TestCase {
                     'user_info' => $returnData,
                 ],
             ]),
-            await $this->broadcaster->auth(
-                self::requestWithUserForChannel('presence-test'),
-            ),
+            await $this->broadcaster
+                ->auth(self::requestWithUserForChannel('presence-test')),
         );
     }
 
@@ -88,9 +84,8 @@ final class RedisBroadcasterTest extends TestCase {
         $this->broadcaster->channel('test', async ($_, $_) ==> null);
 
         await self::assertDenied(
-            () ==> $this->broadcaster->auth(
-                self::requestWithUserForChannel('presence-test'),
-            ),
+            () ==> $this->broadcaster
+                ->auth(self::requestWithUserForChannel('presence-test')),
         );
     }
 
@@ -99,9 +94,8 @@ final class RedisBroadcasterTest extends TestCase {
         $this->broadcaster->channel('test', async ($_, $_) ==> vec[1, 2, 3, 4]);
 
         await self::assertDenied(
-            () ==> $this->broadcaster->auth(
-                self::requestWithoutUserForChannel('presence-test'),
-            ),
+            () ==> $this->broadcaster
+                ->auth(self::requestWithoutUserForChannel('presence-test')),
         );
     }
 
@@ -111,7 +105,8 @@ final class RedisBroadcasterTest extends TestCase {
 
         self::assertEquals(
             \json_encode(true),
-            await $this->broadcaster->validAuthenticationResponse($request, true),
+            await $this->broadcaster
+                ->validAuthenticationResponse($request, true),
         );
     }
 
@@ -155,8 +150,11 @@ final class RedisBroadcasterTest extends TestCase {
         self::fail('Failed asserting that access was denied.');
     }
 
-    private static function requestWithUserForChannel(string $channel): Request {
-        $request = Request::create('/', 'POST', dict['channel_name' => $channel]);
+    private static function requestWithUserForChannel(
+        string $channel,
+    ): Request {
+        $request =
+            Request::create('/', 'POST', dict['channel_name' => $channel]);
         $request->setUserResolver(() ==> new BroadcastingUser());
         return $request;
     }

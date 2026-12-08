@@ -746,14 +746,12 @@ function commands(
             invariant($error is null, 'Expected JSON event data');
             invariant($data is dict<_, _>, 'Expected a JSON object');
             $payload = dict[];
-            foreach ($data as $key => $value) $payload[(string)$key] = $value;
+            foreach ($data as $key => $value)
+                $payload[(string)$key] = $value;
             $socket = $args[3] ?? null;
             if ($socket is nonnull) $payload['socket'] = $socket;
-            await broadcasting($db)->connection()->broadcast(
-                vec[$args[0]],
-                $args[1],
-                $payload,
-            );
+            await broadcasting($db)->connection()
+                ->broadcast(vec[$args[0]], $args[1], $payload);
         },
     );
     $console->options(

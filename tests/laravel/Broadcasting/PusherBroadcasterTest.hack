@@ -47,9 +47,8 @@ final class PusherBroadcasterTest extends TestCase {
 
         self::assertEquals(
             dict['auth' => 'abcd:'.self::sign('1234.1234:private-test')],
-            await $this->broadcaster->auth(
-                self::requestWithUserForChannel('private-test'),
-            ),
+            await $this->broadcaster
+                ->auth(self::requestWithUserForChannel('private-test')),
         );
     }
 
@@ -58,9 +57,8 @@ final class PusherBroadcasterTest extends TestCase {
         $this->broadcaster->channel('test', async ($_, $_) ==> false);
 
         await self::assertDenied(
-            () ==> $this->broadcaster->auth(
-                self::requestWithUserForChannel('private-test'),
-            ),
+            () ==> $this->broadcaster
+                ->auth(self::requestWithUserForChannel('private-test')),
         );
     }
 
@@ -79,9 +77,8 @@ final class PusherBroadcasterTest extends TestCase {
         $this->broadcaster->channel('test', async ($_, $_) ==> true);
 
         await self::assertDenied(
-            () ==> $this->broadcaster->auth(
-                self::requestWithoutUserForChannel('private-test'),
-            ),
+            () ==> $this->broadcaster
+                ->auth(self::requestWithoutUserForChannel('private-test')),
         );
     }
 
@@ -89,19 +86,17 @@ final class PusherBroadcasterTest extends TestCase {
     ): Awaitable<void> {
         $returnData = vec[1, 2, 3, 4];
         $this->broadcaster->channel('test', async ($_, $_) ==> $returnData);
-        $channelData = \json_encode(
-            dict['user_id' => '42', 'user_info' => $returnData],
-        );
+        $channelData =
+            \json_encode(dict['user_id' => '42', 'user_info' => $returnData]);
 
         self::assertEquals(
             dict[
-                'auth' => 'abcd:'.
-                    self::sign('1234.1234:presence-test:'.$channelData),
+                'auth' =>
+                    'abcd:'.self::sign('1234.1234:presence-test:'.$channelData),
                 'channel_data' => $channelData,
             ],
-            await $this->broadcaster->auth(
-                self::requestWithUserForChannel('presence-test'),
-            ),
+            await $this->broadcaster
+                ->auth(self::requestWithUserForChannel('presence-test')),
         );
     }
 
@@ -110,9 +105,8 @@ final class PusherBroadcasterTest extends TestCase {
         $this->broadcaster->channel('test', async ($_, $_) ==> null);
 
         await self::assertDenied(
-            () ==> $this->broadcaster->auth(
-                self::requestWithUserForChannel('presence-test'),
-            ),
+            () ==> $this->broadcaster
+                ->auth(self::requestWithUserForChannel('presence-test')),
         );
     }
 
@@ -121,9 +115,8 @@ final class PusherBroadcasterTest extends TestCase {
         $this->broadcaster->channel('test', async ($_, $_) ==> vec[1, 2, 3, 4]);
 
         await self::assertDenied(
-            () ==> $this->broadcaster->auth(
-                self::requestWithoutUserForChannel('presence-test'),
-            ),
+            () ==> $this->broadcaster
+                ->auth(self::requestWithoutUserForChannel('presence-test')),
         );
     }
 
@@ -141,17 +134,22 @@ final class PusherBroadcasterTest extends TestCase {
                 vec['private-encrypted-c'],
                 vec['private-encrypted-d'],
             ],
-            Vec\map($this->http->sent(), $sent ==> {
-                $body = \json_decode(
-                    $sent['body'] ?? '',
-                    true,
-                    512,
-                    \JSON_FB_HACK_ARRAYS,
-                ) as dict<_, _>;
-                self::assertSame('event', $body['name']);
-                self::assertSame('{"foo":"bar"}', $body['data']);
-                return $body['channels'];
-            }),
+            Vec\map(
+                $this->http->sent(),
+                $sent ==> {
+                    $body = dict(
+                        \json_decode(
+                            $sent['body'] ?? '',
+                            true,
+                            512,
+                            \JSON_FB_HACK_ARRAYS,
+                        ) as dict<_, _>,
+                    );
+                    self::assertSame('event', $body['name'] ?? null);
+                    self::assertSame('{"foo":"bar"}', $body['data'] ?? null);
+                    return $body['channels'] ?? null;
+                },
+            ),
         );
     }
 
@@ -161,7 +159,8 @@ final class PusherBroadcasterTest extends TestCase {
 
         self::assertEquals(
             dict['auth' => 'abcd:'.self::sign('1234.1234:private-test')],
-            await $this->broadcaster->validAuthenticationResponse($request, true),
+            await $this->broadcaster
+                ->validAuthenticationResponse($request, true),
         );
     }
 
@@ -174,8 +173,8 @@ final class PusherBroadcasterTest extends TestCase {
 
         self::assertEquals(
             dict[
-                'auth' => 'abcd:'.
-                    self::sign('1234.1234:presence-test:'.$channelData),
+                'auth' =>
+                    'abcd:'.self::sign('1234.1234:presence-test:'.$channelData),
                 'channel_data' => $channelData,
             ],
             await $this->broadcaster
@@ -203,7 +202,8 @@ final class PusherBroadcasterTest extends TestCase {
         // See: https://pusher.com/docs/channels/library_auth_reference/auth-signatures/#user-authentication
         self::assertSame(
             dict[
-                'auth' => '278d425bdf160c739803:4708d583dada6a56435fb8bc611c77c359a31eebde13337c16ab43aa6de336ba',
+                'auth' =>
+                    '278d425bdf160c739803:4708d583dada6a56435fb8bc611c77c359a31eebde13337c16ab43aa6de336ba',
                 'user_data' => \json_encode(dict['id' => '12345']),
             ],
             $response,
@@ -211,10 +211,13 @@ final class PusherBroadcasterTest extends TestCase {
     }
 
     private static function client(): FakeHttpClient {
-        return new FakeHttpClient($_ ==> shape('status' => 200, 'body' => '{}'));
+        return
+            new FakeHttpClient($_ ==> shape('status' => 200, 'body' => '{}'));
     }
 
-    private static function broadcaster(FakeHttpClient $http): PusherBroadcaster {
+    private static function broadcaster(
+        FakeHttpClient $http,
+    ): PusherBroadcaster {
         return new PusherBroadcaster(
             new Pusher('abcd', 'secret', '1', shape(), $http),
         );
@@ -236,7 +239,9 @@ final class PusherBroadcasterTest extends TestCase {
         self::fail('Failed asserting that access was denied.');
     }
 
-    private static function requestWithUserForChannel(string $channel): Request {
+    private static function requestWithUserForChannel(
+        string $channel,
+    ): Request {
         $request = Request::create('/', 'POST', dict[
             'channel_name' => $channel,
             'socket_id' => '1234.1234',

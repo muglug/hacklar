@@ -40,6 +40,7 @@
       "third-party/xhp-lib/**"
     ],
     "UnusedReturnValue": [
+      "generated/**",
       "src/HackCompat/Console/ForwardsPendingEventAttributes.hack",
       "src/HackCompat/Database/ForwardsRelationQueries.hack",
       "src/HackCompat/Foundation/ForwardsContainerCalls.hack",
@@ -50,6 +51,7 @@
       "third-party/xhp-lib/**"
     ],
     "UnusedOptionalParameter": [
+      "generated/**",
       "src/HackCompat/Console/ForwardsPendingEventAttributes.hack",
       "src/HackCompat/Database/ForwardsModelQueries.hack",
       "src/HackCompat/Database/ForwardsRelationQueries.hack",

@@ -70,10 +70,10 @@ class BroadcastEvent implements \Illuminate\Contracts\Queue\ShouldQueue {
                 ? $event->broadcastAs()
                 : \get_class($event),
             'channels' => Vec\map($event->broadcastOn(), $c ==> $c->name),
-            'connections' =>
-                $event is \HackCompat\Broadcasting\BroadcastsViaConnections
-                    ? $event->broadcastConnections()
-                    : vec[null],
+            'connections' => $event
+                is \HackCompat\Broadcasting\BroadcastsViaConnections
+                ? $event->broadcastConnections()
+                : vec[null],
             'payload' => $this->getPayloadFromEvent($event),
         );
         if ($event is \Illuminate\Contracts\Events\ShouldDispatchAfterCommit)
@@ -81,15 +81,21 @@ class BroadcastEvent implements \Illuminate\Contracts\Queue\ShouldQueue {
     }
 
     // Handle the queued job.
-    public async function handle(BroadcastingFactory $manager): Awaitable<void> {
+    public async function handle(
+        BroadcastingFactory $manager,
+    ): Awaitable<void> {
         $broadcast = $this->broadcast;
         if (C\is_empty($broadcast['channels'])) return;
         foreach ($broadcast['connections'] as $connection) {
-            await $manager->connection($connection)->broadcast(
-                $broadcast['channels'],
-                $broadcast['name'],
-                $this->getConnectionPayload($broadcast['payload'], $connection),
-            );
+            await $manager->connection($connection)
+                ->broadcast(
+                    $broadcast['channels'],
+                    $broadcast['name'],
+                    $this->getConnectionPayload(
+                        $broadcast['payload'],
+                        $connection,
+                    ),
+                );
         }
     }
 
@@ -100,10 +106,10 @@ class BroadcastEvent implements \Illuminate\Contracts\Queue\ShouldQueue {
         if ($event is \HackCompat\Broadcasting\HasBroadcastPayload) {
             $payload = $event->broadcastWith();
             if ($payload is nonnull) {
-                $payload['socket'] =
-                    $event is \HackCompat\Broadcasting\BroadcastsToOthers
-                        ? $event->broadcastSocket()
-                        : null;
+                $payload['socket'] = $event
+                    is \HackCompat\Broadcasting\BroadcastsToOthers
+                    ? $event->broadcastSocket()
+                    : null;
                 return $payload;
             }
         }
@@ -159,6 +165,7 @@ class BroadcastEvent implements \Illuminate\Contracts\Queue\ShouldQueue {
     public static function register(
         \Hacklar\JobQueue $jobs,
         (function(): BroadcastingFactory) $manager,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         ?(function(): \Illuminate\Cache\Repository) $cache = null,
     ): void {
         $jobs->register(self::JOB, async $payload ==> {
@@ -203,27 +210,26 @@ class BroadcastEvent implements \Illuminate\Contracts\Queue\ShouldQueue {
             \Hacklar\QueuedCommand::decodeJson($payload),
         );
         $broadcast = shape(
-            'event' => $fields['event'] as string,
-            'name' => $fields['name'] as string,
+            'event' => ($fields['event'] ?? null) as string,
+            'name' => ($fields['name'] ?? null) as string,
             'channels' => Vec\map(
-                $fields['channels'] as vec<_>,
+                ($fields['channels'] ?? null) as vec<_>,
                 $channel ==> $channel as string,
             ),
             'connections' => Vec\map(
-                $fields['connections'] as vec<_>,
+                ($fields['connections'] ?? null) as vec<_>,
                 $connection ==> $connection as ?string,
             ),
-            'payload' => \Hacklar\QueuedCommand::stringKeyed(
-                $fields['payload'] ?? null,
-            ),
+            'payload' =>
+                \Hacklar\QueuedCommand::stringKeyed($fields['payload'] ?? null),
         );
         $unique = $fields['unique'] ?? null;
         if ($unique is nonnull) {
             $unique = \Hacklar\QueuedCommand::stringKeyed($unique);
             $broadcast['unique'] = shape(
-                'id' => $unique['id'] as string,
-                'for' => $unique['for'] as int,
-                'owner' => $unique['owner'] as string,
+                'id' => ($unique['id'] ?? null) as string,
+                'for' => ($unique['for'] ?? null) as int,
+                'owner' => ($unique['owner'] ?? null) as string,
             );
         }
         invariant(

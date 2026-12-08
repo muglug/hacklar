@@ -40,18 +40,21 @@ class SimpleMessage {
     public ?string $mailer = null;
 
     // Indicate that the notification gives information about a successful operation.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function success(): this {
         $this->level = 'success';
         return $this;
     }
 
     // Indicate that the notification gives information about an error.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function error(): this {
         $this->level = 'error';
         return $this;
     }
 
     // Set the "level" of the notification (success, error, etc.).
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function level(string $level): this {
         $this->level = $level;
         return $this;
@@ -81,6 +84,7 @@ class SimpleMessage {
     }
 
     // Add a line of text to the notification if the given condition is true.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function lineIf(bool $boolean, ?MessageLine $line): this {
         if ($boolean) return $this->line($line);
         return $this;
@@ -88,11 +92,13 @@ class SimpleMessage {
 
     // Add lines of text to the notification.
     public function lines(vec<MessageLine> $lines): this {
-        foreach ($lines as $line) $this->line($line);
+        foreach ($lines as $line)
+            $this->line($line);
         return $this;
     }
 
     // Add lines of text to the notification if the given condition is true.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function linesIf(bool $boolean, vec<MessageLine> $lines): this {
         if ($boolean) return $this->lines($lines);
         return $this;
@@ -126,6 +132,7 @@ class SimpleMessage {
     }
 
     // Configure the "call to action" button.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function action(string $text, string $url): this {
         $this->actionText = $text;
         $this->actionUrl = $url;

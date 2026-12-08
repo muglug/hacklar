@@ -6,6 +6,7 @@ namespace HackCompat\Broadcasting;
  * UniqueFor attribute). Events without it lock on their class alone, for no
  * fixed time, in the container's cache.
  */
+/* HAKANA_IGNORE[InterfaceSingleImplementor] Stands in for Laravel's method_exists probe; events implement it. */
 interface UniqueBroadcast {
     public function uniqueId(): string;
 

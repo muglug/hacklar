@@ -133,8 +133,9 @@ final class BroadcastedEventsTest extends TestCase {
     private static function snapshot(
         RecordingBroadcastFactory $factory,
     ): \Illuminate\Broadcasting\QueuedBroadcast {
-        return (new \Illuminate\Broadcasting\BroadcastEvent($factory->queued[0]))
-            ->broadcast;
+        return
+            (new \Illuminate\Broadcasting\BroadcastEvent($factory->queued[0]))
+                ->broadcast;
     }
 }
 

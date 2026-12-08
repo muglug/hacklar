@@ -12,6 +12,7 @@ use type Illuminate\Contracts\Notifications\Dispatcher;
  */
 trait RoutesNotifications implements NotifiableEntity {
     // Send the given notification.
+    /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
     public async function notify(
         Notification $instance,
         ?\Hacklar\Transaction $transaction = null,
@@ -22,6 +23,7 @@ trait RoutesNotifications implements NotifiableEntity {
     }
 
     // Send the given notification immediately.
+    /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
     public async function notifyNow(
         Notification $instance,
         ?vec<string> $channels = null,
@@ -38,7 +40,8 @@ trait RoutesNotifications implements NotifiableEntity {
     ): mixed {
         switch ($driver) {
             case 'database':
-                return $this is \HackCompat\Notifications\RoutesDatabaseNotifications
+                return $this
+                    is \HackCompat\Notifications\RoutesDatabaseNotifications
                     ? $this->routeNotificationForDatabase($notification)
                     : null;
             case 'mail':
@@ -49,7 +52,9 @@ trait RoutesNotifications implements NotifiableEntity {
     }
 
     // The mail route: an address, a list of them or [address => name].
-    public function routeNotificationForMail(?Notification $_notification): mixed {
+    public function routeNotificationForMail(
+        ?Notification $_notification,
+    ): mixed {
         return null;
     }
 

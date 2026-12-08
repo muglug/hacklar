@@ -19,8 +19,8 @@ final class QueuedTextNotification
                         ($fields['channels'] ?? vec[]) as vec<_>,
                         $channel ==> $channel as string,
                     ),
-                    $fields['subject'] as string,
-                    $fields['text'] as string,
+                    ($fields['subject'] ?? null) as string,
+                    ($fields['text'] ?? null) as string,
                 );
             },
         );

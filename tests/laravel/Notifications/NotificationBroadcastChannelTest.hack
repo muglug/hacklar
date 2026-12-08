@@ -32,10 +32,7 @@ final class NotificationBroadcastChannelTest extends TestCase {
             ->send(new AnonymousNotifiable(), $notification);
 
         self::assertCount(1, $events->recorded());
-        self::assertSame(
-            dict['invoice_id' => 1],
-            $events->recorded()[0]->data,
-        );
+        self::assertSame(dict['invoice_id' => 1], $events->recorded()[0]->data);
     }
 
     public function testNotificationIsBroadcastedOnCustomChannels(): void {
@@ -76,7 +73,10 @@ final class NotificationBroadcastChannelTest extends TestCase {
             $notification->toArray($notifiable) ?? dict[],
         );
 
-        self::assertSame('custom.type', $event->broadcastWith()['type']);
+        self::assertSame(
+            'custom.type',
+            $event->broadcastWith()['type'] ?? null,
+        );
     }
 
     public async function testNotificationIsBroadcastedNow(): Awaitable<void> {
@@ -109,7 +109,9 @@ final class NotificationBroadcastChannelTest extends TestCase {
 /* HAKANA_IGNORE[MissingFinalOrAbstract] The fixtures below extend it. */
 class NotificationBroadcastChannelTestNotification extends Notification {
     <<__Override>>
-    public function toArray(NotifiableEntity $_notifiable): ?dict<string, mixed> {
+    public function toArray(
+        NotifiableEntity $_notifiable,
+    ): ?dict<string, mixed> {
         return dict['invoice_id' => 1];
     }
 }

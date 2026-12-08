@@ -22,7 +22,10 @@ final class NotificationMessageTest extends TestCase {
             single line of text.
         ');
 
-        self::assertSame('This is a single line of text.', $message->introLines[0]);
+        self::assertSame(
+            'This is a single line of text.',
+            $message->introLines[0],
+        );
 
         $message = new Message();
         $message->with(vec[
@@ -30,7 +33,10 @@ final class NotificationMessageTest extends TestCase {
             'single line of text.',
         ]);
 
-        self::assertSame('This is a single line of text.', $message->introLines[0]);
+        self::assertSame(
+            'This is a single line of text.',
+            $message->introLines[0],
+        );
     }
 }
 

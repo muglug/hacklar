@@ -29,7 +29,11 @@ final class BroadcastController {
     private static function respond(mixed $result): Response {
         $response = $result is Response
             ? $result
-            : ($result is string ? new Response($result) : Response::json($result));
+            : (
+                $result is string
+                    ? new Response($result)
+                    : Response::json($result)
+            );
         $response->headers['Cache-Control'] = 'no-store';
         return $response;
     }

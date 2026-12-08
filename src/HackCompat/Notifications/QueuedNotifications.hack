@@ -16,16 +16,14 @@ type QueuedNotificationValue = shape('class' => string, 'data' => mixed);
  * worker (the ChannelManager's queuedNotifications()).
  */
 final class QueuedNotifications {
-    private dict<string, (function(Notification): mixed)> $notificationEncoders =
-        dict[];
-    private dict<string, (function(mixed): Notification)> $notificationDecoders =
-        dict[];
-    private dict<string, (function(NotifiableEntity): mixed)> $notifiableEncoders =
-        dict[];
-    private dict<
-        string,
-        (function(mixed): Awaitable<NotifiableEntity>),
-    > $notifiableDecoders = dict[];
+    private dict<string, (function(Notification): mixed)>
+        $notificationEncoders = dict[];
+    private dict<string, (function(mixed): Notification)>
+        $notificationDecoders = dict[];
+    private dict<string, (function(NotifiableEntity): mixed)>
+        $notifiableEncoders = dict[];
+    private dict<string, (function(mixed): Awaitable<NotifiableEntity>)>
+        $notifiableDecoders = dict[];
 
     // Register how a notification class is queued.
     public function notification<<<__Enforceable>> reify T as Notification>(
@@ -39,13 +37,15 @@ final class QueuedNotifications {
     }
 
     // Register how a notifiable class is queued; decoding may load it.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function notifiable<<<__Enforceable>> reify T as NotifiableEntity>(
         (function(T): mixed) $encode,
         (function(mixed): Awaitable<T>) $decode,
     ): this {
         $class = \HH\ReifiedGenerics\get_classname<T>();
         $this->notifiableEncoders[$class] = $n ==> $encode($n as T);
-        $this->notifiableDecoders[$class] = async $data ==> await $decode($data);
+        $this->notifiableDecoders[$class] = async $data ==>
+            await $decode($data);
         return $this;
     }
 
@@ -81,7 +81,9 @@ final class QueuedNotifications {
         $encode = $this->notifiableEncoders[$class] ?? null;
         if ($encode is null)
             throw new \LogicException(
-                'Register queued notifiable ['.$class.'] before queueing to it.',
+                'Register queued notifiable ['.
+                $class.
+                '] before queueing to it.',
             );
         return shape('class' => $class, 'data' => $encode($notifiable));
     }
@@ -106,6 +108,7 @@ final class QueuedNotifications {
     }
 
     // Whether the notification class is registered.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function hasNotification(string $class): bool {
         return C\contains_key($this->notificationDecoders, $class);
     }

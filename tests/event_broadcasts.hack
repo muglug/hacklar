@@ -34,8 +34,11 @@ final class RecordingBroadcaster
     ): Awaitable<void> {
         if ($event === 'rejected')
             throw new BroadcastException('Rejected by the provider', 403);
-        $this->sent[] =
-            shape('channels' => $channels, 'event' => $event, 'payload' => $payload);
+        $this->sent[] = shape(
+            'channels' => $channels,
+            'event' => $event,
+            'payload' => $payload,
+        );
     }
 }
 
@@ -78,7 +81,11 @@ async function event_broadcast_tests(): Awaitable<void> {
         );
         $queue = new Hacklar\JobQueue($db);
         $services = new \Illuminate\Container\Container();
-        $bus = new \Illuminate\Bus\Dispatcher(($_, $_) ==> $queue, null, $services);
+        $bus = new \Illuminate\Bus\Dispatcher(
+            ($_, $_) ==> $queue,
+            null,
+            $services,
+        );
         $services->instance<\Illuminate\Contracts\Bus\QueueingDispatcher>($bus);
         $recorder = new RecordingBroadcaster();
         $manager = new \Illuminate\Broadcasting\BroadcastManager(
@@ -106,20 +113,22 @@ async function event_broadcast_tests(): Awaitable<void> {
         });
         await $db->transaction(async $tx ==> {
             await $events->dispatch(new OrderBroadcast('order.shipped'), $tx);
+            $worked = await $queue->workOne();
             invariant(
-                C\is_empty($recorder->sent) &&
-                    !await $queue->workOne(),
+                C\is_empty($recorder->sent) && !$worked,
                 'Queued broadcasts wait for the commit and the worker',
             );
         });
         invariant(await $queue->workOne(), 'The committed broadcast is queued');
         invariant(
             $ordinary->value === vec['order.shipped'] &&
-                $recorder->sent === vec[shape(
-                    'channels' => vec['private-orders'],
-                    'event' => 'order.shipped',
-                    'payload' => dict['tracking' => 'T123', 'socket' => null],
-                )],
+                $recorder->sent ===
+                    vec[shape(
+                        'channels' => vec['private-orders'],
+                        'event' => 'order.shipped',
+                        'payload' =>
+                            dict['tracking' => 'T123', 'socket' => null],
+                    )],
             'The committed event runs ordinary listeners and publishes from the queue',
         );
 
@@ -183,17 +192,21 @@ async function event_broadcast_tests(): Awaitable<void> {
 
         await $events->dispatch(new OrderBroadcast('rejected'));
         await expect_job_failure<Hacklar\FailJob>($queue);
+        $failed = await $queue->failed();
+        $retried = await $queue->workOne();
         invariant(
-            C\count(await $queue->failed()) === 1 && !await $queue->workOne(),
+            C\count($failed) === 1 && !$retried,
             'A queued broadcast the provider rejects with a 4xx fails without retry',
         );
 
-        $fake = new \Illuminate\Support\Testing\Fakes\EventFake<OrderBroadcast>();
+        $fake =
+            new \Illuminate\Support\Testing\Fakes\EventFake<OrderBroadcast>();
         await $fake->dispatch(new OrderBroadcast('fake.event'));
+        $worked = await $queue->workOne();
         invariant(
             C\count($fake->recorded()) === 1 &&
                 C\count($recorder->sent) === 2 &&
-                !await $queue->workOne(),
+                !$worked,
             'A faked dispatcher records the event without broadcasting it',
         );
     } finally {

@@ -92,10 +92,8 @@ abstract class Broadcaster implements BroadcasterContract {
             );
             if ($result === false) throw self::accessDenied();
             if (self::truthy($result))
-                return await $this->validAuthenticationResponse(
-                    $request,
-                    $result,
-                );
+                return
+                    await $this->validAuthenticationResponse($request, $result);
         }
         throw self::accessDenied();
     }
@@ -124,7 +122,7 @@ abstract class Broadcaster implements BroadcasterContract {
         \preg_match_with_matches($regex, $channel, inout $keys);
         $matches = dict[];
         foreach (($keys ?? dict[]) as $key => $value)
-            $matches[$key as arraykey] = (string)$value;
+            $matches[$key] = (string)$value;
         return $matches;
     }
 
@@ -165,6 +163,7 @@ abstract class Broadcaster implements BroadcasterContract {
     }
 
     // Get all of the registered channels.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function getChannels(
     ): \Illuminate\Support\Collection<string, ChannelAuthorizer> {
         return new \Illuminate\Support\Collection(
@@ -195,7 +194,12 @@ abstract class Broadcaster implements BroadcasterContract {
     // PHP truthiness of a channel callback's result.
     private static function truthy(mixed $result): bool {
         if ($result is null || $result === false) return false;
-        if ($result === 0 || $result === 0.0 || $result === '' || $result === '0')
+        if (
+            $result === 0 ||
+            $result === 0.0 ||
+            $result === '' ||
+            $result === '0'
+        )
             return false;
         if ($result is Container<_>) return !C\is_empty($result);
         return true;

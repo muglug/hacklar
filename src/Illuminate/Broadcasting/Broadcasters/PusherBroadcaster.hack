@@ -55,7 +55,8 @@ final class PusherBroadcaster extends Broadcaster {
         if (Str\starts_with($name, 'private')) {
             return $this->decodePusherResponse(
                 $request,
-                $this->pusher->authorizeChannel($name, self::socketId($request)),
+                $this->pusher
+                    ->authorizeChannel($name, self::socketId($request)),
             );
         }
         $channelName = $this->normalizeChannelName($name);
@@ -99,19 +100,11 @@ final class PusherBroadcaster extends Broadcaster {
         );
         try {
             foreach (Vec\chunk($plain, 100) as $chunk)
-                await $this->pusher->trigger(
-                    $chunk,
-                    $event,
-                    $payload,
-                    $parameters,
-                );
+                await $this->pusher
+                    ->trigger($chunk, $event, $payload, $parameters);
             foreach ($encrypted as $channel)
-                await $this->pusher->trigger(
-                    vec[$channel],
-                    $event,
-                    $payload,
-                    $parameters,
-                );
+                await $this->pusher
+                    ->trigger(vec[$channel], $event, $payload, $parameters);
         } catch (PusherApiErrorException $e) {
             throw new \Illuminate\Broadcasting\BroadcastException(
                 'Pusher error: '.$e->getMessage().'.',
@@ -122,16 +115,20 @@ final class PusherBroadcaster extends Broadcaster {
     }
 
     // Get the Pusher SDK instance.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function getPusher(): Pusher {
         return $this->pusher;
     }
 
     // Set the Pusher SDK instance.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function setPusher(Pusher $pusher): void {
         $this->pusher = $pusher;
     }
 
-    private static function socketId(\Illuminate\Http\Request $request): string {
+    private static function socketId(
+        \Illuminate\Http\Request $request,
+    ): string {
         $socket = $request->input('socket_id');
         if (!($socket is string))
             throw new \Hacklar\HttpError(422, 'Invalid socket id');

@@ -7,6 +7,7 @@ namespace HackCompat\Notifications;
  * returns the inserted row.
  */
 final class DatabaseNotificationTable implements DatabaseNotificationStore {
+    /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
     public function __construct(
         private \Hacklar\Executor $db,
         private string $notifiableType,

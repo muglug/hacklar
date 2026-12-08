@@ -1,7 +1,9 @@
 namespace Illuminate\Contracts\Notifications;
 
+/* HAKANA_IGNORE[InterfaceSingleImplementor] Preserve Laravel's public notifications contract. */
 interface Factory {
     // Get a channel instance by name.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function channel(
         ?string $name = null,
     ): \HackCompat\Notifications\NotificationChannel;

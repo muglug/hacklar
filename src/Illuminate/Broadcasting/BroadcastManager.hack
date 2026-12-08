@@ -93,6 +93,7 @@ final class BroadcastManager implements FactoryContract {
     }
 
     // Register the routes for handling broadcast user authentication.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function userRoutes(
         ?\Illuminate\Routing\RouteGroupAttributes $attributes = null,
         ?\Illuminate\Routing\Router $router = null,
@@ -123,7 +124,10 @@ final class BroadcastManager implements FactoryContract {
         $router ??= $this->app->get<\Illuminate\Routing\Router>();
         $router->groupWith(
             $attributes ??
-                shape('middleware' => vec[\Hacklar\MiddlewareReference::group('web')]),
+                shape(
+                    'middleware' =>
+                        vec[\Hacklar\MiddlewareReference::group('web')],
+                ),
             $group ==> {
                 $group->match(
                     vec[\Hacklar\Method::GET, \Hacklar\Method::POST],
@@ -135,6 +139,7 @@ final class BroadcastManager implements FactoryContract {
     }
 
     // Get the socket ID for the given request.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function socket(?Request $request = null): ?string {
         return self::socketFrom($request, $this->app);
     }
@@ -165,11 +170,13 @@ final class BroadcastManager implements FactoryContract {
     }
 
     // Begin sending an anonymous broadcast to the given private channels.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function private(string $channel): AnonymousEvent {
         return $this->on(vec[new PrivateChannel($channel)]);
     }
 
     // Begin sending an anonymous broadcast to the given presence channels.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function presence(string $channel): AnonymousEvent {
         return $this->on(vec[new PresenceChannel($channel)]);
     }
@@ -178,6 +185,7 @@ final class BroadcastManager implements FactoryContract {
      * Begin broadcasting an event. It is dispatched through the given event
      * dispatcher, or a new one that only broadcasts.
      */
+    /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
     public function event(
         ShouldBroadcast $event,
         ?\Illuminate\Events\Dispatcher<ShouldBroadcast> $events = null,
@@ -270,7 +278,8 @@ final class BroadcastManager implements FactoryContract {
 
     // Get a driver instance.
     public function driver(?string $name = null): BroadcasterContract {
-        $name = ($name ?? '') === '' ? $this->getDefaultDriver() : $name as nonnull;
+        $name =
+            ($name ?? '') === '' ? $this->getDefaultDriver() : $name as nonnull;
         $driver = $this->drivers[$name] ?? $this->resolve($name);
         $this->drivers[$name] = $driver;
         return $driver;
@@ -377,46 +386,55 @@ final class BroadcastManager implements FactoryContract {
     }
 
     // Set the default driver name.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function setDefaultDriver(string $name): void {
         $this->config['default'] = $name;
     }
 
     // Disconnect the given driver / connection and remove it from local cache.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function purge(?string $name = null): void {
         $name ??= $this->getDefaultDriver();
         unset($this->drivers[$name]);
     }
 
     // Register a custom driver creator.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function extend(string $driver, BroadcasterCreator $callback): this {
         $this->customCreators[$driver] = $callback;
         return $this;
     }
 
     // Get the application instance used by the manager.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function getApplication(): Container {
         return $this->app;
     }
 
     // Set the application instance used by the manager.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function setApplication(Container $app): this {
         $this->app = $app;
         return $this;
     }
 
     // Forget all of the resolved driver instances.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function forgetDrivers(): this {
         $this->drivers = dict[];
         return $this;
     }
 
     // Laravel's __call to the default broadcaster: register a channel.
+    /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function channel(
         ChannelName $channel,
         ChannelAuthorizer $callback,
         ChannelOptions $options = shape(),
     ): Broadcaster {
-        return $this->authorizingDriver()->channel($channel, $callback, $options);
+        return
+            $this->authorizingDriver()->channel($channel, $callback, $options);
     }
 
     // Laravel's __call to the default broadcaster: authorize a request.
@@ -425,18 +443,23 @@ final class BroadcastManager implements FactoryContract {
     }
 
     // Laravel's __call to the default broadcaster.
-    public function resolveAuthenticatedUser(Request $request): Awaitable<mixed> {
+    public function resolveAuthenticatedUser(
+        Request $request,
+    ): Awaitable<mixed> {
         return $this->authorizingDriver()->resolveAuthenticatedUser($request);
     }
 
     // Laravel's __call to the default broadcaster.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function resolveAuthenticatedUserUsing(
-        \Illuminate\Broadcasting\Broadcasters\AuthenticatedUserResolver $callback,
+        \Illuminate\Broadcasting\Broadcasters\AuthenticatedUserResolver
+            $callback,
     ): void {
         $this->authorizingDriver()->resolveAuthenticatedUserUsing($callback);
     }
 
     // Laravel's __call to the default broadcaster: broadcast at once.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function broadcast(
         vec<string> $channels,
         string $event,

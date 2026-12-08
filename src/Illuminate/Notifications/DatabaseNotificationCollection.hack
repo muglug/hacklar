@@ -10,11 +10,14 @@ final class DatabaseNotificationCollection<
     Tv as \HackCompat\Notifications\ReadableNotification,
 > extends \Illuminate\Support\Collection<Tk, Tv> {
     // Mark all notifications as read.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public async function markAsRead(): Awaitable<void> {
-        foreach ($this->items as $notification) await $notification->markAsRead();
+        foreach ($this->items as $notification)
+            await $notification->markAsRead();
     }
 
     // Mark all notifications as unread.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public async function markAsUnread(): Awaitable<void> {
         foreach ($this->items as $notification)
             await $notification->markAsUnread();

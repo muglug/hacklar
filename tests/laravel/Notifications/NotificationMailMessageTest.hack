@@ -79,14 +79,22 @@ final class NotificationMailMessageTest extends TestCase {
         $message = new MailMessage();
         $message->cc('test@example.com')->cc('test@example.com', 'Test');
         self::assertSame(
-            vec[tuple('test@example.com', null), tuple('test@example.com', 'Test')],
+            vec[
+                tuple('test@example.com', null),
+                tuple('test@example.com', 'Test'),
+            ],
             $message->cc,
         );
 
         $message = new MailMessage();
-        $message->cc(dict['0' => 'test@example.com', 'Test' => 'test@example.com']);
+        $message->cc(
+            dict['0' => 'test@example.com', 'Test' => 'test@example.com'],
+        );
         self::assertSame(
-            vec[tuple('test@example.com', null), tuple('test@example.com', 'Test')],
+            vec[
+                tuple('test@example.com', null),
+                tuple('test@example.com', 'Test'),
+            ],
             $message->cc,
         );
 
@@ -111,14 +119,22 @@ final class NotificationMailMessageTest extends TestCase {
         $message = new MailMessage();
         $message->bcc('test@example.com')->bcc('test@example.com', 'Test');
         self::assertSame(
-            vec[tuple('test@example.com', null), tuple('test@example.com', 'Test')],
+            vec[
+                tuple('test@example.com', null),
+                tuple('test@example.com', 'Test'),
+            ],
             $message->bcc,
         );
 
         $message = new MailMessage();
-        $message->bcc(dict['0' => 'test@example.com', 'Test' => 'test@example.com']);
+        $message->bcc(
+            dict['0' => 'test@example.com', 'Test' => 'test@example.com'],
+        );
         self::assertSame(
-            vec[tuple('test@example.com', null), tuple('test@example.com', 'Test')],
+            vec[
+                tuple('test@example.com', null),
+                tuple('test@example.com', 'Test'),
+            ],
             $message->bcc,
         );
 
@@ -138,13 +154,19 @@ final class NotificationMailMessageTest extends TestCase {
     public function testReplyToIsSetCorrectly(): void {
         $message = new MailMessage();
         $message->replyTo('test@example.com');
-        self::assertSame(vec[tuple('test@example.com', null)], $message->replyTo);
+        self::assertSame(
+            vec[tuple('test@example.com', null)],
+            $message->replyTo,
+        );
 
         $message = new MailMessage();
         $message->replyTo('test@example.com')
             ->replyTo('test@example.com', 'Test');
         self::assertSame(
-            vec[tuple('test@example.com', null), tuple('test@example.com', 'Test')],
+            vec[
+                tuple('test@example.com', null),
+                tuple('test@example.com', 'Test'),
+            ],
             $message->replyTo,
         );
 
@@ -153,7 +175,10 @@ final class NotificationMailMessageTest extends TestCase {
             dict['0' => 'test@example.com', 'Test' => 'test@example.com'],
         );
         self::assertSame(
-            vec[tuple('test@example.com', null), tuple('test@example.com', 'Test')],
+            vec[
+                tuple('test@example.com', null),
+                tuple('test@example.com', 'Test'),
+            ],
             $message->replyTo,
         );
 
@@ -176,9 +201,9 @@ final class NotificationMailMessageTest extends TestCase {
         $message->metadata('user_id', '1');
 
         self::assertArrayHasKey('origin', $message->metadata);
-        self::assertSame('test-suite', $message->metadata['origin']);
+        self::assertSame('test-suite', $message->metadata['origin'] ?? null);
         self::assertArrayHasKey('user_id', $message->metadata);
-        self::assertSame('1', $message->metadata['user_id']);
+        self::assertSame('1', $message->metadata['user_id'] ?? null);
     }
 
     public function testTagIsSetCorrectly(): void {
@@ -363,7 +388,8 @@ final class NotificationMailMessageTest extends TestCase {
 
 final class PathAttachable implements Attachable {
     public function toMailAttachment(): Attachment {
-        return Attachment::fromPath('/foo.jpg')->as('bar')->withMime('image/png');
+        return
+            Attachment::fromPath('/foo.jpg')->as('bar')->withMime('image/png');
     }
 }
 

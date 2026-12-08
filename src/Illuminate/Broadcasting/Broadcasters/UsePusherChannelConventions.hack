@@ -11,7 +11,9 @@ trait UsePusherChannelConventions {
 
     // Remove prefix from channel name.
     public function normalizeChannelName(string $channel): string {
-        foreach (vec['private-encrypted-', 'private-', 'presence-'] as $prefix) {
+        foreach (
+            vec['private-encrypted-', 'private-', 'presence-'] as $prefix
+        ) {
             if (Str\starts_with($channel, $prefix))
                 return Str\strip_prefix($channel, $prefix);
         }

@@ -16,5 +16,7 @@ type DatabaseNotificationPayload = shape(
  * notifiable's notifications() relation and calls create() on it.
  */
 interface DatabaseNotificationStore {
-    public function create(DatabaseNotificationPayload $payload): Awaitable<mixed>;
+    public function create(
+        DatabaseNotificationPayload $payload,
+    ): Awaitable<mixed>;
 }

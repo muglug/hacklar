@@ -53,8 +53,8 @@ final class MailMessage extends SimpleMessage {
     public vec<(string, ?string)> $bcc = vec[];
 
     // The attachments for the message.
-    public vec<shape('file' => string, 'options' => AttachmentOptions)> $attachments =
-        vec[];
+    public vec<shape('file' => string, 'options' => AttachmentOptions)>
+        $attachments = vec[];
 
     // The raw attachments for the message.
     public vec<shape(
@@ -76,7 +76,10 @@ final class MailMessage extends SimpleMessage {
     public vec<(function(\HackCompat\Mime\Email): void)> $callbacks = vec[];
 
     // Set the view for the mail message.
-    public function view(MailView $view, dict<string, mixed> $data = dict[]): this {
+    public function view(
+        MailView $view,
+        dict<string, mixed> $data = dict[],
+    ): this {
         $this->view = shape('html' => $view);
         $this->viewData = $data;
         $this->markdown = null;
@@ -84,6 +87,7 @@ final class MailMessage extends SimpleMessage {
     }
 
     // Set the plain text view for the mail message.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function text(
         MailView $textView,
         dict<string, mixed> $data = dict[],
@@ -98,7 +102,10 @@ final class MailMessage extends SimpleMessage {
     }
 
     // Set the Markdown template for the notification.
-    public function markdown(string $view, dict<string, mixed> $data = dict[]): this {
+    public function markdown(
+        string $view,
+        dict<string, mixed> $data = dict[],
+    ): this {
         $this->markdown = $view;
         $this->viewData = $data;
         $this->view = null;
@@ -106,6 +113,7 @@ final class MailMessage extends SimpleMessage {
     }
 
     // Set the default markdown template.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function template(string $template): this {
         $this->markdown = $template;
         return $this;
@@ -136,20 +144,29 @@ final class MailMessage extends SimpleMessage {
     }
 
     // Set the cc address for the mail message.
-    public function cc(MailMessageAddresses $address, ?string $name = null): this {
+    public function cc(
+        MailMessageAddresses $address,
+        ?string $name = null,
+    ): this {
         if ($address is string) $this->cc[] = tuple($address, $name);
         else $this->cc = Vec\concat($this->cc, $this->parseAddresses($address));
         return $this;
     }
 
     // Set the bcc address for the mail message.
-    public function bcc(MailMessageAddresses $address, ?string $name = null): this {
+    public function bcc(
+        MailMessageAddresses $address,
+        ?string $name = null,
+    ): this {
         if ($address is string) $this->bcc[] = tuple($address, $name);
-        else $this->bcc = Vec\concat($this->bcc, $this->parseAddresses($address));
+        else
+            $this->bcc =
+                Vec\concat($this->bcc, $this->parseAddresses($address));
         return $this;
     }
 
     // Attach a file to the message.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function attach(
         MailMessageAttachment $file,
         AttachmentOptions $options = shape(),
@@ -185,6 +202,7 @@ final class MailMessage extends SimpleMessage {
 
     // Attach multiple files to the message: paths and attachables, or
     // [path => options] entries.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function attachMany(dict<arraykey, mixed> $files): this {
         foreach ($files as $file => $options) {
             if ($file is int) {
@@ -198,6 +216,7 @@ final class MailMessage extends SimpleMessage {
     }
 
     // Attach in-memory data as an attachment.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function attachData(
         string $data,
         string $name,
@@ -209,12 +228,14 @@ final class MailMessage extends SimpleMessage {
     }
 
     // Add a tag header to the message when supported by the underlying transport.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function tag(string $value): this {
         $this->tags[] = $value;
         return $this;
     }
 
     // Add a metadata header to the message when supported by the underlying transport.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function metadata(string $key, string $value): this {
         $this->metadata[$key] = $value;
         return $this;
@@ -246,6 +267,7 @@ final class MailMessage extends SimpleMessage {
     }
 
     // Render the mail notification message into an HTML string.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public async function render(): Awaitable<string> {
         $html = ($this->view ?? shape())['html'] ?? null;
         if ($html is nonnull) return await $html($this->data());
@@ -256,6 +278,7 @@ final class MailMessage extends SimpleMessage {
     }
 
     // Register a callback to be called with the Symfony message instance.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function withSymfonyMessage(
         (function(\HackCompat\Mime\Email): void) $callback,
     ): this {

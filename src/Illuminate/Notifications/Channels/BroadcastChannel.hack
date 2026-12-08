@@ -11,10 +11,12 @@ use type Illuminate\Notifications\Notification;
  * event, which the dispatcher broadcasts through the container's
  * broadcasting factory.
  */
-final class BroadcastChannel implements \HackCompat\Notifications\NotificationChannel {
+final class BroadcastChannel
+    implements \HackCompat\Notifications\NotificationChannel {
     // Create a new broadcast channel.
     public function __construct(
-        protected \Illuminate\Events\Dispatcher<BroadcastNotificationCreated> $events,
+        protected \Illuminate\Events\Dispatcher<BroadcastNotificationCreated>
+            $events,
     ) {}
 
     // Send the given notification.

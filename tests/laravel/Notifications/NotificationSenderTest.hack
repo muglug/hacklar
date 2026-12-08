@@ -170,7 +170,9 @@ final class NotificationSenderTest extends TestCase {
         $manager = self::manager();
         $driver = new SenderChannelSpy();
         $driver->exception =
-            new \HackCompat\Mailer\Exception\TransportException('Transport error');
+            new \HackCompat\Mailer\Exception\TransportException(
+                'Transport error',
+            );
         $manager->extend('mail', $_ ==> $driver);
         $events = new Dispatcher<NotificationEvent>();
         $failed = new \HH\Lib\Ref<?NotificationFailed>(null);
@@ -200,7 +202,8 @@ final class NotificationSenderTest extends TestCase {
         $events = new Dispatcher<NotificationEvent>();
         $failed = new \HH\Lib\Ref(vec[]);
         $events->listen(async $event ==> {
-            if ($event is NotificationFailed) $failed->value[] = $event->channel;
+            if ($event is NotificationFailed)
+                $failed->value[] = $event->channel;
         });
         $manager->extend('push', $_ ==> new PushChannel($events));
         $sms = new SenderChannelSpy();
@@ -241,7 +244,9 @@ final class NotificationSenderTest extends TestCase {
         $sent = $driver->sent[0][1];
         self::assertSame(
             'default',
-            $sent is DummyNotificationWithViaMutation ? $sent->channelData : null,
+            $sent is DummyNotificationWithViaMutation
+                ? $sent->channelData
+                : null,
         );
         self::assertCount(1, $events->dispatched<NotificationSending>());
         self::assertCount(1, $events->dispatched<NotificationSent>());
@@ -291,18 +296,26 @@ final class NotificationSenderTest extends TestCase {
             () ==> Container::getInstance()
                 ->get<\Illuminate\Encryption\Encrypter>(),
         );
-        return await Vec\map_async($bus->commands, async $command ==> {
-            $job = await SendQueuedNotifications::fromPayload(
-                $delivery->open($command->entry['payload'])['payload'],
-                $manager->queuedNotifications(),
-            );
-            return tuple($command->connection, $command->queue, $job->channels);
-        });
+        return await Vec\map_async(
+            $bus->commands,
+            async $command ==> {
+                $job = await SendQueuedNotifications::fromPayload(
+                    $delivery->open($command->entry['payload'])['payload'],
+                    $manager->queuedNotifications(),
+                );
+                return tuple(
+                    $command->connection,
+                    $command->queue,
+                    $job->channels,
+                );
+            },
+        );
     }
 }
 
 // Records the queued commands, in place of BusFake.
-final class RecordingBus implements \Illuminate\Contracts\Bus\QueueingDispatcher {
+final class RecordingBus
+    implements \Illuminate\Contracts\Bus\QueueingDispatcher {
     public vec<QueuedCommand> $commands = vec[];
 
     public async function dispatch<T>(
@@ -365,7 +378,9 @@ final class SenderChannelSpy implements NotificationChannel {
 }
 
 final class PushChannel implements NotificationChannel {
-    public function __construct(private Dispatcher<NotificationEvent> $events) {}
+    public function __construct(
+        private Dispatcher<NotificationEvent> $events,
+    ) {}
 
     public async function send(
         NotifiableEntity $notifiable,

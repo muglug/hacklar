@@ -18,13 +18,14 @@ final class SlackChannel
         Notification $notification,
     ): Awaitable<mixed> {
         if (!($notification is SlackNotification))
-            throw
-                new \RuntimeException('Notification is missing toSlack method.');
+            throw new \RuntimeException(
+                'Notification is missing toSlack method.',
+            );
         $route = $notifiable is Notifiable
             ? $notifiable->slackRoute()
             : self::route(
-                    $notifiable->routeNotificationFor('slack', $notification),
-                );
+                $notifiable->routeNotificationFor('slack', $notification),
+            );
         if ($route is null) return null;
         await $this->bot->post($route, $notification->toSlack($notifiable));
         return null;

@@ -42,19 +42,22 @@ abstract class DatabaseNotification<TFields, TInsert, TUpdate, TModel>
     }
 
     // Determine if a notification has been read.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function read(): bool {
         return $this->readAt() is nonnull;
     }
 
     // Determine if a notification has not been read.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function unread(): bool {
         return $this->readAt() is null;
     }
 
     // Scope a query to only include read notifications.
-    public static function scopeRead<TQuery as \Illuminate\Database\Query\Builder<TFields>>(
-        TQuery $query,
-    ): TQuery {
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public static function scopeRead<
+        TQuery as \Illuminate\Database\Query\Builder<TFields>,
+    >(TQuery $query): TQuery {
         return $query->whereRaw(
             \Hacklar\Sql::identifier('read_at')
                 ->then(\Hacklar\Sql::raw(' IS NOT NULL')),
@@ -62,16 +65,23 @@ abstract class DatabaseNotification<TFields, TInsert, TUpdate, TModel>
     }
 
     // Scope a query to only include unread notifications.
-    public static function scopeUnread<TQuery as \Illuminate\Database\Query\Builder<TFields>>(
-        TQuery $query,
-    ): TQuery {
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public static function scopeUnread<
+        TQuery as \Illuminate\Database\Query\Builder<TFields>,
+    >(TQuery $query): TQuery {
         return $query->whereRaw(
-            \Hacklar\Sql::identifier('read_at')->then(\Hacklar\Sql::raw(' IS NULL')),
+            \Hacklar\Sql::identifier('read_at')->then(
+                \Hacklar\Sql::raw(' IS NULL'),
+            ),
         );
     }
 
     // Create a new database notification collection instance.
-    public static function newCollection<Tk as arraykey, Tv as \HackCompat\Notifications\ReadableNotification>(
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public static function newCollection<
+        Tk as arraykey,
+        Tv as \HackCompat\Notifications\ReadableNotification,
+    >(
         KeyedTraversable<Tk, Tv> $models,
     ): DatabaseNotificationCollection<Tk, Tv> {
         return new DatabaseNotificationCollection($models);

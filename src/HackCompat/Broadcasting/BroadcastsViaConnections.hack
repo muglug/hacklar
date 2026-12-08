@@ -6,6 +6,7 @@ namespace HackCompat\Broadcasting;
  * Illuminate\Broadcasting\InteractsWithBroadcasting implements it.
  */
 interface BroadcastsViaConnections {
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function broadcastVia(?string $connection = null): this;
 
     public function broadcastConnections(): vec<?string>;

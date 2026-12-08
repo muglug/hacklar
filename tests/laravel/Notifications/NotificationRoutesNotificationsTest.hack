@@ -106,12 +106,15 @@ final class RoutesNotificationsTestInstance implements NotifiableEntity {
         ?Notification $notification = null,
     ): mixed {
         if ($driver === 'foo') return 'bar';
-        if ($driver === 'mail') return $this->routeNotificationForMail($notification);
+        if ($driver === 'mail')
+            return $this->routeNotificationForMail($notification);
         return null;
     }
 
     <<__Override>>
-    public function routeNotificationForMail(?Notification $_notification): mixed {
+    public function routeNotificationForMail(
+        ?Notification $_notification,
+    ): mixed {
         return $this->email;
     }
 }

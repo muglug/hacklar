@@ -33,12 +33,13 @@ abstract final class NotificationMail {
         foreach (self::lines($data['introLines'] ?? null) as $line)
             $body->appendChild(<p>{self::child($line)}</p>);
         if ($actionText is string) {
-            $color = $level === 'success' || $level === 'error'
-                ? $level
-                : 'primary';
+            $color =
+                $level === 'success' || $level === 'error' ? $level : 'primary';
             $body->appendChild(
                 <p class="action">
-                    <a href={$actionUrl} class={'button button-'.(string)$color}>
+                    <a
+                        href={$actionUrl}
+                        class={'button button-'.(string)$color}>
                         {$actionText}
                     </a>
                 </p>,
@@ -55,9 +56,11 @@ abstract final class NotificationMail {
         if ($actionText is string)
             $body->appendChild(
                 <p class="subcopy">
-                    {'If you\'re having trouble clicking the "'.
+                    {
+                        'If you\'re having trouble clicking the "'.
                         $actionText.
-                        '" button, copy and paste the URL below into your web browser: '}
+                        '" button, copy and paste the URL below into your web browser: '
+                    }
                     <span class="break-all">
                         {(string)($data['displayableActionUrl'] ?? $actionUrl)}
                     </span>
@@ -66,7 +69,7 @@ abstract final class NotificationMail {
         return await $body->toStringAsync();
     }
 
-    public static async function text(dict<string, mixed> $data): Awaitable<string> {
+    public static function text(dict<string, mixed> $data): string {
         $out = vec[self::greeting($data)];
         foreach (self::lines($data['introLines'] ?? null) as $line)
             $out[] = $line is Htmlable ? \strip_tags($line->toHtml()) : $line;
@@ -88,7 +91,9 @@ abstract final class NotificationMail {
         return ($data['level'] ?? null) === 'error' ? 'Whoops!' : 'Hello!';
     }
 
-    private static function lines(mixed $lines): vec<\Illuminate\Notifications\Messages\FormattedLine> {
+    private static function lines(
+        mixed $lines,
+    ): vec<\Illuminate\Notifications\Messages\FormattedLine> {
         if (!($lines is vec<_>)) return vec[];
         return Vec\map(
             $lines,

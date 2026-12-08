@@ -43,10 +43,12 @@ final class SendQueuedNotifications
         public Notification $notification,
         public ?vec<string> $channels = null,
     ) {
-        $this->notifiables = $notifiables is vec<_>
-            ? $notifiables
-            : vec[$notifiables];
-        if ($notification is \Illuminate\Contracts\Events\ShouldDispatchAfterCommit)
+        $this->notifiables =
+            $notifiables is vec<_> ? $notifiables : vec[$notifiables];
+        if (
+            $notification
+                is \Illuminate\Contracts\Events\ShouldDispatchAfterCommit
+        )
             $this->afterCommit = true;
         else $this->afterCommit = $notification->afterCommit;
     }
@@ -61,14 +63,15 @@ final class SendQueuedNotifications
     }
 
     // Get the display name for the queued job.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function displayName(): string {
         return \get_class($this->notification);
     }
 
     // Hack-only: the bus command that pushes this job.
-    public async function toQueuedCommand(
+    public function toQueuedCommand(
         QueuedNotifications $registry,
-    ): Awaitable<\Hacklar\QueuedCommand> {
+    ): \Hacklar\QueuedCommand {
         $entry = shape(
             'name' => self::JOB,
             'payload' => $this->payload($registry),
@@ -84,6 +87,7 @@ final class SendQueuedNotifications
      * queued only if the transaction commits, and is available at $at
      * (default: now plus the delay).
      */
+    /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
     public async function enqueue(
         \Hacklar\JobQueue $jobs,
         \Hacklar\Executor $transaction,
@@ -121,6 +125,7 @@ final class SendQueuedNotifications
     public static function register(
         \Hacklar\JobQueue $jobs,
         (function(): ChannelManager) $manager,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         ?(function(): \Illuminate\Encryption\Encrypter) $encryption = null,
     ): void {
         $delivery = self::delivery($encryption);
@@ -151,8 +156,8 @@ final class SendQueuedNotifications
             $notification = $registry->decodeNotification(
                 self::value($fields['notification'] ?? null),
             );
-            $notification->id = $fields['id'] as ?string;
-            $notification->locale = $fields['locale'] as ?string;
+            $notification->id = ($fields['id'] ?? null) as ?string;
+            $notification->locale = ($fields['locale'] ?? null) as ?string;
             $notifiables = vec[];
             $encoded = ($fields['notifiables'] ?? null) as vec<_>;
             foreach ($encoded as $value)
@@ -176,7 +181,7 @@ final class SendQueuedNotifications
     private static function value(mixed $value): QueuedNotificationValue {
         $fields = \Hacklar\QueuedCommand::stringKeyed($value);
         return shape(
-            'class' => $fields['class'] as string,
+            'class' => ($fields['class'] ?? null) as string,
             'data' => $fields['data'] ?? null,
         );
     }

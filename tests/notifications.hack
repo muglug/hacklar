@@ -29,7 +29,8 @@ final class TestRecipient implements NotifiableEntity {
         string $driver,
         ?Notification $_notification = null,
     ): mixed {
-        if ($driver === 'mail') return $this->email === '' ? null : $this->email;
+        if ($driver === 'mail')
+            return $this->email === '' ? null : $this->email;
         if ($driver === 'mobile') return $this->mobile;
         return null;
     }
@@ -45,6 +46,7 @@ final class TestUnqueuedRecipient implements NotifiableEntity {
     }
 }
 
+/* HAKANA_IGNORE[InterfaceSingleImplementor] Typed channel contract the test channel requires. */
 interface MobileNotification {
     public function toMobile(NotifiableEntity $notifiable): string;
 }
@@ -225,7 +227,8 @@ async function notification_fanout_test(): Awaitable<void> {
                 ($rows[2]['queue_name'] ?? null) === 'notify-mobile' &&
                 C\every(
                     $rows,
-                    $row ==> ($row['name'] ?? null) === SendQueuedNotifications::JOB &&
+                    $row ==> ($row['name'] ?? null) ===
+                        SendQueuedNotifications::JOB &&
                         Str\starts_with(
                             ($row['payload'] ?? null) as string,
                             Hacklar\QueuedDelivery::PREFIX,
@@ -263,21 +266,20 @@ async function notification_fanout_test(): Awaitable<void> {
             await $mailQueue->workOne(),
             'Second recipient mail progresses',
         );
-        $queuedMail = Vec\drop(
-            $memory->messages()->values()->all(),
-            2,
-        )
+        $queuedMail = Vec\drop($memory->messages()->values()->all(), 2)
             |> Vec\map($$, $sent ==> $sent->getOriginalMessage());
         invariant(
             C\count($queuedMail) === 2 &&
                 C\any(
                     $queuedMail,
-                    $mail ==> $mail->getTo()[0]->getAddress() === 'ava@example.test' &&
+                    $mail ==> $mail->getTo()[0]->getAddress() ===
+                        'ava@example.test' &&
                         $mail->getSubject() === 'Delivery update for Ava',
                 ) &&
                 C\any(
                     $queuedMail,
-                    $mail ==> $mail->getTo()[0]->getAddress() === 'noah@example.test' &&
+                    $mail ==> $mail->getTo()[0]->getAddress() ===
+                        'noah@example.test' &&
                         $mail->getSubject() === 'Delivery update for Noah',
                 ) &&
                 C\every(
@@ -362,7 +364,9 @@ async function notification_sms_retry_test(
                 '+15555550100',
             ),
         );
-        \App\QueuedTextNotification::register($dispatcher->queuedNotifications());
+        \App\QueuedTextNotification::register(
+            $dispatcher->queuedNotifications(),
+        );
         SendQueuedNotifications::register($queue, () ==> $dispatcher);
         $notifiable = (new AnonymousNotifiable())
             ->route('sms', '+15555550123');
@@ -421,7 +425,10 @@ async function notification_sms_retry_test(
         await $db->transaction(
             $tx ==> $dispatcher->send($notifiable, $queued, $tx),
         );
-        invariant(await $queue->workOne(), 'The second encrypted SMS is delivered');
+        invariant(
+            await $queue->workOne(),
+            'The second encrypted SMS is delivered',
+        );
         $nextKey = C\lastx($http->sent())['headers']['Idempotency-Key'] ?? null;
         invariant(
             $nextKey is string && $nextKey !== $firstKey,

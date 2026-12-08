@@ -23,6 +23,8 @@ final class PendingBroadcast {
     }
 
     // Broadcast the event to everyone except the current user.
+    /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function toOthers(?\Illuminate\Http\Request $request = null): this {
         $event = $this->event;
         if ($event is \HackCompat\Broadcasting\BroadcastsToOthers)
@@ -31,6 +33,7 @@ final class PendingBroadcast {
     }
 
     // Hack-only: dispatch the event, as Laravel's destructor does.
+    /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
     public async function dispatch(
         ?\Hacklar\Transaction $transaction = null,
     ): Awaitable<void> {

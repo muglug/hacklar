@@ -39,6 +39,7 @@ final class Pusher {
     }
 
     // The SDK's settings: the auth key and secret, and the API origin.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function getSettings(): shape(
         'auth_key' => string,
         'secret' => string,
@@ -62,7 +63,10 @@ final class Pusher {
     }
 
     // Sign a private channel subscription; returns the JSON auth response.
-    public function authorizeChannel(string $channel, string $socketId): string {
+    public function authorizeChannel(
+        string $channel,
+        string $socketId,
+    ): string {
         self::checkChannel($channel);
         self::checkSocket($socketId);
         return \json_encode(dict[
@@ -98,9 +102,7 @@ final class Pusher {
         self::checkSocket($socketId);
         $encoded = \json_encode($userData) as string;
         return dict[
-            'auth' => $this->key.
-                ':'.
-                $this->sign($socketId.'::user::'.$encoded),
+            'auth' => $this->key.':'.$this->sign($socketId.'::user::'.$encoded),
             'user_data' => $encoded,
         ];
     }

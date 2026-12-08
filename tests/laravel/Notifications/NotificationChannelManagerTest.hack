@@ -227,15 +227,22 @@ final class NotificationChannelManagerTest extends TestCase {
                 ),
             );
             $container->instance<\Illuminate\Contracts\Bus\QueueingDispatcher>(
-                new \Illuminate\Bus\Dispatcher(($_, $_) ==> $jobs, null, $container),
+                new \Illuminate\Bus\Dispatcher(
+                    ($_, $_) ==> $jobs,
+                    null,
+                    $container,
+                ),
             );
             Container::setInstance($container);
             $manager = new ChannelManager($container);
             SendQueuedNotifications::register($jobs, () ==> $manager);
             $manager->queuedNotifications()
-                ->notification<NotificationChannelManagerTestQueuedNotification>(
+                ->notification<
+                    NotificationChannelManagerTestQueuedNotification,
+                >(
                     $_ ==> null,
-                    $_ ==> new NotificationChannelManagerTestQueuedNotification(),
+                    $_ ==>
+                        new NotificationChannelManagerTestQueuedNotification(),
                 )
                 ->notifiable<NotificationChannelManagerTestNotifiable>(
                     $_ ==> null,
@@ -247,7 +254,10 @@ final class NotificationChannelManagerTest extends TestCase {
                 new NotificationChannelManagerTestQueuedNotification(),
             );
 
-            self::assertCount(1, $fakeQueue->jobs(SendQueuedNotifications::JOB));
+            self::assertCount(
+                1,
+                $fakeQueue->jobs(SendQueuedNotifications::JOB),
+            );
         } finally {
             await $db->close();
         }
@@ -317,7 +327,9 @@ final class ChannelSpy implements NotificationChannel {
 }
 
 final class FailingChannel implements NotificationChannel {
-    public function __construct(private Dispatcher<NotificationEvent> $events) {}
+    public function __construct(
+        private Dispatcher<NotificationEvent> $events,
+    ) {}
 
     public async function send(
         NotifiableEntity $notifiable,
@@ -343,7 +355,8 @@ final class CountingChannel implements NotificationChannel {
     }
 }
 
-final class NotificationChannelManagerTestNotifiable implements NotifiableEntity {
+final class NotificationChannelManagerTestNotifiable
+    implements NotifiableEntity {
     use \Illuminate\Notifications\RoutesNotifications;
 }
 
