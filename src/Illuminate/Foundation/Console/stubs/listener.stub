@@ -1,0 +1,12 @@
+namespace {{ namespace }};
+
+// Register it with $events->listen(
+//     $event ==> (new {{ class }}())->handle($event),
+// ) on the event's Illuminate\Events\Dispatcher.
+final class {{ class }} {
+    // Create the event listener.
+    public function __construct() {}
+
+    // Handle the event.
+    public async function handle(mixed $event): Awaitable<void> {}
+}

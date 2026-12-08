@@ -1,0 +1,10 @@
+namespace {{ namespace }};
+
+// A feature test. Run its test_* methods from an entry point, or with the
+// application's test runner.
+final class {{ class }} {
+    // A basic feature test example.
+    public async function test_example(): Awaitable<void> {
+        invariant(true, 'The example test passes');
+    }
+}

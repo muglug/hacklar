@@ -1,0 +1,17 @@
+namespace {{ namespace }};
+
+use type Illuminate\Contracts\Database\Eloquent\CastsAttributes;
+
+// Casts a stored string column to a value object. Bind it in the model
+// with getClassCastableAttributeValue() and setClassCastableAttribute().
+final class {{ class }} implements CastsAttributes<string, string> {
+    // Cast the given value.
+    public function get(string $value): string {
+        return $value;
+    }
+
+    // Prepare the given value for storage.
+    public function set(string $value)[]: string {
+        return $value;
+    }
+}

@@ -9,7 +9,7 @@ use type Illuminate\Console\OutputStyle;
 final class Factory {
     public function __construct(protected OutputStyle $output) {}
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
     public function alert(string $string, int $verbosity = 0): Awaitable<void> {
         return (new Alert($this->output))->render($string, $verbosity);
     }
@@ -71,7 +71,7 @@ final class Factory {
         return (new Success($this->output))->render($string, $verbosity);
     }
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
     public function error(string $string, int $verbosity = 0): Awaitable<void> {
         return (new Error($this->output))->render($string, $verbosity);
     }
@@ -90,7 +90,7 @@ final class Factory {
         return (new Secret($this->output))->render($question);
     }
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
     public function task(
         string $description,
         ?(function(): Awaitable<mixed>) $task = null,
@@ -100,7 +100,7 @@ final class Factory {
             ->render($description, $task, $verbosity);
     }
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
     public function twoColumnDetail(
         string $first,
         ?string $second = null,

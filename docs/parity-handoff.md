@@ -469,3 +469,25 @@ The `Illuminate` namespace move started from a clean `main` after the worker sig
     - Termwind is replaced by plain ANSI rendering, gated on `OutputStyle::isDecorated()`.
     - Mutators expose `apply()` instead of `__invoke`. `task()` takes an async callback.
   - Tests: `tests/laravel/Console/View/ComponentsTest` (16 cases), `tests/laravel/Integration/Http/ResourceTest` (75 cases) and `Resources/Json/ResourceCollectionTest` (2 cases). The headers list the cases left out: optional has/appended attributes and pivot relations (typed generated models), UrlRoutable resources, the PHP constructor type-hint case, untyped `$collects`, and the post-size and strict-mode cases. The FW Http/Resources JsonApi tests are not ported.
+- Foundation console commands (46 newly mapped declarations).
+  - Classes: `Console\GeneratorCommand`, `Console\ConfirmableTrait`, `Console\Concerns\CallsCommands` and `CreatesMatchingTest`, `Contracts\Console\PromptsForMissingInput`, and 41 `Foundation\Console` classes. They comprise 23 `make:*` generators, the operational commands (`about`, `env`, `key:generate`, `storage:link`/`unlink`, `optimize`, `optimize:clear`, `config:clear`, `config:show`, `clear-compiled`, `view:clear`, `package:discover`, `stub:publish`, `lang:publish`, `route:list`, `serve`), `ClosureCommand` and `QueuedCommand`.
+  - Registration: `HackCompat\Foundation\FoundationCommands` replaces `ArtisanServiceProvider`. The Foundation `Application`'s console singleton calls it. `ServiceProvider::optimizes()` feeds `optimize` and `optimize:clear`.
+  - Hack differences:
+    - Generators write `.hack` files from Hack stubs. The namespace falls back to `App\` without `composer.json`.
+    - Views are XHP classes, and queued jobs carry `JOB` names.
+    - `make:model` writes a schema snapshot and runs `bin/models` through the container's process factory.
+    - `Command` gains `call`/`callSilent` via `CallsCommands`. Commands resolve only from the console application they are registered on.
+    - `AboutCommand::format()` returns `HackCompat\Foundation\AboutFormat`, because a closure cannot be told apart from other detail values.
+    - `route:list` lists middleware names (`-v`) or resolved classes (`-vv`), and its path column is null.
+    - `QueuedCommand` is a named job with a JSON payload.
+    - `Application::getNamespace()` no longer warns when `composer.json` is missing.
+  - Not ported:
+    - `make:notification`, `make:channel` and `channel:list` (other branches).
+    - `make:config`, `config:cache` and `config:publish` (typed config).
+    - `route:cache`/`route:clear` (closure routes) and `event:list`/`event:cache`/`event:clear` (typed dispatchers).
+    - `view:cache`, `docs`, Markdown mail, Pest, and the model migration/factory/seeder/controller options.
+    - The `serve` log parser and reload.
+  - Tests:
+    - `tests/laravel/Foundation/Console`: `AboutCommandTest`, `KernelTest` and `RouteListCommandTest`.
+    - `tests/laravel/Integration/Generators`: 22 generator tests over a shared `TestCase`.
+    - The headers list the cases left out: `findCommand`, the Terminating event, the route path, Markdown, the model options, JSON:API resources, and Pest.

@@ -1,0 +1,39 @@
+namespace {{ namespace }};
+
+use type Hacklar\{JobQueue, QueuedCommand};
+use type Illuminate\Contracts\Queue\ShouldQueue;
+
+/**
+ * A queued job. Workers find it by its JOB name, so call register() on
+ * the JobQueue of both the dispatching and the worker process, and
+ * dispatch toQueuedCommand() through the bus dispatcher. The payload is
+ * the job's data as a string.
+ */
+final class {{ class }} implements ShouldQueue {
+    use \Illuminate\Bus\Queueable;
+
+    // The job name workers resolve the job by.
+    const string JOB = '{{ jobName }}';
+
+    // Create a new job instance.
+    public function __construct() {}
+
+    // Register the job's handler with the queue.
+    public static function register(JobQueue $jobs): void {
+        $jobs->register(self::JOB, async (string $_payload) ==> {
+            await (new self())->handle();
+        });
+    }
+
+    // Execute the job.
+    public async function handle(): Awaitable<void> {}
+
+    // The bus command that pushes this job.
+    public function toQueuedCommand(): QueuedCommand {
+        return new QueuedCommand(
+            shape('name' => self::JOB, 'payload' => ''),
+            $this->connection,
+            $this->queue,
+        );
+    }
+}

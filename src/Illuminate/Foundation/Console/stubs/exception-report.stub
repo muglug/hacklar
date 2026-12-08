@@ -1,0 +1,6 @@
+namespace {{ namespace }};
+
+final class {{ class }} extends \Exception {
+    // Report the exception.
+    public function report(): void {}
+}

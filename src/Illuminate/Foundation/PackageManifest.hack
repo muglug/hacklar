@@ -22,6 +22,11 @@ final class PackageManifest {
         ));
     }
 
+    // The discoverable packages, by name: Laravel's public $manifest.
+    public function manifest(): dict<string, PackageDefinition> {
+        return $this->getManifest();
+    }
+
     // The discoverable packages, by name.
     protected function getManifest(): dict<string, PackageDefinition> {
         $ignore = $this->packagesToIgnore();

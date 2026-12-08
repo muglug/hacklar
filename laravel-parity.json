@@ -2914,6 +2914,190 @@
     "Illuminate\\Notifications\\SendQueuedNotifications": {
       "hack": "src/Illuminate/Notifications/SendQueuedNotifications.hack",
       "php": "src/Illuminate/Notifications/SendQueuedNotifications.php"
+    },
+    "Illuminate\\Console\\Concerns\\CallsCommands": {
+      "hack": "src/Illuminate/Console/Concerns/CallsCommands.hack",
+      "php": "src/Illuminate/Console/Concerns/CallsCommands.php"
+    },
+    "Illuminate\\Console\\Concerns\\CreatesMatchingTest": {
+      "hack": "src/Illuminate/Console/Concerns/CreatesMatchingTest.hack",
+      "php": "src/Illuminate/Console/Concerns/CreatesMatchingTest.php"
+    },
+    "Illuminate\\Console\\ConfirmableTrait": {
+      "hack": "src/Illuminate/Console/ConfirmableTrait.hack",
+      "php": "src/Illuminate/Console/ConfirmableTrait.php"
+    },
+    "Illuminate\\Console\\GeneratorCommand": {
+      "hack": "src/Illuminate/Console/GeneratorCommand.hack",
+      "php": "src/Illuminate/Console/GeneratorCommand.php"
+    },
+    "Illuminate\\Contracts\\Console\\PromptsForMissingInput": {
+      "hack": "src/Illuminate/Contracts/Console/PromptsForMissingInput.hack",
+      "php": "src/Illuminate/Contracts/Console/PromptsForMissingInput.php"
+    },
+    "Illuminate\\Foundation\\Console\\AboutCommand": {
+      "hack": "src/Illuminate/Foundation/Console/AboutCommand.hack",
+      "php": "src/Illuminate/Foundation/Console/AboutCommand.php"
+    },
+    "Illuminate\\Foundation\\Console\\CastMakeCommand": {
+      "hack": "src/Illuminate/Foundation/Console/CastMakeCommand.hack",
+      "php": "src/Illuminate/Foundation/Console/CastMakeCommand.php"
+    },
+    "Illuminate\\Foundation\\Console\\ClassMakeCommand": {
+      "hack": "src/Illuminate/Foundation/Console/ClassMakeCommand.hack",
+      "php": "src/Illuminate/Foundation/Console/ClassMakeCommand.php"
+    },
+    "Illuminate\\Foundation\\Console\\ClearCompiledCommand": {
+      "hack": "src/Illuminate/Foundation/Console/ClearCompiledCommand.hack",
+      "php": "src/Illuminate/Foundation/Console/ClearCompiledCommand.php"
+    },
+    "Illuminate\\Foundation\\Console\\ClosureCommand": {
+      "hack": "src/Illuminate/Foundation/Console/ClosureCommand.hack",
+      "php": "src/Illuminate/Foundation/Console/ClosureCommand.php"
+    },
+    "Illuminate\\Foundation\\Console\\ComponentMakeCommand": {
+      "hack": "src/Illuminate/Foundation/Console/ComponentMakeCommand.hack",
+      "php": "src/Illuminate/Foundation/Console/ComponentMakeCommand.php"
+    },
+    "Illuminate\\Foundation\\Console\\ConfigClearCommand": {
+      "hack": "src/Illuminate/Foundation/Console/ConfigClearCommand.hack",
+      "php": "src/Illuminate/Foundation/Console/ConfigClearCommand.php"
+    },
+    "Illuminate\\Foundation\\Console\\ConfigShowCommand": {
+      "hack": "src/Illuminate/Foundation/Console/ConfigShowCommand.hack",
+      "php": "src/Illuminate/Foundation/Console/ConfigShowCommand.php"
+    },
+    "Illuminate\\Foundation\\Console\\ConsoleMakeCommand": {
+      "hack": "src/Illuminate/Foundation/Console/ConsoleMakeCommand.hack",
+      "php": "src/Illuminate/Foundation/Console/ConsoleMakeCommand.php"
+    },
+    "Illuminate\\Foundation\\Console\\EnumMakeCommand": {
+      "hack": "src/Illuminate/Foundation/Console/EnumMakeCommand.hack",
+      "php": "src/Illuminate/Foundation/Console/EnumMakeCommand.php"
+    },
+    "Illuminate\\Foundation\\Console\\EnvironmentCommand": {
+      "hack": "src/Illuminate/Foundation/Console/EnvironmentCommand.hack",
+      "php": "src/Illuminate/Foundation/Console/EnvironmentCommand.php"
+    },
+    "Illuminate\\Foundation\\Console\\EventMakeCommand": {
+      "hack": "src/Illuminate/Foundation/Console/EventMakeCommand.hack",
+      "php": "src/Illuminate/Foundation/Console/EventMakeCommand.php"
+    },
+    "Illuminate\\Foundation\\Console\\ExceptionMakeCommand": {
+      "hack": "src/Illuminate/Foundation/Console/ExceptionMakeCommand.hack",
+      "php": "src/Illuminate/Foundation/Console/ExceptionMakeCommand.php"
+    },
+    "Illuminate\\Foundation\\Console\\InterfaceMakeCommand": {
+      "hack": "src/Illuminate/Foundation/Console/InterfaceMakeCommand.hack",
+      "php": "src/Illuminate/Foundation/Console/InterfaceMakeCommand.php"
+    },
+    "Illuminate\\Foundation\\Console\\JobMakeCommand": {
+      "hack": "src/Illuminate/Foundation/Console/JobMakeCommand.hack",
+      "php": "src/Illuminate/Foundation/Console/JobMakeCommand.php"
+    },
+    "Illuminate\\Foundation\\Console\\JobMiddlewareMakeCommand": {
+      "hack": "src/Illuminate/Foundation/Console/JobMiddlewareMakeCommand.hack",
+      "php": "src/Illuminate/Foundation/Console/JobMiddlewareMakeCommand.php"
+    },
+    "Illuminate\\Foundation\\Console\\KeyGenerateCommand": {
+      "hack": "src/Illuminate/Foundation/Console/KeyGenerateCommand.hack",
+      "php": "src/Illuminate/Foundation/Console/KeyGenerateCommand.php"
+    },
+    "Illuminate\\Foundation\\Console\\LangPublishCommand": {
+      "hack": "src/Illuminate/Foundation/Console/LangPublishCommand.hack",
+      "php": "src/Illuminate/Foundation/Console/LangPublishCommand.php"
+    },
+    "Illuminate\\Foundation\\Console\\ListenerMakeCommand": {
+      "hack": "src/Illuminate/Foundation/Console/ListenerMakeCommand.hack",
+      "php": "src/Illuminate/Foundation/Console/ListenerMakeCommand.php"
+    },
+    "Illuminate\\Foundation\\Console\\MailMakeCommand": {
+      "hack": "src/Illuminate/Foundation/Console/MailMakeCommand.hack",
+      "php": "src/Illuminate/Foundation/Console/MailMakeCommand.php"
+    },
+    "Illuminate\\Foundation\\Console\\ModelMakeCommand": {
+      "hack": "src/Illuminate/Foundation/Console/ModelMakeCommand.hack",
+      "php": "src/Illuminate/Foundation/Console/ModelMakeCommand.php"
+    },
+    "Illuminate\\Foundation\\Console\\ObserverMakeCommand": {
+      "hack": "src/Illuminate/Foundation/Console/ObserverMakeCommand.hack",
+      "php": "src/Illuminate/Foundation/Console/ObserverMakeCommand.php"
+    },
+    "Illuminate\\Foundation\\Console\\OptimizeClearCommand": {
+      "hack": "src/Illuminate/Foundation/Console/OptimizeClearCommand.hack",
+      "php": "src/Illuminate/Foundation/Console/OptimizeClearCommand.php"
+    },
+    "Illuminate\\Foundation\\Console\\OptimizeCommand": {
+      "hack": "src/Illuminate/Foundation/Console/OptimizeCommand.hack",
+      "php": "src/Illuminate/Foundation/Console/OptimizeCommand.php"
+    },
+    "Illuminate\\Foundation\\Console\\PackageDiscoverCommand": {
+      "hack": "src/Illuminate/Foundation/Console/PackageDiscoverCommand.hack",
+      "php": "src/Illuminate/Foundation/Console/PackageDiscoverCommand.php"
+    },
+    "Illuminate\\Foundation\\Console\\PolicyMakeCommand": {
+      "hack": "src/Illuminate/Foundation/Console/PolicyMakeCommand.hack",
+      "php": "src/Illuminate/Foundation/Console/PolicyMakeCommand.php"
+    },
+    "Illuminate\\Foundation\\Console\\ProviderMakeCommand": {
+      "hack": "src/Illuminate/Foundation/Console/ProviderMakeCommand.hack",
+      "php": "src/Illuminate/Foundation/Console/ProviderMakeCommand.php"
+    },
+    "Illuminate\\Foundation\\Console\\QueuedCommand": {
+      "hack": "src/Illuminate/Foundation/Console/QueuedCommand.hack",
+      "php": "src/Illuminate/Foundation/Console/QueuedCommand.php"
+    },
+    "Illuminate\\Foundation\\Console\\RequestMakeCommand": {
+      "hack": "src/Illuminate/Foundation/Console/RequestMakeCommand.hack",
+      "php": "src/Illuminate/Foundation/Console/RequestMakeCommand.php"
+    },
+    "Illuminate\\Foundation\\Console\\ResourceMakeCommand": {
+      "hack": "src/Illuminate/Foundation/Console/ResourceMakeCommand.hack",
+      "php": "src/Illuminate/Foundation/Console/ResourceMakeCommand.php"
+    },
+    "Illuminate\\Foundation\\Console\\RouteListCommand": {
+      "hack": "src/Illuminate/Foundation/Console/RouteListCommand.hack",
+      "php": "src/Illuminate/Foundation/Console/RouteListCommand.php"
+    },
+    "Illuminate\\Foundation\\Console\\RuleMakeCommand": {
+      "hack": "src/Illuminate/Foundation/Console/RuleMakeCommand.hack",
+      "php": "src/Illuminate/Foundation/Console/RuleMakeCommand.php"
+    },
+    "Illuminate\\Foundation\\Console\\ScopeMakeCommand": {
+      "hack": "src/Illuminate/Foundation/Console/ScopeMakeCommand.hack",
+      "php": "src/Illuminate/Foundation/Console/ScopeMakeCommand.php"
+    },
+    "Illuminate\\Foundation\\Console\\ServeCommand": {
+      "hack": "src/Illuminate/Foundation/Console/ServeCommand.hack",
+      "php": "src/Illuminate/Foundation/Console/ServeCommand.php"
+    },
+    "Illuminate\\Foundation\\Console\\StorageLinkCommand": {
+      "hack": "src/Illuminate/Foundation/Console/StorageLinkCommand.hack",
+      "php": "src/Illuminate/Foundation/Console/StorageLinkCommand.php"
+    },
+    "Illuminate\\Foundation\\Console\\StorageUnlinkCommand": {
+      "hack": "src/Illuminate/Foundation/Console/StorageUnlinkCommand.hack",
+      "php": "src/Illuminate/Foundation/Console/StorageUnlinkCommand.php"
+    },
+    "Illuminate\\Foundation\\Console\\StubPublishCommand": {
+      "hack": "src/Illuminate/Foundation/Console/StubPublishCommand.hack",
+      "php": "src/Illuminate/Foundation/Console/StubPublishCommand.php"
+    },
+    "Illuminate\\Foundation\\Console\\TestMakeCommand": {
+      "hack": "src/Illuminate/Foundation/Console/TestMakeCommand.hack",
+      "php": "src/Illuminate/Foundation/Console/TestMakeCommand.php"
+    },
+    "Illuminate\\Foundation\\Console\\TraitMakeCommand": {
+      "hack": "src/Illuminate/Foundation/Console/TraitMakeCommand.hack",
+      "php": "src/Illuminate/Foundation/Console/TraitMakeCommand.php"
+    },
+    "Illuminate\\Foundation\\Console\\ViewClearCommand": {
+      "hack": "src/Illuminate/Foundation/Console/ViewClearCommand.hack",
+      "php": "src/Illuminate/Foundation/Console/ViewClearCommand.php"
+    },
+    "Illuminate\\Foundation\\Console\\ViewMakeCommand": {
+      "hack": "src/Illuminate/Foundation/Console/ViewMakeCommand.hack",
+      "php": "src/Illuminate/Foundation/Console/ViewMakeCommand.php"
     }
   },
   "php_dependency_paths": {
@@ -2940,6 +3124,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "835afb5f1879cf392684e1d2630b90ad8cd64826cf3a37c9c1b6fabf3e66e2e6",
+  "upstream_snapshot_sha256": "8b779f4e006b57456d794bcd8e32b472427a7759855401c9395568a208e5c011",
   "baseline": "laravel-parity-baseline.json"
 }

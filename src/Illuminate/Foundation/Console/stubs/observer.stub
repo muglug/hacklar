@@ -1,0 +1,48 @@
+namespace {{ namespace }};
+
+use type {{ namespacedModel }};
+use type Hacklar\{ModelObserverProvider, ModelObserverRegistration};
+
+// Attach it to the model with <<ObservedBy({{ class }}::class)>>.
+final class {{ class }} implements ModelObserverProvider {
+    // The model events this observer listens for.
+    public static function registration(): ModelObserverRegistration {
+        return ModelObserverRegistration::forModel<{{ model }}>(dict[
+            'created' => ({{ model }} ${{ modelVariable }}) ==> {
+                self::created(${{ modelVariable }});
+                return null;
+            },
+            'updated' => ({{ model }} ${{ modelVariable }}) ==> {
+                self::updated(${{ modelVariable }});
+                return null;
+            },
+            'deleted' => ({{ model }} ${{ modelVariable }}) ==> {
+                self::deleted(${{ modelVariable }});
+                return null;
+            },
+            'restored' => ({{ model }} ${{ modelVariable }}) ==> {
+                self::restored(${{ modelVariable }});
+                return null;
+            },
+            'forceDeleted' => ({{ model }} ${{ modelVariable }}) ==> {
+                self::forceDeleted(${{ modelVariable }});
+                return null;
+            },
+        ]);
+    }
+
+    // Handle the {{ model }} "created" event.
+    public static function created({{ model }} ${{ modelVariable }}): void {}
+
+    // Handle the {{ model }} "updated" event.
+    public static function updated({{ model }} ${{ modelVariable }}): void {}
+
+    // Handle the {{ model }} "deleted" event.
+    public static function deleted({{ model }} ${{ modelVariable }}): void {}
+
+    // Handle the {{ model }} "restored" event.
+    public static function restored({{ model }} ${{ modelVariable }}): void {}
+
+    // Handle the {{ model }} "force deleted" event.
+    public static function forceDeleted({{ model }} ${{ modelVariable }}): void {}
+}

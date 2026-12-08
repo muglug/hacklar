@@ -1,0 +1,15 @@
+namespace {{ namespace }};
+
+use type Illuminate\Contracts\Validation\{
+    ValidationFailCallback,
+    ValidationRule,
+};
+
+final class {{ class }} implements ValidationRule {
+    // Run the validation rule.
+    public function validate(
+        string $attribute,
+        mixed $value,
+        ValidationFailCallback $fail,
+    ): void {}
+}
