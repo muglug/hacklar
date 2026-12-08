@@ -1,10 +1,11 @@
 namespace Illuminate\Filesystem;
 
 use namespace HH\Lib\{File, IO, Vec};
-final class ReadThroughFilesystemAdapter implements \Hacklar\StorageDisk {
+final class ReadThroughFilesystemAdapter
+    implements \Illuminate\Contracts\Filesystem\Filesystem {
     public function __construct(
         private \Hacklar\ConditionalDisk $primary,
-        private \Hacklar\StorageDisk $fallback,
+        private \Illuminate\Contracts\Filesystem\Filesystem $fallback,
         private \Hacklar\Promotion $promotion,
         private \Illuminate\Log\Logger $logger,
     ) {}
@@ -31,7 +32,7 @@ final class ReadThroughFilesystemAdapter implements \Hacklar\StorageDisk {
     }
     public async function sourceDisk(
         string $key,
-    ): Awaitable<\Hacklar\StorageDisk> {
+    ): Awaitable<\Illuminate\Contracts\Filesystem\Filesystem> {
         if (await $this->primary->stat($key) is nonnull) return $this->primary;
         return $this->fallback;
     }

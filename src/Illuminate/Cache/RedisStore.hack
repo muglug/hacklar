@@ -9,8 +9,9 @@ use type Illuminate\Redis\RedisManager;
  * connection's own prefix is applied to every key, as phpredis'
  * OPT_PREFIX does, ahead of the store prefix.
  *
- * Tags use the generic TaggedCache namespaces; Laravel's RedisTaggedCache
- * (tag entry sets flushed with a Lua scan) is not ported.
+ * Tags are RedisTaggedCache, whose entries are tracked in sorted sets
+ * (RedisTagSet). currentTags() returns the tag names as a vec rather than
+ * a LazyCollection.
  */
 final class RedisStore
     extends TaggableStore
@@ -144,6 +145,54 @@ final class RedisStore
             'OK';
     }
 
+    // Store multiple items in the cache indefinitely, pipelined on a single
+    // server; returns each key's result.
+    public async function foreverMany(
+        dict<string, mixed> $values,
+    ): Awaitable<dict<string, bool>> {
+        $connection = $this->connection();
+        if (C\count($values) < 2 || $connection->isCluster()) {
+            $results = dict[];
+            foreach ($values as $key => $value)
+                $results[$key] = await $this->forever($key, $value);
+            return $results;
+        }
+        $commands = vec[];
+        foreach ($values as $key => $value)
+            $commands[] = vec[
+                'SET',
+                $connection->prefixed($this->prefix.$key),
+                $this->serialize($value),
+            ];
+        $replies = await $connection->pipeline($commands);
+        $results = dict[];
+        $i = 0;
+        foreach ($values as $key => $_) {
+            $results[$key] = ($replies[$i] ?? null) === 'OK';
+            $i++;
+        }
+        return $results;
+    }
+
+    // Remove multiple items from the cache, pipelined on a single server;
+    // returns whether each key was removed.
+    public async function forgetManyKeys(
+        vec<string> $keys,
+    ): Awaitable<vec<bool>> {
+        $connection = $this->connection();
+        if (C\count($keys) < 2 || $connection->isCluster()) {
+            $results = vec[];
+            foreach ($keys as $key)
+                $results[] = await $this->forget($key);
+            return $results;
+        }
+        $replies = await $connection->pipeline(Vec\map(
+            $keys,
+            $key ==> vec['DEL', $connection->prefixed($this->prefix.$key)],
+        ));
+        return Vec\map($replies, $reply ==> $reply is int && $reply > 0);
+    }
+
     public function lock(
         string $name,
         int $seconds = 0,
@@ -194,11 +243,60 @@ final class RedisStore
         return true;
     }
 
-    public function connection(): \Hacklar\Redis {
+    // Remove all expired tag set entries.
+    public async function flushStaleTags(): Awaitable<void> {
+        foreach (Vec\chunk(await $this->currentTags(), 1000) as $tags) {
+            await $this->tags($tags)->flushStale();
+        }
+    }
+
+    // Begin executing a new tags operation.
+    <<__Override>>
+    public function tags(TagNames $names, string ...$more): RedisTaggedCache {
+        return new RedisTaggedCache(
+            $this,
+            new RedisTagSet($this, TaggableStore::tagNames($names, $more)),
+        );
+    }
+
+    // Get all of the cache tags currently being used.
+    protected async function currentTags(
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        int $chunkSize = 1000,
+    ): Awaitable<vec<string>> {
+        $connection = $this->connection();
+        $prefix = $connection->prefixed($this->getPrefix());
+        $tags = keyset[];
+        $cursor = '0';
+        do {
+            $scanResult = await $connection->request(vec[
+                'SCAN',
+                $cursor,
+                'MATCH',
+                $prefix.'tag:*:entries',
+                'COUNT',
+                (string)$chunkSize,
+            ]);
+            if (!($scanResult is vec<_>) || C\count($scanResult) !== 2) break;
+            $cursor = (string)$scanResult[0];
+            $chunk = $scanResult[1];
+            if (!($chunk is vec<_>)) break;
+            foreach ($chunk as $tagKey) {
+                $name = \Illuminate\Support\Str::match(
+                    '/^'.\preg_quote($prefix, '/').'tag:(.*):entries$/',
+                    (string)$tagKey,
+                );
+                if ($name !== '') $tags[] = $name;
+            }
+        } while ($cursor !== '0');
+        return vec($tags);
+    }
+
+    public function connection(): \Illuminate\Redis\Connections\Connection {
         return $this->redis->connection($this->connection);
     }
 
-    public function lockConnection(): \Hacklar\Redis {
+    public function lockConnection(): \Illuminate\Redis\Connections\Connection {
         return $this->redis
             ->connection($this->lockConnection ?? $this->connection);
     }

@@ -148,6 +148,7 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Encryption/EncrypterTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Hashing/HasherTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Pipeline/PipelineTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Pipeline/HubTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/SupportConditionableTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/SupportTappableTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/LotteryTest.hack
@@ -169,6 +170,8 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/SupportMessageBagTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Routing/RoutingRouteTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Log/LogLoggerTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Log/LogManagerTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Log/ContextTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/SupportStrTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/SupportArrTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/SupportStringableTest.hack
@@ -193,6 +196,7 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Translation/TranslationTranslatorTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Filesystem/FilesystemTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Filesystem/JoinPathsHelperTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Filesystem/FilesystemManagerTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/SupportLazyCollectionTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/SupportLazyCollectionIsLazyTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/SupportUriTest.hack
@@ -205,6 +209,7 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Process/ProcessTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/CacheArrayStoreTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/CacheNullStoreTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/CacheApcStoreTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/CacheFileStoreTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/CacheDatabaseStoreTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/CacheRedisStoreTest.hack
@@ -212,10 +217,13 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/CacheEventsTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/CacheManagerTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/CacheMemoizedStoreTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/MemoizedTaggedCacheTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/CacheTaggedCacheTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/CacheSessionStoreTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/ClearCommandTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/ConcurrencyLimiterTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Redis/RedisEventsTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Redis/RedisManagerExtensionTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Http/HttpRequestTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Http/HttpResponseTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Http/HttpJsonResponseTest.hack
@@ -225,6 +233,7 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Events/EventsDispatcherTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Events/EventsSubscriberTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Events/QueuedEventsTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Events/QueuedClosureListenerTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Events/BroadcastedEventsTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Queue/QueueRoutesTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Queue/QueuePauseResumeTest.hack
@@ -501,6 +510,9 @@ test-redis: hhbc
 	DB_CONNECTION=sqlite TEST_QUEUE_TIMEOUT_REDIS=1 "$(HHVM_BIN)" $(HHBC_FLAGS) tests/queue_worker_timeouts.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/redis_throttle.hack
 	TEST_CACHE_REDIS=1 "$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/CacheRedisStoreTest.hack
+	TEST_CACHE_REDIS=1 "$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/CacheRedisTaggedCacheTest.hack
+	TEST_LARAVEL_REDIS=1 "$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Redis/ConcurrentLimiterTest.hack
+	TEST_LARAVEL_REDIS=1 "$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Redis/DurationLimiterTest.hack
 	DB_CONNECTION=sqlite LARA_NESTED_MEMBER_TRANSPORT=redis "$(HHVM_BIN)" $(HHBC_FLAGS) tests/nested_batches.hack
 
 .PHONY: test-redis-tls

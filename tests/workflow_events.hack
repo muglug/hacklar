@@ -38,7 +38,7 @@ async function workflow_events_test(): Awaitable<void> {
                 $event->run->generation === $run->generation &&
                 $event->output === 'ready' &&
                 $event->run->context->get('tenant') === 'north' &&
-                $event->run->context->get('internal') ===
+                $event->run->context->getHidden('internal') ===
                     'hidden tenant detail',
             'Completion carries the original run and context',
         );

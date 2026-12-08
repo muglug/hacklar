@@ -15,7 +15,7 @@ type EventListenerRegistration<T> = shape(
     \Illuminate\Support\Testing\Fakes\EventFake::class,
     NullDispatcher::class,
 )>>
-class Dispatcher<T> {
+class Dispatcher<T> implements \Illuminate\Contracts\Events\Dispatcher<T> {
     private vec<EventListenerRegistration<T>> $listeners = vec[];
     // The container the broadcasting factory is resolved from.
     protected ?\Illuminate\Container\Container $container = null;

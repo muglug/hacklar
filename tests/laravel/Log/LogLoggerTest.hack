@@ -3,6 +3,7 @@ namespace Hacklar\Test\Laravel\Log;
 use type Hacklar\LogLevel;
 use type Hacklar\Test\Laravel\TestCase;
 use type Illuminate\Contracts\Support\Arrayable;
+use type Illuminate\Events\Dispatcher;
 use type Illuminate\Log\Events\MessageLogged;
 use type Illuminate\Log\Logger;
 use namespace HH\Lib\Vec;
@@ -11,11 +12,12 @@ use namespace HH\Lib\Vec;
  * Port of laravel/framework tests/Log/LogLoggerTest.php.
  *
  * The logger writes JSON lines to a sink rather than to a Monolog handler,
- * so the records here are those lines decoded. listen() keeps synchronous
- * callbacks on the logger rather than on an events dispatcher, as the level
- * methods are not async, so the dispatcher cases check the callbacks
- * instead and the no-dispatcher failure is not ported. The anonymous
- * Arrayable classes are named ones.
+ * so the records here are those lines decoded. The dispatcher is typed to
+ * MessageLogged and set with setEventDispatcher(). Without a dispatcher,
+ * listen() keeps the callback on the logger rather than throwing, so
+ * testListenShortcutFailsWithNoDispatcher becomes
+ * testListenShortcutWithNoDispatcher. The anonymous Arrayable classes are
+ * named ones.
  */
 final class LogLoggerTest extends TestCase {
     public function testMethodsPassErrorAdditionsToMonolog(): void {
@@ -59,8 +61,10 @@ final class LogLoggerTest extends TestCase {
 
     public function testLoggerFiresEventsDispatcher(): void {
         list($writer, $_) = self::logger();
+        $events = new Dispatcher<MessageLogged>();
+        $writer->setEventDispatcher($events);
         $logged = new \HH\Lib\Ref(vec[]);
-        $writer->listen((MessageLogged $event) ==> {
+        $events->listen(async (MessageLogged $event) ==> {
             $logged->value[] = $event;
         });
 
@@ -70,6 +74,39 @@ final class LogLoggerTest extends TestCase {
         self::assertSame(LogLevel::ERROR, $logged->value[0]->level);
         self::assertSame('foo', $logged->value[0]->message);
         self::assertSame(dict[], $logged->value[0]->context);
+    }
+
+    // Without a dispatcher, listen() keeps the callback on the logger.
+    public function testListenShortcutWithNoDispatcher(): void {
+        list($writer, $_) = self::logger();
+        $logged = new \HH\Lib\Ref(vec[]);
+        $writer->listen((MessageLogged $event) ==> {
+            $logged->value[] = $event;
+        });
+
+        $writer->error('foo');
+
+        self::assertSame(1, \HH\Lib\C\count($logged->value));
+        self::assertSame('foo', $logged->value[0]->message);
+    }
+
+    public async function testListenShortcut(): Awaitable<void> {
+        list($writer, $_) = self::logger();
+        $events = new Dispatcher<MessageLogged>();
+        $writer->setEventDispatcher($events);
+        $called = new \HH\Lib\Ref(false);
+        $writer->listen((MessageLogged $_) ==> {
+            $called->value = true;
+        });
+
+        self::assertTrue($events->hasListeners());
+
+        await $events->dispatch(
+            new MessageLogged(LogLevel::INFO, 'foo', dict[]),
+        );
+
+        self::assertTrue($called->value);
+        self::assertSame($events, $writer->getEventDispatcher());
     }
 
     public function testComplexContextManipulation(): void {

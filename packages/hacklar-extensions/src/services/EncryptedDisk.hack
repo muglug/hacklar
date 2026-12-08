@@ -2,9 +2,10 @@ namespace Hacklar;
 
 use namespace HH\Lib\{IO, Str};
 
-final class EncryptedDisk implements \Hacklar\StorageDisk {
+final class EncryptedDisk
+    implements \Illuminate\Contracts\Filesystem\Filesystem {
     public function __construct(
-        private \Hacklar\StorageDisk $disk,
+        private \Illuminate\Contracts\Filesystem\Filesystem $disk,
         private \Illuminate\Encryption\Encrypter $crypt,
     ) {}
     public async function read(string $key): Awaitable<?string> {

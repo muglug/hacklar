@@ -8,7 +8,7 @@ namespace Illuminate\Queue\Connectors;
 /* HAKANA_IGNORE[UnusedClass] Laravel API. */
 final class RedisConnector implements ConnectorInterface {
     public function __construct(
-        protected \Hacklar\Redis $redis,
+        protected \Illuminate\Redis\Connections\Connection $redis,
         protected string $connection = 'redis',
     ) {}
 

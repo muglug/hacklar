@@ -24,7 +24,7 @@ async function redis_throttle_test(): Awaitable<void> {
 }
 
 async function duration_limiter_contract(
-    \Hacklar\Redis $redis,
+    \Illuminate\Redis\Connections\Connection $redis,
 ): Awaitable<void> {
     $key = $redis->key('duration-limiter', 'slots');
     $window = new DurationLimiter($redis, 'slots', 2, 20);
@@ -93,7 +93,9 @@ async function duration_limiter_contract(
     await $expiring->clear();
 }
 
-async function redis_throttle_contract(\Hacklar\Redis $redis): Awaitable<void> {
+async function redis_throttle_contract(
+    \Illuminate\Redis\Connections\Connection $redis,
+): Awaitable<void> {
     $rate = new RateLimiter(
         new Repository(new RedisStore(new RedisManager($redis))),
         new \Hacklar\Clock('UTC', 200),

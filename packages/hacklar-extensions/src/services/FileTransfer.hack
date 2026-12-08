@@ -20,9 +20,9 @@ abstract final class FileTransfer {
     }
 
     public static async function copy(
-        \Hacklar\StorageDisk $from,
+        \Illuminate\Contracts\Filesystem\Filesystem $from,
         string $source,
-        \Hacklar\StorageDisk $to,
+        \Illuminate\Contracts\Filesystem\Filesystem $to,
         string $destination,
         bool $move = false,
     ): Awaitable<void> {

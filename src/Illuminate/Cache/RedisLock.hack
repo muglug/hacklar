@@ -3,7 +3,7 @@ namespace Illuminate\Cache;
 final class RedisLock extends Lock {
     // $name is the full Redis key, including any store prefix.
     public function __construct(
-        protected \Hacklar\Redis $redis,
+        protected \Illuminate\Redis\Connections\Connection $redis,
         string $name,
         int $seconds,
         ?string $owner = null,

@@ -61,7 +61,8 @@ final class ThrottleRequestsWithRedis extends ThrottleRequests {
         return $response;
     }
 
-    protected function getRedisConnection(): \Hacklar\Redis {
+    protected function getRedisConnection(
+    ): \Illuminate\Redis\Connections\Connection {
         return $this->redis->connection();
     }
 }

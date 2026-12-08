@@ -9,10 +9,9 @@ final class RedisSubscription {
     private bool $reading = false;
 
     public function __construct(
-        private \Illuminate\Redis\Connections\Connection $connection,
-        private (function(): Awaitable<
-            \Illuminate\Redis\Connections\Connection,
-        >) $connect,
+        private \HackCompat\Redis\RespConnection $connection,
+        private (function(): Awaitable<\HackCompat\Redis\RespConnection>)
+            $connect,
     ) {}
 
     public function close(): void {

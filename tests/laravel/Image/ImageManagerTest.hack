@@ -25,7 +25,7 @@ use type Illuminate\Image\{Image, ImageException, ImageManager, ImagePipeline};
  * Hack differences:
  * - The application is a Container with the config Repository, Filesystem,
  *   FilesystemManager and HTTP client Factory bound by class.
- * - Storage disks are async Hacklar\StorageDisk instances, so the storage
+ * - Storage disks are async \Illuminate\Contracts\Filesystem\Filesystem instances, so the storage
  *   cases read through a FilesystemManager with a local disk in a temporary
  *   directory where upstream mocks the filesystem factory and disk; the
  *   lazy cases record whether the disk factory ran.

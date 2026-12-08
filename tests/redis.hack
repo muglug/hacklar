@@ -36,7 +36,11 @@ async function redis_tests(): Awaitable<void> {
     await $named->command(vec['DEL', $report]);
     $url = \App\setting('TEST_REDIS_URL', '');
     if ($url !== '') {
-        $configured = Hacklar\Redis::fromUrl($url, 0, 'fixture:');
+        $configured = \Illuminate\Redis\Connections\Connection::fromUrl(
+            $url,
+            0,
+            'fixture:',
+        );
         invariant(
             await $configured->command(vec['PING']) === 'PONG' &&
                 $configured->key('cache', 'x') === 'fixture:cache:x',
@@ -44,7 +48,7 @@ async function redis_tests(): Awaitable<void> {
         );
         $separator = \HH\Lib\Str\contains($url, '?') ? '&' : '?';
         $label = 'subscription-'.$key;
-        $sub = Hacklar\Redis::fromUrl(
+        $sub = \Illuminate\Redis\Connections\Connection::fromUrl(
             $url.$separator.'client_name='.$label,
             0,
             'fixture:',
@@ -293,9 +297,9 @@ async function redis_tests(): Awaitable<void> {
 
 async function redis_outbox_connections(
     \Illuminate\Database\Connection $db,
-    Hacklar\Redis $redis,
-    Hacklar\Redis $reportsRedis,
-    Hacklar\Redis $importsRedis,
+    \Illuminate\Redis\Connections\Connection $redis,
+    \Illuminate\Redis\Connections\Connection $reportsRedis,
+    \Illuminate\Redis\Connections\Connection $importsRedis,
 ): Awaitable<void> {
     $connections = new \Hacklar\QueueConnections('redis', 'high');
     $connections->add(
@@ -446,16 +450,17 @@ async function redis_named_batch(
 }
 
 async function redis_subscriptions(
-    Hacklar\Redis $redis,
+    \Illuminate\Redis\Connections\Connection $redis,
     string $id,
 ): Awaitable<void> {
     $channel = $redis->key('events', $id.':created');
     $second = $redis->key('events', $id.':updated');
     $pattern = $redis->key('events', $id.':*');
     $binary = "\x00\xffbody\r\n";
-    $subscriber = await $redis->subscribe(vec[$channel, $second, $channel]);
+    $subscriber =
+        await $redis->createSubscription(vec[$channel, $second, $channel]);
     try {
-        $glob = await $redis->subscribe(vec[$pattern], true);
+        $glob = await $redis->createSubscription(vec[$pattern], true);
         try {
             invariant(
                 await $redis->publish($channel, $binary) === 2,
@@ -517,8 +522,10 @@ async function redis_subscriptions(
 }
 
 async function redis_cluster(string $hosts, string $id): Awaitable<void> {
-    $cluster =
-        Hacklar\Redis::cluster(\HH\Lib\Str\split($hosts, ','), 'test:'.$id.':');
+    $cluster = \Illuminate\Redis\Connections\Connection::cluster(
+        \HH\Lib\Str\split($hosts, ','),
+        'test:'.$id.':',
+    );
     $left = $cluster->key('{group-a}', 'counter');
     $right = $cluster->key('{group-a}', 'other');
     $different = $cluster->key('{group-b}', 'counter');
@@ -598,11 +605,11 @@ async function redis_cluster(string $hosts, string $id): Awaitable<void> {
 }
 
 async function redis_subscription_reconnect(
-    Hacklar\Redis $control,
-    Hacklar\Redis $client,
+    \Illuminate\Redis\Connections\Connection $control,
+    \Illuminate\Redis\Connections\Connection $client,
     string $label,
 ): Awaitable<void> {
-    $subscriber = await $client->subscribe(vec[$label], false);
+    $subscriber = await $client->createSubscription(vec[$label], false);
     try {
         // The fixture gives this subscriber a unique name, so the test closes
         // exactly its socket rather than affecting other clients of the server.

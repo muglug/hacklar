@@ -7,7 +7,7 @@ use type HackCompat\Http\Cookie;
  * Makes cookies with the jar's default scope and holds the cookies queued
  * for AddQueuedCookiesToResponse.
  */
-final class CookieJar {
+final class CookieJar implements \Illuminate\Contracts\Cookie\QueueingFactory {
     use \Illuminate\Support\InteractsWithTime;
 
     protected string $path = '/';

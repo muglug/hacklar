@@ -16,8 +16,11 @@ async function verify_redis_tls(): Awaitable<void> {
             $plaintext !== '',
         'Configure verified, wrong-host, untrusted, and plaintext TLS fixture URLs',
     );
-    $redis =
-        Hacklar\Redis::fromUrl($url, 0, 'tls:'.SecureRandom\string(12).':');
+    $redis = \Illuminate\Redis\Connections\Connection::fromUrl(
+        $url,
+        0,
+        'tls:'.SecureRandom\string(12).':',
+    );
     $key = $redis->key('test', 'reply');
     $connection = await $redis->dedicated();
     try {
@@ -41,7 +44,7 @@ async function verify_redis_tls(): Awaitable<void> {
                 vec['OK', $binary],
             'The TLS exchange preserves binary Redis replies and transactions',
         );
-        $subscriber = await $redis->subscribe(vec[$key]);
+        $subscriber = await $redis->createSubscription(vec[$key]);
         try {
             $pending = $subscriber->next();
             invariant(
@@ -87,7 +90,8 @@ async function verify_redis_tls(): Awaitable<void> {
 
     foreach (vec[$wrongHost, $untrusted, $plaintext] as $index => $endpoint) {
         try {
-            await Hacklar\Redis::fromUrl($endpoint)->command(vec['PING']);
+            await \Illuminate\Redis\Connections\Connection::fromUrl($endpoint)
+                ->command(vec['PING']);
             invariant_violation('Invalid TLS endpoint was accepted');
         } catch (OS\ErrnoException $error) {
             $errno = $error->getErrno();
@@ -114,7 +118,7 @@ async function redis_tls_connect_timeout(): Awaitable<void> {
     try {
         list($_host, $port) = $listener->getLocalAddress();
         try {
-            await Hacklar\Redis::fromUrl(
+            await \Illuminate\Redis\Connections\Connection::fromUrl(
                 'rediss://127.0.0.1:'.(string)$port.'?connect_timeout=100ms',
             )->command(vec['PING']);
             invariant_violation(

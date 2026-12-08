@@ -1,6 +1,148 @@
 namespace Illuminate\Log\Context;
+
+use type Illuminate\Events\Dispatcher;
+use type Illuminate\Log\Context\Events\{ContextDehydrating, ContextHydrated};
+
+// A context event: Laravel's ContextDehydrating or ContextHydrated.
+case type ContextEvent = ContextDehydrating | ContextHydrated;
+
+// Laravel's dehydrated context: each value serialized, by key.
+type DehydratedContext = shape(
+    'data' => dict<string, string>,
+    'hidden' => dict<string, string>,
+);
+
+// Called with the error, key, serialized value and whether it was hidden
+// when a value cannot be restored; returns the value to use instead.
+type UnserializeExceptionHandler = (function(
+    \Throwable,
+    string,
+    string,
+    bool,
+): \Hacklar\ContextValue);
+
+/**
+ * Laravel's Illuminate\Log\Context\Repository. Values are scalars
+ * (Hacklar\ContextValue), so dehydrate() serializes them with json_encode
+ * rather than PHP's serialize and SerializesModels, and a stack is
+ * dehydrated as a JSON list and hydrated back into a stack. The events
+ * dispatcher is optional: without one the repository keeps its own.
+ * dehydrate() and hydrate() are async because the dispatcher is. Left out:
+ * Macroable (__call) and the SerializesModels model restoration.
+ */
 final class Repository {
     use \Illuminate\Support\Traits\Conditionable;
+
+    private static ?UnserializeExceptionHandler
+        $handleUnserializeExceptionsUsing = null;
+    private Dispatcher<ContextEvent> $events;
+
+    public function __construct(?Dispatcher<ContextEvent> $events = null) {
+        $this->events = $events ?? new Dispatcher<ContextEvent>();
+    }
+
+    // Execute the given callback when context is about to be dehydrated.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public function dehydrating((function(this): void) $callback): this {
+        $this->events->listen(async $event ==> {
+            if ($event is ContextDehydrating) $callback($event->context);
+        });
+        return $this;
+    }
+
+    // Execute the given callback when context has been hydrated.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public function hydrated((function(this): void) $callback): this {
+        $this->events->listen(async $event ==> {
+            if ($event is ContextHydrated) $callback($event->context);
+        });
+        return $this;
+    }
+
+    // Handle unserialize exceptions using the given callback.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public function handleUnserializeExceptionsUsing(
+        ?UnserializeExceptionHandler $callback,
+    ): this {
+        self::$handleUnserializeExceptionsUsing = $callback;
+        return $this;
+    }
+
+    // Dehydrate the context data: null when there is none.
+    public async function dehydrate(): Awaitable<?DehydratedContext> {
+        $instance = new Repository($this->events);
+        $instance->visible = $this->visible;
+        $instance->hidden = $this->hidden;
+        $instance->stacks = $this->stacks;
+        $instance->hiddenStacks = $this->hiddenStacks;
+        await $instance->events->dispatch(new ContextDehydrating($instance));
+        if ($instance->isEmpty()) return null;
+        $serialize = (mixed $value) ==> \json_encode($value) as string;
+        return shape(
+            'data' => \HH\Lib\Dict\merge(
+                \HH\Lib\Dict\map($instance->visible, $serialize),
+                \HH\Lib\Dict\map($instance->stacks, $serialize),
+            ),
+            'hidden' => \HH\Lib\Dict\merge(
+                \HH\Lib\Dict\map($instance->hidden, $serialize),
+                \HH\Lib\Dict\map($instance->hiddenStacks, $serialize),
+            ),
+        );
+    }
+
+    // Hydrate the context instance, replacing what it holds.
+    public async function hydrate(
+        ?DehydratedContext $context,
+    ): Awaitable<this> {
+        $this->flush();
+        foreach (vec[false, true] as $hidden) {
+            $values = $context is null
+                ? dict[]
+                : ($hidden ? $context['hidden'] : $context['data']);
+            foreach ($values as $key => $serialized) {
+                try {
+                    $value = \json_decode(
+                        $serialized,
+                        true,
+                        512,
+                        \JSON_FB_HACK_ARRAYS,
+                    );
+                    if ($value is vec<_>) {
+                        $stack = vec[];
+                        foreach ($value as $item)
+                            $stack[] = self::scalar($item);
+                        if ($hidden) $this->hiddenStacks[$key] = $stack;
+                        else $this->stacks[$key] = $stack;
+                        continue;
+                    }
+                    if ($value is null && $serialized !== 'null')
+                        throw new \RuntimeException(
+                            'Unable to unserialize context value ['.$key.'].',
+                        );
+                    $value = self::scalar($value);
+                } catch (\Throwable $e) {
+                    $handler = self::$handleUnserializeExceptionsUsing;
+                    if ($handler is null) throw $e;
+                    $value = $handler($e, $key, $serialized, $hidden);
+                }
+                if ($hidden) $this->hidden[$key] = $value;
+                else $this->visible[$key] = $value;
+            }
+        }
+        await $this->events->dispatch(new ContextHydrated($this));
+        return $this;
+    }
+
+    private static function scalar(mixed $value): \Hacklar\ContextValue {
+        if (
+            $value is null ||
+            $value is string ||
+            $value is int ||
+            $value is float ||
+            $value is bool
+        ) return $value;
+        throw new \RuntimeException('Context values must be scalars.');
+    }
 
     private dict<string, \Hacklar\ContextValue> $visible = dict[];
     private dict<string, \Hacklar\ContextValue> $hidden = dict[];
@@ -27,7 +169,7 @@ final class Repository {
         unset($this->hiddenStacks[$key]);
     }
     public function get(string $key): \Hacklar\ContextValue {
-        return $this->visible[$key] ?? $this->hidden[$key] ?? null;
+        return $this->visible[$key] ?? null;
     }
     public function fields(): dict<string, \Hacklar\ContextValue> {
         return $this->visible;

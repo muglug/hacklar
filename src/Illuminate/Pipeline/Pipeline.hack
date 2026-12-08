@@ -1,16 +1,29 @@
 namespace Illuminate\Pipeline;
 
 use namespace HH\Lib\Vec;
+use type Illuminate\Container\Container;
 use type Illuminate\Contracts\Pipeline\{Destination, Pipe};
 use type Illuminate\Contracts\Pipeline\Pipeline as PipelineContract;
 
-final class Pipeline<TPassable, TResult>
+/**
+ * Laravel's Illuminate\Pipeline\Pipeline. Pipes are typed async functions
+ * rather than callables, class-name strings or objects, so Laravel's
+ * via() and parsePipeString() (which resolve "Class:args" strings from the
+ * container and call a method by name) are left out. withinTransaction()
+ * is left out too: Hack database transactions pass the transaction
+ * handle to an async callback, which a pipe has no way to receive.
+ */
+/* HAKANA_IGNORE[MissingFinalOrAbstract] Laravel's pipeline is extended (handleCarry, handleException). */
+class Pipeline<TPassable, TResult>
     implements PipelineContract<TPassable, TResult> {
     use \Illuminate\Support\Traits\Conditionable;
 
     private ?shape('value' => TPassable) $passable = null;
     private vec<Pipe<TPassable, TResult>> $pipes = vec[];
     private ?(function(TPassable): Awaitable<void>) $finally = null;
+
+    // Create a new class instance.
+    public function __construct(protected ?Container $container = null) {}
 
     public function send(TPassable $passable): this {
         $this->passable = shape('value' => $passable);
@@ -45,10 +58,9 @@ final class Pipeline<TPassable, TResult>
         $input = $passable['value'];
         $finally = $this->finally;
 
-        $stack = $destination;
-        foreach (Vec\reverse($this->pipes) as $pipe) {
-            $next = $stack;
-            $stack = (TPassable $value) ==> $pipe($value, $next);
+        $stack = $this->prepareDestination($destination);
+        foreach (Vec\reverse($this->pipes()) as $pipe) {
+            $stack = $this->carry($stack, $pipe);
         }
         try {
             return await $stack($input);
@@ -65,5 +77,71 @@ final class Pipeline<TPassable, TResult>
                 return $passable;
             },
         );
+    }
+
+    // Get the final piece of the Closure onion.
+    protected function prepareDestination(
+        Destination<TPassable, TResult> $destination,
+    ): Destination<TPassable, TResult> {
+        return async (TPassable $passable): Awaitable<TResult> ==> {
+            try {
+                return await $destination($passable);
+            } catch (\Throwable $e) {
+                return $this->handleException($passable, $e);
+            }
+        };
+    }
+
+    // Wrap the stack in one more layer of the onion. Laravel's carry()
+    // returns the reducer; here it is the reducer step itself.
+    protected function carry(
+        Destination<TPassable, TResult> $stack,
+        Pipe<TPassable, TResult> $pipe,
+    ): Destination<TPassable, TResult> {
+        return async (TPassable $passable): Awaitable<TResult> ==> {
+            try {
+                return $this->handleCarry(await $pipe($passable, $stack));
+            } catch (\Throwable $e) {
+                return $this->handleException($passable, $e);
+            }
+        };
+    }
+
+    // Get the array of configured pipes.
+    protected function pipes(): vec<Pipe<TPassable, TResult>> {
+        return $this->pipes;
+    }
+
+    // Get the container instance.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function getContainer(): Container {
+        $container = $this->container;
+        if ($container is null)
+            throw new \RuntimeException(
+                'A container instance has not been passed to the Pipeline.',
+            );
+        return $container;
+    }
+
+    // Set the container instance.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel's fluent setter. */
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function setContainer(Container $container): this {
+        $this->container = $container;
+        return $this;
+    }
+
+    // Handle the value returned from each pipe before passing it to the
+    // next.
+    protected function handleCarry(TResult $carry): TResult {
+        return $carry;
+    }
+
+    // Handle the given exception.
+    protected function handleException(
+        TPassable $_passable,
+        \Throwable $e,
+    ): TResult {
+        throw $e;
     }
 }

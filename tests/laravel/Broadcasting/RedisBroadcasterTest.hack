@@ -131,7 +131,14 @@ final class RedisBroadcasterTest extends TestCase {
     private static function broadcaster(): RedisBroadcaster {
         return new RedisBroadcaster(
             new \Illuminate\Redis\RedisManager(
-                new \Hacklar\Redis('127.0.0.1', 6379, '', '', 0, ''),
+                new \Illuminate\Redis\Connections\Connection(
+                    '127.0.0.1',
+                    6379,
+                    '',
+                    '',
+                    0,
+                    '',
+                ),
             ),
             null,
             'laravel_database_',

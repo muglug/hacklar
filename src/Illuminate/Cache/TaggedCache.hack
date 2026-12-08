@@ -9,7 +9,9 @@ use type Illuminate\Cache\Events\{
 use type Illuminate\Contracts\Cache\Store;
 
 // A repository whose keys are namespaced by a set of tags.
-final class TaggedCache extends Repository {
+/* HAKANA_IGNORE[MissingFinalOrAbstract] Laravel's RedisTaggedCache extends it. */
+<<__Sealed(MemoizedTaggedCache::class, RedisTaggedCache::class)>>
+class TaggedCache extends Repository {
     public function __construct(Store $store, protected TagSet $tags) {
         parent::__construct($store);
     }

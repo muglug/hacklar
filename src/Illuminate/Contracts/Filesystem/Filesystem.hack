@@ -1,8 +1,22 @@
-namespace Hacklar;
+namespace Illuminate\Contracts\Filesystem;
 
 use namespace HH\Lib\IO;
 
-interface StorageDisk {
+/**
+ * Laravel's \Illuminate\Contracts\Filesystem\Filesystem, as the storage
+ * primitives each disk implements. They are async, and read() and write()
+ * are Laravel's get() and put(); FilesystemAdapter builds exists, size,
+ * lastModified, prepend, append, copy, move, allFiles and allDirectories
+ * on them. Visibility is not part of the contract: disks here are private
+ * or public as configured, not per file.
+ */
+interface Filesystem {
+    // The "public" visibility setting.
+    const string VISIBILITY_PUBLIC = 'public';
+
+    // The "private" visibility setting.
+    const string VISIBILITY_PRIVATE = 'private';
+
     public function stat(string $key): Awaitable<?\Hacklar\FileMetadata>;
     public function files(
         string $directory,

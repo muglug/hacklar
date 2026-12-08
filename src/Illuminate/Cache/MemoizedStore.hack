@@ -6,13 +6,16 @@ use type Illuminate\Contracts\Cache\{CanFlushLocks, LockProvider, Store};
 /**
  * Laravel's memoizing store over a repository. A read is remembered as
  * its pending Awaitable, so concurrent reads of one key share a single
- * request; a failed read is forgotten. Laravel's memoized tags
- * (MemoizedTaggedCache) are not ported.
+ * request; a failed read is forgotten. tags() returns a
+ * MemoizedTaggedCache over the repository's tagged cache, kept per tag
+ * list.
  */
 final class MemoizedStore implements CanFlushLocks, LockProvider, Store {
     private int $generation = 0;
     private dict<string, shape('id' => int, 'pending' => Awaitable<mixed>)>
         $cache = dict[];
+    // The memoized tagged caches, by their tag names.
+    private dict<string, MemoizedTaggedCache> $taggedCaches = dict[];
 
     public function __construct(
         /* HAKANA_IGNORE[UnusedPublicOrProtectedProperty] Laravel API. */
@@ -159,7 +162,28 @@ final class MemoizedStore implements CanFlushLocks, LockProvider, Store {
 
     public async function flush(): Awaitable<bool> {
         $this->cache = dict[];
-        return await $this->repository->flush();
+        $result = await $this->repository->flush();
+        $this->flushTagged();
+        return $result;
+    }
+
+    // Begin executing a new tags operation.
+    public function tags(TagNames $names, string ...$more): TaggedCache {
+        $names = TaggableStore::tagNames($names, $more);
+        $key = \serialize($names);
+        $cached = $this->taggedCaches[$key] ?? null;
+        if ($cached is nonnull) return $cached;
+        $cache =
+            new MemoizedTaggedCache($this->repository->tags($names), $this);
+        $this->taggedCaches[$key] = $cache;
+        return $cache;
+    }
+
+    // Remove all memoized items from the tagged caches.
+    public function flushTagged(): void {
+        foreach ($this->taggedCaches as $taggedCache) {
+            $taggedCache->flushMemoized();
+        }
     }
 
     public function getPrefix(): string {

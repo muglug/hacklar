@@ -2,7 +2,7 @@ namespace Hacklar;
 
 use namespace HH\Lib\IO;
 
-interface ConditionalDisk extends \Hacklar\StorageDisk {
+interface ConditionalDisk extends \Illuminate\Contracts\Filesystem\Filesystem {
     public function writeMissingStream(
         string $key,
         IO\ReadHandle $source,

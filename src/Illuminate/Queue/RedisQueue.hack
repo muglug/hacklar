@@ -17,7 +17,7 @@ final class RedisQueue extends \Illuminate\Queue\Queue {
     }
 
     public function __construct(
-        private \Hacklar\Redis $redis,
+        private \Illuminate\Redis\Connections\Connection $redis,
         private string $queue = 'default',
         string $connection = 'redis',
     ) {

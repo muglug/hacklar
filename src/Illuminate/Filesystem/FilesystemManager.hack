@@ -1,15 +1,37 @@
 namespace Illuminate\Filesystem;
 
 use namespace HH\Lib\{C, Regex, Str, Vec};
-final class FilesystemManager {
+use type Illuminate\Contracts\Filesystem\{Cloud, Factory, Filesystem};
+
+// A disk's configuration: an item of filesystems.disks.
+type DiskConfig = dict<string, mixed>;
+
+// A custom driver creator, given the manager and the disk config.
+type DiskDriverCreator = (function(FilesystemManager, DiskConfig): Filesystem);
+
+/**
+ * Laravel's Illuminate\Filesystem\FilesystemManager. Disks are added by
+ * name with a factory (add()), or built from a config array (build(), and
+ * FilesystemServiceProvider adds each configured disk this way). The local
+ * and s3 drivers are ported, and extend() registers other drivers. A disk
+ * may be mounted at a public path, served by publicResponse(). Left out:
+ * the ftp, sftp, scoped and read-through drivers (no Flysystem adapters),
+ * Laravel's "serve" option for local temporary URLs, and __call
+ * forwarding to the default disk.
+ */
+final class FilesystemManager implements Factory {
     private dict<string, \Hacklar\DiskFactory> $factories = dict[];
-    private dict<string, \Hacklar\StorageDisk> $disks = dict[];
+    // The registered custom driver creators.
+    private dict<string, DiskDriverCreator> $customCreators = dict[];
+    private dict<string, \Illuminate\Contracts\Filesystem\Filesystem> $disks =
+        dict[];
     private dict<string, string> $mounts = dict[];
     private keyset<string> $resolving = keyset[];
 
     public function __construct(
         private string $default,
         private string $origin,
+        private string $cloud = 's3',
     ) {
         invariant(
             Regex\matches(
@@ -50,7 +72,9 @@ final class FilesystemManager {
         $this->factories[$name] = $open;
     }
 
-    public function get(?string $name = null): \Hacklar\StorageDisk {
+    public function get(
+        ?string $name = null,
+    ): \Illuminate\Contracts\Filesystem\Filesystem {
         $name ??= $this->default;
         $existing = $this->disks[$name] ?? null;
         if ($existing is nonnull) return $existing;
@@ -68,6 +92,145 @@ final class FilesystemManager {
         } finally {
             unset($this->resolving[$name]);
         }
+    }
+
+    // Get a filesystem instance.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function drive(?string $name = null): Filesystem {
+        return $this->disk($name);
+    }
+
+    // Get a filesystem instance.
+    public function disk(?string $name = null): Filesystem {
+        return $this->get($name);
+    }
+
+    // Get a default cloud filesystem instance.
+    public function cloud(): Cloud {
+        $disk = $this->get($this->getDefaultCloudDriver());
+        invariant($disk is Cloud, 'The default cloud disk has no URLs');
+        return $disk;
+    }
+
+    // Build an on-demand disk.
+    public function build(DiskConfig $config): Filesystem {
+        return $this->resolve('ondemand', $config);
+    }
+
+    // Resolve the given disk from its config.
+    protected function resolve(string $name, DiskConfig $config): Filesystem {
+        $driver = $config['driver'] ?? null;
+        if (!($driver is string) || $driver === '')
+            throw new \InvalidArgumentException(
+                'Disk ['.$name.'] does not have a configured driver.',
+            );
+        if (C\contains_key($this->customCreators, $driver))
+            return $this->callCustomCreator($config);
+        switch ($driver) {
+            case 'local':
+                return $this->createLocalDriver($config);
+            case 's3':
+                return $this->createS3Driver($config);
+            default:
+                throw new \InvalidArgumentException(
+                    'Driver ['.$driver.'] is not supported.',
+                );
+        }
+    }
+
+    // Call a custom driver creator.
+    protected function callCustomCreator(DiskConfig $config): Filesystem {
+        return $this->customCreators[(string)($config['driver'] ?? '')](
+            $this,
+            $config,
+        );
+    }
+
+    // Create an instance of the local driver.
+    public function createLocalDriver(DiskConfig $config): Filesystem {
+        $root = $config['root'] ?? null;
+        invariant($root is string && $root !== '', 'A local disk needs a root');
+        if (!\is_dir($root)) \mkdir($root, 0755, true);
+        return new LocalFilesystemAdapter($root);
+    }
+
+    // Create an instance of the Amazon S3 driver.
+    public function createS3Driver(DiskConfig $config): Filesystem {
+        $string = (string $key) ==> {
+            $value = $config[$key] ?? null;
+            return $value is string ? $value : '';
+        };
+        $region = $string('region');
+        $pathStyle = ($config['use_path_style_endpoint'] ?? false) === true;
+        $endpoint = Str\trim_right($string('endpoint'), '/');
+        // Without an endpoint, AWS's: virtual-hosted unless path style.
+        if ($endpoint === '')
+            $endpoint = 'https://'.
+                ($pathStyle ? '' : $string('bucket').'.').
+                's3.'.
+                ($region === '' ? 'us-east-1' : $region).
+                '.amazonaws.com';
+        $sign = shape(
+            'origin' => $endpoint,
+            'region' => $region === '' ? 'us-east-1' : $region,
+            'service' => 's3',
+        );
+        if ($string('key') !== '') {
+            $sign['access_key'] = $string('key');
+            $sign['secret'] = $string('secret');
+            if ($string('token') !== '') $sign['token'] = $string('token');
+        }
+        $url = $string('url');
+        return new AwsS3V3Adapter(
+            new \Hacklar\CurlClient($sign),
+            $endpoint,
+            $string('bucket'),
+            $sign,
+            $pathStyle,
+            $url,
+            ($config['visibility'] ?? 'private') !== 'public',
+        );
+    }
+
+    // Set the given disk instance.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public function set(string $name, Filesystem $disk): this {
+        $this->disks[$name] = $disk;
+        if (!C\contains_key($this->factories, $name))
+            $this->factories[$name] = $_ ==> $disk;
+        return $this;
+    }
+
+    // Get the default driver name.
+    public function getDefaultDriver(): string {
+        return $this->default;
+    }
+
+    // Get the default cloud driver name.
+    public function getDefaultCloudDriver(): string {
+        return $this->cloud;
+    }
+
+    // Unset the given disk instances.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public function forgetDisk(
+        \HackCompat\Filesystem\StoragePaths $disk,
+    ): this {
+        foreach (($disk is string ? vec[$disk] : $disk) as $name)
+            unset($this->disks[$name]);
+        return $this;
+    }
+
+    // Disconnect the given disk and remove from local cache.
+    public function purge(?string $name = null): void {
+        unset($this->disks[$name ?? $this->default]);
+    }
+
+    // Register a custom driver creator.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public function extend(string $driver, DiskDriverCreator $callback): this {
+        $this->customCreators[$driver] = $callback;
+        return $this;
     }
 
     public function withCloud(string $description): void {

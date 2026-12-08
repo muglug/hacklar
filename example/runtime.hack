@@ -264,7 +264,9 @@ function runtimeRoutes(
                 $services->get<\Illuminate\Routing\UrlGenerator>()->verify($r);
                 $name = ($r->query('disk') |> $$ is string ? $$ : '');
                 $disk = $name === ''
-                    ? $services->get<Hacklar\StorageDisk>()
+                    ? $services->get<
+                        \Illuminate\Contracts\Filesystem\Filesystem,
+                    >()
                     : storageDisk(
                         $services->get<
                             \Illuminate\Filesystem\FilesystemManager,
@@ -307,7 +309,7 @@ function runtimeRoutes(
             ? $file->boundedDimensions(4096, 4096, 12000000)
             : null;
         $key = await $file->store(
-            $services->get<Hacklar\StorageDisk>(),
+            $services->get<\Illuminate\Contracts\Filesystem\Filesystem>(),
             $limit,
             dict[
                 'image/png' => 'png',
@@ -608,7 +610,11 @@ function queueConnections(): \Hacklar\QueueConnections {
             ) ==> new \Illuminate\Queue\RedisQueue(
                 $url is null
                     ? redis($prefix)
-                    : Hacklar\Redis::fromUrl($url, 0, $prefix),
+                    : \Illuminate\Redis\Connections\Connection::fromUrl(
+                        $url,
+                        0,
+                        $prefix,
+                    ),
                 $lane,
             ),
             ($config['queue'] ?? null) as ?string,

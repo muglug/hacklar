@@ -1,208 +1,585 @@
 namespace Illuminate\Redis\Connections;
 
-use namespace HH\Lib\{C, IO, Str};
-final class Connection {
-    private IO\BufferedReader $reader;
-    private bool $closed = false;
-    private bool $reading = false;
+use namespace HH\Lib\{C, Regex, Str, TCP, Unix};
 
-    public function __construct(private IO\CloseableReadWriteHandle $socket) {
-        $this->reader = new IO\BufferedReader($socket);
+// A Redis command event: Laravel's CommandExecuted or CommandFailed.
+case type RedisCommandEvent = \Illuminate\Redis\Events\CommandExecuted
+    | \Illuminate\Redis\Events\CommandFailed;
+
+/**
+ * Laravel's Illuminate\Redis\Connections\Connection, over a native RESP
+ * client rather than phpredis or Predis: one class for single servers,
+ * clusters (cluster()), TCP, Unix sockets and TLS. Each command holds its
+ * socket (HackCompat\Redis\RespConnection) until its reply is read, so
+ * concurrent callers cannot consume another command's reply. On a single
+ * server a socket that finished cleanly goes back to a small idle pool for
+ * the next command: HHVM does not release the descriptor of a socket from
+ * TCP\connect_async when it is closed, so a socket per command runs out of
+ * descriptors. Writes are never retried after an ambiguous network error.
+ *
+ * Laravel's command($method, $parameters) and its __call forwarding of
+ * method names are one typed entry point here: command() and request()
+ * take the whole command as a vec, method first. Laravel's
+ * createSubscription($channels, $callback, $method) returns the
+ * subscription instead of looping on a callback; subscribe() and
+ * psubscribe() loop as Laravel's do. client() returns the connection
+ * itself, since there is no separate client object.
+ */
+final class Connection implements \Illuminate\Contracts\Redis\Connection {
+    const int TIMEOUT_NS = 5000000000;
+    const int IDLE_SOCKETS = 8;
+    private ?\Hacklar\RedisCluster $topology = null;
+    // Sockets that finished their last command cleanly.
+    private \HH\Lib\Ref<vec<\HackCompat\Redis\RespConnection>> $idle;
+    // The Redis connection name.
+    protected ?string $name = null;
+    // The event dispatcher instance.
+    protected ?\Illuminate\Events\Dispatcher<RedisCommandEvent> $events = null;
+    public function __construct(
+        private string $host,
+        private int $port,
+        private string $password,
+        private string $username,
+        private int $database,
+        private string $prefix,
+        private ?string $unix = null,
+        private int $connectTimeout = self::TIMEOUT_NS,
+        private int $responseTimeout = self::TIMEOUT_NS,
+        private string $clientName = '',
+        private bool $tls = false,
+        private ?string $caFile = null,
+    ) {
+        $this->idle = new \HH\Lib\Ref(vec[]);
+        invariant(
+            $database >= 0 &&
+                $port > 0 &&
+                $port <= 65535 &&
+                $connectTimeout > 0 &&
+                $responseTimeout > 0,
+            'Invalid Redis connection settings',
+        );
+        invariant(
+            $username === '' || $password !== '',
+            'Redis username requires password',
+        );
+        invariant(!$tls || $unix is null, 'Redis TLS needs a TCP address');
+        invariant(
+            $caFile is null ||
+                (
+                    $tls &&
+                    Str\starts_with($caFile, '/') &&
+                    !Str\contains($caFile, "\0")
+                ),
+            'Redis ca_file needs an absolute path on a rediss connection',
+        );
     }
 
-    public function close(): void {
-        if (!$this->closed) {
-            $this->closed = true;
-            $this->socket->close();
+    public static function fromUrl(
+        string $url,
+        int $database = 0,
+        string $prefix = 'larahack:',
+    ): Connection {
+        $parts = self::urlParts($url);
+        $scheme = $parts['scheme'] ?? '';
+        $unix = $scheme === 'unix';
+        $tls = $scheme === 'rediss';
+        invariant(
+            $scheme === 'redis' || $tls || $unix,
+            'Expected a redis://, rediss:// or unix:// URL',
+        );
+        invariant(
+            !C\contains_key($parts, 'fragment'),
+            'Unexpected Redis URL fragment',
+        );
+
+        $host = Str\trim(($parts['host'] ?? '') as string, '[]');
+        $path = \rawurldecode(($parts['path'] ?? '') as string);
+        invariant(
+            $unix ? $host === '' && Str\starts_with($path, '/') : $host !== '',
+            'Invalid Redis URL address',
+        );
+        if (!$unix && $path !== '' && $path !== '/') {
+            $configured = Str\strip_prefix($path, '/');
+            invariant(
+                (string)(int)$configured === $configured &&
+                    (int)$configured >= 0,
+                'Invalid Redis URL database',
+            );
+            $database = (int)$configured;
         }
+        $query = dict[];
+        foreach (Str\split(($parts['query'] ?? '') as string, '&') as $field) {
+            if ($field === '') continue;
+            $pair = Str\split($field, '=', 2);
+            $key = \rawurldecode($pair[0]);
+            invariant(
+                C\contains(
+                    keyset[
+                        'connect_timeout',
+                        'read_timeout',
+                        'db',
+                        'username',
+                        'password',
+                        'client_name',
+                        'ca_file',
+                    ],
+                    $key,
+                ) &&
+                    !C\contains_key($query, $key) &&
+                    C\count($pair) === 2,
+                'Unknown, repeated or missing Redis URL option',
+            );
+            $query[$key] = \rawurldecode($pair[1]);
+        }
+        if (C\contains_key($query, 'db')) {
+            $configured = $query['db'];
+            invariant(
+                (string)(int)$configured === $configured &&
+                    (int)$configured >= 0,
+                'Invalid Redis URL database',
+            );
+            $database = (int)$configured;
+        }
+        return new Connection(
+            $host,
+            ($parts['port'] ?? 6379) as int,
+            $query['password'] ??
+                \rawurldecode(($parts['pass'] ?? '') as string),
+            $query['username'] ??
+                \rawurldecode(($parts['user'] ?? '') as string),
+            $database,
+            $prefix,
+            $unix ? $path : null,
+            self::duration($query['connect_timeout'] ?? '5s'),
+            self::duration($query['read_timeout'] ?? '5s'),
+            $query['client_name'] ?? '',
+            $tls,
+            $query['ca_file'] ?? null,
+        );
     }
 
+    public static function cluster(
+        vec<string> $urls,
+        string $prefix,
+    ): Connection {
+        $connection = self::fromUrl(C\firstx($urls), 0, $prefix);
+        $nodes = vec[];
+        foreach ($urls as $url) {
+            $seed = self::fromUrl($url);
+            invariant(
+                $seed->unix is null && $seed->database === 0,
+                'Redis Cluster needs TCP and database 0',
+            );
+            invariant(
+                $seed->tls === $connection->tls &&
+                    $seed->caFile === $connection->caFile,
+                'Redis Cluster seeds must use the same TLS settings',
+            );
+            $nodes[] = tuple($seed->host, $seed->port);
+        }
+        $connection->topology = new \Hacklar\RedisCluster(
+            $nodes,
+            $node ==> $connection->open($node),
+            $connection->responseTimeout,
+        );
+        return $connection;
+    }
+
+    private static function urlParts(string $url): dict<arraykey, mixed> {
+        if (Str\starts_with($url, 'unix:///')) {
+            // Native URL parsing reserves hostless URLs for the file scheme.
+            $substitute = 'file://'.Str\strip_prefix($url, 'unix://');
+            $parts = self::parseUrl($substitute);
+            $parts['scheme'] = 'unix';
+            return $parts;
+        }
+        return self::parseUrl($url);
+    }
+
+    private static function parseUrl(string $url): dict<arraykey, mixed> {
+        return \parse_url($url) as dict<_, _>;
+    }
+
+    private static function duration(string $value): int {
+        $match = Regex\first_match($value, re'/^([1-9][0-9]{0,8})(ms|s|)$/D');
+        invariant($match is nonnull, 'Invalid Redis connection timeout');
+        return (int)$match[1] * ($match[2] === 'ms' ? 1000000 : 1000000000);
+    }
+
+    public function key(string $store, string $name): string {
+        return $this->prefix.$store.':'.$name;
+    }
+
+    // Whether commands are routed across a Redis Cluster.
+    public function isCluster(): bool {
+        return $this->topology is nonnull;
+    }
+
+    // The key with this connection's prefix, as phpredis' OPT_PREFIX
+    // applies it to every command.
+    public function prefixed(string $key): string {
+        return $this->prefix.$key;
+    }
+
+    public async function command(
+        vec<string> $args,
+    ): Awaitable<\Hacklar\RedisScalar> {
+        $result = await $this->request($args);
+        invariant(!($result is vec<_>), 'Expected scalar Redis reply');
+        return $result;
+    }
+
+    // Run a command against the Redis database, dispatching
+    // CommandExecuted or CommandFailed when there is a dispatcher.
     public async function request(
         vec<string> $args,
-        ?int $timeout = null,
     ): Awaitable<\Hacklar\RedisReply> {
-        $this->begin();
+        $events = $this->events;
+        if ($events is null) return await $this->send($args);
+        $start = (float)\microtime(true);
+        $method = $args[0] ?? '';
+        $parameters = \HH\Lib\Vec\drop($args, 1);
         try {
-            await $this->write(self::encode($args));
-            return await self::reply($this->reader, 0, $timeout);
-        } catch (\Hacklar\RedisCommandError $error) {
-            // A top-level error has no remaining bytes. An embedded error can
-            // leave further elements unread, so this socket cannot be reused.
-            if ($error->nested) $this->close();
-            throw $error;
+            $result = await $this->send($args);
+        } catch (\Throwable $e) {
+            await $this->event(
+                new \Illuminate\Redis\Events\CommandFailed(
+                    $method,
+                    $this->parseParametersForEvent($parameters),
+                    $e,
+                    $this,
+                ),
+            );
+            throw $e;
+        }
+        $time =
+            \HH\Lib\Math\round(((float)\microtime(true) - $start) * 1000.0, 2);
+        await $this->event(new \Illuminate\Redis\Events\CommandExecuted(
+            $method,
+            $this->parseParametersForEvent($parameters),
+            $time,
+            $this,
+        ));
+        return $result;
+    }
+
+    private async function send(
+        vec<string> $args,
+    ): Awaitable<\Hacklar\RedisReply> {
+        $cluster = $this->topology;
+        if ($cluster is nonnull) return await $cluster->request($args);
+        $connection = await $this->acquire();
+        try {
+            $reply = await $connection->request($args, $this->responseTimeout);
         } catch (\Throwable $error) {
-            $this->close();
+            $this->release($connection);
             throw $error;
-        } finally {
-            $this->reading = false;
+        }
+        $this->release($connection);
+        return $reply;
+    }
+
+    // An idle socket, or a new one when none is idle.
+    private async function acquire(
+    ): Awaitable<\HackCompat\Redis\RespConnection> {
+        $idle = $this->idle->value;
+        while (!C\is_empty($idle)) {
+            $connection = C\lastx($idle);
+            $idle = \HH\Lib\Vec\take($idle, C\count($idle) - 1);
+            $this->idle->value = $idle;
+            if (!$connection->isClosed()) return $connection;
+        }
+        return await $this->open(tuple($this->host, $this->port));
+    }
+
+    // Returns a socket to the idle pool, or closes it when it failed or
+    // the pool is full.
+    private function release(
+        \HackCompat\Redis\RespConnection $connection,
+    ): void {
+        if ($connection->isClosed()) return;
+        if (C\count($this->idle->value) >= self::IDLE_SOCKETS) {
+            $connection->close();
+            return;
+        }
+        $this->idle->value[] = $connection;
+    }
+
+    public async function dedicated(
+        ?string $key = null,
+    ): Awaitable<\HackCompat\Redis\RespConnection> {
+        $cluster = $this->topology;
+        if ($cluster is null)
+            return await $this->open(tuple($this->host, $this->port));
+        if ($key is nonnull) return await $cluster->dedicated($key);
+        list($_, $connection) = await $cluster->open();
+        return $connection;
+    }
+
+    private async function open(
+        \Hacklar\RedisNode $node,
+    ): Awaitable<\HackCompat\Redis\RespConnection> {
+        $unix = $this->unix;
+        if ($this->tls)
+            $socket = await \Hacklar\RedisTlsStream::connect(
+                $node[0],
+                $node[1],
+                $this->caFile,
+                $this->connectTimeout,
+            );
+        else if ($unix is null)
+            $socket = await TCP\connect_async(
+                $node[0],
+                $node[1],
+                shape('timeout_ns' => $this->connectTimeout),
+            );
+        else
+            $socket = await Unix\connect_async(
+                $unix,
+                shape('timeout_ns' => $this->connectTimeout),
+            );
+        $connection = new \HackCompat\Redis\RespConnection($socket);
+        try {
+            if ($this->password !== '') {
+                $auth = $this->username === ''
+                    ? vec['AUTH', $this->password]
+                    : vec['AUTH', $this->username, $this->password];
+                invariant(
+                    await $connection->request(
+                        $auth,
+                        $this->responseTimeout,
+                    ) ===
+                        'OK',
+                    'Redis AUTH failed',
+                );
+            }
+            if ($this->database !== 0)
+                invariant(
+                    await $connection->request(
+                        vec['SELECT', (string)$this->database],
+                        $this->responseTimeout,
+                    ) ===
+                        'OK',
+                    'Redis SELECT failed',
+                );
+            if ($this->clientName !== '')
+                invariant(
+                    await $connection->request(
+                        vec['CLIENT', 'SETNAME', $this->clientName],
+                        $this->responseTimeout,
+                    ) ===
+                        'OK',
+                    'Redis rejected the client name',
+                );
+            return $connection;
+        } catch (\Throwable $error) {
+            $connection->close();
+            throw $error;
         }
     }
 
     public async function pipeline(
         vec<vec<string>> $commands,
-        bool $transaction,
-        ?int $timeout,
+        bool $transaction = false,
     ): Awaitable<vec<\Hacklar\RedisReply>> {
-        $this->begin();
+        $cluster = $this->topology;
+        if ($cluster is nonnull)
+            return await $cluster->pipeline($commands, $transaction);
+        $connection = await $this->acquire();
         try {
-            $frames = vec[];
-            if ($transaction) $frames[] = self::encode(vec['MULTI']);
-            foreach ($commands as $args)
-                $frames[] = self::encode($args);
-            if ($transaction) $frames[] = self::encode(vec['EXEC']);
-            if (C\is_empty($frames)) return vec[];
-            await $this->write(Str\join($frames, ''));
-            if ($transaction)
-                invariant(
-                    await self::reply($this->reader, 0, $timeout) === 'OK',
-                    'Cannot start Redis transaction',
-                );
-            $results = vec[];
-            foreach ($commands as $_) {
-                $result = await self::reply($this->reader, 0, $timeout);
-                if ($transaction)
-                    invariant(
-                        $result === 'QUEUED',
-                        'Redis command was not queued',
-                    );
-                else $results[] = $result;
-            }
-            if (!$transaction) return $results;
-            $all = await self::reply($this->reader, 0, $timeout);
-            invariant($all is vec<_>, 'Redis transaction aborted');
-            foreach ($all as $item) {
-                invariant(
-                    $item is null ||
-                        $item is string ||
-                        $item is int ||
-                        $item is vec<_>,
-                    'Invalid MULTI reply',
-                );
-                $results[] = $item;
-            }
-            return $results;
+            $replies = await $connection->pipeline(
+                $commands,
+                $transaction,
+                $this->responseTimeout,
+            );
         } catch (\Throwable $error) {
-            $this->close();
+            $this->release($connection);
             throw $error;
-        } finally {
-            $this->reading = false;
         }
+        $this->release($connection);
+        return $replies;
     }
 
-    public async function openSubscription(
-        vec<string> $names,
-        bool $patterns,
-        int $timeout,
+    public async function publish(
+        string $channel,
+        string $payload,
+    ): Awaitable<int> {
+        return (await $this->command(vec['PUBLISH', $channel, $payload]))
+            as int;
+    }
+
+    // Subscribe to a set of given channels for messages, calling the
+    // callback with each message and its channel until the subscription
+    // closes.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public async function subscribe(
+        vec<string> $channels,
+        (function(string, string): Awaitable<void>) $callback,
     ): Awaitable<void> {
-        $this->begin();
+        await $this->listenOn(
+            await $this->createSubscription($channels),
+            $callback,
+        );
+    }
+
+    // Subscribe to a set of given channels with wildcards.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public async function psubscribe(
+        vec<string> $channels,
+        (function(string, string): Awaitable<void>) $callback,
+    ): Awaitable<void> {
+        await $this->listenOn(
+            await $this->createSubscription($channels, true),
+            $callback,
+        );
+    }
+
+    private async function listenOn(
+        \Hacklar\RedisSubscription $subscription,
+        (function(string, string): Awaitable<void>) $callback,
+    ): Awaitable<void> {
         try {
-            $command = $patterns ? 'psubscribe' : 'subscribe';
-            await $this->write(
-                self::encode(
-                    \HH\Lib\Vec\concat(vec[Str\uppercase($command)], $names),
-                ),
-            );
-            foreach ($names as $index => $name) {
-                $reply = await self::reply($this->reader, 0, $timeout);
-                invariant(
-                    $reply === vec[$command, $name, $index + 1],
-                    'Unexpected Redis subscribe acknowledgement',
-                );
+            while (true) {
+                $message = await $subscription->next();
+                if ($message is null) return;
+                await $callback($message['payload'], $message['channel']);
             }
         } finally {
-            $this->reading = false;
+            $subscription->close();
         }
     }
 
-    public async function readMessage(): Awaitable<\Hacklar\RedisMessage> {
-        $this->begin();
-        try {
-            $reply = await self::reply($this->reader, 0, null);
-            invariant($reply is vec<_>, 'Invalid Redis message');
-            if (C\count($reply) === 3 && $reply[0] === 'message')
-                return shape(
-                    'channel' => $reply[1] as string,
-                    'pattern' => null,
-                    'payload' => $reply[2] as string,
+    // Get a ConcurrencyLimiter for the given name.
+    public function funnel(
+        string $name,
+    ): \Illuminate\Redis\Limiters\ConcurrencyLimiterBuilder {
+        return new \Illuminate\Redis\Limiters\ConcurrencyLimiterBuilder(
+            $this,
+            $name,
+        );
+    }
+
+    // Throttle a callback for a maximum number of executions over a given
+    // duration.
+    public function throttle(
+        string $name,
+    ): \Illuminate\Redis\Limiters\DurationLimiterBuilder {
+        return
+            new \Illuminate\Redis\Limiters\DurationLimiterBuilder($this, $name);
+    }
+
+    // Get the underlying Redis client: the connection itself.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function client(): this {
+        return $this;
+    }
+
+    // Format the given parameters for the event.
+    protected function parseParametersForEvent(
+        vec<string> $parameters,
+    ): vec<string> {
+        return $parameters;
+    }
+
+    // Fire the given event if possible.
+    protected async function event(RedisCommandEvent $event): Awaitable<void> {
+        await $this->events?->dispatch($event);
+    }
+
+    // Register a Redis command listener with the connection.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function listen(
+        (function(
+            \Illuminate\Redis\Events\CommandExecuted,
+        ): Awaitable<void>) $callback,
+    ): void {
+        $this->events?->listen(async $event ==> {
+            if ($event is \Illuminate\Redis\Events\CommandExecuted)
+                await $callback($event);
+            return null;
+        });
+    }
+
+    // Register a Redis command failure listener with the connection.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function listenForFailures(
+        (function(
+            \Illuminate\Redis\Events\CommandFailed,
+        ): Awaitable<void>) $callback,
+    ): void {
+        $this->events?->listen(async $event ==> {
+            if ($event is \Illuminate\Redis\Events\CommandFailed)
+                await $callback($event);
+            return null;
+        });
+    }
+
+    // Get the connection name.
+    public function getName(): ?string {
+        return $this->name;
+    }
+
+    // Set the connections name.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public function setName(string $name): this {
+        $this->name = $name;
+        return $this;
+    }
+
+    // Get the event dispatcher used by the connection.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function getEventDispatcher(
+    ): ?\Illuminate\Events\Dispatcher<RedisCommandEvent> {
+        return $this->events;
+    }
+
+    // Set the event dispatcher instance on the connection.
+    public function setEventDispatcher(
+        \Illuminate\Events\Dispatcher<RedisCommandEvent> $events,
+    ): void {
+        $this->events = $events;
+    }
+
+    // Unset the event dispatcher instance on the connection.
+    public function unsetEventDispatcher(): void {
+        $this->events = null;
+    }
+
+    // Determine if the given key contains a hash tag.
+    public static function hasHashTag(string $key): bool {
+        $open = Str\search($key, '{');
+        if ($open is null) return false;
+        $close = Str\search($key, '}', $open + 1);
+        return $close is nonnull && $close - $open > 1;
+    }
+
+    // Open a subscription to the channels, or to patterns when $patterns
+    // is true. Laravel's createSubscription takes the callback; here the
+    // subscription is returned for the caller to read.
+    public async function createSubscription(
+        vec<string> $names,
+        bool $patterns = false,
+    ): Awaitable<\Hacklar\RedisSubscription> {
+        invariant(
+            !C\is_empty($names),
+            'Expected at least one Redis channel or pattern',
+        );
+        $names = vec(keyset($names));
+        $connect = async () ==> {
+            $connection = await $this->dedicated();
+            try {
+                await $connection->openSubscription(
+                    $names,
+                    $patterns,
+                    $this->responseTimeout,
                 );
-            invariant(
-                C\count($reply) === 4 && $reply[0] === 'pmessage',
-                'Invalid Redis message type',
-            );
-            return shape(
-                'channel' => $reply[2] as string,
-                'pattern' => $reply[1] as string,
-                'payload' => $reply[3] as string,
-            );
-        } finally {
-            $this->reading = false;
-        }
-    }
-
-    private function begin(): void {
-        invariant(!$this->closed, 'Redis connection is closed');
-        invariant(
-            !$this->reading,
-            'Redis connection already has a pending operation',
-        );
-        $this->reading = true;
-    }
-
-    private function write(string $data): Awaitable<void> {
-        return $this->socket->writeAllAsync($data, \Hacklar\Redis::TIMEOUT_NS);
-    }
-
-    private static function encode(vec<string> $args): string {
-        invariant(!C\is_empty($args), 'Empty Redis command');
-        $parts = vec['*'.(string)C\count($args)];
-        foreach ($args as $arg) {
-            $parts[] = '$'.(string)Str\length($arg);
-            $parts[] = $arg;
-        }
-        return Str\join($parts, "\r\n")."\r\n";
-    }
-    private static async function reply(
-        IO\BufferedReader $reader,
-        int $depth,
-        ?int $timeout,
-    ): Awaitable<\Hacklar\RedisReply> {
-        invariant($depth <= 64, 'Redis reply exceeds nesting limit');
-        $type = await $reader->readByteAsync($timeout);
-        $line = '';
-        while (Str\length($line) <= 4096) {
-            $byte = await $reader->readByteAsync($timeout);
-            if ($byte === "\r") break;
-            $line .= $byte;
-        }
-        $end = await $reader->readByteAsync($timeout);
-        invariant(
-            Str\length($line) <= 4096 && $end === "\n",
-            'Invalid Redis reply',
-        );
-        if ($type === '+') return $line;
-        if ($type === '-')
-            throw new \Hacklar\RedisCommandError($line, $depth > 0);
-        $size = (int)$line;
-        invariant((string)$size === $line, 'Invalid Redis integer');
-        if ($type === ':') return $size;
-        if ($type === '*') {
-            invariant(
-                $size >= -1 && $size <= 1048576,
-                'Invalid Redis array length',
-            );
-            if ($size === -1) return null;
-            $items = vec[];
-            for ($i = 0; $i < $size; $i++)
-                $items[] = await self::reply($reader, $depth + 1, $timeout);
-            return $items;
-        }
-        invariant(
-            $type === '$' && $size >= -1 && $size <= 536870912,
-            'Expected scalar Redis reply',
-        );
-        if ($size === -1) return null;
-        $body = await $reader->readFixedSizeAsync($size + 2, $timeout);
-        invariant(Str\ends_with($body, "\r\n"), 'Invalid Redis bulk reply');
-        return Str\slice($body, 0, $size);
+                return $connection;
+            } catch (\Throwable $error) {
+                $connection->close();
+                throw $error;
+            }
+        };
+        $connection = await $connect();
+        return new \Hacklar\RedisSubscription($connection, $connect);
     }
 }

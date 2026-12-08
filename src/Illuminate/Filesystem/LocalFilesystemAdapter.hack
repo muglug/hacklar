@@ -1,9 +1,9 @@
 namespace Illuminate\Filesystem;
 
 use namespace HH\Lib\{C, File, IO, Regex, Str, Vec};
-final class LocalFilesystemAdapter implements \Hacklar\ConditionalDisk {
-    use \HackCompat\Filesystem\FilesystemAdapterMethods;
-    use \Illuminate\Support\Traits\Conditionable;
+final class LocalFilesystemAdapter
+    extends FilesystemAdapter
+    implements \Hacklar\ConditionalDisk {
 
     public function __construct(private string $root) {
         invariant(\is_dir($root), 'Storage root must exist');
