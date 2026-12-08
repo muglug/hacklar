@@ -107,6 +107,20 @@ final class URL extends Facade {
         return static::getFacadeRoot()->formatScheme($secure);
     }
 
+    public static function formattedPath(
+        string $path,
+        ?\Illuminate\Routing\Route $route,
+    ): string {
+        return static::getFacadeRoot()->formattedPath($path, $route);
+    }
+
+    public static function formattedRoot(
+        string $root,
+        ?\Illuminate\Routing\Route $route,
+    ): string {
+        return static::getFacadeRoot()->formattedRoot($root, $route);
+    }
+
     public static function full(\Illuminate\Http\Request $request): string {
         return static::getFacadeRoot()->full($request);
     }
@@ -199,6 +213,10 @@ final class URL extends Facade {
         return static::getFacadeRoot()->resolveMissingNamedRoutesUsing(
             $missingNamedRouteResolver,
         );
+    }
+
+    public static function rootUrl(): \Illuminate\Routing\UrlRoot {
+        return static::getFacadeRoot()->rootUrl();
     }
 
     public static function route(

@@ -10,6 +10,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
         Arrayable<string, mixed>,
         \JsonSerializable,
         \Illuminate\Contracts\Broadcasting\HasBroadcastChannel,
+        \Illuminate\Contracts\Routing\UrlRoutable,
         \HackCompat\Database\EloquentModel {
     use \Illuminate\Database\Eloquent\Concerns\GuardsAttributes;
     use \Illuminate\Database\Eloquent\Concerns\HasAttributes<TFields>;

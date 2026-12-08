@@ -118,9 +118,10 @@ final class ApplicationBuilder {
                 if (!$router->hasMiddlewareGroup($group))
                     $router->middlewareGroup($group, vec[]);
                 $router->group(
-                    $prefix,
-                    '',
-                    vec[MiddlewareReference::group($group)],
+                    shape(
+                        'prefix' => $prefix,
+                        'middleware' => vec[MiddlewareReference::group($group)],
+                    ),
                     $routes ==> $loader($routes, $services),
                 );
             },

@@ -45,11 +45,13 @@ async function configured_route_middleware(): Awaitable<void> {
                 tracing_route_middleware($trace, 'group'),
             ]);
             $router->group(
-                '/api',
-                'api.',
-                vec[
-                    MiddlewareReference::group('stack'),
-                ],
+                shape(
+                    'prefix' => '/api',
+                    'as' => 'api.',
+                    'middleware' => vec[
+                        MiddlewareReference::group('stack'),
+                    ],
+                ),
                 $routes ==> {
                     $route = $routes
                         ->named(
@@ -147,9 +149,10 @@ async function excluded_route_middleware(): Awaitable<void> {
                     vec[MiddlewareReference::group('leaf')],
                 );
             $router->group(
-                '/api',
-                '',
-                vec[$group, $sameBehavior],
+                shape(
+                    'prefix' => '/api',
+                    'middleware' => vec[$group, $sameBehavior],
+                ),
                 $routes ==> {
                     $route = $routes->get('/allowed', async $request ==> {
                         $trace->value[] = 'handler';

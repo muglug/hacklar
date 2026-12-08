@@ -5418,6 +5418,122 @@
     "Illuminate\\Foundation\\Console\\RouteClearCommand": {
       "hack": "src/Illuminate/Foundation/Console/RouteClearCommand.hack",
       "php": "src/Illuminate/Foundation/Console/RouteClearCommand.php"
+    },
+    "Illuminate\\Contracts\\Routing\\ResponseFactory": {
+      "hack": "src/Illuminate/Contracts/Routing/ResponseFactory.hack",
+      "php": "src/Illuminate/Contracts/Routing/ResponseFactory.php"
+    },
+    "Illuminate\\Contracts\\Routing\\UrlRoutable": {
+      "hack": "src/Illuminate/Contracts/Routing/UrlRoutable.hack",
+      "php": "src/Illuminate/Contracts/Routing/UrlRoutable.php"
+    },
+    "Illuminate\\Routing\\ResponseFactory": {
+      "hack": "src/Illuminate/Routing/ResponseFactory.hack",
+      "php": "src/Illuminate/Routing/ResponseFactory.php"
+    },
+    "Illuminate\\Routing\\ViewController": {
+      "hack": "src/Illuminate/Routing/ViewController.hack",
+      "php": "src/Illuminate/Routing/ViewController.php"
+    },
+    "Illuminate\\Routing\\RoutingServiceProvider": {
+      "hack": "src/Illuminate/Routing/RoutingServiceProvider.hack",
+      "php": "src/Illuminate/Routing/RoutingServiceProvider.php"
+    },
+    "Illuminate\\Routing\\Console\\ControllerMakeCommand": {
+      "hack": "src/Illuminate/Routing/Console/ControllerMakeCommand.hack",
+      "php": "src/Illuminate/Routing/Console/ControllerMakeCommand.php"
+    },
+    "Illuminate\\Routing\\Console\\MiddlewareMakeCommand": {
+      "hack": "src/Illuminate/Routing/Console/MiddlewareMakeCommand.hack",
+      "php": "src/Illuminate/Routing/Console/MiddlewareMakeCommand.php"
+    },
+    "Illuminate\\Routing\\AbstractRouteCollection": {
+      "hack": "src/Illuminate/Routing/AbstractRouteCollection.hack",
+      "php": "src/Illuminate/Routing/AbstractRouteCollection.php"
+    },
+    "Illuminate\\Routing\\RouteCollection": {
+      "hack": "src/Illuminate/Routing/RouteCollection.hack",
+      "php": "src/Illuminate/Routing/RouteCollection.php"
+    },
+    "Illuminate\\Routing\\RouteCollectionInterface": {
+      "hack": "src/Illuminate/Routing/RouteCollectionInterface.hack",
+      "php": "src/Illuminate/Routing/RouteCollectionInterface.php"
+    },
+    "Illuminate\\Routing\\Matching\\ValidatorInterface": {
+      "hack": "src/Illuminate/Routing/Matching/ValidatorInterface.hack",
+      "php": "src/Illuminate/Routing/Matching/ValidatorInterface.php"
+    },
+    "Illuminate\\Routing\\Matching\\HostValidator": {
+      "hack": "src/Illuminate/Routing/Matching/HostValidator.hack",
+      "php": "src/Illuminate/Routing/Matching/HostValidator.php"
+    },
+    "Illuminate\\Routing\\Matching\\MethodValidator": {
+      "hack": "src/Illuminate/Routing/Matching/MethodValidator.hack",
+      "php": "src/Illuminate/Routing/Matching/MethodValidator.php"
+    },
+    "Illuminate\\Routing\\Matching\\SchemeValidator": {
+      "hack": "src/Illuminate/Routing/Matching/SchemeValidator.hack",
+      "php": "src/Illuminate/Routing/Matching/SchemeValidator.php"
+    },
+    "Illuminate\\Routing\\Matching\\UriValidator": {
+      "hack": "src/Illuminate/Routing/Matching/UriValidator.hack",
+      "php": "src/Illuminate/Routing/Matching/UriValidator.php"
+    },
+    "Illuminate\\Routing\\RouteRegistrar": {
+      "hack": "src/Illuminate/Routing/RouteRegistrar.hack",
+      "php": "src/Illuminate/Routing/RouteRegistrar.php"
+    },
+    "Illuminate\\Routing\\RouteUrlGenerator": {
+      "hack": "src/Illuminate/Routing/RouteUrlGenerator.hack",
+      "php": "src/Illuminate/Routing/RouteUrlGenerator.php"
+    },
+    "Illuminate\\Routing\\RouteParameterBinder": {
+      "hack": "src/Illuminate/Routing/RouteParameterBinder.hack",
+      "php": "src/Illuminate/Routing/RouteParameterBinder.php"
+    },
+    "Illuminate\\Routing\\Controller": {
+      "hack": "src/Illuminate/Routing/Controller.hack",
+      "php": "src/Illuminate/Routing/Controller.php"
+    },
+    "Illuminate\\Routing\\ControllerMiddlewareOptions": {
+      "hack": "src/Illuminate/Routing/ControllerMiddlewareOptions.hack",
+      "php": "src/Illuminate/Routing/ControllerMiddlewareOptions.php"
+    },
+    "Illuminate\\Routing\\Attributes\\Controllers\\Authorize": {
+      "hack": "src/Illuminate/Routing/Attributes/Controllers/Authorize.hack",
+      "php": "src/Illuminate/Routing/Attributes/Controllers/Authorize.php"
+    },
+    "Illuminate\\Routing\\Attributes\\Controllers\\Middleware": {
+      "hack": "src/Illuminate/Routing/Attributes/Controllers/Middleware.hack",
+      "php": "src/Illuminate/Routing/Attributes/Controllers/Middleware.php"
+    },
+    "Illuminate\\Routing\\Attributes\\Controllers\\WithoutMiddleware": {
+      "hack": "src/Illuminate/Routing/Attributes/Controllers/WithoutMiddleware.hack",
+      "php": "src/Illuminate/Routing/Attributes/Controllers/WithoutMiddleware.php"
+    },
+    "Illuminate\\Routing\\CallableDispatcher": {
+      "hack": "src/Illuminate/Routing/CallableDispatcher.hack",
+      "php": "src/Illuminate/Routing/CallableDispatcher.php"
+    },
+    "Illuminate\\Routing\\Contracts\\CallableDispatcher": {
+      "hack": "src/Illuminate/Routing/Contracts/CallableDispatcher.hack",
+      "php": "src/Illuminate/Routing/Contracts/CallableDispatcher.php"
+    },
+    "Illuminate\\Routing\\Contracts\\ControllerDispatcher": {
+      "hack": "src/Illuminate/Routing/Contracts/ControllerDispatcher.hack",
+      "php": "src/Illuminate/Routing/Contracts/ControllerDispatcher.php"
+    },
+    "Illuminate\\Routing\\Middleware\\SubstituteBindings": {
+      "hack": "src/Illuminate/Routing/Middleware/SubstituteBindings.hack",
+      "php": "src/Illuminate/Routing/Middleware/SubstituteBindings.php"
+    },
+    "Illuminate\\Contracts\\Routing\\BindingRegistrar": {
+      "hack": "src/Illuminate/Contracts/Routing/BindingRegistrar.hack",
+      "php": "src/Illuminate/Contracts/Routing/BindingRegistrar.php"
+    },
+    "Illuminate\\Contracts\\Routing\\Registrar": {
+      "hack": "src/Illuminate/Contracts/Routing/Registrar.hack",
+      "php": "src/Illuminate/Contracts/Routing/Registrar.php"
     }
   },
   "php_dependency_paths": {
@@ -5444,6 +5560,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "fdf3ad136353589e851f4c57ffccdb726e0b5c77e7ed57effdaeedd686e6c931",
+  "upstream_snapshot_sha256": "21f5ae228a5ec6a9a86a17528d6e8fb223c67ee46c13d78d51b3d2b387d89c11",
   "baseline": "laravel-parity-baseline.json"
 }

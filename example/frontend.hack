@@ -33,13 +33,15 @@ function frontendRoutes(
             $inertia->asset($r->route()?->originalParameter('asset') ?? ''),
     );
     $routes->group(
-        '/app',
-        'app.',
-        vec[
-            (\Illuminate\Http\Request $r, \HackCompat\Handler $next) ==>
-                $sessions->handle($r, $next),
-            \Laravel\Inertia\Inertia::redirects<>,
-        ],
+        shape(
+            'prefix' => '/app',
+            'as' => 'app.',
+            'middleware' => vec[
+                (\Illuminate\Http\Request $r, \HackCompat\Handler $next) ==>
+                    $sessions->handle($r, $next),
+                \Laravel\Inertia\Inertia::redirects<>,
+            ],
+        ),
         $routes ==> {
             $routes->get('/', async $r ==> {
                 $terms = ($r->query('q') |> $$ is string ? $$ : '');

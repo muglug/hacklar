@@ -289,7 +289,7 @@ final class HttpRequestTest extends TestCase {
 
         $request->setRouteResolver(() ==> {
             $route = self::route('/foo/bar')->name('foo.bar');
-            $route->bind(dict[]);
+            $route->bind($request);
 
             return $route;
         });
@@ -304,7 +304,7 @@ final class HttpRequestTest extends TestCase {
 
         $request->setRouteResolver(() ==> {
             $route = self::route('/foo/{required}/{optional?}');
-            $route->bind(dict['required' => 'bar']);
+            $route->bind($request);
 
             return $route;
         });
@@ -626,7 +626,7 @@ final class HttpRequestTest extends TestCase {
 
         $request->setRouteResolver(() ==> {
             $route = self::route('/foo/bar/{id}/{name}');
-            $route->bind(dict[]);
+            $route->bind($request);
             $route->setParameter('id', 'foo');
             $route->setParameter('name', 'Taylor');
 
@@ -1863,7 +1863,7 @@ final class HttpRequestTest extends TestCase {
         $request = self::withServer(dict[]);
         $request->setRouteResolver(() ==> {
             $route = self::route('/foo/bar/{id}');
-            $route->bind(dict[]);
+            $route->bind($request);
 
             return $route;
         });
@@ -1919,7 +1919,7 @@ final class HttpRequestTest extends TestCase {
         );
         $request->setRouteResolver(() ==> {
             $route = self::route('/example/{foo}/{xyz?}/{undefined?}');
-            $route->bind(dict['foo' => 'bar']);
+            $route->bind($request);
 
             return $route;
         });
@@ -1944,7 +1944,7 @@ final class HttpRequestTest extends TestCase {
         $request = Request::create('/');
         $request->setRouteResolver(() ==> {
             $route = self::route('/');
-            $route->bind(dict[]);
+            $route->bind($request);
 
             return $route;
         });

@@ -146,7 +146,7 @@ final class BroadcastManager implements FactoryContract {
         \HackCompat\Handler $handler,
     ): void {
         $router ??= $this->app->get<\Illuminate\Routing\Router>();
-        $router->groupWith(
+        $router->group(
             $attributes ??
                 shape(
                     'middleware' =>

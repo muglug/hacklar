@@ -114,6 +114,7 @@ final class Application
         // As Laravel's registerBaseBindings does: the newest application's
         // container is the global one.
         \Illuminate\Container\Container::setInstance($this->services);
+        $this->routes->setContainer($this->services);
         $this->services->instance<Application>($this);
         $this->services
             ->instance<\Illuminate\Contracts\Foundation\Application>($this);
@@ -1232,7 +1233,7 @@ final class Application
 
     public function routes(): vec<\Illuminate\Routing\Route> {
         $this->bootstrapPendingRoutes();
-        return $this->routes->getRoutes();
+        return $this->routes->getRoutes()->getRoutes();
     }
     public function terminating((function(): Awaitable<void>) $callback): this {
         $this->terminatingCallbacks[] = $callback;

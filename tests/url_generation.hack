@@ -142,7 +142,7 @@ async function action_urls(UrlGenerator $urls): Awaitable<void> {
         ->withServices($services ==> $services->instance<UrlGenerator>($urls))
         ->withRouting(null, shape(
             'web' => (Router $router, Container $_services) ==> {
-                $router->groupWith(
+                $router->group(
                     shape('domain' => '{tenant:slug}.example.test'),
                     (Router $group) ==> {
                         $group->get('/records/{record:slug}/{tab?}', $action);

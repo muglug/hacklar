@@ -342,50 +342,53 @@ async function model_lookup_route_bindings(Executor $db): Awaitable<void> {
                     '/api/global/1/Other',
                 'Binding fields leave named-route parameters unchanged',
             );
-            $router->group('/api/inline/{user:email}', 'inline.', vec[], $group ==> {
-                $required = $group->named(Method::GET, 'show', '/posts/{post:title}', $handler)
-                    ->bindModels($bindings);
-                $optional = $group->named(
-                    Method::GET,
-                    'optional',
-                    '/optional/{post:title?}',
-                    async (Request $request) ==> {
+            $router->group(
+                shape('prefix' => '/api/inline/{user:email}', 'as' => 'inline.'),
+                $group ==> {
+                    $required = $group->named(Method::GET, 'show', '/posts/{post:title}', $handler)
+                        ->bindModels($bindings);
+                    $optional = $group->named(
+                        Method::GET,
+                        'optional',
+                        '/optional/{post:title?}',
+                        async (Request $request) ==> {
+                            $route = $request->route() as nonnull;
+                            $user = $route->parameter('user') as Users;
+                            $post = $route->parameter('post');
+                            return new Response(
+                                $user->name.':'.($post is Posts ? $post->title : 'list'),
+                                200,
+                            );
+                        },
+                    )
+                        ->bindModels($bindings);
+                    $group->where('inline.optional', 'post', $value ==> $value !== 'Second');
+                    $wildcard = $group->named(Method::GET, 'files', '/files/{tail...}', async (Request $request) ==> {
                         $route = $request->route() as nonnull;
-                        $user = $route->parameter('user') as Users;
-                        $post = $route->parameter('post');
-                        return new Response(
-                            $user->name.':'.($post is Posts ? $post->title : 'list'),
-                            200,
-                        );
-                    },
-                )
-                    ->bindModels($bindings);
-                $group->where('inline.optional', 'post', $value ==> $value !== 'Second');
-                $wildcard = $group->named(Method::GET, 'files', '/files/{tail...}', async (Request $request) ==> {
-                    $route = $request->route() as nonnull;
-                    return new Response($route->originalParameter('tail') ?? '', 200);
-                });
-                invariant(
-                    $required->uri() === '/api/inline/{user}/posts/{post}' &&
-                        $required->parameterNames() === vec['user', 'post'] &&
-                        $optional->uri() === '/api/inline/{user}/optional/{post?}' &&
-                        $optional->bindingFields() === dict['user' => 'email', 'post' => 'title'] &&
-                        $wildcard->uri() === '/api/inline/{user}/files/{tail...}' &&
-                        $group->url('inline.show', dict[
-                            'user' => 'user4@example.org',
-                            'post' => 'A / B?',
-                        ]) ===
-                            '/api/inline/user4%40example.org/posts/A%20%2F%20B%3F' &&
-                        $group->url('inline.optional', dict['user' => 'user1@example.org']) ===
-                            '/api/inline/user1%40example.org/optional' &&
-                        $group->url('inline.files', dict[
-                            'user' => 'user1@example.org',
-                            'tail' => 'reports/Q 1',
-                        ]) ===
-                            '/api/inline/user1%40example.org/files/reports/Q%201',
-                    'Inline binding fields are independent of the named URI and wildcard segments',
-                );
-            });
+                        return new Response($route->originalParameter('tail') ?? '', 200);
+                    });
+                    invariant(
+                        $required->uri() === '/api/inline/{user}/posts/{post}' &&
+                            $required->parameterNames() === vec['user', 'post'] &&
+                            $optional->uri() === '/api/inline/{user}/optional/{post?}' &&
+                            $optional->bindingFields() === dict['user' => 'email', 'post' => 'title'] &&
+                            $wildcard->uri() === '/api/inline/{user}/files/{tail...}' &&
+                            $group->url('inline.show', dict[
+                                'user' => 'user4@example.org',
+                                'post' => 'A / B?',
+                            ]) ===
+                                '/api/inline/user4%40example.org/posts/A%20%2F%20B%3F' &&
+                            $group->url('inline.optional', dict['user' => 'user1@example.org']) ===
+                                '/api/inline/user1%40example.org/optional' &&
+                            $group->url('inline.files', dict[
+                                'user' => 'user1@example.org',
+                                'tail' => 'reports/Q 1',
+                            ]) ===
+                                '/api/inline/user1%40example.org/files/reports/Q%201',
+                        'Inline binding fields are independent of the named URI and wildcard segments',
+                    );
+                },
+            );
             $router->pendingApiResource('stories', '/api/stories/{user:email}', shape(
                 'show' => $handler,
             ))
@@ -610,6 +613,13 @@ async function model_static_queries(Executor $db): Awaitable<void> {
     invariant($unresolved, 'Static queries need a resolver');
 }
 
+// Models are UrlRoutable, as Laravel's are.
+function url_routable_key(
+    \Illuminate\Contracts\Routing\UrlRoutable $model,
+): (string, mixed) {
+    return tuple($model->getRouteKeyName(), $model->getRouteKey());
+}
+
 async function model_identity(Executor $db): Awaitable<void> {
     $user = await Users::findOrFail($db, 1);
     $again = await Users::findOrFail($db, 1);
@@ -620,6 +630,7 @@ async function model_identity(Executor $db): Awaitable<void> {
             $user->getQualifiedKeyName() === 'users.id' &&
             $user->getRouteKeyName() === 'id' &&
             $user->getRouteKey() === 1 &&
+            url_routable_key($user) === tuple('id', 1) &&
             $user->getForeignKey() === 'users_id',
         'Models report their key names and values',
     );
