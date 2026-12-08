@@ -9,8 +9,9 @@ use type Illuminate\Redis\RedisManager;
  * connection's own prefix is applied to every key, as phpredis'
  * OPT_PREFIX does, ahead of the store prefix.
  *
- * Tags use the generic TaggedCache namespaces; Laravel's RedisTaggedCache
- * (tag entry sets flushed with a Lua scan) is not ported.
+ * Tags are RedisTaggedCache, whose entries are tracked in sorted sets
+ * (RedisTagSet). currentTags() returns the tag names as a vec rather than
+ * a LazyCollection.
  */
 final class RedisStore
     extends TaggableStore
@@ -192,6 +193,55 @@ final class RedisStore
         }
         await $this->lockConnection()->command(vec['FLUSHDB']);
         return true;
+    }
+
+    // Remove all expired tag set entries.
+    public async function flushStaleTags(): Awaitable<void> {
+        foreach (Vec\chunk(await $this->currentTags(), 1000) as $tags) {
+            await $this->tags($tags)->flushStale();
+        }
+    }
+
+    // Begin executing a new tags operation.
+    <<__Override>>
+    public function tags(TagNames $names, string ...$more): RedisTaggedCache {
+        return new RedisTaggedCache(
+            $this,
+            new RedisTagSet($this, TaggableStore::tagNames($names, $more)),
+        );
+    }
+
+    // Get all of the cache tags currently being used.
+    protected async function currentTags(
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        int $chunkSize = 1000,
+    ): Awaitable<vec<string>> {
+        $connection = $this->connection();
+        $prefix = $connection->prefixed($this->getPrefix());
+        $tags = keyset[];
+        $cursor = '0';
+        do {
+            $scanResult = await $connection->request(vec[
+                'SCAN',
+                $cursor,
+                'MATCH',
+                $prefix.'tag:*:entries',
+                'COUNT',
+                (string)$chunkSize,
+            ]);
+            if (!($scanResult is vec<_>) || C\count($scanResult) !== 2) break;
+            $cursor = (string)$scanResult[0];
+            $chunk = $scanResult[1];
+            if (!($chunk is vec<_>)) break;
+            foreach ($chunk as $tagKey) {
+                $name = \Illuminate\Support\Str::match(
+                    '/^'.\preg_quote($prefix, '/').'tag:(.*):entries$/',
+                    (string)$tagKey,
+                );
+                if ($name !== '') $tags[] = $name;
+            }
+        } while ($cursor !== '0');
+        return vec($tags);
     }
 
     public function connection(): \Hacklar\Redis {

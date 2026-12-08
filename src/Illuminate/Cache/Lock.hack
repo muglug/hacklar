@@ -11,7 +11,7 @@ use type Illuminate\Contracts\Cache\LockTimeoutException;
  * when there is none; here acquire() covers the callback-less form, so the
  * callbacks are required and typed.
  */
-abstract class Lock {
+abstract class Lock implements \Illuminate\Contracts\Cache\Lock {
     use \Illuminate\Support\InteractsWithTime;
 
     protected string $owner;

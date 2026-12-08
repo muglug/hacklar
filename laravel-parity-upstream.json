@@ -239,6 +239,14 @@
       "git_blob": "f68de3bba6146bcb7cf9212b9ef78fdf393ef376",
       "sha256": "26bac08575c48c3cc4c5f95be8c86fc06a1079c4934c95fe95bc7221566b1139"
     },
+    "src/Illuminate/Cache/ApcStore.php": {
+      "git_blob": "196eb53915b835355dc39957969b6191074b7b40",
+      "sha256": "45e79f5e2cf2ccfeabbb8a8cfbddba29b9306c08aaf6054e2245487575a65082"
+    },
+    "src/Illuminate/Cache/ApcWrapper.php": {
+      "git_blob": "b1e460ba40a1474b96905a82e7eaf3b753654073",
+      "sha256": "3c38beb0fabaf7fa426b805c7adb92c1cd6f1a65cbe46de481f6745816ad37bc"
+    },
     "src/Illuminate/Cache/ArrayLock.php": {
       "git_blob": "6cf04dbfbd26e8320a87b20dbf55d795fa394457",
       "sha256": "3892be6df8312bb428f7cc739f8ccac289f8f9357b61596f543a5c1b81f5e147"
@@ -255,9 +263,21 @@
       "git_blob": "fc3b50ebd00f8872b76dc50145478e59e810d2e2",
       "sha256": "59870842273e881b430676643ae090af80fdc5bd40d6a476ef7e5fa80c3141b1"
     },
+    "src/Illuminate/Cache/CacheServiceProvider.php": {
+      "git_blob": "662d556a5af748b51b1913cd16f2d5d00a703098",
+      "sha256": "8dca04071c1e46f7010d80823d973e10f2d01959ea8387c66b1e4cecf551ffe2"
+    },
     "src/Illuminate/Cache/Console/ClearCommand.php": {
       "git_blob": "71198c900bb45df5d9f99bce509433844897cce6",
       "sha256": "46e859caa9320989608c4e4ae28e46ca9efe6eeede5579f0c64a5e68c7000ca0"
+    },
+    "src/Illuminate/Cache/Console/ForgetCommand.php": {
+      "git_blob": "bb34e039eb853270fd6770b1e06a99369bc47c56",
+      "sha256": "ded1d24ec02f70f40e4a550c8f735ab959c318c9ebb632213ffa40afeef41c74"
+    },
+    "src/Illuminate/Cache/Console/PruneStaleTagsCommand.php": {
+      "git_blob": "98a3e031acb6c9ac35ba1ab7749be877a1d2924b",
+      "sha256": "30c2e0b5b9351d9a59362a2cf87f796d0535fd35528c35134f4b97b5da72e307"
     },
     "src/Illuminate/Cache/DatabaseLock.php": {
       "git_blob": "3a51831e621c4f8c101a3ac8a1b0687f8c7f0f48",
@@ -355,6 +375,10 @@
       "git_blob": "2b8a2b10d0b510a70705454e4aa223035216d9e7",
       "sha256": "2f05d76f51f8e9da655377927134973777f8b9adbd4a65d6c6216d888c11e200"
     },
+    "src/Illuminate/Cache/HasCacheLock.php": {
+      "git_blob": "82ad9c2b31f50f6c9e9275503f1653a084fd1751",
+      "sha256": "33739d334764d779cac520b411e9853458f4c36971434e68802326142ef91598"
+    },
     "src/Illuminate/Cache/Limiters/ConcurrencyLimiter.php": {
       "git_blob": "f108fe663eed87a81ed76937e04f8912af1c64a1",
       "sha256": "2bb7bee3077e2869c5c067d9e8a183dea12d8c5dadd3137f55f6b4ae65d8ca71"
@@ -378,6 +402,10 @@
     "src/Illuminate/Cache/MemoizedStore.php": {
       "git_blob": "c2469fdfe2f43f1b18a85b174f229127511b5e6a",
       "sha256": "9d8947d578bfa8944460e8acd4bf80f0e55753d9c42a33b2aba61d437871abe0"
+    },
+    "src/Illuminate/Cache/MemoizedTaggedCache.php": {
+      "git_blob": "5f5420c742a93ad7729a07f71cfe4899bde8d938",
+      "sha256": "4f49df671758fe32f1ebb0453799f5c967731c403758751ecbedc5d4657fdfeb"
     },
     "src/Illuminate/Cache/NoLock.php": {
       "git_blob": "90aad2fcbd81d593018f1c9851b54ac830e17822",
@@ -410,6 +438,14 @@
     "src/Illuminate/Cache/RedisStore.php": {
       "git_blob": "885530e8dc0b778f3fb4ced4b0ad0fed2c578ed7",
       "sha256": "c6b1a70cbc38381683de46f527e305e19b879f8943eb67775720199b6e70c1df"
+    },
+    "src/Illuminate/Cache/RedisTagSet.php": {
+      "git_blob": "3716fc46fafd54c6fde20c2cd074d78d14570435",
+      "sha256": "81f24dd4eeda673cbb6a69e107baae3d18746a0b8608ea8e66fa903b9c952fc9"
+    },
+    "src/Illuminate/Cache/RedisTaggedCache.php": {
+      "git_blob": "af5a22337bce86e824abb6fcd4b2d41a048c97bb",
+      "sha256": "09752cf59be71b57855550edd899ca4a33e838eeee56ab1bb59c8e7e01d16b75"
     },
     "src/Illuminate/Cache/Repository.php": {
       "git_blob": "27734ce265af5964213f42bbfe75b692f121acb3",
@@ -947,9 +983,17 @@
       "git_blob": "7f4096af051e975e0318ef9b96e98c401399b593",
       "sha256": "b6c15aa4eb94cfb3e3857422f02f0d1dacdb1dbed98aceda17fd89f83222f20c"
     },
+    "src/Illuminate/Contracts/Events/ShouldBeDiscovered.php": {
+      "git_blob": "eb7cea0a7042bbb6baad76291e38fb0d7931cf68",
+      "sha256": "37604a9e13a7cd0eb94d6722195f6ed243b481a4799d7d45031c87bd5f464a68"
+    },
     "src/Illuminate/Contracts/Events/ShouldDispatchAfterCommit.php": {
       "git_blob": "8f1fbdd4d6979aa6178f80d357c70eaec28f497b",
       "sha256": "9a40a80ce5c6f69c1df0957a2293cb5ce3cd40e0ea8fd29f2c6f979d9e4b801e"
+    },
+    "src/Illuminate/Contracts/Events/ShouldHandleEventsAfterCommit.php": {
+      "git_blob": "8c70510370aaf07acab34d4c774da3bb3ce7b69d",
+      "sha256": "9642c41a60ef04670d7b513804bb99be00ba8fbe2a4cb67e2d667200d0d00e3d"
     },
     "src/Illuminate/Contracts/Filesystem/Cloud.php": {
       "git_blob": "86bea26a7c35ab75ba00e449fa42ea19e29cf7de",
@@ -1046,6 +1090,10 @@
     "src/Illuminate/Contracts/Pagination/Paginator.php": {
       "git_blob": "c456ab54c58fef22b57634317f25c859898981bb",
       "sha256": "55b2d38d4c9bc55d871f1e66cf4323ade5b8fcd55a9689adeb0b62716a8f20e5"
+    },
+    "src/Illuminate/Contracts/Pipeline/Hub.php": {
+      "git_blob": "1ae675f78a34b4dc9378e6aabb09d1ad8ee82ceb",
+      "sha256": "dead3b13dbe5237d07dc9987ea716e4a77f5b830ad1e325bbe452d23069def39"
     },
     "src/Illuminate/Contracts/Pipeline/Pipeline.php": {
       "git_blob": "e7dd6e02787cdf3aa700ceca1acc644ce4e314e1",
@@ -1266,6 +1314,10 @@
     "src/Illuminate/Cookie/CookieJar.php": {
       "git_blob": "858dff1aef8a23ca66546e7ef3cddbc1931a11a4",
       "sha256": "42a4713e05bb0aab0cebed485c6b73c835832999edd5babf2c1d80e959a580d8"
+    },
+    "src/Illuminate/Cookie/CookieServiceProvider.php": {
+      "git_blob": "7c82dc142e4bcf778c8b96c4666b75b229d9992d",
+      "sha256": "4aef7d874dae3713b52d632990d790fd8f0a67a1dc1c60a48c4edb54ff426994"
     },
     "src/Illuminate/Cookie/CookieValuePrefix.php": {
       "git_blob": "4e7206685e8761506f31fe3fff985c511b84f38c",
@@ -2251,9 +2303,25 @@
       "git_blob": "86fdef180c0e845c2d03a0265fa5960e6e5926a8",
       "sha256": "c5b2b9085eda523b1f347c17cb15f724d42296d0639551bf1d193b0ff0062c28"
     },
+    "src/Illuminate/Hashing/Argon2IdHasher.php": {
+      "git_blob": "cad03ba8d88a03fd85b17b79aff0a80099a394df",
+      "sha256": "13c4f29cf1ac4ccfa93c47c780010e369aaf76eb87754134e6f329b437388bc5"
+    },
+    "src/Illuminate/Hashing/ArgonHasher.php": {
+      "git_blob": "ad97135940afa057b8a6d9e1f9ce6b17cdbdb042",
+      "sha256": "87feccbded9f6df883e12dc74bb33dcd4b2693b1708fee94c13d61e5a02bf83b"
+    },
     "src/Illuminate/Hashing/BcryptHasher.php": {
       "git_blob": "16797c219b187ad9aedb8a86b36628418dd08a2e",
       "sha256": "822b8b255f055d052b55b9a9d4991899824b5a2683d951a8a04a3b8166940314"
+    },
+    "src/Illuminate/Hashing/HashManager.php": {
+      "git_blob": "f1d46998a1ac7f7660930f0f213a28dfe52c00dc",
+      "sha256": "8e92eab414ee928221cf454f7606c1e5cee68185568cf7d777f4997601a47ae4"
+    },
+    "src/Illuminate/Hashing/HashServiceProvider.php": {
+      "git_blob": "2ed56a428c080f0f317d8934089acfd68c46ebac",
+      "sha256": "a6a6d967f09348f891402727f936c3e6451022a496f68812ab1c50eafdd7cfb6"
     },
     "src/Illuminate/Http/Client/Batch.php": {
       "git_blob": "a1a525f66a80f93fa8bec280d3a1bf29e8e565f6",
@@ -2819,9 +2887,17 @@
       "git_blob": "863d4c598c488b2393e1609c2dc00f9a968a1bd3",
       "sha256": "90300aee65503bcdeb73b5a11ef4ad602c0080e1ab952b53481a2f4dc55753d6"
     },
+    "src/Illuminate/Pipeline/Hub.php": {
+      "git_blob": "f8f391feb65d56eeb5792e3bfdec6defffa2c8c7",
+      "sha256": "001bad62f5b5b34f66cea9618eaaa884968273ebbe3c432e1aa3c3c2284b9873"
+    },
     "src/Illuminate/Pipeline/Pipeline.php": {
       "git_blob": "dd29236a96d6a0dd7469a83bef92489c017000f6",
       "sha256": "c9a4835e189aba69d39ca93f8616db96905aeb0d19d4f263974f0082c77ed974"
+    },
+    "src/Illuminate/Pipeline/PipelineServiceProvider.php": {
+      "git_blob": "7b60ddec365bc4bbe3eb183ce60dbefc5bd21aea",
+      "sha256": "2fb537aca1e59b3685910eefb5940828b7712709b29170c2e2a2e5252bf74649"
     },
     "src/Illuminate/Process/Exceptions/ProcessFailedException.php": {
       "git_blob": "c4a311864976974d377ff5077217c1b8285b7ebd",
@@ -17189,6 +17265,492 @@
         }
       }
     },
+    "Illuminate\\Cache\\ApcStore": {
+      "kind": "class",
+      "path": "src/Illuminate/Cache/ApcStore.php",
+      "line": 5,
+      "parents": [
+        "Illuminate\\Cache\\TaggableStore"
+      ],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Cache\\RetrievesMultipleKeys"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Cache\\ApcStore",
+          "path": "src/Illuminate/Cache/ApcStore.php",
+          "line": 29,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "apc",
+              "type": "ApcWrapper",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Cache\\ApcWrapper"
+            },
+            {
+              "name": "prefix",
+              "type": "",
+              "optional": true,
+              "default": "''",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(ApcWrapper $apc, $prefix = '')"
+        },
+        "get": {
+          "origin": "Illuminate\\Cache\\ApcStore",
+          "path": "src/Illuminate/Cache/ApcStore.php",
+          "line": 41,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function get($key)"
+        },
+        "put": {
+          "origin": "Illuminate\\Cache\\ApcStore",
+          "path": "src/Illuminate/Cache/ApcStore.php",
+          "line": 54,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "seconds",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function put($key, $value, $seconds)"
+        },
+        "increment": {
+          "origin": "Illuminate\\Cache\\ApcStore",
+          "path": "src/Illuminate/Cache/ApcStore.php",
+          "line": 66,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": true,
+              "default": "1",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int|false",
+          "signature": "function increment($key, $value = 1)"
+        },
+        "decrement": {
+          "origin": "Illuminate\\Cache\\ApcStore",
+          "path": "src/Illuminate/Cache/ApcStore.php",
+          "line": 78,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": true,
+              "default": "1",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int|false",
+          "signature": "function decrement($key, $value = 1)"
+        },
+        "forever": {
+          "origin": "Illuminate\\Cache\\ApcStore",
+          "path": "src/Illuminate/Cache/ApcStore.php",
+          "line": 90,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function forever($key, $value)"
+        },
+        "touch": {
+          "origin": "Illuminate\\Cache\\ApcStore",
+          "path": "src/Illuminate/Cache/ApcStore.php",
+          "line": 102,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "seconds",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function touch($key, $seconds)"
+        },
+        "forget": {
+          "origin": "Illuminate\\Cache\\ApcStore",
+          "path": "src/Illuminate/Cache/ApcStore.php",
+          "line": 119,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function forget($key)"
+        },
+        "flush": {
+          "origin": "Illuminate\\Cache\\ApcStore",
+          "path": "src/Illuminate/Cache/ApcStore.php",
+          "line": 129,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function flush()"
+        },
+        "getPrefix": {
+          "origin": "Illuminate\\Cache\\ApcStore",
+          "path": "src/Illuminate/Cache/ApcStore.php",
+          "line": 139,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getPrefix()"
+        },
+        "setPrefix": {
+          "origin": "Illuminate\\Cache\\ApcStore",
+          "path": "src/Illuminate/Cache/ApcStore.php",
+          "line": 150,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "prefix",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function setPrefix($prefix)"
+        }
+      }
+    },
+    "Illuminate\\Cache\\ApcWrapper": {
+      "kind": "class",
+      "path": "src/Illuminate/Cache/ApcWrapper.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "get": {
+          "origin": "Illuminate\\Cache\\ApcWrapper",
+          "path": "src/Illuminate/Cache/ApcWrapper.php",
+          "line": 13,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function get($key)"
+        },
+        "put": {
+          "origin": "Illuminate\\Cache\\ApcWrapper",
+          "path": "src/Illuminate/Cache/ApcWrapper.php",
+          "line": 28,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "seconds",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function put($key, $value, $seconds)"
+        },
+        "increment": {
+          "origin": "Illuminate\\Cache\\ApcWrapper",
+          "path": "src/Illuminate/Cache/ApcWrapper.php",
+          "line": 40,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int|false",
+          "signature": "function increment($key, $value)"
+        },
+        "decrement": {
+          "origin": "Illuminate\\Cache\\ApcWrapper",
+          "path": "src/Illuminate/Cache/ApcWrapper.php",
+          "line": 52,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int|false",
+          "signature": "function decrement($key, $value)"
+        },
+        "delete": {
+          "origin": "Illuminate\\Cache\\ApcWrapper",
+          "path": "src/Illuminate/Cache/ApcWrapper.php",
+          "line": 63,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function delete($key)"
+        },
+        "flush": {
+          "origin": "Illuminate\\Cache\\ApcWrapper",
+          "path": "src/Illuminate/Cache/ApcWrapper.php",
+          "line": 73,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function flush()"
+        }
+      }
+    },
     "Illuminate\\Cache\\ArrayLock": {
       "kind": "class",
       "path": "src/Illuminate/Cache/ArrayLock.php",
@@ -18726,6 +19288,47 @@
         "Illuminate\\Contracts\\Cache\\LockProvider"
       ]
     },
+    "Illuminate\\Cache\\CacheServiceProvider": {
+      "kind": "class",
+      "path": "src/Illuminate/Cache/CacheServiceProvider.php",
+      "line": 9,
+      "parents": [
+        "Illuminate\\Support\\ServiceProvider"
+      ],
+      "interfaces": [
+        "Illuminate\\Contracts\\Support\\DeferrableProvider"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "register": {
+          "origin": "Illuminate\\Cache\\CacheServiceProvider",
+          "path": "src/Illuminate/Cache/CacheServiceProvider.php",
+          "line": 16,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function register()"
+        },
+        "provides": {
+          "origin": "Illuminate\\Cache\\CacheServiceProvider",
+          "path": "src/Illuminate/Cache/CacheServiceProvider.php",
+          "line": 46,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function provides()"
+        }
+      }
+    },
     "Illuminate\\Cache\\Console\\ClearCommand": {
       "kind": "class",
       "path": "src/Illuminate/Cache/Console/ClearCommand.php",
@@ -18835,6 +19438,91 @@
           "return_type": "",
           "doc_return": "array",
           "signature": "function tags()"
+        }
+      }
+    },
+    "Illuminate\\Cache\\Console\\ForgetCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Cache/Console/ForgetCommand.php",
+      "line": 10,
+      "parents": [
+        "Illuminate\\Console\\Command"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Cache\\Console\\ForgetCommand",
+          "path": "src/Illuminate/Cache/Console/ForgetCommand.php",
+          "line": 38,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "cache",
+              "type": "Illuminate\\Cache\\CacheManager",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Cache\\CacheManager"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(CacheManager $cache)"
+        },
+        "handle": {
+          "origin": "Illuminate\\Cache\\Console\\ForgetCommand",
+          "path": "src/Illuminate/Cache/Console/ForgetCommand.php",
+          "line": 50,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function handle()"
+        }
+      }
+    },
+    "Illuminate\\Cache\\Console\\PruneStaleTagsCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Cache/Console/PruneStaleTagsCommand.php",
+      "line": 10,
+      "parents": [
+        "Illuminate\\Console\\Command"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "handle": {
+          "origin": "Illuminate\\Cache\\Console\\PruneStaleTagsCommand",
+          "path": "src/Illuminate/Cache/Console/PruneStaleTagsCommand.php",
+          "line": 32,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "cache",
+              "type": "Illuminate\\Cache\\CacheManager",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Cache\\CacheManager"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int|null",
+          "signature": "function handle(CacheManager $cache)"
         }
       }
     },
@@ -22126,6 +22814,90 @@
         }
       }
     },
+    "Illuminate\\Cache\\HasCacheLock": {
+      "kind": "trait",
+      "path": "src/Illuminate/Cache/HasCacheLock.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "lock": {
+          "origin": "Illuminate\\Cache\\HasCacheLock",
+          "path": "src/Illuminate/Cache/HasCacheLock.php",
+          "line": 15,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "seconds",
+              "type": "",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "owner",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Cache\\Lock",
+          "signature": "function lock($name, $seconds = 0, $owner = null)"
+        },
+        "restoreLock": {
+          "origin": "Illuminate\\Cache\\HasCacheLock",
+          "path": "src/Illuminate/Cache/HasCacheLock.php",
+          "line": 27,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "owner",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Cache\\Lock",
+          "signature": "function restoreLock($name, $owner)"
+        }
+      }
+    },
     "Illuminate\\Cache\\Limiters\\ConcurrencyLimiter": {
       "kind": "class",
       "path": "src/Illuminate/Cache/Limiters/ConcurrencyLimiter.php",
@@ -23272,6 +24044,462 @@
           "return_type": "",
           "doc_return": "string",
           "signature": "function prefix($key)"
+        }
+      }
+    },
+    "Illuminate\\Cache\\MemoizedTaggedCache": {
+      "kind": "class",
+      "path": "src/Illuminate/Cache/MemoizedTaggedCache.php",
+      "line": 7,
+      "parents": [
+        "Illuminate\\Cache\\TaggedCache"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Cache\\MemoizedTaggedCache",
+          "path": "src/Illuminate/Cache/MemoizedTaggedCache.php",
+          "line": 33,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "taggedCache",
+              "type": "TaggedCache",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "memoizedStore",
+              "type": "MemoizedStore",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(TaggedCache $taggedCache, MemoizedStore $memoizedStore)"
+        },
+        "get": {
+          "origin": "Illuminate\\Cache\\MemoizedTaggedCache",
+          "path": "src/Illuminate/Cache/MemoizedTaggedCache.php",
+          "line": 55,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\UnitEnum|array|string"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "mixed",
+          "doc_return": "mixed",
+          "signature": "function get($key, $default = null): mixed"
+        },
+        "many": {
+          "origin": "Illuminate\\Cache\\MemoizedTaggedCache",
+          "path": "src/Illuminate/Cache/MemoizedTaggedCache.php",
+          "line": 80,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "defaults",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function many(array $defaults)"
+        },
+        "put": {
+          "origin": "Illuminate\\Cache\\MemoizedTaggedCache",
+          "path": "src/Illuminate/Cache/MemoizedTaggedCache.php",
+          "line": 131,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\UnitEnum|array|string"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "ttl",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\DateTimeInterface|\\DateInterval|int|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function put($key, $value, $ttl = null)"
+        },
+        "putMany": {
+          "origin": "Illuminate\\Cache\\MemoizedTaggedCache",
+          "path": "src/Illuminate/Cache/MemoizedTaggedCache.php",
+          "line": 151,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "values",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "ttl",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\DateTimeInterface|\\DateInterval|int|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function putMany(array $values, $ttl = null)"
+        },
+        "add": {
+          "origin": "Illuminate\\Cache\\MemoizedTaggedCache",
+          "path": "src/Illuminate/Cache/MemoizedTaggedCache.php",
+          "line": 168,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\UnitEnum|string"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "ttl",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\DateTimeInterface|\\DateInterval|int|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function add($key, $value, $ttl = null)"
+        },
+        "increment": {
+          "origin": "Illuminate\\Cache\\MemoizedTaggedCache",
+          "path": "src/Illuminate/Cache/MemoizedTaggedCache.php",
+          "line": 184,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\UnitEnum|string"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": true,
+              "default": "1",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int|bool",
+          "signature": "function increment($key, $value = 1)"
+        },
+        "decrement": {
+          "origin": "Illuminate\\Cache\\MemoizedTaggedCache",
+          "path": "src/Illuminate/Cache/MemoizedTaggedCache.php",
+          "line": 200,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\UnitEnum|string"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": true,
+              "default": "1",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int|bool",
+          "signature": "function decrement($key, $value = 1)"
+        },
+        "forever": {
+          "origin": "Illuminate\\Cache\\MemoizedTaggedCache",
+          "path": "src/Illuminate/Cache/MemoizedTaggedCache.php",
+          "line": 216,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\UnitEnum|string"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function forever($key, $value)"
+        },
+        "touch": {
+          "origin": "Illuminate\\Cache\\MemoizedTaggedCache",
+          "path": "src/Illuminate/Cache/MemoizedTaggedCache.php",
+          "line": 232,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\UnitEnum|string"
+            },
+            {
+              "name": "ttl",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\DateTimeInterface|\\DateInterval|int"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function touch($key, $ttl)"
+        },
+        "forget": {
+          "origin": "Illuminate\\Cache\\MemoizedTaggedCache",
+          "path": "src/Illuminate/Cache/MemoizedTaggedCache.php",
+          "line": 247,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\UnitEnum|string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function forget($key)"
+        },
+        "flush": {
+          "origin": "Illuminate\\Cache\\MemoizedTaggedCache",
+          "path": "src/Illuminate/Cache/MemoizedTaggedCache.php",
+          "line": 261,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function flush()"
+        },
+        "clear": {
+          "origin": "Illuminate\\Cache\\MemoizedTaggedCache",
+          "path": "src/Illuminate/Cache/MemoizedTaggedCache.php",
+          "line": 273,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": "bool",
+          "signature": "function clear(): bool"
+        },
+        "flushMemoized": {
+          "origin": "Illuminate\\Cache\\MemoizedTaggedCache",
+          "path": "src/Illuminate/Cache/MemoizedTaggedCache.php",
+          "line": 283,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function flushMemoized()"
+        },
+        "itemKey": {
+          "origin": "Illuminate\\Cache\\MemoizedTaggedCache",
+          "path": "src/Illuminate/Cache/MemoizedTaggedCache.php",
+          "line": 291,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function itemKey($key)"
+        },
+        "__call": {
+          "origin": "Illuminate\\Cache\\MemoizedTaggedCache",
+          "path": "src/Illuminate/Cache/MemoizedTaggedCache.php",
+          "line": 303,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "method",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "parameters",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function __call($method, $parameters)"
         }
       }
     },
@@ -25732,6 +26960,476 @@
           "return_type": "bool",
           "doc_return": "bool",
           "signature": "function hasSeparateLockStore(): bool"
+        }
+      }
+    },
+    "Illuminate\\Cache\\RedisTagSet": {
+      "kind": "class",
+      "path": "src/Illuminate/Cache/RedisTagSet.php",
+      "line": 9,
+      "parents": [
+        "Illuminate\\Cache\\TagSet"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "addEntry": {
+          "origin": "Illuminate\\Cache\\RedisTagSet",
+          "path": "src/Illuminate/Cache/RedisTagSet.php",
+          "line": 19,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "ttl",
+              "type": "?int",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            },
+            {
+              "name": "updateWhen",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function addEntry(string $key, ?int $ttl = null, $updateWhen = null)"
+        },
+        "entries": {
+          "origin": "Illuminate\\Cache\\RedisTagSet",
+          "path": "src/Illuminate/Cache/RedisTagSet.php",
+          "line": 40,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Support\\LazyCollection",
+          "signature": "function entries()"
+        },
+        "flushStaleEntries": {
+          "origin": "Illuminate\\Cache\\RedisTagSet",
+          "path": "src/Illuminate/Cache/RedisTagSet.php",
+          "line": 91,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function flushStaleEntries()"
+        },
+        "flushTag": {
+          "origin": "Illuminate\\Cache\\RedisTagSet",
+          "path": "src/Illuminate/Cache/RedisTagSet.php",
+          "line": 117,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function flushTag($name)"
+        },
+        "resetTag": {
+          "origin": "Illuminate\\Cache\\RedisTagSet",
+          "path": "src/Illuminate/Cache/RedisTagSet.php",
+          "line": 128,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function resetTag($name)"
+        },
+        "tagId": {
+          "origin": "Illuminate\\Cache\\RedisTagSet",
+          "path": "src/Illuminate/Cache/RedisTagSet.php",
+          "line": 141,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function tagId($name)"
+        },
+        "tagKey": {
+          "origin": "Illuminate\\Cache\\RedisTagSet",
+          "path": "src/Illuminate/Cache/RedisTagSet.php",
+          "line": 152,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function tagKey($name)"
+        }
+      }
+    },
+    "Illuminate\\Cache\\RedisTaggedCache": {
+      "kind": "class",
+      "path": "src/Illuminate/Cache/RedisTaggedCache.php",
+      "line": 16,
+      "parents": [
+        "Illuminate\\Cache\\TaggedCache"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "many": {
+          "origin": "Illuminate\\Cache\\RedisTaggedCache",
+          "path": "src/Illuminate/Cache/RedisTaggedCache.php",
+          "line": 26,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "keys",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function many(array $keys)"
+        },
+        "add": {
+          "origin": "Illuminate\\Cache\\RedisTaggedCache",
+          "path": "src/Illuminate/Cache/RedisTaggedCache.php",
+          "line": 59,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\UnitEnum|string"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "ttl",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\DateTimeInterface|\\DateInterval|int|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function add($key, $value, $ttl = null)"
+        },
+        "put": {
+          "origin": "Illuminate\\Cache\\RedisTaggedCache",
+          "path": "src/Illuminate/Cache/RedisTaggedCache.php",
+          "line": 89,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\UnitEnum|string"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "ttl",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\DateTimeInterface|\\DateInterval|int|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function put($key, $value, $ttl = null)"
+        },
+        "touch": {
+          "origin": "Illuminate\\Cache\\RedisTaggedCache",
+          "path": "src/Illuminate/Cache/RedisTaggedCache.php",
+          "line": 118,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\UnitEnum|string"
+            },
+            {
+              "name": "ttl",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\DateTimeInterface|\\DateInterval|int"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function touch($key, $ttl)"
+        },
+        "increment": {
+          "origin": "Illuminate\\Cache\\RedisTaggedCache",
+          "path": "src/Illuminate/Cache/RedisTaggedCache.php",
+          "line": 143,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\UnitEnum|string"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": true,
+              "default": "1",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int|bool",
+          "signature": "function increment($key, $value = 1)"
+        },
+        "decrement": {
+          "origin": "Illuminate\\Cache\\RedisTaggedCache",
+          "path": "src/Illuminate/Cache/RedisTaggedCache.php",
+          "line": 163,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\UnitEnum|string"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": true,
+              "default": "1",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int|bool",
+          "signature": "function decrement($key, $value = 1)"
+        },
+        "forever": {
+          "origin": "Illuminate\\Cache\\RedisTaggedCache",
+          "path": "src/Illuminate/Cache/RedisTaggedCache.php",
+          "line": 183,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\UnitEnum|string"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function forever($key, $value)"
+        },
+        "flush": {
+          "origin": "Illuminate\\Cache\\RedisTaggedCache",
+          "path": "src/Illuminate/Cache/RedisTaggedCache.php",
+          "line": 201,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function flush()"
+        },
+        "flushClusteredConnection": {
+          "origin": "Illuminate\\Cache\\RedisTaggedCache",
+          "path": "src/Illuminate/Cache/RedisTaggedCache.php",
+          "line": 259,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function flushClusteredConnection()"
+        },
+        "flushValues": {
+          "origin": "Illuminate\\Cache\\RedisTaggedCache",
+          "path": "src/Illuminate/Cache/RedisTaggedCache.php",
+          "line": 276,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function flushValues()"
+        },
+        "flushStale": {
+          "origin": "Illuminate\\Cache\\RedisTaggedCache",
+          "path": "src/Illuminate/Cache/RedisTaggedCache.php",
+          "line": 304,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function flushStale()"
         }
       }
     },
@@ -47376,9 +49074,43 @@
         }
       }
     },
+    "Illuminate\\Contracts\\Events\\ShouldBeDiscovered": {
+      "kind": "interface",
+      "path": "src/Illuminate/Contracts/Events/ShouldBeDiscovered.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "shouldBeDiscovered": {
+          "origin": "Illuminate\\Contracts\\Events\\ShouldBeDiscovered",
+          "path": "src/Illuminate/Contracts/Events/ShouldBeDiscovered.php",
+          "line": 10,
+          "visibility": "public",
+          "static": true,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": null,
+          "signature": "function shouldBeDiscovered(): bool"
+        }
+      }
+    },
     "Illuminate\\Contracts\\Events\\ShouldDispatchAfterCommit": {
       "kind": "interface",
       "path": "src/Illuminate/Contracts/Events/ShouldDispatchAfterCommit.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {}
+    },
+    "Illuminate\\Contracts\\Events\\ShouldHandleEventsAfterCommit": {
+      "kind": "interface",
+      "path": "src/Illuminate/Contracts/Events/ShouldHandleEventsAfterCommit.php",
       "line": 5,
       "parents": [],
       "interfaces": [],
@@ -50905,6 +52637,49 @@
         }
       },
       "mixins": []
+    },
+    "Illuminate\\Contracts\\Pipeline\\Hub": {
+      "kind": "interface",
+      "path": "src/Illuminate/Contracts/Pipeline/Hub.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "pipe": {
+          "origin": "Illuminate\\Contracts\\Pipeline\\Hub",
+          "path": "src/Illuminate/Contracts/Pipeline/Hub.php",
+          "line": 14,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "object",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "pipeline",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function pipe($object, $pipeline = null)"
+        }
+      }
     },
     "Illuminate\\Contracts\\Pipeline\\Pipeline": {
       "kind": "interface",
@@ -56419,6 +58194,32 @@
           "return_type": "",
           "doc_return": "$this",
           "signature": "function flushQueuedCookies()"
+        }
+      }
+    },
+    "Illuminate\\Cookie\\CookieServiceProvider": {
+      "kind": "class",
+      "path": "src/Illuminate/Cookie/CookieServiceProvider.php",
+      "line": 7,
+      "parents": [
+        "Illuminate\\Support\\ServiceProvider"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "register": {
+          "origin": "Illuminate\\Cookie\\CookieServiceProvider",
+          "path": "src/Illuminate/Cookie/CookieServiceProvider.php",
+          "line": 14,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function register()"
         }
       }
     },
@@ -150084,6 +151885,458 @@
         }
       }
     },
+    "Illuminate\\Hashing\\Argon2IdHasher": {
+      "kind": "class",
+      "path": "src/Illuminate/Hashing/Argon2IdHasher.php",
+      "line": 7,
+      "parents": [
+        "Illuminate\\Hashing\\ArgonHasher"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "check": {
+          "origin": "Illuminate\\Hashing\\Argon2IdHasher",
+          "path": "src/Illuminate/Hashing/Argon2IdHasher.php",
+          "line": 19,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "hashedValue",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "options",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function check(#[\\SensitiveParameter] $value, $hashedValue, array $options = [])"
+        },
+        "isUsingCorrectAlgorithm": {
+          "origin": "Illuminate\\Hashing\\Argon2IdHasher",
+          "path": "src/Illuminate/Hashing/Argon2IdHasher.php",
+          "line": 38,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "hashedValue",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isUsingCorrectAlgorithm($hashedValue)"
+        },
+        "algorithm": {
+          "origin": "Illuminate\\Hashing\\Argon2IdHasher",
+          "path": "src/Illuminate/Hashing/Argon2IdHasher.php",
+          "line": 48,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function algorithm()"
+        }
+      }
+    },
+    "Illuminate\\Hashing\\ArgonHasher": {
+      "kind": "class",
+      "path": "src/Illuminate/Hashing/ArgonHasher.php",
+      "line": 9,
+      "parents": [
+        "Illuminate\\Hashing\\AbstractHasher"
+      ],
+      "interfaces": [
+        "Illuminate\\Contracts\\Hashing\\Hasher"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Hashing\\ArgonHasher",
+          "path": "src/Illuminate/Hashing/ArgonHasher.php",
+          "line": 44,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "options",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(array $options = [])"
+        },
+        "make": {
+          "origin": "Illuminate\\Hashing\\ArgonHasher",
+          "path": "src/Illuminate/Hashing/ArgonHasher.php",
+          "line": 61,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "options",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function make(#[\\SensitiveParameter] $value, array $options = [])"
+        },
+        "algorithm": {
+          "origin": "Illuminate\\Hashing\\ArgonHasher",
+          "path": "src/Illuminate/Hashing/ArgonHasher.php",
+          "line": 81,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function algorithm()"
+        },
+        "check": {
+          "origin": "Illuminate\\Hashing\\ArgonHasher",
+          "path": "src/Illuminate/Hashing/ArgonHasher.php",
+          "line": 96,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "hashedValue",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "options",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function check(#[\\SensitiveParameter] $value, $hashedValue, array $options = [])"
+        },
+        "needsRehash": {
+          "origin": "Illuminate\\Hashing\\ArgonHasher",
+          "path": "src/Illuminate/Hashing/ArgonHasher.php",
+          "line": 116,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "hashedValue",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "options",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function needsRehash($hashedValue, array $options = [])"
+        },
+        "verifyConfiguration": {
+          "origin": "Illuminate\\Hashing\\ArgonHasher",
+          "path": "src/Illuminate/Hashing/ArgonHasher.php",
+          "line": 130,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function verifyConfiguration($value)"
+        },
+        "isUsingCorrectAlgorithm": {
+          "origin": "Illuminate\\Hashing\\ArgonHasher",
+          "path": "src/Illuminate/Hashing/ArgonHasher.php",
+          "line": 141,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "hashedValue",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isUsingCorrectAlgorithm($hashedValue)"
+        },
+        "isUsingValidOptions": {
+          "origin": "Illuminate\\Hashing\\ArgonHasher",
+          "path": "src/Illuminate/Hashing/ArgonHasher.php",
+          "line": 152,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "hashedValue",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isUsingValidOptions($hashedValue)"
+        },
+        "setMemory": {
+          "origin": "Illuminate\\Hashing\\ArgonHasher",
+          "path": "src/Illuminate/Hashing/ArgonHasher.php",
+          "line": 181,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "memory",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function setMemory(int $memory)"
+        },
+        "setTime": {
+          "origin": "Illuminate\\Hashing\\ArgonHasher",
+          "path": "src/Illuminate/Hashing/ArgonHasher.php",
+          "line": 194,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "time",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function setTime(int $time)"
+        },
+        "setThreads": {
+          "origin": "Illuminate\\Hashing\\ArgonHasher",
+          "path": "src/Illuminate/Hashing/ArgonHasher.php",
+          "line": 207,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "threads",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function setThreads(int $threads)"
+        },
+        "memory": {
+          "origin": "Illuminate\\Hashing\\ArgonHasher",
+          "path": "src/Illuminate/Hashing/ArgonHasher.php",
+          "line": 220,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "options",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function memory(array $options)"
+        },
+        "time": {
+          "origin": "Illuminate\\Hashing\\ArgonHasher",
+          "path": "src/Illuminate/Hashing/ArgonHasher.php",
+          "line": 231,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "options",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function time(array $options)"
+        },
+        "threads": {
+          "origin": "Illuminate\\Hashing\\ArgonHasher",
+          "path": "src/Illuminate/Hashing/ArgonHasher.php",
+          "line": 242,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "options",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function threads(array $options)"
+        }
+      }
+    },
     "Illuminate\\Hashing\\BcryptHasher": {
       "kind": "class",
       "path": "src/Illuminate/Hashing/BcryptHasher.php",
@@ -150338,6 +152591,292 @@
           "return_type": "",
           "doc_return": "int",
           "signature": "function cost(array $options = [])"
+        }
+      }
+    },
+    "Illuminate\\Hashing\\HashManager": {
+      "kind": "class",
+      "path": "src/Illuminate/Hashing/HashManager.php",
+      "line": 11,
+      "parents": [
+        "Illuminate\\Support\\Manager"
+      ],
+      "interfaces": [
+        "Illuminate\\Contracts\\Hashing\\Hasher"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "createBcryptDriver": {
+          "origin": "Illuminate\\Hashing\\HashManager",
+          "path": "src/Illuminate/Hashing/HashManager.php",
+          "line": 18,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Hashing\\BcryptHasher",
+          "signature": "function createBcryptDriver()"
+        },
+        "createArgonDriver": {
+          "origin": "Illuminate\\Hashing\\HashManager",
+          "path": "src/Illuminate/Hashing/HashManager.php",
+          "line": 28,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Hashing\\ArgonHasher",
+          "signature": "function createArgonDriver()"
+        },
+        "createArgon2idDriver": {
+          "origin": "Illuminate\\Hashing\\HashManager",
+          "path": "src/Illuminate/Hashing/HashManager.php",
+          "line": 38,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Hashing\\Argon2IdHasher",
+          "signature": "function createArgon2idDriver()"
+        },
+        "info": {
+          "origin": "Illuminate\\Hashing\\HashManager",
+          "path": "src/Illuminate/Hashing/HashManager.php",
+          "line": 49,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "hashedValue",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function info($hashedValue)"
+        },
+        "make": {
+          "origin": "Illuminate\\Hashing\\HashManager",
+          "path": "src/Illuminate/Hashing/HashManager.php",
+          "line": 61,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "options",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function make(#[\\SensitiveParameter] $value, array $options = [])"
+        },
+        "check": {
+          "origin": "Illuminate\\Hashing\\HashManager",
+          "path": "src/Illuminate/Hashing/HashManager.php",
+          "line": 74,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "hashedValue",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "options",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function check(#[\\SensitiveParameter] $value, $hashedValue, array $options = [])"
+        },
+        "needsRehash": {
+          "origin": "Illuminate\\Hashing\\HashManager",
+          "path": "src/Illuminate/Hashing/HashManager.php",
+          "line": 86,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "hashedValue",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "options",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function needsRehash($hashedValue, array $options = [])"
+        },
+        "isHashed": {
+          "origin": "Illuminate\\Hashing\\HashManager",
+          "path": "src/Illuminate/Hashing/HashManager.php",
+          "line": 97,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isHashed(#[\\SensitiveParameter] $value)"
+        },
+        "getDefaultDriver": {
+          "origin": "Illuminate\\Hashing\\HashManager",
+          "path": "src/Illuminate/Hashing/HashManager.php",
+          "line": 107,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getDefaultDriver()"
+        },
+        "verifyConfiguration": {
+          "origin": "Illuminate\\Hashing\\HashManager",
+          "path": "src/Illuminate/Hashing/HashManager.php",
+          "line": 120,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function verifyConfiguration($value)"
+        }
+      },
+      "documented_methods": {},
+      "mixins": [
+        "Illuminate\\Contracts\\Hashing\\Hasher"
+      ]
+    },
+    "Illuminate\\Hashing\\HashServiceProvider": {
+      "kind": "class",
+      "path": "src/Illuminate/Hashing/HashServiceProvider.php",
+      "line": 8,
+      "parents": [
+        "Illuminate\\Support\\ServiceProvider"
+      ],
+      "interfaces": [
+        "Illuminate\\Contracts\\Support\\DeferrableProvider"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "register": {
+          "origin": "Illuminate\\Hashing\\HashServiceProvider",
+          "path": "src/Illuminate/Hashing/HashServiceProvider.php",
+          "line": 15,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function register()"
+        },
+        "provides": {
+          "origin": "Illuminate\\Hashing\\HashServiceProvider",
+          "path": "src/Illuminate/Hashing/HashServiceProvider.php",
+          "line": 31,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function provides()"
         }
       }
     },
@@ -185279,6 +187818,165 @@
         }
       }
     },
+    "Illuminate\\Pipeline\\Hub": {
+      "kind": "class",
+      "path": "src/Illuminate/Pipeline/Hub.php",
+      "line": 10,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Pipeline\\Hub"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Pipeline\\Hub",
+          "path": "src/Illuminate/Pipeline/Hub.php",
+          "line": 31,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "container",
+              "type": "?Illuminate\\Contracts\\Container\\Container",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Container\\Container|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(?Container $container = null)"
+        },
+        "defaults": {
+          "origin": "Illuminate\\Pipeline\\Hub",
+          "path": "src/Illuminate/Pipeline/Hub.php",
+          "line": 42,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function defaults(Closure $callback)"
+        },
+        "pipeline": {
+          "origin": "Illuminate\\Pipeline\\Hub",
+          "path": "src/Illuminate/Pipeline/Hub.php",
+          "line": 54,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "callback",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function pipeline($name, Closure $callback)"
+        },
+        "pipe": {
+          "origin": "Illuminate\\Pipeline\\Hub",
+          "path": "src/Illuminate/Pipeline/Hub.php",
+          "line": 66,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "object",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "pipeline",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function pipe($object, $pipeline = null)"
+        },
+        "getContainer": {
+          "origin": "Illuminate\\Pipeline\\Hub",
+          "path": "src/Illuminate/Pipeline/Hub.php",
+          "line": 84,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Container\\Container|null",
+          "signature": "function getContainer()"
+        },
+        "setContainer": {
+          "origin": "Illuminate\\Pipeline\\Hub",
+          "path": "src/Illuminate/Pipeline/Hub.php",
+          "line": 95,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "container",
+              "type": "Illuminate\\Contracts\\Container\\Container",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Container\\Container"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function setContainer(Container $container)"
+        }
+      }
+    },
     "Illuminate\\Pipeline\\Pipeline": {
       "kind": "class",
       "path": "src/Illuminate/Pipeline/Pipeline.php",
@@ -185652,6 +188350,47 @@
           "return_type": "",
           "doc_return": "mixed",
           "signature": "function handleException($passable, Throwable $e)"
+        }
+      }
+    },
+    "Illuminate\\Pipeline\\PipelineServiceProvider": {
+      "kind": "class",
+      "path": "src/Illuminate/Pipeline/PipelineServiceProvider.php",
+      "line": 9,
+      "parents": [
+        "Illuminate\\Support\\ServiceProvider"
+      ],
+      "interfaces": [
+        "Illuminate\\Contracts\\Support\\DeferrableProvider"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "register": {
+          "origin": "Illuminate\\Pipeline\\PipelineServiceProvider",
+          "path": "src/Illuminate/Pipeline/PipelineServiceProvider.php",
+          "line": 16,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function register()"
+        },
+        "provides": {
+          "origin": "Illuminate\\Pipeline\\PipelineServiceProvider",
+          "path": "src/Illuminate/Pipeline/PipelineServiceProvider.php",
+          "line": 31,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function provides()"
         }
       }
     },

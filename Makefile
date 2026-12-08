@@ -148,6 +148,7 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Encryption/EncrypterTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Hashing/HasherTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Pipeline/PipelineTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Pipeline/HubTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/SupportConditionableTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/SupportTappableTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/LotteryTest.hack
@@ -205,6 +206,7 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Process/ProcessTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/CacheArrayStoreTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/CacheNullStoreTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/CacheApcStoreTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/CacheFileStoreTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/CacheDatabaseStoreTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/CacheRedisStoreTest.hack
@@ -212,6 +214,7 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/CacheEventsTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/CacheManagerTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/CacheMemoizedStoreTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/MemoizedTaggedCacheTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/CacheTaggedCacheTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/CacheSessionStoreTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/ClearCommandTest.hack
@@ -483,6 +486,7 @@ test-redis: hhbc
 	DB_CONNECTION=sqlite TEST_QUEUE_TIMEOUT_REDIS=1 "$(HHVM_BIN)" $(HHBC_FLAGS) tests/queue_worker_timeouts.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/redis_throttle.hack
 	TEST_CACHE_REDIS=1 "$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/CacheRedisStoreTest.hack
+	TEST_CACHE_REDIS=1 "$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/CacheRedisTaggedCacheTest.hack
 	DB_CONNECTION=sqlite LARA_NESTED_MEMBER_TRANSPORT=redis "$(HHVM_BIN)" $(HHBC_FLAGS) tests/nested_batches.hack
 
 .PHONY: test-redis-tls

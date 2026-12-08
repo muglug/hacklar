@@ -23,7 +23,8 @@ case type CacheStoreNames = string | vec<string>;
  * config repository, and the event dispatcher is passed in, since a
  * generic Dispatcher cannot be resolved from the container by type.
  * Database, Redis and filesystem services come from the container. The
- * apc, memcached, dynamodb and storage drivers are not ported; the
+ * apc driver uses HHVM's built-in APC. The memcached, dynamodb and storage
+ * drivers are not ported; the
  * session driver uses the Illuminate\Session\Store bound in the
  * container.
  * Laravel's extend() binds the creator closure to the manager; Hack
@@ -90,6 +91,8 @@ final class CacheManager implements \Illuminate\Contracts\Cache\Factory {
         if (C\contains_key($this->customCreators, $driver))
             return $this->callCustomCreator($config);
         switch ($driver) {
+            case 'apc':
+                return $this->createApcDriver($config);
             case 'array':
                 return $this->createArrayDriver($config);
             case 'database':
@@ -114,6 +117,13 @@ final class CacheManager implements \Illuminate\Contracts\Cache\Factory {
     protected function callCustomCreator(CacheStoreConfig $config): Repository {
         $creator = $this->customCreators[$config['driver'] ?? ''];
         return $creator($this->app, $config);
+    }
+
+    protected function createApcDriver(CacheStoreConfig $config): Repository {
+        return $this->repository(
+            new ApcStore(new ApcWrapper(), $this->getPrefix($config)),
+            $config,
+        );
     }
 
     protected function createArrayDriver(CacheStoreConfig $config): Repository {

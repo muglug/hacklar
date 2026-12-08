@@ -3722,6 +3722,102 @@
     "Illuminate\\Queue\\TimeoutExceededException": {
       "hack": "src/Illuminate/Queue/TimeoutExceededException.hack",
       "php": "src/Illuminate/Queue/TimeoutExceededException.php"
+    },
+    "Illuminate\\Hashing\\HashManager": {
+      "hack": "src/Illuminate/Hashing/HashManager.hack",
+      "php": "src/Illuminate/Hashing/HashManager.php"
+    },
+    "Illuminate\\Hashing\\HashServiceProvider": {
+      "hack": "src/Illuminate/Hashing/HashServiceProvider.hack",
+      "php": "src/Illuminate/Hashing/HashServiceProvider.php"
+    },
+    "Illuminate\\Hashing\\ArgonHasher": {
+      "hack": "src/Illuminate/Hashing/ArgonHasher.hack",
+      "php": "src/Illuminate/Hashing/ArgonHasher.php"
+    },
+    "Illuminate\\Hashing\\Argon2IdHasher": {
+      "hack": "src/Illuminate/Hashing/Argon2IdHasher.hack",
+      "php": "src/Illuminate/Hashing/Argon2IdHasher.php"
+    },
+    "Illuminate\\Pipeline\\Hub": {
+      "hack": "src/Illuminate/Pipeline/Hub.hack",
+      "php": "src/Illuminate/Pipeline/Hub.php"
+    },
+    "Illuminate\\Pipeline\\PipelineServiceProvider": {
+      "hack": "src/Illuminate/Pipeline/PipelineServiceProvider.hack",
+      "php": "src/Illuminate/Pipeline/PipelineServiceProvider.php"
+    },
+    "Illuminate\\Contracts\\Pipeline\\Hub": {
+      "hack": "src/Illuminate/Contracts/Pipeline/Hub.hack",
+      "php": "src/Illuminate/Contracts/Pipeline/Hub.php"
+    },
+    "Illuminate\\Cookie\\CookieServiceProvider": {
+      "hack": "src/Illuminate/Cookie/CookieServiceProvider.hack",
+      "php": "src/Illuminate/Cookie/CookieServiceProvider.php"
+    },
+    "Illuminate\\Contracts\\Cookie\\Factory": {
+      "hack": "src/Illuminate/Contracts/Cookie/Factory.hack",
+      "php": "src/Illuminate/Contracts/Cookie/Factory.php"
+    },
+    "Illuminate\\Contracts\\Cookie\\QueueingFactory": {
+      "hack": "src/Illuminate/Contracts/Cookie/QueueingFactory.hack",
+      "php": "src/Illuminate/Contracts/Cookie/QueueingFactory.php"
+    },
+    "Illuminate\\Cache\\ApcStore": {
+      "hack": "src/Illuminate/Cache/ApcStore.hack",
+      "php": "src/Illuminate/Cache/ApcStore.php"
+    },
+    "Illuminate\\Cache\\ApcWrapper": {
+      "hack": "src/Illuminate/Cache/ApcWrapper.hack",
+      "php": "src/Illuminate/Cache/ApcWrapper.php"
+    },
+    "Illuminate\\Cache\\HasCacheLock": {
+      "hack": "src/Illuminate/Cache/HasCacheLock.hack",
+      "php": "src/Illuminate/Cache/HasCacheLock.php"
+    },
+    "Illuminate\\Contracts\\Cache\\Lock": {
+      "hack": "src/Illuminate/Contracts/Cache/Lock.hack",
+      "php": "src/Illuminate/Contracts/Cache/Lock.php"
+    },
+    "Illuminate\\Contracts\\Cache\\Repository": {
+      "hack": "src/Illuminate/Contracts/Cache/Repository.hack",
+      "php": "src/Illuminate/Contracts/Cache/Repository.php"
+    },
+    "Illuminate\\Contracts\\Events\\Dispatcher": {
+      "hack": "src/Illuminate/Contracts/Events/Dispatcher.hack",
+      "php": "src/Illuminate/Contracts/Events/Dispatcher.php"
+    },
+    "Illuminate\\Contracts\\Events\\ShouldBeDiscovered": {
+      "hack": "src/Illuminate/Contracts/Events/ShouldBeDiscovered.hack",
+      "php": "src/Illuminate/Contracts/Events/ShouldBeDiscovered.php"
+    },
+    "Illuminate\\Contracts\\Events\\ShouldHandleEventsAfterCommit": {
+      "hack": "src/Illuminate/Contracts/Events/ShouldHandleEventsAfterCommit.hack",
+      "php": "src/Illuminate/Contracts/Events/ShouldHandleEventsAfterCommit.php"
+    },
+    "Illuminate\\Cache\\RedisTagSet": {
+      "hack": "src/Illuminate/Cache/RedisTagSet.hack",
+      "php": "src/Illuminate/Cache/RedisTagSet.php"
+    },
+    "Illuminate\\Cache\\RedisTaggedCache": {
+      "hack": "src/Illuminate/Cache/RedisTaggedCache.hack",
+      "php": "src/Illuminate/Cache/RedisTaggedCache.php"
+    },
+    "Illuminate\\Cache\\CacheServiceProvider": {
+      "hack": "src/Illuminate/Cache/CacheServiceProvider.hack",
+      "php": "src/Illuminate/Cache/CacheServiceProvider.php"
+    },
+    "Illuminate\\Cache\\Console\\ForgetCommand": {
+      "hack": "src/Illuminate/Cache/Console/ForgetCommand.hack",
+      "php": "src/Illuminate/Cache/Console/ForgetCommand.php"
+    },
+    "Illuminate\\Cache\\Console\\PruneStaleTagsCommand": {
+      "hack": "src/Illuminate/Cache/Console/PruneStaleTagsCommand.hack",
+      "php": "src/Illuminate/Cache/Console/PruneStaleTagsCommand.php"
+    },
+    "Illuminate\\Cache\\MemoizedTaggedCache": {
+      "hack": "src/Illuminate/Cache/MemoizedTaggedCache.hack",
+      "php": "src/Illuminate/Cache/MemoizedTaggedCache.php"
     }
   },
   "php_dependency_paths": {
@@ -3748,6 +3844,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "dda08f83e4712965ca2a8ea4db471724d7a9987d2d936ced61536c8a40c7fcff",
+  "upstream_snapshot_sha256": "a194e21f4e9be06804e781fec69d1d8342141cc191ab5940440c76f3d2c67cc5",
   "baseline": "laravel-parity-baseline.json"
 }

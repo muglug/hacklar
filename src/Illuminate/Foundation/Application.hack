@@ -143,14 +143,20 @@ final class Application
                 $console,
                 $view,
             );
-            if ($services->bound<\Illuminate\Cache\CacheManager>())
+            if ($services->bound<\Illuminate\Cache\CacheManager>()) {
+                $cache = $services->get<\Illuminate\Cache\CacheManager>();
                 (
                     new \Illuminate\Cache\Console\ClearCommand(
-                        $services->get<\Illuminate\Cache\CacheManager>(),
+                        $cache,
                         new \Illuminate\Filesystem\Filesystem(),
                         $this->storagePath('framework/cache'),
                     )
                 )->register($console);
+                (new \Illuminate\Cache\Console\ForgetCommand($cache))
+                    ->register($console);
+                (new \Illuminate\Cache\Console\PruneStaleTagsCommand($cache))
+                    ->register($console);
+            }
             return $console;
         });
         $this->services->singleton<ConsoleKernel>(

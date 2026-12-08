@@ -72,7 +72,7 @@ type CacheStoreConfig = shape(
  * restoreLock, flush, getPrefix) are forwarded explicitly.
  */
 <<__Sealed(TaggedCache::class)>>
-class Repository {
+class Repository implements \Illuminate\Contracts\Cache\Repository {
     use \Illuminate\Support\InteractsWithTime;
 
     const string FLEXIBLE_CREATED_KEY_PREFIX =
@@ -595,6 +595,10 @@ class Repository {
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function tags(TagNames $names, string ...$more): TaggedCache {
         $store = $this->store;
+        // Laravel reaches MemoizedStore::tags() through the same
+        // method_exists check; its tagged caches are already configured.
+        if ($store is MemoizedStore)
+            return $store->tags(TaggableStore::tagNames($names, $more));
         if (!($store is TaggableStore)) {
             throw new \BadMethodCallException(
                 'This cache store does not support tagging.',
@@ -630,7 +634,7 @@ class Repository {
     }
 
     public function supportsTags(): bool {
-        return $this->store is TaggableStore;
+        return $this->store is TaggableStore || $this->store is MemoizedStore;
     }
 
     public function supportsFlushingLocks(): bool {

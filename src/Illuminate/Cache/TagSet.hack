@@ -3,7 +3,9 @@ namespace Illuminate\Cache;
 use namespace HH\Lib\Str;
 use type Illuminate\Contracts\Cache\Store;
 
-final class TagSet {
+/* HAKANA_IGNORE[MissingFinalOrAbstract] Laravel's RedisTagSet extends it. */
+<<__Sealed(RedisTagSet::class)>>
+class TagSet {
     public function __construct(
         protected Store $store,
         protected vec<string> $names = vec[],
