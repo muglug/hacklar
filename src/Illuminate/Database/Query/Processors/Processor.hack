@@ -15,10 +15,8 @@ type SchemaListing =
 /**
  * Laravel's query post-processor, reduced to what this port uses: the
  * schema builder's introspection rows become typed shapes, and
- * processInsertGetId() runs an insert and reads its id. The typed query
- * builder hydrates its own results, so processColumnListing, which serves
- * Laravel's string-column builder, is not ported; processSelect returns the
- * rows unchanged, as Laravel's does.
+ * processInsertGetId() runs an insert and reads its id. processSelect and
+ * processTypes return the rows unchanged, as Laravel's do.
  */
 <<__Sealed(MySqlProcessor::class, SQLiteProcessor::class)>>
 class Processor {
@@ -49,6 +47,14 @@ class Processor {
         if ($db is \Illuminate\Database\Connection)
             return await $db->transaction($tx ==> $insert($tx));
         return await $insert($db);
+    }
+
+    // PostgreSQL's user-defined types; other drivers' rows pass through.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function processTypes(
+        vec<\HackCompat\RawRow> $results,
+    ): vec<\HackCompat\RawRow> {
+        return $results;
     }
 
     public function processSchemas(

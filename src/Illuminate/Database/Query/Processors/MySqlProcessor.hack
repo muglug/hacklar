@@ -5,6 +5,17 @@ use type Illuminate\Database\Schema\{SchemaColumn, SchemaIndex};
 
 <<__Sealed(MariaDbProcessor::class)>>
 class MySqlProcessor extends Processor {
+    // Each row's column_name, from an information_schema column listing.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function processColumnListing(
+        vec<\HackCompat\RawRow> $results,
+    ): vec<string> {
+        return Vec\map(
+            $results,
+            $result ==> self::text($result['column_name'] ?? null),
+        );
+    }
+
     <<__Override>>
     public function processColumns(
         vec<\HackCompat\RawRow> $results,

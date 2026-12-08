@@ -10,10 +10,39 @@ trait ForwardsModelQueries<TFields, TModel> {
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel>;
 
     <<__NeedsConcrete>>
+    public static function addNestedHavingQuery(
+        \Illuminate\Database\Query\Builder<TFields> $query,
+        bool $or = false,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->addNestedHavingQuery($query, $or);
+    }
+
+    <<__NeedsConcrete>>
+    public static function addNestedWhereQuery(
+        \Illuminate\Database\Query\Builder<TFields> $query,
+        bool $or = false,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->addNestedWhereQuery($query, $or);
+    }
+
+    <<__NeedsConcrete>>
     public static function addSelect(
         \HH\EnumClass\Label<TFields, \Hacklar\NamedColumn> ...$columns
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
         return static::forwardedQuery()->addSelect(...$columns);
+    }
+
+    <<__NeedsConcrete>>
+    public static function addWhereExistsQuery<TOther>(
+        \Illuminate\Database\Query\Builder<TOther> $query,
+        bool $or = false,
+        bool $not = false,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->addWhereExistsQuery<TOther>(
+            $query,
+            $or,
+            $not,
+        );
     }
 
     <<__NeedsConcrete>>
@@ -148,6 +177,13 @@ trait ForwardsModelQueries<TFields, TModel> {
     public static function clone(
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
         return static::forwardedQuery()->clone();
+    }
+
+    <<__NeedsConcrete>>
+    public static function cloneWithout(
+        vec<string> $properties,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->cloneWithout($properties);
     }
 
     <<__NeedsConcrete>>
@@ -343,6 +379,12 @@ trait ForwardsModelQueries<TFields, TModel> {
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): Awaitable<?TModel> {
         return static::forwardedQuery()->firstWhere<T>($key, $value, $operator);
+    }
+
+    <<__NeedsConcrete>>
+    public static function forNestedWhere(
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->forNestedWhere();
     }
 
     <<__NeedsConcrete>>
@@ -1302,8 +1344,13 @@ trait ForwardsModelQueries<TFields, TModel> {
     public static function orWhereLike<T as ?string>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
         string $pattern,
+        bool $caseSensitive = false,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->orWhereLike<T>($key, $pattern);
+        return static::forwardedQuery()->orWhereLike<T>(
+            $key,
+            $pattern,
+            $caseSensitive,
+        );
     }
 
     <<__NeedsConcrete>>
@@ -1385,8 +1432,13 @@ trait ForwardsModelQueries<TFields, TModel> {
     public static function orWhereNotLike<T as ?string>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
         string $pattern,
+        bool $caseSensitive = false,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->orWhereNotLike<T>($key, $pattern);
+        return static::forwardedQuery()->orWhereNotLike<T>(
+            $key,
+            $pattern,
+            $caseSensitive,
+        );
     }
 
     <<__NeedsConcrete>>
@@ -1535,6 +1587,19 @@ trait ForwardsModelQueries<TFields, TModel> {
     }
 
     <<__NeedsConcrete>>
+    public static function orWhereVectorDistanceLessThan<T>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        vec<float> $vector,
+        float $maxDistance,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->orWhereVectorDistanceLessThan<T>(
+            $column,
+            $vector,
+            $maxDistance,
+        );
+    }
+
+    <<__NeedsConcrete>>
     public static function orWhereYear<T as ?string>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
         int $year,
@@ -1573,6 +1638,17 @@ trait ForwardsModelQueries<TFields, TModel> {
         \Hacklar\Sql $sql,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
         return static::forwardedQuery()->orderByRaw($sql);
+    }
+
+    <<__NeedsConcrete>>
+    public static function orderByVectorDistance<T>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        vec<float> $vector,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->orderByVectorDistance<T>(
+            $column,
+            $vector,
+        );
     }
 
     <<__NeedsConcrete>>
@@ -1790,6 +1866,19 @@ trait ForwardsModelQueries<TFields, TModel> {
         string $as,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
         return static::forwardedQuery()->selectSub<TOther>($query, $as);
+    }
+
+    <<__NeedsConcrete>>
+    public static function selectVectorDistance<T>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        vec<float> $vector,
+        ?string $as = null,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->selectVectorDistance<T>(
+            $column,
+            $vector,
+            $as,
+        );
     }
 
     <<__NeedsConcrete>>
@@ -2376,8 +2465,13 @@ trait ForwardsModelQueries<TFields, TModel> {
     public static function whereLike<T as ?string>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
         string $pattern,
+        bool $caseSensitive = false,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->whereLike<T>($key, $pattern);
+        return static::forwardedQuery()->whereLike<T>(
+            $key,
+            $pattern,
+            $caseSensitive,
+        );
     }
 
     <<__NeedsConcrete>>
@@ -2465,8 +2559,13 @@ trait ForwardsModelQueries<TFields, TModel> {
     public static function whereNotLike<T as ?string>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
         string $pattern,
+        bool $caseSensitive = false,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->whereNotLike<T>($key, $pattern);
+        return static::forwardedQuery()->whereNotLike<T>(
+            $key,
+            $pattern,
+            $caseSensitive,
+        );
     }
 
     <<__NeedsConcrete>>
@@ -2600,6 +2699,21 @@ trait ForwardsModelQueries<TFields, TModel> {
     }
 
     <<__NeedsConcrete>>
+    public static function whereSub<T, TOther>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        \Hacklar\Comparison $operator,
+        \Illuminate\Database\Query\Builder<TOther> $query,
+        bool $or = false,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->whereSub<T, TOther>(
+            $column,
+            $operator,
+            $query,
+            $or,
+        );
+    }
+
+    <<__NeedsConcrete>>
     public static function whereTime<T as ?string>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
         string $time,
@@ -2649,6 +2763,36 @@ trait ForwardsModelQueries<TFields, TModel> {
             $value,
             $low,
             $high,
+        );
+    }
+
+    <<__NeedsConcrete>>
+    public static function whereVectorDistanceLessThan<T>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        vec<float> $vector,
+        float $maxDistance,
+        bool $or = false,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->whereVectorDistanceLessThan<T>(
+            $column,
+            $vector,
+            $maxDistance,
+            $or,
+        );
+    }
+
+    <<__NeedsConcrete>>
+    public static function whereVectorSimilarTo<T>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        vec<float> $vector,
+        float $minSimilarity = 0.6,
+        bool $order = true,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->whereVectorSimilarTo<T>(
+            $column,
+            $vector,
+            $minSimilarity,
+            $order,
         );
     }
 

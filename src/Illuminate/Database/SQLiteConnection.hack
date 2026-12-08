@@ -40,7 +40,10 @@ final class SQLiteConnection extends Connection {
     protected function getDefaultQueryGrammar(): Query\Grammars\Grammar {
         $mode = $this->getConfig('transaction_mode');
         return (
-            new Query\Grammars\SQLiteGrammar($mode is string ? $mode : null)
+            new Query\Grammars\SQLiteGrammar(
+                $mode is string ? $mode : null,
+                $this,
+            )
         )->setTablePrefix($this->tablePrefix);
     }
 
