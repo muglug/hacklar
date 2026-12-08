@@ -178,7 +178,11 @@ class ColumnDefinition {
         return $this;
     }
 
-    public function unique(IndexFlag $indexName = true): this {
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public function unique(
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        IndexFlag $indexName = true,
+    ): this {
         $this->unique = $indexName;
         return $this;
     }

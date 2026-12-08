@@ -74,10 +74,11 @@ abstract class Seeder {
     }
 
     // Calls the seeders whose classes have not been called yet.
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public async function callOnce(
         SeederClasses $class,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         bool $silent = false,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         dict<string, mixed> $parameters = dict[],
     ): Awaitable<void> {
         foreach ($class is Seeder ? vec[$class] : $class as $seeder) {

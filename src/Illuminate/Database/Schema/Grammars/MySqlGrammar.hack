@@ -78,9 +78,9 @@ class MySqlGrammar extends Grammar {
             ->then($this->schemaOrCurrent($schema))
             ->then(Sql::raw(' and table_name = '))
             ->then($this->quoteString($table))
-            ->then(Sql::raw(
-                " and table_type in ('BASE TABLE', 'SYSTEM VERSIONED')) as ",
-            ))
+            ->then(Sql::raw(' and table_type in ('))
+            ->then($this->quoteString(vec['BASE TABLE', 'SYSTEM VERSIONED']))
+            ->then(Sql::raw(')) as '))
             ->then(Sql::identifier('exists'));
     }
 
@@ -89,8 +89,10 @@ class MySqlGrammar extends Grammar {
         return Sql::raw('select table_name as name, table_schema as ')
             ->then(Sql::identifier('schema'))
             ->then(Sql::raw(
-                ', (data_length + index_length) as size, table_comment as comment, engine as engine, table_collation as collation from information_schema.tables where table_type in (\'BASE TABLE\', \'SYSTEM VERSIONED\') and ',
+                ', (data_length + index_length) as size, table_comment as comment, engine as engine, table_collation as collation from information_schema.tables where table_type in (',
             ))
+            ->then($this->quoteString(vec['BASE TABLE', 'SYSTEM VERSIONED']))
+            ->then(Sql::raw(') and '))
             ->then($this->compileSchemaWhereClause($schema, 'table_schema'))
             ->then(Sql::raw(' order by table_schema, table_name'));
     }
@@ -114,9 +116,19 @@ class MySqlGrammar extends Grammar {
         if ($schema is nonnull && $schema !== '')
             return
                 $sql->then(Sql::raw(' = '))->then($this->quoteString($schema));
-        return $sql->then(Sql::raw(
-            " not in ('information_schema', 'mysql', 'ndbinfo', 'performance_schema', 'sys')",
-        ));
+        return $sql->then(Sql::raw(' not in ('))
+            ->then(
+                $this->quoteString(
+                    vec[
+                        'information_schema',
+                        'mysql',
+                        'ndbinfo',
+                        'performance_schema',
+                        'sys',
+                    ],
+                ),
+            )
+            ->then(Sql::raw(')'));
     }
 
     <<__Override>>

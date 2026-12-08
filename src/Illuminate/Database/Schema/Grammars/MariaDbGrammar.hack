@@ -13,9 +13,14 @@ use type Hacklar\Sql;
 final class MariaDbGrammar extends MySqlGrammar {
     <<__Override>>
     public function compileColumns(?string $schema, string $table): Sql {
-        return Sql::raw(
-            "select c.column_name as name, if(c.data_type = 'longtext' and exists (select 1 from information_schema.check_constraints k where k.constraint_schema = c.table_schema and k.table_name = c.table_name and k.check_clause = concat('json_valid(', char(96), replace(c.column_name, char(96), concat(char(96), char(96))), char(96), ')')), 'json', c.data_type) as type_name, if(c.data_type = 'longtext' and exists (select 1 from information_schema.check_constraints k where k.constraint_schema = c.table_schema and k.table_name = c.table_name and k.check_clause = concat('json_valid(', char(96), replace(c.column_name, char(96), concat(char(96), char(96))), char(96), ')')), 'json', c.column_type) as type, c.collation_name as collation, c.is_nullable as nullable, c.column_default as ",
-        )
+        return Sql::raw('select c.column_name as name, ')
+            ->then(
+                self::jsonColumnType(Sql::raw('c.data_type) as type_name, ')),
+            )
+            ->then(self::jsonColumnType(Sql::raw('c.column_type) as type, ')))
+            ->then(Sql::raw(
+                'c.collation_name as collation, c.is_nullable as nullable, c.column_default as ',
+            ))
             ->then(Sql::identifier('default'))
             ->then(Sql::raw(
                 ', c.column_comment as comment, c.generation_expression as expression, c.extra as extra from information_schema.columns c where c.table_schema = ',
@@ -28,6 +33,26 @@ final class MariaDbGrammar extends MySqlGrammar {
             ->then(Sql::raw(' and c.table_name = '))
             ->then($this->quoteString($table))
             ->then(Sql::raw(' order by c.ordinal_position asc'));
+    }
+
+    // Laravel's check for a longtext column constrained by json_valid(),
+    // reported as json; string literals are bound for MySQL's native
+    // query format.
+    private static function jsonColumnType(Sql $otherwise): Sql {
+        return Sql::raw('if(c.data_type = ')
+            ->then(Sql::literal('longtext'))
+            ->then(Sql::raw(
+                ' and exists (select 1 from information_schema.check_constraints k where k.constraint_schema = c.table_schema and k.table_name = c.table_name and k.check_clause = concat(',
+            ))
+            ->then(Sql::literal('json_valid('))
+            ->then(Sql::raw(
+                ', char(96), replace(c.column_name, char(96), concat(char(96), char(96))), char(96), ',
+            ))
+            ->then(Sql::literal(')'))
+            ->then(Sql::raw(')), '))
+            ->then(Sql::literal('json'))
+            ->then(Sql::raw(', '))
+            ->then($otherwise);
     }
 
     <<__Override>>
