@@ -10,6 +10,9 @@ final class BelongsTo<
     TQuery as Builder<TFields, TModel>,
     TKey as arraykey,
 > extends Relation<TFields, TModel, TParent, TQuery, ?TModel> {
+    use Concerns\ComparesRelatedModels<TModel>;
+    use Concerns\SupportsDefaultModels<TModel, TParent>;
+
     public function __construct(
         TQuery $query,
         TParent $child,
@@ -34,8 +37,21 @@ final class BelongsTo<
     }
 
     public async function getResults(): Awaitable<?TModel> {
-        if ($this->getParentKey() is null) return null;
-        return await $this->first();
+        if ($this->getParentKey() is null)
+            return $this->getDefaultFor($this->parent);
+        return await $this->first() ?? $this->getDefaultFor($this->parent);
+    }
+
+    protected function newRelatedInstanceFor(TParent $_parent): TModel {
+        return $this->query->newModelInstance();
+    }
+
+    protected function getRelatedKeyFrom(TModel $model): mixed {
+        invariant(
+            $model is Model<_, _, _, _>,
+            'Expected a related Eloquent model',
+        );
+        return $model->getAttributes()[$this->getOwnerKeyName()] ?? null;
     }
 
     public function getChild(): TParent {

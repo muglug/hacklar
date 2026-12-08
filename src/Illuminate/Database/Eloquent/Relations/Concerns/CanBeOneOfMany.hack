@@ -24,6 +24,13 @@ trait CanBeOneOfMany<
         ?TModel,
     >;
 
+    private bool $isOneOfMany = false;
+
+    // Whether a one-of-many rank selects the related model.
+    public function isOneOfMany(): bool {
+        return $this->isOneOfMany;
+    }
+
     public function ofMany<TValue as Scalar>(
         Label<TFields, Column<TValue>> $column,
         Direction $direction = Direction::DESC,
@@ -35,6 +42,7 @@ trait CanBeOneOfMany<
         vec<OneOfManyAggregate<TFields>> $columns,
         ?(function(TQuery): mixed) $candidates = null,
     ): this {
+        $this->isOneOfMany = true;
         $this->query->whereOneOfManyColumns(
             $this->foreignKey,
             $this->parentKeys(),
@@ -62,6 +70,7 @@ trait CanBeOneOfMany<
         Direction $direction,
         ?Direction $tieDirection = null,
     ): this {
+        $this->isOneOfMany = true;
         $this->query->whereOneOfMany(
             $this->foreignKey,
             $column,

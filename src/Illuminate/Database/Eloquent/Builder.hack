@@ -55,6 +55,8 @@ abstract class Builder<TFields, TModel>
         );
     }
     abstract public function getModel(): TModel;
+    // A new, unsaved model; generated queries add a typed attributes argument.
+    abstract public function newModelInstance(): TModel;
     abstract protected function getDefaultPerPage(): int;
     abstract protected function getModelAttributes(
         TModel $model,

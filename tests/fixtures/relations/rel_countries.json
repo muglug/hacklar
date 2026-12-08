@@ -1,0 +1,9 @@
+{
+  "class_name": "RelCountry",
+  "has_many_through": {
+    "posts": {
+      "table": "rel_posts", "local": "id", "foreign": "user_id",
+      "through": "rel_users", "through_local": "country_id", "through_foreign": "id"
+    }
+  }
+}

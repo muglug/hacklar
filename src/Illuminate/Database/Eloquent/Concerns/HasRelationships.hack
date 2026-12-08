@@ -2,7 +2,8 @@ namespace Illuminate\Database\Eloquent\Concerns;
 
 use namespace HH\Lib\{C, Dict, Keyset, Str, Vec};
 use namespace Hacklar;
-use type Illuminate\Database\Eloquent\Model;
+use type Illuminate\Database\Eloquent\{Builder, Model};
+use namespace Illuminate\Database\Eloquent\Relations;
 
 trait HasRelationships<TModel> {
     private dict<string, shape(
@@ -12,6 +13,253 @@ trait HasRelationships<TModel> {
 
     abstract protected function modelForRelations(): TModel;
     abstract public function getConnection(): Hacklar\Executor;
+    abstract public function getAttributes(
+    )[]: dict<string, \HackCompat\Scalar>;
+    abstract public function getKeyName(): string;
+
+    /**
+     * Relation builders. Laravel takes the related class name and guesses
+     * missing keys from naming conventions. Here the caller passes the
+     * related model's query, since a class name cannot construct a typed
+     * query without reflection, and the related key as its typed column;
+     * generated relation methods supply every argument from the schema.
+     */
+    protected function hasOneThrough<
+        TRelatedFields,
+        TRelated,
+        TRelatedQuery as Builder<TRelatedFields, TRelated>,
+        TKey as arraykey,
+    >(
+        TRelatedQuery $query,
+        string $through,
+        string $firstKey,
+        Hacklar\Column<TKey> $secondKey,
+        ?string $localKey = null,
+        string $secondLocalKey = 'id',
+    ): Relations\HasOneThrough<
+        TRelatedFields,
+        TRelated,
+        TModel,
+        TRelatedQuery,
+        TKey,
+    > {
+        $localKey ??= $this->getKeyName();
+        return new Relations\HasOneThrough<
+            TRelatedFields,
+            TRelated,
+            TModel,
+            TRelatedQuery,
+            TKey,
+        >(
+            $query,
+            $this->modelForRelations(),
+            $through,
+            $firstKey,
+            $secondKey,
+            $localKey,
+            $secondLocalKey,
+            () ==> $this->relationKey($localKey),
+        );
+    }
+
+    protected function hasManyThrough<
+        TRelatedFields,
+        TRelated,
+        TRelatedQuery as Builder<TRelatedFields, TRelated>,
+        TKey as arraykey,
+    >(
+        TRelatedQuery $query,
+        string $through,
+        string $firstKey,
+        Hacklar\Column<TKey> $secondKey,
+        ?string $localKey = null,
+        string $secondLocalKey = 'id',
+    ): Relations\HasManyThrough<
+        TRelatedFields,
+        TRelated,
+        TModel,
+        TRelatedQuery,
+        TKey,
+    > {
+        $localKey ??= $this->getKeyName();
+        return new Relations\HasManyThrough<
+            TRelatedFields,
+            TRelated,
+            TModel,
+            TRelatedQuery,
+            TKey,
+        >(
+            $query,
+            $this->modelForRelations(),
+            $through,
+            $firstKey,
+            $secondKey,
+            $localKey,
+            $secondLocalKey,
+            () ==> $this->relationKey($localKey),
+        );
+    }
+
+    // $pivot builds the pivot table's model from raw pivot attributes.
+    protected function belongsToMany<
+        TRelatedFields,
+        TRelated,
+        TRelatedQuery as Builder<TRelatedFields, TRelated>,
+        T as arraykey,
+        TPivot,
+    >(
+        TRelatedQuery $query,
+        string $table,
+        string $foreignPivotKey,
+        string $relatedPivotKey,
+        string $parentKey,
+        Hacklar\Column<T> $relatedKey,
+        (function(\HackCompat\RawRow, bool): TPivot) $pivot,
+        ?string $relation = null,
+    ): Relations\BelongsToMany<
+        TRelatedFields,
+        TRelated,
+        TModel,
+        TRelatedQuery,
+        T,
+        TPivot,
+    > {
+        return new Relations\BelongsToMany<
+            TRelatedFields,
+            TRelated,
+            TModel,
+            TRelatedQuery,
+            T,
+            TPivot,
+        >(
+            $query,
+            $this->modelForRelations(),
+            $table,
+            $foreignPivotKey,
+            $relatedPivotKey,
+            $parentKey,
+            $relatedKey,
+            () ==> $this->relationKey($parentKey),
+            $pivot,
+            $relation,
+        );
+    }
+
+    /**
+     * The morph type column is "{$name}_type", as in Laravel. The morph
+     * class defaults to the morph map alias of this model, or of the related
+     * model when $inverse is true.
+     */
+    protected function morphToMany<
+        TRelatedFields,
+        TRelated,
+        TRelatedQuery as Builder<TRelatedFields, TRelated>,
+        T as arraykey,
+        TPivot,
+    >(
+        TRelatedQuery $query,
+        string $name,
+        string $table,
+        string $foreignPivotKey,
+        string $relatedPivotKey,
+        string $parentKey,
+        Hacklar\Column<T> $relatedKey,
+        (function(\HackCompat\RawRow, bool): TPivot) $pivot,
+        ?string $relation = null,
+        bool $inverse = false,
+        ?string $morphClass = null,
+    ): Relations\MorphToMany<
+        TRelatedFields,
+        TRelated,
+        TModel,
+        TRelatedQuery,
+        T,
+        TPivot,
+    > {
+        if ($morphClass is null) {
+            $morphed =
+                $inverse ? $query->getModel() : $this->modelForRelations();
+            invariant(
+                $morphed is Model<_, _, _, _>,
+                'Expected an Eloquent model',
+            );
+            $morphClass =
+                Relations\Relation::getMorphAlias(\get_class($morphed));
+        }
+        return new Relations\MorphToMany<
+            TRelatedFields,
+            TRelated,
+            TModel,
+            TRelatedQuery,
+            T,
+            TPivot,
+        >(
+            $query,
+            $this->modelForRelations(),
+            $name.'_type',
+            $morphClass,
+            $table,
+            $foreignPivotKey,
+            $relatedPivotKey,
+            $parentKey,
+            $relatedKey,
+            () ==> $this->relationKey($parentKey),
+            $pivot,
+            $relation,
+            $inverse,
+        );
+    }
+
+    protected function morphedByMany<
+        TRelatedFields,
+        TRelated,
+        TRelatedQuery as Builder<TRelatedFields, TRelated>,
+        T as arraykey,
+        TPivot,
+    >(
+        TRelatedQuery $query,
+        string $name,
+        string $table,
+        string $foreignPivotKey,
+        string $relatedPivotKey,
+        string $parentKey,
+        Hacklar\Column<T> $relatedKey,
+        (function(\HackCompat\RawRow, bool): TPivot) $pivot,
+        ?string $relation = null,
+        ?string $morphClass = null,
+    ): Relations\MorphToMany<
+        TRelatedFields,
+        TRelated,
+        TModel,
+        TRelatedQuery,
+        T,
+        TPivot,
+    > {
+        return $this->morphToMany(
+            $query,
+            $name,
+            $table,
+            $foreignPivotKey,
+            $relatedPivotKey,
+            $parentKey,
+            $relatedKey,
+            $pivot,
+            $relation,
+            true,
+            $morphClass,
+        );
+    }
+
+    // A key attribute for a relation, or null while it is unset.
+    private function relationKey(string $name): ?arraykey {
+        $value = $this->getAttributes()[$name] ?? null;
+        invariant(
+            $value is null || $value is arraykey,
+            'Relation key %s must be an array key',
+            $name,
+        );
+        return $value;
+    }
 
     public function getRelations(): dict<string, mixed> {
         return Dict\map($this->relations, $entry ==> $entry['value']);

@@ -677,20 +677,22 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
         return $byKey;
     }
 
-    public function followingPosts(): PostsQuery {
-        $ids = (
-            new \HackCompat\Database\ReportQuery(
-                'follows',
-                vec[Hacklar\Sql::identifier('followed_id')],
-            )
-        )
-            ->where(Hacklar\Sql::compare(
-                'follower_id',
-                Hacklar\Comparison::EQ,
-                $this->getAttribute(#id),
-            ));
-        return
-            Posts::query($this->getConnection())->whereInQuery(#user_id, $ids);
+    public function followingPosts(
+    ): \Illuminate\Database\Eloquent\Relations\HasManyThrough<
+        PostsFields,
+        Posts,
+        Users,
+        PostsQuery,
+        int,
+    > {
+        return $this->hasManyThrough(
+            Posts::query($this->getConnection()),
+            'follows',
+            'follower_id',
+            PostsFields::user_id,
+            'id',
+            'followed_id',
+        );
     }
 
     public static async function loadFollowingPosts(
@@ -729,19 +731,26 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
         return $groups;
     }
 
-    public function following(): UsersQuery {
-        $ids = (
-            new \HackCompat\Database\ReportQuery(
-                'follows',
-                vec[Hacklar\Sql::identifier('followed_id')],
-            )
-        )
-            ->where(Hacklar\Sql::compare(
-                'follower_id',
-                Hacklar\Comparison::EQ,
-                $this->getAttribute(#id),
-            ));
-        return Users::query($this->getConnection())->whereInQuery(#id, $ids);
+    public function following(
+    ): \Illuminate\Database\Eloquent\Relations\BelongsToMany<
+        UsersFields,
+        Users,
+        Users,
+        UsersQuery,
+        int,
+        Follows,
+    > {
+        return $this->belongsToMany(
+            Users::query($this->getConnection()),
+            'follows',
+            'follower_id',
+            'followed_id',
+            'id',
+            UsersFields::id,
+            ($attributes, $exists) ==>
+                Follows::fromAttributes($this, $attributes, 'follows', $exists),
+            'following',
+        );
     }
 
     public static async function loadFollowing(
@@ -777,44 +786,6 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
                 $groups[$owner][] = $item;
         }
         return $groups;
-    }
-
-    public function followingLinks(
-    ): \Illuminate\Database\Eloquent\Relations\BelongsToMany<
-        UsersFields,
-        Users,
-        Users,
-        UsersQuery,
-        int,
-    > {
-        $ids = (
-            new \HackCompat\Database\ReportQuery(
-                'follows',
-                vec[Hacklar\Sql::identifier('followed_id')],
-            )
-        )
-            ->where(Hacklar\Sql::compare(
-                'follower_id',
-                Hacklar\Comparison::EQ,
-                $this->getAttribute(#id),
-            ));
-        return new \Illuminate\Database\Eloquent\Relations\BelongsToMany<
-            UsersFields,
-            Users,
-            Users,
-            UsersQuery,
-            int,
-        >(
-            Users::query($this->getConnection())->whereInQuery(#id, $ids),
-            $this,
-            'users',
-            'id',
-            $this->getAttribute(#id),
-            'follows',
-            'follower_id',
-            'followed_id',
-            Hacklar\Value::integer<>,
-        );
     }
 
     public function createProfileNote(
@@ -897,24 +868,33 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
         return $byKey;
     }
 
-    public function linkedNotes(): NotesQuery {
-        $ids = (
-            new \HackCompat\Database\ReportQuery(
+    public function linkedNotes(
+    ): \Illuminate\Database\Eloquent\Relations\MorphToMany<
+        NotesFields,
+        Notes,
+        Users,
+        NotesQuery,
+        int,
+        NoteLinks,
+    > {
+        return $this->morphToMany(
+            Notes::query($this->getConnection()),
+            'linked',
+            'note_links',
+            'linked_id',
+            'note_id',
+            'id',
+            NotesFields::id,
+            ($attributes, $exists) ==> NoteLinks::fromAttributes(
+                $this,
+                $attributes,
                 'note_links',
-                vec[Hacklar\Sql::identifier('note_id')],
-            )
-        )
-            ->where(Hacklar\Sql::compare(
-                'linked_id',
-                Hacklar\Comparison::EQ,
-                $this->getAttribute(#id),
-            ))
-            ->where(Hacklar\Sql::compare(
-                'linked_type',
-                Hacklar\Comparison::EQ,
-                'member',
-            ));
-        return Notes::query($this->getConnection())->whereInQuery(#id, $ids);
+                $exists,
+            ),
+            'linkedNotes',
+            false,
+            'member',
+        );
     }
 
     public static async function loadLinkedNotes(
@@ -953,50 +933,6 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
                 $groups[$owner][] = $item;
         }
         return $groups;
-    }
-
-    public function linkedNotesLinks(
-    ): \Illuminate\Database\Eloquent\Relations\BelongsToMany<
-        NotesFields,
-        Notes,
-        Users,
-        NotesQuery,
-        int,
-    > {
-        $ids = (
-            new \HackCompat\Database\ReportQuery(
-                'note_links',
-                vec[Hacklar\Sql::identifier('note_id')],
-            )
-        )
-            ->where(Hacklar\Sql::compare(
-                'linked_id',
-                Hacklar\Comparison::EQ,
-                $this->getAttribute(#id),
-            ))
-            ->where(Hacklar\Sql::compare(
-                'linked_type',
-                Hacklar\Comparison::EQ,
-                'member',
-            ));
-        return new \Illuminate\Database\Eloquent\Relations\BelongsToMany<
-            NotesFields,
-            Notes,
-            Users,
-            NotesQuery,
-            int,
-        >(
-            Notes::query($this->getConnection())->whereInQuery(#id, $ids),
-            $this,
-            'users',
-            'id',
-            $this->getAttribute(#id),
-            'note_links',
-            'linked_id',
-            'note_id',
-            Hacklar\Value::integer<>,
-            tuple('linked_type', 'member'),
-        );
     }
 
     <<__Override>>

@@ -420,6 +420,19 @@ def inbound_foreign_keys(path, table):
     return sorted(keys)
 
 
+def pivot_base(path, table):
+    """The Eloquent pivot base class of a table that belongs_to_many
+    relations use as their pivot, or None."""
+    base = None
+    for config_path in sorted(path.parent.glob("*.json")):
+        config = json.loads(config_path.read_text())
+        for mode in ("belongs_to_many", "morph_to_many", "morphed_by_many"):
+            for relation in config.get(mode, {}).values():
+                if ident(relation["pivot"]) == table:
+                    base = "MorphPivot" if mode != "belongs_to_many" or base == "MorphPivot" else "Pivot"
+    return base
+
+
 def render(path):
     table, fields, pk, automatic, casts = table_definition(path)
     config = options(path)
@@ -694,6 +707,9 @@ def render(path):
         if len(pk) == 1:
             emit("", f"  public function findMany(vec<{columns[pk[0]]}> $ids): Awaitable<vec<{cls}>> {{",
                  f"    return $this->whereIn(#{pk[0]}, $ids)->get();", "  }")
+    if not insert:
+        emit("", f"  public function newModelInstance(): {cls} {{",
+             f"    return new {cls}($this->db);", "  }")
     if insert:
         emit("", f"  public function newModelInstance(?{cls}Insert $attributes = null): {cls} {{",
              f"    return new {cls}($this->db, $attributes);", "  }",
@@ -732,10 +748,12 @@ def render(path):
     emit("}")
     lines = unit(cls, "use namespace Hacklar;")
     insert_type = cls + "Insert" if insert else "nothing"
+    pivot_class = pivot_base(path, table)
+    model_base = "Model" if pivot_class is None else "Relations\\" + pivot_class
     update_type = cls + "Update" if update else "nothing"
     emit("<<__ConsistentConstruct>>",
          "/* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */",
-         f"class {cls} extends \\Illuminate\\Database\\Eloquent\\Model<{cls}Fields, {insert_type}, {update_type}, {cls}> {{")
+         f"class {cls} extends \\Illuminate\\Database\\Eloquent\\{model_base}<{cls}Fields, {insert_type}, {update_type}, {cls}> {{")
     if deleted_at:
         emit(rf"  use \Illuminate\Database\Eloquent\SoftDeletes<{cls}Fields, {insert_type}, {update_type}, {cls}>;", "")
     emit(*instance_api(cls, table, fields, columns, casts, pk, automatic, generated_key, encrypted, insert, update, skip,
@@ -1022,15 +1040,35 @@ def render(path):
                 if discriminator:
                     pivot_shape += f", 'discriminator' => tuple('{kind}', '{alias}')"
                 pivot_shape += ")"
-                relation_labels.append((method, target_cls, local, not one, "direct" if one else "get", foreign, "", pivot_shape))
-                result_type = f"Awaitable<?{target_cls}>" if one else f"{target_cls}Query"
-                finish = "->first()" if one else ""
-                emit("", f"  public function {method}(): {result_type} {{",
-                     f"    $ids = (new \\HackCompat\\Database\\ReportQuery('{pivot}', vec[Hacklar\\Sql::identifier('{pivot_foreign}')]))",
-                     f"      ->where(Hacklar\\Sql::compare('{pivot_local}', Hacklar\\Comparison::EQ, $this->getAttribute(#{local}))){filter_sql};",
-                     f"    return {target_cls}::query($this->getConnection())->whereInQuery(#{foreign}, $ids){finish};", "  }")
+                relation_labels.append((method, target_cls, local, not one, "getResults", foreign, "", pivot_shape))
                 pivot_cls = ident(pivot_options.get("class_name", camel(pivot)))
                 target_key = other[foreign][0]
+                related = f"{target_cls}::query($this->getConnection())"
+                generics = f"{target_cls}Fields, {target_cls}, {cls}, {target_cls}Query, {target_key}"
+                if through:
+                    relation_class = "HasOneThrough" if one else "HasManyThrough"
+                    builder = "hasOneThrough" if one else "hasManyThrough"
+                    signature = f"\\Illuminate\\Database\\Eloquent\\Relations\\{relation_class}<{generics}>"
+                    emit("", f"  public function {method}(): {signature} {{",
+                         f"    return $this->{builder}({related}, '{pivot}', '{pivot_local}', {target_cls}Fields::{foreign}, '{local}', '{pivot_foreign}');",
+                         "  }")
+                else:
+                    morph_class = "MorphToMany" if discriminator else "BelongsToMany"
+                    signature = f"\\Illuminate\\Database\\Eloquent\\Relations\\{morph_class}<{generics}, {pivot_cls}>"
+                    factory = f"($attributes, $exists) ==> {pivot_cls}::fromAttributes($this, $attributes, '{pivot}', $exists)"
+                    if discriminator:
+                        if not kind.endswith("_type") or kind == "_type":
+                            raise ValueError(f"{method} pivot_type must be named {{name}}_type")
+                        builder = "morphedByMany" if mode == "morphed_by_many" else "morphToMany"
+                        inverse = "" if mode == "morphed_by_many" else " false,"
+                        args = (f"{related}, '{kind[:-5]}', '{pivot}', '{pivot_local}', '{pivot_foreign}', '{local}', {target_cls}Fields::{foreign},"
+                                f" {factory}, '{method}',{inverse} '{alias}'")
+                    else:
+                        builder = "belongsToMany"
+                        args = (f"{related}, '{pivot}', '{pivot_local}', '{pivot_foreign}', '{local}', {target_cls}Fields::{foreign},"
+                                f" {factory}, '{method}'")
+                    emit("", f"  public function {method}(): {signature} {{",
+                         f"    return $this->{builder}({args});", "  }")
                 eager_type = f"?{target_cls}" if one else f"vec<{target_cls}>"
                 empty = "null" if one else "vec[]"
                 emit("", f"  public static async function load{camel(method)}(Hacklar\\Executor $db, vec<{cls}> $parents):",
@@ -1053,14 +1091,6 @@ def render(path):
                      ("      if ($groups[$owner] is null) $groups[$owner] = $related[$key][0] ?? null;" if one else
                       "      foreach ($related[$key] ?? vec[] as $item) $groups[$owner][] = $item;"),
                      "    }", "    return $groups;", "  }")
-                if (not through and not pivot_options.get("skip_insert") and set(pivot_pk) == pivot_keys
-                        and all(n in pivot_pk or nullable or default for n, _, nullable, default in pivot_fields)):
-                    decode = "Hacklar\\Value::integer<>" if target_key == "int" else "$v ==> $v as string"
-                    relation_type = f"\\Illuminate\\Database\\Eloquent\\Relations\\BelongsToMany<{target_cls}Fields, {target_cls}, {cls}, {target_cls}Query, {target_key}>"
-                    emit("", f"  public function {method}Links(): {relation_type} {{",
-                         f"    $ids = (new \\HackCompat\\Database\\ReportQuery('{pivot}', vec[Hacklar\\Sql::identifier('{pivot_foreign}')]))",
-                         f"      ->where(Hacklar\\Sql::compare('{pivot_local}', Hacklar\\Comparison::EQ, $this->getAttribute(#{local}))){filter_sql};",
-                         f"    return new {relation_type}({target_cls}::query($this->getConnection())->whereInQuery(#{foreign}, $ids), $this, '{table}', '{local}', $this->getAttribute(#{local}), '{pivot}', '{pivot_local}', '{pivot_foreign}', {decode}{discriminator});", "  }")
                 continue
             nullable_local = columns.get(local, "").startswith("?")
             key_type = columns.get(local, "").lstrip("?")
@@ -1320,8 +1350,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--table", type=ident)
+    # Test fixtures keep their own schema snapshots and generated models.
+    parser.add_argument("--source", type=Path, default=ROOT / "database/schema")
+    parser.add_argument("--output", type=Path, default=ROOT / "generated")
     args = parser.parse_args()
-    source, output = ROOT / "database/schema", ROOT / "generated"
+    source, output = args.source.resolve(), args.output.resolve()
     paths = sorted(source.glob("*.sql")) if not args.table else [source / (args.table + ".sql")]
     expected = {}
     for snapshot in paths:

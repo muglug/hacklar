@@ -1,0 +1,6 @@
+{
+  "class_name": "RelContract",
+  "belongs_to": {
+    "user": {"table": "rel_users", "local": "user_id", "foreign": "id"}
+  }
+}

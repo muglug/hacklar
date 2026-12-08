@@ -20,6 +20,15 @@ abstract class HasOneOrMany<
     TCreate,
     TResult,
 > extends Relation<TFields, TModel, TParent, TQuery, TResult> {
+    use Concerns\InteractsWithDictionary;
+    use Concerns\SupportsInverseRelations<
+        TFields,
+        TModel,
+        TParent,
+        TQuery,
+        TResult,
+    >;
+
     public function __construct(
         TQuery $query,
         TParent $parent,
@@ -46,6 +55,27 @@ abstract class HasOneOrMany<
 
     protected function oneOfManyCandidateConstraint(): ?Sql {
         return null;
+    }
+
+    // The related models grouped by the dictionary key of their foreign key.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function buildDictionary(
+        vec<TModel> $results,
+    ): dict<arraykey, vec<TModel>> {
+        $dictionary = dict[];
+        $name = $this->getForeignKeyName();
+        foreach ($results as $result) {
+            invariant(
+                $result is Model<_, _, _, _>,
+                'Expected a related Eloquent model',
+            );
+            $value = $result->getAttributes()[$name] ?? null;
+            if ($value is null) continue;
+            $key = $this->getDictionaryKey($value);
+            $dictionary[$key] ??= vec[];
+            $dictionary[$key][] = $result;
+        }
+        return $dictionary;
     }
 
     public function getParentKey(): ?TKey {
@@ -86,6 +116,14 @@ abstract class HasOneOrMany<
         return $related->getTable();
     }
 
+    // A new related model points at the parent, as in Laravel's findOrNew().
+    <<__Override>>
+    protected function newRelatedModel(): TModel {
+        $model = parent::newRelatedModel();
+        if ($this->getParentKey() is nonnull) ($this->associate)($model);
+        return $model;
+    }
+
     protected function setForeignAttributesForCreate(TModel $model): void {
         $this->requireParentKey();
         ($this->associate)($model);
@@ -105,7 +143,7 @@ abstract class HasOneOrMany<
             throw new \LogicException(
                 'This relation does not support creating models',
             );
-        return $new($attributes);
+        return $this->applyInverseRelationToModel($new($attributes));
     }
 
     public function makeMany(vec<TCreate> $records): vec<TModel> {
@@ -114,6 +152,7 @@ abstract class HasOneOrMany<
 
     public async function save(TModel $model): Awaitable<?TModel> {
         $this->setForeignAttributesForCreate($model);
+        $this->applyInverseRelationToModel($model);
         return await ($this->persist)($model) ? $model : null;
     }
 

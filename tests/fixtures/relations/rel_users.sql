@@ -1,0 +1,6 @@
+CREATE TABLE rel_users (
+  id BIGINT NOT NULL PRIMARY KEY,
+  email VARCHAR(255) NOT NULL,
+  country_id BIGINT NOT NULL,
+  position_id BIGINT NOT NULL
+);

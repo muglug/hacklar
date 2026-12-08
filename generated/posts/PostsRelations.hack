@@ -36,11 +36,7 @@ enum class PostsRelations: Hacklar\NamedRelation<Posts> {
     > authorFollower =
         new Hacklar\AggregateRelationLabel<Posts, UsersFields, Users, ?Users>(
             'authorFollower',
-            async ($model)[defaults] ==> {
-                if (($model->getAttributes()['user_id'] ?? null) is null)
-                    return null;
-                return await $model->authorFollower();
-            },
+            ($model)[defaults] ==> $model->authorFollower()->getResults(),
             async ($db, $models)[defaults] ==> {
                 $loaded = await Posts::loadAuthorFollower($db, $models);
                 return \HH\Lib\Vec\map($models, ($model)[defaults] ==> {
@@ -108,10 +104,7 @@ enum class PostsRelations: Hacklar\NamedRelation<Posts> {
         vec<Notes>,
     >(
         'linkedNotes',
-        async ($model)[defaults] ==> {
-            if (($model->getAttributes()['id'] ?? null) is null) return vec[];
-            return await $model->linkedNotes()->get();
-        },
+        ($model)[defaults] ==> $model->linkedNotes()->getResults(),
         async ($db, $models)[defaults] ==> {
             $loaded = await Posts::loadLinkedNotes($db, $models);
             return \HH\Lib\Vec\map($models, ($model)[defaults] ==> {

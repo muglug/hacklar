@@ -1,0 +1,5 @@
+CREATE TABLE rel_countries (
+  id BIGINT NOT NULL PRIMARY KEY,
+  name VARCHAR(120) NOT NULL,
+  shortname VARCHAR(20) NOT NULL
+);
