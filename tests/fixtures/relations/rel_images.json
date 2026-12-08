@@ -1,0 +1,10 @@
+{
+  "class_name": "RelImage",
+  "morph_to_many": {
+    "tags": {
+      "table": "rel_tags", "local": "id", "foreign": "id",
+      "pivot": "rel_taggables", "pivot_local": "taggable_id", "pivot_foreign": "tag_id",
+      "pivot_type": "taggable_type", "alias": "image"
+    }
+  }
+}

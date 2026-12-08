@@ -55,6 +55,11 @@ class RelationLabel<TModel, TValue> extends NamedRelation<TModel> {
         }
     }
 
+    // Caches a value for this relation on the model, as eager loading does.
+    public function assign(TModel $model, TValue $value): void {
+        ($this->assign)($model, $this->eagerLoadIdentity(), $value);
+    }
+
     public function read(mixed $value): TValue {
         return ($this->decode)($value);
     }

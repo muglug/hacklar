@@ -5,7 +5,7 @@ use namespace Hacklar;
 
 <<__ConsistentConstruct>>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class Follows extends \Illuminate\Database\Eloquent\Model<FollowsFields, FollowsInsert, nothing, Follows> {
+class Follows extends \Illuminate\Database\Eloquent\Relations\Pivot<FollowsFields, FollowsInsert, nothing, Follows> {
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
         'follower_id' => 0,
         'followed_id' => 0,

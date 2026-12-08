@@ -41,7 +41,9 @@
     ],
     "UnusedReturnValue": [
       "src/HackCompat/Console/ForwardsPendingEventAttributes.hack",
+      "src/HackCompat/Database/ForwardsRelationQueries.hack",
       "src/HackCompat/Foundation/ForwardsContainerCalls.hack",
+      "tests/fixtures/**/generated/**",
       "third-party/xhp-lib/**"
     ],
     "UnusedXhpAttribute": [

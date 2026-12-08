@@ -1,0 +1,5 @@
+CREATE TABLE rel_contracts (
+  id BIGINT NOT NULL PRIMARY KEY,
+  user_id BIGINT NOT NULL,
+  title VARCHAR(200) NOT NULL
+);

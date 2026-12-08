@@ -41,10 +41,7 @@ enum class NotesRelations: Hacklar\NamedRelation<Notes> {
         vec<Posts>,
     >(
         'linkedPosts',
-        async ($model)[defaults] ==> {
-            if (($model->getAttributes()['id'] ?? null) is null) return vec[];
-            return await $model->linkedPosts()->get();
-        },
+        ($model)[defaults] ==> $model->linkedPosts()->getResults(),
         async ($db, $models)[defaults] ==> {
             $loaded = await Notes::loadLinkedPosts($db, $models);
             return \HH\Lib\Vec\map($models, ($model)[defaults] ==> {
@@ -80,10 +77,7 @@ enum class NotesRelations: Hacklar\NamedRelation<Notes> {
         vec<Users>,
     >(
         'linkedMembers',
-        async ($model)[defaults] ==> {
-            if (($model->getAttributes()['id'] ?? null) is null) return vec[];
-            return await $model->linkedMembers()->get();
-        },
+        ($model)[defaults] ==> $model->linkedMembers()->getResults(),
         async ($db, $models)[defaults] ==> {
             $loaded = await Notes::loadLinkedMembers($db, $models);
             return \HH\Lib\Vec\map($models, ($model)[defaults] ==> {

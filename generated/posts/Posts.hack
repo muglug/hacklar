@@ -567,20 +567,22 @@ class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert
         return $byKey;
     }
 
-    public function authorFollower(): Awaitable<?Users> {
-        $ids = (
-            new \HackCompat\Database\ReportQuery(
-                'follows',
-                vec[Hacklar\Sql::identifier('follower_id')],
-            )
-        )
-            ->where(Hacklar\Sql::compare(
-                'followed_id',
-                Hacklar\Comparison::EQ,
-                $this->getAttribute(#user_id),
-            ));
-        return Users::query($this->getConnection())->whereInQuery(#id, $ids)
-            ->first();
+    public function authorFollower(
+    ): \Illuminate\Database\Eloquent\Relations\HasOneThrough<
+        UsersFields,
+        Users,
+        Posts,
+        UsersQuery,
+        int,
+    > {
+        return $this->hasOneThrough(
+            Users::query($this->getConnection()),
+            'follows',
+            'followed_id',
+            UsersFields::id,
+            'user_id',
+            'follower_id',
+        );
     }
 
     public static async function loadAuthorFollower(
@@ -726,24 +728,33 @@ class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert
         return $counts;
     }
 
-    public function linkedNotes(): NotesQuery {
-        $ids = (
-            new \HackCompat\Database\ReportQuery(
+    public function linkedNotes(
+    ): \Illuminate\Database\Eloquent\Relations\MorphToMany<
+        NotesFields,
+        Notes,
+        Posts,
+        NotesQuery,
+        int,
+        NoteLinks,
+    > {
+        return $this->morphToMany(
+            Notes::query($this->getConnection()),
+            'linked',
+            'note_links',
+            'linked_id',
+            'note_id',
+            'id',
+            NotesFields::id,
+            ($attributes, $exists) ==> NoteLinks::fromAttributes(
+                $this,
+                $attributes,
                 'note_links',
-                vec[Hacklar\Sql::identifier('note_id')],
-            )
-        )
-            ->where(Hacklar\Sql::compare(
-                'linked_id',
-                Hacklar\Comparison::EQ,
-                $this->getAttribute(#id),
-            ))
-            ->where(Hacklar\Sql::compare(
-                'linked_type',
-                Hacklar\Comparison::EQ,
-                'post',
-            ));
-        return Notes::query($this->getConnection())->whereInQuery(#id, $ids);
+                $exists,
+            ),
+            'linkedNotes',
+            false,
+            'post',
+        );
     }
 
     public static async function loadLinkedNotes(
@@ -782,50 +793,6 @@ class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert
                 $groups[$owner][] = $item;
         }
         return $groups;
-    }
-
-    public function linkedNotesLinks(
-    ): \Illuminate\Database\Eloquent\Relations\BelongsToMany<
-        NotesFields,
-        Notes,
-        Posts,
-        NotesQuery,
-        int,
-    > {
-        $ids = (
-            new \HackCompat\Database\ReportQuery(
-                'note_links',
-                vec[Hacklar\Sql::identifier('note_id')],
-            )
-        )
-            ->where(Hacklar\Sql::compare(
-                'linked_id',
-                Hacklar\Comparison::EQ,
-                $this->getAttribute(#id),
-            ))
-            ->where(Hacklar\Sql::compare(
-                'linked_type',
-                Hacklar\Comparison::EQ,
-                'post',
-            ));
-        return new \Illuminate\Database\Eloquent\Relations\BelongsToMany<
-            NotesFields,
-            Notes,
-            Posts,
-            NotesQuery,
-            int,
-        >(
-            Notes::query($this->getConnection())->whereInQuery(#id, $ids),
-            $this,
-            'posts',
-            'id',
-            $this->getAttribute(#id),
-            'note_links',
-            'linked_id',
-            'note_id',
-            Hacklar\Value::integer<>,
-            tuple('linked_type', 'post'),
-        );
     }
 
     <<__Override>>

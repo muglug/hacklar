@@ -1159,6 +1159,10 @@
       "git_blob": "5432d75f8c1365bb535f75c6e89b1c6cd1ad60bf",
       "sha256": "340869676168c5e0ba96c5989aaedcfe61df7c4a283553c6338db2876d78557a"
     },
+    "src/Illuminate/Database/Eloquent/Relations/Concerns/AsPivot.php": {
+      "git_blob": "610592e5a346237b9934131e929cad845f460cba",
+      "sha256": "240790d151b1adc6215955ab8a69e38e6ebb0b0dd9c0236e8c036035658411a7"
+    },
     "src/Illuminate/Database/Eloquent/Relations/Concerns/CanBeOneOfMany.php": {
       "git_blob": "6910c9f179719a4109d9bd7c6053f3672295b048",
       "sha256": "dc2d1974565af5a9976101eca768da407ba32e3034895cd63e070f1f05429ae0"
@@ -1191,6 +1195,10 @@
       "git_blob": "1337b50246b0ca8b0431158f83e642fc0484fca7",
       "sha256": "04e67332a1f89f2d4bc970e5aa21f81117b22327baf2e61d78130dce28d964f0"
     },
+    "src/Illuminate/Database/Eloquent/Relations/HasManyThrough.php": {
+      "git_blob": "1b94f1c5931a12d195d2914487fd996f88d8e312",
+      "sha256": "ba21c8fba3cbbdb15320fcff54fecb988800d62d6c256de2ea5fe69d4b5a5c36"
+    },
     "src/Illuminate/Database/Eloquent/Relations/HasOne.php": {
       "git_blob": "f6ea3ed83baeca83aea7b44081b78edd4e752b25",
       "sha256": "83cdc0da875111e3dcd05c157fe65ca431021947dae7ac8adf9adca5204b7d0f"
@@ -1198,6 +1206,14 @@
     "src/Illuminate/Database/Eloquent/Relations/HasOneOrMany.php": {
       "git_blob": "d21894065d97a5d0fc8f21ee7196dcacf51a7407",
       "sha256": "851016b6968ed68ffa64bebea3911d081b516a5d7f97653f6f12be2b4ee18dab"
+    },
+    "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php": {
+      "git_blob": "9af67b33ef9b19baf439fbf002cc4cb28e459554",
+      "sha256": "e56c6b2ea4ec9b913b656a72faf3d84caa2d4a2773dec8b51544998df95e7d6d"
+    },
+    "src/Illuminate/Database/Eloquent/Relations/HasOneThrough.php": {
+      "git_blob": "fc274ad8ffbbc522ce94ba51f66d66c92096fcd2",
+      "sha256": "c645cf4710dcbe60830f742756312837113c8204c066a68d11a14fa2b91b1b02"
     },
     "src/Illuminate/Database/Eloquent/Relations/MorphMany.php": {
       "git_blob": "fd7830956dda7741eeb3067648567acd4e81e534",
@@ -1211,9 +1227,21 @@
       "git_blob": "1203d49feb0b32e122d1427d2e91d5372248c9cc",
       "sha256": "b0c8072a60bd08628341a745e883e4ef5800d665d7474529ea8e2b9152c17a85"
     },
+    "src/Illuminate/Database/Eloquent/Relations/MorphPivot.php": {
+      "git_blob": "8cd6c4c178861a4c08e5a60f9c3aa72a2cef0e66",
+      "sha256": "e7f12f5fe859c9d49d145e15fd4090427555c94e823c6b50eeb37d9daba8a690"
+    },
     "src/Illuminate/Database/Eloquent/Relations/MorphTo.php": {
       "git_blob": "9e1194199e50d4802141ffff6406b196fe97f64b",
       "sha256": "6ae61a209ac4fd267bb100503738345b082cbc4c5ceac6df83af8510064644e5"
+    },
+    "src/Illuminate/Database/Eloquent/Relations/MorphToMany.php": {
+      "git_blob": "3237acc9df5396e816e5297716d8b93d509f24f8",
+      "sha256": "bd7eb3549c39d10b84537162391a0c1885a681966f17b5a2c016eff5408dee99"
+    },
+    "src/Illuminate/Database/Eloquent/Relations/Pivot.php": {
+      "git_blob": "6e1d3f27897e3f51bb174499e83c0c1fb117c033",
+      "sha256": "0f43eed2de66d4254890763dea229474cc4739786be4bd31e9ca9df891a09e2c"
     },
     "src/Illuminate/Database/Eloquent/Relations/Relation.php": {
       "git_blob": "b74b1822a59d420467997b6156697c97aae6571b",
@@ -78248,6 +78276,417 @@
       "documented_methods": {},
       "mixins": []
     },
+    "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\AsPivot": {
+      "kind": "trait",
+      "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/AsPivot.php",
+      "line": 9,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "fromAttributes": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\AsPivot",
+          "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/AsPivot.php",
+          "line": 48,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "parent",
+              "type": "Illuminate\\Database\\Eloquent\\Model",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Model"
+            },
+            {
+              "name": "attributes",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "table",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "exists",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function fromAttributes(Model $parent, $attributes, $table, $exists = false)"
+        },
+        "fromRawAttributes": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\AsPivot",
+          "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/AsPivot.php",
+          "line": 81,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "parent",
+              "type": "Illuminate\\Database\\Eloquent\\Model",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Model"
+            },
+            {
+              "name": "attributes",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "table",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "exists",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function fromRawAttributes(Model $parent, $attributes, $table, $exists = false)"
+        },
+        "setKeysForSelectQuery": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\AsPivot",
+          "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/AsPivot.php",
+          "line": 100,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "query",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Builder<static>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Database\\Eloquent\\Builder<static>",
+          "signature": "function setKeysForSelectQuery($query)"
+        },
+        "setKeysForSaveQuery": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\AsPivot",
+          "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/AsPivot.php",
+          "line": 121,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "query",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Builder<static>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Database\\Eloquent\\Builder<static>",
+          "signature": "function setKeysForSaveQuery($query)"
+        },
+        "delete": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\AsPivot",
+          "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/AsPivot.php",
+          "line": 131,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function delete()"
+        },
+        "getDeleteQuery": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\AsPivot",
+          "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/AsPivot.php",
+          "line": 155,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Database\\Eloquent\\Builder<static>",
+          "signature": "function getDeleteQuery()"
+        },
+        "getTable": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\AsPivot",
+          "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/AsPivot.php",
+          "line": 168,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getTable()"
+        },
+        "getForeignKey": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\AsPivot",
+          "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/AsPivot.php",
+          "line": 184,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getForeignKey()"
+        },
+        "getRelatedKey": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\AsPivot",
+          "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/AsPivot.php",
+          "line": 194,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getRelatedKey()"
+        },
+        "getOtherKey": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\AsPivot",
+          "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/AsPivot.php",
+          "line": 204,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getOtherKey()"
+        },
+        "setPivotKeys": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\AsPivot",
+          "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/AsPivot.php",
+          "line": 216,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "foreignKey",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "relatedKey",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function setPivotKeys($foreignKey, $relatedKey)"
+        },
+        "setRelatedModel": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\AsPivot",
+          "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/AsPivot.php",
+          "line": 231,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "related",
+              "type": "?Illuminate\\Database\\Eloquent\\Model",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Model|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function setRelatedModel(?Model $related = null)"
+        },
+        "hasTimestampAttributes": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\AsPivot",
+          "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/AsPivot.php",
+          "line": 244,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "attributes",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function hasTimestampAttributes($attributes = null)"
+        },
+        "getCreatedAtColumn": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\AsPivot",
+          "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/AsPivot.php",
+          "line": 255,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getCreatedAtColumn()"
+        },
+        "getUpdatedAtColumn": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\AsPivot",
+          "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/AsPivot.php",
+          "line": 267,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getUpdatedAtColumn()"
+        },
+        "getQueueableId": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\AsPivot",
+          "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/AsPivot.php",
+          "line": 279,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function getQueueableId()"
+        },
+        "newQueryForRestoration": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\AsPivot",
+          "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/AsPivot.php",
+          "line": 298,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "ids",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int[]|string[]|string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Database\\Eloquent\\Builder<static>",
+          "signature": "function newQueryForRestoration($ids)"
+        },
+        "newQueryForCollectionRestoration": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\AsPivot",
+          "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/AsPivot.php",
+          "line": 321,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "ids",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int[]|string[]"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Database\\Eloquent\\Builder<static>",
+          "signature": "function newQueryForCollectionRestoration(array $ids)"
+        },
+        "unsetRelations": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\AsPivot",
+          "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/AsPivot.php",
+          "line": 348,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function unsetRelations()"
+        }
+      }
+    },
     "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\CanBeOneOfMany": {
       "kind": "trait",
       "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/CanBeOneOfMany.php",
@@ -80565,6 +81004,117 @@
       "documented_methods": {},
       "mixins": []
     },
+    "Illuminate\\Database\\Eloquent\\Relations\\HasManyThrough": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/Relations/HasManyThrough.php",
+      "line": 16,
+      "parents": [
+        "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough"
+      ],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\InteractsWithDictionary"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "one": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasManyThrough.php",
+          "line": 25,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Database\\Eloquent\\Relations\\HasOneThrough<TRelatedModel, TIntermediateModel, TDeclaringModel>",
+          "signature": "function one()"
+        },
+        "initRelation": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasManyThrough.php",
+          "line": 39,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "models",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "relation",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function initRelation(array $models, $relation)"
+        },
+        "match": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasManyThrough.php",
+          "line": 49,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "models",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "results",
+              "type": "Illuminate\\Database\\Eloquent\\Collection",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "relation",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function match(array $models, EloquentCollection $results, $relation)"
+        },
+        "getResults": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasManyThrough.php",
+          "line": 70,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function getResults()"
+        }
+      },
+      "documented_methods": {},
+      "mixins": []
+    },
     "Illuminate\\Database\\Eloquent\\Relations\\HasOne": {
       "kind": "class",
       "path": "src/Illuminate/Database/Eloquent/Relations/HasOne.php",
@@ -81999,6 +82549,2018 @@
       "documented_methods": {},
       "mixins": []
     },
+    "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php",
+      "line": 27,
+      "parents": [
+        "Illuminate\\Database\\Eloquent\\Relations\\Relation"
+      ],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\InteractsWithDictionary"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php",
+          "line": 84,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "query",
+              "type": "Illuminate\\Database\\Eloquent\\Builder",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Builder<TRelatedModel>"
+            },
+            {
+              "name": "farParent",
+              "type": "Illuminate\\Database\\Eloquent\\Model",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TDeclaringModel"
+            },
+            {
+              "name": "throughParent",
+              "type": "Illuminate\\Database\\Eloquent\\Model",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TIntermediateModel"
+            },
+            {
+              "name": "firstKey",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "secondKey",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "localKey",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "secondLocalKey",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 7,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(Builder $query, Model $farParent, Model $throughParent, $firstKey, $secondKey, $localKey, $secondLocalKey)"
+        },
+        "addConstraints": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php",
+          "line": 101,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function addConstraints()"
+        },
+        "performJoin": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php",
+          "line": 120,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "query",
+              "type": "?Illuminate\\Database\\Eloquent\\Builder",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Builder<TRelatedModel>|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function performJoin(?Builder $query = null)"
+        },
+        "getQualifiedParentKeyName": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php",
+          "line": 140,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getQualifiedParentKeyName()"
+        },
+        "throughParentSoftDeletes": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php",
+          "line": 150,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function throughParentSoftDeletes()"
+        },
+        "withTrashedParents": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php",
+          "line": 160,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function withTrashedParents()"
+        },
+        "addEagerConstraints": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php",
+          "line": 168,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "models",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function addEagerConstraints(array $models)"
+        },
+        "buildDictionary": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php",
+          "line": 186,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "results",
+              "type": "Illuminate\\Database\\Eloquent\\Collection",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Collection<int, TRelatedModel>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<array<array-key, TRelatedModel>>",
+          "signature": "function buildDictionary(EloquentCollection $results)"
+        },
+        "findOrNew": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php",
+          "line": 213,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "id",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "columns",
+              "type": "",
+              "optional": true,
+              "default": "['*']",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "($id is (\\Illuminate\\Contracts\\Support\\Arrayable<array-key, mixed>|array<mixed>) ? \\Illuminate\\Database\\Eloquent\\Collection<int, TRelatedModel> : TRelatedModel)",
+          "signature": "function findOrNew($id, $columns = ['*'])"
+        },
+        "firstOrNew": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php",
+          "line": 229,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "attributes",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "values",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TRelatedModel",
+          "signature": "function firstOrNew(array $attributes = [], array $values = [])"
+        },
+        "firstOrCreate": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php",
+          "line": 245,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "attributes",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "values",
+              "type": "Closure|array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(Closure(): array)|array"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TRelatedModel",
+          "signature": "function firstOrCreate(array $attributes = [], Closure|array $values = [])"
+        },
+        "createOrFirst": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php",
+          "line": 263,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "attributes",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "values",
+              "type": "Closure|array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(Closure(): array)|array"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TRelatedModel",
+          "signature": "function createOrFirst(array $attributes = [], Closure|array $values = [])"
+        },
+        "restoreOrCreate": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php",
+          "line": 279,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "attributes",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "values",
+              "type": "Closure|array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(Closure(): array)|array"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TRelatedModel",
+          "signature": "function restoreOrCreate(array $attributes = [], Closure|array $values = [])"
+        },
+        "createOrRestore": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php",
+          "line": 297,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "attributes",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "values",
+              "type": "Closure|array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(Closure(): array)|array"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TRelatedModel",
+          "signature": "function createOrRestore(array $attributes = [], Closure|array $values = [])"
+        },
+        "updateOrCreate": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php",
+          "line": 313,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "attributes",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "values",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TRelatedModel",
+          "signature": "function updateOrCreate(array $attributes, array $values = [])"
+        },
+        "qualifyRelatedAttributes": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php",
+          "line": 328,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "attributes",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function qualifyRelatedAttributes(array $attributes)"
+        },
+        "incrementOrCreate": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php",
+          "line": 345,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "attributes",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "column",
+              "type": "string",
+              "optional": true,
+              "default": "'count'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "1",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|float"
+            },
+            {
+              "name": "step",
+              "type": "",
+              "optional": true,
+              "default": "1",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|float"
+            },
+            {
+              "name": "extra",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TRelatedModel",
+          "signature": "function incrementOrCreate(array $attributes, string $column = 'count', $default = 1, $step = 1, array $extra = [])"
+        },
+        "firstWhere": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php",
+          "line": 363,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "column",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure|string|array"
+            },
+            {
+              "name": "operator",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "boolean",
+              "type": "",
+              "optional": true,
+              "default": "'and'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TRelatedModel|null",
+          "signature": "function firstWhere($column, $operator = null, $value = null, $boolean = 'and')"
+        },
+        "first": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php",
+          "line": 374,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "columns",
+              "type": "",
+              "optional": true,
+              "default": "['*']",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TRelatedModel|null",
+          "signature": "function first($columns = ['*'])"
+        },
+        "firstOrFail": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php",
+          "line": 389,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "columns",
+              "type": "",
+              "optional": true,
+              "default": "['*']",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TRelatedModel",
+          "signature": "function firstOrFail($columns = ['*'])"
+        },
+        "firstOr": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php",
+          "line": 407,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "columns",
+              "type": "",
+              "optional": true,
+              "default": "['*']",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(Closure(): TValue)|list<string>"
+            },
+            {
+              "name": "callback",
+              "type": "?Closure",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(Closure(): TValue)|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TRelatedModel|TValue",
+          "signature": "function firstOr($columns = ['*'], ?Closure $callback = null)"
+        },
+        "find": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php",
+          "line": 429,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "id",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "columns",
+              "type": "",
+              "optional": true,
+              "default": "['*']",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "($id is (\\Illuminate\\Contracts\\Support\\Arrayable<array-key, mixed>|array<mixed>) ? \\Illuminate\\Database\\Eloquent\\Collection<int, TRelatedModel> : TRelatedModel|null)",
+          "signature": "function find($id, $columns = ['*'])"
+        },
+        "findSole": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php",
+          "line": 450,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "id",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "columns",
+              "type": "",
+              "optional": true,
+              "default": "['*']",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TRelatedModel",
+          "signature": "function findSole($id, $columns = ['*'])"
+        },
+        "findMany": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php",
+          "line": 464,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "ids",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Support\\Arrayable|array"
+            },
+            {
+              "name": "columns",
+              "type": "",
+              "optional": true,
+              "default": "['*']",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Database\\Eloquent\\Collection<int, TRelatedModel>",
+          "signature": "function findMany($ids, $columns = ['*'])"
+        },
+        "findOrFail": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php",
+          "line": 486,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "id",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "columns",
+              "type": "",
+              "optional": true,
+              "default": "['*']",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "($id is (\\Illuminate\\Contracts\\Support\\Arrayable<array-key, mixed>|array<mixed>) ? \\Illuminate\\Database\\Eloquent\\Collection<int, TRelatedModel> : TRelatedModel)",
+          "signature": "function findOrFail($id, $columns = ['*'])"
+        },
+        "findOr": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php",
+          "line": 519,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "id",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "columns",
+              "type": "",
+              "optional": true,
+              "default": "['*']",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(Closure(): TValue)|list<string>|string"
+            },
+            {
+              "name": "callback",
+              "type": "?Closure",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(Closure(): TValue)|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "(",
+          "signature": "function findOr($id, $columns = ['*'], ?Closure $callback = null)"
+        },
+        "get": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php",
+          "line": 545,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "columns",
+              "type": "",
+              "optional": true,
+              "default": "['*']",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function get($columns = ['*'])"
+        },
+        "paginate": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php",
+          "line": 572,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "perPage",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            },
+            {
+              "name": "columns",
+              "type": "",
+              "optional": true,
+              "default": "['*']",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "pageName",
+              "type": "",
+              "optional": true,
+              "default": "'page'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "page",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Pagination\\LengthAwarePaginator",
+          "signature": "function paginate($perPage = null, $columns = ['*'], $pageName = 'page', $page = null)"
+        },
+        "simplePaginate": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php",
+          "line": 588,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "perPage",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            },
+            {
+              "name": "columns",
+              "type": "",
+              "optional": true,
+              "default": "['*']",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "pageName",
+              "type": "",
+              "optional": true,
+              "default": "'page'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "page",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Pagination\\Paginator",
+          "signature": "function simplePaginate($perPage = null, $columns = ['*'], $pageName = 'page', $page = null)"
+        },
+        "cursorPaginate": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php",
+          "line": 604,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "perPage",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            },
+            {
+              "name": "columns",
+              "type": "",
+              "optional": true,
+              "default": "['*']",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "cursorName",
+              "type": "",
+              "optional": true,
+              "default": "'cursor'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "cursor",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Pagination\\CursorPaginator",
+          "signature": "function cursorPaginate($perPage = null, $columns = ['*'], $cursorName = 'cursor', $cursor = null)"
+        },
+        "shouldSelect": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php",
+          "line": 617,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "columns",
+              "type": "array",
+              "optional": true,
+              "default": "['*']",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function shouldSelect(array $columns = ['*'])"
+        },
+        "touch": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php",
+          "line": 631,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function touch()"
+        },
+        "allRelatedIds": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php",
+          "line": 655,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Support\\Collection<int, int|string>",
+          "signature": "function allRelatedIds()"
+        },
+        "chunk": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php",
+          "line": 667,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "count",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "callback",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function chunk($count, callable $callback)"
+        },
+        "chunkById": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php",
+          "line": 681,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "count",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "callback",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            },
+            {
+              "name": "column",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "alias",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function chunkById($count, callable $callback, $column = null, $alias = null)"
+        },
+        "chunkByIdDesc": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php",
+          "line": 699,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "count",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "callback",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            },
+            {
+              "name": "column",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "alias",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function chunkByIdDesc($count, callable $callback, $column = null, $alias = null)"
+        },
+        "eachById": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php",
+          "line": 717,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            },
+            {
+              "name": "count",
+              "type": "",
+              "optional": true,
+              "default": "1000",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "column",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "alias",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function eachById(callable $callback, $count = 1000, $column = null, $alias = null)"
+        },
+        "cursor": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php",
+          "line": 731,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Support\\LazyCollection<int, TRelatedModel>",
+          "signature": "function cursor()"
+        },
+        "each": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php",
+          "line": 743,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            },
+            {
+              "name": "count",
+              "type": "",
+              "optional": true,
+              "default": "1000",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function each(callable $callback, $count = 1000)"
+        },
+        "chunkMap": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php",
+          "line": 763,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable(TRelatedModel): TReturn"
+            },
+            {
+              "name": "count",
+              "type": "",
+              "optional": true,
+              "default": "1000",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Support\\Collection<int, TReturn>",
+          "signature": "function chunkMap(callable $callback, $count = 1000)"
+        },
+        "lazy": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php",
+          "line": 782,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "chunkSize",
+              "type": "",
+              "optional": true,
+              "default": "1000",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Support\\LazyCollection<int, TRelatedModel>",
+          "signature": "function lazy($chunkSize = 1000)"
+        },
+        "lazyById": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php",
+          "line": 795,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "chunkSize",
+              "type": "",
+              "optional": true,
+              "default": "1000",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "column",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "alias",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Support\\LazyCollection<int, TRelatedModel>",
+          "signature": "function lazyById($chunkSize = 1000, $column = null, $alias = null)"
+        },
+        "lazyByIdDesc": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php",
+          "line": 812,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "chunkSize",
+              "type": "",
+              "optional": true,
+              "default": "1000",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "column",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "alias",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Support\\LazyCollection<int, TRelatedModel>",
+          "signature": "function lazyByIdDesc($chunkSize = 1000, $column = null, $alias = null)"
+        },
+        "prepareQueryBuilder": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php",
+          "line": 827,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "columns",
+              "type": "",
+              "optional": true,
+              "default": "['*']",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Database\\Eloquent\\Builder<TRelatedModel>",
+          "signature": "function prepareQueryBuilder($columns = ['*'])"
+        },
+        "getRelationExistenceQuery": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php",
+          "line": 837,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "query",
+              "type": "Illuminate\\Database\\Eloquent\\Builder",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "parentQuery",
+              "type": "Illuminate\\Database\\Eloquent\\Builder",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "columns",
+              "type": "",
+              "optional": true,
+              "default": "['*']",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function getRelationExistenceQuery(Builder $query, Builder $parentQuery, $columns = ['*'])"
+        },
+        "getRelationExistenceQueryForSelfRelation": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php",
+          "line": 862,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "query",
+              "type": "Illuminate\\Database\\Eloquent\\Builder",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Builder<TRelatedModel>"
+            },
+            {
+              "name": "parentQuery",
+              "type": "Illuminate\\Database\\Eloquent\\Builder",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Builder<TDeclaringModel>"
+            },
+            {
+              "name": "columns",
+              "type": "",
+              "optional": true,
+              "default": "['*']",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Database\\Eloquent\\Builder<TRelatedModel>",
+          "signature": "function getRelationExistenceQueryForSelfRelation(Builder $query, Builder $parentQuery, $columns = ['*'])"
+        },
+        "getRelationExistenceQueryForThroughSelfRelation": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php",
+          "line": 887,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "query",
+              "type": "Illuminate\\Database\\Eloquent\\Builder",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Builder<TRelatedModel>"
+            },
+            {
+              "name": "parentQuery",
+              "type": "Illuminate\\Database\\Eloquent\\Builder",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Builder<TDeclaringModel>"
+            },
+            {
+              "name": "columns",
+              "type": "",
+              "optional": true,
+              "default": "['*']",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Database\\Eloquent\\Builder<TRelatedModel>",
+          "signature": "function getRelationExistenceQueryForThroughSelfRelation(Builder $query, Builder $parentQuery, $columns = ['*'])"
+        },
+        "take": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php",
+          "line": 908,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function take($value)"
+        },
+        "limit": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php",
+          "line": 919,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function limit($value)"
+        },
+        "getQualifiedFarKeyName": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php",
+          "line": 943,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getQualifiedFarKeyName()"
+        },
+        "getFirstKeyName": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php",
+          "line": 953,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getFirstKeyName()"
+        },
+        "getQualifiedFirstKeyName": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php",
+          "line": 963,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getQualifiedFirstKeyName()"
+        },
+        "getForeignKeyName": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php",
+          "line": 973,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getForeignKeyName()"
+        },
+        "getQualifiedForeignKeyName": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php",
+          "line": 983,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getQualifiedForeignKeyName()"
+        },
+        "getLocalKeyName": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php",
+          "line": 993,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getLocalKeyName()"
+        },
+        "getQualifiedLocalKeyName": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php",
+          "line": 1003,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getQualifiedLocalKeyName()"
+        },
+        "getSecondLocalKeyName": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php",
+          "line": 1013,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getSecondLocalKeyName()"
+        }
+      },
+      "documented_methods": {},
+      "mixins": []
+    },
+    "Illuminate\\Database\\Eloquent\\Relations\\HasOneThrough": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/Relations/HasOneThrough.php",
+      "line": 23,
+      "parents": [
+        "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough"
+      ],
+      "interfaces": [
+        "Illuminate\\Contracts\\Database\\Eloquent\\SupportsPartialRelations"
+      ],
+      "traits": [
+        "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\ComparesRelatedModels",
+        "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\CanBeOneOfMany",
+        "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\InteractsWithDictionary",
+        "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\SupportsDefaultModels"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "getResults": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneThrough.php",
+          "line": 28,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function getResults()"
+        },
+        "initRelation": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneThrough.php",
+          "line": 38,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "models",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "relation",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function initRelation(array $models, $relation)"
+        },
+        "match": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneThrough.php",
+          "line": 48,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "models",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "results",
+              "type": "Illuminate\\Database\\Eloquent\\Collection",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "relation",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function match(array $models, EloquentCollection $results, $relation)"
+        },
+        "getRelationExistenceQuery": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneThrough.php",
+          "line": 71,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "query",
+              "type": "Illuminate\\Database\\Eloquent\\Builder",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "parentQuery",
+              "type": "Illuminate\\Database\\Eloquent\\Builder",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "columns",
+              "type": "",
+              "optional": true,
+              "default": "['*']",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function getRelationExistenceQuery(Builder $query, Builder $parentQuery, $columns = ['*'])"
+        },
+        "qualifyOneOfManyJoinWithThroughParentAlias": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneThrough.php",
+          "line": 93,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "query",
+              "type": "Illuminate\\Database\\Eloquent\\Builder",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Builder<TRelatedModel>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function qualifyOneOfManyJoinWithThroughParentAlias(Builder $query)"
+        },
+        "addOneOfManySubQueryConstraints": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneThrough.php",
+          "line": 109,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "query",
+              "type": "Illuminate\\Database\\Eloquent\\Builder",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "column",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "aggregate",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function addOneOfManySubQueryConstraints(Builder $query, $column = null, $aggregate = null)"
+        },
+        "getOneOfManySubQuerySelectColumns": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneThrough.php",
+          "line": 120,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function getOneOfManySubQuerySelectColumns()"
+        },
+        "addOneOfManyJoinSubQueryConstraints": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneThrough.php",
+          "line": 126,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "join",
+              "type": "Illuminate\\Database\\Query\\JoinClause",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function addOneOfManyJoinSubQueryConstraints(JoinClause $join)"
+        },
+        "newRelatedInstanceFor": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneThrough.php",
+          "line": 137,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "parent",
+              "type": "Illuminate\\Database\\Eloquent\\Model",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TDeclaringModel"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TRelatedModel",
+          "signature": "function newRelatedInstanceFor(Model $parent)"
+        },
+        "is": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneThrough.php",
+          "line": 143,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "model",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function is($model)"
+        },
+        "getRelatedKeyFrom": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneThrough.php",
+          "line": 153,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "model",
+              "type": "Illuminate\\Database\\Eloquent\\Model",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function getRelatedKeyFrom(Model $model)"
+        },
+        "getParentKey": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneThrough",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneThrough.php",
+          "line": 159,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function getParentKey()"
+        }
+      },
+      "documented_methods": {},
+      "mixins": []
+    },
     "Illuminate\\Database\\Eloquent\\Relations\\MorphMany": {
       "kind": "class",
       "path": "src/Illuminate/Database/Eloquent/Relations/MorphMany.php",
@@ -82679,6 +85241,196 @@
       "documented_methods": {},
       "mixins": []
     },
+    "Illuminate\\Database\\Eloquent\\Relations\\MorphPivot": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/Relations/MorphPivot.php",
+      "line": 5,
+      "parents": [
+        "Illuminate\\Database\\Eloquent\\Relations\\Pivot"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "setKeysForSaveQuery": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\MorphPivot",
+          "path": "src/Illuminate/Database/Eloquent/Relations/MorphPivot.php",
+          "line": 31,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "query",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Builder<static>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Database\\Eloquent\\Builder<static>",
+          "signature": "function setKeysForSaveQuery($query)"
+        },
+        "setKeysForSelectQuery": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\MorphPivot",
+          "path": "src/Illuminate/Database/Eloquent/Relations/MorphPivot.php",
+          "line": 44,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "query",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Builder<static>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Database\\Eloquent\\Builder<static>",
+          "signature": "function setKeysForSelectQuery($query)"
+        },
+        "delete": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\MorphPivot",
+          "path": "src/Illuminate/Database/Eloquent/Relations/MorphPivot.php",
+          "line": 56,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function delete()"
+        },
+        "getMorphType": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\MorphPivot",
+          "path": "src/Illuminate/Database/Eloquent/Relations/MorphPivot.php",
+          "line": 84,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getMorphType()"
+        },
+        "setMorphType": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\MorphPivot",
+          "path": "src/Illuminate/Database/Eloquent/Relations/MorphPivot.php",
+          "line": 95,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "morphType",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function setMorphType($morphType)"
+        },
+        "setMorphClass": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\MorphPivot",
+          "path": "src/Illuminate/Database/Eloquent/Relations/MorphPivot.php",
+          "line": 108,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "morphClass",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "class-string|string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Database\\Eloquent\\Relations\\MorphPivot",
+          "signature": "function setMorphClass($morphClass)"
+        },
+        "getQueueableId": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\MorphPivot",
+          "path": "src/Illuminate/Database/Eloquent/Relations/MorphPivot.php",
+          "line": 120,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function getQueueableId()"
+        },
+        "newQueryForRestoration": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\MorphPivot",
+          "path": "src/Illuminate/Database/Eloquent/Relations/MorphPivot.php",
+          "line": 140,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "ids",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Database\\Eloquent\\Builder<static>",
+          "signature": "function newQueryForRestoration($ids)"
+        },
+        "newQueryForCollectionRestoration": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\MorphPivot",
+          "path": "src/Illuminate/Database/Eloquent/Relations/MorphPivot.php",
+          "line": 164,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "ids",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Database\\Eloquent\\Builder<static>",
+          "signature": "function newQueryForCollectionRestoration(array $ids)"
+        }
+      }
+    },
     "Illuminate\\Database\\Eloquent\\Relations\\MorphTo": {
       "kind": "class",
       "path": "src/Illuminate/Database/Eloquent/Relations/MorphTo.php",
@@ -83265,6 +86017,377 @@
       },
       "documented_methods": {},
       "mixins": []
+    },
+    "Illuminate\\Database\\Eloquent\\Relations\\MorphToMany": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/Relations/MorphToMany.php",
+      "line": 18,
+      "parents": [
+        "Illuminate\\Database\\Eloquent\\Relations\\BelongsToMany"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\MorphToMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/MorphToMany.php",
+          "line": 57,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "query",
+              "type": "Illuminate\\Database\\Eloquent\\Builder",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Builder<TRelatedModel>"
+            },
+            {
+              "name": "parent",
+              "type": "Illuminate\\Database\\Eloquent\\Model",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TDeclaringModel"
+            },
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "table",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "foreignPivotKey",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "relatedPivotKey",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "parentKey",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "relatedKey",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "relationName",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "inverse",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 8,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        Builder $query,\n        Model $parent,\n        $name,\n        $table,\n        $foreignPivotKey,\n        $relatedPivotKey,\n        $parentKey,\n        $relatedKey,\n        $relationName = null,\n        $inverse = false,\n    )"
+        },
+        "addWhereConstraints": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\MorphToMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/MorphToMany.php",
+          "line": 84,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function addWhereConstraints()"
+        },
+        "addEagerConstraints": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\MorphToMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/MorphToMany.php",
+          "line": 94,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "models",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function addEagerConstraints(array $models)"
+        },
+        "baseAttachRecord": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\MorphToMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/MorphToMany.php",
+          "line": 108,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "id",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "timed",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function baseAttachRecord($id, $timed)"
+        },
+        "getRelationExistenceQuery": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\MorphToMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/MorphToMany.php",
+          "line": 116,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "query",
+              "type": "Illuminate\\Database\\Eloquent\\Builder",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "parentQuery",
+              "type": "Illuminate\\Database\\Eloquent\\Builder",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "columns",
+              "type": "",
+              "optional": true,
+              "default": "['*']",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function getRelationExistenceQuery(Builder $query, Builder $parentQuery, $columns = ['*'])"
+        },
+        "getCurrentlyAttachedPivotsForIds": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\MorphToMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/MorphToMany.php",
+          "line": 129,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "ids",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Support\\Collection<int, TPivotModel>",
+          "signature": "function getCurrentlyAttachedPivotsForIds($ids = null)"
+        },
+        "newPivotQuery": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\MorphToMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/MorphToMany.php",
+          "line": 144,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Database\\Query\\Builder",
+          "signature": "function newPivotQuery()"
+        },
+        "newPivot": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\MorphToMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/MorphToMany.php",
+          "line": 156,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "attributes",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "exists",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TPivotModel",
+          "signature": "function newPivot(array $attributes = [], $exists = false)"
+        },
+        "aliasedPivotColumns": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\MorphToMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/MorphToMany.php",
+          "line": 181,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function aliasedPivotColumns()"
+        },
+        "getMorphType": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\MorphToMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/MorphToMany.php",
+          "line": 199,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getMorphType()"
+        },
+        "getQualifiedMorphTypeName": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\MorphToMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/MorphToMany.php",
+          "line": 209,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getQualifiedMorphTypeName()"
+        },
+        "getMorphClass": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\MorphToMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/MorphToMany.php",
+          "line": 219,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "class-string|string",
+          "signature": "function getMorphClass()"
+        },
+        "getInverse": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\MorphToMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/MorphToMany.php",
+          "line": 229,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function getInverse()"
+        }
+      },
+      "documented_methods": {},
+      "mixins": []
+    },
+    "Illuminate\\Database\\Eloquent\\Relations\\Pivot": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/Relations/Pivot.php",
+      "line": 8,
+      "parents": [
+        "Illuminate\\Database\\Eloquent\\Model"
+      ],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\AsPivot"
+      ],
+      "trait_aliases": [],
+      "methods": {}
     },
     "Illuminate\\Database\\Eloquent\\Relations\\Relation": {
       "kind": "class",

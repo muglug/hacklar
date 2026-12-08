@@ -1,0 +1,4 @@
+CREATE TABLE rel_images (
+  id BIGINT NOT NULL PRIMARY KEY,
+  name VARCHAR(120) NOT NULL
+);

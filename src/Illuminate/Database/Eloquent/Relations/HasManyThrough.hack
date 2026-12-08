@@ -1,0 +1,40 @@
+namespace Illuminate\Database\Eloquent\Relations;
+
+use type Illuminate\Database\Eloquent\Builder;
+
+final class HasManyThrough<
+    TFields,
+    TModel,
+    TParent,
+    TQuery as Builder<TFields, TModel>,
+    TKey as arraykey,
+>
+    extends HasOneOrManyThrough<
+        TFields,
+        TModel,
+        TParent,
+        TQuery,
+        TKey,
+        vec<TModel>,
+    > {
+    public async function getResults(): Awaitable<vec<TModel>> {
+        if ($this->getParentKey() is null) return vec[];
+        return await $this->get();
+    }
+
+    // The same query narrowed to a single related model.
+    public function one(
+    ): HasOneThrough<TFields, TModel, TParent, TQuery, TKey> {
+        return new HasOneThrough<TFields, TModel, TParent, TQuery, TKey>(
+            $this->query,
+            $this->parent,
+            $this->throughTable,
+            $this->firstKey,
+            $this->secondKey,
+            $this->localKey,
+            $this->secondLocalKey,
+            $this->farParentKey,
+            false,
+        );
+    }
+}

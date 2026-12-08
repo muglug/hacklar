@@ -2238,6 +2238,54 @@
     "Illuminate\\Queue\\Console\\RetryBatchCommand": {
       "hack": "src/Illuminate/Queue/Console/RetryBatchCommand.hack",
       "php": "src/Illuminate/Queue/Console/RetryBatchCommand.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Relations\\HasManyThrough": {
+      "hack": "src/Illuminate/Database/Eloquent/Relations/HasManyThrough.hack",
+      "php": "src/Illuminate/Database/Eloquent/Relations/HasManyThrough.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Relations\\HasOneThrough": {
+      "hack": "src/Illuminate/Database/Eloquent/Relations/HasOneThrough.hack",
+      "php": "src/Illuminate/Database/Eloquent/Relations/HasOneThrough.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrManyThrough": {
+      "hack": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.hack",
+      "php": "src/Illuminate/Database/Eloquent/Relations/HasOneOrManyThrough.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Relations\\MorphToMany": {
+      "hack": "src/Illuminate/Database/Eloquent/Relations/MorphToMany.hack",
+      "php": "src/Illuminate/Database/Eloquent/Relations/MorphToMany.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Relations\\Pivot": {
+      "hack": "src/Illuminate/Database/Eloquent/Relations/Pivot.hack",
+      "php": "src/Illuminate/Database/Eloquent/Relations/Pivot.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Relations\\MorphPivot": {
+      "hack": "src/Illuminate/Database/Eloquent/Relations/MorphPivot.hack",
+      "php": "src/Illuminate/Database/Eloquent/Relations/MorphPivot.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\AsPivot": {
+      "hack": "src/Illuminate/Database/Eloquent/Relations/Concerns/AsPivot.hack",
+      "php": "src/Illuminate/Database/Eloquent/Relations/Concerns/AsPivot.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\InteractsWithPivotTable": {
+      "hack": "src/Illuminate/Database/Eloquent/Relations/Concerns/InteractsWithPivotTable.hack",
+      "php": "src/Illuminate/Database/Eloquent/Relations/Concerns/InteractsWithPivotTable.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\ComparesRelatedModels": {
+      "hack": "src/Illuminate/Database/Eloquent/Relations/Concerns/ComparesRelatedModels.hack",
+      "php": "src/Illuminate/Database/Eloquent/Relations/Concerns/ComparesRelatedModels.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\SupportsDefaultModels": {
+      "hack": "src/Illuminate/Database/Eloquent/Relations/Concerns/SupportsDefaultModels.hack",
+      "php": "src/Illuminate/Database/Eloquent/Relations/Concerns/SupportsDefaultModels.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\SupportsInverseRelations": {
+      "hack": "src/Illuminate/Database/Eloquent/Relations/Concerns/SupportsInverseRelations.hack",
+      "php": "src/Illuminate/Database/Eloquent/Relations/Concerns/SupportsInverseRelations.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\InteractsWithDictionary": {
+      "hack": "src/Illuminate/Database/Eloquent/Relations/Concerns/InteractsWithDictionary.hack",
+      "php": "src/Illuminate/Database/Eloquent/Relations/Concerns/InteractsWithDictionary.php"
     }
   },
   "php_dependency_paths": {
@@ -2264,6 +2312,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "0e8f20f51ff680ca2f54ead73393c1b64440c1726cb316a5b1b5dd3c0465a398",
+  "upstream_snapshot_sha256": "2c36121f6468ebf98af9a695f42329c6c74346601ca03576a95cf70e7ecdb196",
   "baseline": "laravel-parity-baseline.json"
 }

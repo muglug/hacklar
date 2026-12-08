@@ -75,10 +75,7 @@ enum class UsersRelations: Hacklar\NamedRelation<Users> {
         vec<Posts>,
     >(
         'followingPosts',
-        async ($model)[defaults] ==> {
-            if (($model->getAttributes()['id'] ?? null) is null) return vec[];
-            return await $model->followingPosts()->get();
-        },
+        ($model)[defaults] ==> $model->followingPosts()->getResults(),
         async ($db, $models)[defaults] ==> {
             $loaded = await Users::loadFollowingPosts($db, $models);
             return \HH\Lib\Vec\map($models, ($model)[defaults] ==> {
@@ -113,10 +110,7 @@ enum class UsersRelations: Hacklar\NamedRelation<Users> {
         vec<Users>,
     >(
         'following',
-        async ($model)[defaults] ==> {
-            if (($model->getAttributes()['id'] ?? null) is null) return vec[];
-            return await $model->following()->get();
-        },
+        ($model)[defaults] ==> $model->following()->getResults(),
         async ($db, $models)[defaults] ==> {
             $loaded = await Users::loadFollowing($db, $models);
             return \HH\Lib\Vec\map($models, ($model)[defaults] ==> {
@@ -184,10 +178,7 @@ enum class UsersRelations: Hacklar\NamedRelation<Users> {
         vec<Notes>,
     >(
         'linkedNotes',
-        async ($model)[defaults] ==> {
-            if (($model->getAttributes()['id'] ?? null) is null) return vec[];
-            return await $model->linkedNotes()->get();
-        },
+        ($model)[defaults] ==> $model->linkedNotes()->getResults(),
         async ($db, $models)[defaults] ==> {
             $loaded = await Users::loadLinkedNotes($db, $models);
             return \HH\Lib\Vec\map($models, ($model)[defaults] ==> {

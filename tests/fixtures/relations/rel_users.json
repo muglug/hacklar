@@ -1,0 +1,9 @@
+{
+  "class_name": "RelUser",
+  "has_many": {
+    "posts": {"table": "rel_posts", "local": "id", "foreign": "user_id"}
+  },
+  "has_one": {
+    "contract": {"table": "rel_contracts", "local": "id", "foreign": "user_id"}
+  }
+}

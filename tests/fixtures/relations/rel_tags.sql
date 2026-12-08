@@ -1,0 +1,4 @@
+CREATE TABLE rel_tags (
+  id BIGINT NOT NULL PRIMARY KEY,
+  name VARCHAR(120) NOT NULL
+);

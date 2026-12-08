@@ -1,0 +1,21 @@
+{
+  "class_name": "RelTag",
+  "belongs_to_many": {
+    "posts": {
+      "table": "rel_posts", "local": "id", "foreign": "id",
+      "pivot": "rel_post_tag", "pivot_local": "tag_id", "pivot_foreign": "post_id"
+    }
+  },
+  "morphed_by_many": {
+    "taggedPosts": {
+      "table": "rel_posts", "local": "id", "foreign": "id",
+      "pivot": "rel_taggables", "pivot_local": "tag_id", "pivot_foreign": "taggable_id",
+      "pivot_type": "taggable_type", "alias": "post"
+    },
+    "taggedImages": {
+      "table": "rel_images", "local": "id", "foreign": "id",
+      "pivot": "rel_taggables", "pivot_local": "tag_id", "pivot_foreign": "taggable_id",
+      "pivot_type": "taggable_type", "alias": "image"
+    }
+  }
+}

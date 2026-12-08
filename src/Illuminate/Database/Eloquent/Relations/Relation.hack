@@ -1,7 +1,8 @@
 namespace Illuminate\Database\Eloquent\Relations;
 
 use namespace HH\Lib\Dict;
-use type Illuminate\Database\Eloquent\Builder;
+use type Illuminate\Database\Eloquent\{Builder, Model, ModelNotFoundException};
+use type Hacklar\Sql;
 
 abstract class Relation<
     TFields,
@@ -36,6 +37,56 @@ abstract class Relation<
         return $this->query->sole();
     }
 
+    /**
+     * Laravel forwards find() through __call to the generated query's typed
+     * lookup. The relation's query is generic here, so these look models up
+     * by a single primary key value on a copy of the relation's query.
+     */
+    public function find(arraykey $id): Awaitable<?TModel> {
+        return $this->query->clone()->whereKey($id)->first();
+    }
+
+    public function findMany(vec<arraykey> $ids): Awaitable<vec<TModel>> {
+        $query = $this->query->clone();
+        $related = $this->getRelated();
+        invariant(
+            $related is Model<_, _, _, _>,
+            'Expected a related Eloquent model',
+        );
+        return $query->whereRaw(Sql::inList($related->getKeyName(), $ids))
+            ->get();
+    }
+
+    public async function findOrFail(arraykey $id): Awaitable<TModel> {
+        $model = await $this->find($id);
+        if ($model is nonnull) return $model;
+        $related = $this->getRelated();
+        invariant(
+            $related is Model<_, _, _, _>,
+            'Expected a related Eloquent model',
+        );
+        throw
+            (new ModelNotFoundException())->setModel(\get_class($related), $id);
+    }
+
+    public async function findOr(
+        arraykey $id,
+        (function(): Awaitable<TModel>) $callback,
+    ): Awaitable<TModel> {
+        $model = await $this->find($id);
+        if ($model is nonnull) return $model;
+        return await $callback();
+    }
+
+    // The model with the key, or a new related model.
+    public async function findOrNew(arraykey $id): Awaitable<TModel> {
+        return await $this->find($id) ?? $this->newRelatedModel();
+    }
+
+    protected function newRelatedModel(): TModel {
+        return $this->query->newModelInstance();
+    }
+
     public function getQuery(): TQuery {
         return $this->query;
     }
@@ -50,6 +101,54 @@ abstract class Relation<
 
     public function getModel(): TModel {
         return $this->query->getModel();
+    }
+
+    public function getRelatedClass(): string {
+        $related = $this->getRelated();
+        invariant(
+            $related is Model<_, _, _, _>,
+            'Expected a related Eloquent model',
+        );
+        return \get_class($related);
+    }
+
+    // The parent's qualified primary key.
+    public function getQualifiedParentKeyName(): string {
+        $parent = $this->parent;
+        invariant(
+            $parent is Model<_, _, _, _>,
+            'Expected a parent Eloquent model',
+        );
+        return $parent->getQualifiedKeyName();
+    }
+
+    // The parent model's timestamp columns, as Laravel's createdAt() and
+    // updatedAt() return.
+    public function createdAt(): ?string {
+        $parent = $this->parent;
+        invariant(
+            $parent is Model<_, _, _, _>,
+            'Expected a parent Eloquent model',
+        );
+        return $parent->getCreatedAtColumn();
+    }
+
+    public function updatedAt(): ?string {
+        $parent = $this->parent;
+        invariant(
+            $parent is Model<_, _, _, _>,
+            'Expected a parent Eloquent model',
+        );
+        return $parent->getUpdatedAtColumn();
+    }
+
+    public function relatedUpdatedAt(): ?string {
+        $related = $this->getRelated();
+        invariant(
+            $related is Model<_, _, _, _>,
+            'Expected a related Eloquent model',
+        );
+        return $related->getUpdatedAtColumn();
     }
 
     // The relation's query; Eloquent builders extend the base query builder

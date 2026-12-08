@@ -332,7 +332,7 @@ async function integration(
     );
     $following = await $member->following()->pluck(#id);
     check($following === vec[2], 'Many-to-many pivot');
-    $links = $member->followingLinks();
+    $links = $member->following();
     await $links->attach($db, keyset[2, 3]);
     await $links->detach($db, keyset[2]);
     $loaded = await Models\Users::loadFollowing(
@@ -350,7 +350,7 @@ async function integration(
         await $member->following()->pluck(#id) === vec[2],
         'Pivot sync replaces set',
     );
-    $relation = $member->followingLinks();
+    $relation = $member->following();
     $relationIds = await $relation->pluck(#id);
     $relationResults = await $relation->getResults();
     check(
@@ -366,33 +366,32 @@ async function integration(
             $relation->getQualifiedRelatedPivotKeyName() ===
                 'follows.followed_id' &&
             $relation->getQualifiedParentKeyName() === 'users.id' &&
-            $relation->getMorphType() is null &&
-            $relation->getMorphClass() is null,
+            $relation->getRelationName() === 'following',
         'Many-to-many relations read through the related query',
     );
-    await $member->followingLinks()->syncWithoutDetaching($db, keyset[3]);
+    await $member->following()->syncWithoutDetaching($db, keyset[3]);
     check(
         await $member->following()->orderBy(#id)->pluck(#id) === vec[2, 3],
         'syncWithoutDetaching keeps existing links',
     );
-    $pivotLinks = $member->followingLinks();
+    $pivotLinks = $member->following();
     $allIds = await $pivotLinks->allRelatedIds();
-    $onlyThree = await $member->followingLinks()
+    $onlyThree = await $member->following()
         ->wherePivot('followed_id', Hacklar\Comparison::EQ, 3)
         ->pluck(#id);
-    $either = await $member->followingLinks()
+    $either = await $member->following()
         ->wherePivotIn('followed_id', vec[2])
         ->orWherePivot('followed_id', Hacklar\Comparison::EQ, 3)
         ->pluck(#id);
-    $notTwo = await $member->followingLinks()
+    $notTwo = await $member->following()
         ->wherePivotNotIn('followed_id', vec[2])
         ->wherePivotNotNull('followed_id')
         ->wherePivotBetween('followed_id', 1, 5)
         ->pluck(#id);
-    $none = await $member->followingLinks()
+    $none = await $member->following()
         ->wherePivotNull('followed_id')
         ->pluck(#id);
-    $excluded = await $member->followingLinks()
+    $excluded = await $member->following()
         ->wherePivotNotBetween('followed_id', 1, 5)
         ->orWherePivotIn('followed_id', vec[99])
         ->orWherePivotNotIn('followed_id', vec[2, 3])
@@ -400,7 +399,7 @@ async function integration(
         ->orWherePivotBetween('followed_id', 50, 60)
         ->orWherePivotNotBetween('followed_id', 0, 2)
         ->pluck(#id);
-    $any = await $member->followingLinks()
+    $any = await $member->following()
         ->wherePivotNull('followed_id')
         ->orWherePivotNotNull('followed_id')
         ->pluck(#id);
@@ -419,8 +418,8 @@ async function integration(
             $pivotLinks->qualifyPivotColumn('x.y') === 'x.y',
         'Pivot filters select related rows through the pivot table',
     );
-    await $member->followingLinks()->sync($db, keyset[2]);
-    $follower = await $postModel->authorFollower();
+    await $member->following()->sync($db, keyset[2]);
+    $follower = await $postModel->authorFollower()->getResults();
     $followers = await Models\Posts::loadAuthorFollower($db, vec[$postModel]);
     check(
         $follower?->getAttribute(#id) === 2 &&
@@ -1327,10 +1326,10 @@ async function morph_links(
             1,
         'Insert pivot records in bulk',
     );
-    await $user->linkedNotesLinks()->attach($db, keyset[1]);
-    await $post->linkedNotesLinks()->sync($db, keyset[1]);
+    await $user->linkedNotes()->attach($db, keyset[1]);
+    await $post->linkedNotes()->sync($db, keyset[1]);
     check(await $post->linkedNotes()->pluck(#id) === vec[1], 'Read post links');
-    $morphLinks = $post->linkedNotesLinks();
+    $morphLinks = $post->linkedNotes();
     $morphIds = await $morphLinks->pluck(#id);
     check(
         $morphLinks->getMorphType() === 'linked_type' &&
@@ -1364,12 +1363,12 @@ async function morph_links(
             ($members[1][0] ?? null)?->toRow() === $user->toRow(),
         'Reverse eager loading',
     );
-    await $note->linkedPostsLinks()->toggle($db, keyset[2, 21]);
+    await $note->linkedPosts()->toggle($db, keyset[2, 21]);
     check(
         await $note->linkedPosts()->pluck(#id) === vec[21],
         'Toggle removes existing and inserts missing links',
     );
-    await $note->linkedMembersLinks()->detach($db, keyset[2]);
+    await $note->linkedMembers()->detach($db, keyset[2]);
     check(await $note->linkedMembers()->get() === vec[], 'Reverse detach');
     check(
         await $note->linkedPosts()->pluck(#id) === vec[21],

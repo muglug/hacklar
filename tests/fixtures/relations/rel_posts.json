@@ -1,0 +1,19 @@
+{
+  "class_name": "RelPost",
+  "belongs_to": {
+    "user": {"table": "rel_users", "local": "user_id", "foreign": "id"}
+  },
+  "belongs_to_many": {
+    "tags": {
+      "table": "rel_tags", "local": "id", "foreign": "id",
+      "pivot": "rel_post_tag", "pivot_local": "post_id", "pivot_foreign": "tag_id"
+    }
+  },
+  "morph_to_many": {
+    "morphTags": {
+      "table": "rel_tags", "local": "id", "foreign": "id",
+      "pivot": "rel_taggables", "pivot_local": "taggable_id", "pivot_foreign": "tag_id",
+      "pivot_type": "taggable_type", "alias": "post"
+    }
+  }
+}
