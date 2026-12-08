@@ -244,11 +244,11 @@ final class RedisStore
         return vec($tags);
     }
 
-    public function connection(): \Hacklar\Redis {
+    public function connection(): \Illuminate\Redis\Connections\Connection {
         return $this->redis->connection($this->connection);
     }
 
-    public function lockConnection(): \Hacklar\Redis {
+    public function lockConnection(): \Illuminate\Redis\Connections\Connection {
         return $this->redis
             ->connection($this->lockConnection ?? $this->connection);
     }

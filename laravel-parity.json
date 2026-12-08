@@ -3818,6 +3818,42 @@
     "Illuminate\\Cache\\MemoizedTaggedCache": {
       "hack": "src/Illuminate/Cache/MemoizedTaggedCache.hack",
       "php": "src/Illuminate/Cache/MemoizedTaggedCache.php"
+    },
+    "Illuminate\\Redis\\RedisServiceProvider": {
+      "hack": "src/Illuminate/Redis/RedisServiceProvider.hack",
+      "php": "src/Illuminate/Redis/RedisServiceProvider.php"
+    },
+    "Illuminate\\Redis\\Limiters\\ConcurrencyLimiter": {
+      "hack": "src/Illuminate/Redis/Limiters/ConcurrencyLimiter.hack",
+      "php": "src/Illuminate/Redis/Limiters/ConcurrencyLimiter.php"
+    },
+    "Illuminate\\Redis\\Limiters\\ConcurrencyLimiterBuilder": {
+      "hack": "src/Illuminate/Redis/Limiters/ConcurrencyLimiterBuilder.hack",
+      "php": "src/Illuminate/Redis/Limiters/ConcurrencyLimiterBuilder.php"
+    },
+    "Illuminate\\Redis\\Limiters\\DurationLimiterBuilder": {
+      "hack": "src/Illuminate/Redis/Limiters/DurationLimiterBuilder.hack",
+      "php": "src/Illuminate/Redis/Limiters/DurationLimiterBuilder.php"
+    },
+    "Illuminate\\Redis\\Events\\CommandExecuted": {
+      "hack": "src/Illuminate/Redis/Events/CommandExecuted.hack",
+      "php": "src/Illuminate/Redis/Events/CommandExecuted.php"
+    },
+    "Illuminate\\Redis\\Events\\CommandFailed": {
+      "hack": "src/Illuminate/Redis/Events/CommandFailed.hack",
+      "php": "src/Illuminate/Redis/Events/CommandFailed.php"
+    },
+    "Illuminate\\Contracts\\Redis\\Connection": {
+      "hack": "src/Illuminate/Contracts/Redis/Connection.hack",
+      "php": "src/Illuminate/Contracts/Redis/Connection.php"
+    },
+    "Illuminate\\Contracts\\Redis\\Factory": {
+      "hack": "src/Illuminate/Contracts/Redis/Factory.hack",
+      "php": "src/Illuminate/Contracts/Redis/Factory.php"
+    },
+    "Illuminate\\Contracts\\Redis\\Connector": {
+      "hack": "src/Illuminate/Contracts/Redis/Connector.hack",
+      "php": "src/Illuminate/Contracts/Redis/Connector.php"
     }
   },
   "php_dependency_paths": {
@@ -3844,6 +3880,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "a194e21f4e9be06804e781fec69d1d8342141cc191ab5940440c76f3d2c67cc5",
+  "upstream_snapshot_sha256": "6f6f54eb9d5624cd0dc8dd7ad60d0086b1745c7eaef34bc0df7cfeb54cc157ac",
   "baseline": "laravel-parity-baseline.json"
 }

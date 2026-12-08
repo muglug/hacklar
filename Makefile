@@ -219,6 +219,8 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/CacheSessionStoreTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/ClearCommandTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/ConcurrencyLimiterTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Redis/RedisEventsTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Redis/RedisManagerExtensionTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Http/HttpRequestTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Http/HttpResponseTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Http/HttpJsonResponseTest.hack
@@ -487,6 +489,8 @@ test-redis: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/redis_throttle.hack
 	TEST_CACHE_REDIS=1 "$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/CacheRedisStoreTest.hack
 	TEST_CACHE_REDIS=1 "$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/CacheRedisTaggedCacheTest.hack
+	TEST_LARAVEL_REDIS=1 "$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Redis/ConcurrentLimiterTest.hack
+	TEST_LARAVEL_REDIS=1 "$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Redis/DurationLimiterTest.hack
 	DB_CONNECTION=sqlite LARA_NESTED_MEMBER_TRANSPORT=redis "$(HHVM_BIN)" $(HHBC_FLAGS) tests/nested_batches.hack
 
 .PHONY: test-redis-tls

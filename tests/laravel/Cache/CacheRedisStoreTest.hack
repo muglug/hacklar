@@ -95,7 +95,14 @@ final class CacheRedisStoreTest extends TestCase {
     protected function getRedis(): RedisStore {
         return new RedisStore(
             new RedisManager(
-                new \Hacklar\Redis('127.0.0.1', 6379, '', '', 0, ''),
+                new \Illuminate\Redis\Connections\Connection(
+                    '127.0.0.1',
+                    6379,
+                    '',
+                    '',
+                    0,
+                    '',
+                ),
             ),
             'prefix:',
         );

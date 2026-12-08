@@ -194,7 +194,7 @@ function setting(string $name, string $fallback): string {
 function redis(
     ?string $prefix = null,
     string $name = 'default',
-): Hacklar\Redis {
+): \Illuminate\Redis\Connections\Connection {
     invariant(
         $name === 'default' || $name === 'cache',
         'Unknown example Redis connection',
@@ -218,10 +218,16 @@ function redis(
             \HH\Lib\Str\split($cluster, ','),
             $seed ==> \HH\Lib\Str\trim($seed),
         );
-        return Hacklar\Redis::cluster($seeds, $prefix);
+        return
+            \Illuminate\Redis\Connections\Connection::cluster($seeds, $prefix);
     }
-    if ($url !== '') return Hacklar\Redis::fromUrl($url, $database, $prefix);
-    return new Hacklar\Redis(
+    if ($url !== '')
+        return \Illuminate\Redis\Connections\Connection::fromUrl(
+            $url,
+            $database,
+            $prefix,
+        );
+    return new \Illuminate\Redis\Connections\Connection(
         setting('REDIS_HOST', '127.0.0.1'),
         \Illuminate\Support\Env::integer('REDIS_PORT', 6379),
         setting('REDIS_PASSWORD', ''),

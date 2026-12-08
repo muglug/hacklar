@@ -608,7 +608,11 @@ function queueConnections(): \Hacklar\QueueConnections {
             ) ==> new \Illuminate\Queue\RedisQueue(
                 $url is null
                     ? redis($prefix)
-                    : Hacklar\Redis::fromUrl($url, 0, $prefix),
+                    : \Illuminate\Redis\Connections\Connection::fromUrl(
+                        $url,
+                        0,
+                        $prefix,
+                    ),
                 $lane,
             ),
             ($config['queue'] ?? null) as ?string,

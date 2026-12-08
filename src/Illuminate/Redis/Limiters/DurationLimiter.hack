@@ -54,7 +54,7 @@ LUA;
     private string $key;
 
     public function __construct(
-        private \Hacklar\Redis $redis,
+        private \Illuminate\Redis\Connections\Connection $redis,
         string $name,
         private int $maxLocks,
         private int $decay,
