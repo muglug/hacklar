@@ -50,6 +50,9 @@ final class Handler {
     private vec<\Hacklar\ErrorRenderer> $renderers = vec[];
     private vec<\Hacklar\AsyncErrorRenderer> $asyncRenderers = vec[];
     private vec<\Hacklar\ErrorReporter> $reporters = vec[];
+    // The reportable() callbacks: null when a callback does not handle the
+    // exception, false when reporting should stop.
+    private vec<(function(\Throwable): ?bool)> $reportCallbacks = vec[];
     private keyset<arraykey> $dontFlash =
         keyset['current_password', 'password', 'password_confirmation'];
     // Set by the testing withoutExceptionHandling(): the exception classes
@@ -120,9 +123,17 @@ final class Handler {
         return $this;
     }
 
-    public function reportable(\Hacklar\ErrorReporter $reportUsing): this {
-        $this->reportUsing($reportUsing);
-        return $this;
+    // Register a reportable callback for exceptions of type T, as
+    // Laravel's reportable(); its type comes from the type argument where
+    // Laravel reflects on the closure. A callback returning false, or a
+    // stopped handler, keeps the exception from being logged.
+    public function reportable<<<__Enforceable>> reify T as \Throwable>(
+        (function(T): mixed) $reportUsing,
+    ): ReportableHandler<T> {
+        $handler = new ReportableHandler<T>($reportUsing);
+        $this->reportCallbacks[] = (\Throwable $e): ?bool ==>
+            $handler->handles($e) ? $handler->invoke($e) : null;
+        return $handler;
     }
 
     public function renderable(\Hacklar\ErrorRenderer $renderUsing): this {
@@ -358,6 +369,8 @@ final class Handler {
             if ($this->withoutDuplicates)
                 $this->reportedExceptionMap[(string)\spl_object_hash($error)] =
                     $error;
+            foreach ($this->reportCallbacks as $callback)
+                if ($callback($error) === false) return $status;
             ($request->logger ?? $this->logger)?->log(
                 $this->mapLogLevel($error),
                 'Unhandled HTTP error',

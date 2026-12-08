@@ -133,6 +133,9 @@ final class Application
         $this->services->singleton<MaintenanceModeEvents>(
             $_ ==> new MaintenanceModeEvents(),
         );
+        $this->services->singleton<\HackCompat\Foundation\FoundationEvents>(
+            $_ ==> new \HackCompat\Foundation\FoundationEvents(),
+        );
         $this->services->singleton<Kernel>($_ ==> new Kernel($this));
         $this->services
             ->bind<HttpKernel>($services ==> $services->get<Kernel>());
@@ -533,8 +536,25 @@ final class Application
         return $this->getLocale();
     }
 
+    // Sets the locale, and the translator's when one is resolved, and
+    // dispatches LocaleUpdated, as Laravel does. Laravel also writes
+    // app.locale; configuration here is typed per service.
     public function setLocale(string $locale): void {
+        $previous = $this->locale;
         $this->locale = $locale;
+        if ($this->services->resolved<\Illuminate\Translation\Translator>())
+            $this->services
+                ->get<\Illuminate\Translation\Translator>()
+                ->setLocale($locale);
+        \HH\Asio\join(
+            (
+                new \Illuminate\Foundation\Events\LocaleUpdated(
+                    $locale,
+                    $previous,
+                )
+            )
+                ->dispatch(),
+        );
     }
 
     public function isLocale(string $locale): bool {

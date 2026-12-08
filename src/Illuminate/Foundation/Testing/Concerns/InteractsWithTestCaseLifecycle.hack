@@ -92,6 +92,28 @@ trait InteractsWithTestCaseLifecycle {
             await $this->beginDatabaseTransaction();
         if ($this is \HackCompat\Testing\DisablesMiddlewareForAllTests)
             await $this->disableMiddlewareForAllTests();
+        foreach (
+            (new \ReflectionClass(static::class))->getMethods() as $method
+        ) {
+            $name = $method->getName();
+            if (
+                $method->getAttributeClass(
+                    \Illuminate\Foundation\Testing\Attributes\SetUp::class,
+                ) is nonnull
+            ) {
+                $result = $this->callMethodByName($name);
+                if ($result is Awaitable<_>) await $result;
+            }
+            if (
+                $method->getAttributeClass(
+                    \Illuminate\Foundation\Testing\Attributes\TearDown::class,
+                ) is nonnull
+            )
+                $this->beforeApplicationDestroyed(async () ==> {
+                    $result = $this->callMethodByName($name);
+                    if ($result is Awaitable<_>) await $result;
+                });
+        }
     }
 
     // Run setUp(), the test and tearDown() inside the given scope, such as

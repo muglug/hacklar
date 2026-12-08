@@ -187,10 +187,10 @@ final class Exceptions extends Facade {
         static::getFacadeRoot()->reportUsing($report);
     }
 
-    public static function reportable(
-        \Hacklar\ErrorReporter $reportUsing,
-    ): \Illuminate\Foundation\Exceptions\Handler {
-        return static::getFacadeRoot()->reportable($reportUsing);
+    public static function reportable<<<__Enforceable>> reify T as \Throwable>(
+        (function(T): mixed) $reportUsing,
+    ): \Illuminate\Foundation\Exceptions\ReportableHandler<T> {
+        return static::getFacadeRoot()->reportable<T>($reportUsing);
     }
 
     public static function respondUsing(

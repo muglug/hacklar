@@ -67,6 +67,7 @@ trait Queueable {
 
     // Set the desired job "group" (only some queues, such as SQS, support it).
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function onGroup(string $group): this {
         $this->messageGroup = $group;
         return $this;
@@ -96,6 +97,7 @@ trait Queueable {
 
     // Set the delay for the job to zero seconds.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function withoutDelay(): this {
         $this->delay = 0;
         return $this;
@@ -103,6 +105,7 @@ trait Queueable {
 
     // Indicate that the job should be dispatched after all database transactions have committed.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function afterCommit(): this {
         $this->afterCommit = true;
         return $this;
@@ -110,6 +113,7 @@ trait Queueable {
 
     // Indicate that the job should not wait until database transactions have been committed before dispatching.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function beforeCommit(): this {
         $this->afterCommit = false;
         return $this;

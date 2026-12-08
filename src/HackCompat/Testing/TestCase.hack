@@ -12,6 +12,18 @@ use namespace HH\Lib\{C, Str};
  */
 abstract class TestCase extends Assert {
     private static ?TestCase $running = null;
+    private string $name = '';
+
+    // The running test method's name, as PHPUnit's name() gives it.
+    public function name(): string {
+        return $this->name;
+    }
+
+    // Calls a method of the test case by name, as setUp hooks found by
+    // attribute are called.
+    protected function callMethodByName(string $method): mixed {
+        return $this->callByName($method, vec[]);
+    }
 
     // Runs before each test, like PHPUnit's setUp.
     protected function setUp(): void {}
@@ -38,6 +50,7 @@ abstract class TestCase extends Assert {
         $count = 0;
         foreach ($this->discover() as list($name, $method, $arguments)) {
             $count++;
+            $this->name = $method;
             try {
                 await $this->runTest(async () ==> {
                     $result = $this->callByName($method, $arguments);

@@ -148,8 +148,8 @@ abstract class GeneratorCommand
         protected Laravel $laravel,
     ) {}
 
-    // The command name, such as make:class.
-    abstract public function getName(): string;
+    // The command name, such as make:class; each generator overrides
+    // Command::getName().
 
     // The stub file for the generator.
     abstract protected function getStub(): string;

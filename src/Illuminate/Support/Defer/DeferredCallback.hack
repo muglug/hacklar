@@ -14,7 +14,9 @@ final class DeferredCallback {
 
     public function __construct(
         public DeferredWork $callback,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         ?string $name = null,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         public bool $always = false,
     ) {
         $this->name = $name ?? Str::uuid();

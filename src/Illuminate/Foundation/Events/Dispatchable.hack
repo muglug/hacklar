@@ -1,0 +1,38 @@
+namespace Illuminate\Foundation\Events;
+
+/**
+ * Laravel's Dispatchable trait for events. Laravel's static
+ * dispatch(...$arguments) builds the event with `new static(...)` and
+ * sends it through the global dispatcher; Hack cannot forward typed
+ * constructor arguments, and events here go through dispatchers typed to
+ * their event. So an event names its dispatcher (dispatcher()) and is
+ * dispatched once built: (new OrderShipped($order))->dispatch().
+ * dispatchIf/dispatchUnless take a bool; broadcast() is left out, as
+ * broadcasting takes ShouldBroadcast events through BroadcastManager.
+ */
+trait Dispatchable {
+    // The dispatcher this event class is sent through.
+    abstract public static function dispatcher(
+    ): \Illuminate\Events\Dispatcher<this>;
+
+    // Dispatch the event and return the listeners' responses.
+    public function dispatch(): Awaitable<?vec<mixed>> {
+        return static::dispatcher()->dispatch($this);
+    }
+
+    // Dispatch the event if the given truth test passes.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public async function dispatchIf(bool $boolean): Awaitable<?vec<mixed>> {
+        if (!$boolean) return null;
+        return await $this->dispatch();
+    }
+
+    // Dispatch the event unless the given truth test passes.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public async function dispatchUnless(
+        bool $boolean,
+    ): Awaitable<?vec<mixed>> {
+        if ($boolean) return null;
+        return await $this->dispatch();
+    }
+}
