@@ -3,9 +3,9 @@ namespace Illuminate\Contracts\Validation;
 use type Illuminate\Validation\{AfterValidationCallbacks, RuleSet};
 
 /**
- * Laravel's validator contract. sometimes() takes a callback over the
- * input data and the rules to add when it returns true; the messages are
- * the Support MessageBag.
+ * Laravel's validator contract. sometimes() takes the rules to add and a
+ * callback over the input data that adds them when it returns true; the
+ * messages are the Support MessageBag.
  */
 /* HAKANA_IGNORE[InterfaceSingleImplementor] Laravel's validator contract. */
 interface Validator extends \Illuminate\Contracts\Support\MessageProvider {
@@ -24,8 +24,8 @@ interface Validator extends \Illuminate\Contracts\Support\MessageProvider {
     // Add conditions to a given field based on a callback.
     public function sometimes(
         string $attribute,
-        (function(dict<arraykey, mixed>): bool) $callback,
         RuleSet $rules,
+        (function(dict<arraykey, mixed>): bool) $callback,
     ): void;
 
     // Add an after validation callback.

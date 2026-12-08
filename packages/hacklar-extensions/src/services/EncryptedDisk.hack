@@ -32,13 +32,13 @@ final class EncryptedDisk extends \Illuminate\Filesystem\FilesystemAdapter {
     }
     public function files(
         string $directory,
-        bool $recursive,
+        bool $recursive = false,
     ): Awaitable<vec<string>> {
         return $this->disk->files($directory, $recursive);
     }
     public function directories(
         string $directory,
-        bool $recursive,
+        bool $recursive = false,
     ): Awaitable<vec<string>> {
         return $this->disk->directories($directory, $recursive);
     }

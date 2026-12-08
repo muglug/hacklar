@@ -245,7 +245,7 @@ final class Kernel implements HttpKernel {
     protected function addToMiddlewarePriorityRelative(
         vec<RouteMiddleware> $existing,
         RouteMiddleware $middleware,
-        bool $after,
+        bool $after = true,
     ): this {
         $edit = shape('anchors' => $existing, 'middleware' => $middleware);
         $this->app->router()->configureMiddlewarePriority(

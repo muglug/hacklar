@@ -23,12 +23,12 @@ interface Filesystem {
     public function stat(string $key): Awaitable<?\Hacklar\FileMetadata>;
     public function files(
         string $directory,
-        bool $recursive,
+        bool $recursive = false,
     ): Awaitable<vec<string>>;
 
     public function directories(
         string $directory,
-        bool $recursive,
+        bool $recursive = false,
     ): Awaitable<vec<string>>;
     public function makeDirectory(string $path): Awaitable<void>;
     public function directoryExists(string $path): Awaitable<bool>;

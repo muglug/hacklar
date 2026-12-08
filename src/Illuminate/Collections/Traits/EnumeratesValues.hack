@@ -553,7 +553,7 @@ trait EnumeratesValues<Tk as arraykey, Tv> {
     protected function operatorForWhere<T>(
         (function(T): mixed) $key,
         string $operator,
-        mixed $value,
+        mixed $value = null,
     ): (function(T, mixed): bool) {
         return ($item, $_) ==> {
             $retrieved = $key($item);

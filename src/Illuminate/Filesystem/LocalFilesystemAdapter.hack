@@ -219,14 +219,14 @@ final class LocalFilesystemAdapter
     }
     public async function files(
         string $directory,
-        bool $recursive,
+        bool $recursive = false,
     ): Awaitable<vec<string>> {
         list($files, $_) = $this->entries($directory, $recursive);
         return $files;
     }
     public async function directories(
         string $directory,
-        bool $recursive,
+        bool $recursive = false,
     ): Awaitable<vec<string>> {
         list($_, $dirs) = $this->entries($directory, $recursive);
         return $dirs;

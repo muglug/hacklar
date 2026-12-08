@@ -43,8 +43,16 @@ def normalize_type(value):
 
 
 def normalize_default(value):
-    if value in {"vec[]", "dict[]", "keyset[]", "array()"}:
+    if value in {"vec[]", "dict[]", "keyset[]", "array()", "shape()"}:
         return "[]"
+    # Hack spells PHP's array literals vec[...]/dict[...] and may root a
+    # global constant with a backslash; both are the same default.
+    if value and re.fullmatch(r"(vec|dict|keyset)\[.*\]", value, re.S):
+        return value[value.index("["):]
+    if value and re.fullmatch(r"\\[A-Za-z_\\]*(::)?[A-Z_][A-Z0-9_]*", value):
+        return value[1:]
+    if value and re.fullmatch(r"-?\d+\.0", value):
+        return value[:-2]
     if value and len(value) > 1 and value[0] in "'\"" and value[-1] == value[0] and "\\" not in value:
         return json.dumps(value[1:-1])
     return value

@@ -451,7 +451,7 @@ final class MailFake implements Factory, Mailer, MailQueue, Fake {
     // Send a new message using a view.
     protected async function sendMail(
         MailableContract $view,
-        bool $shouldQueue,
+        bool $shouldQueue = false,
     ): Awaitable<void> {
         if (!($view is Mailable)) return;
         $view->mailer($this->currentMailer);

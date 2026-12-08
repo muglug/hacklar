@@ -273,7 +273,7 @@ class Dispatcher<T> implements \Illuminate\Contracts\Events\Dispatcher<T> {
     protected async function invokeListeners(
         T $event,
         ?\Hacklar\Transaction $tx,
-        bool $halt,
+        bool $halt = false,
     ): Awaitable<(?vec<mixed>, mixed)> {
         if ($this->shouldBroadcast($event))
             await $this->broadcastEvent($event, $tx);

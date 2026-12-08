@@ -453,7 +453,7 @@ abstract class FilesystemAdapter
     public async function prepend(
         string $path,
         string $data,
-        string $separator = "\n",
+        string $separator = \PHP_EOL,
     ): Awaitable<bool> {
         $existing = await $this->read($path);
         await $this->write(
@@ -466,7 +466,7 @@ abstract class FilesystemAdapter
     public async function append(
         string $path,
         string $data,
-        string $separator = "\n",
+        string $separator = \PHP_EOL,
     ): Awaitable<bool> {
         $existing = await $this->read($path);
         await $this->write(

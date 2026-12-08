@@ -87,14 +87,14 @@ final class ReadThroughFilesystemAdapter extends FilesystemAdapter {
 
     public function files(
         string $directory,
-        bool $recursive,
+        bool $recursive = false,
     ): Awaitable<vec<string>> {
         return $this->listContents($directory, $recursive);
     }
 
     public function directories(
         string $directory,
-        bool $recursive,
+        bool $recursive = false,
     ): Awaitable<vec<string>> {
         return $this->primary->directories($directory, $recursive);
     }

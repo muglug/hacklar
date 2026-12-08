@@ -11,7 +11,7 @@ interface Guard<TUser as nonnull> {
     public function hasUser(Request $request): bool;
 
     public function validate(
-        dict<string, string> $credentials,
+        dict<string, string> $credentials = dict[],
     ): Awaitable<bool>;
 
     public function setUser(Request $request, TUser $user): Awaitable<void>;

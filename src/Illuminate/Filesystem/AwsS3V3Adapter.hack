@@ -258,7 +258,7 @@ final class AwsS3V3Adapter
 
     public async function files(
         string $directory,
-        bool $recursive,
+        bool $recursive = false,
     ): Awaitable<vec<string>> {
         list($objects, $_) = await $this->listObjects(
             $this->directoryPrefix($directory),
@@ -269,7 +269,7 @@ final class AwsS3V3Adapter
     }
     public async function directories(
         string $directory,
-        bool $recursive,
+        bool $recursive = false,
     ): Awaitable<vec<string>> {
         list($_, $directories) =
             await $this->listObjects($this->directoryPrefix($directory), false);

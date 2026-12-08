@@ -402,10 +402,10 @@ final class Validator implements \Illuminate\Contracts\Validation\Validator {
     }
     public function sometimes(
         string $attribute,
-        (function(dict<arraykey, mixed>): bool) $when,
         RuleSet $rules,
+        (function(dict<arraykey, mixed>): bool) $callback,
     ): void {
-        if ($when($this->data)) $this->field($attribute, $rules);
+        if ($callback($this->data)) $this->field($attribute, $rules);
     }
 
     // Checks $rules against the attributes $path matches now, keeping the

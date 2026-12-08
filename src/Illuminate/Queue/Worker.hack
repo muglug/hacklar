@@ -525,7 +525,7 @@ final class Worker {
     }
 
     public async function stop(
-        int $status = self::EXIT_SUCCESS,
+        int $status = 0,
         ?WorkerOptions $options = null,
         ?WorkerStopReason $reason = null,
         ?string $connectionName = null,
@@ -1270,7 +1270,7 @@ final class Worker {
     // Kill the process: raise WorkerStopping, call the killUsing
     // callback, and exit with the status.
     public async function kill(
-        int $status = self::EXIT_SUCCESS,
+        int $status = 0,
         ?WorkerOptions $options = null,
         ?WorkerStopReason $reason = null,
         ?string $connectionName = null,

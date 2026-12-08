@@ -433,13 +433,13 @@ async function feature_client_tests(): Awaitable<void> {
         );
         $rules->sometimes(
             'status',
-            $data ==> ($data['terms'] ?? '') === 'on',
             vec[
                 \Illuminate\Validation\Validator::required(),
                 \Illuminate\Validation\Validator::oneOf(
                     keyset['draft', 'published'],
                 ),
             ],
+            $data ==> ($data['terms'] ?? '') === 'on',
         );
         $rules->same('confirm', 'status');
         $rules->field(

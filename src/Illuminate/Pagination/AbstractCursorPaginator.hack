@@ -204,7 +204,7 @@ abstract class AbstractCursorPaginator<TItem>
         return $this;
     }
 
-    public function fragment(?string $fragment): this {
+    public function fragment(?string $fragment = null): this {
         $this->fragment = $fragment;
         return $this;
     }

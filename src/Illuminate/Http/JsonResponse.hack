@@ -9,6 +9,10 @@ use type Illuminate\Contracts\Support\{Arrayable, Jsonable};
 // default does.
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Laravel's JsonResponse can be extended. */
 class JsonResponse extends Response {
+    // Symfony's default: JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP |
+    // JSON_HEX_QUOT.
+    const int DEFAULT_ENCODING_OPTIONS = 15;
+
     const keyset<string> RESERVED_CALLBACK_WORDS = keyset[
         'break',
         'do',
