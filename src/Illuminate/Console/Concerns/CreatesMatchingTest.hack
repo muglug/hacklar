@@ -1,7 +1,7 @@
 namespace Illuminate\Console\Concerns;
 
-use namespace HH\Lib\{Dict, Str};
-use type Hacklar\OptionType;
+use namespace HH\Lib\Str;
+use type HackCompat\Console\InputOption;
 
 /**
  * Laravel's --test option for generators: after the class is written,
@@ -13,11 +13,19 @@ use type Hacklar\OptionType;
 trait CreatesMatchingTest {
     require extends \Illuminate\Console\GeneratorCommand;
 
-    // The options with --test added.
+    // The options with --test added. Laravel adds it to the command's
+    // definition; the generator's getOptions() passes its options here
+    // instead, as the definition is built from getOptions().
     protected function addTestOptions(
-        dict<string, OptionType> $options,
-    ): dict<string, OptionType> {
-        return Dict\merge($options, dict['test' => OptionType::FLAG]);
+        vec<InputOption> $options,
+    ): vec<InputOption> {
+        $options[] = new InputOption(
+            'test',
+            null,
+            InputOption::VALUE_NONE,
+            'Generate an accompanying Test test for the '.$this->type,
+        );
+        return $options;
     }
 
     // Create the matching test case if requested.

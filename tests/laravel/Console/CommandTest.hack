@@ -274,8 +274,6 @@ final class CommandTestAliasesPropertyCommand extends Command {
 }
 
 final class CommandTestParametersCommand extends Command {
-    use \Illuminate\Console\Concerns\HasParameters;
-
     public function __construct() {
         $this->name = 'parameters';
     }

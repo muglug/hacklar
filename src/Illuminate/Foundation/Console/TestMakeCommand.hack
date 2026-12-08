@@ -1,7 +1,7 @@
 namespace Illuminate\Foundation\Console;
 
+use type HackCompat\Console\InputOption;
 use namespace HH\Lib\Str;
-use type Hacklar\OptionType;
 
 /**
  * Laravel's make:test. Tests are Hack classes with test_* methods under
@@ -16,10 +16,20 @@ final class TestMakeCommand extends \Illuminate\Console\GeneratorCommand {
     }
 
     <<__Override>>
-    protected function getOptions(): dict<string, OptionType> {
-        return dict[
-            'force' => OptionType::FLAG,
-            'unit' => OptionType::FLAG,
+    protected function getOptions(): vec<InputOption> {
+        return vec[
+            new InputOption(
+                'force',
+                'f',
+                InputOption::VALUE_NONE,
+                'Create the test even if the test already exists',
+            ),
+            new InputOption(
+                'unit',
+                'u',
+                InputOption::VALUE_NONE,
+                'Create a unit test',
+            ),
         ];
     }
 

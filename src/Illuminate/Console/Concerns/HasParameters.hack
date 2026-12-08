@@ -3,13 +3,13 @@ namespace Illuminate\Console\Concerns;
 use type HackCompat\Console\{InputArgument, InputOption};
 
 /**
- * Laravel's HasParameters: a command declares arguments and options in
- * getArguments() and getOptions() besides its signature. Laravel adds
- * them to the Symfony definition in specifyParameters(); here
- * Command::registerSignature() adds them to the registration, and
- * specifyParameters() returns them.
+ * Laravel's HasParameters, used by every Command: a command declares
+ * arguments and options in getArguments() and getOptions() besides its
+ * signature. They return typed InputArgument and InputOption objects
+ * where Laravel's return array rows. Laravel adds them to the Symfony
+ * definition in specifyParameters(); here specifyParameters() returns
+ * them, and Command builds the definition from them.
  */
-/* HAKANA_IGNORE[UnusedTrait] Laravel API. */
 trait HasParameters {
     // Specify the arguments and options on the command.
     protected function specifyParameters(

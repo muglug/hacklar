@@ -1,7 +1,7 @@
 namespace Illuminate\Foundation\Console;
 
+use type HackCompat\Console\InputOption;
 use namespace HH\Lib\{C, Str};
-use type Hacklar\OptionType;
 
 /**
  * Laravel's make:listener. Listeners are registered on the event's typed
@@ -19,11 +19,26 @@ final class ListenerMakeCommand extends \Illuminate\Console\GeneratorCommand {
     }
 
     <<__Override>>
-    protected function getOptions(): dict<string, OptionType> {
-        return $this->addTestOptions(dict[
-            'event' => OptionType::VALUE,
-            'force' => OptionType::FLAG,
-            'queued' => OptionType::FLAG,
+    protected function getOptions(): vec<InputOption> {
+        return $this->addTestOptions(vec[
+            new InputOption(
+                'event',
+                'e',
+                InputOption::VALUE_REQUIRED,
+                'The event class being listened for',
+            ),
+            new InputOption(
+                'force',
+                'f',
+                InputOption::VALUE_NONE,
+                'Create the class even if the listener already exists',
+            ),
+            new InputOption(
+                'queued',
+                null,
+                InputOption::VALUE_NONE,
+                'Indicates the event listener should be queued',
+            ),
         ]);
     }
 

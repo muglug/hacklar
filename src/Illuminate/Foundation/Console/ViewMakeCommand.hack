@@ -1,8 +1,8 @@
 namespace Illuminate\Foundation\Console;
 
+use type HackCompat\Console\InputOption;
 use namespace HH\Lib\{C, Str, Vec};
 use type Illuminate\Support\Str as Strings;
-use type Hacklar\OptionType;
 
 /**
  * Laravel's make:view. Blade is not ported, so a view is an XHP class in
@@ -23,8 +23,15 @@ final class ViewMakeCommand extends \Illuminate\Console\GeneratorCommand {
     }
 
     <<__Override>>
-    protected function getOptions(): dict<string, OptionType> {
-        return $this->addTestOptions(dict['force' => OptionType::FLAG]);
+    protected function getOptions(): vec<InputOption> {
+        return $this->addTestOptions(vec[
+            new InputOption(
+                'force',
+                'f',
+                InputOption::VALUE_NONE,
+                'Create the view even if the view already exists',
+            ),
+        ]);
     }
 
     <<__Override>>

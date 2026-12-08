@@ -1,6 +1,6 @@
 namespace Illuminate\Foundation\Console;
 
-use type Hacklar\OptionType;
+use type HackCompat\Console\InputOption;
 
 /**
  * Laravel's make:class. Hack does not call objects, so --invokable adds a
@@ -14,10 +14,20 @@ final class ClassMakeCommand extends \Illuminate\Console\GeneratorCommand {
     }
 
     <<__Override>>
-    protected function getOptions(): dict<string, OptionType> {
-        return dict[
-            'invokable' => OptionType::FLAG,
-            'force' => OptionType::FLAG,
+    protected function getOptions(): vec<InputOption> {
+        return vec[
+            new InputOption(
+                'invokable',
+                'i',
+                InputOption::VALUE_NONE,
+                'Generate a single method, invokable class',
+            ),
+            new InputOption(
+                'force',
+                'f',
+                InputOption::VALUE_NONE,
+                'Create the class even if the class already exists',
+            ),
         ];
     }
 

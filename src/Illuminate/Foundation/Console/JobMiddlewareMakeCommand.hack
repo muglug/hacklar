@@ -1,6 +1,6 @@
 namespace Illuminate\Foundation\Console;
 
-use type Hacklar\OptionType;
+use type HackCompat\Console\InputOption;
 
 /**
  * Laravel's make:job-middleware. Job middleware here wraps the payload
@@ -18,8 +18,15 @@ final class JobMiddlewareMakeCommand
     }
 
     <<__Override>>
-    protected function getOptions(): dict<string, OptionType> {
-        return $this->addTestOptions(dict['force' => OptionType::FLAG]);
+    protected function getOptions(): vec<InputOption> {
+        return $this->addTestOptions(vec[
+            new InputOption(
+                'force',
+                'f',
+                InputOption::VALUE_NONE,
+                'Create the class even if the job middleware already exists',
+            ),
+        ]);
     }
 
     <<__Override>>

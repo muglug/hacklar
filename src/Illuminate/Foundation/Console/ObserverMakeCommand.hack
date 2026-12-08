@@ -1,7 +1,7 @@
 namespace Illuminate\Foundation\Console;
 
+use type HackCompat\Console\InputOption;
 use namespace HH\Lib\{C, Str};
-use type Hacklar\OptionType;
 
 /**
  * Laravel's make:observer. An observer with --model is a
@@ -18,10 +18,20 @@ final class ObserverMakeCommand extends \Illuminate\Console\GeneratorCommand {
     }
 
     <<__Override>>
-    protected function getOptions(): dict<string, OptionType> {
-        return dict[
-            'force' => OptionType::FLAG,
-            'model' => OptionType::VALUE,
+    protected function getOptions(): vec<InputOption> {
+        return vec[
+            new InputOption(
+                'force',
+                'f',
+                InputOption::VALUE_NONE,
+                'Create the class even if the observer already exists',
+            ),
+            new InputOption(
+                'model',
+                'm',
+                InputOption::VALUE_REQUIRED,
+                'The model that the observer applies to',
+            ),
         ];
     }
 

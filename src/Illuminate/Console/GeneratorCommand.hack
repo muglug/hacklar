@@ -4,6 +4,7 @@ use namespace HH\Lib\{C, Regex, Str, Vec};
 use type Illuminate\Filesystem\Filesystem;
 use type Illuminate\Foundation\Application as Laravel;
 use type Hacklar\OptionType;
+use type HackCompat\Console\{InputArgument, InputOption};
 
 /**
  * Laravel's base for the make:* commands: it qualifies the class name
@@ -16,8 +17,9 @@ use type Hacklar\OptionType;
  *   the same name under the application's stubs/ directory takes
  *   precedence, as in Laravel (see stub:publish).
  * - The command name, options and type are methods and properties the
- *   subclass declares in place of a signature string. Options are long
- *   options only (--force, not -f).
+ *   subclass declares in place of a signature string: getOptions()
+ *   returns typed InputOptions, as Laravel's array rows. Options are long
+ *   options only (--force, not -f); shortcuts are kept but not applied.
  * - The root namespace comes from Application::getNamespace(), and is
  *   App\ when the application has no composer.json to read it from.
  * - A new class only joins the HHVM repo after the next build.
@@ -155,20 +157,30 @@ abstract class GeneratorCommand
     // The stub file for the generator.
     abstract protected function getStub(): string;
 
-    // The options the command accepts, as Laravel's getOptions() lists.
-    protected function getOptions(): dict<string, OptionType> {
-        return dict[];
+    // Get the console command arguments.
+    <<__Override>>
+    protected function getArguments(): vec<InputArgument> {
+        return vec[
+            new InputArgument(
+                'name',
+                InputArgument::REQUIRED,
+                'The name of the '.Str\lowercase($this->type),
+            ),
+        ];
     }
 
     public function register(Application $artisan): void {
         $this->setApplication($artisan);
-        $options = $this->getOptions();
-        $usage = Vec\map_with_key(
-            $options,
-            ($name, $kind) ==> $kind === OptionType::FLAG
-                ? '[--'.$name.']'
-                : '[--'.$name.'='.Str\uppercase($name).']',
-        );
+        $options = dict[];
+        $usage = vec[];
+        foreach ($this->getOptions() as $option) {
+            $name = $option->getName();
+            $options[$name] =
+                $option->acceptValue() ? OptionType::VALUE : OptionType::FLAG;
+            $usage[] = $option->acceptValue()
+                ? '[--'.$name.'='.Str\uppercase($name).']'
+                : '[--'.$name.']';
+        }
         $artisan->options(
             Str\join(Vec\concat(vec[$this->getName(), '[NAME]'], $usage), ' '),
             0,
@@ -231,31 +243,10 @@ abstract class GeneratorCommand
 
     // The name argument and the options, for PromptsForMissingInput.
     <<__Override>>
-    public function getDefinition(): (
-        string,
-        vec<\HackCompat\Console\InputArgument>,
-        vec<\HackCompat\Console\InputOption>,
-    ) {
-        return tuple(
-            $this->getName(),
-            vec[
-                new \HackCompat\Console\InputArgument(
-                    'name',
-                    \HackCompat\Console\InputArgument::REQUIRED,
-                    'The name of the '.Str\lowercase($this->type),
-                ),
-            ],
-            Vec\map_with_key(
-                $this->getOptions(),
-                ($name, $kind) ==> new \HackCompat\Console\InputOption(
-                    $name,
-                    null,
-                    $kind === OptionType::FLAG
-                        ? \HackCompat\Console\InputOption::VALUE_NONE
-                        : \HackCompat\Console\InputOption::VALUE_REQUIRED,
-                ),
-            ),
-        );
+    public function getDefinition(
+    ): (string, vec<InputArgument>, vec<InputOption>) {
+        return
+            tuple($this->getName(), $this->getArguments(), $this->getOptions());
     }
 
     // Parse the class name and format according to the root namespace.

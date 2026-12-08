@@ -1,6 +1,6 @@
 namespace Illuminate\Foundation\Console;
 
-use type Hacklar\OptionType;
+use type HackCompat\Console\InputOption;
 
 /**
  * Laravel's make:rule. An --implicit rule implements
@@ -15,10 +15,20 @@ final class RuleMakeCommand extends \Illuminate\Console\GeneratorCommand {
     }
 
     <<__Override>>
-    protected function getOptions(): dict<string, OptionType> {
-        return dict[
-            'implicit' => OptionType::FLAG,
-            'force' => OptionType::FLAG,
+    protected function getOptions(): vec<InputOption> {
+        return vec[
+            new InputOption(
+                'implicit',
+                'i',
+                InputOption::VALUE_NONE,
+                'Generate an implicit rule',
+            ),
+            new InputOption(
+                'force',
+                'f',
+                InputOption::VALUE_NONE,
+                'Create the class even if the rule already exists',
+            ),
         ];
     }
 

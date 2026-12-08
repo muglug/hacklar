@@ -1,10 +1,11 @@
 namespace Illuminate\Foundation\Console;
 
+use type HackCompat\Console\InputOption;
 use namespace HH\Lib\{C, Str};
 use type Illuminate\Console\CommandInput;
 use type Illuminate\Process\Factory as Process;
 use type Illuminate\Support\Str as Strings;
-use type Hacklar\{CommandFailed, OptionType};
+use type Hacklar\CommandFailed;
 
 /**
  * Laravel's make:model. Models are generated from SQL schema snapshots,
@@ -30,11 +31,26 @@ final class ModelMakeCommand extends \Illuminate\Console\GeneratorCommand {
     }
 
     <<__Override>>
-    protected function getOptions(): dict<string, OptionType> {
-        return dict[
-            'force' => OptionType::FLAG,
-            'policy' => OptionType::FLAG,
-            'test' => OptionType::FLAG,
+    protected function getOptions(): vec<InputOption> {
+        return vec[
+            new InputOption(
+                'force',
+                null,
+                InputOption::VALUE_NONE,
+                'Create the class even if the model already exists',
+            ),
+            new InputOption(
+                'policy',
+                null,
+                InputOption::VALUE_NONE,
+                'Create a new policy for the model',
+            ),
+            new InputOption(
+                'test',
+                null,
+                InputOption::VALUE_NONE,
+                'Generate an accompanying Test test for the Model',
+            ),
         ];
     }
 

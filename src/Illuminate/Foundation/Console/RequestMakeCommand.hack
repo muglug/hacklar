@@ -1,6 +1,6 @@
 namespace Illuminate\Foundation\Console;
 
-use type Hacklar\OptionType;
+use type HackCompat\Console\InputOption;
 
 /**
  * Laravel's make:request. FormRequest is generic over its validated
@@ -15,8 +15,15 @@ final class RequestMakeCommand extends \Illuminate\Console\GeneratorCommand {
     }
 
     <<__Override>>
-    protected function getOptions(): dict<string, OptionType> {
-        return dict['force' => OptionType::FLAG];
+    protected function getOptions(): vec<InputOption> {
+        return vec[
+            new InputOption(
+                'force',
+                'f',
+                InputOption::VALUE_NONE,
+                'Create the class even if the request already exists',
+            ),
+        ];
     }
 
     // Get the stub file for the generator.

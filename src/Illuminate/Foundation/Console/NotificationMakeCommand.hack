@@ -1,9 +1,9 @@
 namespace Illuminate\Foundation\Console;
 
+use type HackCompat\Console\InputOption;
 use namespace HH\Lib\{Str, Vec};
 use type Illuminate\Console\CommandInput;
 use type Illuminate\Support\Str as Strings;
-use type Hacklar\OptionType;
 
 /**
  * Laravel's make:notification. There is no Markdown mail here:
@@ -26,10 +26,20 @@ final class NotificationMakeCommand
     }
 
     <<__Override>>
-    protected function getOptions(): dict<string, OptionType> {
-        return $this->addTestOptions(dict[
-            'force' => OptionType::FLAG,
-            'markdown' => OptionType::VALUE,
+    protected function getOptions(): vec<InputOption> {
+        return $this->addTestOptions(vec[
+            new InputOption(
+                'force',
+                'f',
+                InputOption::VALUE_NONE,
+                'Create the class even if the notification already exists',
+            ),
+            new InputOption(
+                'markdown',
+                'm',
+                InputOption::VALUE_REQUIRED,
+                'Create a new Markdown template for the notification',
+            ),
         ]);
     }
 

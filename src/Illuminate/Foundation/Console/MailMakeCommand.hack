@@ -1,8 +1,8 @@
 namespace Illuminate\Foundation\Console;
 
+use type HackCompat\Console\InputOption;
 use namespace HH\Lib\{Str, Vec};
 use type Illuminate\Support\Str as Strings;
-use type Hacklar\OptionType;
 
 /**
  * Laravel's make:mail. The content renders the named view through the
@@ -20,10 +20,20 @@ final class MailMakeCommand extends \Illuminate\Console\GeneratorCommand {
     }
 
     <<__Override>>
-    protected function getOptions(): dict<string, OptionType> {
-        return $this->addTestOptions(dict[
-            'force' => OptionType::FLAG,
-            'view' => OptionType::VALUE,
+    protected function getOptions(): vec<InputOption> {
+        return $this->addTestOptions(vec[
+            new InputOption(
+                'force',
+                'f',
+                InputOption::VALUE_NONE,
+                'Create the class even if the mailable already exists',
+            ),
+            new InputOption(
+                'view',
+                null,
+                InputOption::VALUE_REQUIRED,
+                'Create a new Blade template for the mailable',
+            ),
         ]);
     }
 

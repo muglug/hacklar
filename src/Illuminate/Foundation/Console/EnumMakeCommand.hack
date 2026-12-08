@@ -1,7 +1,7 @@
 namespace Illuminate\Foundation\Console;
 
+use type HackCompat\Console\InputOption;
 use namespace HH\Lib\Str;
-use type Hacklar\OptionType;
 
 /**
  * Laravel's make:enum. Hack enums always have a base type, so an enum
@@ -16,11 +16,26 @@ final class EnumMakeCommand extends \Illuminate\Console\GeneratorCommand {
     }
 
     <<__Override>>
-    protected function getOptions(): dict<string, OptionType> {
-        return dict[
-            'string' => OptionType::FLAG,
-            'int' => OptionType::FLAG,
-            'force' => OptionType::FLAG,
+    protected function getOptions(): vec<InputOption> {
+        return vec[
+            new InputOption(
+                'string',
+                's',
+                InputOption::VALUE_NONE,
+                'Generate a string backed enum.',
+            ),
+            new InputOption(
+                'int',
+                'i',
+                InputOption::VALUE_NONE,
+                'Generate an integer backed enum.',
+            ),
+            new InputOption(
+                'force',
+                'f',
+                InputOption::VALUE_NONE,
+                'Create the enum even if the enum already exists',
+            ),
         ];
     }
 

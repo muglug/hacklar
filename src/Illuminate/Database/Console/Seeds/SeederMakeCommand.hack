@@ -1,7 +1,7 @@
 namespace Illuminate\Database\Console\Seeds;
 
+use type HackCompat\Console\InputOption;
 use namespace HH\Lib\Str;
-use type Hacklar\OptionType;
 
 /**
  * Laravel's make:seeder: a Seeder subclass from the stub, written under
@@ -16,8 +16,17 @@ final class SeederMakeCommand extends \Illuminate\Console\GeneratorCommand {
     }
 
     <<__Override>>
-    protected function getOptions(): dict<string, OptionType> {
-        return dict['force' => OptionType::FLAG];
+    protected function getOptions(): vec<InputOption> {
+        return vec[
+            new InputOption(
+                'force',
+                null,
+                InputOption::VALUE_NONE,
+                'Create the class even if the '.
+                \HH\Lib\Str\lowercase($this->type).
+                ' already exists',
+            ),
+        ];
     }
 
     protected function getStub(): string {

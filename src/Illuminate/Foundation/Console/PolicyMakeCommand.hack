@@ -1,7 +1,7 @@
 namespace Illuminate\Foundation\Console;
 
+use type HackCompat\Console\InputOption;
 use namespace HH\Lib\{C, Str};
-use type Hacklar\OptionType;
 
 /**
  * Laravel's make:policy. A policy with --model implements
@@ -20,10 +20,20 @@ final class PolicyMakeCommand extends \Illuminate\Console\GeneratorCommand {
     }
 
     <<__Override>>
-    protected function getOptions(): dict<string, OptionType> {
-        return dict[
-            'force' => OptionType::FLAG,
-            'model' => OptionType::VALUE,
+    protected function getOptions(): vec<InputOption> {
+        return vec[
+            new InputOption(
+                'force',
+                'f',
+                InputOption::VALUE_NONE,
+                'Create the class even if the policy already exists',
+            ),
+            new InputOption(
+                'model',
+                'm',
+                InputOption::VALUE_REQUIRED,
+                'The model that the policy applies to',
+            ),
         ];
     }
 

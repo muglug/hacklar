@@ -1,7 +1,7 @@
 namespace Illuminate\Foundation\Console;
 
+use type HackCompat\Console\InputOption;
 use namespace HH\Lib\Str;
-use type Hacklar\OptionType;
 
 /**
  * Laravel's make:resource. A resource declares the type it wraps as its
@@ -16,10 +16,20 @@ final class ResourceMakeCommand extends \Illuminate\Console\GeneratorCommand {
     }
 
     <<__Override>>
-    protected function getOptions(): dict<string, OptionType> {
-        return dict[
-            'force' => OptionType::FLAG,
-            'collection' => OptionType::FLAG,
+    protected function getOptions(): vec<InputOption> {
+        return vec[
+            new InputOption(
+                'force',
+                'f',
+                InputOption::VALUE_NONE,
+                'Create the class even if the resource already exists',
+            ),
+            new InputOption(
+                'collection',
+                'c',
+                InputOption::VALUE_NONE,
+                'Create a resource collection',
+            ),
         ];
     }
 

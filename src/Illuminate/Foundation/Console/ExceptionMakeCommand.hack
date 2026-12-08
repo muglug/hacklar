@@ -1,6 +1,6 @@
 namespace Illuminate\Foundation\Console;
 
-use type Hacklar\OptionType;
+use type HackCompat\Console\InputOption;
 
 // Laravel's make:exception.
 final class ExceptionMakeCommand extends \Illuminate\Console\GeneratorCommand {
@@ -11,11 +11,26 @@ final class ExceptionMakeCommand extends \Illuminate\Console\GeneratorCommand {
     }
 
     <<__Override>>
-    protected function getOptions(): dict<string, OptionType> {
-        return dict[
-            'force' => OptionType::FLAG,
-            'render' => OptionType::FLAG,
-            'report' => OptionType::FLAG,
+    protected function getOptions(): vec<InputOption> {
+        return vec[
+            new InputOption(
+                'force',
+                'f',
+                InputOption::VALUE_NONE,
+                'Create the class even if the exception already exists',
+            ),
+            new InputOption(
+                'render',
+                null,
+                InputOption::VALUE_NONE,
+                'Create the exception with an empty render method',
+            ),
+            new InputOption(
+                'report',
+                null,
+                InputOption::VALUE_NONE,
+                'Create the exception with an empty report method',
+            ),
         ];
     }
 

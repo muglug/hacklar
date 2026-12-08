@@ -1,7 +1,7 @@
 namespace Illuminate\Routing\Console;
 
+use type HackCompat\Console\InputOption;
 use namespace HH\Lib\{C, Regex, Str};
-use type Hacklar\OptionType;
 
 /**
  * Laravel's make:controller. Controllers here extend
@@ -30,17 +30,62 @@ final class ControllerMakeCommand extends \Illuminate\Console\GeneratorCommand {
     }
 
     <<__Override>>
-    protected function getOptions(): dict<string, OptionType> {
-        return $this->addTestOptions(dict[
-            'api' => OptionType::FLAG,
-            'type' => OptionType::VALUE,
-            'force' => OptionType::FLAG,
-            'invokable' => OptionType::FLAG,
-            'model' => OptionType::VALUE,
-            'parent' => OptionType::VALUE,
-            'resource' => OptionType::FLAG,
-            'singleton' => OptionType::FLAG,
-            'creatable' => OptionType::FLAG,
+    protected function getOptions(): vec<InputOption> {
+        return $this->addTestOptions(vec[
+            new InputOption(
+                'api',
+                null,
+                InputOption::VALUE_NONE,
+                'Exclude the create and edit methods from the controller',
+            ),
+            new InputOption(
+                'type',
+                null,
+                InputOption::VALUE_REQUIRED,
+                'Manually specify the controller stub file to use',
+            ),
+            new InputOption(
+                'force',
+                null,
+                InputOption::VALUE_NONE,
+                'Create the class even if the controller already exists',
+            ),
+            new InputOption(
+                'invokable',
+                'i',
+                InputOption::VALUE_NONE,
+                'Generate a single method, invokable controller class',
+            ),
+            new InputOption(
+                'model',
+                'm',
+                InputOption::VALUE_OPTIONAL,
+                'Generate a resource controller for the given model',
+            ),
+            new InputOption(
+                'parent',
+                'p',
+                InputOption::VALUE_OPTIONAL,
+                'Generate a nested resource controller class',
+            ),
+            new InputOption(
+                'resource',
+                'r',
+                InputOption::VALUE_NONE,
+                'Generate a resource controller class',
+            ),
+            new InputOption(
+                'singleton',
+                's',
+                InputOption::VALUE_NONE,
+                'Generate a singleton resource controller class',
+            ),
+            new InputOption(
+                'creatable',
+                null,
+                InputOption::VALUE_NONE,
+                'Indicate that a singleton resource should be creatable',
+            ),
         ]);
     }
 

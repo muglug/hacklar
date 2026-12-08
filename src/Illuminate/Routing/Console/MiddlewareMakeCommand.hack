@@ -1,7 +1,7 @@
 namespace Illuminate\Routing\Console;
 
+use type HackCompat\Console\InputOption;
 use namespace HH\Lib\Str;
-use type Hacklar\OptionType;
 
 /**
  * Laravel's make:middleware. Route middleware here is a closure over the
@@ -19,8 +19,17 @@ final class MiddlewareMakeCommand extends \Illuminate\Console\GeneratorCommand {
     }
 
     <<__Override>>
-    protected function getOptions(): dict<string, OptionType> {
-        return $this->addTestOptions(dict['force' => OptionType::FLAG]);
+    protected function getOptions(): vec<InputOption> {
+        return $this->addTestOptions(vec[
+            new InputOption(
+                'force',
+                null,
+                InputOption::VALUE_NONE,
+                'Create the class even if the '.
+                \HH\Lib\Str\lowercase($this->type).
+                ' already exists',
+            ),
+        ]);
     }
 
     <<__Override>>

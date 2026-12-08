@@ -1,8 +1,8 @@
 namespace Illuminate\Foundation\Console;
 
+use type HackCompat\Console\InputOption;
 use namespace HH\Lib\{C, Str, Vec};
 use type Illuminate\Console\CommandInput;
-use type Hacklar\OptionType;
 
 /**
  * Laravel's make:component. render() returns the view name, and the view
@@ -21,12 +21,32 @@ final class ComponentMakeCommand extends \Illuminate\Console\GeneratorCommand {
     }
 
     <<__Override>>
-    protected function getOptions(): dict<string, OptionType> {
-        return $this->addTestOptions(dict[
-            'inline' => OptionType::FLAG,
-            'view' => OptionType::FLAG,
-            'path' => OptionType::VALUE,
-            'force' => OptionType::FLAG,
+    protected function getOptions(): vec<InputOption> {
+        return $this->addTestOptions(vec[
+            new InputOption(
+                'inline',
+                null,
+                InputOption::VALUE_NONE,
+                'Create a component that renders an inline view',
+            ),
+            new InputOption(
+                'view',
+                null,
+                InputOption::VALUE_NONE,
+                'Create an anonymous component with only a view',
+            ),
+            new InputOption(
+                'path',
+                null,
+                InputOption::VALUE_REQUIRED,
+                'The location where the component view should be created',
+            ),
+            new InputOption(
+                'force',
+                'f',
+                InputOption::VALUE_NONE,
+                'Create the class even if the component already exists',
+            ),
         ]);
     }
 

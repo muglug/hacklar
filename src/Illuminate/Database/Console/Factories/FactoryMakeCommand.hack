@@ -1,7 +1,7 @@
 namespace Illuminate\Database\Console\Factories;
 
+use type HackCompat\Console\InputOption;
 use namespace HH\Lib\{C, Str};
-use type Hacklar\OptionType;
 
 /**
  * Laravel's make:factory. It writes a Factory<TModel> subclass into
@@ -18,10 +18,22 @@ final class FactoryMakeCommand extends \Illuminate\Console\GeneratorCommand {
     }
 
     <<__Override>>
-    protected function getOptions(): dict<string, OptionType> {
-        return dict[
-            'force' => OptionType::FLAG,
-            'model' => OptionType::VALUE,
+    protected function getOptions(): vec<InputOption> {
+        return vec[
+            new InputOption(
+                'force',
+                null,
+                InputOption::VALUE_NONE,
+                'Create the class even if the '.
+                \HH\Lib\Str\lowercase($this->type).
+                ' already exists',
+            ),
+            new InputOption(
+                'model',
+                'm',
+                InputOption::VALUE_REQUIRED,
+                'The name of the model',
+            ),
         ];
     }
 

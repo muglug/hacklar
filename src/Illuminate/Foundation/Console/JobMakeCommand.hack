@@ -1,7 +1,7 @@
 namespace Illuminate\Foundation\Console;
 
+use type HackCompat\Console\InputOption;
 use namespace HH\Lib\Str;
-use type Hacklar\OptionType;
 
 /**
  * Laravel's make:job. Workers resolve jobs by a registered name rather
@@ -20,10 +20,20 @@ final class JobMakeCommand extends \Illuminate\Console\GeneratorCommand {
     }
 
     <<__Override>>
-    protected function getOptions(): dict<string, OptionType> {
-        return $this->addTestOptions(dict[
-            'force' => OptionType::FLAG,
-            'sync' => OptionType::FLAG,
+    protected function getOptions(): vec<InputOption> {
+        return $this->addTestOptions(vec[
+            new InputOption(
+                'force',
+                'f',
+                InputOption::VALUE_NONE,
+                'Create the class even if the job already exists',
+            ),
+            new InputOption(
+                'sync',
+                null,
+                InputOption::VALUE_NONE,
+                'Indicates that the job should be synchronous',
+            ),
         ]);
     }
 

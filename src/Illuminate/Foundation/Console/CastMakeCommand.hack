@@ -1,6 +1,6 @@
 namespace Illuminate\Foundation\Console;
 
-use type Hacklar\OptionType;
+use type HackCompat\Console\InputOption;
 
 /**
  * Laravel's make:cast. Casts implement the generic CastsAttributes over
@@ -16,10 +16,20 @@ final class CastMakeCommand extends \Illuminate\Console\GeneratorCommand {
     }
 
     <<__Override>>
-    protected function getOptions(): dict<string, OptionType> {
-        return dict[
-            'force' => OptionType::FLAG,
-            'inbound' => OptionType::FLAG,
+    protected function getOptions(): vec<InputOption> {
+        return vec[
+            new InputOption(
+                'force',
+                'f',
+                InputOption::VALUE_NONE,
+                'Create the class even if the cast already exists',
+            ),
+            new InputOption(
+                'inbound',
+                null,
+                InputOption::VALUE_NONE,
+                'Generate an inbound cast class',
+            ),
         ];
     }
 

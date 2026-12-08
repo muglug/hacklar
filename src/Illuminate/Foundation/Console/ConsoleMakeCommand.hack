@@ -1,7 +1,7 @@
 namespace Illuminate\Foundation\Console;
 
+use type HackCompat\Console\InputOption;
 use namespace HH\Lib\{C, Str};
-use type Hacklar\OptionType;
 
 /**
  * Laravel's make:command. A command registers its name, usage and typed
@@ -19,10 +19,20 @@ final class ConsoleMakeCommand extends \Illuminate\Console\GeneratorCommand {
     }
 
     <<__Override>>
-    protected function getOptions(): dict<string, OptionType> {
-        return $this->addTestOptions(dict[
-            'force' => OptionType::FLAG,
-            'command' => OptionType::VALUE,
+    protected function getOptions(): vec<InputOption> {
+        return $this->addTestOptions(vec[
+            new InputOption(
+                'force',
+                'f',
+                InputOption::VALUE_NONE,
+                'Create the class even if the console command already exists',
+            ),
+            new InputOption(
+                'command',
+                null,
+                InputOption::VALUE_REQUIRED,
+                'The terminal command that will be used to invoke the class',
+            ),
         ]);
     }
 

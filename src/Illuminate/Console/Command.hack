@@ -15,8 +15,8 @@ use type Illuminate\Contracts\Console\Isolatable;
  * A command can register from a Laravel signature with
  * registerSignature(): the $signature property or the Signature
  * attribute, or the $name property plus getArguments() and getOptions()
- * when it uses the HasParameters trait (the generators keep their typed
- * getOptions(), so HasParameters is not on this base). The Description,
+ * (HasParameters, which returns typed InputArgument and InputOption
+ * objects where Laravel's returns array rows). The Description,
  * Help, Hidden, Aliases and Usage attributes are read there too, as
  * Laravel's constructor reads them. Option shortcuts and argument and
  * option defaults are parsed but not applied, as the console application
@@ -41,6 +41,7 @@ use type Illuminate\Contracts\Console\Isolatable;
 abstract class Command {
     use Concerns\CallsCommands;
     use Concerns\ConfiguresPrompts;
+    use Concerns\HasParameters;
     use Concerns\InteractsWithIO;
     use Concerns\InteractsWithSignals;
     use Concerns\PromptsForMissingInput;
@@ -405,14 +406,6 @@ abstract class Command {
     // Seconds the isolation lock is held for.
     public function isolationLockExpiresAt(): int {
         return 3600;
-    }
-
-    // The arguments and options declared besides the signature; the
-    // HasParameters trait replaces this with getArguments() and
-    // getOptions().
-    protected function specifyParameters(
-    ): (vec<InputArgument>, vec<InputOption>) {
-        return tuple(vec[], vec[]);
     }
 
     <<__Override>>
