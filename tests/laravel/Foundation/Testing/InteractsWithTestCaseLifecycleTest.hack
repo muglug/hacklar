@@ -31,7 +31,8 @@ final class InteractsWithTestCaseLifecycleTest extends TestCase {
         );
     }
 
-    public async function testCallbacksRunAroundTheApplication(): Awaitable<void> {
+    public async function testCallbacksRunAroundTheApplication(
+    ): Awaitable<void> {
         $connection = await SQLiteConnector::connect(':memory:');
         $testCase = new LifecycleTestCase($connection);
         $created = new \HH\Lib\Ref(0);

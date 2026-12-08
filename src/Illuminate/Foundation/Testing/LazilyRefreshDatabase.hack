@@ -7,6 +7,7 @@ namespace Illuminate\Foundation\Testing;
  * hooks are synchronous, so the database is refreshed before each test,
  * as RefreshDatabase does; the trait is kept so test cases port as is.
  */
+/* HAKANA_IGNORE[UnusedTrait] Laravel API. */
 trait LazilyRefreshDatabase implements \HackCompat\Testing\RefreshesDatabase {
     require extends TestCase;
     use RefreshDatabase;

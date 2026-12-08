@@ -44,7 +44,8 @@ trait DatabaseTruncation
     }
 
     // Truncate the database tables for all configured connections.
-    protected async function truncateTablesForAllConnections(): Awaitable<void> {
+    protected async function truncateTablesForAllConnections(
+    ): Awaitable<void> {
         foreach ($this->connectionsToTruncate() as $name) {
             $connection = $this->getConnection($name);
             await $connection->getSchemaBuilder()->withoutForeignKeyConstraints(
@@ -61,11 +62,14 @@ trait DatabaseTruncation
         $dispatcher = $connection->getEventDispatcher();
         $connection->unsetEventDispatcher();
         try {
-            $tables = await $this->getAllTablesForConnection($connection, $name);
+            $tables =
+                await $this->getAllTablesForConnection($connection, $name);
             $only = $this->tablesToTruncate($connection, $name);
             if ($only is nonnull) {
-                $tables =
-                    Vec\filter($tables, $table ==> $this->tableExistsIn($table, $only));
+                $tables = Vec\filter(
+                    $tables,
+                    $table ==> $this->tableExistsIn($table, $only),
+                );
             } else {
                 $except = $this->exceptTables($connection, $name);
                 $tables = Vec\filter(
@@ -83,12 +87,15 @@ trait DatabaseTruncation
                 if (C\is_empty($rows)) continue;
                 await $connection->statement(
                     $connection->dialect() === \Hacklar\Dialect::MYSQL
-                        ? \Hacklar\Sql::raw('TRUNCATE TABLE ')->then($identifier)
+                        ? \Hacklar\Sql::raw('TRUNCATE TABLE ')->then(
+                            $identifier,
+                        )
                         : \Hacklar\Sql::raw('DELETE FROM ')->then($identifier),
                 );
             }
         } finally {
-            if ($dispatcher is nonnull) $connection->setEventDispatcher($dispatcher);
+            if ($dispatcher is nonnull)
+                $connection->setEventDispatcher($dispatcher);
         }
     }
 
@@ -107,10 +114,13 @@ trait DatabaseTruncation
 
     // Determine if a table exists in the given list, with or without its
     // schema.
-    protected function tableExistsIn(SchemaTable $table, vec<string> $tables): bool {
+    protected function tableExistsIn(
+        SchemaTable $table,
+        vec<string> $tables,
+    ): bool {
         return $table['schema'] is nonnull
             ? C\contains($tables, $table['name']) ||
-                C\contains($tables, $table['schema_qualified_name'])
+            C\contains($tables, $table['schema_qualified_name'])
             : C\contains($tables, $table['name']);
     }
 

@@ -18,7 +18,10 @@ final class WormholeTest extends TestCase {
         $present = $clock->now();
         $future = $clock->now()->modify('+10 days');
         (new Wormhole(10, $clock))->days();
-        self::assertEquals($future->format('Y-m-d'), $clock->now()->format('Y-m-d'));
+        self::assertEquals(
+            $future->format('Y-m-d'),
+            $clock->now()->format('Y-m-d'),
+        );
         self::assertEquals(
             $present->format('Y-m-d'),
             Wormhole::back($clock)->format('Y-m-d'),
@@ -30,8 +33,14 @@ final class WormholeTest extends TestCase {
         $present = $clock->now();
         $future = $present->modify('+10 days');
         (new Wormhole(10, $clock))->days();
-        self::assertNotEquals($future->format('Y-m-d'), $present->format('Y-m-d'));
-        self::assertEquals($future->format('Y-m-d'), $clock->now()->format('Y-m-d'));
+        self::assertNotEquals(
+            $future->format('Y-m-d'),
+            $present->format('Y-m-d'),
+        );
+        self::assertEquals(
+            $future->format('Y-m-d'),
+            $clock->now()->format('Y-m-d'),
+        );
     }
 
     public function testItCanTravelByMicroseconds(): void {

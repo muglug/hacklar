@@ -50,7 +50,11 @@ final class Cookie {
     }
 
     // Symfony's Cookie::fromString: the cookie a Set-Cookie line sets.
-    public static function fromString(string $cookie, bool $decode = false): Cookie {
+    public static function fromString(
+        string $cookie,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        bool $decode = false,
+    ): Cookie {
         $parts = Str\split($cookie, ';');
         $pair = Str\split(Str\trim($parts[0]), '=', 2);
         $name = $decode ? \urldecode($pair[0]) : $pair[0];

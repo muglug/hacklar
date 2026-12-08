@@ -372,7 +372,8 @@ async function validation_redirect_round_trip(
                     'rows' => vec[dict['keep' => 'retained']],
                     '07' => 'string key',
                     '08' => 'retain-string',
-                    '7' => 'integer key',
+                    // json() decodes numeric keys to integers, as PHP does.
+                    7 => 'integer key',
                     'from_query' => 'retained',
                 ],
                 'name' => null,

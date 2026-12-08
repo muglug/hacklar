@@ -55,6 +55,7 @@ final class TestResponseAssert {
     public function assertNotEquals(
         mixed $expected,
         mixed $actual,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         string $message = '',
     ): void {
         $this->check(
@@ -88,6 +89,7 @@ final class TestResponseAssert {
     public function assertStringContainsString(
         string $needle,
         string $haystack,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         string $message = '',
     ): void {
         $this->check(
@@ -102,6 +104,7 @@ final class TestResponseAssert {
     public function assertStringNotContainsString(
         string $needle,
         string $haystack,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         string $message = '',
     ): void {
         $this->check(
@@ -116,6 +119,7 @@ final class TestResponseAssert {
     public function assertThat(
         mixed $value,
         \HackCompat\Testing\Constraint $constraint,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         string $message = '',
     ): void {
         $this->check(() ==> Assert::assertThat($value, $constraint, $message));
@@ -132,6 +136,7 @@ final class TestResponseAssert {
     public function assertContains(
         mixed $needle,
         Traversable<mixed> $haystack,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         string $message = '',
     ): void {
         $this->check(
@@ -142,6 +147,7 @@ final class TestResponseAssert {
     public function assertNotContains(
         mixed $needle,
         Traversable<mixed> $haystack,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         string $message = '',
     ): void {
         $this->check(

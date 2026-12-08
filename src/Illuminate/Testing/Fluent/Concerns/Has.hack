@@ -141,7 +141,7 @@ trait Has {
     }
 
     // Assert that at least one of the given props exists.
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function hasAny(HasKeys $key, arraykey ...$more): this {
         $keys = self::keyList($key, $more);
         PHPUnit::assertTrue(

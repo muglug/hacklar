@@ -15,9 +15,13 @@ use type Illuminate\View\{Component, Factory, View};
  * - blade() is not ported: there is no Blade compiler.
  */
 trait InteractsWithViews {
-    require class \Illuminate\Foundation\Testing\TestCase;
+    require extends \HackCompat\Testing\TestCase;
+
+    // Provided by InteractsWithTestCaseLifecycle.
+    abstract public function app(): \Illuminate\Foundation\Application;
 
     // Create a new TestView from the given view.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     protected async function view(
         string $view,
         ViewData $data = dict[],
@@ -31,7 +35,14 @@ trait InteractsWithViews {
     ): Awaitable<TestComponent> {
         $data = $component->data();
         $view = $component->resolveView();
-        if (!($view is string || $view is View || $view is HtmlString || $view is node))
+        if (
+            !(
+                $view is string ||
+                $view is View ||
+                $view is HtmlString ||
+                $view is node
+            )
+        )
             $view = $view($data);
         if ($view is View) {
             $rendered = await $view->with($data)->render();
@@ -40,22 +51,27 @@ trait InteractsWithViews {
         } else if ($view is node) {
             $rendered = await XhpEngine::renderNode($view);
         } else {
-            $rendered = await $this->viewFactory()->make($view, $data)->render();
+            $rendered =
+                await $this->viewFactory()->make($view, $data)->render();
         }
         return new TestComponent($component, $rendered);
     }
 
     // Populate the shared view error bag with the given errors.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     protected function withViewErrors(
         dict<string, vec<string>> $errors,
         string $key = 'default',
     ): this {
         $this->viewFactory()
-            ->share('errors', (new ViewErrorBag())->put($key, new MessageBag($errors)));
+            ->share(
+                'errors',
+                (new ViewErrorBag())->put($key, new MessageBag($errors)),
+            );
         return $this;
     }
 
     private function viewFactory(): Factory {
-        return $this->app->get<Factory>();
+        return $this->app()->get<Factory>();
     }
 }

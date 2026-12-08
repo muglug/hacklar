@@ -12,9 +12,13 @@ type TimeTravelCallback = (function(\DateTimeImmutable): mixed);
  * application has none. The callbacks take the time travelled to.
  */
 trait InteractsWithTime {
-    require class \Illuminate\Foundation\Testing\TestCase;
+    require extends \HackCompat\Testing\TestCase;
+
+    // Provided by InteractsWithTestCaseLifecycle.
+    abstract public function app(): \Illuminate\Foundation\Application;
 
     // Freeze time; with a callback, run it and travel back afterwards.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function freezeTime(?TimeTravelCallback $callback = null): mixed {
         $now = $this->clock()->preciseNow();
         $result = $this->travelTo($now, $callback);
@@ -22,6 +26,7 @@ trait InteractsWithTime {
     }
 
     // Freeze time at the beginning of the current second.
+    /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
     public function freezeSecond(?TimeTravelCallback $callback = null): mixed {
         $now = $this->clock()->now();
         $result = $this->travelTo($now, $callback);
@@ -49,14 +54,15 @@ trait InteractsWithTime {
     }
 
     // Travel back to the current time.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function travelBack(): \DateTimeImmutable {
         return Wormhole::back($this->clock());
     }
 
     // The application's clock, bound when the application has none.
     protected function clock(): Clock {
-        if (!$this->app->bound<Clock>())
-            $this->app->instance<Clock>(new Clock());
-        return $this->app->get<Clock>();
+        if (!$this->app()->bound<Clock>())
+            $this->app()->instance<Clock>(new Clock());
+        return $this->app()->get<Clock>();
     }
 }

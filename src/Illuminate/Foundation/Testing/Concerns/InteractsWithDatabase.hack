@@ -23,7 +23,16 @@ use type Illuminate\Testing\Constraints\{
  * - expectsDatabaseQueryCount() and castAsJson() are not ported.
  */
 trait InteractsWithDatabase {
-    require class \Illuminate\Foundation\Testing\TestCase;
+    require extends \HackCompat\Testing\TestCase;
+
+    // Provided by InteractsWithTestCaseLifecycle.
+    abstract public function app(): \Illuminate\Foundation\Application;
+
+    // Provided by InteractsWithConsole.
+    abstract public function artisan(
+        string $command,
+        vec<string> $parameters = vec[],
+    ): \Illuminate\Testing\PendingCommand;
 
     // Assert that a given where condition exists in the database.
     protected async function assertDatabaseHas(
@@ -39,9 +48,11 @@ trait InteractsWithDatabase {
     }
 
     // Assert that a given where condition does not exist in the database.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     protected async function assertDatabaseMissing(
         string $table,
         dict<string, Scalar> $data = dict[],
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         ?string $connection = null,
     ): Awaitable<this> {
         $constraint =
@@ -65,18 +76,23 @@ trait InteractsWithDatabase {
     }
 
     // Assert that the given table has no entries.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     protected function assertDatabaseEmpty(
         string $table,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         ?string $connection = null,
     ): Awaitable<this> {
         return $this->assertDatabaseCount($table, 0, $connection);
     }
 
     // Assert that the given record has been "soft deleted".
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     protected async function assertSoftDeleted(
         string $table,
         dict<string, Scalar> $data = dict[],
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         ?string $connection = null,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         string $deletedAtColumn = 'deleted_at',
     ): Awaitable<this> {
         $constraint = await (
@@ -91,10 +107,13 @@ trait InteractsWithDatabase {
     }
 
     // Assert that the given record has not been "soft deleted".
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     protected async function assertNotSoftDeleted(
         string $table,
         dict<string, Scalar> $data = dict[],
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         ?string $connection = null,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         string $deletedAtColumn = 'deleted_at',
     ): Awaitable<this> {
         $constraint = await (
@@ -109,17 +128,21 @@ trait InteractsWithDatabase {
     }
 
     // Seed a given database connection.
-    public async function seed(string $class = 'DatabaseSeeder'): Awaitable<this> {
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public async function seed(
+        string $class = 'DatabaseSeeder',
+    ): Awaitable<this> {
         await $this->artisan('db:seed', vec['--class='.$class])->run();
         return $this;
     }
 
     // Get the database connection.
     protected function getConnection(?string $connection = null): Connection {
-        if ($this->app->bound<DatabaseManager>())
-            return $this->app->get<DatabaseManager>()
+        if ($this->app()->bound<DatabaseManager>())
+            return $this->app()
+                ->get<DatabaseManager>()
                 ->connection($connection)
                 ->writer();
-        return $this->app->get<Connection>();
+        return $this->app()->get<Connection>();
     }
 }

@@ -820,7 +820,7 @@ final class TestResponseTest extends TestCase {
         $response = self::mixed();
         $expected = (new JsonSerializableMixedResourcesStub())->jsonSerialize();
         $response->assertSimilarJson($expected);
-        $bars = $expected['bars'] as vec<_>;
+        $bars = ($expected['bars'] ?? null) as vec<_>;
         $bars[0] = dict['bar' => 'foo 2', 'foo' => 'bar 2'];
         $bars[2] = dict['bar' => 'foo 0', 'foo' => 'bar 0'];
         $expected['bars'] = $bars;
@@ -834,7 +834,7 @@ final class TestResponseTest extends TestCase {
 
     public function testAssertExactJsonWithMixedWhenDataIsSimilar(): void {
         $expected = (new JsonSerializableMixedResourcesStub())->jsonSerialize();
-        $bars = $expected['bars'] as vec<_>;
+        $bars = ($expected['bars'] ?? null) as vec<_>;
         $bars[0] = dict['bar' => 'foo 2', 'foo' => 'bar 2'];
         $bars[2] = dict['bar' => 'foo 0', 'foo' => 'bar 0'];
         $expected['bars'] = $bars;

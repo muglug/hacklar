@@ -10,14 +10,22 @@ use type Illuminate\Validation\ValidationException;
  * class first; assertDoesntThrow() is ported here.
  */
 trait InteractsWithExceptionHandling {
-    require class \Illuminate\Foundation\Testing\TestCase;
+    require extends \HackCompat\Testing\TestCase;
+
+    // Provided by InteractsWithTestCaseLifecycle.
+    abstract public function app(): \Illuminate\Foundation\Application;
 
     protected ?bool $originalExceptionHandling = null;
 
+    protected function flushExceptionHandlingState(): void {
+        $this->originalExceptionHandling = null;
+    }
+
     // Restore exception handling.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     protected function withExceptionHandling(): this {
         if ($this->originalExceptionHandling is nonnull)
-            $this->app->errors->withHandling();
+            $this->app()->errors->withHandling();
         return $this;
     }
 
@@ -29,6 +37,7 @@ trait InteractsWithExceptionHandling {
     }
 
     // Only handle validation exceptions via the exception handler.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     protected function handleValidationExceptions(): this {
         return $this->handleExceptions(vec[ValidationException::class]);
     }
@@ -38,12 +47,13 @@ trait InteractsWithExceptionHandling {
         vec<classname<\Throwable>> $except = vec[],
     ): this {
         $this->originalExceptionHandling ??=
-            $this->app->errors->handlesExceptions();
-        $this->app->errors->withoutHandling($except);
+            $this->app()->errors->handlesExceptions();
+        $this->app()->errors->withoutHandling($except);
         return $this;
     }
 
     // Assert that the given callback does not throw an exception.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     protected function assertDoesntThrow((function(): mixed) $test): this {
         $thrown = null;
         try {
@@ -53,11 +63,11 @@ trait InteractsWithExceptionHandling {
         }
         static::assertFalse(
             $thrown is nonnull,
-            \sprintf(
-                'Unexpected exception of type %s with message %s was thrown.',
-                $thrown is nonnull ? \get_class($thrown) : '',
-                $thrown?->getMessage() ?? '',
-            ),
+            'Unexpected exception of type '.
+            ($thrown is nonnull ? \get_class($thrown) : '').
+            ' with message '.
+            ($thrown?->getMessage() ?? '').
+            ' was thrown.',
         );
         return $this;
     }

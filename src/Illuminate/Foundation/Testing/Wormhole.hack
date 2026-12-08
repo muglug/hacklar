@@ -14,6 +14,7 @@ type WormholeCallback = (function(): mixed);
 class Wormhole {
     public function __construct(public int $value, protected Clock $clock) {}
 
+    /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
     public function microsecond(?WormholeCallback $callback = null): mixed {
         return $this->microseconds($callback);
     }
@@ -23,6 +24,7 @@ class Wormhole {
         return $this->handleCallback($callback);
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function millisecond(?WormholeCallback $callback = null): mixed {
         return $this->milliseconds($callback);
     }
@@ -32,6 +34,7 @@ class Wormhole {
         return $this->handleCallback($callback);
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function second(?WormholeCallback $callback = null): mixed {
         return $this->seconds($callback);
     }
@@ -41,6 +44,7 @@ class Wormhole {
         return $this->handleCallback($callback);
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function minute(?WormholeCallback $callback = null): mixed {
         return $this->minutes($callback);
     }
@@ -50,6 +54,7 @@ class Wormhole {
         return $this->handleCallback($callback);
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function hour(?WormholeCallback $callback = null): mixed {
         return $this->hours($callback);
     }
@@ -59,6 +64,7 @@ class Wormhole {
         return $this->handleCallback($callback);
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function day(?WormholeCallback $callback = null): mixed {
         return $this->days($callback);
     }
@@ -68,6 +74,7 @@ class Wormhole {
         return $this->handleCallback($callback);
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function week(?WormholeCallback $callback = null): mixed {
         return $this->weeks($callback);
     }
@@ -77,6 +84,7 @@ class Wormhole {
         return $this->handleCallback($callback);
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function month(?WormholeCallback $callback = null): mixed {
         return $this->months($callback);
     }
@@ -86,6 +94,7 @@ class Wormhole {
         return $this->handleCallback($callback);
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function year(?WormholeCallback $callback = null): mixed {
         return $this->years($callback);
     }

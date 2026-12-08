@@ -5,8 +5,7 @@ namespace Illuminate\Foundation\Testing;
  * migrate:rollback after it, through the application's console kernel,
  * which must register the migrate commands.
  */
-trait DatabaseMigrations
-    implements \HackCompat\Testing\RunsDatabaseMigrations {
+trait DatabaseMigrations implements \HackCompat\Testing\RunsDatabaseMigrations {
     require extends TestCase;
     use Traits\CanConfigureMigrationCommands;
 

@@ -102,7 +102,9 @@ final class RefreshDatabaseMigratesTest extends DatabaseApplicationTestCase {
     public async function testTheManifestIsMigrated(): Awaitable<void> {
         await $this->assertDatabaseEmpty('users');
         await $this->getConnection()->statement(
-            \Hacklar\Sql::raw("INSERT INTO users (id, name) VALUES (1, 'Taylor')"),
+            \Hacklar\Sql::raw(
+                "INSERT INTO users (id, name) VALUES (1, 'Taylor')",
+            ),
         );
         await $this->assertDatabaseHas('users', dict['name' => 'Taylor']);
         await $this->assertDatabaseCount('lara_migrations', 1);

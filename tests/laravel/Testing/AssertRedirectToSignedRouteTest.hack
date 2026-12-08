@@ -92,11 +92,12 @@ final class AssertRedirectToSignedRouteTest extends ApplicationTestCase {
 
     public async function testAssertRedirectToSignedRouteWithRouteNameToTemporarySignedRoute(
     ): Awaitable<void> {
-        ($this->router as nonnull)->get(
+        $router = $this->router as nonnull;
+        $router->get(
             '/test-route',
             async $_ ==> new RedirectResponse(
                 ($this->urlGenerator as nonnull)->temporarySignedRoute(
-                    $this->router as nonnull,
+                    $router,
                     'signed-route',
                     60,
                 ),

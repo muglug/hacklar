@@ -73,7 +73,8 @@ trait RefreshDatabase implements \HackCompat\Testing\RefreshesDatabase {
         $connections = vec[];
         foreach ($this->connectionsToTransact() as $name) {
             $connection = $this->getConnection($name);
-            $connections[] = tuple($connection, $connection->getEventDispatcher());
+            $connections[] =
+                tuple($connection, $connection->getEventDispatcher());
             $connection->unsetEventDispatcher();
         }
         try {

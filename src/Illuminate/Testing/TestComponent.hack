@@ -18,9 +18,13 @@ class TestComponent {
         protected string $rendered,
     ) {}
 
-    private static function escaped(SeeValues $value, bool $escape): vec<string> {
+    private static function escaped(
+        SeeValues $value,
+        bool $escape,
+    ): vec<string> {
         $values = $value is string ? vec[$value] : $value;
-        return $escape ? Vec\map($values, $v ==> \HackCompat\View\e($v)) : $values;
+        return
+            $escape ? Vec\map($values, $v ==> \HackCompat\View\e($v)) : $values;
     }
 
     public function assertSee(SeeValues $value, bool $escape = true): this {
@@ -29,11 +33,15 @@ class TestComponent {
         return $this;
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function assertSeeHtml(SeeValues $value): this {
         return $this->assertSee($value, false);
     }
 
-    public function assertSeeInOrder(vec<string> $values, bool $escape = true): this {
+    public function assertSeeInOrder(
+        vec<string> $values,
+        bool $escape = true,
+    ): this {
         PHPUnit::assertThat(
             self::escaped($values, $escape),
             new SeeInOrder($this->rendered),
@@ -41,10 +49,12 @@ class TestComponent {
         return $this;
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function assertSeeHtmlInOrder(vec<string> $values): this {
         return $this->assertSeeInOrder($values, false);
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function assertSeeText(SeeValues $value, bool $escape = true): this {
         PHPUnit::assertThat(
             self::escaped($value, $escape),
@@ -53,6 +63,7 @@ class TestComponent {
         return $this;
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function assertSeeTextInOrder(
         vec<string> $values,
         bool $escape = true,
@@ -70,11 +81,16 @@ class TestComponent {
         return $this;
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function assertDontSeeHtml(SeeValues $value): this {
         return $this->assertDontSee($value, false);
     }
 
-    public function assertDontSeeText(SeeValues $value, bool $escape = true): this {
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function assertDontSeeText(
+        SeeValues $value,
+        bool $escape = true,
+    ): this {
         PHPUnit::assertThat(
             self::escaped($value, $escape),
             new SeeInHtml($this->rendered, false, true),

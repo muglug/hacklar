@@ -123,7 +123,8 @@ final class Transaction
                 $this->onCommit[] = $callback;
             return tuple($result, vec[]);
         });
-        foreach ($committed as $callback) await $callback();
+        foreach ($committed as $callback)
+            await $callback();
         return $result;
     }
 

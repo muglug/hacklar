@@ -160,7 +160,9 @@ trait InteractsWithIO {
         vec<string> $headers,
         vec<vec<string>> $rows,
     ): Awaitable<void> {
-        foreach (\HackCompat\Console\Components::tableLines($headers, $rows) as $line)
+        foreach (
+            \HackCompat\Console\Components::tableLines($headers, $rows) as $line
+        )
             await $this->line($line);
     }
 

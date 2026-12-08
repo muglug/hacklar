@@ -57,7 +57,7 @@ final class GreetingComponent extends Component {
     <<__Override>>
     public function render(): ComponentView {
         return (dict<string, mixed> $data) ==>
-            new HtmlString('Hello '.($data['name'] as string));
+            new HtmlString('Hello '.(($data['name'] ?? '') as string));
     }
 }
 

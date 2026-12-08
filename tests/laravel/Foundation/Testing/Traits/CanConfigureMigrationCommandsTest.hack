@@ -13,7 +13,8 @@ use type Illuminate\Foundation\Testing\Traits\CanConfigureMigrationCommands;
  * exposes the protected method rather than reflecting on it.
  */
 final class CanConfigureMigrationCommandsTest extends TestCase {
-    <<__LateInit>> private CanConfigureMigrationCommandsTestMockClass $traitObject;
+    <<__LateInit>>
+    private CanConfigureMigrationCommandsTestMockClass $traitObject;
 
     <<__Override>>
     protected function setUp(): void {

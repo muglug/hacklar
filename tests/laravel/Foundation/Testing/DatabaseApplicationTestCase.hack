@@ -3,10 +3,7 @@ namespace Hacklar\Test\Laravel\Foundation\Testing;
 use type Illuminate\Console\Application as Artisan;
 use type Illuminate\Database\{Connection, DatabaseManager};
 use type Illuminate\Database\Connectors\SQLiteConnector;
-use type Illuminate\Database\Migrations\{
-    DatabaseMigrationRepository,
-    Migrator,
-};
+use type Illuminate\Database\Migrations\{DatabaseMigrationRepository, Migrator};
 use type Illuminate\Database\Console\Migrations\{
     FreshCommand,
     InstallCommand,
@@ -47,8 +44,8 @@ abstract class DatabaseApplicationTestCase extends ApplicationTestCase {
         $migrations = $this->migrations();
         $seeders = dict[];
         foreach ($this->seeders as $name => $seed)
-            $seeders[$name] =
-                () ==> new \HackCompat\Database\CallbackSeeder($seed);
+            $seeders[$name] = () ==>
+                new \HackCompat\Database\CallbackSeeder($seed);
         $app->container()->extend<Artisan>(($console, $_) ==> {
             $repository = new DatabaseMigrationRepository($db);
             $migrator = new Migrator($repository, $db);

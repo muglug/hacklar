@@ -3422,6 +3422,182 @@
     "Illuminate\\Database\\Seeder": {
       "hack": "src/Illuminate/Database/Seeder.hack",
       "php": "src/Illuminate/Database/Seeder.php"
+    },
+    "Illuminate\\Foundation\\Testing\\Concerns\\InteractsWithAuthentication": {
+      "hack": "src/Illuminate/Foundation/Testing/Concerns/InteractsWithAuthentication.hack",
+      "php": "src/Illuminate/Foundation/Testing/Concerns/InteractsWithAuthentication.php"
+    },
+    "Illuminate\\Foundation\\Testing\\Concerns\\InteractsWithConsole": {
+      "hack": "src/Illuminate/Foundation/Testing/Concerns/InteractsWithConsole.hack",
+      "php": "src/Illuminate/Foundation/Testing/Concerns/InteractsWithConsole.php"
+    },
+    "Illuminate\\Foundation\\Testing\\Concerns\\InteractsWithContainer": {
+      "hack": "src/Illuminate/Foundation/Testing/Concerns/InteractsWithContainer.hack",
+      "php": "src/Illuminate/Foundation/Testing/Concerns/InteractsWithContainer.php"
+    },
+    "Illuminate\\Foundation\\Testing\\Concerns\\InteractsWithDatabase": {
+      "hack": "src/Illuminate/Foundation/Testing/Concerns/InteractsWithDatabase.hack",
+      "php": "src/Illuminate/Foundation/Testing/Concerns/InteractsWithDatabase.php"
+    },
+    "Illuminate\\Foundation\\Testing\\Concerns\\InteractsWithExceptionHandling": {
+      "hack": "src/Illuminate/Foundation/Testing/Concerns/InteractsWithExceptionHandling.hack",
+      "php": "src/Illuminate/Foundation/Testing/Concerns/InteractsWithExceptionHandling.php"
+    },
+    "Illuminate\\Foundation\\Testing\\Concerns\\InteractsWithSession": {
+      "hack": "src/Illuminate/Foundation/Testing/Concerns/InteractsWithSession.hack",
+      "php": "src/Illuminate/Foundation/Testing/Concerns/InteractsWithSession.php"
+    },
+    "Illuminate\\Foundation\\Testing\\Concerns\\InteractsWithTestCaseLifecycle": {
+      "hack": "src/Illuminate/Foundation/Testing/Concerns/InteractsWithTestCaseLifecycle.hack",
+      "php": "src/Illuminate/Foundation/Testing/Concerns/InteractsWithTestCaseLifecycle.php"
+    },
+    "Illuminate\\Foundation\\Testing\\Concerns\\InteractsWithTime": {
+      "hack": "src/Illuminate/Foundation/Testing/Concerns/InteractsWithTime.hack",
+      "php": "src/Illuminate/Foundation/Testing/Concerns/InteractsWithTime.php"
+    },
+    "Illuminate\\Foundation\\Testing\\Concerns\\InteractsWithViews": {
+      "hack": "src/Illuminate/Foundation/Testing/Concerns/InteractsWithViews.hack",
+      "php": "src/Illuminate/Foundation/Testing/Concerns/InteractsWithViews.php"
+    },
+    "Illuminate\\Foundation\\Testing\\Concerns\\MakesHttpRequests": {
+      "hack": "src/Illuminate/Foundation/Testing/Concerns/MakesHttpRequests.hack",
+      "php": "src/Illuminate/Foundation/Testing/Concerns/MakesHttpRequests.php"
+    },
+    "Illuminate\\Foundation\\Testing\\DatabaseMigrations": {
+      "hack": "src/Illuminate/Foundation/Testing/DatabaseMigrations.hack",
+      "php": "src/Illuminate/Foundation/Testing/DatabaseMigrations.php"
+    },
+    "Illuminate\\Foundation\\Testing\\DatabaseTransactions": {
+      "hack": "src/Illuminate/Foundation/Testing/DatabaseTransactions.hack",
+      "php": "src/Illuminate/Foundation/Testing/DatabaseTransactions.php"
+    },
+    "Illuminate\\Foundation\\Testing\\DatabaseTruncation": {
+      "hack": "src/Illuminate/Foundation/Testing/DatabaseTruncation.hack",
+      "php": "src/Illuminate/Foundation/Testing/DatabaseTruncation.php"
+    },
+    "Illuminate\\Foundation\\Testing\\LazilyRefreshDatabase": {
+      "hack": "src/Illuminate/Foundation/Testing/LazilyRefreshDatabase.hack",
+      "php": "src/Illuminate/Foundation/Testing/LazilyRefreshDatabase.php"
+    },
+    "Illuminate\\Foundation\\Testing\\RefreshDatabase": {
+      "hack": "src/Illuminate/Foundation/Testing/RefreshDatabase.hack",
+      "php": "src/Illuminate/Foundation/Testing/RefreshDatabase.php"
+    },
+    "Illuminate\\Foundation\\Testing\\RefreshDatabaseState": {
+      "hack": "src/Illuminate/Foundation/Testing/RefreshDatabaseState.hack",
+      "php": "src/Illuminate/Foundation/Testing/RefreshDatabaseState.php"
+    },
+    "Illuminate\\Foundation\\Testing\\TestCase": {
+      "hack": "src/Illuminate/Foundation/Testing/TestCase.hack",
+      "php": "src/Illuminate/Foundation/Testing/TestCase.php"
+    },
+    "Illuminate\\Foundation\\Testing\\Traits\\CanConfigureMigrationCommands": {
+      "hack": "src/Illuminate/Foundation/Testing/Traits/CanConfigureMigrationCommands.hack",
+      "php": "src/Illuminate/Foundation/Testing/Traits/CanConfigureMigrationCommands.php"
+    },
+    "Illuminate\\Foundation\\Testing\\WithoutMiddleware": {
+      "hack": "src/Illuminate/Foundation/Testing/WithoutMiddleware.hack",
+      "php": "src/Illuminate/Foundation/Testing/WithoutMiddleware.php"
+    },
+    "Illuminate\\Foundation\\Testing\\Wormhole": {
+      "hack": "src/Illuminate/Foundation/Testing/Wormhole.hack",
+      "php": "src/Illuminate/Foundation/Testing/Wormhole.php"
+    },
+    "Illuminate\\Testing\\Assert": {
+      "hack": "src/Illuminate/Testing/Assert.hack",
+      "php": "src/Illuminate/Testing/Assert.php"
+    },
+    "Illuminate\\Testing\\AssertableJsonString": {
+      "hack": "src/Illuminate/Testing/AssertableJsonString.hack",
+      "php": "src/Illuminate/Testing/AssertableJsonString.php"
+    },
+    "Illuminate\\Testing\\Concerns\\AssertsStatusCodes": {
+      "hack": "src/Illuminate/Testing/Concerns/AssertsStatusCodes.hack",
+      "php": "src/Illuminate/Testing/Concerns/AssertsStatusCodes.php"
+    },
+    "Illuminate\\Testing\\Console\\FakeBufferedOutput": {
+      "hack": "src/Illuminate/Testing/Console/FakeBufferedOutput.hack",
+      "php": "src/Illuminate/Testing/Console/FakeBufferedOutput.php"
+    },
+    "Illuminate\\Testing\\Console\\FakeOutputStyle": {
+      "hack": "src/Illuminate/Testing/Console/FakeOutputStyle.hack",
+      "php": "src/Illuminate/Testing/Console/FakeOutputStyle.php"
+    },
+    "Illuminate\\Testing\\Constraints\\ArraySubset": {
+      "hack": "src/Illuminate/Testing/Constraints/ArraySubset.hack",
+      "php": "src/Illuminate/Testing/Constraints/ArraySubset.php"
+    },
+    "Illuminate\\Testing\\Constraints\\CountInDatabase": {
+      "hack": "src/Illuminate/Testing/Constraints/CountInDatabase.hack",
+      "php": "src/Illuminate/Testing/Constraints/CountInDatabase.php"
+    },
+    "Illuminate\\Testing\\Constraints\\HasInDatabase": {
+      "hack": "src/Illuminate/Testing/Constraints/HasInDatabase.hack",
+      "php": "src/Illuminate/Testing/Constraints/HasInDatabase.php"
+    },
+    "Illuminate\\Testing\\Constraints\\NotSoftDeletedInDatabase": {
+      "hack": "src/Illuminate/Testing/Constraints/NotSoftDeletedInDatabase.hack",
+      "php": "src/Illuminate/Testing/Constraints/NotSoftDeletedInDatabase.php"
+    },
+    "Illuminate\\Testing\\Constraints\\SeeInHtml": {
+      "hack": "src/Illuminate/Testing/Constraints/SeeInHtml.hack",
+      "php": "src/Illuminate/Testing/Constraints/SeeInHtml.php"
+    },
+    "Illuminate\\Testing\\Constraints\\SeeInOrder": {
+      "hack": "src/Illuminate/Testing/Constraints/SeeInOrder.hack",
+      "php": "src/Illuminate/Testing/Constraints/SeeInOrder.php"
+    },
+    "Illuminate\\Testing\\Constraints\\SoftDeletedInDatabase": {
+      "hack": "src/Illuminate/Testing/Constraints/SoftDeletedInDatabase.hack",
+      "php": "src/Illuminate/Testing/Constraints/SoftDeletedInDatabase.php"
+    },
+    "Illuminate\\Testing\\Exceptions\\InvalidArgumentException": {
+      "hack": "src/Illuminate/Testing/Exceptions/InvalidArgumentException.hack",
+      "php": "src/Illuminate/Testing/Exceptions/InvalidArgumentException.php"
+    },
+    "Illuminate\\Testing\\Fluent\\AssertableJson": {
+      "hack": "src/Illuminate/Testing/Fluent/AssertableJson.hack",
+      "php": "src/Illuminate/Testing/Fluent/AssertableJson.php"
+    },
+    "Illuminate\\Testing\\Fluent\\Concerns\\Debugging": {
+      "hack": "src/Illuminate/Testing/Fluent/Concerns/Debugging.hack",
+      "php": "src/Illuminate/Testing/Fluent/Concerns/Debugging.php"
+    },
+    "Illuminate\\Testing\\Fluent\\Concerns\\Has": {
+      "hack": "src/Illuminate/Testing/Fluent/Concerns/Has.hack",
+      "php": "src/Illuminate/Testing/Fluent/Concerns/Has.php"
+    },
+    "Illuminate\\Testing\\Fluent\\Concerns\\Interaction": {
+      "hack": "src/Illuminate/Testing/Fluent/Concerns/Interaction.hack",
+      "php": "src/Illuminate/Testing/Fluent/Concerns/Interaction.php"
+    },
+    "Illuminate\\Testing\\Fluent\\Concerns\\Matching": {
+      "hack": "src/Illuminate/Testing/Fluent/Concerns/Matching.hack",
+      "php": "src/Illuminate/Testing/Fluent/Concerns/Matching.php"
+    },
+    "Illuminate\\Testing\\LoggedExceptionCollection": {
+      "hack": "src/Illuminate/Testing/LoggedExceptionCollection.hack",
+      "php": "src/Illuminate/Testing/LoggedExceptionCollection.php"
+    },
+    "Illuminate\\Testing\\PendingCommand": {
+      "hack": "src/Illuminate/Testing/PendingCommand.hack",
+      "php": "src/Illuminate/Testing/PendingCommand.php"
+    },
+    "Illuminate\\Testing\\TestComponent": {
+      "hack": "src/Illuminate/Testing/TestComponent.hack",
+      "php": "src/Illuminate/Testing/TestComponent.php"
+    },
+    "Illuminate\\Testing\\TestResponse": {
+      "hack": "src/Illuminate/Testing/TestResponse.hack",
+      "php": "src/Illuminate/Testing/TestResponse.php"
+    },
+    "Illuminate\\Testing\\TestResponseAssert": {
+      "hack": "src/Illuminate/Testing/TestResponseAssert.hack",
+      "php": "src/Illuminate/Testing/TestResponseAssert.php"
+    },
+    "Illuminate\\Testing\\TestView": {
+      "hack": "src/Illuminate/Testing/TestView.hack",
+      "php": "src/Illuminate/Testing/TestView.php"
     }
   },
   "php_dependency_paths": {
@@ -3448,6 +3624,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "bbdc3930880abd602b5f4bdfc2523afd6c2d71d13a035f537679408e7102221d",
+  "upstream_snapshot_sha256": "6b6c253c804f4a0744f82648e0e5b1314c832c051a2bde1475e33f78ae52874d",
   "baseline": "laravel-parity-baseline.json"
 }

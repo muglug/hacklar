@@ -51,6 +51,19 @@ final class FeatureTest extends \Illuminate\Foundation\Testing\TestCase {
         return ($this->build)($this->db);
     }
 
+    // Feature scripts run without an APP_KEY, which the example
+    // application's URL generator requires, so relative URIs are sent to
+    // localhost as given.
+    <<__Override>>
+    protected function prepareUrlForRequest(string $uri): string {
+        if (
+            Str\starts_with($uri, 'http://') ||
+            Str\starts_with($uri, 'https://')
+        )
+            return $uri;
+        return 'http://localhost/'.Str\strip_prefix($uri, '/');
+    }
+
     // Destroy the application and close the database.
     public async function close(): Awaitable<void> {
         try {

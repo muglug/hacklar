@@ -1,11 +1,7 @@
 namespace Illuminate\Foundation\Testing;
 
-use type Illuminate\Foundation\Application;
-
 // Runs the rest of the test inside a scope, such as a database transaction.
-type TestScope = (function(
-    (function(): Awaitable<void>),
-): Awaitable<void>);
+type TestScope = (function((function(): Awaitable<void>)): Awaitable<void>);
 
 /**
  * Laravel's application test case. Hack differences:
@@ -19,6 +15,7 @@ type TestScope = (function(
  *   class_uses_recursive(). setUp<Trait>/tearDown<Trait> methods and the
  *   SetUp/TearDown attributes are not discovered; register callbacks with
  *   afterApplicationCreated() and beforeApplicationDestroyed() instead.
+ *   beforeApplicationDestroyed() callbacks are async and awaited.
  * - A database transaction cannot outlive its callback here, so
  *   DatabaseTransactions and RefreshDatabase run setUp(), the test and
  *   tearDown() inside one (see wrapTestIn()).
@@ -36,9 +33,6 @@ abstract class TestCase extends \HackCompat\Testing\TestCase {
     use Concerns\InteractsWithTime;
     use Concerns\InteractsWithTestCaseLifecycle;
     use Concerns\InteractsWithViews;
-
-    // Creates the application for one test.
-    abstract public function createApplication(): Awaitable<Application>;
 
     <<__Override>>
     protected async function runTest(

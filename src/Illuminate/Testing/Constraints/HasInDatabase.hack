@@ -20,15 +20,13 @@ final class HasInDatabase extends Constraint {
 
     // Run the table's queries for matches() and the failure description.
     public async function load(string $table): Awaitable<this> {
-        $this->found = await DatabaseRows::exists($this->database, $table, $this->data);
-        $this->additionalInfo = $this->found
-            ? ''
-            : await DatabaseRows::additionalInfo(
-                $this->database,
-                $table,
-                $this->data,
-                $this->show,
-            );
+        list($this->found, $this->additionalInfo) = await DatabaseRows::find(
+            $this->database,
+            $table,
+            $this->data,
+            vec[],
+            $this->show,
+        );
         return $this;
     }
 

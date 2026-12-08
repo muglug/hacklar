@@ -19,7 +19,7 @@ final class SoftDeletedInDatabase extends Constraint {
     ) {}
 
     public async function load(string $table): Awaitable<this> {
-        $this->found = await DatabaseRows::exists(
+        list($this->found, $this->additionalInfo) = await DatabaseRows::find(
             $this->database,
             $table,
             $this->data,
@@ -28,15 +28,8 @@ final class SoftDeletedInDatabase extends Constraint {
                 \Hacklar\Comparison::NE,
                 null,
             )],
+            $this->show,
         );
-        $this->additionalInfo = $this->found
-            ? ''
-            : await DatabaseRows::additionalInfo(
-                $this->database,
-                $table,
-                $this->data,
-                $this->show,
-            );
         return $this;
     }
 

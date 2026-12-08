@@ -67,7 +67,8 @@ final class FakeOutputStyle extends OutputStyle {
         $failure = $this->failure->value;
         if ($failure is nonnull) return $failure;
         if (!C\is_empty($this->questions->value))
-            return 'Question "'.$this->questions->value[0][0].'" was not asked.';
+            return
+                'Question "'.$this->questions->value[0][0].'" was not asked.';
         return null;
     }
 

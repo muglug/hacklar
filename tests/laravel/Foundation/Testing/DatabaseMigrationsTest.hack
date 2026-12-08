@@ -57,13 +57,15 @@ final class DatabaseMigrationsTest extends DatabaseApplicationTestCase {
         return $this->dropTypes;
     }
 
-    private async function assertMigrations(vec<string> $options): Awaitable<void> {
+    private async function assertMigrations(
+        vec<string> $options,
+    ): Awaitable<void> {
         // Drop the rollback the automatic setup registered.
         $this->beforeApplicationDestroyedCallbacks = vec[];
         $kernel = new ConsoleKernelSpy();
         $this->app->instance<ConsoleKernelContract>($kernel);
         await $this->runDatabaseMigrations();
-        $this->beforeApplicationDestroyed(() ==> {
+        $this->beforeApplicationDestroyed(async () ==> {
             self::assertSame(
                 vec[
                     tuple('migrate:fresh', $options),
@@ -79,12 +81,14 @@ final class DatabaseMigrationsTest extends DatabaseApplicationTestCase {
         return $this->assertMigrations(vec[]);
     }
 
-    public function testRefreshTestDatabaseWithDropViewsOption(): Awaitable<void> {
+    public function testRefreshTestDatabaseWithDropViewsOption(
+    ): Awaitable<void> {
         $this->dropViews = true;
         return $this->assertMigrations(vec['--drop-views']);
     }
 
-    public function testRefreshTestDatabaseWithDropTypesOption(): Awaitable<void> {
+    public function testRefreshTestDatabaseWithDropTypesOption(
+    ): Awaitable<void> {
         $this->dropTypes = true;
         return $this->assertMigrations(vec['--drop-types']);
     }

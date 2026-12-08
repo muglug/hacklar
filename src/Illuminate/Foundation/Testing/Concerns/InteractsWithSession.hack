@@ -12,11 +12,17 @@ use type Illuminate\Session\{SessionManager, Store};
  * that request and the ones after it. The cookie is sent unencrypted.
  */
 trait InteractsWithSession {
-    require class \Illuminate\Foundation\Testing\TestCase;
+    require extends \HackCompat\Testing\TestCase;
+
+    // Provided by InteractsWithTestCaseLifecycle.
+    abstract public function app(): \Illuminate\Foundation\Application;
 
     protected dict<string, mixed> $pendingSessionData = dict[];
     protected bool $pendingSessionFlush = false;
     protected ?(string, string) $testSessionCookie = null;
+
+    // Provided by MakesHttpRequests.
+    abstract public function latestRequest(): ?Request;
 
     // Set the session to the given array.
     public function withSession(dict<string, mixed> $data): this {
@@ -39,7 +45,14 @@ trait InteractsWithSession {
 
     // The session the last request ended with, if it had one.
     public function sessionStore(): ?Store {
-        return $this->latestRequest?->session;
+        return $this->latestRequest()?->session;
+    }
+
+    // Forget the pending session data and the test session's cookie.
+    protected function flushSessionState(): void {
+        $this->pendingSessionData = dict[];
+        $this->pendingSessionFlush = false;
+        $this->testSessionCookie = null;
     }
 
     // Write the pending session data and send the test session's cookie.
@@ -53,12 +66,12 @@ trait InteractsWithSession {
         $cookie = $this->testSessionCookie;
         if (
             (C\is_empty($pending) && !$flush) ||
-            !$this->app->bound<SessionManager>()
+            !$this->app()->bound<SessionManager>()
         ) {
             if ($cookie is nonnull) $request->cookies[$cookie[0]] = $cookie[1];
             return;
         }
-        $manager = $this->app->get<SessionManager>();
+        $manager = $this->app()->get<SessionManager>();
         $store = $manager->buildSession($manager->driver());
         $store->setId($cookie[1] ?? null);
         await $store->start();

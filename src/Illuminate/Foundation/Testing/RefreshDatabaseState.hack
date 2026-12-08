@@ -12,5 +12,6 @@ class RefreshDatabaseState {
     public static bool $migrated = false;
 
     // Indicates if a lazy refresh hook has been invoked.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedProperty] Laravel API. */
     public static bool $lazilyRefreshed = false;
 }

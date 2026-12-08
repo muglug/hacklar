@@ -67,7 +67,9 @@ final class Clock {
         return (
             \DateTimeImmutable::createFromFormat(
                 'U.u',
-                (string)$seconds.'.'.\HH\Lib\Str\pad_left((string)$fraction, 6, '0'),
+                (string)$seconds.
+                '.'.
+                \HH\Lib\Str\pad_left((string)$fraction, 6, '0'),
             ) as \DateTimeImmutable
         )->setTimezone($this->zone);
     }

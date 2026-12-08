@@ -12,17 +12,26 @@ use type Illuminate\Testing\LoggedExceptionCollection;
  * here the clock's test time is reset and the rest is per application.
  */
 trait InteractsWithTestCaseLifecycle {
-    require class \Illuminate\Foundation\Testing\TestCase;
+    require extends \HackCompat\Testing\TestCase;
 
+    // The application for the current test.
     <<__LateInit>> protected Application $app;
     protected bool $hasApplication = false;
-    protected vec<(function(): void)> $afterApplicationCreatedCallbacks =
-        vec[];
-    protected vec<(function(): mixed)> $beforeApplicationDestroyedCallbacks =
-        vec[];
+    protected vec<(function(): void)> $afterApplicationCreatedCallbacks = vec[];
+    protected vec<(function(): Awaitable<mixed>)>
+        $beforeApplicationDestroyedCallbacks = vec[];
     protected ?\Throwable $callbackException = null;
     protected bool $setUpHasRun = false;
     private vec<TestScope> $testScopes = vec[];
+
+    // Creates the application for one test.
+    abstract public function createApplication(): Awaitable<Application>;
+
+    // Provided by the sibling concerns.
+    abstract protected function flushHttpState(): void;
+    abstract protected function flushSessionState(): void;
+    abstract public function actingAsGuest(): this;
+    abstract protected function flushExceptionHandlingState(): void;
 
     // Create the application and set up the testing traits.
     protected async function setUpTheTestEnvironment(): Awaitable<void> {
@@ -42,14 +51,12 @@ trait InteractsWithTestCaseLifecycle {
         }
         $this->setUpHasRun = false;
         $this->flushHttpState();
-        $this->pendingSessionData = dict[];
-        $this->pendingSessionFlush = false;
-        $this->testSessionCookie = null;
-        $this->actingAsCallback = null;
+        $this->flushSessionState();
+        $this->actingAsGuest();
         $this->afterApplicationCreatedCallbacks = vec[];
         $this->beforeApplicationDestroyedCallbacks = vec[];
         $this->testScopes = vec[];
-        $this->originalExceptionHandling = null;
+        $this->flushExceptionHandlingState();
         $exception = $this->callbackException;
         $this->callbackException = null;
         if ($exception is nonnull) throw $exception;
@@ -114,15 +121,17 @@ trait InteractsWithTestCaseLifecycle {
     }
 
     // Register a callback to run after the application is created.
-    public function afterApplicationCreated((function(): void) $callback): void {
+    public function afterApplicationCreated(
+        (function(): void) $callback,
+    ): void {
         $this->afterApplicationCreatedCallbacks[] = $callback;
         if ($this->setUpHasRun) $callback();
     }
 
-    // Register a callback to run before the application is destroyed. It
-    // may return an awaitable, which is awaited.
+    // Register a callback to run before the application is destroyed. The
+    // callbacks are async, as tearing down usually queries or runs commands.
     protected function beforeApplicationDestroyed(
-        (function(): mixed) $callback,
+        (function(): Awaitable<mixed>) $callback,
     ): void {
         $this->beforeApplicationDestroyedCallbacks[] = $callback;
     }
@@ -132,8 +141,7 @@ trait InteractsWithTestCaseLifecycle {
     ): Awaitable<void> {
         foreach ($this->beforeApplicationDestroyedCallbacks as $callback) {
             try {
-                $result = $callback();
-                if ($result is Awaitable<_>) await $result;
+                await $callback();
             } catch (\Throwable $e) {
                 $this->callbackException ??= $e;
             }

@@ -13,11 +13,15 @@ use type Illuminate\Http\Request;
  * - assertCredentials() asks the guard to validate the credentials.
  */
 trait InteractsWithAuthentication {
-    require class \Illuminate\Foundation\Testing\TestCase;
+    require extends \HackCompat\Testing\TestCase;
 
     protected ?(function(Request): Awaitable<void>) $actingAsCallback = null;
 
+    // Provided by MakesHttpRequests.
+    abstract public function latestRequest(): ?Request;
+
     // Set the currently logged in user for the application.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function actingAs<TUser as nonnull>(
         TUser $user,
         Guard<TUser> $guard,
@@ -26,19 +30,24 @@ trait InteractsWithAuthentication {
     }
 
     // Send the following requests without an authenticated user.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function actingAsGuest(): this {
         $this->actingAsCallback = null;
         return $this;
     }
 
     // Set the currently logged in user for the application.
-    public function be<TUser as nonnull>(TUser $user, Guard<TUser> $guard): this {
-        $this->actingAsCallback =
-            (Request $request) ==> $guard->setUser($request, $user);
+    public function be<TUser as nonnull>(
+        TUser $user,
+        Guard<TUser> $guard,
+    ): this {
+        $this->actingAsCallback = (Request $request) ==>
+            $guard->setUser($request, $user);
         return $this;
     }
 
     // Assert that the user is authenticated.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public async function assertAuthenticated<TUser as nonnull>(
         Guard<TUser> $guard,
     ): Awaitable<this> {
@@ -50,6 +59,7 @@ trait InteractsWithAuthentication {
     }
 
     // Assert that the user is not authenticated.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public async function assertGuest<TUser as nonnull>(
         Guard<TUser> $guard,
     ): Awaitable<this> {
@@ -68,9 +78,11 @@ trait InteractsWithAuthentication {
     }
 
     // Assert that the user is authenticated as the given user.
-    public async function assertAuthenticatedAs<
-        TUser as Authenticatable,
-    >(TUser $user, Guard<TUser> $guard): Awaitable<this> {
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public async function assertAuthenticatedAs<TUser as Authenticatable>(
+        TUser $user,
+        Guard<TUser> $guard,
+    ): Awaitable<this> {
         $expected = await $guard->user($this->authenticationRequest());
         static::assertNotNull(
             $expected,
@@ -91,6 +103,7 @@ trait InteractsWithAuthentication {
     }
 
     // Assert that the given credentials are valid.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public async function assertCredentials<TUser as nonnull>(
         dict<string, string> $credentials,
         Guard<TUser> $guard,
@@ -103,6 +116,7 @@ trait InteractsWithAuthentication {
     }
 
     // Assert that the given credentials are invalid.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public async function assertInvalidCredentials<TUser as nonnull>(
         dict<string, string> $credentials,
         Guard<TUser> $guard,
@@ -131,6 +145,6 @@ trait InteractsWithAuthentication {
     }
 
     private function authenticationRequest(): Request {
-        return $this->latestRequest ?? Request::create('/');
+        return $this->latestRequest() ?? Request::create('/');
     }
 }

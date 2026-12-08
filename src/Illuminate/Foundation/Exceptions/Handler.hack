@@ -83,8 +83,13 @@ final class Handler {
     ): void {
         $except = $this->rethrowExcept;
         if ($except is null) return;
-        foreach ($except as $class)
-            if (\is_a($error, $class)) return;
+        if (
+            \HH\Lib\C\any(
+                $except,
+                $class ==> \get_class($error) === $class ||
+                    \is_subclass_of($error, $class),
+            )
+        ) return;
         if ($error is \Hacklar\HttpError && $error->status === 404)
             throw new \Hacklar\HttpError(
                 404,

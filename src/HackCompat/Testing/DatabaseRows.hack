@@ -42,6 +42,21 @@ final abstract class DatabaseRows {
 
     // Laravel's "Found similar results" note for a failed match: rows that
     // share the first attribute, or else the first rows of the table.
+    // Whether a matching row exists, and the additional failure
+    // information when none does.
+    public static async function find(
+        Connection $database,
+        string $table,
+        dict<string, \HackCompat\Scalar> $data,
+        vec<\Hacklar\Sql> $extra,
+        int $show,
+    ): Awaitable<(bool, string)> {
+        $found = await self::exists($database, $table, $data, $extra);
+        if ($found) return tuple(true, '');
+        $info = await self::additionalInfo($database, $table, $data, $show);
+        return tuple(false, $info);
+    }
+
     public static async function additionalInfo(
         Connection $database,
         string $table,
@@ -55,13 +70,15 @@ final abstract class DatabaseRows {
         $columns = Vec\keys($data);
         $first = C\first_keyx($data);
         $similar = dict[$first => $data[$first]];
-        $rows = await self::select($database, $table, $columns, $similar, $show);
+        $rows =
+            await self::select($database, $table, $columns, $similar, $show);
         $filter = $similar;
         if (!C\is_empty($rows)) {
             $description = 'Found similar results: '.self::encode($rows);
         } else {
             $filter = dict[];
-            $rows = await self::select($database, $table, $columns, $filter, $show);
+            $rows =
+                await self::select($database, $table, $columns, $filter, $show);
             if (C\is_empty($rows)) return 'The table is empty';
             $description = 'Found: '.self::encode($rows);
         }
@@ -78,7 +95,8 @@ final abstract class DatabaseRows {
         dict<string, \HackCompat\Scalar> $data,
         int $limit,
     ): Awaitable<vec<dict<string, mixed>>> {
-        $selected = Vec\map($columns, $column ==> \Hacklar\Sql::identifier($column));
+        $selected =
+            Vec\map($columns, $column ==> \Hacklar\Sql::identifier($column));
         $result = await $database->execute(
             \Hacklar\Sql::raw('SELECT ')
                 ->then(\Hacklar\Sql::join($selected, \Hacklar\Sql::raw(', ')))
@@ -98,8 +116,11 @@ final abstract class DatabaseRows {
         $clauses = Vec\concat(
             Vec\map_with_key(
                 $data,
-                ($column, $value) ==>
-                    \Hacklar\Sql::compare($column, \Hacklar\Comparison::EQ, $value),
+                ($column, $value) ==> \Hacklar\Sql::compare(
+                    $column,
+                    \Hacklar\Comparison::EQ,
+                    $value,
+                ),
             ),
             $extra,
         );

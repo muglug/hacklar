@@ -26,7 +26,9 @@ abstract class Constraint {
             'Failed asserting that '.$this->failureDescription($other).'.';
         $extra = $this->additionalFailureDescription($other);
         if ($extra !== '') $message .= "\n".$extra;
-        Assert::fail($description === '' ? $message : $description."\n".$message);
+        Assert::fail(
+            $description === '' ? $message : $description."\n".$message,
+        );
     }
 
     protected function failureDescription(mixed $other): string {

@@ -72,6 +72,7 @@ class PendingCommand {
         string $question,
         QuestionAnswer $answer,
         vec<string> $answers,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         bool $strict = false,
     ): this {
         $this->expectedChoices[$question] =
@@ -80,6 +81,7 @@ class PendingCommand {
     }
 
     // Specify a search question that should be asked.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function expectsSearch(
         string $question,
         QuestionAnswer $answer,
@@ -126,7 +128,9 @@ class PendingCommand {
         vec<string> $headers,
         vec<vec<string>> $rows,
     ): this {
-        foreach (\HackCompat\Console\Components::tableLines($headers, $rows) as $line)
+        foreach (
+            \HackCompat\Console\Components::tableLines($headers, $rows) as $line
+        )
             $this->expectsOutput($line);
         return $this;
     }
@@ -149,10 +153,12 @@ class PendingCommand {
         return $this->assertSuccessful();
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function assertFailed(): this {
         return $this->assertNotExitCode(0);
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function execute(): Awaitable<int> {
         return $this->run();
     }
@@ -183,9 +189,7 @@ class PendingCommand {
             Assert::assertNotEquals(
                 $unexpected,
                 $exitCode,
-                'Unexpected status code '.
-                (string)$unexpected.
-                ' was received.',
+                'Unexpected status code '.(string)$unexpected.' was received.',
             );
         }
         $this->verifyExpectations($output);
@@ -204,20 +208,25 @@ class PendingCommand {
 
     private function parseCommand(): (string, vec<string>) {
         $command = Str\trim($this->command);
-        if (!C\is_empty($this->parameters) || !Regex\matches($command, re'/\s/'))
+        if (
+            !C\is_empty($this->parameters) || !Regex\matches($command, re'/\s/')
+        )
             return tuple($command, $this->parameters);
         $tokens = Vec\map(
             Regex\every_match(
                 $command,
                 re'/"((?:[^"\\\\]|\\\\.)*)"|\'([^\']*)\'|(\S+)/',
             ),
-            $match ==> ($match[3] ?? '') !== ''
-                ? $match[3]
-                : (
-                    ($match[2] ?? '') !== ''
-                        ? $match[2]
-                        : Str\replace($match[1] ?? '', '\\"', '"')
-                ),
+            // Unmatched trailing groups are absent at runtime.
+            $match ==> {
+                $groups = Shapes::toDict($match);
+                $bare = idx($groups, 3, '');
+                if ($bare !== '') return $bare;
+                $single = idx($groups, 2, '');
+                return $single !== ''
+                    ? $single
+                    : Str\replace(idx($groups, 1, ''), '\\"', '"');
+            },
         );
         return tuple($tokens[0], Vec\drop($tokens, 1));
     }

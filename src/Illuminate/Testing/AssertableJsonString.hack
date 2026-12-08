@@ -92,7 +92,7 @@ class AssertableJsonString implements \Countable {
 
     // Assert that the response JSON has the expected count of items at
     // the given key.
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function assertCount(int $count, ?string $key = null): this {
         Assert::assertCount(
             $count,
@@ -104,7 +104,7 @@ class AssertableJsonString implements \Countable {
     }
 
     // Assert that the response has the exact given JSON.
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function assertExact(KeyedContainer<arraykey, mixed> $data): this {
         $actual = $this->reorderAssocKeys(self::container($this->decoded));
         $expected = $this->reorderAssocKeys($data);
@@ -126,7 +126,7 @@ class AssertableJsonString implements \Countable {
     }
 
     // Assert that the response contains the given JSON fragment.
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function assertFragment(
         KeyedContainer<arraykey, mixed> $data,
     ): this {
@@ -146,7 +146,7 @@ class AssertableJsonString implements \Countable {
     }
 
     // Assert that the response does not contain the given JSON fragment.
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function assertMissing(
         KeyedContainer<arraykey, mixed> $data,
         bool $exact = false,
@@ -188,7 +188,7 @@ class AssertableJsonString implements \Countable {
 
     // Assert that the response does not contain the given path; * matches
     // any one segment.
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function assertMissingPath(string $path): this {
         if (!Str\contains($path, '*')) {
             Assert::assertFalse(Arr::has($this->json(), $path));
@@ -216,7 +216,7 @@ class AssertableJsonString implements \Countable {
     }
 
     // Assert that the expected value and type exists at the given path.
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function assertPath(
         string $path,
         JsonPathExpectation $expect,
@@ -237,7 +237,7 @@ class AssertableJsonString implements \Countable {
     }
 
     // Assert that the given path has the expected values, in any order.
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function assertPathCanonicalizing(
         string $path,
         mixed $expect,
@@ -297,7 +297,7 @@ class AssertableJsonString implements \Countable {
     }
 
     // Assert that the response is a superset of the given JSON.
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function assertSubset(
         KeyedContainer<arraykey, mixed> $data,
         bool $strict = false,

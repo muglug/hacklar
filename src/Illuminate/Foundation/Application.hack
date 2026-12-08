@@ -115,9 +115,8 @@ final class Application
         // container is the global one.
         \Illuminate\Container\Container::setInstance($this->services);
         $this->services->instance<Application>($this);
-        $this->services->instance<\Illuminate\Contracts\Foundation\Application>(
-            $this,
-        );
+        $this->services
+            ->instance<\Illuminate\Contracts\Foundation\Application>($this);
         // As Laravel's FoundationServiceProvider does: Uri::route() and its
         // siblings resolve the URL generator, and this router, when called.
         \Illuminate\Support\Uri::setUrlGeneratorResolver(
@@ -1273,7 +1272,10 @@ final class Application
         } finally {
             // Laravel's middleware.disable binding, set by the testing
             // withoutMiddleware(), skips every middleware.
-            if ($this->services->bound<\HackCompat\Foundation\MiddlewareDisabled>())
+            if (
+                $this->services
+                    ->bound<\HackCompat\Foundation\MiddlewareDisabled>()
+            )
                 $request->middlewareStack->disable();
             $request->middlewareStack->selectGlobal($this->middleware);
         }

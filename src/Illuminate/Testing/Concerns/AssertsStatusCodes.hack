@@ -26,7 +26,10 @@ trait AssertsStatusCodes {
     // Assert that the response has the given status code and no content.
     public function assertNoContent(int $status = 204): this {
         $this->assertStatus($status);
-        PHPUnit::assertEmpty($this->getContent(), 'Response content is not empty.');
+        PHPUnit::assertEmpty(
+            $this->getContent(),
+            'Response content is not empty.',
+        );
         return $this;
     }
 
@@ -106,6 +109,7 @@ trait AssertsStatusCodes {
     }
 
     // Assert that the response has a 415 "Unsupported Media Type" status code.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function assertUnsupportedMediaType(): this {
         return $this->assertStatus(415);
     }

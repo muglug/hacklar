@@ -22,7 +22,7 @@ case type SeeValues = string | vec<string>;
 // assertJson()'s expectation: a subset of the JSON, or a callback over an
 // AssertableJson.
 case type JsonAssertion = KeyedContainer<arraykey, mixed>
-    | (function(AssertableJson): mixed);
+| (function(AssertableJson): mixed);
 
 // Expected validation errors: one key, or keys (list entries) and keys
 // with their expected messages.
@@ -97,11 +97,13 @@ class TestResponse {
         return $this->baseResponse->getContent();
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function content(): string {
         return $this->baseResponse->content();
     }
 
     // The response's headers, keyed by their stored names.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function headers(): dict<string, string> {
         return $this->baseResponse->headers;
     }
@@ -111,16 +113,19 @@ class TestResponse {
         return $status >= 200 && $status < 300;
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function isOk(): bool {
         return $this->getStatusCode() === 200;
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function isRedirection(): bool {
         $status = $this->getStatusCode();
         return $status >= 300 && $status < 400;
     }
 
     // Symfony's isRedirect: a redirect status, to the location if given.
+    /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
     public function isRedirect(?string $location = null): bool {
         return C\contains(vec[201, 301, 302, 303, 307, 308], $this->status()) &&
             ($location is null || $location === $this->header('Location'));
@@ -136,14 +141,17 @@ class TestResponse {
         return $status >= 500 && $status < 600;
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function isNotFound(): bool {
         return $this->getStatusCode() === 404;
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function isForbidden(): bool {
         return $this->getStatusCode() === 403;
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function isEmpty(): bool {
         return C\contains(vec[204, 304], $this->getStatusCode());
     }
@@ -161,6 +169,7 @@ class TestResponse {
         return $this->header($name) is nonnull;
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function assertSuccessful(): this {
         PHPUnit::withResponse($this)->assertTrue(
             $this->isSuccessful(),
@@ -186,6 +195,7 @@ class TestResponse {
         return $this;
     }
 
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function assertClientError(): this {
         PHPUnit::withResponse($this)->assertTrue(
             $this->isClientError(),
@@ -197,6 +207,7 @@ class TestResponse {
         return $this;
     }
 
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function assertServerError(): this {
         PHPUnit::withResponse($this)->assertTrue(
             $this->isServerError(),
@@ -236,7 +247,11 @@ class TestResponse {
         );
     }
 
-    public function assertRedirect(?string $uri = null): this {
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public function assertRedirect(
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        ?string $uri = null,
+    ): this {
         $this->assertIsRedirect();
         if ($uri is nonnull) $this->assertLocation($uri);
         return $this;
@@ -260,6 +275,7 @@ class TestResponse {
         return $this;
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function assertRedirectBackWithErrors(
         ErrorKeys $keys = vec[],
         ?string $format = null,
@@ -270,12 +286,14 @@ class TestResponse {
         return $this;
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function assertRedirectBackWithoutErrors(): this {
         $this->assertRedirectBack();
         $this->assertSessionHasNoErrors();
         return $this;
     }
 
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function assertRedirectToRoute(
         string $name,
         dict<string, string> $parameters = dict[],
@@ -286,9 +304,11 @@ class TestResponse {
         return $this;
     }
 
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function assertRedirectToSignedRoute(
         ?string $name = null,
         dict<string, string> $parameters = dict[],
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         bool $absolute = true,
     ): this {
         $uri = $name is null
@@ -313,6 +333,7 @@ class TestResponse {
         return $this;
     }
 
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function assertRedirectToAction(
         UrlControllerAction $name,
         dict<string, string> $parameters = dict[],
@@ -323,7 +344,10 @@ class TestResponse {
         return $this;
     }
 
-    public function assertHeader(string $headerName, ?string $value = null): this {
+    public function assertHeader(
+        string $headerName,
+        ?string $value = null,
+    ): this {
         PHPUnit::withResponse($this)->assertTrue(
             $this->hasHeader($headerName),
             'Header ['.$headerName.'] not present on response.',
@@ -344,7 +368,10 @@ class TestResponse {
         return $this;
     }
 
-    public function assertHeaderContains(string $headerName, string $value): this {
+    public function assertHeaderContains(
+        string $headerName,
+        string $value,
+    ): this {
         PHPUnit::withResponse($this)->assertTrue(
             $this->hasHeader($headerName),
             'Header ['.$headerName.'] not present on response.',
@@ -380,6 +407,7 @@ class TestResponse {
         return $this;
     }
 
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function assertDownload(?string $filename = null): this {
         $contentDisposition =
             Str\split($this->header('content-disposition', '') ?? '', ';');
@@ -395,8 +423,9 @@ class TestResponse {
             return $this;
         }
         $parameter = $contentDisposition[1] ?? null;
-        $message =
-            'Expected file ['.$filename.'] is not present in Content-Disposition header.';
+        $message = 'Expected file ['.
+            $filename.
+            '] is not present in Content-Disposition header.';
         if ($parameter is null) PHPUnit::withResponse($this)->fail($message);
         $parts = Str\split($parameter, '=');
         $name = Str\trim($parts[0]);
@@ -414,6 +443,7 @@ class TestResponse {
         return $this;
     }
 
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function assertPlainCookie(
         string $cookieName,
         ?string $value = null,
@@ -422,14 +452,19 @@ class TestResponse {
         return $this;
     }
 
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function assertCookie(
         string $cookieName,
         ?string $value = null,
         bool $encrypted = true,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         bool $unserialize = false,
     ): this {
-        $cookie =
-            $this->getCookie($cookieName, $encrypted && $value is nonnull, $unserialize);
+        $cookie = $this->getCookie(
+            $cookieName,
+            $encrypted && $value is nonnull,
+            $unserialize,
+        );
         PHPUnit::withResponse($this)->assertNotNull(
             $cookie,
             'Cookie ['.$cookieName.'] not present on response.',
@@ -468,6 +503,7 @@ class TestResponse {
         return $this;
     }
 
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function assertCookieNotExpired(string $cookieName): this {
         $cookie = $this->getCookie($cookieName, false);
         PHPUnit::withResponse($this)->assertNotNull(
@@ -490,6 +526,7 @@ class TestResponse {
         return (string)\date('Y-m-d H:i:s', $timestamp);
     }
 
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function assertCookieMissing(string $cookieName): this {
         PHPUnit::withResponse($this)->assertNull(
             $this->getCookie($cookieName, false),
@@ -566,6 +603,7 @@ class TestResponse {
         return $this;
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function assertStreamedJsonContent(mixed $value): this {
         return $this->assertStreamedContent(\json_encode($value) as string);
     }
@@ -575,7 +613,8 @@ class TestResponse {
         bool $escape,
     ): vec<string> {
         $values = $value is string ? vec[$value] : $value;
-        return $escape ? Vec\map($values, $v ==> \HackCompat\View\e($v)) : $values;
+        return
+            $escape ? Vec\map($values, $v ==> \HackCompat\View\e($v)) : $values;
     }
 
     public function assertSee(SeeValues $value, bool $escape = true): this {
@@ -589,7 +628,10 @@ class TestResponse {
         return $this->assertSee($value, false);
     }
 
-    public function assertSeeInOrder(vec<string> $values, bool $escape = true): this {
+    public function assertSeeInOrder(
+        vec<string> $values,
+        bool $escape = true,
+    ): this {
         PHPUnit::withResponse($this)->assertThat(
             self::escapeValues($values, $escape),
             new SeeInOrder($this->getContent()),
@@ -601,6 +643,7 @@ class TestResponse {
         return $this->assertSeeInOrder($values, false);
     }
 
+    /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
     public function assertSeeText(SeeValues $value, bool $escape = true): this {
         PHPUnit::withResponse($this)->assertThat(
             self::escapeValues($value, $escape),
@@ -611,6 +654,7 @@ class TestResponse {
 
     public function assertSeeTextInOrder(
         vec<string> $values,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         bool $escape = true,
     ): this {
         PHPUnit::withResponse($this)->assertThat(
@@ -631,7 +675,11 @@ class TestResponse {
         return $this->assertDontSee($value, false);
     }
 
-    public function assertDontSeeText(SeeValues $value, bool $escape = true): this {
+    public function assertDontSeeText(
+        SeeValues $value,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        bool $escape = true,
+    ): this {
         PHPUnit::withResponse($this)->assertThat(
             self::escapeValues($value, $escape),
             new SeeInHtml($this->getContent(), false, true),
@@ -639,7 +687,11 @@ class TestResponse {
         return $this;
     }
 
-    public function assertJson(JsonAssertion $value, bool $strict = false): this {
+    public function assertJson(
+        JsonAssertion $value,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        bool $strict = false,
+    ): this {
         $json = $this->decodeResponseJson();
         if ($value is KeyedContainer<_, _>) {
             $json->assertSubset($value, $strict);
@@ -683,11 +735,14 @@ class TestResponse {
         return $this;
     }
 
-    public function assertExactJson(KeyedContainer<arraykey, mixed> $data): this {
+    public function assertExactJson(
+        KeyedContainer<arraykey, mixed> $data,
+    ): this {
         $this->decodeResponseJson()->assertExact($data);
         return $this;
     }
 
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function assertSimilarJson(
         KeyedContainer<arraykey, mixed> $data,
     ): this {
@@ -695,10 +750,12 @@ class TestResponse {
         return $this;
     }
 
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function assertJsonFragments(
         Traversable<KeyedContainer<arraykey, mixed>> $data,
     ): this {
-        foreach ($data as $fragment) $this->assertJsonFragment($fragment);
+        foreach ($data as $fragment)
+            $this->assertJsonFragment($fragment);
         return $this;
     }
 
@@ -711,6 +768,7 @@ class TestResponse {
 
     public function assertJsonMissing(
         KeyedContainer<arraykey, mixed> $data,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         bool $exact = false,
     ): this {
         $this->decodeResponseJson()->assertMissing($data, $exact);
@@ -730,12 +788,15 @@ class TestResponse {
     }
 
     public function assertJsonMissingPaths(Traversable<string> $paths): this {
-        foreach ($paths as $path) $this->assertJsonMissingPath($path);
+        foreach ($paths as $path)
+            $this->assertJsonMissingPath($path);
         return $this;
     }
 
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function assertJsonStructure(
         ?KeyedContainer<arraykey, mixed> $structure = null,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         ?KeyedContainer<arraykey, mixed> $responseData = null,
     ): this {
         $this->decodeResponseJson()->assertStructure($structure, $responseData);
@@ -744,6 +805,7 @@ class TestResponse {
 
     public function assertExactJsonStructure(
         ?KeyedContainer<arraykey, mixed> $structure = null,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         ?KeyedContainer<arraykey, mixed> $responseData = null,
     ): this {
         $this->decodeResponseJson()
@@ -751,6 +813,7 @@ class TestResponse {
         return $this;
     }
 
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function assertJsonCount(int $count, ?string $key = null): this {
         $this->decodeResponseJson()->assertCount($count, $key);
         return $this;
@@ -779,11 +842,15 @@ class TestResponse {
     private static function encodeErrors(mixed $errors): string {
         return \json_encode(
             $errors,
-            \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE,
+            \JSON_PRETTY_PRINT |
+                \JSON_UNESCAPED_SLASHES |
+                \JSON_UNESCAPED_UNICODE,
         ) as string;
     }
 
-    private function jsonErrors(string $responseKey): KeyedContainer<arraykey, mixed> {
+    private function jsonErrors(
+        string $responseKey,
+    ): KeyedContainer<arraykey, mixed> {
         $errors = Arr::get($this->json(), $responseKey);
         return $errors is KeyedContainer<_, _> ? $errors : dict[];
     }
@@ -798,8 +865,8 @@ class TestResponse {
         $jsonErrors = $this->jsonErrors($responseKey);
         $errorMessage = !C\is_empty($jsonErrors)
             ? "Response has the following JSON validation errors:\n\n".
-                self::encodeErrors($jsonErrors).
-                "\n"
+            self::encodeErrors($jsonErrors).
+            "\n"
             : 'Response does not have JSON validation errors.';
         foreach ($expected as list($key, $messages)) {
             $this->assertJsonValidationErrorFor($key, $responseKey);
@@ -807,7 +874,8 @@ class TestResponse {
                 $actual = $jsonErrors[$key] ?? null;
                 $found = false;
                 foreach (
-                    $actual is Traversable<_> ? $actual : vec[$actual] as $jsonErrorMessage
+                    $actual is Traversable<_> ? $actual : vec[$actual] as
+                        $jsonErrorMessage
                 ) {
                     if (
                         Str\contains(
@@ -854,6 +922,7 @@ class TestResponse {
         return $this;
     }
 
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function assertJsonValidationErrorFor(
         string $key,
         string $responseKey = 'errors',
@@ -861,8 +930,8 @@ class TestResponse {
         $jsonErrors = $this->jsonErrors($responseKey);
         $errorMessage = !C\is_empty($jsonErrors)
             ? "Response has the following JSON validation errors:\n\n".
-                self::encodeErrors($jsonErrors).
-                "\n"
+            self::encodeErrors($jsonErrors).
+            "\n"
             : 'Response does not have JSON validation errors.';
         PHPUnit::withResponse($this)->assertArrayHasKey(
             $key,
@@ -903,6 +972,7 @@ class TestResponse {
         return $this;
     }
 
+    /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
     public function assertJsonIsArray(?string $key = null): this {
         $data = $this->json($key);
         $encoded = (string)\json_encode($data);
@@ -914,6 +984,7 @@ class TestResponse {
         return $this;
     }
 
+    /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
     public function assertJsonIsObject(?string $key = null): this {
         $data = $this->json($key);
         $encoded = (string)\json_encode($data);
@@ -957,12 +1028,14 @@ class TestResponse {
         );
     }
 
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function assertViewIs(string $value): this {
         $view = $this->ensureResponseHasView();
         PHPUnit::withResponse($this)->assertEquals($value, $view->name());
         return $this;
     }
 
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function assertViewHas(
         ExpectedKeys $key,
         ExpectedValue $value = null,
@@ -1036,6 +1109,7 @@ class TestResponse {
         return $data[$key];
     }
 
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function assertViewMissing(string $key): this {
         $data = $this->gatheredViewData($this->ensureResponseHasView());
         PHPUnit::withResponse($this)->assertFalse(Arr::has($data, $key));
@@ -1047,7 +1121,8 @@ class TestResponse {
     private function gatheredViewData(View $view): dict<string, mixed> {
         if (!($view is \Illuminate\View\View)) return $view->getData();
         $data = $view->getFactory()->getShared();
-        foreach ($view->getData() as $key => $value) $data[$key] = $value;
+        foreach ($view->getData() as $key => $value)
+            $data[$key] = $value;
         return $data;
     }
 
@@ -1076,13 +1151,17 @@ class TestResponse {
             : dict[];
     }
 
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function assertValid(
         ?ErrorKeys $keys = null,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         string $errorBag = 'default',
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         string $responseKey = 'errors',
     ): this {
         if ($this->isJsonResponse())
-            return $this->assertJsonMissingValidationErrors($keys, $responseKey);
+            return
+                $this->assertJsonMissingValidationErrors($keys, $responseKey);
         $errors = $this->sessionErrors($errorBag);
         if (C\is_empty($errors)) {
             PHPUnit::withResponse($this)->assertTrue(true);
@@ -1104,18 +1183,22 @@ class TestResponse {
 
     public function assertInvalid(
         ?ErrorKeys $errors = null,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         string $errorBag = 'default',
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         string $responseKey = 'errors',
     ): this {
         if ($this->isJsonResponse())
-            return
-                $this->assertJsonValidationErrors($errors ?? vec[], $responseKey);
+            return $this->assertJsonValidationErrors(
+                $errors ?? vec[],
+                $responseKey,
+            );
         $this->assertSessionHas('errors');
         $sessionErrors = $this->sessionErrors($errorBag);
         $errorMessage = !C\is_empty($sessionErrors)
             ? "Response has the following validation errors in the session:\n\n".
-                self::encodeErrors($sessionErrors).
-                "\n"
+            self::encodeErrors($sessionErrors).
+            "\n"
             : 'Response does not have validation errors in the session.';
         foreach (self::errorExpectations($errors) as list($key, $messages)) {
             PHPUnit::withResponse($this)->assertArrayHasKey(
@@ -1148,7 +1231,9 @@ class TestResponse {
 
     public function assertOnlyInvalid(
         ?ErrorKeys $errors = null,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         string $errorBag = 'default',
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         string $responseKey = 'errors',
     ): this {
         if ($this->isJsonResponse())
@@ -1173,11 +1258,13 @@ class TestResponse {
         return $this;
     }
 
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function assertSessionHas(
         ExpectedKeys $key,
         ExpectedValue $value = null,
     ): this {
-        if ($key is KeyedContainer<_, _>) return $this->assertSessionHasAll($key);
+        if ($key is KeyedContainer<_, _>)
+            return $this->assertSessionHasAll($key);
         if ($value is null) {
             PHPUnit::withResponse($this)->assertTrue(
                 $this->session()->has($key),
@@ -1215,13 +1302,15 @@ class TestResponse {
         return $this;
     }
 
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function assertSessionHasInput(
         ExpectedKeys $key,
         ExpectedValue $value = null,
     ): this {
         if ($key is KeyedContainer<_, _>) {
             foreach ($key as $k => $v) {
-                if ($k is int) $this->assertSessionHasInput((string)($v as arraykey));
+                if ($k is int)
+                    $this->assertSessionHasInput((string)($v as arraykey));
                 else $this->assertSessionHasInput($k, $v);
             }
             return $this;
@@ -1242,6 +1331,7 @@ class TestResponse {
         return $this;
     }
 
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function assertSessionMissingInput(SeeValues $key): this {
         foreach ($key is string ? vec[$key] : $key as $k) {
             PHPUnit::withResponse($this)->assertFalse(
@@ -1293,7 +1383,9 @@ class TestResponse {
 
     public function assertSessionDoesntHaveErrors(
         ErrorKeys $keys = vec[],
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         ?string $format = null,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         string $errorBag = 'default',
     ): this {
         $keys = self::rawErrorKeys($keys);
@@ -1313,7 +1405,10 @@ class TestResponse {
                 );
             } else {
                 PHPUnit::withResponse($this)
-                    ->assertNotContains($value, self::messages($errors->get($key, $format)));
+                    ->assertNotContains(
+                        $value,
+                        self::messages($errors->get($key, $format)),
+                    );
             }
         }
         return $this;
@@ -1334,6 +1429,7 @@ class TestResponse {
         return $this;
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function assertSessionHasErrorsIn(
         string $errorBag,
         ErrorKeys $keys = vec[],
@@ -1371,7 +1467,8 @@ class TestResponse {
         $session = $this->baseRequest?->session;
         if ($session is null) {
             $response = $this->baseResponse;
-            if ($response is RedirectResponse) $session = $response->getSession();
+            if ($response is RedirectResponse)
+                $session = $response->getSession();
         }
         if ($session is null)
             PHPUnit::withResponse($this)->fail('The request has no session.');
@@ -1419,36 +1516,44 @@ class TestResponse {
             PHPUnit::withResponse($this)
                 ->fail('The response is not a streamed response.');
         $content = '';
-        foreach ($callback() as $chunk) $content .= $chunk;
+        foreach ($callback() as $chunk)
+            $content .= $chunk;
         $this->streamedContent = $content;
         return $content;
     }
 
-    public function withExceptions(LoggedExceptionCollection $exceptions): this {
+    public function withExceptions(
+        LoggedExceptionCollection $exceptions,
+    ): this {
         $this->exceptions = $exceptions;
         return $this;
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function offsetExists(arraykey $offset): bool {
         if ($this->responseHasView()) {
             $data = $this->viewData() as dict<_, _>;
             return ($data[$offset] ?? null) is nonnull;
         }
         $json = $this->json();
-        return $json is KeyedContainer<_, _> && ($json[$offset] ?? null) is nonnull;
+        return $json is KeyedContainer<_, _> &&
+            ($json[$offset] ?? null) is nonnull;
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function offsetGet(arraykey $offset): mixed {
         if ($this->responseHasView()) return $this->viewData((string)$offset);
         return ($this->json() as KeyedContainer<_, _>)[$offset];
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function offsetSet(arraykey $_offset, mixed $_value): noreturn {
         throw new \LogicException(
             'Response data may not be mutated using array access.',
         );
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function offsetUnset(arraykey $_offset): noreturn {
         throw new \LogicException(
             'Response data may not be mutated using array access.',

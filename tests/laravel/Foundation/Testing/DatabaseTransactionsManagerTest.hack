@@ -22,7 +22,8 @@ use type Illuminate\Foundation\Testing\DatabaseTransactions;
  *   testSkipsTheNumberOfConnectionsTransacting: they inspect the
  *   manager's pending-transaction list, which does not exist here.
  */
-final class DatabaseTransactionsManagerTest extends DatabaseApplicationTestCase {
+final class DatabaseTransactionsManagerTest
+    extends DatabaseApplicationTestCase {
     use DatabaseTransactions;
 
     <<__Override>>
@@ -102,7 +103,8 @@ final class DatabaseTransactionsManagerTest extends DatabaseApplicationTestCase 
         await $this->assertSoftDeleted('posts', dict['title' => 'Gone']);
         await $this->assertNotSoftDeleted('posts', dict['title' => 'Hello']);
         await $this->assertFailureContains(
-            () ==> $this->assertDatabaseHas('posts', dict['title' => 'Missing']),
+            () ==>
+                $this->assertDatabaseHas('posts', dict['title' => 'Missing']),
             "Failed asserting that a row in the table [posts] matches the attributes {\n    \"title\": \"Missing\"\n}.\n\nFound: [",
         );
         await $this->assertFailureContains(

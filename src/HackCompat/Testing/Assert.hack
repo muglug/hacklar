@@ -256,6 +256,7 @@ abstract class Assert {
     final public static function assertStringStartsWith(
         string $prefix,
         string $string,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         string $message = '',
     ): void {
         if (!Str\starts_with($string, $prefix))
@@ -274,6 +275,7 @@ abstract class Assert {
     final public static function assertMatchesRegularExpression(
         string $pattern,
         string $string,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         string $message = '',
     ): void {
         if (\preg_match($pattern, $string) !== 1)
@@ -418,6 +420,7 @@ abstract class Assert {
     final public static function assertArrayNotHasKey(
         arraykey $key,
         KeyedContainer<arraykey, mixed> $array,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         string $message = '',
     ): void {
         if (!C\contains_key($array, $key)) return;
