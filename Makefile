@@ -334,6 +334,7 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Queue/QueueAttributesTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Queue/QueueRetryForAttributeTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Queue/FailoverQueueTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Queue/QueueSqsQueueTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Queue/QueueClearCommandTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Queue/QueueForgetFailedCommandTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Queue/ListFailedCommandTest.hack
@@ -626,6 +627,7 @@ test-redis: hhbc
 	TEST_CACHE_REDIS=1 "$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/CacheRedisTaggedCacheTest.hack
 	TEST_LARAVEL_REDIS=1 "$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Redis/ConcurrentLimiterTest.hack
 	TEST_LARAVEL_REDIS=1 "$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Redis/DurationLimiterTest.hack
+	TEST_LARAVEL_REDIS=1 "$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Queue/RedisQueueTest.hack
 	DB_CONNECTION=sqlite LARA_NESTED_MEMBER_TRANSPORT=redis "$(HHVM_BIN)" $(HHBC_FLAGS) tests/nested_batches.hack
 
 .PHONY: test-redis-tls

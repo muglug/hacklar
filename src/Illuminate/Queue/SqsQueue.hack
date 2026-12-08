@@ -2,8 +2,19 @@ namespace Illuminate\Queue;
 
 use namespace HH\Lib\{C, Math, SecureRandom, Str, Vec};
 use type Hacklar\{FailedJob, FailedJobData, Sql, Value};
+
+/**
+ * Laravel's SQS queue, opened for one queue URL (or a queue name that
+ * GetQueueUrl resolves). Requests go through Hacklar\HttpClient where
+ * Laravel holds an AWS SqsClient, so getSqs() returns that client. Delays
+ * past SQS's 15 minutes, and any delay on a FIFO queue, wait in the
+ * lara_sqs_jobs outbox; payloads too large for a message overflow into the
+ * cache. getQueue() resolves a name or URL as Laravel does, but without a
+ * prefix: a name is resolved with GetQueueUrl. suffixQueue and
+ * willOverflow are public where Laravel's are protected, since Laravel's
+ * tests reach them through the queue's configuration.
+ */
 final class SqsQueue extends \Illuminate\Queue\Queue {
-    use \Illuminate\Support\InteractsWithTime;
     private string $scope;
     private ?string $resolvedUrl = null;
     public function __construct(
@@ -133,26 +144,137 @@ final class SqsQueue extends \Illuminate\Queue\Queue {
     public async function publishMany(
         vec<\Hacklar\QueueMessage> $messages,
     ): Awaitable<void> {
+        list($entries, $accepted) =
+            await $this->prepareBatchMessages($messages);
+        foreach ($this->chunkBatchEntries($entries) as $chunk)
+            $accepted = await $this->sendBatchedMessages($chunk, $accepted);
+    }
+
+    // Prepare the batch entries of the given messages. A message the
+    // outbox holds back is accepted at once and gets no entry.
+    protected async function prepareBatchMessages(
+        vec<\Hacklar\QueueMessage> $messages,
+    ): Awaitable<(vec<dict<string, mixed>>, vec<string>)> {
         $entries = vec[];
         $accepted = vec[];
-        $bytes = 0;
         foreach ($messages as $message) {
             $params = await $this->prepare($message);
-            if ($params is null) {
-                $accepted[] = $message['id'];
-                continue;
-            }
-            $length = Str\length(($params['MessageBody'] ?? null) as string);
-            if (C\count($entries) === 10 || $bytes + $length > 1048576) {
-                $accepted = await $this->sendBatch($entries, $accepted);
-                $entries = vec[];
+            if ($params is null) $accepted[] = $message['id'];
+            else
+                $entries[] = $this->prepareSendMessageBatchEntry(
+                    $message['id'],
+                    $params,
+                );
+        }
+        return tuple($entries, $accepted);
+    }
+
+    // Prepare a single SendMessageBatch entry.
+    protected function prepareSendMessageBatchEntry(
+        string $id,
+        dict<string, mixed> $message,
+    ): dict<string, mixed> {
+        $message['Id'] = $id;
+        return $message;
+    }
+
+    // Chunk batch entries by SQS's limits: ten messages and 1 MiB of
+    // message bodies per request.
+    protected function chunkBatchEntries(
+        vec<dict<string, mixed>> $entries,
+    ): vec<vec<dict<string, mixed>>> {
+        $chunks = vec[];
+        $chunk = vec[];
+        $bytes = 0;
+        foreach ($entries as $entry) {
+            $length = Str\length(($entry['MessageBody'] ?? '') as string);
+            if (
+                C\count($chunk) === 10 ||
+                ($chunk !== vec[] && $bytes + $length > 1048576)
+            ) {
+                $chunks[] = $chunk;
+                $chunk = vec[];
                 $bytes = 0;
             }
-            $params['Id'] = $message['id'];
-            $entries[] = $params;
+            $chunk[] = $entry;
             $bytes += $length;
         }
-        if ($entries !== vec[]) await $this->sendBatch($entries, $accepted);
+        if ($chunk !== vec[]) $chunks[] = $chunk;
+        return $chunks;
+    }
+
+    // Send the batched messages to SQS: the IDs accepted so far, with this
+    // batch's. A batch SQS partly refuses throws QueueBatchFailure.
+    protected function sendBatchedMessages(
+        vec<dict<string, mixed>> $entries,
+        vec<string> $accepted,
+    ): Awaitable<vec<string>> {
+        return $this->sendBatch($entries, $accepted);
+    }
+
+    // Determine if the given payload is over SQS's message size, or every
+    // payload overflows.
+    public function willOverflow(string $payload): bool {
+        return $this->alwaysOverflow || Str\length($payload) > 1048576;
+    }
+
+    // Store the message body's payload in the overflow cache and return
+    // the body that points at it.
+    protected async function overflow(
+        string $id,
+        dict<string, mixed> $body,
+    ): Awaitable<string> {
+        $cache = $this->overflow;
+        if ($cache is null)
+            throw new \LengthException('Job exceeds SQS message size');
+        await $cache->put(
+            $this->objectKey($id),
+            ($body['payload'] ?? '') as string,
+            15 * 86400,
+        );
+        unset($body['payload']);
+        $body['overflow'] = '1';
+        return \json_encode($body) as string;
+    }
+
+    // Get the SendMessage options of a job: a FIFO queue's message group
+    // and deduplication ID, or another queue's delay.
+    public function getQueueableOptions(
+        string $_job,
+        string $queue,
+        string $_payload,
+        int $delay = 0,
+    ): dict<string, mixed> {
+        if (Str\ends_with($queue, '.fifo'))
+            return dict[
+                'MessageGroupId' => $this->group,
+                'MessageDeduplicationId' => \bin2hex(SecureRandom\string(24))
+                    as string,
+            ];
+        return dict['DelaySeconds' => $delay];
+    }
+
+    // Get the queue URL, or the queue name GetQueueUrl resolves: the
+    // configured queue, or the given name or URL.
+    public function getQueue(?string $queue = null): string {
+        $queue ??= $this->queueUrl;
+        return
+            Str\contains($queue, '://') ? $queue : $this->suffixQueue($queue);
+    }
+
+    // Add the given suffix to the queue name, before a FIFO queue's .fifo.
+    public function suffixQueue(string $queue, string $suffix = ''): string {
+        if (Str\ends_with($queue, '.fifo')) {
+            $queue = Str\strip_suffix($queue, '.fifo');
+            return Str\strip_suffix($queue, $suffix).$suffix.'.fifo';
+        }
+        return Str\strip_suffix($queue, $suffix).$suffix;
+    }
+
+    // Get the underlying SQS client: the HTTP client requests go through.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function getSqs(): \Hacklar\HttpClient {
+        return $this->http;
     }
 
     private async function sendBatch(
@@ -200,25 +322,18 @@ final class SqsQueue extends \Illuminate\Queue\Queue {
             'offset_attempts' => $message['offset'] ?? 0,
         ];
         $encoded = \json_encode($body) as string;
-        if ($this->alwaysOverflow || Str\length($encoded) > 1048576) {
-            $cache = $this->overflow;
-            if ($cache is null)
-                throw new \LengthException('Job exceeds SQS message size');
-            await $cache->put(
-                $this->objectKey($id),
-                \base64_encode($payload),
-                15 * 86400,
-            );
-            unset($body['payload']);
-            $body['overflow'] = '1';
-            $encoded = \json_encode($body) as string;
-        }
+        if ($this->willOverflow($encoded))
+            $encoded = await $this->overflow($id, $body);
         $params = dict['MessageBody' => $encoded];
-        if ($fifo) {
-            $params['MessageGroupId'] = $this->group;
-            $params['MessageDeduplicationId'] =
-                \bin2hex(SecureRandom\string(24)) as string;
-        } else $params['DelaySeconds'] = $delay;
+        foreach (
+            $this->getQueueableOptions(
+                $name,
+                $this->queueUrl,
+                $encoded,
+                $delay,
+            ) as $key => $value
+        )
+            $params[$key] = $value;
         return $params;
     }
     public async function claim(): Awaitable<?\Hacklar\QueueJob> {

@@ -4,15 +4,73 @@ namespace Illuminate\Queue;
  * A driver queue that discards every job. The NullConnector opens it for
  * a connection that Hacklar\JobQueue runs in discard mode, so jobs pushed
  * there, inside a transaction or not, are dropped without being stored.
+ * push, pushRaw and later return an empty job ID where Laravel returns
+ * null, and raise no queueing events.
  */
 final class NullQueue extends Queue {
-    public function __construct(private string $queue = 'default') {}
+    public function __construct(string $queue = 'default') {
+        $this->default = $queue;
+    }
+
+    // Hack-only: the null queue for another queue name.
+    <<__Override>>
+    public function forQueue(string $queue): NullQueue {
+        return $queue === $this->default
+            ? $this
+            : $this->copySettingsTo(new NullQueue($queue))
+                ->setConnectionName($this->connectionName);
+    }
+
+    // Push a new job onto the queue: it is discarded.
+    <<__Override>>
+    public async function push(
+        QueuePushable $_job,
+        string $_data = '',
+        ?string $_queue = null,
+    ): Awaitable<string> {
+        return '';
+    }
+
+    // Push a raw payload onto the queue: it is discarded.
+    <<__Override>>
+    public async function pushRaw(
+        string $_payload,
+        ?string $_queue = null,
+        dict<string, mixed> $_options = dict[],
+    ): Awaitable<string> {
+        return '';
+    }
+
+    // Push a new job onto the queue after (n) seconds: it is discarded.
+    <<__Override>>
+    public async function later(
+        mixed $_delay,
+        QueuePushable $_job,
+        string $_data = '',
+        ?string $_queue = null,
+    ): Awaitable<string> {
+        return '';
+    }
+
+    // Push an array of jobs onto the queue: they are discarded.
+    <<__Override>>
+    public async function bulk(
+        vec<QueuePushable> $_jobs,
+        string $_data = '',
+        ?string $_queue = null,
+    ): Awaitable<void> {}
+
+    // Pop the next job off of the queue: there never is one.
+    <<__Override>>
+    public async function pop(?string $_queue = null): Awaitable<?Jobs\Job> {
+        return null;
+    }
 
     public function outbox(): \Hacklar\QueueOutbox {
         return new \Hacklar\QueueOutbox(
             RedisQueue::OUTBOX,
             null,
-            ':null:'.$this->queue,
+            ':null:'.$this->default,
         );
     }
 
