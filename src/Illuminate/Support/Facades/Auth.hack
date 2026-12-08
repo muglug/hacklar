@@ -322,6 +322,15 @@ final class Auth extends Facade {
         return static::manager()->sessionGuard()->requireUser($request);
     }
 
+    public static function resolveUsersUsing(
+        (function(
+            \Illuminate\Http\Request,
+            ?string,
+        ): Awaitable<?nonnull>) $userResolver,
+    ): \Illuminate\Auth\AuthManager<nonnull> {
+        return static::manager()->resolveUsersUsing($userResolver);
+    }
+
     public static function sessionGuard(
         ?string $name = null,
         ?\Illuminate\Http\Request $request = null,
@@ -390,6 +399,17 @@ final class Auth extends Facade {
         \Illuminate\Http\Request $request,
     ): Awaitable<bool> {
         return static::manager()->sessionGuard()->viaRemember($request);
+    }
+
+    public static function viaRequest(
+        string $driver,
+        (function(
+            \Illuminate\Http\Request,
+            ?\Illuminate\Contracts\Auth\UserProvider<nonnull>,
+        ): Awaitable<?nonnull>) $callback,
+        (function(nonnull): string) $principal,
+    ): \Illuminate\Auth\AuthManager<nonnull> {
+        return static::manager()->viaRequest($driver, $callback, $principal);
     }
 
     public static function withEloquentProviders<TFields>(

@@ -530,12 +530,7 @@ FACADES = {
 }
 
 # Methods left out of a facade, by facade, with the reason in a comment.
-SKIP = {
-    # The user resolvers return the manager's ?TUser; through the facade's
-    # AuthManager<nonnull> that is ?nonnull, which Hakana reads as nonnull
-    # and rejects. Register them on the typed AuthManager<User> instead.
-    "Auth": ("resolveUsersUsing", "viaRequest"),
-}
+SKIP: dict = {}
 
 BUILTIN = {
     "string", "int", "bool", "float", "num", "arraykey", "mixed", "nonnull", "null",
