@@ -507,7 +507,10 @@ class RelImage extends \Illuminate\Database\Eloquent\Model<RelImageFields, RelIm
     public static async function loadTags(
         Hacklar\Executor $db,
         vec<RelImage> $parents,
+        ?Hacklar\EagerConstraint<RelTagFields, RelTag> $constraint = null,
     ): Awaitable<dict<int, vec<RelTag>>> {
+        $query = RelTag::query($db);
+        if ($constraint is nonnull) $query = $query->callScope($constraint);
         $groups = dict[];
         foreach ($parents as $parent) {
             if (($parent->getAttributes()['id'] ?? null) is nonnull)
@@ -529,7 +532,7 @@ class RelImage extends \Illuminate\Database\Eloquent\Model<RelImageFields, RelIm
         $related = dict[];
         foreach (\HH\Lib\Vec\chunk(vec($keys), 250) as $batch)
             foreach (
-                await RelTag::query($db)->whereIn(#id, $batch)->get() as $item
+                await (clone $query)->whereIn(#id, $batch)->get() as $item
             ) {
                 $key = $item->getAttribute(#id);
                 $related[$key] ??= vec[];

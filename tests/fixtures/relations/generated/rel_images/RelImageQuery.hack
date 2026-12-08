@@ -34,6 +34,14 @@ final class RelImageQuery
         return $this->model;
     }
 
+    public function setModel(RelImage $model): this {
+        /* HAKANA_IGNORE[StrictObjectEquality] Hydrated models must retain this query's executor instance. */
+        $matches = $model->getConnection() === $this->db;
+        invariant($matches, 'Model and query connections must match');
+        $this->model = $model;
+        return $this;
+    }
+
     protected function getDefaultPerPage(): int {
         return $this->model->getPerPage();
     }
@@ -115,7 +123,11 @@ final class RelImageQuery
     public function newModelInstance(
         ?RelImageInsert $attributes = null,
     ): RelImage {
-        return new RelImage($this->db, $attributes);
+        $model = new RelImage($this->db, $attributes);
+        $given = $attributes is null
+            ? keyset[]
+            : \HH\Lib\Keyset\keys(Shapes::toDict($attributes));
+        return $this->applyPendingAttributes($model, $given);
     }
 
     public function make(RelImageInsert $attributes): RelImage {

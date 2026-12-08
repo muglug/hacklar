@@ -2302,11 +2302,40 @@ abstract class Builder<TFields>
         );
     }
 
+    // Laravel's prepareValueAndOperator: the value and operator of a where
+    // clause, rejecting a null value with an operator other than = and <>.
+    // Laravel also resolves its two-argument where(column, value) form;
+    // typed where() calls take the operator as an argument with = as its
+    // default, so there is nothing to resolve.
+    public function prepareValueAndOperator<T>(
+        T $value,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): (T, \Hacklar\Comparison) {
+        if ($this->invalidOperatorAndValue($operator, $value))
+            throw new \InvalidArgumentException(
+                'Illegal operator and value combination.',
+            );
+        return tuple($value, $operator);
+    }
+
+    // Laravel's invalidOperatorAndValue: a null value only compares with =
+    // (IS NULL) and <> (IS NOT NULL).
+    protected function invalidOperatorAndValue(
+        \Hacklar\Comparison $operator,
+        mixed $value,
+    ): bool {
+        return $value is null &&
+            $operator !== \Hacklar\Comparison::EQ &&
+            $operator !== \Hacklar\Comparison::NE;
+    }
+
     private function compareColumn(
         string $name,
         \Hacklar\Comparison $operator,
         \HackCompat\Scalar $value,
     ): \Hacklar\Sql {
+        list($value, $operator) =
+            $this->prepareValueAndOperator($value, $operator);
         $grammar = $this->getGrammar();
         $field = $this->columnSql($name);
         if ($value is null && $operator === \Hacklar\Comparison::EQ)

@@ -11,8 +11,10 @@ use type HackCompat\Database\EloquentModel;
  *   newCollection(), or new Collection($models).
  * - find() takes one key or model; findMany-style lookups use only().
  * - load() and loadMissing() take the models' typed relation labels and
- *   load them in one batch for the whole collection. The morph loaders
- *   (loadMorph, loadMorphCount) are left out.
+ *   load them in one batch for the whole collection. loadMorph() and
+ *   loadMorphCount() take the morph-to label and a target that picks one
+ *   morph type's models, one call per type, where Laravel maps each morph
+ *   class to its relations.
  * - The aggregate loaders (loadCount, loadSum and so on) take the models'
  *   typed aggregate projections and are available when TModel is a
  *   Model; each model loads its aggregates with Model::loadAggregate().
@@ -85,6 +87,61 @@ class Collection<TModel as EloquentModel>
             vec($this->items),
             $relations,
         );
+    }
+
+    // Laravel's loadMorph: loads relations on the related models of one
+    // morph type, loading the morph-to relation first where it is missing.
+    // Laravel maps each morph class to its relations in one call; here the
+    // target picks one type's models, as morphWith() does, and each type
+    // is its own call.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public async function loadMorph<TValue, TRelated>(
+        \Hacklar\MorphToRelationLabel<TModel, TValue> $relation,
+        (function(TValue): ?TRelated) $target,
+        \Hacklar\EagerLoad<TRelated> ...$relations
+    ): Awaitable<this> {
+        $first = C\first($this->items);
+        if ($first is null) return $this;
+        $db = $first->getConnection();
+        $related =
+            await $relation->morphTargets($db, vec($this->items), $target);
+        if (!C\is_empty($related))
+            await (new \Hacklar\EagerLoadState())
+                ->loadSelections($db, $related, vec($relations));
+        return $this;
+    }
+
+    // Laravel's loadMorphCount: relation counts on the related models of
+    // one morph type, picked by the target as in loadMorph().
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public async function loadMorphCount<
+        TValue,
+        TRelatedFields,
+        TRelatedInsert,
+        TRelatedUpdate,
+        TRelated as Model<
+            TRelatedFields,
+            TRelatedInsert,
+            TRelatedUpdate,
+            TRelated,
+        >,
+    >(
+        \Hacklar\MorphToRelationLabel<TModel, TValue> $relation,
+        (function(TValue): ?TRelated) $target,
+        \Hacklar\AggregateRelation<TRelated> ...$relations
+    ): Awaitable<this> {
+        $first = C\first($this->items);
+        if ($first is null) return $this;
+        foreach (
+            await $relation->morphTargets(
+                $first->getConnection(),
+                vec($this->items),
+                $target,
+            ) as $model
+        )
+            await $model->loadCount(...$relations);
+        return $this;
     }
 
     // Laravel's loadAggregate: each model's relation aggregates.

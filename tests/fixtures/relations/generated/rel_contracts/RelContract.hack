@@ -550,7 +550,10 @@ class RelContract extends \Illuminate\Database\Eloquent\Model<RelContractFields,
     public static async function loadUser(
         Hacklar\Executor $db,
         vec<RelContract> $parents,
+        ?Hacklar\EagerConstraint<RelUserFields, RelUser> $constraint = null,
     ): Awaitable<dict<int, ?RelUser>> {
+        $query = RelUser::query($db);
+        if ($constraint is nonnull) $query = $query->callScope($constraint);
         $byKey = dict[];
         foreach ($parents as $parent) {
             $key = ($parent->getAttributes()['user_id'] ?? null) is null
@@ -559,7 +562,7 @@ class RelContract extends \Illuminate\Database\Eloquent\Model<RelContractFields,
             if ($key is nonnull) $byKey[$key] = null;
         }
         foreach (\HH\Lib\Vec\chunk(\HH\Lib\Vec\keys($byKey), 250) as $batch) {
-            $related = await RelUser::query($db)->whereIn(#id, $batch)->get();
+            $related = await (clone $query)->whereIn(#id, $batch)->get();
             foreach ($related as $item)
                 $byKey[$item->getAttribute(#id)] ??= $item;
         }

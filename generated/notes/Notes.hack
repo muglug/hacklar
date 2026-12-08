@@ -872,7 +872,10 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
     public static async function loadLinkedPosts(
         Hacklar\Executor $db,
         vec<Notes> $parents,
+        ?Hacklar\EagerConstraint<PostsFields, Posts> $constraint = null,
     ): Awaitable<dict<int, vec<Posts>>> {
+        $query = Posts::query($db);
+        if ($constraint is nonnull) $query = $query->callScope($constraint);
         $groups = dict[];
         foreach ($parents as $parent) {
             if (($parent->getAttributes()['id'] ?? null) is nonnull)
@@ -894,7 +897,7 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
         $related = dict[];
         foreach (\HH\Lib\Vec\chunk(vec($keys), 250) as $batch)
             foreach (
-                await Posts::query($db)->whereIn(#id, $batch)->get() as $item
+                await (clone $query)->whereIn(#id, $batch)->get() as $item
             ) {
                 $key = $item->getAttribute(#id);
                 $related[$key] ??= vec[];
@@ -938,7 +941,10 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
     public static async function loadLinkedMembers(
         Hacklar\Executor $db,
         vec<Notes> $parents,
+        ?Hacklar\EagerConstraint<UsersFields, Users> $constraint = null,
     ): Awaitable<dict<int, vec<Users>>> {
+        $query = Users::query($db);
+        if ($constraint is nonnull) $query = $query->callScope($constraint);
         $groups = dict[];
         foreach ($parents as $parent) {
             if (($parent->getAttributes()['id'] ?? null) is nonnull)
@@ -960,7 +966,7 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
         $related = dict[];
         foreach (\HH\Lib\Vec\chunk(vec($keys), 250) as $batch)
             foreach (
-                await Users::query($db)->whereIn(#id, $batch)->get() as $item
+                await (clone $query)->whereIn(#id, $batch)->get() as $item
             ) {
                 $key = $item->getAttribute(#id);
                 $related[$key] ??= vec[];

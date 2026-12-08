@@ -116,7 +116,7 @@ def methods(path):
     source = path.read_text()
     namespace, names = imports(source)
     found = {}
-    for match in re.finditer(r"^    public (?:async )?function (\w+)", source, re.M):
+    for match in re.finditer(r"^    (?:abstract )?public (?:async )?function (\w+)", source, re.M):
         name = match.group(1)
         header_start = match.start()
         cursor = match.end()
@@ -129,9 +129,13 @@ def methods(path):
         params_text = source[cursor + 1:params_end]
         brace = source.index("{", params_end)
         semicolon = source.find(";", params_end)
-        if semicolon != -1 and semicolon < brace:
-            continue  # abstract
-        return_text = source[params_end + 1:brace].strip()
+        abstract = semicolon != -1 and semicolon < brace
+        # Abstract builder methods that generated queries implement are
+        # forwarded too, as Laravel forwards every public builder method.
+        if abstract != match.group(0).lstrip().startswith("abstract "):
+            continue
+        end = semicolon if abstract else brace
+        return_text = source[params_end + 1:end].strip()
         if not return_text.startswith(":"):
             continue
         return_type = return_text[1:].strip()

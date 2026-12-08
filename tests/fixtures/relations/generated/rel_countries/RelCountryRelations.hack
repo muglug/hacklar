@@ -17,8 +17,8 @@ enum class RelCountryRelations: Hacklar\NamedRelation<RelCountry> {
     >(
         'posts',
         ($model)[defaults] ==> $model->posts()->getResults(),
-        async ($db, $models)[defaults] ==> {
-            $loaded = await RelCountry::loadPosts($db, $models);
+        async ($db, $models, $constraint)[defaults] ==> {
+            $loaded = await RelCountry::loadPosts($db, $models, $constraint);
             return \HH\Lib\Vec\map($models, ($model)[defaults] ==> {
                 if (($model->getAttributes()['id'] ?? null) is null)
                     return vec[];

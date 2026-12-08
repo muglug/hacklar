@@ -548,6 +548,10 @@ trait ForwardsRelationQueries<
         return $this->getQuery()->getOffset();
     }
 
+    public function getPendingAttributes(): dict<string, \HackCompat\Scalar> {
+        return $this->getQuery()->getPendingAttributes();
+    }
+
     public function getProcessor(
     ): \Illuminate\Database\Query\Processors\Processor {
         return $this->getQuery()->getProcessor();
@@ -555,6 +559,12 @@ trait ForwardsRelationQueries<
 
     public function getRawBindings(): dict<string, vec<\HackCompat\Scalar>> {
         return $this->getQuery()->getRawBindings();
+    }
+
+    public function getRelation<TRelation>(
+        (function(TModel): TRelation) $relation,
+    ): TRelation {
+        return $this->getQuery()->getRelation<TRelation>($relation);
     }
 
     public function groupBy<T>(
@@ -910,6 +920,13 @@ trait ForwardsRelationQueries<
 
     public function limit(int $value, int $offset = 0): this {
         $this->getQuery()->limit($value, $offset);
+        return $this;
+    }
+
+    public function limitPerGroup<T>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $partition,
+    ): this {
+        $this->getQuery()->limitPerGroup<T>($partition);
         return $this;
     }
 
@@ -1774,6 +1791,13 @@ trait ForwardsRelationQueries<
         return $this->getQuery()->pluckJson<T>($key, $path);
     }
 
+    public function prepareValueAndOperator<T>(
+        T $value,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): (T, \Hacklar\Comparison) {
+        return $this->getQuery()->prepareValueAndOperator<T>($value, $operator);
+    }
+
     public function qualifiedColumn<T>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         ?string $table = null,
@@ -1924,6 +1948,11 @@ trait ForwardsRelationQueries<
         dict<string, vec<\Hacklar\EagerLoad<TModel>>> $eagerLoad,
     ): this {
         $this->getQuery()->setEagerLoads($eagerLoad);
+        return $this;
+    }
+
+    public function setModel(TModel $model): this {
+        $this->getQuery()->setModel($model);
         return $this;
     }
 
@@ -2879,6 +2908,15 @@ trait ForwardsRelationQueries<
         return $this;
     }
 
+    public function withAttributes<T as \HackCompat\Scalar>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        T $value,
+        bool $asConditions = true,
+    ): this {
+        $this->getQuery()->withAttributes<T>($column, $value, $asConditions);
+        return $this;
+    }
+
     public function withAvg<TRelatedFields, TRelated, TMethodResult, T as ?num>(
         \Hacklar\AggregateRelationLabel<
             TModel,
@@ -2892,6 +2930,11 @@ trait ForwardsRelationQueries<
             $relation,
             $column,
         );
+        return $this;
+    }
+
+    public function withCasts(dict<string, string> $casts): this {
+        $this->getQuery()->withCasts($casts);
         return $this;
     }
 
@@ -2983,6 +3026,52 @@ trait ForwardsRelationQueries<
             $relation,
             $column,
         );
+        return $this;
+    }
+
+    public function withWhereHas<TRelatedFields, TRelated, TMethodResult>(
+        \Hacklar\AggregateRelationLabel<
+            TModel,
+            TRelatedFields,
+            TRelated,
+            TMethodResult,
+        > $relation,
+        ?(function(
+            \Illuminate\Database\Eloquent\Builder<TRelatedFields, TRelated>,
+        ): mixed) $callback = null,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::GTE,
+        int $count = 1,
+    ): this {
+        $this->getQuery()->withWhereHas<
+            TRelatedFields,
+            TRelated,
+            TMethodResult,
+        >($relation, $callback, $operator, $count);
+        return $this;
+    }
+
+    public function withWhereRelation<
+        TRelatedFields,
+        TRelated,
+        TMethodResult,
+        T as \HackCompat\Scalar,
+    >(
+        \Hacklar\AggregateRelationLabel<
+            TModel,
+            TRelatedFields,
+            TRelated,
+            TMethodResult,
+        > $relation,
+        \HH\EnumClass\Label<TRelatedFields, \Hacklar\Column<T>> $column,
+        T $value,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): this {
+        $this->getQuery()->withWhereRelation<
+            TRelatedFields,
+            TRelated,
+            TMethodResult,
+            T,
+        >($relation, $column, $value, $operator);
         return $this;
     }
 

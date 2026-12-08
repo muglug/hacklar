@@ -567,15 +567,18 @@ class RelUser extends \Illuminate\Database\Eloquent\Model<RelUserFields, RelUser
     public static async function loadPosts(
         Hacklar\Executor $db,
         vec<RelUser> $parents,
+        ?Hacklar\EagerConstraint<RelPostFields, RelPost> $constraint = null,
     ): Awaitable<dict<int, vec<RelPost>>> {
+        $query = RelPost::query($db);
+        if ($constraint is nonnull)
+            $query = $query->callScope($constraint)->limitPerGroup(#user_id);
         $groups = dict[];
         foreach ($parents as $parent) {
             if (($parent->getAttributes()['id'] ?? null) is nonnull)
                 $groups[$parent->getAttribute(#id)] = vec[];
         }
         foreach (\HH\Lib\Vec\chunk(\HH\Lib\Vec\keys($groups), 250) as $batch) {
-            $children =
-                await RelPost::query($db)->whereIn(#user_id, $batch)->get();
+            $children = await (clone $query)->whereIn(#user_id, $batch)->get();
             foreach ($children as $item)
                 $groups[$item->getAttribute(#user_id)][] = $item;
         }
@@ -650,7 +653,11 @@ class RelUser extends \Illuminate\Database\Eloquent\Model<RelUserFields, RelUser
     public static async function loadContract(
         Hacklar\Executor $db,
         vec<RelUser> $parents,
+        ?Hacklar\EagerConstraint<RelContractFields, RelContract> $constraint =
+            null,
     ): Awaitable<dict<int, ?RelContract>> {
+        $query = RelContract::query($db);
+        if ($constraint is nonnull) $query = $query->callScope($constraint);
         $byKey = dict[];
         foreach ($parents as $parent) {
             $key = ($parent->getAttributes()['id'] ?? null) is null
@@ -659,8 +666,7 @@ class RelUser extends \Illuminate\Database\Eloquent\Model<RelUserFields, RelUser
             if ($key is nonnull) $byKey[$key] = null;
         }
         foreach (\HH\Lib\Vec\chunk(\HH\Lib\Vec\keys($byKey), 250) as $batch) {
-            $related =
-                await RelContract::query($db)->whereIn(#user_id, $batch)->get();
+            $related = await (clone $query)->whereIn(#user_id, $batch)->get();
             foreach ($related as $item)
                 $byKey[$item->getAttribute(#user_id)] ??= $item;
         }

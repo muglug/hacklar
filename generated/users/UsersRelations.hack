@@ -17,8 +17,8 @@ enum class UsersRelations: Hacklar\NamedRelation<Users> {
     >(
         'posts',
         ($model)[defaults] ==> $model->posts()->getResults(),
-        async ($db, $models)[defaults] ==> {
-            $loaded = await Users::loadPosts($db, $models);
+        async ($db, $models, $constraint)[defaults] ==> {
+            $loaded = await Users::loadPosts($db, $models, $constraint);
             return \HH\Lib\Vec\map($models, ($model)[defaults] ==> {
                 if (($model->getAttributes()['id'] ?? null) is null)
                     return vec[];
@@ -38,8 +38,8 @@ enum class UsersRelations: Hacklar\NamedRelation<Users> {
         new Hacklar\AggregateRelationLabel<Users, PostsFields, Posts, ?Posts>(
             'topPost',
             ($model)[defaults] ==> $model->topPost()->getResults(),
-            async ($db, $models)[defaults] ==> {
-                $loaded = await Users::loadTopPost($db, $models);
+            async ($db, $models, $constraint)[defaults] ==> {
+                $loaded = await Users::loadTopPost($db, $models, $constraint);
                 return \HH\Lib\Vec\map($models, ($model)[defaults] ==> {
                     if (($model->getAttributes()['id'] ?? null) is null)
                         return null;
@@ -76,8 +76,9 @@ enum class UsersRelations: Hacklar\NamedRelation<Users> {
     >(
         'followingPosts',
         ($model)[defaults] ==> $model->followingPosts()->getResults(),
-        async ($db, $models)[defaults] ==> {
-            $loaded = await Users::loadFollowingPosts($db, $models);
+        async ($db, $models, $constraint)[defaults] ==> {
+            $loaded =
+                await Users::loadFollowingPosts($db, $models, $constraint);
             return \HH\Lib\Vec\map($models, ($model)[defaults] ==> {
                 if (($model->getAttributes()['id'] ?? null) is null)
                     return vec[];
@@ -111,8 +112,8 @@ enum class UsersRelations: Hacklar\NamedRelation<Users> {
     >(
         'following',
         ($model)[defaults] ==> $model->following()->getResults(),
-        async ($db, $models)[defaults] ==> {
-            $loaded = await Users::loadFollowing($db, $models);
+        async ($db, $models, $constraint)[defaults] ==> {
+            $loaded = await Users::loadFollowing($db, $models, $constraint);
             return \HH\Lib\Vec\map($models, ($model)[defaults] ==> {
                 if (($model->getAttributes()['id'] ?? null) is null)
                     return vec[];
@@ -146,8 +147,8 @@ enum class UsersRelations: Hacklar\NamedRelation<Users> {
     >(
         'profileNote',
         ($model)[defaults] ==> $model->profileNoteRelation()->getResults(),
-        async ($db, $models)[defaults] ==> {
-            $loaded = await Users::loadProfileNote($db, $models);
+        async ($db, $models, $constraint)[defaults] ==> {
+            $loaded = await Users::loadProfileNote($db, $models, $constraint);
             return \HH\Lib\Vec\map($models, ($model)[defaults] ==> {
                 if (($model->getAttributes()['id'] ?? null) is null)
                     return null;
@@ -179,8 +180,8 @@ enum class UsersRelations: Hacklar\NamedRelation<Users> {
     >(
         'notifications',
         ($model)[defaults] ==> $model->notificationsRelation()->getResults(),
-        async ($db, $models)[defaults] ==> {
-            $loaded = await Users::loadNotifications($db, $models);
+        async ($db, $models, $constraint)[defaults] ==> {
+            $loaded = await Users::loadNotifications($db, $models, $constraint);
             return \HH\Lib\Vec\map($models, ($model)[defaults] ==> {
                 if (($model->getAttributes()['id'] ?? null) is null)
                     return vec[];
@@ -211,8 +212,8 @@ enum class UsersRelations: Hacklar\NamedRelation<Users> {
     >(
         'linkedNotes',
         ($model)[defaults] ==> $model->linkedNotes()->getResults(),
-        async ($db, $models)[defaults] ==> {
-            $loaded = await Users::loadLinkedNotes($db, $models);
+        async ($db, $models, $constraint)[defaults] ==> {
+            $loaded = await Users::loadLinkedNotes($db, $models, $constraint);
             return \HH\Lib\Vec\map($models, ($model)[defaults] ==> {
                 if (($model->getAttributes()['id'] ?? null) is null)
                     return vec[];

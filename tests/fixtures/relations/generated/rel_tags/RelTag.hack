@@ -503,7 +503,10 @@ class RelTag extends \Illuminate\Database\Eloquent\Model<RelTagFields, RelTagIns
     public static async function loadPosts(
         Hacklar\Executor $db,
         vec<RelTag> $parents,
+        ?Hacklar\EagerConstraint<RelPostFields, RelPost> $constraint = null,
     ): Awaitable<dict<int, vec<RelPost>>> {
+        $query = RelPost::query($db);
+        if ($constraint is nonnull) $query = $query->callScope($constraint);
         $groups = dict[];
         foreach ($parents as $parent)
             $groups[$parent->getAttribute(#id)] = vec[];
@@ -522,7 +525,7 @@ class RelTag extends \Illuminate\Database\Eloquent\Model<RelTagFields, RelTagIns
         $related = dict[];
         foreach (\HH\Lib\Vec\chunk(vec($keys), 250) as $batch)
             foreach (
-                await RelPost::query($db)->whereIn(#id, $batch)->get() as $item
+                await (clone $query)->whereIn(#id, $batch)->get() as $item
             ) {
                 $key = $item->getAttribute(#id);
                 $related[$key] ??= vec[];
@@ -566,7 +569,10 @@ class RelTag extends \Illuminate\Database\Eloquent\Model<RelTagFields, RelTagIns
     public static async function loadTaggedPosts(
         Hacklar\Executor $db,
         vec<RelTag> $parents,
+        ?Hacklar\EagerConstraint<RelPostFields, RelPost> $constraint = null,
     ): Awaitable<dict<int, vec<RelPost>>> {
+        $query = RelPost::query($db);
+        if ($constraint is nonnull) $query = $query->callScope($constraint);
         $groups = dict[];
         foreach ($parents as $parent) {
             if (($parent->getAttributes()['id'] ?? null) is nonnull)
@@ -588,7 +594,7 @@ class RelTag extends \Illuminate\Database\Eloquent\Model<RelTagFields, RelTagIns
         $related = dict[];
         foreach (\HH\Lib\Vec\chunk(vec($keys), 250) as $batch)
             foreach (
-                await RelPost::query($db)->whereIn(#id, $batch)->get() as $item
+                await (clone $query)->whereIn(#id, $batch)->get() as $item
             ) {
                 $key = $item->getAttribute(#id);
                 $related[$key] ??= vec[];
@@ -632,7 +638,10 @@ class RelTag extends \Illuminate\Database\Eloquent\Model<RelTagFields, RelTagIns
     public static async function loadTaggedImages(
         Hacklar\Executor $db,
         vec<RelTag> $parents,
+        ?Hacklar\EagerConstraint<RelImageFields, RelImage> $constraint = null,
     ): Awaitable<dict<int, vec<RelImage>>> {
+        $query = RelImage::query($db);
+        if ($constraint is nonnull) $query = $query->callScope($constraint);
         $groups = dict[];
         foreach ($parents as $parent) {
             if (($parent->getAttributes()['id'] ?? null) is nonnull)
@@ -654,7 +663,7 @@ class RelTag extends \Illuminate\Database\Eloquent\Model<RelTagFields, RelTagIns
         $related = dict[];
         foreach (\HH\Lib\Vec\chunk(vec($keys), 250) as $batch)
             foreach (
-                await RelImage::query($db)->whereIn(#id, $batch)->get() as $item
+                await (clone $query)->whereIn(#id, $batch)->get() as $item
             ) {
                 $key = $item->getAttribute(#id);
                 $related[$key] ??= vec[];

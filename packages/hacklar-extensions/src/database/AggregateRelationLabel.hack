@@ -1,5 +1,6 @@
 namespace Hacklar;
 
+use namespace HH\Lib\C;
 use type HackCompat\{Scalar};
 
 use type HH\MemberOf;
@@ -13,13 +14,28 @@ type RelationAggregateJoin = shape(
     ?'discriminator' => (string, string),
 );
 
+// A related query constraint, as Laravel's eager-load closures take one.
+type EagerConstraint<TFields, TRelated> = (function(
+    Builder<TFields, TRelated>,
+): mixed);
+
 final class AggregateRelationLabel<TModel, TFields, TRelated, TValue>
     extends RelatedRelationLabel<TModel, TRelated, TValue>
-    implements AggregateRelation<TModel> {
+    implements AggregateRelation<TModel>, ProjectedEagerLoad {
+    // The constraints a constrained selection applies to the related query,
+    // and the label it was made from, which caches the loaded value.
+    private vec<EagerConstraint<TFields, TRelated>> $constraints = vec[];
+    private ?AggregateRelationLabel<TModel, TFields, TRelated, TValue> $base =
+        null;
+
     public function __construct(
         string $name,
         (function(TModel): Awaitable<TValue>) $lazy,
-        (function(Executor, vec<TModel>): Awaitable<vec<TValue>>) $eager,
+        private (function(
+            Executor,
+            vec<TModel>,
+            ?EagerConstraint<TFields, TRelated>,
+        ): Awaitable<vec<TValue>>) $constrainedEager,
         (function(TModel, RelationLabel<TModel, TValue>, TValue): void) $assign,
         (function(mixed): TValue) $decode,
         (function(
@@ -31,7 +47,54 @@ final class AggregateRelationLabel<TModel, TFields, TRelated, TValue>
         private string $relatedKey,
         private ?RelationAggregateJoin $join = null,
     )[write_props] {
-        parent::__construct($name, $lazy, $eager, $assign, $decode, $cached);
+        parent::__construct(
+            $name,
+            $lazy,
+            ($db, $models)[defaults] ==> $constrainedEager($db, $models, null),
+            $assign,
+            $decode,
+            $cached,
+        );
+    }
+
+    // Laravel's with(['relation' => fn($query) => ...]): an eager load of
+    // this relation whose related query the callback narrows. Constraints
+    // stack in order; the loaded value is cached under this relation.
+    public function constrain(
+        EagerConstraint<TFields, TRelated> $constraint,
+    ): this {
+        $selection = clone $this;
+        $selection->base ??= $this;
+        $selection->constraints[] = $constraint;
+        return $selection;
+    }
+
+    public function hasEagerLoadProjection(): bool {
+        return $this->base is nonnull;
+    }
+
+    <<__Override>>
+    public function eagerLoadIdentity(
+    ): AggregateRelationLabel<TModel, TFields, TRelated, TValue> {
+        return $this->base ?? $this;
+    }
+
+    <<__Override>>
+    protected function loadEagerValues(
+        Executor $db,
+        vec<TModel> $models,
+    ): Awaitable<vec<TValue>> {
+        $constraints = $this->constraints;
+        return ($this->constrainedEager)(
+            $db,
+            $models,
+            C\is_empty($constraints)
+                ? null
+                : (Builder<TFields, TRelated> $query) ==> {
+                    foreach ($constraints as $constraint)
+                        $constraint($query);
+                },
+        );
     }
 
     // The key column on the model the relation belongs to.

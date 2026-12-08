@@ -17,8 +17,9 @@ enum class RelPositionRelations: Hacklar\NamedRelation<RelPosition> {
     >(
         'contract',
         ($model)[defaults] ==> $model->contract()->getResults(),
-        async ($db, $models)[defaults] ==> {
-            $loaded = await RelPosition::loadContract($db, $models);
+        async ($db, $models, $constraint)[defaults] ==> {
+            $loaded =
+                await RelPosition::loadContract($db, $models, $constraint);
             return \HH\Lib\Vec\map($models, ($model)[defaults] ==> {
                 if (($model->getAttributes()['id'] ?? null) is null)
                     return null;

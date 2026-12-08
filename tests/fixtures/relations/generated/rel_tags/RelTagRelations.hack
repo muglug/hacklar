@@ -17,8 +17,8 @@ enum class RelTagRelations: Hacklar\NamedRelation<RelTag> {
     >(
         'posts',
         ($model)[defaults] ==> $model->posts()->getResults(),
-        async ($db, $models)[defaults] ==> {
-            $loaded = await RelTag::loadPosts($db, $models);
+        async ($db, $models, $constraint)[defaults] ==> {
+            $loaded = await RelTag::loadPosts($db, $models, $constraint);
             return \HH\Lib\Vec\map($models, ($model)[defaults] ==> {
                 if (($model->getAttributes()['id'] ?? null) is null)
                     return vec[];
@@ -53,8 +53,8 @@ enum class RelTagRelations: Hacklar\NamedRelation<RelTag> {
     >(
         'taggedPosts',
         ($model)[defaults] ==> $model->taggedPosts()->getResults(),
-        async ($db, $models)[defaults] ==> {
-            $loaded = await RelTag::loadTaggedPosts($db, $models);
+        async ($db, $models, $constraint)[defaults] ==> {
+            $loaded = await RelTag::loadTaggedPosts($db, $models, $constraint);
             return \HH\Lib\Vec\map($models, ($model)[defaults] ==> {
                 if (($model->getAttributes()['id'] ?? null) is null)
                     return vec[];
@@ -90,8 +90,8 @@ enum class RelTagRelations: Hacklar\NamedRelation<RelTag> {
     >(
         'taggedImages',
         ($model)[defaults] ==> $model->taggedImages()->getResults(),
-        async ($db, $models)[defaults] ==> {
-            $loaded = await RelTag::loadTaggedImages($db, $models);
+        async ($db, $models, $constraint)[defaults] ==> {
+            $loaded = await RelTag::loadTaggedImages($db, $models, $constraint);
             return \HH\Lib\Vec\map($models, ($model)[defaults] ==> {
                 if (($model->getAttributes()['id'] ?? null) is null)
                     return vec[];

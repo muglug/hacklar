@@ -578,7 +578,10 @@ class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert
     public static async function loadAuthor(
         Hacklar\Executor $db,
         vec<Posts> $parents,
+        ?Hacklar\EagerConstraint<UsersFields, Users> $constraint = null,
     ): Awaitable<dict<int, ?Users>> {
+        $query = Users::query($db);
+        if ($constraint is nonnull) $query = $query->callScope($constraint);
         $byKey = dict[];
         foreach ($parents as $parent) {
             $key = ($parent->getAttributes()['user_id'] ?? null) is null
@@ -587,7 +590,7 @@ class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert
             if ($key is nonnull) $byKey[$key] = null;
         }
         foreach (\HH\Lib\Vec\chunk(\HH\Lib\Vec\keys($byKey), 250) as $batch) {
-            $related = await Users::query($db)->whereIn(#id, $batch)->get();
+            $related = await (clone $query)->whereIn(#id, $batch)->get();
             foreach ($related as $item)
                 $byKey[$item->getAttribute(#id)] ??= $item;
         }
@@ -615,7 +618,10 @@ class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert
     public static async function loadAuthorFollower(
         Hacklar\Executor $db,
         vec<Posts> $parents,
+        ?Hacklar\EagerConstraint<UsersFields, Users> $constraint = null,
     ): Awaitable<dict<int, ?Users>> {
+        $query = Users::query($db);
+        if ($constraint is nonnull) $query = $query->callScope($constraint);
         $groups = dict[];
         foreach ($parents as $parent)
             $groups[$parent->getAttribute(#user_id)] = null;
@@ -634,7 +640,7 @@ class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert
         $related = dict[];
         foreach (\HH\Lib\Vec\chunk(vec($keys), 250) as $batch)
             foreach (
-                await Users::query($db)->whereIn(#id, $batch)->get() as $item
+                await (clone $query)->whereIn(#id, $batch)->get() as $item
             ) {
                 $key = $item->getAttribute(#id);
                 $related[$key] ??= vec[];
@@ -704,14 +710,18 @@ class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert
     public static async function loadNotes(
         Hacklar\Executor $db,
         vec<Posts> $parents,
+        ?Hacklar\EagerConstraint<NotesFields, Notes> $constraint = null,
     ): Awaitable<dict<int, vec<Notes>>> {
+        $query = Notes::query($db);
+        if ($constraint is nonnull)
+            $query = $query->callScope($constraint)->limitPerGroup(#subject_id);
         $groups = dict[];
         foreach ($parents as $parent) {
             if (($parent->getAttributes()['id'] ?? null) is nonnull)
                 $groups[$parent->getAttribute(#id)] = vec[];
         }
         foreach (\HH\Lib\Vec\chunk(\HH\Lib\Vec\keys($groups), 250) as $batch) {
-            $children = await Notes::query($db)->where(#subject_type, 'post')
+            $children = await (clone $query)->where(#subject_type, 'post')
                 ->whereIn(#subject_id, $batch)
                 ->get();
             foreach ($children as $item)
@@ -785,7 +795,10 @@ class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert
     public static async function loadLinkedNotes(
         Hacklar\Executor $db,
         vec<Posts> $parents,
+        ?Hacklar\EagerConstraint<NotesFields, Notes> $constraint = null,
     ): Awaitable<dict<int, vec<Notes>>> {
+        $query = Notes::query($db);
+        if ($constraint is nonnull) $query = $query->callScope($constraint);
         $groups = dict[];
         foreach ($parents as $parent) {
             if (($parent->getAttributes()['id'] ?? null) is nonnull)
@@ -807,7 +820,7 @@ class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert
         $related = dict[];
         foreach (\HH\Lib\Vec\chunk(vec($keys), 250) as $batch)
             foreach (
-                await Notes::query($db)->whereIn(#id, $batch)->get() as $item
+                await (clone $query)->whereIn(#id, $batch)->get() as $item
             ) {
                 $key = $item->getAttribute(#id);
                 $related[$key] ??= vec[];

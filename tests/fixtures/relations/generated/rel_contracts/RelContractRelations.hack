@@ -17,8 +17,8 @@ enum class RelContractRelations: Hacklar\NamedRelation<RelContract> {
     >(
         'user',
         ($model)[defaults] ==> $model->user()->getResults(),
-        async ($db, $models)[defaults] ==> {
-            $loaded = await RelContract::loadUser($db, $models);
+        async ($db, $models, $constraint)[defaults] ==> {
+            $loaded = await RelContract::loadUser($db, $models, $constraint);
             return \HH\Lib\Vec\map($models, ($model)[defaults] ==> {
                 if (($model->getAttributes()['user_id'] ?? null) is null)
                     return null;

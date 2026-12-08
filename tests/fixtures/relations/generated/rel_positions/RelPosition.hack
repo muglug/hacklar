@@ -509,7 +509,11 @@ class RelPosition extends \Illuminate\Database\Eloquent\Model<RelPositionFields,
     public static async function loadContract(
         Hacklar\Executor $db,
         vec<RelPosition> $parents,
+        ?Hacklar\EagerConstraint<RelContractFields, RelContract> $constraint =
+            null,
     ): Awaitable<dict<int, ?RelContract>> {
+        $query = RelContract::query($db);
+        if ($constraint is nonnull) $query = $query->callScope($constraint);
         $groups = dict[];
         foreach ($parents as $parent)
             $groups[$parent->getAttribute(#id)] = null;
@@ -528,8 +532,7 @@ class RelPosition extends \Illuminate\Database\Eloquent\Model<RelPositionFields,
         $related = dict[];
         foreach (\HH\Lib\Vec\chunk(vec($keys), 250) as $batch)
             foreach (
-                await RelContract::query($db)->whereIn(#user_id, $batch)
-                    ->get() as $item
+                await (clone $query)->whereIn(#user_id, $batch)->get() as $item
             ) {
                 $key = $item->getAttribute(#user_id);
                 $related[$key] ??= vec[];

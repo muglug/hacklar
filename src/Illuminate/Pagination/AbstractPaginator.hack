@@ -181,6 +181,54 @@ abstract class AbstractPaginator<TItem>
         self::$queryStringResolver = $resolver;
     }
 
+    // Laravel's loadMorph on the page's models: see Eloquent Collection's
+    // loadMorph(), which takes one morph type's target per call. The items
+    // must be models.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public async function loadMorph<TValue, TRelated>(
+        \Hacklar\MorphToRelationLabel<TItem, TValue> $relation,
+        (function(TValue): ?TRelated) $target,
+        \Hacklar\EagerLoad<TRelated> ...$relations
+    ): Awaitable<this> where TItem as \HackCompat\Database\EloquentModel {
+        await (new \Illuminate\Database\Eloquent\Collection($this->items()))
+            ->loadMorph($relation, $target, ...$relations);
+        return $this;
+    }
+
+    // Laravel's loadMorphCount on the page's models.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public async function loadMorphCount<
+        TValue,
+        TRelatedFields,
+        TRelatedInsert,
+        TRelatedUpdate,
+        TRelated as \Illuminate\Database\Eloquent\Model<
+            TRelatedFields,
+            TRelatedInsert,
+            TRelatedUpdate,
+            TRelated,
+        >,
+    >(
+        \Hacklar\MorphToRelationLabel<TItem, TValue> $relation,
+        (function(TValue): ?TRelated) $target,
+        \Hacklar\AggregateRelation<TRelated> ...$relations
+    ): Awaitable<this> where TItem as \HackCompat\Database\EloquentModel {
+        $items = $this->items();
+        $first = C\first($items);
+        if ($first is null) return $this;
+        foreach (
+            await $relation->morphTargets(
+                $first->getConnection(),
+                $items,
+                $target,
+            ) as $model
+        )
+            await $model->loadCount(...$relations);
+        return $this;
+    }
+
     public function items(): vec<TItem> {
         return $this->items;
     }
