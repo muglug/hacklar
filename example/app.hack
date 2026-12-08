@@ -108,9 +108,6 @@ function migrations(
                 'id' => '006_work',
                 'statements' => vec[
                     checkpointTable(),
-                    Hacklar\Sql::raw(
-                        'CREATE TABLE IF NOT EXISTS lara_schedule (id CHAR(64) PRIMARY KEY, last_slot BIGINT NOT NULL)',
-                    ),
                 ],
             ),
             shape(

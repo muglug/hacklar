@@ -391,6 +391,34 @@
       "git_blob": "658c70ffc57ec4fb74babf00589a498708abe05e",
       "sha256": "3ba2e763b1526d8faddc3ba986b8957d18e616cc07fd76f59afd4c771e3424f8"
     },
+    "src/Illuminate/Console/Events/SchedulePaused.php": {
+      "git_blob": "16e93185ba0c9166d86077b3e9145de72ed4f91b",
+      "sha256": "6145aae30cbe1e460ad18d85d0462f0c59e31ff8516b20b266ad99f008a51a0d"
+    },
+    "src/Illuminate/Console/Events/ScheduleResumed.php": {
+      "git_blob": "d5518549bfc6f6e5ce87c48155fb721a29ae8e48",
+      "sha256": "dd099e7686faae2c89f014a18d12223d4e35206ea71448c04aa60de240272f1a"
+    },
+    "src/Illuminate/Console/Events/ScheduledBackgroundTaskFinished.php": {
+      "git_blob": "b277a6fced651abdb6c9a869c3fa3fdcf1af398b",
+      "sha256": "5acf7df569a4bad774390cfe57c61411a67ec5e175599a75304fbc5579175006"
+    },
+    "src/Illuminate/Console/Events/ScheduledTaskFailed.php": {
+      "git_blob": "fb8e35d4354dd43b3a41a1f904979d0312518d1a",
+      "sha256": "0c3aeb76dd3fcab80ce4833376b5f334f5629eff7f6fb72244aaa5e620ef9447"
+    },
+    "src/Illuminate/Console/Events/ScheduledTaskFinished.php": {
+      "git_blob": "0a56f382fafdca4722bbe0a0047e49bc1f901707",
+      "sha256": "486c8f13910a456eee2dd6a1991fa61fc79e757867706cf77888ab693d0250fb"
+    },
+    "src/Illuminate/Console/Events/ScheduledTaskSkipped.php": {
+      "git_blob": "86405239cf2543de4f9375bc031cd267ff08911a",
+      "sha256": "9589ae98446dadba694fc5e4f5f71222744287c93709fd33a9dc07b257ee5d6e"
+    },
+    "src/Illuminate/Console/Events/ScheduledTaskStarting.php": {
+      "git_blob": "52a34c7746b4a48c182d3d0b09f89ec6f47af30f",
+      "sha256": "3e24d813a74ac1ed3a531c5c6bb08f3aa9223cf3bac4ac13357ef8ecf31c8c79"
+    },
     "src/Illuminate/Console/OutputStyle.php": {
       "git_blob": "2b08d605e7b1d9a98d4c0a56d3b1641cd2d6a01a",
       "sha256": "6bbb7e1fd19da44690344576282912041a42b2ce830c1067691c99ee0fdb139c"
@@ -398,6 +426,94 @@
     "src/Illuminate/Console/Prohibitable.php": {
       "git_blob": "959b3086141c5175d7f5a2cdc5384c0a2e918051",
       "sha256": "ec9e5f670c3b7b2a68fb2a9f98e78116db085da75816f01c9ad7d08506f5f06e"
+    },
+    "src/Illuminate/Console/Scheduling/CacheAware.php": {
+      "git_blob": "862c47f5e2c5fd6bd916ae54f9c71394ec8c7019",
+      "sha256": "ad416b7c898d035308cf38090665ed26620cdb18940ec2215f2d0d66ab30dc62"
+    },
+    "src/Illuminate/Console/Scheduling/CacheEventMutex.php": {
+      "git_blob": "c68f01da4b14ac7e3b6b4fa79ec200304f4db4f1",
+      "sha256": "558b7cd8c0d70727cf99e5cfd867cc3c661bdd23891af1ddea8b781d0557b6a3"
+    },
+    "src/Illuminate/Console/Scheduling/CacheSchedulingMutex.php": {
+      "git_blob": "5202ef2535b7917aab1806bc6a2643b446595c4e",
+      "sha256": "ad731be4d4071eb0c344a667fee66c6693ff0bad1b620f19047c1ff6a9c33ae6"
+    },
+    "src/Illuminate/Console/Scheduling/CallbackEvent.php": {
+      "git_blob": "a24f0eeeaa3fad8fd491fc2dd170d1bbfd03dcfd",
+      "sha256": "47eb18e279ec9563e2e493c394d8433d672d4fe0c18f3c144b0b7aec679137fb"
+    },
+    "src/Illuminate/Console/Scheduling/CommandBuilder.php": {
+      "git_blob": "02f71341253f9fd606e49c83ac76c52f77eecc1c",
+      "sha256": "6a6e827af639f98322c43e52046f125e6513f7fb456536d1ae47911be04c7f3b"
+    },
+    "src/Illuminate/Console/Scheduling/Event.php": {
+      "git_blob": "041d457dca67b1411af9762da6536497c5976858",
+      "sha256": "948444cea2ffd861cc42bcd8dc64333d2fe0aec64d52892d8c5a87f0c77ffc75"
+    },
+    "src/Illuminate/Console/Scheduling/EventMutex.php": {
+      "git_blob": "1840e24206ebe4e81c0f070d79942d762d2df0ff",
+      "sha256": "0297df78a07d4271a33f5f910458dc552e984c88b9227c30f67e145110eb6a85"
+    },
+    "src/Illuminate/Console/Scheduling/ManagesAttributes.php": {
+      "git_blob": "9a9d3535e81605afbfc3e576b5da51cde3a54720",
+      "sha256": "99b4ca6abc9aec24925c2a6f6dd54e80958c9a8fd369c9fba8bd5db4ef5a9f32"
+    },
+    "src/Illuminate/Console/Scheduling/ManagesFrequencies.php": {
+      "git_blob": "57b972323bc1f7aef16bd0dcb5304a8ddd5d2254",
+      "sha256": "40425617ce5e7382bed073b8806ce13b4e0a62643340de8005352060a718f3e6"
+    },
+    "src/Illuminate/Console/Scheduling/PendingEventAttributes.php": {
+      "git_blob": "66996c863ff73cac2d7e7a032054cb0f79e78002",
+      "sha256": "33b424243fca55daeacad3bbce75fad8d42a7f6ab9f69c9f89047e5bbff06027"
+    },
+    "src/Illuminate/Console/Scheduling/Schedule.php": {
+      "git_blob": "991790378a57b1a3df3c25fb332cbb2e4b6e12ad",
+      "sha256": "4d9af0784ee38dd36ed04ec8b42ef845b12402f2d46c89a723370bcefc858738"
+    },
+    "src/Illuminate/Console/Scheduling/ScheduleClearCacheCommand.php": {
+      "git_blob": "9e393e16a6c607c20a8a91b6bb3b2fca9b8b492d",
+      "sha256": "b94fde8ffa43314dea8c90829fab3e22aa377d279adacb52fcf98a158dac526b"
+    },
+    "src/Illuminate/Console/Scheduling/ScheduleFinishCommand.php": {
+      "git_blob": "2fee1ac8fac39258dfe949ab44bcc47c0251333e",
+      "sha256": "416bf22af93e1c6b7ac36c273c0b4ec170715837348033e0626d0b6e08f7ec0e"
+    },
+    "src/Illuminate/Console/Scheduling/ScheduleInterruptCommand.php": {
+      "git_blob": "2469d156b221a52271ffe90bd7447200460c7178",
+      "sha256": "3b7e3a15465f788c8bd99a17970cb5daf1682568002767be66b4f1917924da57"
+    },
+    "src/Illuminate/Console/Scheduling/ScheduleListCommand.php": {
+      "git_blob": "364d1704d9e15de620029aed3e2e3566fe063b4d",
+      "sha256": "0a955c3fa314fe8bfff93e93be671707e3d046a8be6ccb2240d17c5dfbf928ca"
+    },
+    "src/Illuminate/Console/Scheduling/SchedulePauseCommand.php": {
+      "git_blob": "2aba203e3b9eb261d8a00bf8a2368cfb178ae5ac",
+      "sha256": "93730dce7b12db3c3ef69f258120bac04091247fbf133eb210d2c7b878ba0e98"
+    },
+    "src/Illuminate/Console/Scheduling/ScheduleResumeCommand.php": {
+      "git_blob": "3fd4078308a4d938cca0dd38aa257378d006771c",
+      "sha256": "d281c61a731f2ac7e992d86349dee339018c18bb44901c92a58f283dcafa88da"
+    },
+    "src/Illuminate/Console/Scheduling/ScheduleRunCommand.php": {
+      "git_blob": "6ca559201af15eacbb7ae300fd3e6e50bcd542e2",
+      "sha256": "b3f3d290c11a09763b681f420a4d1722a37b8604c26ebf9f6827e14c762b1098"
+    },
+    "src/Illuminate/Console/Scheduling/ScheduleTestCommand.php": {
+      "git_blob": "0da0f7d04aa01bbc1d2125fbb040d198d8efcd02",
+      "sha256": "617ad039530759802f2c37ea3d4c0690857c9d0d173cbf76ede3aa15e7fe8c70"
+    },
+    "src/Illuminate/Console/Scheduling/ScheduleWorkCommand.php": {
+      "git_blob": "307271ce0063b2c15239ab111767e2fb14eb5557",
+      "sha256": "df84a73e2d4dbcdc2ac152575402f7738eb6652b6d65845799b17399da138fad"
+    },
+    "src/Illuminate/Console/Scheduling/ScheduledTaskSkipReason.php": {
+      "git_blob": "00e940ae08481d74535526c9bdf1f834fd7df0fc",
+      "sha256": "9a50318faadd224b70202a751228ddde190315686c039188e51a1f95508686b7"
+    },
+    "src/Illuminate/Console/Scheduling/SchedulingMutex.php": {
+      "git_blob": "ab4e87da55578ce819a8742bb71b20878604b96a",
+      "sha256": "1dfeaae07310cf7caf0b438d80b4d8b2cf685e7405750a5e17c9a58b827ce530"
     },
     "src/Illuminate/Container/Container.php": {
       "git_blob": "26a819ccb69572c9dc4d4b641287946d47a645a5",
@@ -1910,6 +2026,10 @@
     "src/Illuminate/Support/Pluralizer.php": {
       "git_blob": "66aa27cd61a8c2c375fdca7c3e68218c6ba42a04",
       "sha256": "9700500ba42f4fc6df1454ece43d7dd12fa38626ba5e2249182699d940e2c78d"
+    },
+    "src/Illuminate/Support/ProcessUtils.php": {
+      "git_blob": "165e75168a80a75bb28b62545cd93a18db87cd2c",
+      "sha256": "06a448b7f4aee8f0afedf1dc6aed101a5bb8c16f3f749405b6c15af82c8ff18d"
     },
     "src/Illuminate/Support/Queue/Concerns/ResolvesQueueRoutes.php": {
       "git_blob": "641f90dfc95a1629cbd84ebb07e30694d99b5df4",
@@ -23811,6 +23931,232 @@
         }
       }
     },
+    "Illuminate\\Console\\Events\\SchedulePaused": {
+      "kind": "class",
+      "path": "src/Illuminate/Console/Events/SchedulePaused.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {}
+    },
+    "Illuminate\\Console\\Events\\ScheduleResumed": {
+      "kind": "class",
+      "path": "src/Illuminate/Console/Events/ScheduleResumed.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {}
+    },
+    "Illuminate\\Console\\Events\\ScheduledBackgroundTaskFinished": {
+      "kind": "class",
+      "path": "src/Illuminate/Console/Events/ScheduledBackgroundTaskFinished.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Console\\Events\\ScheduledBackgroundTaskFinished",
+          "path": "src/Illuminate/Console/Events/ScheduledBackgroundTaskFinished.php",
+          "line": 14,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "task",
+              "type": "Illuminate\\Console\\Scheduling\\Event",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Console\\Scheduling\\Event"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public Event $task,\n    )"
+        }
+      }
+    },
+    "Illuminate\\Console\\Events\\ScheduledTaskFailed": {
+      "kind": "class",
+      "path": "src/Illuminate/Console/Events/ScheduledTaskFailed.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Console\\Events\\ScheduledTaskFailed",
+          "path": "src/Illuminate/Console/Events/ScheduledTaskFailed.php",
+          "line": 17,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "task",
+              "type": "Illuminate\\Console\\Scheduling\\Event",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Console\\Scheduling\\Event"
+            },
+            {
+              "name": "exception",
+              "type": "Throwable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Throwable"
+            },
+            {
+              "name": "runtime",
+              "type": "?float",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "float|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public Event $task,\n        public Throwable $exception,\n        public ?float $runtime = null,\n    )"
+        }
+      }
+    },
+    "Illuminate\\Console\\Events\\ScheduledTaskFinished": {
+      "kind": "class",
+      "path": "src/Illuminate/Console/Events/ScheduledTaskFinished.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Console\\Events\\ScheduledTaskFinished",
+          "path": "src/Illuminate/Console/Events/ScheduledTaskFinished.php",
+          "line": 15,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "task",
+              "type": "Illuminate\\Console\\Scheduling\\Event",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Console\\Scheduling\\Event"
+            },
+            {
+              "name": "runtime",
+              "type": "float",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "float"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public Event $task,\n        public float $runtime,\n    )"
+        }
+      }
+    },
+    "Illuminate\\Console\\Events\\ScheduledTaskSkipped": {
+      "kind": "class",
+      "path": "src/Illuminate/Console/Events/ScheduledTaskSkipped.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Console\\Events\\ScheduledTaskSkipped",
+          "path": "src/Illuminate/Console/Events/ScheduledTaskSkipped.php",
+          "line": 15,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "task",
+              "type": "Illuminate\\Console\\Scheduling\\Event",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Console\\Scheduling\\Event"
+            },
+            {
+              "name": "reason",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Console\\Scheduling\\ScheduledTaskSkipReason|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public Event $task,\n        public $reason = null,\n    )"
+        }
+      }
+    },
+    "Illuminate\\Console\\Events\\ScheduledTaskStarting": {
+      "kind": "class",
+      "path": "src/Illuminate/Console/Events/ScheduledTaskStarting.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Console\\Events\\ScheduledTaskStarting",
+          "path": "src/Illuminate/Console/Events/ScheduledTaskStarting.php",
+          "line": 14,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "task",
+              "type": "Illuminate\\Console\\Scheduling\\Event",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Console\\Scheduling\\Event"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public Event $task,\n    )"
+        }
+      }
+    },
     "Illuminate\\Console\\OutputStyle": {
       "kind": "class",
       "path": "src/Illuminate/Console/OutputStyle.php",
@@ -24138,6 +24484,5303 @@
           "return_type": "",
           "doc_return": "bool",
           "signature": "function isProhibited(bool $quiet = false)"
+        }
+      }
+    },
+    "Illuminate\\Console\\Scheduling\\CacheAware": {
+      "kind": "interface",
+      "path": "src/Illuminate/Console/Scheduling/CacheAware.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "useStore": {
+          "origin": "Illuminate\\Console\\Scheduling\\CacheAware",
+          "path": "src/Illuminate/Console/Scheduling/CacheAware.php",
+          "line": 13,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "store",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function useStore($store)"
+        }
+      }
+    },
+    "Illuminate\\Console\\Scheduling\\CacheEventMutex": {
+      "kind": "class",
+      "path": "src/Illuminate/Console/Scheduling/CacheEventMutex.php",
+      "line": 9,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Console\\Scheduling\\EventMutex",
+        "Illuminate\\Console\\Scheduling\\CacheAware"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Console\\Scheduling\\CacheEventMutex",
+          "path": "src/Illuminate/Console/Scheduling/CacheEventMutex.php",
+          "line": 30,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "cache",
+              "type": "Illuminate\\Contracts\\Cache\\Factory",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Cache\\Factory"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(Cache $cache)"
+        },
+        "create": {
+          "origin": "Illuminate\\Console\\Scheduling\\CacheEventMutex",
+          "path": "src/Illuminate/Console/Scheduling/CacheEventMutex.php",
+          "line": 41,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "event",
+              "type": "Event",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Console\\Scheduling\\Event"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function create(Event $event)"
+        },
+        "exists": {
+          "origin": "Illuminate\\Console\\Scheduling\\CacheEventMutex",
+          "path": "src/Illuminate/Console/Scheduling/CacheEventMutex.php",
+          "line": 60,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "event",
+              "type": "Event",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Console\\Scheduling\\Event"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function exists(Event $event)"
+        },
+        "forget": {
+          "origin": "Illuminate\\Console\\Scheduling\\CacheEventMutex",
+          "path": "src/Illuminate/Console/Scheduling/CacheEventMutex.php",
+          "line": 80,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "event",
+              "type": "Event",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Console\\Scheduling\\Event"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function forget(Event $event)"
+        },
+        "shouldUseLocks": {
+          "origin": "Illuminate\\Console\\Scheduling\\CacheEventMutex",
+          "path": "src/Illuminate/Console/Scheduling/CacheEventMutex.php",
+          "line": 99,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "store",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Cache\\Store"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function shouldUseLocks($store)"
+        },
+        "useStore": {
+          "origin": "Illuminate\\Console\\Scheduling\\CacheEventMutex",
+          "path": "src/Illuminate/Console/Scheduling/CacheEventMutex.php",
+          "line": 110,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "store",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function useStore($store)"
+        }
+      }
+    },
+    "Illuminate\\Console\\Scheduling\\CacheSchedulingMutex": {
+      "kind": "class",
+      "path": "src/Illuminate/Console/Scheduling/CacheSchedulingMutex.php",
+      "line": 10,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Console\\Scheduling\\SchedulingMutex",
+        "Illuminate\\Console\\Scheduling\\CacheAware"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Console\\Scheduling\\CacheSchedulingMutex",
+          "path": "src/Illuminate/Console/Scheduling/CacheSchedulingMutex.php",
+          "line": 31,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "cache",
+              "type": "Illuminate\\Contracts\\Cache\\Factory",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Cache\\Factory"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(Cache $cache)"
+        },
+        "create": {
+          "origin": "Illuminate\\Console\\Scheduling\\CacheSchedulingMutex",
+          "path": "src/Illuminate/Console/Scheduling/CacheSchedulingMutex.php",
+          "line": 43,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "event",
+              "type": "Event",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Console\\Scheduling\\Event"
+            },
+            {
+              "name": "time",
+              "type": "DateTimeInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "DateTimeInterface"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function create(Event $event, DateTimeInterface $time)"
+        },
+        "exists": {
+          "origin": "Illuminate\\Console\\Scheduling\\CacheSchedulingMutex",
+          "path": "src/Illuminate/Console/Scheduling/CacheSchedulingMutex.php",
+          "line": 65,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "event",
+              "type": "Event",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Console\\Scheduling\\Event"
+            },
+            {
+              "name": "time",
+              "type": "DateTimeInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "DateTimeInterface"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function exists(Event $event, DateTimeInterface $time)"
+        },
+        "shouldUseLocks": {
+          "origin": "Illuminate\\Console\\Scheduling\\CacheSchedulingMutex",
+          "path": "src/Illuminate/Console/Scheduling/CacheSchedulingMutex.php",
+          "line": 84,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "store",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Cache\\Store"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function shouldUseLocks($store)"
+        },
+        "useStore": {
+          "origin": "Illuminate\\Console\\Scheduling\\CacheSchedulingMutex",
+          "path": "src/Illuminate/Console/Scheduling/CacheSchedulingMutex.php",
+          "line": 95,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "store",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function useStore($store)"
+        }
+      }
+    },
+    "Illuminate\\Console\\Scheduling\\CallbackEvent": {
+      "kind": "class",
+      "path": "src/Illuminate/Console/Scheduling/CallbackEvent.php",
+      "line": 12,
+      "parents": [
+        "Illuminate\\Console\\Scheduling\\Event"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Console\\Scheduling\\CallbackEvent",
+          "path": "src/Illuminate/Console/Scheduling/CallbackEvent.php",
+          "line": 52,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "mutex",
+              "type": "EventMutex",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Console\\Scheduling\\EventMutex"
+            },
+            {
+              "name": "callback",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|callable"
+            },
+            {
+              "name": "parameters",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "timezone",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\DateTimeZone|string|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(EventMutex $mutex, $callback, array $parameters = [], $timezone = null)"
+        },
+        "run": {
+          "origin": "Illuminate\\Console\\Scheduling\\CallbackEvent",
+          "path": "src/Illuminate/Console/Scheduling/CallbackEvent.php",
+          "line": 74,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "container",
+              "type": "Illuminate\\Contracts\\Container\\Container",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Container\\Container"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function run(Container $container)"
+        },
+        "shouldSkipDueToOverlapping": {
+          "origin": "Illuminate\\Console\\Scheduling\\CallbackEvent",
+          "path": "src/Illuminate/Console/Scheduling/CallbackEvent.php",
+          "line": 90,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function shouldSkipDueToOverlapping()"
+        },
+        "runInBackground": {
+          "origin": "Illuminate\\Console\\Scheduling\\CallbackEvent",
+          "path": "src/Illuminate/Console/Scheduling/CallbackEvent.php",
+          "line": 102,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function runInBackground()"
+        },
+        "execute": {
+          "origin": "Illuminate\\Console\\Scheduling\\CallbackEvent",
+          "path": "src/Illuminate/Console/Scheduling/CallbackEvent.php",
+          "line": 113,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "container",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Container\\Container"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function execute($container)"
+        },
+        "withoutOverlapping": {
+          "origin": "Illuminate\\Console\\Scheduling\\CallbackEvent",
+          "path": "src/Illuminate/Console/Scheduling/CallbackEvent.php",
+          "line": 141,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "expiresAt",
+              "type": "",
+              "optional": true,
+              "default": "1440",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "releaseOnTerminationSignals",
+              "type": "",
+              "optional": true,
+              "default": "true",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function withoutOverlapping($expiresAt = 1440, $releaseOnTerminationSignals = true)"
+        },
+        "onOneServer": {
+          "origin": "Illuminate\\Console\\Scheduling\\CallbackEvent",
+          "path": "src/Illuminate/Console/Scheduling/CallbackEvent.php",
+          "line": 159,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function onOneServer()"
+        },
+        "getSummaryForDisplay": {
+          "origin": "Illuminate\\Console\\Scheduling\\CallbackEvent",
+          "path": "src/Illuminate/Console/Scheduling/CallbackEvent.php",
+          "line": 175,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getSummaryForDisplay()"
+        },
+        "mutexName": {
+          "origin": "Illuminate\\Console\\Scheduling\\CallbackEvent",
+          "path": "src/Illuminate/Console/Scheduling/CallbackEvent.php",
+          "line": 189,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function mutexName()"
+        },
+        "removeMutex": {
+          "origin": "Illuminate\\Console\\Scheduling\\CallbackEvent",
+          "path": "src/Illuminate/Console/Scheduling/CallbackEvent.php",
+          "line": 199,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function removeMutex()"
+        }
+      }
+    },
+    "Illuminate\\Console\\Scheduling\\CommandBuilder": {
+      "kind": "class",
+      "path": "src/Illuminate/Console/Scheduling/CommandBuilder.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "buildCommand": {
+          "origin": "Illuminate\\Console\\Scheduling\\CommandBuilder",
+          "path": "src/Illuminate/Console/Scheduling/CommandBuilder.php",
+          "line": 16,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "event",
+              "type": "Event",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Console\\Scheduling\\Event"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function buildCommand(Event $event)"
+        },
+        "buildForegroundCommand": {
+          "origin": "Illuminate\\Console\\Scheduling\\CommandBuilder",
+          "path": "src/Illuminate/Console/Scheduling/CommandBuilder.php",
+          "line": 31,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "event",
+              "type": "Event",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Console\\Scheduling\\Event"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function buildForegroundCommand(Event $event)"
+        },
+        "buildBackgroundCommand": {
+          "origin": "Illuminate\\Console\\Scheduling\\CommandBuilder",
+          "path": "src/Illuminate/Console/Scheduling/CommandBuilder.php",
+          "line": 46,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "event",
+              "type": "Event",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Console\\Scheduling\\Event"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function buildBackgroundCommand(Event $event)"
+        },
+        "ensureCorrectUser": {
+          "origin": "Illuminate\\Console\\Scheduling\\CommandBuilder",
+          "path": "src/Illuminate/Console/Scheduling/CommandBuilder.php",
+          "line": 71,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "event",
+              "type": "Event",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Console\\Scheduling\\Event"
+            },
+            {
+              "name": "command",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function ensureCorrectUser(Event $event, $command)"
+        }
+      }
+    },
+    "Illuminate\\Console\\Scheduling\\Event": {
+      "kind": "class",
+      "path": "src/Illuminate/Console/Scheduling/Event.php",
+      "line": 26,
+      "parents": [],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Support\\Traits\\Macroable",
+        "Illuminate\\Console\\Scheduling\\ManagesAttributes",
+        "Illuminate\\Console\\Scheduling\\ManagesFrequencies",
+        "Illuminate\\Support\\Traits\\ReflectsClosures",
+        "Illuminate\\Support\\Traits\\Tappable"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Console\\Scheduling\\Event",
+          "path": "src/Illuminate/Console/Scheduling/Event.php",
+          "line": 109,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "mutex",
+              "type": "EventMutex",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Console\\Scheduling\\EventMutex"
+            },
+            {
+              "name": "command",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "timezone",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\DateTimeZone|string|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(EventMutex $mutex, $command, $timezone = null)"
+        },
+        "getDefaultOutput": {
+          "origin": "Illuminate\\Console\\Scheduling\\Event",
+          "path": "src/Illuminate/Console/Scheduling/Event.php",
+          "line": 123,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getDefaultOutput()"
+        },
+        "run": {
+          "origin": "Illuminate\\Console\\Scheduling\\Event",
+          "path": "src/Illuminate/Console/Scheduling/Event.php",
+          "line": 136,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "container",
+              "type": "Illuminate\\Contracts\\Container\\Container",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Container\\Container"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function run(Container $container)"
+        },
+        "shouldSkipDueToOverlapping": {
+          "origin": "Illuminate\\Console\\Scheduling\\Event",
+          "path": "src/Illuminate/Console/Scheduling/Event.php",
+          "line": 160,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function shouldSkipDueToOverlapping()"
+        },
+        "isRepeatable": {
+          "origin": "Illuminate\\Console\\Scheduling\\Event",
+          "path": "src/Illuminate/Console/Scheduling/Event.php",
+          "line": 170,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isRepeatable()"
+        },
+        "shouldRepeatNow": {
+          "origin": "Illuminate\\Console\\Scheduling\\Event",
+          "path": "src/Illuminate/Console/Scheduling/Event.php",
+          "line": 180,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function shouldRepeatNow()"
+        },
+        "start": {
+          "origin": "Illuminate\\Console\\Scheduling\\Event",
+          "path": "src/Illuminate/Console/Scheduling/Event.php",
+          "line": 194,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "container",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Container\\Container"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function start($container)"
+        },
+        "execute": {
+          "origin": "Illuminate\\Console\\Scheduling\\Event",
+          "path": "src/Illuminate/Console/Scheduling/Event.php",
+          "line": 213,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "container",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Container\\Container"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function execute($container)"
+        },
+        "finish": {
+          "origin": "Illuminate\\Console\\Scheduling\\Event",
+          "path": "src/Illuminate/Console/Scheduling/Event.php",
+          "line": 251,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "container",
+              "type": "Illuminate\\Contracts\\Container\\Container",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Container\\Container"
+            },
+            {
+              "name": "exitCode",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function finish(Container $container, $exitCode)"
+        },
+        "callBeforeCallbacks": {
+          "origin": "Illuminate\\Console\\Scheduling\\Event",
+          "path": "src/Illuminate/Console/Scheduling/Event.php",
+          "line": 268,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "container",
+              "type": "Illuminate\\Contracts\\Container\\Container",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Container\\Container"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function callBeforeCallbacks(Container $container)"
+        },
+        "callAfterCallbacks": {
+          "origin": "Illuminate\\Console\\Scheduling\\Event",
+          "path": "src/Illuminate/Console/Scheduling/Event.php",
+          "line": 281,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "container",
+              "type": "Illuminate\\Contracts\\Container\\Container",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Container\\Container"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function callAfterCallbacks(Container $container)"
+        },
+        "buildCommand": {
+          "origin": "Illuminate\\Console\\Scheduling\\Event",
+          "path": "src/Illuminate/Console/Scheduling/Event.php",
+          "line": 293,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function buildCommand()"
+        },
+        "isDue": {
+          "origin": "Illuminate\\Console\\Scheduling\\Event",
+          "path": "src/Illuminate/Console/Scheduling/Event.php",
+          "line": 304,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "app",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Foundation\\Application"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isDue($app)"
+        },
+        "runsInMaintenanceMode": {
+          "origin": "Illuminate\\Console\\Scheduling\\Event",
+          "path": "src/Illuminate/Console/Scheduling/Event.php",
+          "line": 319,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function runsInMaintenanceMode()"
+        },
+        "runsWhenPaused": {
+          "origin": "Illuminate\\Console\\Scheduling\\Event",
+          "path": "src/Illuminate/Console/Scheduling/Event.php",
+          "line": 329,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function runsWhenPaused()"
+        },
+        "expressionPasses": {
+          "origin": "Illuminate\\Console\\Scheduling\\Event",
+          "path": "src/Illuminate/Console/Scheduling/Event.php",
+          "line": 339,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function expressionPasses()"
+        },
+        "runsInEnvironment": {
+          "origin": "Illuminate\\Console\\Scheduling\\Event",
+          "path": "src/Illuminate/Console/Scheduling/Event.php",
+          "line": 356,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "environment",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function runsInEnvironment($environment)"
+        },
+        "filtersPass": {
+          "origin": "Illuminate\\Console\\Scheduling\\Event",
+          "path": "src/Illuminate/Console/Scheduling/Event.php",
+          "line": 367,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "app",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Foundation\\Application"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function filtersPass($app)"
+        },
+        "storeOutput": {
+          "origin": "Illuminate\\Console\\Scheduling\\Event",
+          "path": "src/Illuminate/Console/Scheduling/Event.php",
+          "line": 380,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function storeOutput()"
+        },
+        "sendOutputTo": {
+          "origin": "Illuminate\\Console\\Scheduling\\Event",
+          "path": "src/Illuminate/Console/Scheduling/Event.php",
+          "line": 394,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "location",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "append",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function sendOutputTo($location, $append = false)"
+        },
+        "appendOutputTo": {
+          "origin": "Illuminate\\Console\\Scheduling\\Event",
+          "path": "src/Illuminate/Console/Scheduling/Event.php",
+          "line": 409,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "location",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function appendOutputTo($location)"
+        },
+        "emailOutputTo": {
+          "origin": "Illuminate\\Console\\Scheduling\\Event",
+          "path": "src/Illuminate/Console/Scheduling/Event.php",
+          "line": 423,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "addresses",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "onlyIfOutputExists",
+              "type": "",
+              "optional": true,
+              "default": "true",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function emailOutputTo($addresses, $onlyIfOutputExists = true)"
+        },
+        "emailWrittenOutputTo": {
+          "origin": "Illuminate\\Console\\Scheduling\\Event",
+          "path": "src/Illuminate/Console/Scheduling/Event.php",
+          "line": 442,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "addresses",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function emailWrittenOutputTo($addresses)"
+        },
+        "emailOutputOnFailure": {
+          "origin": "Illuminate\\Console\\Scheduling\\Event",
+          "path": "src/Illuminate/Console/Scheduling/Event.php",
+          "line": 453,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "addresses",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function emailOutputOnFailure($addresses)"
+        },
+        "ensureOutputIsBeingCaptured": {
+          "origin": "Illuminate\\Console\\Scheduling\\Event",
+          "path": "src/Illuminate/Console/Scheduling/Event.php",
+          "line": 469,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function ensureOutputIsBeingCaptured()"
+        },
+        "emailOutput": {
+          "origin": "Illuminate\\Console\\Scheduling\\Event",
+          "path": "src/Illuminate/Console/Scheduling/Event.php",
+          "line": 484,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "mailer",
+              "type": "Illuminate\\Contracts\\Mail\\Mailer",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Mail\\Mailer"
+            },
+            {
+              "name": "addresses",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "onlyIfOutputExists",
+              "type": "",
+              "optional": true,
+              "default": "true",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function emailOutput(Mailer $mailer, $addresses, $onlyIfOutputExists = true)"
+        },
+        "getEmailSubject": {
+          "origin": "Illuminate\\Console\\Scheduling\\Event",
+          "path": "src/Illuminate/Console/Scheduling/Event.php",
+          "line": 502,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getEmailSubject()"
+        },
+        "pingBefore": {
+          "origin": "Illuminate\\Console\\Scheduling\\Event",
+          "path": "src/Illuminate/Console/Scheduling/Event.php",
+          "line": 517,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "url",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function pingBefore($url)"
+        },
+        "pingBeforeIf": {
+          "origin": "Illuminate\\Console\\Scheduling\\Event",
+          "path": "src/Illuminate/Console/Scheduling/Event.php",
+          "line": 529,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            },
+            {
+              "name": "url",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function pingBeforeIf($value, $url)"
+        },
+        "thenPing": {
+          "origin": "Illuminate\\Console\\Scheduling\\Event",
+          "path": "src/Illuminate/Console/Scheduling/Event.php",
+          "line": 540,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "url",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function thenPing($url)"
+        },
+        "thenPingIf": {
+          "origin": "Illuminate\\Console\\Scheduling\\Event",
+          "path": "src/Illuminate/Console/Scheduling/Event.php",
+          "line": 552,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            },
+            {
+              "name": "url",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function thenPingIf($value, $url)"
+        },
+        "pingOnSuccess": {
+          "origin": "Illuminate\\Console\\Scheduling\\Event",
+          "path": "src/Illuminate/Console/Scheduling/Event.php",
+          "line": 563,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "url",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function pingOnSuccess($url)"
+        },
+        "pingOnSuccessIf": {
+          "origin": "Illuminate\\Console\\Scheduling\\Event",
+          "path": "src/Illuminate/Console/Scheduling/Event.php",
+          "line": 575,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            },
+            {
+              "name": "url",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function pingOnSuccessIf($value, $url)"
+        },
+        "pingOnFailure": {
+          "origin": "Illuminate\\Console\\Scheduling\\Event",
+          "path": "src/Illuminate/Console/Scheduling/Event.php",
+          "line": 586,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "url",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function pingOnFailure($url)"
+        },
+        "pingOnFailureIf": {
+          "origin": "Illuminate\\Console\\Scheduling\\Event",
+          "path": "src/Illuminate/Console/Scheduling/Event.php",
+          "line": 598,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            },
+            {
+              "name": "url",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function pingOnFailureIf($value, $url)"
+        },
+        "pingCallback": {
+          "origin": "Illuminate\\Console\\Scheduling\\Event",
+          "path": "src/Illuminate/Console/Scheduling/Event.php",
+          "line": 609,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "url",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "Closure",
+          "signature": "function pingCallback($url)"
+        },
+        "getHttpClient": {
+          "origin": "Illuminate\\Console\\Scheduling\\Event",
+          "path": "src/Illuminate/Console/Scheduling/Event.php",
+          "line": 626,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "container",
+              "type": "Illuminate\\Contracts\\Container\\Container",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Container\\Container"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\GuzzleHttp\\ClientInterface",
+          "signature": "function getHttpClient(Container $container)"
+        },
+        "before": {
+          "origin": "Illuminate\\Console\\Scheduling\\Event",
+          "path": "src/Illuminate/Console/Scheduling/Event.php",
+          "line": 645,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function before(Closure $callback)"
+        },
+        "after": {
+          "origin": "Illuminate\\Console\\Scheduling\\Event",
+          "path": "src/Illuminate/Console/Scheduling/Event.php",
+          "line": 658,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function after(Closure $callback)"
+        },
+        "then": {
+          "origin": "Illuminate\\Console\\Scheduling\\Event",
+          "path": "src/Illuminate/Console/Scheduling/Event.php",
+          "line": 669,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function then(Closure $callback)"
+        },
+        "thenWithOutput": {
+          "origin": "Illuminate\\Console\\Scheduling\\Event",
+          "path": "src/Illuminate/Console/Scheduling/Event.php",
+          "line": 689,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            },
+            {
+              "name": "onlyIfOutputExists",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function thenWithOutput(Closure $callback, $onlyIfOutputExists = false)"
+        },
+        "onSuccess": {
+          "origin": "Illuminate\\Console\\Scheduling\\Event",
+          "path": "src/Illuminate/Console/Scheduling/Event.php",
+          "line": 702,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function onSuccess(Closure $callback)"
+        },
+        "onSuccessWithOutput": {
+          "origin": "Illuminate\\Console\\Scheduling\\Event",
+          "path": "src/Illuminate/Console/Scheduling/Event.php",
+          "line": 724,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            },
+            {
+              "name": "onlyIfOutputExists",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function onSuccessWithOutput(Closure $callback, $onlyIfOutputExists = false)"
+        },
+        "onFailure": {
+          "origin": "Illuminate\\Console\\Scheduling\\Event",
+          "path": "src/Illuminate/Console/Scheduling/Event.php",
+          "line": 737,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function onFailure(Closure $callback)"
+        },
+        "onFailureWithOutput": {
+          "origin": "Illuminate\\Console\\Scheduling\\Event",
+          "path": "src/Illuminate/Console/Scheduling/Event.php",
+          "line": 759,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            },
+            {
+              "name": "onlyIfOutputExists",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function onFailureWithOutput(Closure $callback, $onlyIfOutputExists = false)"
+        },
+        "withOutputCallback": {
+          "origin": "Illuminate\\Console\\Scheduling\\Event",
+          "path": "src/Illuminate/Console/Scheduling/Event.php",
+          "line": 773,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            },
+            {
+              "name": "onlyIfOutputExists",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "Closure",
+          "signature": "function withOutputCallback(Closure $callback, $onlyIfOutputExists = false)"
+        },
+        "callEventCallback": {
+          "origin": "Illuminate\\Console\\Scheduling\\Event",
+          "path": "src/Illuminate/Console/Scheduling/Event.php",
+          "line": 792,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "container",
+              "type": "Illuminate\\Contracts\\Container\\Container",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Container\\Container"
+            },
+            {
+              "name": "callback",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            },
+            {
+              "name": "parameters",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, mixed>"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function callEventCallback(Container $container, callable $callback, array $parameters = [])"
+        },
+        "eventParametersForCallback": {
+          "origin": "Illuminate\\Console\\Scheduling\\Event",
+          "path": "src/Illuminate/Console/Scheduling/Event.php",
+          "line": 809,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function eventParametersForCallback(Closure $callback)"
+        },
+        "getSummaryForDisplay": {
+          "origin": "Illuminate\\Console\\Scheduling\\Event",
+          "path": "src/Illuminate/Console/Scheduling/Event.php",
+          "line": 827,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getSummaryForDisplay()"
+        },
+        "nextRunDate": {
+          "origin": "Illuminate\\Console\\Scheduling\\Event",
+          "path": "src/Illuminate/Console/Scheduling/Event.php",
+          "line": 844,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "currentTime",
+              "type": "",
+              "optional": true,
+              "default": "'now'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\DateTimeInterface|string"
+            },
+            {
+              "name": "nth",
+              "type": "",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "allowCurrentDate",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Support\\Carbon",
+          "signature": "function nextRunDate($currentTime = 'now', $nth = 0, $allowCurrentDate = false)"
+        },
+        "getExpression": {
+          "origin": "Illuminate\\Console\\Scheduling\\Event",
+          "path": "src/Illuminate/Console/Scheduling/Event.php",
+          "line": 855,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getExpression()"
+        },
+        "preventOverlapsUsing": {
+          "origin": "Illuminate\\Console\\Scheduling\\Event",
+          "path": "src/Illuminate/Console/Scheduling/Event.php",
+          "line": 866,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "mutex",
+              "type": "EventMutex",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Console\\Scheduling\\EventMutex"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function preventOverlapsUsing(EventMutex $mutex)"
+        },
+        "mutexName": {
+          "origin": "Illuminate\\Console\\Scheduling\\Event",
+          "path": "src/Illuminate/Console/Scheduling/Event.php",
+          "line": 878,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function mutexName()"
+        },
+        "createMutexNameUsing": {
+          "origin": "Illuminate\\Console\\Scheduling\\Event",
+          "path": "src/Illuminate/Console/Scheduling/Event.php",
+          "line": 896,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "mutexName",
+              "type": "Closure|string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure|string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function createMutexNameUsing(Closure|string $mutexName)"
+        },
+        "ensureMutexIsReleasedOnSignal": {
+          "origin": "Illuminate\\Console\\Scheduling\\Event",
+          "path": "src/Illuminate/Console/Scheduling/Event.php",
+          "line": 908,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function ensureMutexIsReleasedOnSignal()"
+        },
+        "removeMutex": {
+          "origin": "Illuminate\\Console\\Scheduling\\Event",
+          "path": "src/Illuminate/Console/Scheduling/Event.php",
+          "line": 932,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function removeMutex()"
+        },
+        "normalizeCommand": {
+          "origin": "Illuminate\\Console\\Scheduling\\Event",
+          "path": "src/Illuminate/Console/Scheduling/Event.php",
+          "line": 945,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "command",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function normalizeCommand($command)"
+        }
+      }
+    },
+    "Illuminate\\Console\\Scheduling\\EventMutex": {
+      "kind": "interface",
+      "path": "src/Illuminate/Console/Scheduling/EventMutex.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "create": {
+          "origin": "Illuminate\\Console\\Scheduling\\EventMutex",
+          "path": "src/Illuminate/Console/Scheduling/EventMutex.php",
+          "line": 13,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "event",
+              "type": "Event",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Console\\Scheduling\\Event"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function create(Event $event)"
+        },
+        "exists": {
+          "origin": "Illuminate\\Console\\Scheduling\\EventMutex",
+          "path": "src/Illuminate/Console/Scheduling/EventMutex.php",
+          "line": 21,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "event",
+              "type": "Event",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Console\\Scheduling\\Event"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function exists(Event $event)"
+        },
+        "forget": {
+          "origin": "Illuminate\\Console\\Scheduling\\EventMutex",
+          "path": "src/Illuminate/Console/Scheduling/EventMutex.php",
+          "line": 29,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "event",
+              "type": "Event",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Console\\Scheduling\\Event"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function forget(Event $event)"
+        }
+      }
+    },
+    "Illuminate\\Console\\Scheduling\\ManagesAttributes": {
+      "kind": "trait",
+      "path": "src/Illuminate/Console/Scheduling/ManagesAttributes.php",
+      "line": 9,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "user": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesAttributes",
+          "path": "src/Illuminate/Console/Scheduling/ManagesAttributes.php",
+          "line": 129,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "user",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function user($user)"
+        },
+        "environments": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesAttributes",
+          "path": "src/Illuminate/Console/Scheduling/ManagesAttributes.php",
+          "line": 142,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "environments",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\UnitEnum|string|array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function environments($environments)"
+        },
+        "evenInMaintenanceMode": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesAttributes",
+          "path": "src/Illuminate/Console/Scheduling/ManagesAttributes.php",
+          "line": 156,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function evenInMaintenanceMode()"
+        },
+        "evenWhenPaused": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesAttributes",
+          "path": "src/Illuminate/Console/Scheduling/ManagesAttributes.php",
+          "line": 168,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function evenWhenPaused()"
+        },
+        "withoutOverlapping": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesAttributes",
+          "path": "src/Illuminate/Console/Scheduling/ManagesAttributes.php",
+          "line": 184,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "expiresAt",
+              "type": "",
+              "optional": true,
+              "default": "1440",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "releaseOnTerminationSignals",
+              "type": "",
+              "optional": true,
+              "default": "true",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function withoutOverlapping($expiresAt = 1440, $releaseOnTerminationSignals = true)"
+        },
+        "onOneServer": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesAttributes",
+          "path": "src/Illuminate/Console/Scheduling/ManagesAttributes.php",
+          "line": 202,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function onOneServer()"
+        },
+        "runInBackground": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesAttributes",
+          "path": "src/Illuminate/Console/Scheduling/ManagesAttributes.php",
+          "line": 214,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function runInBackground()"
+        },
+        "when": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesAttributes",
+          "path": "src/Illuminate/Console/Scheduling/ManagesAttributes.php",
+          "line": 227,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Closure|bool"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function when($callback)"
+        },
+        "skip": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesAttributes",
+          "path": "src/Illuminate/Console/Scheduling/ManagesAttributes.php",
+          "line": 242,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Closure|bool"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function skip($callback)"
+        },
+        "name": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesAttributes",
+          "path": "src/Illuminate/Console/Scheduling/ManagesAttributes.php",
+          "line": 257,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "description",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function name($description)"
+        },
+        "description": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesAttributes",
+          "path": "src/Illuminate/Console/Scheduling/ManagesAttributes.php",
+          "line": 268,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "description",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function description($description)"
+        },
+        "withAttributes": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesAttributes",
+          "path": "src/Illuminate/Console/Scheduling/ManagesAttributes.php",
+          "line": 281,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "attributes",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<array-key, mixed>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function withAttributes($attributes)"
+        }
+      }
+    },
+    "Illuminate\\Console\\Scheduling\\ManagesFrequencies": {
+      "kind": "trait",
+      "path": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+      "line": 10,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "cron": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesFrequencies",
+          "path": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+          "line": 18,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "expression",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function cron($expression)"
+        },
+        "between": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesFrequencies",
+          "path": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+          "line": 32,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "startTime",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "endTime",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function between($startTime, $endTime)"
+        },
+        "unlessBetween": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesFrequencies",
+          "path": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+          "line": 44,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "startTime",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "endTime",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function unlessBetween($startTime, $endTime)"
+        },
+        "inTimeInterval": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesFrequencies",
+          "path": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+          "line": 56,
+          "visibility": "private",
+          "static": false,
+          "parameters": [
+            {
+              "name": "startTime",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "endTime",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Closure",
+          "signature": "function inTimeInterval($startTime, $endTime)"
+        },
+        "everySecond": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesFrequencies",
+          "path": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+          "line": 89,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function everySecond()"
+        },
+        "everyTwoSeconds": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesFrequencies",
+          "path": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+          "line": 99,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function everyTwoSeconds()"
+        },
+        "everyFiveSeconds": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesFrequencies",
+          "path": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+          "line": 109,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function everyFiveSeconds()"
+        },
+        "everyTenSeconds": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesFrequencies",
+          "path": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+          "line": 119,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function everyTenSeconds()"
+        },
+        "everyFifteenSeconds": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesFrequencies",
+          "path": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+          "line": 129,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function everyFifteenSeconds()"
+        },
+        "everyTwentySeconds": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesFrequencies",
+          "path": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+          "line": 139,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function everyTwentySeconds()"
+        },
+        "everyThirtySeconds": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesFrequencies",
+          "path": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+          "line": 149,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function everyThirtySeconds()"
+        },
+        "repeatEvery": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesFrequencies",
+          "path": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+          "line": 162,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "seconds",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int<1, 59>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function repeatEvery($seconds)"
+        },
+        "everyMinute": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesFrequencies",
+          "path": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+          "line": 182,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function everyMinute()"
+        },
+        "everyTwoMinutes": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesFrequencies",
+          "path": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+          "line": 192,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function everyTwoMinutes()"
+        },
+        "everyThreeMinutes": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesFrequencies",
+          "path": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+          "line": 202,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function everyThreeMinutes()"
+        },
+        "everyFourMinutes": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesFrequencies",
+          "path": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+          "line": 212,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function everyFourMinutes()"
+        },
+        "everyFiveMinutes": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesFrequencies",
+          "path": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+          "line": 222,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function everyFiveMinutes()"
+        },
+        "everyTenMinutes": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesFrequencies",
+          "path": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+          "line": 232,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function everyTenMinutes()"
+        },
+        "everyFifteenMinutes": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesFrequencies",
+          "path": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+          "line": 242,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function everyFifteenMinutes()"
+        },
+        "everyThirtyMinutes": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesFrequencies",
+          "path": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+          "line": 252,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function everyThirtyMinutes()"
+        },
+        "hourly": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesFrequencies",
+          "path": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+          "line": 262,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function hourly()"
+        },
+        "hourlyAt": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesFrequencies",
+          "path": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+          "line": 273,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "offset",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string|int<0, 59>|int<0, 59>[]"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function hourlyAt($offset)"
+        },
+        "everyOddHour": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesFrequencies",
+          "path": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+          "line": 284,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "offset",
+              "type": "",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string|int"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function everyOddHour($offset = 0)"
+        },
+        "everyTwoHours": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesFrequencies",
+          "path": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+          "line": 295,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "offset",
+              "type": "",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string|int"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function everyTwoHours($offset = 0)"
+        },
+        "everyThreeHours": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesFrequencies",
+          "path": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+          "line": 306,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "offset",
+              "type": "",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string|int"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function everyThreeHours($offset = 0)"
+        },
+        "everyFourHours": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesFrequencies",
+          "path": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+          "line": 317,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "offset",
+              "type": "",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string|int"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function everyFourHours($offset = 0)"
+        },
+        "everySixHours": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesFrequencies",
+          "path": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+          "line": 328,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "offset",
+              "type": "",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string|int"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function everySixHours($offset = 0)"
+        },
+        "daily": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesFrequencies",
+          "path": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+          "line": 338,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function daily()"
+        },
+        "at": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesFrequencies",
+          "path": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+          "line": 349,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "time",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function at($time)"
+        },
+        "dailyAt": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesFrequencies",
+          "path": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+          "line": 360,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "time",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function dailyAt($time)"
+        },
+        "twiceDaily": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesFrequencies",
+          "path": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+          "line": 377,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "first",
+              "type": "",
+              "optional": true,
+              "default": "1",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int<0, 23>"
+            },
+            {
+              "name": "second",
+              "type": "",
+              "optional": true,
+              "default": "13",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int<0, 23>"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function twiceDaily($first = 1, $second = 13)"
+        },
+        "twiceDailyAt": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesFrequencies",
+          "path": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+          "line": 390,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "first",
+              "type": "",
+              "optional": true,
+              "default": "1",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int<0, 23>"
+            },
+            {
+              "name": "second",
+              "type": "",
+              "optional": true,
+              "default": "13",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int<0, 23>"
+            },
+            {
+              "name": "offset",
+              "type": "",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int<0, 59>"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function twiceDailyAt($first = 1, $second = 13, $offset = 0)"
+        },
+        "hourBasedSchedule": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesFrequencies",
+          "path": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+          "line": 404,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "minutes",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string|int<0, 59>"
+            },
+            {
+              "name": "hours",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string|int<0, 23>"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function hourBasedSchedule($minutes, $hours)"
+        },
+        "weekdays": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesFrequencies",
+          "path": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+          "line": 419,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function weekdays()"
+        },
+        "weekends": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesFrequencies",
+          "path": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+          "line": 429,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function weekends()"
+        },
+        "mondays": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesFrequencies",
+          "path": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+          "line": 439,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function mondays()"
+        },
+        "tuesdays": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesFrequencies",
+          "path": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+          "line": 449,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function tuesdays()"
+        },
+        "wednesdays": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesFrequencies",
+          "path": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+          "line": 459,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function wednesdays()"
+        },
+        "thursdays": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesFrequencies",
+          "path": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+          "line": 469,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function thursdays()"
+        },
+        "fridays": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesFrequencies",
+          "path": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+          "line": 479,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function fridays()"
+        },
+        "saturdays": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesFrequencies",
+          "path": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+          "line": 489,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function saturdays()"
+        },
+        "sundays": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesFrequencies",
+          "path": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+          "line": 499,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function sundays()"
+        },
+        "weekly": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesFrequencies",
+          "path": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+          "line": 509,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function weekly()"
+        },
+        "weeklyOn": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesFrequencies",
+          "path": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+          "line": 523,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "dayOfWeek",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "time",
+              "type": "",
+              "optional": true,
+              "default": "'0:0'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function weeklyOn($dayOfWeek, $time = '0:0')"
+        },
+        "monthly": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesFrequencies",
+          "path": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+          "line": 535,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function monthly()"
+        },
+        "monthlyOn": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesFrequencies",
+          "path": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+          "line": 549,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "dayOfMonth",
+              "type": "",
+              "optional": true,
+              "default": "1",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int<1, 31>"
+            },
+            {
+              "name": "time",
+              "type": "",
+              "optional": true,
+              "default": "'0:0'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function monthlyOn($dayOfMonth = 1, $time = '0:0')"
+        },
+        "twiceMonthly": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesFrequencies",
+          "path": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+          "line": 564,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "first",
+              "type": "",
+              "optional": true,
+              "default": "1",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int<1, 31>"
+            },
+            {
+              "name": "second",
+              "type": "",
+              "optional": true,
+              "default": "16",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int<1, 31>"
+            },
+            {
+              "name": "time",
+              "type": "",
+              "optional": true,
+              "default": "'0:0'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function twiceMonthly($first = 1, $second = 16, $time = '0:0')"
+        },
+        "lastDayOfMonth": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesFrequencies",
+          "path": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+          "line": 579,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "time",
+              "type": "",
+              "optional": true,
+              "default": "'0:0'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function lastDayOfMonth($time = '0:0')"
+        },
+        "daysOfMonth": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesFrequencies",
+          "path": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+          "line": 592,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "days",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": true,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": true,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function daysOfMonth(...$days)"
+        },
+        "quarterly": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesFrequencies",
+          "path": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+          "line": 606,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function quarterly()"
+        },
+        "quarterlyOn": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesFrequencies",
+          "path": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+          "line": 621,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "dayOfQuarter",
+              "type": "",
+              "optional": true,
+              "default": "1",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "time",
+              "type": "",
+              "optional": true,
+              "default": "'0:0'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function quarterlyOn($dayOfQuarter = 1, $time = '0:0')"
+        },
+        "yearly": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesFrequencies",
+          "path": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+          "line": 634,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function yearly()"
+        },
+        "yearlyOn": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesFrequencies",
+          "path": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+          "line": 650,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "month",
+              "type": "",
+              "optional": true,
+              "default": "1",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "dayOfMonth",
+              "type": "",
+              "optional": true,
+              "default": "1",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int<1, 31>|string"
+            },
+            {
+              "name": "time",
+              "type": "",
+              "optional": true,
+              "default": "'0:0'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function yearlyOn($month = 1, $dayOfMonth = 1, $time = '0:0')"
+        },
+        "days": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesFrequencies",
+          "path": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+          "line": 664,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "days",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function days($days)"
+        },
+        "timezone": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesFrequencies",
+          "path": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+          "line": 677,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "timezone",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\UnitEnum|\\DateTimeZone|string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function timezone($timezone)"
+        },
+        "spliceIntoPosition": {
+          "origin": "Illuminate\\Console\\Scheduling\\ManagesFrequencies",
+          "path": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php",
+          "line": 691,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "position",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|int"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function spliceIntoPosition($position, $value)"
+        }
+      }
+    },
+    "Illuminate\\Console\\Scheduling\\PendingEventAttributes": {
+      "kind": "class",
+      "path": "src/Illuminate/Console/Scheduling/PendingEventAttributes.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Console\\Scheduling\\ManagesAttributes",
+        "Illuminate\\Console\\Scheduling\\ManagesFrequencies"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Console\\Scheduling\\PendingEventAttributes",
+          "path": "src/Illuminate/Console/Scheduling/PendingEventAttributes.php",
+          "line": 51,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "schedule",
+              "type": "Schedule",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        protected Schedule $schedule,\n    )"
+        },
+        "withoutOverlapping": {
+          "origin": "Illuminate\\Console\\Scheduling\\PendingEventAttributes",
+          "path": "src/Illuminate/Console/Scheduling/PendingEventAttributes.php",
+          "line": 65,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "expiresAt",
+              "type": "",
+              "optional": true,
+              "default": "1440",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "releaseOnTerminationSignals",
+              "type": "",
+              "optional": true,
+              "default": "true",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function withoutOverlapping($expiresAt = 1440, $releaseOnTerminationSignals = true)"
+        },
+        "mergeAttributes": {
+          "origin": "Illuminate\\Console\\Scheduling\\PendingEventAttributes",
+          "path": "src/Illuminate/Console/Scheduling/PendingEventAttributes.php",
+          "line": 79,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "event",
+              "type": "Event",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": null,
+          "signature": "function mergeAttributes(Event $event): void"
+        },
+        "__call": {
+          "origin": "Illuminate\\Console\\Scheduling\\PendingEventAttributes",
+          "path": "src/Illuminate/Console/Scheduling/PendingEventAttributes.php",
+          "line": 140,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "method",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "parameters",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "mixed",
+          "doc_return": null,
+          "signature": "function __call(string $method, array $parameters): mixed"
+        }
+      },
+      "documented_methods": {},
+      "mixins": [
+        "Illuminate\\Console\\Scheduling\\Schedule"
+      ]
+    },
+    "Illuminate\\Console\\Scheduling\\Schedule": {
+      "kind": "class",
+      "path": "src/Illuminate/Console/Scheduling/Schedule.php",
+      "line": 36,
+      "parents": [],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Support\\InteractsWithTime",
+        "Illuminate\\Support\\Traits\\Macroable"
+      ],
+      "trait_aliases": [
+        {
+          "trait": null,
+          "method": "__call",
+          "visibility": null,
+          "alias": "macroCall"
+        }
+      ],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Console\\Scheduling\\Schedule",
+          "path": "src/Illuminate/Console/Scheduling/Schedule.php",
+          "line": 140,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "timezone",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\DateTimeZone|string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct($timezone = null)"
+        },
+        "call": {
+          "origin": "Illuminate\\Console\\Scheduling\\Schedule",
+          "path": "src/Illuminate/Console/Scheduling/Schedule.php",
+          "line": 168,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|callable"
+            },
+            {
+              "name": "parameters",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Console\\Scheduling\\CallbackEvent",
+          "signature": "function call($callback, array $parameters = [])"
+        },
+        "command": {
+          "origin": "Illuminate\\Console\\Scheduling\\Schedule",
+          "path": "src/Illuminate/Console/Scheduling/Schedule.php",
+          "line": 186,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "command",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Console\\Command\\Command|string"
+            },
+            {
+              "name": "parameters",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Console\\Scheduling\\Event",
+          "signature": "function command($command, array $parameters = [])"
+        },
+        "job": {
+          "origin": "Illuminate\\Console\\Scheduling\\Schedule",
+          "path": "src/Illuminate/Console/Scheduling/Schedule.php",
+          "line": 219,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "job",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "object|string"
+            },
+            {
+              "name": "queue",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\UnitEnum|string|null"
+            },
+            {
+              "name": "connection",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\UnitEnum|string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Console\\Scheduling\\CallbackEvent",
+          "signature": "function job($job, $queue = null, $connection = null)"
+        },
+        "dispatchToQueue": {
+          "origin": "Illuminate\\Console\\Scheduling\\Schedule",
+          "path": "src/Illuminate/Console/Scheduling/Schedule.php",
+          "line": 261,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "job",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "object"
+            },
+            {
+              "name": "queue",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "connection",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function dispatchToQueue($job, $queue, $connection)"
+        },
+        "dispatchUniqueJobToQueue": {
+          "origin": "Illuminate\\Console\\Scheduling\\Schedule",
+          "path": "src/Illuminate/Console/Scheduling/Schedule.php",
+          "line": 292,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "job",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "object"
+            },
+            {
+              "name": "queue",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "connection",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function dispatchUniqueJobToQueue($job, $queue, $connection)"
+        },
+        "dispatchNow": {
+          "origin": "Illuminate\\Console\\Scheduling\\Schedule",
+          "path": "src/Illuminate/Console/Scheduling/Schedule.php",
+          "line": 323,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "job",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "object"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function dispatchNow($job)"
+        },
+        "exec": {
+          "origin": "Illuminate\\Console\\Scheduling\\Schedule",
+          "path": "src/Illuminate/Console/Scheduling/Schedule.php",
+          "line": 335,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "command",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "parameters",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Console\\Scheduling\\Event",
+          "signature": "function exec($command, array $parameters = [])"
+        },
+        "group": {
+          "origin": "Illuminate\\Console\\Scheduling\\Schedule",
+          "path": "src/Illuminate/Console/Scheduling/Schedule.php",
+          "line": 356,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "events",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function group(Closure $events)"
+        },
+        "mergePendingAttributes": {
+          "origin": "Illuminate\\Console\\Scheduling\\Schedule",
+          "path": "src/Illuminate/Console/Scheduling/Schedule.php",
+          "line": 376,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "event",
+              "type": "Event",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Console\\Scheduling\\Event"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function mergePendingAttributes(Event $event)"
+        },
+        "compileParameters": {
+          "origin": "Illuminate\\Console\\Scheduling\\Schedule",
+          "path": "src/Illuminate/Console/Scheduling/Schedule.php",
+          "line": 399,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "parameters",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function compileParameters(array $parameters)"
+        },
+        "compileArrayInput": {
+          "origin": "Illuminate\\Console\\Scheduling\\Schedule",
+          "path": "src/Illuminate/Console/Scheduling/Schedule.php",
+          "line": 421,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|int"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function compileArrayInput($key, $value)"
+        },
+        "serverShouldRun": {
+          "origin": "Illuminate\\Console\\Scheduling\\Schedule",
+          "path": "src/Illuminate/Console/Scheduling/Schedule.php",
+          "line": 447,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "event",
+              "type": "Event",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Console\\Scheduling\\Event"
+            },
+            {
+              "name": "time",
+              "type": "DateTimeInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "DateTimeInterface"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function serverShouldRun(Event $event, DateTimeInterface $time)"
+        },
+        "dueEvents": {
+          "origin": "Illuminate\\Console\\Scheduling\\Schedule",
+          "path": "src/Illuminate/Console/Scheduling/Schedule.php",
+          "line": 458,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "app",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Foundation\\Application"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Support\\Collection",
+          "signature": "function dueEvents($app)"
+        },
+        "events": {
+          "origin": "Illuminate\\Console\\Scheduling\\Schedule",
+          "path": "src/Illuminate/Console/Scheduling/Schedule.php",
+          "line": 468,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Console\\Scheduling\\Event[]",
+          "signature": "function events()"
+        },
+        "eventsForEnvironments": {
+          "origin": "Illuminate\\Console\\Scheduling\\Schedule",
+          "path": "src/Illuminate/Console/Scheduling/Schedule.php",
+          "line": 489,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "environments",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "list<string>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": "\\Illuminate\\Console\\Scheduling\\Event[]",
+          "signature": "function eventsForEnvironments(array $environments): array"
+        },
+        "useCache": {
+          "origin": "Illuminate\\Console\\Scheduling\\Schedule",
+          "path": "src/Illuminate/Console/Scheduling/Schedule.php",
+          "line": 503,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "store",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\UnitEnum|string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function useCache($store)"
+        },
+        "getDispatcher": {
+          "origin": "Illuminate\\Console\\Scheduling\\Schedule",
+          "path": "src/Illuminate/Console/Scheduling/Schedule.php",
+          "line": 525,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Bus\\Dispatcher",
+          "signature": "function getDispatcher()"
+        },
+        "withoutInterruptionPolling": {
+          "origin": "Illuminate\\Console\\Scheduling\\Schedule",
+          "path": "src/Illuminate/Console/Scheduling/Schedule.php",
+          "line": 548,
+          "visibility": "public",
+          "static": true,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function withoutInterruptionPolling()"
+        },
+        "hasBeenInterruptedSince": {
+          "origin": "Illuminate\\Console\\Scheduling\\Schedule",
+          "path": "src/Illuminate/Console/Scheduling/Schedule.php",
+          "line": 560,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "time",
+              "type": "DateTimeInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "DateTimeInterface"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function hasBeenInterruptedSince(DateTimeInterface $time)"
+        },
+        "alwaysOnOneServer": {
+          "origin": "Illuminate\\Console\\Scheduling\\Schedule",
+          "path": "src/Illuminate/Console/Scheduling/Schedule.php",
+          "line": 577,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": true,
+              "default": "true",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function alwaysOnOneServer($value = true)"
+        },
+        "whenTaskRunsLongerThan": {
+          "origin": "Illuminate\\Console\\Scheduling\\Schedule",
+          "path": "src/Illuminate/Console/Scheduling/Schedule.php",
+          "line": 589,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "threshold",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "DateTimeInterface|\\Carbon\\CarbonInterval|float|int"
+            },
+            {
+              "name": "handler",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(callable(\\Illuminate\\Console\\Scheduling\\Event, float): mixed)"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function whenTaskRunsLongerThan($threshold, $handler)"
+        },
+        "__call": {
+          "origin": "Illuminate\\Console\\Scheduling\\Schedule",
+          "path": "src/Illuminate/Console/Scheduling/Schedule.php",
+          "line": 618,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "method",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "parameters",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function __call($method, $parameters)"
+        }
+      },
+      "documented_methods": {},
+      "mixins": [
+        "Illuminate\\Console\\Scheduling\\PendingEventAttributes"
+      ]
+    },
+    "Illuminate\\Console\\Scheduling\\ScheduleClearCacheCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Console/Scheduling/ScheduleClearCacheCommand.php",
+      "line": 9,
+      "parents": [
+        "Illuminate\\Console\\Command"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "handle": {
+          "origin": "Illuminate\\Console\\Scheduling\\ScheduleClearCacheCommand",
+          "path": "src/Illuminate/Console/Scheduling/ScheduleClearCacheCommand.php",
+          "line": 31,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "schedule",
+              "type": "Schedule",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Console\\Scheduling\\Schedule"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function handle(Schedule $schedule)"
+        }
+      }
+    },
+    "Illuminate\\Console\\Scheduling\\ScheduleFinishCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Console/Scheduling/ScheduleFinishCommand.php",
+      "line": 12,
+      "parents": [
+        "Illuminate\\Console\\Command"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "handle": {
+          "origin": "Illuminate\\Console\\Scheduling\\ScheduleFinishCommand",
+          "path": "src/Illuminate/Console/Scheduling/ScheduleFinishCommand.php",
+          "line": 41,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "schedule",
+              "type": "Schedule",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Console\\Scheduling\\Schedule"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function handle(Schedule $schedule)"
+        }
+      }
+    },
+    "Illuminate\\Console\\Scheduling\\ScheduleInterruptCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Console/Scheduling/ScheduleInterruptCommand.php",
+      "line": 11,
+      "parents": [
+        "Illuminate\\Console\\Command"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Console\\Scheduling\\ScheduleInterruptCommand",
+          "path": "src/Illuminate/Console/Scheduling/ScheduleInterruptCommand.php",
+          "line": 39,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "cache",
+              "type": "Illuminate\\Contracts\\Cache\\Repository",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Cache\\Repository"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(Cache $cache)"
+        },
+        "handle": {
+          "origin": "Illuminate\\Console\\Scheduling\\ScheduleInterruptCommand",
+          "path": "src/Illuminate/Console/Scheduling/ScheduleInterruptCommand.php",
+          "line": 51,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function handle()"
+        }
+      }
+    },
+    "Illuminate\\Console\\Scheduling\\ScheduleListCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Console/Scheduling/ScheduleListCommand.php",
+      "line": 18,
+      "parents": [
+        "Illuminate\\Console\\Command"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "handle": {
+          "origin": "Illuminate\\Console\\Scheduling\\ScheduleListCommand",
+          "path": "src/Illuminate/Console/Scheduling/ScheduleListCommand.php",
+          "line": 54,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "schedule",
+              "type": "Schedule",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Console\\Scheduling\\Schedule"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function handle(Schedule $schedule)"
+        },
+        "displayJson": {
+          "origin": "Illuminate\\Console\\Scheduling\\ScheduleListCommand",
+          "path": "src/Illuminate/Console/Scheduling/ScheduleListCommand.php",
+          "line": 88,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "events",
+              "type": "Illuminate\\Support\\Collection",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Support\\Collection"
+            },
+            {
+              "name": "timezone",
+              "type": "DateTimeZone",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "DateTimeZone"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function displayJson(Collection $events, DateTimeZone $timezone)"
+        },
+        "displayForCli": {
+          "origin": "Illuminate\\Console\\Scheduling\\ScheduleListCommand",
+          "path": "src/Illuminate/Console/Scheduling/ScheduleListCommand.php",
+          "line": 131,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "events",
+              "type": "Illuminate\\Support\\Collection",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Support\\Collection"
+            },
+            {
+              "name": "timezone",
+              "type": "DateTimeZone",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "DateTimeZone"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function displayForCli(Collection $events, DateTimeZone $timezone)"
+        },
+        "getCronExpressionSpacing": {
+          "origin": "Illuminate\\Console\\Scheduling\\ScheduleListCommand",
+          "path": "src/Illuminate/Console/Scheduling/ScheduleListCommand.php",
+          "line": 156,
+          "visibility": "private",
+          "static": false,
+          "parameters": [
+            {
+              "name": "events",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Support\\Collection"
+            },
+            {
+              "name": "timezone",
+              "type": "DateTimeZone",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<int, int>",
+          "signature": "function getCronExpressionSpacing($events, DateTimeZone $timezone)"
+        },
+        "getRepeatExpressionSpacing": {
+          "origin": "Illuminate\\Console\\Scheduling\\ScheduleListCommand",
+          "path": "src/Illuminate/Console/Scheduling/ScheduleListCommand.php",
+          "line": 170,
+          "visibility": "private",
+          "static": false,
+          "parameters": [
+            {
+              "name": "events",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Support\\Collection"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function getRepeatExpressionSpacing($events)"
+        },
+        "listEvent": {
+          "origin": "Illuminate\\Console\\Scheduling\\ScheduleListCommand",
+          "path": "src/Illuminate/Console/Scheduling/ScheduleListCommand.php",
+          "line": 186,
+          "visibility": "private",
+          "static": false,
+          "parameters": [
+            {
+              "name": "event",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Console\\Scheduling\\Event"
+            },
+            {
+              "name": "terminalWidth",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "expressionSpacing",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "repeatExpressionSpacing",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "timezone",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "DateTimeZone"
+            },
+            {
+              "name": "convertedExpression",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 5,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function listEvent($event, $terminalWidth, $expressionSpacing, $repeatExpressionSpacing, $timezone, $convertedExpression = null)"
+        },
+        "getRepeatExpression": {
+          "origin": "Illuminate\\Console\\Scheduling\\ScheduleListCommand",
+          "path": "src/Illuminate/Console/Scheduling/ScheduleListCommand.php",
+          "line": 250,
+          "visibility": "private",
+          "static": false,
+          "parameters": [
+            {
+              "name": "event",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Console\\Scheduling\\Event"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getRepeatExpression($event)"
+        },
+        "sortEvents": {
+          "origin": "Illuminate\\Console\\Scheduling\\ScheduleListCommand",
+          "path": "src/Illuminate/Console/Scheduling/ScheduleListCommand.php",
+          "line": 262,
+          "visibility": "private",
+          "static": false,
+          "parameters": [
+            {
+              "name": "events",
+              "type": "\\Illuminate\\Support\\Collection",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Support\\Collection"
+            },
+            {
+              "name": "timezone",
+              "type": "DateTimeZone",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "DateTimeZone"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Support\\Collection",
+          "signature": "function sortEvents(\\Illuminate\\Support\\Collection $events, DateTimeZone $timezone)"
+        },
+        "display": {
+          "origin": "Illuminate\\Console\\Scheduling\\ScheduleListCommand",
+          "path": "src/Illuminate/Console/Scheduling/ScheduleListCommand.php",
+          "line": 276,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "events",
+              "type": "Illuminate\\Support\\Collection",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Support\\Collection"
+            },
+            {
+              "name": "timezone",
+              "type": "DateTimeZone",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "DateTimeZone"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function display(Collection $events, DateTimeZone $timezone)"
+        },
+        "getNextDueDateForEvent": {
+          "origin": "Illuminate\\Console\\Scheduling\\ScheduleListCommand",
+          "path": "src/Illuminate/Console/Scheduling/ScheduleListCommand.php",
+          "line": 288,
+          "visibility": "private",
+          "static": false,
+          "parameters": [
+            {
+              "name": "event",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Console\\Scheduling\\Event"
+            },
+            {
+              "name": "timezone",
+              "type": "DateTimeZone",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "DateTimeZone"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Support\\Carbon",
+          "signature": "function getNextDueDateForEvent($event, DateTimeZone $timezone)"
+        },
+        "getTimezoneForEvent": {
+          "origin": "Illuminate\\Console\\Scheduling\\ScheduleListCommand",
+          "path": "src/Illuminate/Console/Scheduling/ScheduleListCommand.php",
+          "line": 323,
+          "visibility": "private",
+          "static": false,
+          "parameters": [
+            {
+              "name": "event",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Console\\Scheduling\\Event"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "DateTimeZone",
+          "signature": "function getTimezoneForEvent($event)"
+        },
+        "formatCronExpression": {
+          "origin": "Illuminate\\Console\\Scheduling\\ScheduleListCommand",
+          "path": "src/Illuminate/Console/Scheduling/ScheduleListCommand.php",
+          "line": 339,
+          "visibility": "private",
+          "static": false,
+          "parameters": [
+            {
+              "name": "expression",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "spacing",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<int, int>"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function formatCronExpression($expression, $spacing)"
+        },
+        "getClosureLocation": {
+          "origin": "Illuminate\\Console\\Scheduling\\ScheduleListCommand",
+          "path": "src/Illuminate/Console/Scheduling/ScheduleListCommand.php",
+          "line": 354,
+          "visibility": "private",
+          "static": false,
+          "parameters": [
+            {
+              "name": "event",
+              "type": "CallbackEvent",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Console\\Scheduling\\CallbackEvent"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getClosureLocation(CallbackEvent $event)"
+        },
+        "getTerminalWidth": {
+          "origin": "Illuminate\\Console\\Scheduling\\ScheduleListCommand",
+          "path": "src/Illuminate/Console/Scheduling/ScheduleListCommand.php",
+          "line": 386,
+          "visibility": "public",
+          "static": true,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function getTerminalWidth()"
+        },
+        "resolveTerminalWidthUsing": {
+          "origin": "Illuminate\\Console\\Scheduling\\ScheduleListCommand",
+          "path": "src/Illuminate/Console/Scheduling/ScheduleListCommand.php",
+          "line": 399,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "resolver",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function resolveTerminalWidthUsing($resolver)"
+        }
+      }
+    },
+    "Illuminate\\Console\\Scheduling\\SchedulePauseCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Console/Scheduling/SchedulePauseCommand.php",
+      "line": 12,
+      "parents": [
+        "Illuminate\\Console\\Command"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "handle": {
+          "origin": "Illuminate\\Console\\Scheduling\\SchedulePauseCommand",
+          "path": "src/Illuminate/Console/Scheduling/SchedulePauseCommand.php",
+          "line": 26,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "cache",
+              "type": "Illuminate\\Contracts\\Cache\\Repository",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "dispatcher",
+              "type": "Illuminate\\Contracts\\Events\\Dispatcher",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function handle(Cache $cache, Dispatcher $dispatcher)"
+        }
+      }
+    },
+    "Illuminate\\Console\\Scheduling\\ScheduleResumeCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Console/Scheduling/ScheduleResumeCommand.php",
+      "line": 12,
+      "parents": [
+        "Illuminate\\Console\\Command"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "handle": {
+          "origin": "Illuminate\\Console\\Scheduling\\ScheduleResumeCommand",
+          "path": "src/Illuminate/Console/Scheduling/ScheduleResumeCommand.php",
+          "line": 33,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "cache",
+              "type": "Illuminate\\Contracts\\Cache\\Repository",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "dispatcher",
+              "type": "Illuminate\\Contracts\\Events\\Dispatcher",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function handle(Cache $cache, Dispatcher $dispatcher)"
+        }
+      }
+    },
+    "Illuminate\\Console\\Scheduling\\ScheduleRunCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Console/Scheduling/ScheduleRunCommand.php",
+      "line": 22,
+      "parents": [
+        "Illuminate\\Console\\Command"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Console\\Scheduling\\ScheduleRunCommand",
+          "path": "src/Illuminate/Console/Scheduling/ScheduleRunCommand.php",
+          "line": 90,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct()"
+        },
+        "handle": {
+          "origin": "Illuminate\\Console\\Scheduling\\ScheduleRunCommand",
+          "path": "src/Illuminate/Console/Scheduling/ScheduleRunCommand.php",
+          "line": 106,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "schedule",
+              "type": "Schedule",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Console\\Scheduling\\Schedule"
+            },
+            {
+              "name": "dispatcher",
+              "type": "Illuminate\\Contracts\\Events\\Dispatcher",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Events\\Dispatcher"
+            },
+            {
+              "name": "cache",
+              "type": "Illuminate\\Contracts\\Cache\\Repository",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Cache\\Repository"
+            },
+            {
+              "name": "handler",
+              "type": "Illuminate\\Contracts\\Debug\\ExceptionHandler",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Debug\\ExceptionHandler"
+            }
+          ],
+          "required": 4,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function handle(Schedule $schedule, Dispatcher $dispatcher, Cache $cache, ExceptionHandler $handler)"
+        },
+        "runSingleServerEvent": {
+          "origin": "Illuminate\\Console\\Scheduling\\ScheduleRunCommand",
+          "path": "src/Illuminate/Console/Scheduling/ScheduleRunCommand.php",
+          "line": 163,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "event",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Console\\Scheduling\\Event"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function runSingleServerEvent($event)"
+        },
+        "runEvent": {
+          "origin": "Illuminate\\Console\\Scheduling\\ScheduleRunCommand",
+          "path": "src/Illuminate/Console/Scheduling/ScheduleRunCommand.php",
+          "line": 182,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "event",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Console\\Scheduling\\Event"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function runEvent($event)"
+        },
+        "repeatEvents": {
+          "origin": "Illuminate\\Console\\Scheduling\\ScheduleRunCommand",
+          "path": "src/Illuminate/Console/Scheduling/ScheduleRunCommand.php",
+          "line": 241,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "events",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Support\\Collection<\\Illuminate\\Console\\Scheduling\\Event>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function repeatEvents($events)"
+        },
+        "isPaused": {
+          "origin": "Illuminate\\Console\\Scheduling\\ScheduleRunCommand",
+          "path": "src/Illuminate/Console/Scheduling/ScheduleRunCommand.php",
+          "line": 299,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isPaused()"
+        },
+        "shouldInterrupt": {
+          "origin": "Illuminate\\Console\\Scheduling\\ScheduleRunCommand",
+          "path": "src/Illuminate/Console/Scheduling/ScheduleRunCommand.php",
+          "line": 313,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function shouldInterrupt()"
+        }
+      }
+    },
+    "Illuminate\\Console\\Scheduling\\ScheduleTestCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Console/Scheduling/ScheduleTestCommand.php",
+      "line": 12,
+      "parents": [
+        "Illuminate\\Console\\Command"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "handle": {
+          "origin": "Illuminate\\Console\\Scheduling\\ScheduleTestCommand",
+          "path": "src/Illuminate/Console/Scheduling/ScheduleTestCommand.php",
+          "line": 34,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "schedule",
+              "type": "Schedule",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Console\\Scheduling\\Schedule"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function handle(Schedule $schedule)"
+        },
+        "getSelectedCommandByIndex": {
+          "origin": "Illuminate\\Console\\Scheduling\\ScheduleTestCommand",
+          "path": "src/Illuminate/Console/Scheduling/ScheduleTestCommand.php",
+          "line": 99,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "commandNames",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function getSelectedCommandByIndex(array $commandNames)"
+        }
+      }
+    },
+    "Illuminate\\Console\\Scheduling\\ScheduleWorkCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Console/Scheduling/ScheduleWorkCommand.php",
+      "line": 14,
+      "parents": [
+        "Illuminate\\Console\\Command"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "handle": {
+          "origin": "Illuminate\\Console\\Scheduling\\ScheduleWorkCommand",
+          "path": "src/Illuminate/Console/Scheduling/ScheduleWorkCommand.php",
+          "line": 51,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function handle()"
+        },
+        "work": {
+          "origin": "Illuminate\\Console\\Scheduling\\ScheduleWorkCommand",
+          "path": "src/Illuminate/Console/Scheduling/ScheduleWorkCommand.php",
+          "line": 79,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "command",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function work($command)"
+        },
+        "listenForSignals": {
+          "origin": "Illuminate\\Console\\Scheduling\\ScheduleWorkCommand",
+          "path": "src/Illuminate/Console/Scheduling/ScheduleWorkCommand.php",
+          "line": 121,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function listenForSignals()"
+        },
+        "sleep": {
+          "origin": "Illuminate\\Console\\Scheduling\\ScheduleWorkCommand",
+          "path": "src/Illuminate/Console/Scheduling/ScheduleWorkCommand.php",
+          "line": 133,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function sleep()"
+        }
+      }
+    },
+    "Illuminate\\Console\\Scheduling\\ScheduledTaskSkipReason": {
+      "kind": "enum",
+      "path": "src/Illuminate/Console/Scheduling/ScheduledTaskSkipReason.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {},
+      "enum": {
+        "backing_type": "string",
+        "cases": {
+          "ConditionNotMet": "'condition_not_met'",
+          "Paused": "'paused'",
+          "RanOnAnotherServer": "'ran_on_another_server'"
+        }
+      }
+    },
+    "Illuminate\\Console\\Scheduling\\SchedulingMutex": {
+      "kind": "interface",
+      "path": "src/Illuminate/Console/Scheduling/SchedulingMutex.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "create": {
+          "origin": "Illuminate\\Console\\Scheduling\\SchedulingMutex",
+          "path": "src/Illuminate/Console/Scheduling/SchedulingMutex.php",
+          "line": 16,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "event",
+              "type": "Event",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Console\\Scheduling\\Event"
+            },
+            {
+              "name": "time",
+              "type": "DateTimeInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "DateTimeInterface"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function create(Event $event, DateTimeInterface $time)"
+        },
+        "exists": {
+          "origin": "Illuminate\\Console\\Scheduling\\SchedulingMutex",
+          "path": "src/Illuminate/Console/Scheduling/SchedulingMutex.php",
+          "line": 25,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "event",
+              "type": "Event",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Console\\Scheduling\\Event"
+            },
+            {
+              "name": "time",
+              "type": "DateTimeInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "DateTimeInterface"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function exists(Event $event, DateTimeInterface $time)"
         }
       }
     },
@@ -165588,6 +171231,74 @@
           "signature": "function useLanguage(string $language)"
         }
       }
+    },
+    "Illuminate\\Support\\ProcessUtils": {
+      "kind": "class",
+      "path": "src/Illuminate/Support/ProcessUtils.php",
+      "line": 10,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "escapeArgument": {
+          "origin": "Illuminate\\Support\\ProcessUtils",
+          "path": "src/Illuminate/Support/ProcessUtils.php",
+          "line": 18,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "argument",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function escapeArgument($argument)"
+        },
+        "isSurroundedBy": {
+          "origin": "Illuminate\\Support\\ProcessUtils",
+          "path": "src/Illuminate/Support/ProcessUtils.php",
+          "line": 65,
+          "visibility": "protected",
+          "static": true,
+          "parameters": [
+            {
+              "name": "arg",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "char",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isSurroundedBy($arg, $char)"
+        }
+      },
+      "documented_methods": {},
+      "mixins": []
     },
     "Illuminate\\Support\\Queue\\Concerns\\ResolvesQueueRoutes": {
       "kind": "trait",

@@ -1918,6 +1918,134 @@
     "Illuminate\\Validation\\ValidationRuleParser": {
       "hack": "src/Illuminate/Validation/ValidationRuleParser.hack",
       "php": "src/Illuminate/Validation/ValidationRuleParser.php"
+    },
+    "Illuminate\\Console\\Scheduling\\CacheAware": {
+      "hack": "src/Illuminate/Console/Scheduling/CacheAware.hack",
+      "php": "src/Illuminate/Console/Scheduling/CacheAware.php"
+    },
+    "Illuminate\\Console\\Scheduling\\CacheEventMutex": {
+      "hack": "src/Illuminate/Console/Scheduling/CacheEventMutex.hack",
+      "php": "src/Illuminate/Console/Scheduling/CacheEventMutex.php"
+    },
+    "Illuminate\\Console\\Scheduling\\CacheSchedulingMutex": {
+      "hack": "src/Illuminate/Console/Scheduling/CacheSchedulingMutex.hack",
+      "php": "src/Illuminate/Console/Scheduling/CacheSchedulingMutex.php"
+    },
+    "Illuminate\\Console\\Scheduling\\CallbackEvent": {
+      "hack": "src/Illuminate/Console/Scheduling/CallbackEvent.hack",
+      "php": "src/Illuminate/Console/Scheduling/CallbackEvent.php"
+    },
+    "Illuminate\\Console\\Scheduling\\CommandBuilder": {
+      "hack": "src/Illuminate/Console/Scheduling/CommandBuilder.hack",
+      "php": "src/Illuminate/Console/Scheduling/CommandBuilder.php"
+    },
+    "Illuminate\\Console\\Scheduling\\Event": {
+      "hack": "src/Illuminate/Console/Scheduling/Event.hack",
+      "php": "src/Illuminate/Console/Scheduling/Event.php"
+    },
+    "Illuminate\\Console\\Scheduling\\EventMutex": {
+      "hack": "src/Illuminate/Console/Scheduling/EventMutex.hack",
+      "php": "src/Illuminate/Console/Scheduling/EventMutex.php"
+    },
+    "Illuminate\\Console\\Scheduling\\ManagesAttributes": {
+      "hack": "src/Illuminate/Console/Scheduling/ManagesAttributes.hack",
+      "php": "src/Illuminate/Console/Scheduling/ManagesAttributes.php"
+    },
+    "Illuminate\\Console\\Scheduling\\ManagesFrequencies": {
+      "hack": "src/Illuminate/Console/Scheduling/ManagesFrequencies.hack",
+      "php": "src/Illuminate/Console/Scheduling/ManagesFrequencies.php"
+    },
+    "Illuminate\\Console\\Scheduling\\PendingEventAttributes": {
+      "hack": "src/Illuminate/Console/Scheduling/PendingEventAttributes.hack",
+      "php": "src/Illuminate/Console/Scheduling/PendingEventAttributes.php"
+    },
+    "Illuminate\\Console\\Scheduling\\Schedule": {
+      "hack": "src/Illuminate/Console/Scheduling/Schedule.hack",
+      "php": "src/Illuminate/Console/Scheduling/Schedule.php"
+    },
+    "Illuminate\\Console\\Scheduling\\ScheduleClearCacheCommand": {
+      "hack": "src/Illuminate/Console/Scheduling/ScheduleClearCacheCommand.hack",
+      "php": "src/Illuminate/Console/Scheduling/ScheduleClearCacheCommand.php"
+    },
+    "Illuminate\\Console\\Scheduling\\ScheduleFinishCommand": {
+      "hack": "src/Illuminate/Console/Scheduling/ScheduleFinishCommand.hack",
+      "php": "src/Illuminate/Console/Scheduling/ScheduleFinishCommand.php"
+    },
+    "Illuminate\\Console\\Scheduling\\ScheduleInterruptCommand": {
+      "hack": "src/Illuminate/Console/Scheduling/ScheduleInterruptCommand.hack",
+      "php": "src/Illuminate/Console/Scheduling/ScheduleInterruptCommand.php"
+    },
+    "Illuminate\\Console\\Scheduling\\ScheduleListCommand": {
+      "hack": "src/Illuminate/Console/Scheduling/ScheduleListCommand.hack",
+      "php": "src/Illuminate/Console/Scheduling/ScheduleListCommand.php"
+    },
+    "Illuminate\\Console\\Scheduling\\SchedulePauseCommand": {
+      "hack": "src/Illuminate/Console/Scheduling/SchedulePauseCommand.hack",
+      "php": "src/Illuminate/Console/Scheduling/SchedulePauseCommand.php"
+    },
+    "Illuminate\\Console\\Scheduling\\ScheduleResumeCommand": {
+      "hack": "src/Illuminate/Console/Scheduling/ScheduleResumeCommand.hack",
+      "php": "src/Illuminate/Console/Scheduling/ScheduleResumeCommand.php"
+    },
+    "Illuminate\\Console\\Scheduling\\ScheduleRunCommand": {
+      "hack": "src/Illuminate/Console/Scheduling/ScheduleRunCommand.hack",
+      "php": "src/Illuminate/Console/Scheduling/ScheduleRunCommand.php"
+    },
+    "Illuminate\\Console\\Scheduling\\ScheduleTestCommand": {
+      "hack": "src/Illuminate/Console/Scheduling/ScheduleTestCommand.hack",
+      "php": "src/Illuminate/Console/Scheduling/ScheduleTestCommand.php"
+    },
+    "Illuminate\\Console\\Scheduling\\ScheduleWorkCommand": {
+      "hack": "src/Illuminate/Console/Scheduling/ScheduleWorkCommand.hack",
+      "php": "src/Illuminate/Console/Scheduling/ScheduleWorkCommand.php"
+    },
+    "Illuminate\\Console\\Scheduling\\ScheduledTaskSkipReason": {
+      "hack": "src/Illuminate/Console/Scheduling/ScheduledTaskSkipReason.hack",
+      "php": "src/Illuminate/Console/Scheduling/ScheduledTaskSkipReason.php"
+    },
+    "Illuminate\\Console\\Scheduling\\SchedulingMutex": {
+      "hack": "src/Illuminate/Console/Scheduling/SchedulingMutex.hack",
+      "php": "src/Illuminate/Console/Scheduling/SchedulingMutex.php"
+    },
+    "Illuminate\\Console\\Events\\ScheduledTaskStarting": {
+      "hack": "src/Illuminate/Console/Events/ScheduledTaskStarting.hack",
+      "php": "src/Illuminate/Console/Events/ScheduledTaskStarting.php"
+    },
+    "Illuminate\\Console\\Events\\ScheduledTaskFinished": {
+      "hack": "src/Illuminate/Console/Events/ScheduledTaskFinished.hack",
+      "php": "src/Illuminate/Console/Events/ScheduledTaskFinished.php"
+    },
+    "Illuminate\\Console\\Events\\ScheduledTaskFailed": {
+      "hack": "src/Illuminate/Console/Events/ScheduledTaskFailed.hack",
+      "php": "src/Illuminate/Console/Events/ScheduledTaskFailed.php"
+    },
+    "Illuminate\\Console\\Events\\ScheduledTaskSkipped": {
+      "hack": "src/Illuminate/Console/Events/ScheduledTaskSkipped.hack",
+      "php": "src/Illuminate/Console/Events/ScheduledTaskSkipped.php"
+    },
+    "Illuminate\\Console\\Events\\ScheduledBackgroundTaskFinished": {
+      "hack": "src/Illuminate/Console/Events/ScheduledBackgroundTaskFinished.hack",
+      "php": "src/Illuminate/Console/Events/ScheduledBackgroundTaskFinished.php"
+    },
+    "Illuminate\\Console\\Events\\SchedulePaused": {
+      "hack": "src/Illuminate/Console/Events/SchedulePaused.hack",
+      "php": "src/Illuminate/Console/Events/SchedulePaused.php"
+    },
+    "Illuminate\\Console\\Events\\ScheduleResumed": {
+      "hack": "src/Illuminate/Console/Events/ScheduleResumed.hack",
+      "php": "src/Illuminate/Console/Events/ScheduleResumed.php"
+    },
+    "Illuminate\\Contracts\\Cache\\Factory": {
+      "hack": "src/Illuminate/Contracts/Cache/Factory.hack",
+      "php": "src/Illuminate/Contracts/Cache/Factory.php"
+    },
+    "Illuminate\\Contracts\\Foundation\\Application": {
+      "hack": "src/Illuminate/Contracts/Foundation/Application.hack",
+      "php": "src/Illuminate/Contracts/Foundation/Application.php"
+    },
+    "Illuminate\\Support\\ProcessUtils": {
+      "hack": "src/Illuminate/Support/ProcessUtils.hack",
+      "php": "src/Illuminate/Support/ProcessUtils.php"
     }
   },
   "php_dependency_paths": {
@@ -1938,9 +2066,12 @@
     ],
     "Illuminate\\Database\\Eloquent\\Relations\\Relation": [
       "Illuminate\\Database\\Eloquent\\Builder"
+    ],
+    "Illuminate\\Console\\Scheduling\\Schedule": [
+      "Illuminate\\Console\\Scheduling\\PendingEventAttributes"
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "7790aec070bfc93c0a95b375e6b64178aed414725cf91ac517b80bc455f8dfb0",
+  "upstream_snapshot_sha256": "0a4c42952a5a11b3f2161d5dbbd739b8cf292d7d6a58bd7280b3452cd21d7230",
   "baseline": "laravel-parity-baseline.json"
 }

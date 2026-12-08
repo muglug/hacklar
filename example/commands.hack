@@ -330,88 +330,88 @@ function commands(
         2,
         $args ==> disk($args[1] ?? null)->delete($args[0]),
     );
-    $schedule = new Hacklar\SchedulePlan();
-    $schedule->every(
-        'hourly-announcement',
-        3600,
-        'announce',
-        'Hourly update',
-        null,
-        false,
-        true,
-    );
-    $packages->schedule($schedule);
-    $console->interactive('schedule:list', 0, 0, async ($_, $io) ==> {
-        await $io->out((\json_encode($schedule->listing()) as string)."\n");
-    });
-    $runner = new Hacklar\ScheduleRunner(
-        $clock,
-        new \Illuminate\Cache\Repository(
-            new \Illuminate\Cache\DatabaseStore($db, 'cache'),
+    // Laravel's scheduler. Its mutexes and signals use the cache; jobs go
+    // through the bus to the queue; Artisan commands run in this process.
+    $cache = cacheManager($db);
+    $schedulerServices = new \Illuminate\Container\Container();
+    $schedulerServices->instance<\Illuminate\Contracts\Cache\Factory>($cache);
+    $schedulerServices->instance<\Illuminate\Cache\Repository>($cache->store());
+    $schedulerServices->instance<\Illuminate\Console\Application>($console);
+    $schedulerServices->instance<\Illuminate\Contracts\Bus\Dispatcher>(
+        new \Illuminate\Bus\Dispatcher(
+            ($connection, $queue) ==> jobs(
+                $db,
+                $queue,
+                $connection,
+                false,
+                $queueRegistry,
+                null,
+                null,
+                $workflow,
+            )->withDeliveryEvents($queueEvents),
         ),
     );
-    $concurrent = \Illuminate\Support\Env::flag('SCHEDULE_CONCURRENT', false);
-    $tick = async (
-        \Illuminate\Console\OutputStyle $io,
-        int $now,
-        bool $repeating,
-    ) ==> {
-        if (maintenance()->response() is nonnull) return null;
-        $report = await $schedule->tickReport(
-            $db,
-            $defaultJobs(),
-            $now,
-            $repeating,
-            $concurrent,
-        );
-        foreach ($report->failures as $failure) {
-            $log->log(Hacklar\LogLevel::ERROR, 'Scheduled task failed', dict[
-                'task' => $failure->name,
-                'stage' => $failure->stage,
-                'exception' => \get_class($failure->error),
-            ]);
-            await $io->error(
-                $failure->name.' failed. '.$failure->error->getMessage(),
-            );
-        }
-        if (!C\is_empty($report->ran)) await $io->line('Enqueued');
-        else if (!$repeating && C\is_empty($report->failures))
-            await $io->line('Already scheduled');
-        return $report;
-    };
-    $console->interactive('schedule:run', 0, 0, async ($_, $io) ==> {
-        $failed = new \HH\Lib\Ref(false);
-        await $runner->runMinute(
-            $schedule->hasSubMinuteTasks(),
-            async ($now, $repeating) ==> {
-                $report = await $tick($io, $now, $repeating);
-                if ($report is null) return false;
-                if (!C\is_empty($report->failures)) $failed->value = true;
-                return $report->hasDueSubMinute;
-            },
-        );
-        if ($failed->value)
-            throw new Hacklar\CommandFailed('Scheduled tasks failed');
-    });
-    $console->command('schedule:interrupt', 0, 0, $_ ==> $runner->interrupt());
-    $console->interactive('schedule:work [--once]', 0, 1, async (
-        $args,
-        $io,
-    ) ==> {
-        $once = ($args[0] ?? '') === '--once';
-        invariant(C\is_empty($args) || $once, 'Expected --once');
-        $started = await $runner->signal();
-        do {
-            $report = await $tick($io, $clock->timestamp(), false);
-            if ($once) {
-                if ($report is nonnull && !C\is_empty($report->failures))
-                    throw new Hacklar\CommandFailed('Scheduled tasks failed');
-                return;
-            }
-            await \HH\Asio\usleep(1000000);
-            $interrupted = await $runner->interruptedSince($started);
-        } while (!$interrupted);
-    });
+    $schedule =
+        new \Illuminate\Console\Scheduling\Schedule(null, $schedulerServices);
+    $schedule->job(new Hacklar\QueuedCommand(shape(
+        'name' => 'announce',
+        'payload' => 'Hourly update',
+    )))
+        ->name('hourly-announcement')
+        ->cron(setting('SCHEDULE_ANNOUNCEMENT_CRON', '0 * * * *'))
+        ->onOneServer();
+    $packages->schedule($schedule);
+    $environment = new ConsoleEnvironment();
+    $timezone = setting('APP_TIMEZONE', 'UTC');
+    (
+        new \Illuminate\Console\Scheduling\ScheduleRunCommand(
+            $schedule,
+            $cache->store(),
+            $environment,
+            $schedulerServices,
+            $log,
+        )
+    )->register($console);
+    (new \Illuminate\Console\Scheduling\ScheduleWorkCommand())->register(
+        $console,
+    );
+    (
+        new \Illuminate\Console\Scheduling\ScheduleListCommand(
+            $schedule,
+            $timezone,
+        )
+    )->register($console);
+    (
+        new \Illuminate\Console\Scheduling\ScheduleTestCommand(
+            $schedule,
+            $schedulerServices,
+        )
+    )->register($console);
+    (
+        new \Illuminate\Console\Scheduling\ScheduleFinishCommand(
+            $schedule,
+            $schedulerServices,
+        )
+    )->register($console);
+    (
+        new \Illuminate\Console\Scheduling\ScheduleInterruptCommand(
+            $cache->store(),
+        )
+    )->register($console);
+    (
+        new \Illuminate\Console\Scheduling\SchedulePauseCommand(
+            $cache->store(),
+            $schedule->eventDispatcher(),
+        )
+    )->register($console);
+    (
+        new \Illuminate\Console\Scheduling\ScheduleResumeCommand(
+            $cache->store(),
+            $schedule->eventDispatcher(),
+        )
+    )->register($console);
+    (new \Illuminate\Console\Scheduling\ScheduleClearCacheCommand($schedule))
+        ->register($console);
     $queueOptions = dict[
         'queue' => Hacklar\OptionType::VALUE,
         'connection' => Hacklar\OptionType::VALUE,

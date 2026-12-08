@@ -37,7 +37,8 @@ use type Hacklar\{
 case type Provider = ServiceProvider | class<ServiceProvider>;
 type DeferredProviderEvent = (int, class<ServiceProvider>);
 
-final class Application {
+final class Application
+    implements \Illuminate\Contracts\Foundation\Application {
     use \HackCompat\Foundation\ForwardsContainerCalls;
 
     public \Illuminate\Foundation\Exceptions\Handler $errors;

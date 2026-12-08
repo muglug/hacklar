@@ -57,6 +57,7 @@ test-models:
 	bin/models --check
 	bin/relation-forwarding --check
 	bin/container-forwarding --check
+	bin/schedule-forwarding --check
 	python3 tests/models.py
 	python3 tests/parity_audit.py
 
@@ -266,6 +267,14 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Validation/ValidatorAfterRuleTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Validation/ValidationAddFailureTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Validation/ValidationRuleCanTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Console/Scheduling/CacheEventMutexTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Console/Scheduling/CacheSchedulingMutexTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Console/Scheduling/EventTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Console/Scheduling/FrequencyTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Console/Scheduling/ScheduleTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Console/Scheduling/ScheduleWorkCommandTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Console/ConsoleEventSchedulerTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Console/ConsoleScheduledEventTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/process.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/inline_queue.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/workflow_events.hack

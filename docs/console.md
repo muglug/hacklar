@@ -26,17 +26,17 @@ Generate an application job with `bin/scaffold job SendInvoice` or a console com
 
 ## Scheduling
 
-Run `schedule:run` from cron once a minute to evaluate the example hourly announcement.
+The scheduler is Laravel's `Illuminate\Console\Scheduling`. Run `schedule:run` from cron once a minute. The example queues an announcement each hour with `onOneServer()`. Set `SCHEDULE_ANNOUNCEMENT_CRON` to change its expression.
 
-Scheduling runs on each invocation by default. Set `on_one_server` for callback schedules, or the final `oneServer` argument for queued schedules, to opt into a persistent interval claim. That claim advances in the same transaction that enqueues the job. A missed interval is skipped when the scheduler returns.
+Build a `Schedule` with an optional time zone and a container. The container supplies the cache `Factory` for the overlap and single-server mutexes, the bus `Dispatcher` for `job()`, and an optional `Hacklar\Clock`. Register closures with `call`, Artisan commands with `command`, shell commands with `exec` and bus commands with `job`. A `Hacklar\QueuedCommand` goes to the queue; a closure runs through the dispatcher. Laravel's frequency methods, `cron`, `between`, `timezone`, `environments`, `evenInMaintenanceMode`, `withoutOverlapping`, `onOneServer`, `runInBackground`, `when`, `skip` and `group` work as in Laravel. `when` and `skip` take a boolean or a closure that receives the event and returns `Awaitable<bool>`.
 
-Register interval and calendar jobs with `SchedulePlan::every` and `SchedulePlan::cron`. A five-field expression accepts lists, ranges, steps, and weekday and month names. Supply an IANA time zone and an optional predicate. Run `schedule:list` to inspect the plan and `schedule:run` to run due tasks. Register foreground callbacks with `call`, console commands with `command`, and external argument vectors with `program`. They run in registration order and accept an interval in seconds or a cron expression. Set `overlap_ttl` to a lease longer than the maximum task duration.
+Hooks also receive the event and return awaitables: `before`, `after`, `onSuccess` and `onFailure`. To read captured output, use `thenWithOutput`, `onSuccessWithOutput` and `onFailureWithOutput`. Listen on `$schedule->eventDispatcher()` for `ScheduledTaskStarting`, `ScheduledTaskFinished`, `ScheduledTaskFailed`, `ScheduledTaskSkipped`, `SchedulePaused` and `ScheduleResumed`. `whenTaskRunsLongerThan` reports slow tasks.
 
-Use `before`, `after`, `after_result`, `on_success`, and `on_failure` hooks for individual tasks. Subscribe through `SchedulePlan::events()` for lifecycle notifications across the plan. `tickReport` collects task outcomes, elapsed times, process output, and failures while continuing through the remaining due tasks. `schedule:run` exits with status 1 when a task or hook fails.
+When the console `Application` is bound in the schedule's container, `command()` runs the command in the same process; otherwise it starts an Artisan subprocess, as Laravel does. Background events run in a subprocess and report back through `schedule:finish`.
 
-Set `SCHEDULE_CONCURRENT=true` to start independent due tasks concurrently. A task marked `blocking` finishes before later registrations start. Reports retain the schedule's registration order.
+The commands are `schedule:run`, `schedule:work`, `schedule:list`, `schedule:test`, `schedule:interrupt`, `schedule:pause`, `schedule:resume` (also `schedule:continue`), `schedule:clear-cache` and the hidden `schedule:finish`. Like Laravel, `schedule:run` reports a failed task and still exits 0. Sub-minute events repeat until the end of the minute, and `schedule:interrupt` stops that loop. `schedule:work` starts a `schedule:run` subprocess every minute. On SIGINT or SIGTERM it lets running ones finish before exiting. Several servers can share the scheduler's cache.
 
-When a sub-minute task is due, `schedule:run` continues checking those tasks until the end of the current minute. `schedule:interrupt` asks active schedulers to stop after the current tick. Run `schedule:work` for a foreground scheduler that checks due tasks each second. `schedule:work --once` runs a single tick. Multiple schedulers can share the migrated database.
+Not ported: e-mail output, macros, callable strings, Command classes as `command()` arguments, Windows command lines and `CronExpressionTimezoneConverter`. Cron expressions are parsed by `HackCompat\Cron\CronExpression`.
 
 ## Long-running ticks
 

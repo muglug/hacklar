@@ -8,7 +8,7 @@ type Seeder = (function(\Hacklar\Transaction): Awaitable<void>);
 type PackageDefinition = shape(
     ?'providers' => vec<class<ServiceProvider>>,
     ?'dont_discover' => vec<string>,
-    ?'schedule' => (function(\Hacklar\SchedulePlan): void),
+    ?'schedule' => (function(\Illuminate\Console\Scheduling\Schedule): void),
     ?'errors' => (function(\Illuminate\Foundation\Exceptions\Handler): void),
     ?'services' => (function(\Illuminate\Container\Container): void),
     ?'routes' => (function(
@@ -123,10 +123,12 @@ final class Packages {
             if ($register is nonnull) $register($ticks);
         }
     }
-    public function schedule(\Hacklar\SchedulePlan $plan): void {
+    public function schedule(
+        \Illuminate\Console\Scheduling\Schedule $schedule,
+    ): void {
         foreach ($this->installed as $package) {
             $register = $package['schedule'] ?? null;
-            if ($register is nonnull) $register($plan);
+            if ($register is nonnull) $register($schedule);
         }
     }
     public function jobs(

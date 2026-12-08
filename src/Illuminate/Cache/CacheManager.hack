@@ -30,7 +30,7 @@ case type CacheStoreNames = string | vec<string>;
  * closures cannot be rebound, so creators receive the container and the
  * store config.
  */
-final class CacheManager {
+final class CacheManager implements \Illuminate\Contracts\Cache\Factory {
     private dict<string, Repository> $stores = dict[];
     private dict<string, Repository> $memoized = dict[];
     private dict<string, CacheDriverCreator> $customCreators = dict[];

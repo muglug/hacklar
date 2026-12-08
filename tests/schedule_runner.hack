@@ -1,9 +1,13 @@
 namespace Hacklar\Test;
 
-use namespace HH\Lib\C;
 use namespace Hacklar;
 use type HH\Lib\Ref;
+use type Illuminate\Console\Application as Artisan;
+use type Illuminate\Console\Scheduling\{Schedule, ScheduleInterruptCommand};
 
+// Sub-minute events in schedule:run, with a frozen clock that each 100ms
+// wait advances. Uses schedule_services and run_schedule from
+// tests/schedule.hack.
 <<__EntryPoint>>
 async function schedule_runner_tests(): Awaitable<void> {
     $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
@@ -14,92 +18,98 @@ async function schedule_runner_tests(): Awaitable<void> {
             $db,
             \App\migrations(),
         );
-        $cache = new \Illuminate\Cache\Repository(
-            new \Illuminate\Cache\DatabaseStore($db, 'cache'),
-        );
-        $jobs = new Hacklar\JobQueue($db);
         $clock = new Hacklar\Clock('UTC', 117);
+        $services = schedule_services($db, $clock, new Artisan());
+        $cache = $services->make<\Illuminate\Cache\Repository>();
+        $interrupt = new ScheduleInterruptCommand($cache, $clock);
         $called = new Ref(vec[]);
-        $pauses = new Ref(0);
-        $runner = new Hacklar\ScheduleRunner($clock, $cache, async $_ ==> {
-            $pauses->value++;
-            $clock->advance(1);
-        });
-        $plan = new Hacklar\SchedulePlan();
-        $plan->call('second', 1, async () ==> {
+        $schedule = new Schedule(null, $services);
+        $schedule->call(async () ==> {
             $called->value[] = 'second-'.(string)$clock->timestamp();
-        });
-        $plan->call('regular', 60, async () ==> {
+        })
+            ->name('second')
+            ->everySecond();
+        $schedule->call(async () ==> {
             $called->value[] = 'regular-'.(string)$clock->timestamp();
-        });
+        })
+            ->name('regular');
 
-        await $runner->interrupt();
-        await run_schedule_window($runner, $plan, $db, $jobs);
+        await store_interrupt($interrupt, $clock);
+        $clock->advanceMicroseconds(1000);
+        await run_schedule($schedule, $services);
         invariant(
             $called->value ===
                 vec['second-117', 'regular-117', 'second-118', 'second-119'] &&
-                $pauses->value === 3,
-            'Old signals are ignored and repeats stop at the minute boundary',
+                $clock->timestamp() === 120,
+            'Old signals are ignored and repeats stop at the minute boundary: %s',
+            (string)\json_encode($called->value),
         );
 
         $clock->advance(57);
         $called->value = vec[];
-        $interrupt = new Hacklar\ScheduleRunner($clock, $cache);
-        $runner = new Hacklar\ScheduleRunner($clock, $cache, async $_ ==> {
-            $clock->advance(1);
-            await $interrupt->interrupt();
-        });
-        await run_schedule_window($runner, $plan, $db, $jobs);
+        $schedule = new Schedule(null, $services);
+        $schedule->call(async () ==> {
+            $called->value[] = 'second-'.(string)$clock->timestamp();
+            if ($clock->timestamp() === 178)
+                await store_interrupt($interrupt, $clock);
+        })
+            ->name('second')
+            ->everySecond();
+        await run_schedule($schedule, $services);
         invariant(
-            $called->value === vec['second-177', 'regular-177'],
-            'A different runner can stop this minute before the next tick',
+            $called->value === vec['second-177', 'second-178'],
+            'An interrupt stops this minute before the next repeat: %s',
+            (string)\json_encode($called->value),
         );
 
-        $clock->advance(59);
-        $plan = new Hacklar\SchedulePlan();
-        $plan->call(
-            'ineligible',
-            1,
-            async () ==> {
-                invariant_violation('An ineligible task cannot run');
-            },
-            shape('when' => $_ ==> false),
-        );
-        await run_schedule_window($runner, $plan, $db, $jobs);
-        invariant(
-            $clock->timestamp() === 237,
-            'A registered but ineligible task does not keep a run open',
-        );
-
-        $plan = new Hacklar\SchedulePlan();
-        $plan->call('slow', 1, async () ==> {
+        $clock->advance(239 - $clock->timestamp());
+        $schedule = new Schedule(null, $services);
+        $schedule->call(async () ==> {
             $clock->advance(6);
-        });
-        await run_schedule_window($runner, $plan, $db, $jobs);
+        })
+            ->name('slow')
+            ->everySecond();
+        await run_schedule($schedule, $services);
         invariant(
-            $clock->timestamp() === 243,
-            'A slow task may finish after the minute without starting another tick',
+            $clock->timestamp() === 245,
+            'A slow task may finish after the minute without repeating',
+        );
+
+        $clock->advance(55);
+        $calls = new Ref(0);
+        $schedule = new Schedule(null, $services);
+        $schedule->call(async () ==> {
+            $calls->value++;
+        })
+            ->name('ineligible')
+            ->everyFifteenSeconds()
+            ->when(async $_ ==> $calls->value === 0);
+        await run_schedule($schedule, $services);
+        invariant(
+            $calls->value === 1 && $clock->timestamp() === 360,
+            'Filters are checked again before each repeat',
         );
     } finally {
         await $db->close();
     }
 }
 
-async function run_schedule_window(
-    Hacklar\ScheduleRunner $runner,
-    Hacklar\SchedulePlan $plan,
-    \Illuminate\Database\Connection $db,
-    Hacklar\JobQueue $jobs,
+async function store_interrupt(
+    ScheduleInterruptCommand $interrupt,
+    Hacklar\Clock $clock,
 ): Awaitable<void> {
-    await $runner->runMinute(
-        $plan->hasSubMinuteTasks(),
-        async ($now, $repeating) ==> {
-            $report = await $plan->tickReport($db, $jobs, $now, $repeating);
-            invariant(
-                C\is_empty($report->failures),
-                'Unexpected schedule failure',
-            );
-            return $report->hasDueSubMinute;
-        },
+    $output = new \HH\Lib\IO\MemoryHandle();
+    $interrupt->setOutput(\Illuminate\Console\OutputStyle::scripted(
+        new \HH\Lib\IO\MemoryHandle(),
+        $output,
+        new \HH\Lib\IO\MemoryHandle(),
+        false,
+    ));
+    await $interrupt->handle();
+    invariant(
+        $output->getBuffer() ===
+            "   INFO  Broadcasting schedule interrupt signal.\n" &&
+            $clock->isFrozen(),
+        'Interrupt reports its signal',
     );
 }

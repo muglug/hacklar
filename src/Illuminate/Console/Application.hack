@@ -28,6 +28,54 @@ final class Application {
         $this->events = new Dispatcher<CommandEvent>();
     }
 
+    // The entry script Artisan subprocesses run, as Laravel's
+    // ARTISAN_BINARY constant sets it; this project's is artisan.hack.
+    public static string $artisanBinary = 'artisan.hack';
+
+    // The escaped HHVM binary for Artisan subprocesses (Laravel finds the
+    // PHP binary). A process running
+    // from a bytecode repo passes the repo along, since HHVM cannot
+    // compile the source in authoritative mode.
+    public static function phpBinary(): string {
+        $path = 'hhvm';
+        if (\is_link('/proc/self/exe'))
+            $path = (string)\readlink('/proc/self/exe');
+        $binary = \Illuminate\Support\ProcessUtils::escapeArgument($path);
+        $authoritative = \ini_get('hhvm.repo.authoritative');
+        if ($authoritative !== '1' && $authoritative !== 'true') return $binary;
+        $flags = vec[
+            '-vRepo.Authoritative=true',
+            '-vRepo.Path='.(string)\ini_get('hhvm.repo.path'),
+            '-vServer.SourceRoot='.(string)\ini_get('hhvm.server.source_root'),
+        ];
+        return $binary.
+            ' '.
+            Str\join(
+                Vec\map(
+                    $flags,
+                    $flag ==>
+                        \Illuminate\Support\ProcessUtils::escapeArgument($flag),
+                ),
+                ' ',
+            );
+    }
+
+    public static function artisanBinary(): string {
+        return \Illuminate\Support\ProcessUtils::escapeArgument(
+            self::$artisanBinary,
+        );
+    }
+
+    // The command as a full Artisan subprocess command line.
+    public static function formatCommandString(string $string): string {
+        return Str\format(
+            '%s %s %s',
+            self::phpBinary(),
+            self::artisanBinary(),
+            $string,
+        );
+    }
+
     // Registered command names and their usage lines.
     public function all(): dict<string, string> {
         return $this->usages;

@@ -28,6 +28,7 @@
     ],
     "UnusedPublicOrProtectedMethod": [
       "generated/**",
+      "src/HackCompat/Console/ForwardsPendingEventAttributes.hack",
       "src/HackCompat/Database/ForwardsModelQueries.hack",
       "src/HackCompat/Database/ForwardsRelationQueries.hack",
       "src/HackCompat/Foundation/ForwardsContainerCalls.hack",
@@ -39,6 +40,7 @@
       "third-party/xhp-lib/**"
     ],
     "UnusedReturnValue": [
+      "src/HackCompat/Console/ForwardsPendingEventAttributes.hack",
       "src/HackCompat/Foundation/ForwardsContainerCalls.hack",
       "third-party/xhp-lib/**"
     ],
@@ -46,6 +48,7 @@
       "third-party/xhp-lib/**"
     ],
     "UnusedOptionalParameter": [
+      "src/HackCompat/Console/ForwardsPendingEventAttributes.hack",
       "src/HackCompat/Database/ForwardsModelQueries.hack",
       "src/HackCompat/Database/ForwardsRelationQueries.hack",
       "src/HackCompat/Foundation/ForwardsContainerCalls.hack"

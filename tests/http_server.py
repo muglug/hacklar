@@ -301,10 +301,18 @@ with tempfile.TemporaryDirectory() as directory:
     assert artisan("queue:flush") == b"0\n"
     assert artisan("queue:flush", "--queue=reports") == b"1\n"
     artisan("queue:work", "--queue=high,default", "--once")
+    env["SCHEDULE_ANNOUNCEMENT_CRON"] = "* * * * *"
+    ready = json.loads(artisan("queue:status"))["ready"]
+    # Both runs must claim the same minute.
+    while time.time() % 60 > 45:
+        time.sleep(1)
     with ThreadPoolExecutor(max_workers=2) as runners:
-        ticks = list(runners.map(lambda _: artisan("schedule:run"), range(2)))
-    assert sorted(ticks) == [b"Already scheduled\n", b"Enqueued\n"]
-    assert artisan("schedule:work", "--once") == b"Already scheduled\n"
+        ticks = sorted(runners.map(lambda _: artisan("schedule:run").decode(), range(2)),
+                       key=lambda tick: "Skipping [" in tick)
+    assert "Running [hourly-announcement]" in ticks[0] and "DONE" in ticks[0], ticks
+    assert "Skipping [hourly-announcement] because the command already ran on another server." in ticks[1], ticks
+    del env["SCHEDULE_ANNOUNCEMENT_CRON"]
+    assert json.loads(artisan("queue:status"))["ready"] == ready + 1
     artisan("queue:work", "--once")
 
     with ThreadPoolExecutor(max_workers=2) as callers:

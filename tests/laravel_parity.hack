@@ -691,27 +691,30 @@ async function laravel_parity_tests(): Awaitable<void> {
         );
 
         $count = new \HH\Lib\Ref(0);
-        $schedule = new \Hacklar\SchedulePlan();
-        $schedule->call('default', 60, async () ==> {
-            $count->value++;
-        });
-        await $schedule->tick($db, $jobs, 120);
-        await $schedule->tick($db, $jobs, 120);
+        $clock = new \Hacklar\Clock('UTC', 120);
+        $services = \Hacklar\Test\schedule_services(
+            $db,
+            $clock,
+            new \Illuminate\Console\Application(),
+        );
+        $define = (bool $single) ==> {
+            $schedule =
+                new \Illuminate\Console\Scheduling\Schedule(null, $services);
+            $event = $schedule->call(async () ==> {
+                $count->value++;
+            })
+                ->name($single ? 'single' : 'default');
+            if ($single) $event->onOneServer();
+            return $schedule;
+        };
+        await \Hacklar\Test\run_schedule($define(false), $services);
+        await \Hacklar\Test\run_schedule($define(false), $services);
         invariant(
             $count->value === 2,
             'Separate scheduler invocations run by default',
         );
-        $single = new \Hacklar\SchedulePlan();
-        $single->call(
-            'single',
-            60,
-            async () ==> {
-                $count->value++;
-            },
-            shape('on_one_server' => true),
-        );
-        await $single->tick($db, $jobs, 120);
-        await $single->tick($db, $jobs, 120);
+        await \Hacklar\Test\run_schedule($define(true), $services);
+        await \Hacklar\Test\run_schedule($define(true), $services);
         invariant(
             $count->value === 3,
             'Single-server scheduling requires an explicit opt-in',
