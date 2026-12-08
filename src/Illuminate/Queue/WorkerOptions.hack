@@ -2,7 +2,8 @@ namespace Illuminate\Queue;
 
 case type WorkerMemoryLimit = int | string;
 
-final class WorkerOptions {
+/* HAKANA_IGNORE[MissingFinalOrAbstract] ListenerOptions extends it, as in Laravel. */
+class WorkerOptions {
     public function __construct(
         public num $sleep = 3,
         public bool $stopWhenEmpty = false,

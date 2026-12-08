@@ -13,7 +13,8 @@ class Collection<Tk as arraykey, Tv>
         \Illuminate\Contracts\Support\Arrayable<Tk, mixed>,
         \IteratorAggregate<Tv>,
         \Countable,
-        \JsonSerializable {
+        \JsonSerializable,
+        \Illuminate\Contracts\Support\CanBeEscapedWhenCastToString {
     use \Illuminate\Support\Traits\EnumeratesValues;
 
     protected dict<Tk, Tv> $items;

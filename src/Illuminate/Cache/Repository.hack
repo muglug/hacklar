@@ -60,6 +60,8 @@ type CacheStoreConfig = shape(
     ?'lock_timeout' => int,
     ?'stores' => vec<string>,
     ?'key' => string,
+    // The storage driver's filesystem disk.
+    ?'disk' => ?string,
     ...
 );
 

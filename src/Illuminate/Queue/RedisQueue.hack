@@ -124,15 +124,7 @@ final class RedisQueue extends \Illuminate\Queue\Queue {
                 )) as string;
                 $args[] = (string)$message['at'];
             }
-            await $this->script(
-                "for i=1,#ARGV,3 do
-           if redis.call('HSETNX',KEYS[1],ARGV[i],ARGV[i+1]) == 1 then
-             redis.call('ZADD',KEYS[2],ARGV[i+2],ARGV[i])
-           end
-         end
-         return 1",
-                $args,
-            );
+            await $this->script(LuaScripts::bulkPush(), $args);
         }
     }
 
@@ -142,19 +134,7 @@ final class RedisQueue extends \Illuminate\Queue\Queue {
 
     public async function claim(): Awaitable<?\Hacklar\QueueJob> {
         $token = SecureRandom\string(48, '0123456789abcdef');
-        $reply = await $this->script(
-            "local now = tonumber(redis.call('TIME')[1])
-       local id = redis.call('ZRANGEBYSCORE',KEYS[2],'-inf',now,'LIMIT',0,1)[1]
-       if not id then return false end
-       local job = cjson.decode(redis.call('HGET',KEYS[1],id))
-       job.attempts = job.attempts + 1
-       job.token = ARGV[1]
-       job.queued_at = job.queued_at or now
-       redis.call('ZADD',KEYS[2],now+60,id)
-       redis.call('HSET',KEYS[1],id,cjson.encode(job))
-       return cjson.encode({id,job.name,job.payload,job.attempts,job.queued_at})",
-            vec[$token],
-        );
+        $reply = await $this->script(LuaScripts::pop(), vec[$token]);
         if ($reply is null) return null;
         $parts = self::items($reply as string);
         return shape(
@@ -172,21 +152,7 @@ final class RedisQueue extends \Illuminate\Queue\Queue {
         ?int $resumeAt,
     ): Awaitable<void> {
         await $this->script(
-            "local data = redis.call('HGET',KEYS[1],ARGV[1])
-       if not data then return 0 end
-       local job = cjson.decode(data)
-       if job.token ~= ARGV[2] then return 0 end
-       redis.call('ZREM',KEYS[3],ARGV[1])
-       if ARGV[3] == '' then
-         redis.call('ZREM',KEYS[2],ARGV[1])
-         redis.call('HDEL',KEYS[1],ARGV[1])
-       else
-         job.token = nil
-         job.attempts = 0
-         redis.call('HSET',KEYS[1],ARGV[1],cjson.encode(job))
-         redis.call('ZADD',KEYS[2],ARGV[3],ARGV[1])
-       end
-       return 1",
+            LuaScripts::delete(),
             vec[
                 $job['id'],
                 $job['token'],
@@ -201,11 +167,7 @@ final class RedisQueue extends \Illuminate\Queue\Queue {
         int $seconds,
     ): Awaitable<void> {
         await $this->script(
-            "local raw = redis.call('HGET',KEYS[1],ARGV[1])
-       if raw and cjson.decode(raw).token == ARGV[2] then
-         redis.call('ZADD',KEYS[2], tonumber(redis.call('TIME')[1])+tonumber(ARGV[3]),ARGV[1])
-       end
-       return 1",
+            LuaScripts::hold(),
             vec[$job['id'], $job['token'], (string)$seconds],
         );
     }
@@ -216,16 +178,7 @@ final class RedisQueue extends \Illuminate\Queue\Queue {
         int $at,
     ): Awaitable<void> {
         await $this->script(
-            "local raw = redis.call('HGET',KEYS[1],ARGV[1])
-       if raw then
-         local job = cjson.decode(raw)
-         if job.token == ARGV[2] then
-           job.token = nil
-           redis.call('HSET',KEYS[1],ARGV[1],cjson.encode(job))
-           redis.call('ZADD',KEYS[2],ARGV[3],ARGV[1])
-         end
-       end
-       return 1",
+            LuaScripts::release(),
             vec[$job['id'], $job['token'], (string)$at],
         );
     }
@@ -235,60 +188,16 @@ final class RedisQueue extends \Illuminate\Queue\Queue {
         \Hacklar\QueueJob $job,
         ?\Throwable $_failure = null,
     ): Awaitable<void> {
-        await $this->script(
-            "local raw = redis.call('HGET',KEYS[1],ARGV[1])
-       if raw then
-         local job = cjson.decode(raw)
-         if job.token == ARGV[2] then
-           job.token = nil
-           redis.call('HSET',KEYS[1],ARGV[1],cjson.encode(job))
-           redis.call('ZREM',KEYS[2],ARGV[1])
-           redis.call('ZADD',KEYS[3],redis.call('TIME')[1],ARGV[1])
-         end
-       end
-       return 1",
-            vec[$job['id'], $job['token']],
-        );
+        await $this->script(LuaScripts::fail(), vec[$job['id'], $job['token']]);
     }
 
     <<__Override>>
     public async function clear(): Awaitable<int> {
-        return (
-            await $this->script(
-                "local now = tonumber(redis.call('TIME')[1])
-       local ids = redis.call('ZRANGE',KEYS[2],0,-1,'WITHSCORES')
-       local removed = 0
-       for i=1,#ids,2 do
-         local id = ids[i]
-         local data = redis.call('HGET',KEYS[1],id)
-         if data and (tonumber(ids[i+1]) <= now or cjson.decode(data).token == nil) then
-           redis.call('ZREM',KEYS[2],id)
-           removed = removed + redis.call('HDEL',KEYS[1],id)
-         end
-       end
-       return removed",
-                vec[],
-            )
-        ) as int;
+        return (await $this->script(LuaScripts::clear(), vec[])) as int;
     }
 
     public async function status(): Awaitable<\Hacklar\QueueStatus> {
-        $reply = await $this->script(
-            "local now = redis.call('TIME')[1]
-       local ready = redis.call('ZCOUNT',KEYS[2],'-inf',now)
-       local failed = redis.call('ZCOUNT',KEYS[3],'-inf',now)
-       local reserved = redis.call('ZCARD',KEYS[3]) - failed
-       local delayed = 0
-       for _,id in ipairs(redis.call('ZRANGEBYSCORE',KEYS[2],'('..now,'+inf')) do
-         local data = redis.call('HGET',KEYS[1],id)
-         if data then
-           if cjson.decode(data).token == nil then delayed = delayed+1
-           else reserved = reserved+1 end
-         end
-       end
-       return cjson.encode({ready,delayed,reserved,failed})",
-            vec[],
-        );
+        $reply = await $this->script(LuaScripts::size(), vec[]);
         $values = self::items($reply as string);
         return shape(
             'ready' => $values[0] as int,
@@ -299,17 +208,7 @@ final class RedisQueue extends \Illuminate\Queue\Queue {
     }
 
     public async function failed(): Awaitable<vec<\HackCompat\RawRow>> {
-        $reply = await $this->script(
-            "local ids = redis.call('ZRANGEBYSCORE',KEYS[3],'-inf',redis.call('TIME')[1])
-       local rows = {}
-       for i,id in ipairs(ids) do
-         local job = cjson.decode(redis.call('HGET',KEYS[1],id))
-         rows[i] = {id=id,name=job.name,attempts=job.attempts}
-       end
-       if #ids == 0 then return '[]' end
-       return cjson.encode(rows)",
-            vec[],
-        );
+        $reply = await $this->script(LuaScripts::failed(), vec[]);
         $rows = self::items($reply as string);
         $result = vec[];
         foreach ($rows as $row) {
@@ -328,22 +227,7 @@ final class RedisQueue extends \Illuminate\Queue\Queue {
         ?string $id,
     ): Awaitable<vec<FailedJobData>> {
         if ($id === '') return vec[];
-        $reply = await $this->script(
-            "local now = tonumber(redis.call('TIME')[1])
-       local ids = ARGV[1] == '' and redis.call('ZRANGEBYSCORE',KEYS[3],'-inf',now) or {ARGV[1]}
-       local rows = {}
-       for _,id in ipairs(ids) do
-         local score = tonumber(redis.call('ZSCORE',KEYS[3],id))
-         local data = redis.call('HGET',KEYS[1],id)
-         if score and score <= now and data then
-           local job = cjson.decode(data)
-           rows[#rows+1] = {id=id,name=job.name,attempts=job.attempts,payload=job.payload,failed_at=score}
-         end
-       end
-       if #rows == 0 then return '[]' end
-       return cjson.encode(rows)",
-            vec[$id ?? ''],
-        );
+        $reply = await $this->script(LuaScripts::failedData(), vec[$id ?? '']);
         return Vec\map(
             self::items($reply as string),
             $row ==> {
@@ -367,10 +251,7 @@ final class RedisQueue extends \Illuminate\Queue\Queue {
 
     <<__Override>>
     public async function failedCount(): Awaitable<int> {
-        $count = await $this->script(
-            "return redis.call('ZCOUNT',KEYS[3],'-inf',redis.call('TIME')[1])",
-            vec[],
-        );
+        $count = await $this->script(LuaScripts::failedCount(), vec[]);
         return $count as int;
     }
 
@@ -383,16 +264,7 @@ final class RedisQueue extends \Illuminate\Queue\Queue {
         $total = 0;
         do {
             $removed = await $this->script(
-                "local cutoff = math.min(tonumber(redis.call('TIME')[1]), tonumber(ARGV[2]))
-         local ids = {}
-         if ARGV[1] == '' then
-           ids = redis.call('ZRANGEBYSCORE',KEYS[3],'-inf',cutoff,'LIMIT',0,500)
-         else
-           local score = redis.call('ZSCORE',KEYS[3],ARGV[1])
-           if score and tonumber(score) <= cutoff then ids = {ARGV[1]} end
-         end
-         for _,id in ipairs(ids) do redis.call('ZREM',KEYS[3],id) redis.call('HDEL',KEYS[1],id) end
-         return #ids",
+                LuaScripts::forgetFailed(),
                 vec[$id ?? '', (string)$before],
             );
             $count = $removed as int;
@@ -401,19 +273,6 @@ final class RedisQueue extends \Illuminate\Queue\Queue {
         return $total;
     }
     public async function retry(string $id): Awaitable<bool> {
-        return await $this->script(
-            "local score = redis.call('ZSCORE',KEYS[3],ARGV[1])
-       if not score or tonumber(score) > tonumber(redis.call('TIME')[1]) then return 0 end
-       local job = cjson.decode(redis.call('HGET',KEYS[1],ARGV[1]))
-       job.attempts = 0
-       job.queued_at = tonumber(redis.call('TIME')[1])
-       job.token = nil
-       redis.call('HSET',KEYS[1],ARGV[1],cjson.encode(job))
-       redis.call('ZREM',KEYS[3],ARGV[1])
-       redis.call('ZADD',KEYS[2],0,ARGV[1])
-       return 1",
-            vec[$id],
-        ) ===
-            1;
+        return await $this->script(LuaScripts::retry(), vec[$id]) === 1;
     }
 }

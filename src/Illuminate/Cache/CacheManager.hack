@@ -23,8 +23,9 @@ case type CacheStoreNames = string | vec<string>;
  * config repository, and the event dispatcher is passed in, since a
  * generic Dispatcher cannot be resolved from the container by type.
  * Database, Redis and filesystem services come from the container. The
- * apc driver uses HHVM's built-in APC. The memcached, dynamodb and storage
- * drivers are not ported; the
+ * apc driver uses HHVM's built-in APC; the storage driver uses the bound
+ * FilesystemManager's disk. The memcached and dynamodb drivers are not
+ * ported; the
  * session driver uses the Illuminate\Session\Store bound in the
  * container.
  * Laravel's extend() binds the creator closure to the manager; Hack
@@ -107,6 +108,8 @@ final class CacheManager implements \Illuminate\Contracts\Cache\Factory {
                 return $this->createRedisDriver($config);
             case 'session':
                 return $this->createSessionDriver($config);
+            case 'storage':
+                return $this->createStorageDriver($config);
             default:
                 throw new \InvalidArgumentException(
                     'Driver ['.$driver.'] is not supported.',
@@ -194,6 +197,23 @@ final class CacheManager implements \Illuminate\Contracts\Cache\Factory {
                     $this->clock,
                 )
             )->setLockDirectory($config['lock_path'] ?? null),
+            $config,
+        );
+    }
+
+    // Create an instance of the storage cache driver.
+    protected function createStorageDriver(
+        CacheStoreConfig $config,
+    ): Repository {
+        return $this->repository(
+            new StorageStore(
+                $this->app
+                    ->get<\Illuminate\Filesystem\FilesystemManager>()
+                    ->disk($config['disk'] ?? null),
+                $config['path'] ?? '',
+                $this->getPrefix($config),
+                $this->clock,
+            ),
             $config,
         );
     }

@@ -500,6 +500,24 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Container/AfterResolvingAttributeCallbackTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Container/RewindableGeneratorTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Container/UtilTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Generators/QueueTableCommandTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Generators/QueueFailedTableCommandTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Generators/QueueBatchesTableCommandTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Generators/CacheTableCommandTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Generators/SessionTableCommandTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Generators/NotificationTableCommandTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Validation/ValidationFactoryTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Validation/ValidationDatabasePresenceVerifierTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Queue/CallQueuedClosureTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Queue/QueueListenerTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Mail/MailServiceProviderTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Broadcasting/AblyBroadcasterTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Broadcasting/Ably2BroadcasterTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Broadcasting/MercureChannelEncrypterTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Broadcasting/CachingTokenProviderTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Broadcasting/MercureBroadcasterTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/CacheStorageStoreTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Session/SessionServiceProviderTest.hack
 
 test-http: hhbc
 	python3 tests/http_server.py

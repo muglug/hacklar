@@ -36,7 +36,7 @@ final class WorkCommand extends \Illuminate\Console\Command {
     public function register(Artisan $artisan): void {
         $this->setApplication($artisan);
         $artisan->options(
-            'queue:work [CONNECTION] [--queue=NAME,...] [--connection=DRIVER] [--once] [--stop-when-empty] [--stop-when-empty-for=SECONDS] [--max-jobs=N] [--concurrency=N] [--max-time=SECONDS] [--sleep=SECONDS] [--rest=SECONDS] [--memory=LIMIT] [--timeout=SECONDS] [--tries=N] [--backoff=SECONDS,...] [--force]',
+            'queue:work [CONNECTION] [--queue=NAME,...] [--connection=DRIVER] [--once] [--stop-when-empty] [--stop-when-empty-for=SECONDS] [--max-jobs=N] [--concurrency=N] [--max-time=SECONDS] [--sleep=SECONDS] [--rest=SECONDS] [--memory=LIMIT] [--timeout=SECONDS] [--tries=N] [--backoff=SECONDS,...] [--force] [--name=NAME]',
             0,
             1,
             dict[
@@ -55,6 +55,9 @@ final class WorkCommand extends \Illuminate\Console\Command {
                 'tries' => OptionType::VALUE,
                 'backoff' => OptionType::VALUE,
                 'force' => OptionType::FLAG,
+                // Laravel's worker name, which queue:listen passes on; the
+                // worker here has no name, so it is accepted and unused.
+                'name' => OptionType::VALUE,
             ],
             $input ==> $this->handle($input),
         );

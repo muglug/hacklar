@@ -1,0 +1,31 @@
+namespace {{ namespace }};
+
+use namespace Hacklar;
+use type Illuminate\Database\Schema\Blueprint;
+use type Illuminate\Database\Schema\Grammars\Grammar;
+
+// Run the migrations.
+function m_{{ id }}(Hacklar\Dialect $dialect): vec<Hacklar\Sql> {
+    $cache = new Blueprint(Grammar::for($dialect), 'cache', $table ==> {
+        $table->string('key')->primary();
+        $table->mediumText('value');
+        $table->bigInteger('expiration')->index();
+    });
+    $cache->create();
+    $locks = new Blueprint(Grammar::for($dialect), 'cache_locks', $table ==> {
+        $table->string('key')->primary();
+        $table->string('owner');
+        $table->bigInteger('expiration')->index();
+    });
+    $locks->create();
+    return \HH\Lib\Vec\concat($cache->toSql(), $locks->toSql());
+}
+
+// Reverse the migrations.
+function m_{{ id }}_down(Hacklar\Dialect $dialect): vec<Hacklar\Sql> {
+    $cache = new Blueprint(Grammar::for($dialect), 'cache');
+    $cache->dropIfExists();
+    $locks = new Blueprint(Grammar::for($dialect), 'cache_locks');
+    $locks->dropIfExists();
+    return \HH\Lib\Vec\concat($cache->toSql(), $locks->toSql());
+}

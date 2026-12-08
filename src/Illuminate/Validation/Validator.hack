@@ -35,8 +35,13 @@ case type AfterValidationCallbacks = AfterValidationHook
 
 type ValidationExceptionFactory = (function(Validator): ValidationException);
 
-final class Validator {
+final class Validator implements \Illuminate\Contracts\Validation\Validator {
     private ?ValidationExceptionFactory $exception = null;
+    // The Presence Verifier implementation.
+    private ?PresenceVerifierInterface $presenceVerifier = null;
+    // The container instance.
+    /* HAKANA_IGNORE[UnusedPrivateProperty] Laravel API: held for class-based extensions. */
+    private ?\Illuminate\Container\Container $container = null;
     use Concerns\FormatsMessages, Concerns\ValidatesAttributes;
 
     private dict<string, vec<string>> $errors = dict[];
@@ -1557,6 +1562,50 @@ final class Validator {
     public function setTranslator(Translator $translator): void {
         $this->translator = $translator;
         $this->checkedErrors = null;
+    }
+
+    // Get the Presence Verifier implementation. The exists and unique
+    // checks here take an Executor (see validateExists); the verifier is
+    // what Factory::make sets, for rules that count through it.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function getPresenceVerifier(
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        ?string $connection = null,
+    ): PresenceVerifierInterface {
+        $verifier = $this->presenceVerifier;
+        if ($verifier is null)
+            throw new \RuntimeException('Presence verifier has not been set.');
+        if (
+            $connection is nonnull &&
+            $verifier is DatabasePresenceVerifierInterface
+        )
+            $verifier->setConnection($connection);
+        return $verifier;
+    }
+
+    // Set the Presence Verifier implementation.
+    public function setPresenceVerifier(
+        PresenceVerifierInterface $presenceVerifier,
+    ): void {
+        $this->presenceVerifier = $presenceVerifier;
+    }
+
+    // Set the IoC container instance.
+    public function setContainer(
+        \Illuminate\Container\Container $container,
+    ): void {
+        $this->container = $container;
+    }
+
+    // Indicate that DNS lookups should be faked.
+    public static function fakeDnsLookups(bool $value = true): void {
+        self::$fakeDnsLookups = $value;
+    }
+
+    // Flush the validator's global state.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public static function flushState(): void {
+        self::$fakeDnsLookups = false;
     }
 
     public function ensureExponentWithinAllowedRangeUsing(

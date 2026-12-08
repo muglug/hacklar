@@ -9,14 +9,26 @@ namespace Illuminate\Support;
  * once() helper are left out: the caller names the hash, the object the
  * result belongs to (null for a static or global call), and the objects
  * the callback uses, whose identity must match for the result to be reused.
+ * Objects implementing HasOnceHash are matched by their onceHash(), which
+ * is folded into the hash, rather than by identity.
  */
 final class Onceable<T> {
+    private vec<nonnull> $objects = vec[];
+
     public function __construct(
         public string $hash,
         public ?nonnull $object,
         public (function(): T) $callable,
-        private vec<nonnull> $objects = vec[],
-    ) {}
+        vec<nonnull> $objects = vec[],
+    ) {
+        foreach ($objects as $argument) {
+            if ($argument is \Illuminate\Contracts\Support\HasOnceHash) {
+                $this->hash .= ':'.$argument->onceHash();
+            } else {
+                $this->objects[] = $argument;
+            }
+        }
+    }
 
     // The objects the callback uses.
     public function objects(): vec<nonnull> {

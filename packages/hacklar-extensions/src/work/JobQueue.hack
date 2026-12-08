@@ -439,73 +439,32 @@ final class JobQueue
         );
     }
 
-    // Laravel's CallQueuedHandler, after a job succeeds or deletes itself:
-    // dispatch the next job in its chain, then record the batch success.
-    private async function completeQueueable(
-        \Illuminate\Queue\Jobs\Job $attempt,
-    ): Awaitable<void> {
-        $command = $attempt->command();
-        if ($command is null) return;
-        if (!C\is_empty($command->chained))
-            await $command->dispatchNextJobInChain(
-                new \Illuminate\Bus\Dispatcher($this->resolver()),
-            );
-        await $this->recordBatchSuccess($attempt);
+    // Laravel's CallQueuedHandler: chain and batch bookkeeping after a
+    // queued command runs, fails or is skipped for missing models.
+    private function queuedHandler(): \Illuminate\Queue\CallQueuedHandler {
+        return new \Illuminate\Queue\CallQueuedHandler(
+            new \Illuminate\Bus\Dispatcher($this->resolver()),
+            $this->logger,
+        );
     }
 
-    private async function recordBatchSuccess(
+    private function completeQueueable(
         \Illuminate\Queue\Jobs\Job $attempt,
     ): Awaitable<void> {
-        $batch = await $attempt->batch();
-        if ($batch is nonnull) await $batch->recordSuccessfulJob($attempt->id);
+        return $this->queuedHandler()->completed($attempt);
     }
 
-    // Laravel's CallQueuedHandler::failed: record the batch failure and run
-    // the chain's catch callbacks.
-    private async function failQueueable(
+    private function failQueueable(
         \Illuminate\Queue\Jobs\Job $attempt,
         \Throwable $failure,
     ): Awaitable<void> {
-        $command = $attempt->command();
-        if (
-            $command is null ||
-            $failure is \Illuminate\Queue\InvalidPayloadException
-        ) return;
-        try {
-            $batch = await $attempt->batch();
-            if ($batch is nonnull)
-                await $batch->recordFailedJob($attempt->id, $failure);
-            await $command->invokeChainCatchCallbacks($failure);
-        } catch (\Throwable $error) {
-            $this->logger
-                ?->log(
-                    \Hacklar\LogLevel::ERROR,
-                    'Job batch or chain failure callback failed',
-                    dict[
-                        'job_id' => $attempt->id,
-                        'exception' => \get_class($error),
-                    ],
-                );
-        }
+        return $this->queuedHandler()->failed($attempt, $failure);
     }
 
-    // A job whose models are missing is deleted, and counts as a batch success.
-    private async function skipQueueable(
+    private function skipQueueable(
         \Illuminate\Queue\Jobs\Job $attempt,
     ): Awaitable<void> {
-        try {
-            await $this->recordBatchSuccess($attempt);
-        } catch (\Throwable $error) {
-            $this->logger
-                ?->log(
-                    \Hacklar\LogLevel::ERROR,
-                    'Job batch callback failed',
-                    dict[
-                        'job_id' => $attempt->id,
-                        'exception' => \get_class($error),
-                    ],
-                );
-        }
+        return $this->queuedHandler()->handleModelNotFound($attempt);
     }
 
     private function jobContext(
@@ -1555,7 +1514,27 @@ final class JobQueue
                 )
         )['rows'][0] ??
             null;
-        if ($row is null) return;
+        if ($row is null) {
+            // A newer dispatch superseded this one, as Laravel's
+            // CallQueuedHandler reports with JobDebounced.
+            $events = $this->deliveryEvents;
+            if ($events is nonnull) {
+                $name = $parts[2] as string;
+                await $events->dispatch(
+                    new \Illuminate\Queue\Events\JobDebounced(
+                        $this->connection,
+                        shape(
+                            'id' => $id,
+                            'name' => $name,
+                            'queue' => $this->queue,
+                            'attempts' => 1,
+                        ),
+                        $name,
+                    ),
+                );
+            }
+            return;
+        }
         $resume = await $this->run(
             $id,
             $parts[2] as string,

@@ -51,7 +51,9 @@ case type WorkerEvent = WorkerStarting
     | JobQueueing
     | JobQueued
     | JobRetryRequested
-    | JobTimedOut;
+    | JobTimedOut
+    | Events\JobDebounced
+    | Events\JobInterrupted;
 
 final class Worker {
     const int EXIT_SUCCESS = 0;

@@ -4926,6 +4926,182 @@
     "Illuminate\\Support\\Facades\\Concurrency": {
       "hack": "src/Illuminate/Support/Facades/Concurrency.hack",
       "php": "src/Illuminate/Support/Facades/Concurrency.php"
+    },
+    "Illuminate\\Broadcasting\\Broadcasters\\Ably2Broadcaster": {
+      "hack": "src/Illuminate/Broadcasting/Broadcasters/Ably2Broadcaster.hack",
+      "php": "src/Illuminate/Broadcasting/Broadcasters/Ably2Broadcaster.php"
+    },
+    "Illuminate\\Broadcasting\\Broadcasters\\AblyBroadcaster": {
+      "hack": "src/Illuminate/Broadcasting/Broadcasters/AblyBroadcaster.hack",
+      "php": "src/Illuminate/Broadcasting/Broadcasters/AblyBroadcaster.php"
+    },
+    "Illuminate\\Broadcasting\\Broadcasters\\MercureBroadcaster": {
+      "hack": "src/Illuminate/Broadcasting/Broadcasters/MercureBroadcaster.hack",
+      "php": "src/Illuminate/Broadcasting/Broadcasters/MercureBroadcaster.php"
+    },
+    "Illuminate\\Broadcasting\\Mercure\\CachingTokenProvider": {
+      "hack": "src/Illuminate/Broadcasting/Mercure/CachingTokenProvider.hack",
+      "php": "src/Illuminate/Broadcasting/Mercure/CachingTokenProvider.php"
+    },
+    "Illuminate\\Broadcasting\\Mercure\\ChannelEncrypter": {
+      "hack": "src/Illuminate/Broadcasting/Mercure/ChannelEncrypter.hack",
+      "php": "src/Illuminate/Broadcasting/Mercure/ChannelEncrypter.php"
+    },
+    "Illuminate\\Broadcasting\\Mercure\\CreatesMercureDrivers": {
+      "hack": "src/Illuminate/Broadcasting/Mercure/CreatesMercureDrivers.hack",
+      "php": "src/Illuminate/Broadcasting/Mercure/CreatesMercureDrivers.php"
+    },
+    "Illuminate\\Cache\\Console\\CacheTableCommand": {
+      "hack": "src/Illuminate/Cache/Console/CacheTableCommand.hack",
+      "php": "src/Illuminate/Cache/Console/CacheTableCommand.php"
+    },
+    "Illuminate\\Cache\\StorageStore": {
+      "hack": "src/Illuminate/Cache/StorageStore.hack",
+      "php": "src/Illuminate/Cache/StorageStore.php"
+    },
+    "Illuminate\\Console\\MigrationGeneratorCommand": {
+      "hack": "src/Illuminate/Console/MigrationGeneratorCommand.hack",
+      "php": "src/Illuminate/Console/MigrationGeneratorCommand.php"
+    },
+    "Illuminate\\Contracts\\Pagination\\CursorPaginator": {
+      "hack": "src/Illuminate/Contracts/Pagination/CursorPaginator.hack",
+      "php": "src/Illuminate/Contracts/Pagination/CursorPaginator.php"
+    },
+    "Illuminate\\Contracts\\Pagination\\LengthAwarePaginator": {
+      "hack": "src/Illuminate/Contracts/Pagination/LengthAwarePaginator.hack",
+      "php": "src/Illuminate/Contracts/Pagination/LengthAwarePaginator.php"
+    },
+    "Illuminate\\Contracts\\Pagination\\Paginator": {
+      "hack": "src/Illuminate/Contracts/Pagination/Paginator.hack",
+      "php": "src/Illuminate/Contracts/Pagination/Paginator.php"
+    },
+    "Illuminate\\Contracts\\Session\\Session": {
+      "hack": "src/Illuminate/Contracts/Session/Session.hack",
+      "php": "src/Illuminate/Contracts/Session/Session.php"
+    },
+    "Illuminate\\Contracts\\Support\\CanBeEscapedWhenCastToString": {
+      "hack": "src/Illuminate/Contracts/Support/CanBeEscapedWhenCastToString.hack",
+      "php": "src/Illuminate/Contracts/Support/CanBeEscapedWhenCastToString.php"
+    },
+    "Illuminate\\Contracts\\Support\\HasOnceHash": {
+      "hack": "src/Illuminate/Contracts/Support/HasOnceHash.hack",
+      "php": "src/Illuminate/Contracts/Support/HasOnceHash.php"
+    },
+    "Illuminate\\Contracts\\Support\\ValidatedData": {
+      "hack": "src/Illuminate/Contracts/Support/ValidatedData.hack",
+      "php": "src/Illuminate/Contracts/Support/ValidatedData.php"
+    },
+    "Illuminate\\Contracts\\Validation\\Factory": {
+      "hack": "src/Illuminate/Contracts/Validation/Factory.hack",
+      "php": "src/Illuminate/Contracts/Validation/Factory.php"
+    },
+    "Illuminate\\Contracts\\Validation\\Validator": {
+      "hack": "src/Illuminate/Contracts/Validation/Validator.hack",
+      "php": "src/Illuminate/Contracts/Validation/Validator.php"
+    },
+    "Illuminate\\Mail\\MailServiceProvider": {
+      "hack": "src/Illuminate/Mail/MailServiceProvider.hack",
+      "php": "src/Illuminate/Mail/MailServiceProvider.php"
+    },
+    "Illuminate\\Mail\\TextMessage": {
+      "hack": "src/Illuminate/Mail/TextMessage.hack",
+      "php": "src/Illuminate/Mail/TextMessage.php"
+    },
+    "Illuminate\\Notifications\\Console\\NotificationTableCommand": {
+      "hack": "src/Illuminate/Notifications/Console/NotificationTableCommand.hack",
+      "php": "src/Illuminate/Notifications/Console/NotificationTableCommand.php"
+    },
+    "Illuminate\\Queue\\CallQueuedClosure": {
+      "hack": "src/Illuminate/Queue/CallQueuedClosure.hack",
+      "php": "src/Illuminate/Queue/CallQueuedClosure.php"
+    },
+    "Illuminate\\Queue\\CallQueuedHandler": {
+      "hack": "src/Illuminate/Queue/CallQueuedHandler.hack",
+      "php": "src/Illuminate/Queue/CallQueuedHandler.php"
+    },
+    "Illuminate\\Queue\\Console\\BatchesTableCommand": {
+      "hack": "src/Illuminate/Queue/Console/BatchesTableCommand.hack",
+      "php": "src/Illuminate/Queue/Console/BatchesTableCommand.php"
+    },
+    "Illuminate\\Queue\\Console\\FailedTableCommand": {
+      "hack": "src/Illuminate/Queue/Console/FailedTableCommand.hack",
+      "php": "src/Illuminate/Queue/Console/FailedTableCommand.php"
+    },
+    "Illuminate\\Queue\\Console\\ListenCommand": {
+      "hack": "src/Illuminate/Queue/Console/ListenCommand.hack",
+      "php": "src/Illuminate/Queue/Console/ListenCommand.php"
+    },
+    "Illuminate\\Queue\\Console\\TableCommand": {
+      "hack": "src/Illuminate/Queue/Console/TableCommand.hack",
+      "php": "src/Illuminate/Queue/Console/TableCommand.php"
+    },
+    "Illuminate\\Queue\\Events\\JobDebounced": {
+      "hack": "src/Illuminate/Queue/Events/JobDebounced.hack",
+      "php": "src/Illuminate/Queue/Events/JobDebounced.php"
+    },
+    "Illuminate\\Queue\\Events\\JobInterrupted": {
+      "hack": "src/Illuminate/Queue/Events/JobInterrupted.hack",
+      "php": "src/Illuminate/Queue/Events/JobInterrupted.php"
+    },
+    "Illuminate\\Queue\\Events\\UniqueJobSkipped": {
+      "hack": "src/Illuminate/Queue/Events/UniqueJobSkipped.hack",
+      "php": "src/Illuminate/Queue/Events/UniqueJobSkipped.php"
+    },
+    "Illuminate\\Queue\\Failed\\NullFailedJobProvider": {
+      "hack": "src/Illuminate/Queue/Failed/NullFailedJobProvider.hack",
+      "php": "src/Illuminate/Queue/Failed/NullFailedJobProvider.php"
+    },
+    "Illuminate\\Queue\\Listener": {
+      "hack": "src/Illuminate/Queue/Listener.hack",
+      "php": "src/Illuminate/Queue/Listener.php"
+    },
+    "Illuminate\\Queue\\ListenerOptions": {
+      "hack": "src/Illuminate/Queue/ListenerOptions.hack",
+      "php": "src/Illuminate/Queue/ListenerOptions.php"
+    },
+    "Illuminate\\Queue\\LuaScripts": {
+      "hack": "src/Illuminate/Queue/LuaScripts.hack",
+      "php": "src/Illuminate/Queue/LuaScripts.php"
+    },
+    "Illuminate\\Queue\\QueueServiceProvider": {
+      "hack": "src/Illuminate/Queue/QueueServiceProvider.hack",
+      "php": "src/Illuminate/Queue/QueueServiceProvider.php"
+    },
+    "Illuminate\\Session\\Console\\SessionGarbageCollectCommand": {
+      "hack": "src/Illuminate/Session/Console/SessionGarbageCollectCommand.hack",
+      "php": "src/Illuminate/Session/Console/SessionGarbageCollectCommand.php"
+    },
+    "Illuminate\\Session\\Console\\SessionTableCommand": {
+      "hack": "src/Illuminate/Session/Console/SessionTableCommand.hack",
+      "php": "src/Illuminate/Session/Console/SessionTableCommand.php"
+    },
+    "Illuminate\\Session\\SessionServiceProvider": {
+      "hack": "src/Illuminate/Session/SessionServiceProvider.hack",
+      "php": "src/Illuminate/Session/SessionServiceProvider.php"
+    },
+    "Illuminate\\Session\\TokenMismatchException": {
+      "hack": "src/Illuminate/Session/TokenMismatchException.hack",
+      "php": "src/Illuminate/Session/TokenMismatchException.php"
+    },
+    "Illuminate\\Validation\\DatabasePresenceVerifier": {
+      "hack": "src/Illuminate/Validation/DatabasePresenceVerifier.hack",
+      "php": "src/Illuminate/Validation/DatabasePresenceVerifier.php"
+    },
+    "Illuminate\\Validation\\DatabasePresenceVerifierInterface": {
+      "hack": "src/Illuminate/Validation/DatabasePresenceVerifierInterface.hack",
+      "php": "src/Illuminate/Validation/DatabasePresenceVerifierInterface.php"
+    },
+    "Illuminate\\Validation\\Factory": {
+      "hack": "src/Illuminate/Validation/Factory.hack",
+      "php": "src/Illuminate/Validation/Factory.php"
+    },
+    "Illuminate\\Validation\\PresenceVerifierInterface": {
+      "hack": "src/Illuminate/Validation/PresenceVerifierInterface.hack",
+      "php": "src/Illuminate/Validation/PresenceVerifierInterface.php"
+    },
+    "Illuminate\\Validation\\ValidationServiceProvider": {
+      "hack": "src/Illuminate/Validation/ValidationServiceProvider.hack",
+      "php": "src/Illuminate/Validation/ValidationServiceProvider.php"
     }
   },
   "php_dependency_paths": {
@@ -4952,6 +5128,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "93660e8b440177aff631ec963f5265641fb2970e54354b3348f513591e9ee7ec",
+  "upstream_snapshot_sha256": "cb46b791e098dcc38c936602b060360da7631194a43ca29baae421579f37c953",
   "baseline": "laravel-parity-baseline.json"
 }
