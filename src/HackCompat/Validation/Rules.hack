@@ -1,6 +1,6 @@
 namespace HackCompat\Validation;
 
-use namespace HH\Lib\Vec;
+use namespace HH\Lib\{Str, Vec};
 
 case type DependentValue = int | float | string | bool | null;
 
@@ -22,673 +22,675 @@ final abstract class Rules {
         string $name,
         vec<string> $parameters,
     ): Check {
-        switch ($name) {
-            case 'Accepted':
+        // PHP method names ignore case, so "notregex" reaches
+        // validateNotRegex() while the check keeps the name it was given.
+        switch (Str\lowercase($name)) {
+            case 'accepted':
                 return new Check(
-                    'Accepted',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $_) ==> $v->validateAccepted($a, $x),
                 );
-            case 'AcceptedIf':
+            case 'acceptedif':
                 return new Check(
-                    'AcceptedIf',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateAcceptedIf($a, $x, $p),
                 );
-            case 'Declined':
+            case 'declined':
                 return new Check(
-                    'Declined',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $_) ==> $v->validateDeclined($a, $x),
                 );
-            case 'DeclinedIf':
+            case 'declinedif':
                 return new Check(
-                    'DeclinedIf',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateDeclinedIf($a, $x, $p),
                 );
-            case 'ActiveUrl':
+            case 'activeurl':
                 return new Check(
-                    'ActiveUrl',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $_) ==> $v->validateActiveUrl($a, $x),
                 );
-            case 'Ascii':
+            case 'ascii':
                 return new Check(
-                    'Ascii',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $_) ==> $v->validateAscii($a, $x),
                 );
-            case 'Base64':
+            case 'base64':
                 return new Check(
-                    'Base64',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $_) ==> $v->validateBase64($a, $x),
                 );
-            case 'Bail':
+            case 'bail':
                 return new Check(
-                    'Bail',
+                    $name,
                     $parameters,
                     ($v, $_, $_, $_) ==> $v->validateBail(),
                 );
-            case 'Before':
+            case 'before':
                 return new Check(
-                    'Before',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateBefore($a, $x, $p),
                 );
-            case 'BeforeOrEqual':
+            case 'beforeorequal':
                 return new Check(
-                    'BeforeOrEqual',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateBeforeOrEqual($a, $x, $p),
                 );
-            case 'After':
+            case 'after':
                 return new Check(
-                    'After',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateAfter($a, $x, $p),
                 );
-            case 'AfterOrEqual':
+            case 'afterorequal':
                 return new Check(
-                    'AfterOrEqual',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateAfterOrEqual($a, $x, $p),
                 );
-            case 'Alpha':
+            case 'alpha':
                 return new Check(
-                    'Alpha',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateAlpha($a, $x, $p),
                 );
-            case 'AlphaDash':
+            case 'alphadash':
                 return new Check(
-                    'AlphaDash',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateAlphaDash($a, $x, $p),
                 );
-            case 'AlphaNum':
+            case 'alphanum':
                 return new Check(
-                    'AlphaNum',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateAlphaNum($a, $x, $p),
                 );
-            case 'Array':
+            case 'array':
                 return new Check(
-                    'Array',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateArray($a, $x, $p),
                 );
-            case 'ArrayKeys':
+            case 'arraykeys':
                 return new Check(
-                    'ArrayKeys',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateArrayKeys($a, $x, $p),
                 );
-            case 'List':
+            case 'list':
                 return new Check(
-                    'List',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $_) ==> $v->validateList($a, $x),
                 );
-            case 'RequiredArrayKeys':
+            case 'requiredarraykeys':
                 return new Check(
-                    'RequiredArrayKeys',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==>
                         $v->validateRequiredArrayKeys($a, $x, $p),
                 );
-            case 'Between':
+            case 'between':
                 return new Check(
-                    'Between',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateBetween($a, $x, $p),
                 );
-            case 'Boolean':
+            case 'boolean':
                 return new Check(
-                    'Boolean',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateBoolean($a, $x, $p),
                 );
-            case 'Confirmed':
+            case 'confirmed':
                 return new Check(
-                    'Confirmed',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateConfirmed($a, $x, $p),
                 );
-            case 'Contains':
+            case 'contains':
                 return new Check(
-                    'Contains',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateContains($a, $x, $p),
                 );
-            case 'DoesntContain':
+            case 'doesntcontain':
                 return new Check(
-                    'DoesntContain',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateDoesntContain($a, $x, $p),
                 );
-            case 'Date':
+            case 'date':
                 return new Check(
-                    'Date',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $_) ==> $v->validateDate($a, $x),
                 );
-            case 'DateFormat':
+            case 'dateformat':
                 return new Check(
-                    'DateFormat',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateDateFormat($a, $x, $p),
                 );
-            case 'DateEquals':
+            case 'dateequals':
                 return new Check(
-                    'DateEquals',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateDateEquals($a, $x, $p),
                 );
-            case 'Decimal':
+            case 'decimal':
                 return new Check(
-                    'Decimal',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateDecimal($a, $x, $p),
                 );
-            case 'Different':
+            case 'different':
                 return new Check(
-                    'Different',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateDifferent($a, $x, $p),
                 );
-            case 'Digits':
+            case 'digits':
                 return new Check(
-                    'Digits',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateDigits($a, $x, $p),
                 );
-            case 'DigitsBetween':
+            case 'digitsbetween':
                 return new Check(
-                    'DigitsBetween',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateDigitsBetween($a, $x, $p),
                 );
-            case 'Distinct':
+            case 'distinct':
                 return new Check(
-                    'Distinct',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateDistinct($a, $x, $p),
                 );
-            case 'Email':
+            case 'email':
                 return new Check(
-                    'Email',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateEmail($a, $x, $p),
                 );
-            case 'Encoding':
+            case 'encoding':
                 return new Check(
-                    'Encoding',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateEncoding($a, $x, $p),
                 );
-            case 'Filled':
+            case 'filled':
                 return new Check(
-                    'Filled',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $_) ==> $v->validateFilled($a, $x),
                 );
-            case 'Gt':
+            case 'gt':
                 return new Check(
-                    'Gt',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateGt($a, $x, $p),
                 );
-            case 'Lt':
+            case 'lt':
                 return new Check(
-                    'Lt',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateLt($a, $x, $p),
                 );
-            case 'Gte':
+            case 'gte':
                 return new Check(
-                    'Gte',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateGte($a, $x, $p),
                 );
-            case 'Lte':
+            case 'lte':
                 return new Check(
-                    'Lte',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateLte($a, $x, $p),
                 );
-            case 'Lowercase':
+            case 'lowercase':
                 return new Check(
-                    'Lowercase',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $_) ==> $v->validateLowercase($a, $x),
                 );
-            case 'Uppercase':
+            case 'uppercase':
                 return new Check(
-                    'Uppercase',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $_) ==> $v->validateUppercase($a, $x),
                 );
-            case 'HexColor':
+            case 'hexcolor':
                 return new Check(
-                    'HexColor',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $_) ==> $v->validateHexColor($a, $x),
                 );
-            case 'In':
+            case 'in':
                 return new Check(
-                    'In',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateIn($a, $x, $p),
                 );
-            case 'InArray':
+            case 'inarray':
                 return new Check(
-                    'InArray',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateInArray($a, $x, $p),
                 );
-            case 'InArrayKeys':
+            case 'inarraykeys':
                 return new Check(
-                    'InArrayKeys',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateInArrayKeys($a, $x, $p),
                 );
-            case 'Integer':
+            case 'integer':
                 return new Check(
-                    'Integer',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateInteger($a, $x, $p),
                 );
-            case 'Ip':
+            case 'ip':
                 return new Check(
-                    'Ip',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $_) ==> $v->validateIp($a, $x),
                 );
-            case 'Ipv4':
+            case 'ipv4':
                 return new Check(
-                    'Ipv4',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $_) ==> $v->validateIpv4($a, $x),
                 );
-            case 'Ipv6':
+            case 'ipv6':
                 return new Check(
-                    'Ipv6',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $_) ==> $v->validateIpv6($a, $x),
                 );
-            case 'MacAddress':
+            case 'macaddress':
                 return new Check(
-                    'MacAddress',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $_) ==> $v->validateMacAddress($a, $x),
                 );
-            case 'Json':
+            case 'json':
                 return new Check(
-                    'Json',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $_) ==> $v->validateJson($a, $x),
                 );
-            case 'File':
+            case 'file':
                 return new Check(
-                    'File',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $_) ==> $v->validateFile($a, $x),
                 );
-            case 'Image':
+            case 'image':
                 return new Check(
-                    'Image',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateImage($a, $x, $p),
                 );
-            case 'Mimes':
+            case 'mimes':
                 return new Check(
-                    'Mimes',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateMimes($a, $x, $p),
                 );
-            case 'Mimetypes':
+            case 'mimetypes':
                 return new Check(
-                    'Mimetypes',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateMimetypes($a, $x, $p),
                 );
-            case 'Extensions':
+            case 'extensions':
                 return new Check(
-                    'Extensions',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateExtensions($a, $x, $p),
                 );
-            case 'Dimensions':
+            case 'dimensions':
                 return new Check(
-                    'Dimensions',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateDimensions($a, $x, $p),
                 );
-            case 'Max':
+            case 'max':
                 return new Check(
-                    'Max',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateMax($a, $x, $p),
                 );
-            case 'MaxDigits':
+            case 'maxdigits':
                 return new Check(
-                    'MaxDigits',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateMaxDigits($a, $x, $p),
                 );
-            case 'Min':
+            case 'min':
                 return new Check(
-                    'Min',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateMin($a, $x, $p),
                 );
-            case 'MinDigits':
+            case 'mindigits':
                 return new Check(
-                    'MinDigits',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateMinDigits($a, $x, $p),
                 );
-            case 'Missing':
+            case 'missing':
                 return new Check(
-                    'Missing',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateMissing($a, $x, $p),
                 );
-            case 'MissingIf':
+            case 'missingif':
                 return new Check(
-                    'MissingIf',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateMissingIf($a, $x, $p),
                 );
-            case 'MissingUnless':
+            case 'missingunless':
                 return new Check(
-                    'MissingUnless',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateMissingUnless($a, $x, $p),
                 );
-            case 'MissingWith':
+            case 'missingwith':
                 return new Check(
-                    'MissingWith',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateMissingWith($a, $x, $p),
                 );
-            case 'MissingWithAll':
+            case 'missingwithall':
                 return new Check(
-                    'MissingWithAll',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateMissingWithAll($a, $x, $p),
                 );
-            case 'MultipleOf':
+            case 'multipleof':
                 return new Check(
-                    'MultipleOf',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateMultipleOf($a, $x, $p),
                 );
-            case 'Nullable':
+            case 'nullable':
                 return new Check(
-                    'Nullable',
+                    $name,
                     $parameters,
                     ($v, $_, $_, $_) ==> $v->validateNullable(),
                 );
-            case 'NotIn':
+            case 'notin':
                 return new Check(
-                    'NotIn',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateNotIn($a, $x, $p),
                 );
-            case 'Numeric':
+            case 'numeric':
                 return new Check(
-                    'Numeric',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateNumeric($a, $x, $p),
                 );
-            case 'Present':
+            case 'present':
                 return new Check(
-                    'Present',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $_) ==> $v->validatePresent($a, $x),
                 );
-            case 'PresentIf':
+            case 'presentif':
                 return new Check(
-                    'PresentIf',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validatePresentIf($a, $x, $p),
                 );
-            case 'PresentUnless':
+            case 'presentunless':
                 return new Check(
-                    'PresentUnless',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validatePresentUnless($a, $x, $p),
                 );
-            case 'PresentWith':
+            case 'presentwith':
                 return new Check(
-                    'PresentWith',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validatePresentWith($a, $x, $p),
                 );
-            case 'PresentWithAll':
+            case 'presentwithall':
                 return new Check(
-                    'PresentWithAll',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validatePresentWithAll($a, $x, $p),
                 );
-            case 'Regex':
+            case 'regex':
                 return new Check(
-                    'Regex',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateRegex($a, $x, $p),
                 );
-            case 'NotRegex':
+            case 'notregex':
                 return new Check(
-                    'NotRegex',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateNotRegex($a, $x, $p),
                 );
-            case 'Required':
+            case 'required':
                 return new Check(
-                    'Required',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $_) ==> $v->validateRequired($a, $x),
                 );
-            case 'RequiredIf':
+            case 'requiredif':
                 return new Check(
-                    'RequiredIf',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateRequiredIf($a, $x, $p),
                 );
-            case 'RequiredIfAccepted':
+            case 'requiredifaccepted':
                 return new Check(
-                    'RequiredIfAccepted',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==>
                         $v->validateRequiredIfAccepted($a, $x, $p),
                 );
-            case 'RequiredIfDeclined':
+            case 'requiredifdeclined':
                 return new Check(
-                    'RequiredIfDeclined',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==>
                         $v->validateRequiredIfDeclined($a, $x, $p),
                 );
-            case 'Prohibited':
+            case 'prohibited':
                 return new Check(
-                    'Prohibited',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $_) ==> $v->validateProhibited($a, $x),
                 );
-            case 'ProhibitedIf':
+            case 'prohibitedif':
                 return new Check(
-                    'ProhibitedIf',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateProhibitedIf($a, $x, $p),
                 );
-            case 'ProhibitedIfAccepted':
+            case 'prohibitedifaccepted':
                 return new Check(
-                    'ProhibitedIfAccepted',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==>
                         $v->validateProhibitedIfAccepted($a, $x, $p),
                 );
-            case 'ProhibitedIfDeclined':
+            case 'prohibitedifdeclined':
                 return new Check(
-                    'ProhibitedIfDeclined',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==>
                         $v->validateProhibitedIfDeclined($a, $x, $p),
                 );
-            case 'ProhibitedUnless':
+            case 'prohibitedunless':
                 return new Check(
-                    'ProhibitedUnless',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==>
                         $v->validateProhibitedUnless($a, $x, $p),
                 );
-            case 'Prohibits':
+            case 'prohibits':
                 return new Check(
-                    'Prohibits',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateProhibits($a, $x, $p),
                 );
-            case 'Exclude':
+            case 'exclude':
                 return new Check(
-                    'Exclude',
+                    $name,
                     $parameters,
                     ($v, $_, $_, $_) ==> $v->validateExclude(),
                 );
-            case 'ExcludeIf':
+            case 'excludeif':
                 return new Check(
-                    'ExcludeIf',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateExcludeIf($a, $x, $p),
                 );
-            case 'ExcludeUnless':
+            case 'excludeunless':
                 return new Check(
-                    'ExcludeUnless',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateExcludeUnless($a, $x, $p),
                 );
-            case 'RequiredUnless':
+            case 'requiredunless':
                 return new Check(
-                    'RequiredUnless',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateRequiredUnless($a, $x, $p),
                 );
-            case 'ExcludeWith':
+            case 'excludewith':
                 return new Check(
-                    'ExcludeWith',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateExcludeWith($a, $x, $p),
                 );
-            case 'ExcludeWithout':
+            case 'excludewithout':
                 return new Check(
-                    'ExcludeWithout',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateExcludeWithout($a, $x, $p),
                 );
-            case 'RequiredWith':
+            case 'requiredwith':
                 return new Check(
-                    'RequiredWith',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateRequiredWith($a, $x, $p),
                 );
-            case 'RequiredWithAll':
+            case 'requiredwithall':
                 return new Check(
-                    'RequiredWithAll',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==>
                         $v->validateRequiredWithAll($a, $x, $p),
                 );
-            case 'RequiredWithout':
+            case 'requiredwithout':
                 return new Check(
-                    'RequiredWithout',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==>
                         $v->validateRequiredWithout($a, $x, $p),
                 );
-            case 'RequiredWithoutAll':
+            case 'requiredwithoutall':
                 return new Check(
-                    'RequiredWithoutAll',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==>
                         $v->validateRequiredWithoutAll($a, $x, $p),
                 );
-            case 'Same':
+            case 'same':
                 return new Check(
-                    'Same',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateSame($a, $x, $p),
                 );
-            case 'Size':
+            case 'size':
                 return new Check(
-                    'Size',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateSize($a, $x, $p),
                 );
-            case 'Sometimes':
+            case 'sometimes':
                 return new Check(
-                    'Sometimes',
+                    $name,
                     $parameters,
                     ($v, $_, $_, $_) ==> $v->validateSometimes(),
                 );
-            case 'StartsWith':
+            case 'startswith':
                 return new Check(
-                    'StartsWith',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateStartsWith($a, $x, $p),
                 );
-            case 'DoesntStartWith':
+            case 'doesntstartwith':
                 return new Check(
-                    'DoesntStartWith',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==>
                         $v->validateDoesntStartWith($a, $x, $p),
                 );
-            case 'EndsWith':
+            case 'endswith':
                 return new Check(
-                    'EndsWith',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateEndsWith($a, $x, $p),
                 );
-            case 'DoesntEndWith':
+            case 'doesntendwith':
                 return new Check(
-                    'DoesntEndWith',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateDoesntEndWith($a, $x, $p),
                 );
-            case 'String':
+            case 'string':
                 return new Check(
-                    'String',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $_) ==> $v->validateString($a, $x),
                 );
-            case 'Timezone':
+            case 'timezone':
                 return new Check(
-                    'Timezone',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateTimezone($a, $x, $p),
                 );
-            case 'Url':
+            case 'url':
                 return new Check(
-                    'Url',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateUrl($a, $x, $p),
                 );
-            case 'Ulid':
+            case 'ulid':
                 return new Check(
-                    'Ulid',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $_) ==> $v->validateUlid($a, $x),
                 );
-            case 'Uuid':
+            case 'uuid':
                 return new Check(
-                    'Uuid',
+                    $name,
                     $parameters,
                     ($v, $a, $x, $p) ==> $v->validateUuid($a, $x, $p),
                 );
-            case 'Exists':
-            case 'Unique':
+            case 'exists':
+            case 'unique':
                 return new Check(
                     $name,
                     $parameters,
