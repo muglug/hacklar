@@ -33,12 +33,11 @@ case type Provider = ServiceProvider | class<ServiceProvider>;
 type DeferredProviderEvent = (int, class<ServiceProvider>);
 
 final class Application
+    extends \Illuminate\Container\Container
     implements \Illuminate\Contracts\Foundation\Application {
-    use \HackCompat\Foundation\ForwardsContainerCalls;
 
     public \Illuminate\Foundation\Exceptions\Handler $errors;
     private string $basePath;
-    private \Illuminate\Container\Container $services;
     private \Illuminate\Routing\Router $routes;
     private ?\Laravel\Tracing\Telemetry $telemetry = null;
     private ?\Illuminate\Http\Middleware\HandleCors $cors = null;
@@ -95,7 +94,6 @@ final class Application
     private ?string $appNamespace = null;
     private vec<string> $absoluteCachePathPrefixes = vec['/', '\\'];
     private bool $mergeFrameworkConfiguration = true;
-    private static ?Application $instance = null;
 
     public function __construct(
         ?string $basePath = null,
@@ -106,14 +104,10 @@ final class Application
         $this->errors =
             $errors ?? new \Illuminate\Foundation\Exceptions\Handler();
         $this->routes = new \Illuminate\Routing\Router();
-        $this->services = new \Illuminate\Container\Container(
-            $key ==> $this->loadDeferredProviderIfNeeded($key),
-            $key ==> $this->hasDeferredBinding($key),
-        );
-        $this->services->resolveEnvironmentUsing(
+        $this->resolveEnvironmentUsing(
             $patterns ==> $this->environmentMatches($patterns),
         );
-        $this->routes->setContainer($this->services);
+        $this->routes->setContainer($this);
         $this->registerBaseBindings();
         $this->registerBaseServiceProviders();
         $this->registerCoreContainerAliases();
@@ -123,14 +117,14 @@ final class Application
     // application is bound under its class and contract.
     protected function registerBaseBindings(): void {
         static::setInstance($this);
-        $this->services->instance<Application>($this);
-        $this->services
+        $this->instance<Application>($this);
+        $this
             ->instance<\Illuminate\Contracts\Foundation\Application>($this);
         // As Laravel's FoundationServiceProvider does: Uri::route() and its
         // siblings resolve the URL generator, and this router, when called.
         \Illuminate\Support\Uri::setUrlGeneratorResolver(
             () ==> tuple(
-                $this->services->get<\Illuminate\Routing\UrlGenerator>(),
+                $this->get<\Illuminate\Routing\UrlGenerator>(),
                 $this->routes,
             ),
         );
@@ -140,19 +134,19 @@ final class Application
     // base services here are the lifecycle event hubs, the maintenance
     // driver and the HTTP and console kernels.
     protected function registerBaseServiceProviders(): void {
-        $this->services
+        $this
             ->singleton<HttpLifecycleEvents>($_ ==> new HttpLifecycleEvents());
-        $this->services->singleton<ModelEvents>($_ ==> new ModelEvents());
-        $this->services
+        $this->singleton<ModelEvents>($_ ==> new ModelEvents());
+        $this
             ->singleton<MaintenanceMode>($_ ==> new ArrayMaintenanceMode());
-        $this->services->singleton<MaintenanceModeEvents>(
+        $this->singleton<MaintenanceModeEvents>(
             $_ ==> new MaintenanceModeEvents(),
         );
-        $this->services->singleton<\HackCompat\Foundation\FoundationEvents>(
+        $this->singleton<\HackCompat\Foundation\FoundationEvents>(
             $_ ==> new \HackCompat\Foundation\FoundationEvents(),
         );
-        $this->services->singleton<Kernel>($_ ==> new Kernel($this));
-        $this->services->singleton<Artisan>($services ==> {
+        $this->singleton<Kernel>($_ ==> new Kernel($this));
+        $this->singleton<Artisan>($services ==> {
             $console = new Artisan();
             $view = $services->bound<MaintenanceModeView>()
                 ? $services->get<MaintenanceModeView>()
@@ -178,7 +172,7 @@ final class Application
             }
             return $console;
         });
-        $this->services->singleton<ConsoleKernel>(
+        $this->singleton<ConsoleKernel>(
             $services ==> new ConsoleKernel(
                 () ==> $services->get<Artisan>(),
                 null,
@@ -190,30 +184,23 @@ final class Application
     // The contracts resolve to the kernels. Laravel aliases its string
     // service names; services here are keyed by type.
     protected function registerCoreContainerAliases(): void {
-        $this->services
+        $this
             ->bind<HttpKernel>($services ==> $services->get<Kernel>());
-        $this->services->bind<ConsoleKernelContract>(
+        $this->bind<ConsoleKernelContract>(
             $services ==> $services->get<ConsoleKernel>(),
         );
     }
 
     // The global application, created on first use as Laravel's is.
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    // Laravel's inherited getInstance() returns whatever container was set;
+    // here it is typed as the application, and a new application is made
+    // when the global container is not one.
+    <<__Override>>
     public static function getInstance(): Application {
         $instance = self::$instance;
-        if ($instance is null) {
-            $instance = new Application();
-            self::$instance = $instance;
-        }
-        return $instance;
-    }
-
-    // Sets the global application; its container becomes the global one.
-    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
-    public static function setInstance(?Application $app = null): ?Application {
-        self::$instance = $app;
-        \Illuminate\Container\Container::setInstance($app?->services);
-        return $app;
+        if ($instance is Application) return $instance;
+        // The constructor makes the new application the global one.
+        return new Application();
     }
 
     // Runs the console kernel for the arguments and terminates it; the exit
@@ -221,7 +208,7 @@ final class Application
     // standard output here.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public async function handleCommand(vec<string> $input): Awaitable<int> {
-        $kernel = $this->services->make<ConsoleKernelContract>();
+        $kernel = $this->make<ConsoleKernelContract>();
         $status = await $kernel->handle($input);
         await $kernel->terminate($input, $status);
         return $status;
@@ -252,8 +239,9 @@ final class Application
             $callback,
         );
     }
+    // Hack-only: the application is its own container, as in Laravel.
     public function container(): \Illuminate\Container\Container {
-        return $this->services;
+        return $this;
     }
 
     public static function configure(
@@ -618,8 +606,8 @@ final class Application
     public function setLocale(string $locale): void {
         $previous = $this->locale;
         $this->locale = $locale;
-        if ($this->services->resolved<\Illuminate\Translation\Translator>())
-            $this->services
+        if ($this->resolved<\Illuminate\Translation\Translator>())
+            $this
                 ->get<\Illuminate\Translation\Translator>()
                 ->setLocale($locale);
         \HH\Asio\join(
@@ -657,12 +645,12 @@ final class Application
     public function withServices(
         (function(\Illuminate\Container\Container): void) $register,
     ): this {
-        $register($this->services);
+        $register($this);
         return $this;
     }
 
     public function service<<<__Enforceable>> reify T as nonnull>(): T {
-        return $this->services->get<T>();
+        return $this->get<T>();
     }
 
     public function runWithEvents<T>((function(): T) $callback): T {
@@ -848,6 +836,7 @@ final class Application
 
     // Loads the provider deferred for the service unless the service is
     // already registered; the container calls this before resolving.
+    <<__Override>>
     protected function loadDeferredProviderIfNeeded(string $abstract): void {
         if (C\contains_key($this->deferredServices, $abstract))
             $this->loadDeferredService($abstract);
@@ -863,7 +852,8 @@ final class Application
         }
     }
 
-    private function hasDeferredBinding(string $key): bool {
+    <<__Override>>
+    protected function hasDeferredBinding(string $key): bool {
         $provider = $this->deferredServices[$key] ?? null;
         return $provider is nonnull &&
             !C\contains(
@@ -919,7 +909,7 @@ final class Application
         $this->loadingDeferredProviders[] = $name;
         try {
             DeferredProviderEventContext::transaction($this, () ==> {
-                $this->services->registerBindings(() ==> {
+                $this->registerBindings(() ==> {
                     $this->register($provider);
                     if (!$this->isBooted()) {
                         $this->booting($_app ==> {
@@ -1154,7 +1144,7 @@ final class Application
             \Illuminate\Container\Container,
         ): void) $register,
     ): this {
-        $register($this->routes, $this->services);
+        $register($this->routes, $this);
         return $this;
     }
 
@@ -1173,7 +1163,7 @@ final class Application
         if ($loader is null) return false;
 
         try {
-            $artisan->loadCommandRoute($loader, $this->services);
+            $artisan->loadCommandRoute($loader, $this);
         } catch (\Throwable $failure) {
             $this->commandRouteFiles = $pending;
             throw $failure;
@@ -1198,10 +1188,7 @@ final class Application
             while ($this->nextRouteFile < C\count($this->routeFiles)) {
                 $pending = $this->routeFiles;
                 try {
-                    $registrar->register(
-                        $pending[$this->nextRouteFile],
-                        $this->services,
-                    );
+                    $registrar->register($pending[$this->nextRouteFile], $this);
                 } catch (\Throwable $failure) {
                     $this->routeFiles = $pending;
                     throw $failure;
@@ -1229,7 +1216,7 @@ final class Application
         bool $absolute = true,
     ): string {
         $this->bootstrapPendingRoutes();
-        return $this->services
+        return $this
             ->get<\Illuminate\Routing\UrlGenerator>()
             ->route($this->routes, $name, $parameters, $absolute);
     }
@@ -1240,7 +1227,7 @@ final class Application
         bool $absolute = true,
     ): string {
         $this->bootstrapPendingRoutes();
-        return $this->services
+        return $this
             ->get<\Illuminate\Routing\UrlGenerator>()
             ->action($this->routes, $action, $parameters, $absolute);
     }
@@ -1253,7 +1240,7 @@ final class Application
         bool $absolute = true,
     ): string {
         $this->bootstrapPendingRoutes();
-        return $this->services
+        return $this
             ->get<\Illuminate\Routing\UrlGenerator>()
             ->signedRoute(
                 $this->routes,
@@ -1295,7 +1282,7 @@ final class Application
         MaintenanceMode $mode,
         vec<string> $except,
     ): void {
-        $this->services->instance<MaintenanceMode>($mode);
+        $this->instance<MaintenanceMode>($mode);
         $this->maintenanceExcept = $except;
     }
 
@@ -1352,7 +1339,7 @@ final class Application
     }
     // Whether middleware is disabled (the testing withoutMiddleware()).
     public function shouldSkipMiddleware(): bool {
-        return $this->services
+        return $this
             ->bound<\HackCompat\Foundation\MiddlewareDisabled>();
     }
 

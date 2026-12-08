@@ -57,7 +57,6 @@ test-models:
 	bin/models --check
 	bin/models --check --source tests/fixtures/relations --output tests/fixtures/relations/generated
 	bin/relation-forwarding --check
-	bin/container-forwarding --check
 	bin/request-forwarding --check
 	bin/schedule-forwarding --check
 	bin/facades --check

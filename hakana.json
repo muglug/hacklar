@@ -33,7 +33,6 @@
       "src/HackCompat/Console/ForwardsPendingEventAttributes.hack",
       "src/HackCompat/Database/ForwardsModelQueries.hack",
       "src/HackCompat/Database/ForwardsRelationQueries.hack",
-      "src/HackCompat/Foundation/ForwardsContainerCalls.hack",
       "src/HackCompat/Foundation/Http/ForwardsRequestCalls.hack",
       "tests/fixtures/**/generated/**",
       "third-party/xhp-lib/**",
@@ -47,7 +46,6 @@
       "src/Illuminate/Support/Facades/**",
       "src/HackCompat/Console/ForwardsPendingEventAttributes.hack",
       "src/HackCompat/Database/ForwardsRelationQueries.hack",
-      "src/HackCompat/Foundation/ForwardsContainerCalls.hack",
       "src/HackCompat/Foundation/Http/ForwardsRequestCalls.hack",
       "tests/fixtures/**/generated/**",
       "third-party/xhp-lib/**"
@@ -61,7 +59,6 @@
       "src/HackCompat/Console/ForwardsPendingEventAttributes.hack",
       "src/HackCompat/Database/ForwardsModelQueries.hack",
       "src/HackCompat/Database/ForwardsRelationQueries.hack",
-      "src/HackCompat/Foundation/ForwardsContainerCalls.hack",
       "src/HackCompat/Foundation/Http/ForwardsRequestCalls.hack"
     ],
     "PossiblyInvalidArgument": [

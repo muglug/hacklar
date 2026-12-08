@@ -80,8 +80,12 @@ type ContextualAttributeHandler = (function(
  *   offsetSet and offsetUnset are plain methods taking a class name, as
  *   makeClass() does. The magic property accessors are left out; services
  *   are typed and resolved with make<T>().
+ * - The Foundation application is the only subclass (the class is sealed
+ *   to it). It loads deferred providers through the hasDeferredBinding()
+ *   and loadDeferredProviderIfNeeded() hooks resolve() and bound() call.
  */
-final class Container implements \Illuminate\Contracts\Container\Container {
+<<__Sealed(\Illuminate\Foundation\Application::class)>>
+class Container implements \Illuminate\Contracts\Container\Container {
     private dict<string, shape(
         'factory' => (function(\Illuminate\Container\Container): nonnull),
         'shared' => bool,
@@ -109,7 +113,7 @@ final class Container implements \Illuminate\Contracts\Container\Container {
     // Active lookups defer a rebound until they have selected the final value.
     private dict<string, ?vec<ReboundCallback>> $reboundPending = dict[];
     private keyset<string> $notifyingRebound = keyset[];
-    private static ?\Illuminate\Container\Container $instance = null;
+    protected static ?\Illuminate\Container\Container $instance = null;
     private dict<string, vec<(function(
         \Illuminate\Container\Container,
     ): nonnull)>> $tags = dict[];
@@ -128,10 +132,18 @@ final class Container implements \Illuminate\Contracts\Container\Container {
     private vec<ResolutionCallback> $afterResolvingAttributeCallbacks = vec[];
     private dict<string, ?\HH\ClassLikeAttribute> $classAttributes = dict[];
 
-    public function __construct(
-        private ?(function(string): void) $loadDeferred = null,
-        private ?(function(string): bool) $hasDeferred = null,
-    ) {}
+    // Hack-only: whether a deferred provider will still bind the service.
+    // Laravel's Application overrides bound() with isDeferredService();
+    // here the application overrides this hook, which takes the
+    // container's string key.
+    protected function hasDeferredBinding(string $_key): bool {
+        return false;
+    }
+
+    // Load the deferred provider of the service, if it has one. Laravel's
+    // Application declares it and calls it from its resolve() override;
+    // here resolve() calls it and the application overrides it.
+    protected function loadDeferredProviderIfNeeded(string $_abstract): void {}
 
     private static function key<reify T as nonnull>(): string {
         return (string)\HH\ReifiedGenerics\get_classname<T>();
@@ -258,8 +270,7 @@ final class Container implements \Illuminate\Contracts\Container\Container {
     }
 
     private function hasPendingDeferred(string $key): bool {
-        $hasDeferred = $this->hasDeferred;
-        return $hasDeferred is nonnull && $hasDeferred($key);
+        return $this->hasDeferredBinding($key);
     }
 
     public function has<reify T as nonnull>(): bool {
@@ -466,7 +477,7 @@ final class Container implements \Illuminate\Contracts\Container\Container {
         }
     }
 
-    /* HAKANA_IGNORE[UnusedPrivateMethod] Laravel API; protected in a final class. */
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     protected function getReboundCallbacks(
         string $abstract,
     ): vec<ReboundCallback> {
@@ -790,17 +801,15 @@ final class Container implements \Illuminate\Contracts\Container\Container {
         dict<string, mixed> $parameters = dict[],
     ): (T, bool) {
         $contextual = $withContext ? $this->contextualFor($key) : null;
-        $loadDeferred = $this->loadDeferred;
         if (
             $contextual is null &&
-            $loadDeferred is nonnull &&
             !C\contains_key($this->instances, $key) &&
             (
                 !C\contains_key($this->bindings, $key) ||
                 $this->hasPendingDeferred($key)
             )
         ) {
-            $loadDeferred($key);
+            $this->loadDeferredProviderIfNeeded($key);
             $target = $this->aliasTarget($key);
             if ($target is nonnull)
                 return tuple(
@@ -862,7 +871,7 @@ final class Container implements \Illuminate\Contracts\Container\Container {
     }
 
     // Whether the service can be built: it has a factory.
-    /* HAKANA_IGNORE[UnusedPrivateMethod] Laravel API; protected in a final class. */
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     protected function isBuildable(string $abstract): bool {
         return $this->getConcrete($abstract) is nonnull;
     }

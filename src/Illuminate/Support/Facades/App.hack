@@ -799,9 +799,9 @@ final class App extends Facade {
     }
 
     public static function setInstance(
-        ?\Illuminate\Foundation\Application $app = null,
-    ): ?\Illuminate\Foundation\Application {
-        return \Illuminate\Foundation\Application::setInstance($app);
+        ?\Illuminate\Container\Container $container = null,
+    ): ?\Illuminate\Container\Container {
+        return \Illuminate\Container\Container::setInstance($container);
     }
 
     public static function setLocale(string $locale): void {
@@ -928,7 +928,7 @@ final class App extends Facade {
     }
 
     public static function when<reify TConsumer as nonnull>(
-    ): \Illuminate\Container\ContextualBindingBuilder<nothing> {
+    ): \Illuminate\Contracts\Container\ContextualBindingBuilder<nothing> {
         return static::getFacadeRoot()->when<TConsumer>();
     }
 

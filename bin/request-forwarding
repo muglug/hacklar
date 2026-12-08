@@ -3,7 +3,7 @@
 
 Laravel's FormRequest extends Request. Here Request is final and a form
 request wraps the request it validates (see FormRequest for why), so,
-as bin/container-forwarding does for the application, this script writes
+as Go embeds a struct to promote its methods, this script writes
 one typed delegating method per public request method into a trait the
 form request uses. Methods the form request declares itself, and the
 InteractsWithData and Conditionable methods it takes from those traits,
