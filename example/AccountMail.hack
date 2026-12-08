@@ -31,7 +31,7 @@ final class AccountMail extends \Illuminate\Mail\Mailable {
     public function content(): Content {
         return new Content(
             null,
-            async $_ ==> await \Hacklar\View::document(
+            async $_ ==> await \HackCompat\View\Engines\XhpEngine::renderNode(
                 Views\account_mail::document(
                     $this->mailSubject,
                     $this->url,

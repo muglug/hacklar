@@ -289,6 +289,15 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Mail/MailSesTransportTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Mail/MailSesV2TransportTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Mail/MailCloudflareTransportTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/View/ViewEngineResolverTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/View/ViewFileViewFinderTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/View/ViewFactoryTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/View/ViewTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/View/ViewComponentTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/View/ComponentTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/View/ViewComponentAttributeBagTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/View/Concerns/ManagesStacksTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/views.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/process.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/inline_queue.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/workflow_events.hack
