@@ -84,7 +84,7 @@ class Collection<Tk as arraykey, Tv>
         return self::wrap($decoded);
     }
 
-    public function all(): dict<Tk, Tv> {
+    public function all()[]: dict<Tk, Tv> {
         return $this->items;
     }
 

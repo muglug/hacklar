@@ -180,7 +180,7 @@ final class ParsedUri implements \StringishObject {
         return $this->port;
     }
 
-    public function getAuthority(): ?string {
+    public function getAuthority()[]: ?string {
         $host = $this->host;
         if ($host is null) return null;
         $userInfo = $this->userInfo;
@@ -310,7 +310,7 @@ final class ParsedUri implements \StringishObject {
     }
 
     // The URI as RFC 3986 section 5.3 recomposes it.
-    public function toString(): string {
+    public function toString()[]: string {
         $scheme = $this->scheme;
         $authority = $this->getAuthority();
         $query = $this->query;

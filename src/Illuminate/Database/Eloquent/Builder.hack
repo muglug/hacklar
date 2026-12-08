@@ -40,6 +40,8 @@ type AfterQueryCallback<TModel> = (function(
 
 abstract class Builder<TFields, TModel>
     extends \Illuminate\Database\Query\Builder<TFields> {
+    use Concerns\QueriesRelationships<TFields, TModel>;
+
     abstract const vec<string> PRIMARY_KEY;
     const vec<string> UPDATE_FIELDS = vec[];
     const dict<string, string> ENCRYPTED = dict[];
@@ -63,8 +65,6 @@ abstract class Builder<TFields, TModel>
     ): \HackCompat\RawRow;
 
     private dict<string, vec<\Hacklar\EagerLoad<TModel>>> $eagerLoad = dict[];
-    private dict<string, RelationAggregate<TModel, mixed>>
-        $aggregateProjections = dict[];
     private dict<string, GlobalScope<TFields, TModel>> $scopes = dict[];
     private vec<string> $removedScopes = vec[];
     private bool $applyingScopes = false;
@@ -95,273 +95,6 @@ abstract class Builder<TFields, TModel>
     public function withOnly(\Hacklar\EagerLoad<TModel> ...$relations): this {
         $this->eagerLoad = dict[];
         return $this->with(...$relations);
-    }
-
-    public function withAggregate(
-        RelationAggregate<TModel, mixed> ...$projections
-    ): this {
-        foreach ($projections as $projection) {
-            $alias = $projection->alias();
-            $folded = Str\lowercase($alias);
-            invariant(
-                !C\any(
-                    static::FIELDS,
-                    $name ==> Str\lowercase($name) === $folded,
-                ),
-                'Relation aggregate alias %s conflicts with a model column',
-                $alias,
-            );
-            $this->aggregateProjections[$folded] = $projection;
-        }
-        return $this;
-    }
-
-    public function withCount(AggregateRelation<TModel> ...$relations): this {
-        return $this->withAggregate(
-            ...Vec\map($relations, $relation ==> $relation->count())
-        );
-    }
-
-    public function withExists(AggregateRelation<TModel> ...$relations): this {
-        return $this->withAggregate(
-            ...Vec\map($relations, $relation ==> $relation->exists())
-        );
-    }
-
-    // Rows with at least $count related rows, or with a related row count
-    // matching the comparison.
-    public function has(
-        AggregateRelation<TModel> $relation,
-        \Hacklar\Comparison $operator = \Hacklar\Comparison::GTE,
-        int $count = 1,
-    ): this {
-        return $this->whereRaw(
-            $this->relationExistence($relation->count(), $operator, $count),
-        );
-    }
-
-    public function orHas(
-        AggregateRelation<TModel> $relation,
-        \Hacklar\Comparison $operator = \Hacklar\Comparison::GTE,
-        int $count = 1,
-    ): this {
-        return $this->orWhereRaw(
-            $this->relationExistence($relation->count(), $operator, $count),
-        );
-    }
-
-    public function doesntHave(AggregateRelation<TModel> $relation): this {
-        return $this->has($relation, \Hacklar\Comparison::LT, 1);
-    }
-
-    public function orDoesntHave(AggregateRelation<TModel> $relation): this {
-        return $this->orHas($relation, \Hacklar\Comparison::LT, 1);
-    }
-
-    // Rows whose related rows, narrowed by $callback, match the count.
-    public function whereHas<TRelatedFields, TRelated, TResult>(
-        AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
-            $relation,
-        ?(function(Builder<TRelatedFields, TRelated>): mixed) $callback = null,
-        \Hacklar\Comparison $operator = \Hacklar\Comparison::GTE,
-        int $count = 1,
-    ): this {
-        return $this->whereRaw(
-            $this->relationExistence(
-                $relation->count(null, $callback),
-                $operator,
-                $count,
-            ),
-        );
-    }
-
-    public function orWhereHas<TRelatedFields, TRelated, TResult>(
-        AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
-            $relation,
-        ?(function(Builder<TRelatedFields, TRelated>): mixed) $callback = null,
-        \Hacklar\Comparison $operator = \Hacklar\Comparison::GTE,
-        int $count = 1,
-    ): this {
-        return $this->orWhereRaw(
-            $this->relationExistence(
-                $relation->count(null, $callback),
-                $operator,
-                $count,
-            ),
-        );
-    }
-
-    public function whereDoesntHave<TRelatedFields, TRelated, TResult>(
-        AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
-            $relation,
-        ?(function(Builder<TRelatedFields, TRelated>): mixed) $callback = null,
-    ): this {
-        return
-            $this->whereHas($relation, $callback, \Hacklar\Comparison::LT, 1);
-    }
-
-    public function orWhereDoesntHave<TRelatedFields, TRelated, TResult>(
-        AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
-            $relation,
-        ?(function(Builder<TRelatedFields, TRelated>): mixed) $callback = null,
-    ): this {
-        return
-            $this->orWhereHas($relation, $callback, \Hacklar\Comparison::LT, 1);
-    }
-
-    // Rows with a related row whose column matches the value.
-    public function whereRelation<
-        TRelatedFields,
-        TRelated,
-        TResult,
-        T as \HackCompat\Scalar,
-    >(
-        AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
-            $relation,
-        Label<TRelatedFields, \Hacklar\Column<T>> $column,
-        T $value,
-        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
-    ): this {
-        return $this->whereHas(
-            $relation,
-            $query ==> $query->where($column, $value, $operator),
-        );
-    }
-
-    public function orWhereRelation<
-        TRelatedFields,
-        TRelated,
-        TResult,
-        T as \HackCompat\Scalar,
-    >(
-        AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
-            $relation,
-        Label<TRelatedFields, \Hacklar\Column<T>> $column,
-        T $value,
-        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
-    ): this {
-        return $this->orWhereHas(
-            $relation,
-            $query ==> $query->where($column, $value, $operator),
-        );
-    }
-
-    public function whereDoesntHaveRelation<
-        TRelatedFields,
-        TRelated,
-        TResult,
-        T as \HackCompat\Scalar,
-    >(
-        AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
-            $relation,
-        Label<TRelatedFields, \Hacklar\Column<T>> $column,
-        T $value,
-        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
-    ): this {
-        return $this->whereDoesntHave(
-            $relation,
-            $query ==> $query->where($column, $value, $operator),
-        );
-    }
-
-    public function orWhereDoesntHaveRelation<
-        TRelatedFields,
-        TRelated,
-        TResult,
-        T as \HackCompat\Scalar,
-    >(
-        AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
-            $relation,
-        Label<TRelatedFields, \Hacklar\Column<T>> $column,
-        T $value,
-        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
-    ): this {
-        return $this->orWhereDoesntHave(
-            $relation,
-            $query ==> $query->where($column, $value, $operator),
-        );
-    }
-
-    // EXISTS for "at least one" and NOT EXISTS for "none", as Laravel's
-    // canUseExistsForExistenceCheck; otherwise the related row count.
-    private function relationExistence(
-        RelationAggregate<TModel, int> $count,
-        \Hacklar\Comparison $operator,
-        int $value,
-    ): Sql {
-        $subquery = $count->subquery($this->db, static::TABLE);
-        if ($value === 1 && $operator === \Hacklar\Comparison::GTE)
-            return $this->existenceOf($subquery);
-        if ($value === 1 && $operator === \Hacklar\Comparison::LT)
-            return Sql::raw('NOT ')->then($this->existenceOf($subquery));
-        return $subquery->then(self::comparisonSql($operator))
-            ->then(Sql::value($value));
-    }
-
-    private static function comparisonSql(\Hacklar\Comparison $operator): Sql {
-        switch ($operator) {
-            case \Hacklar\Comparison::EQ:
-                return Sql::raw(' = ');
-            case \Hacklar\Comparison::NE:
-                return Sql::raw(' <> ');
-            case \Hacklar\Comparison::GT:
-                return Sql::raw(' > ');
-            case \Hacklar\Comparison::LT:
-                return Sql::raw(' < ');
-            case \Hacklar\Comparison::GTE:
-                return Sql::raw(' >= ');
-            case \Hacklar\Comparison::LTE:
-                return Sql::raw(' <= ');
-        }
-    }
-
-    // Turns the (SELECT COUNT(*) ...) subquery into EXISTS (SELECT 1 ...).
-    private function existenceOf(Sql $count): Sql {
-        return Sql::raw('(')
-            ->then($count)
-            ->then(Sql::raw(' > 0)'));
-    }
-
-    public function withMin<
-        TRelatedFields,
-        TRelated,
-        TResult,
-        T as \HackCompat\Scalar,
-    >(
-        AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
-            $relation,
-        MemberOf<TRelatedFields, \Hacklar\Column<T>> $column,
-    ): this {
-        return $this->withAggregate($relation->min($column));
-    }
-
-    public function withMax<
-        TRelatedFields,
-        TRelated,
-        TResult,
-        T as \HackCompat\Scalar,
-    >(
-        AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
-            $relation,
-        MemberOf<TRelatedFields, \Hacklar\Column<T>> $column,
-    ): this {
-        return $this->withAggregate($relation->max($column));
-    }
-
-    public function withSum<TRelatedFields, TRelated, TResult, T as ?num>(
-        AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
-            $relation,
-        MemberOf<TRelatedFields, \Hacklar\Column<T>> $column,
-    ): this {
-        return $this->withAggregate($relation->sum($column));
-    }
-
-    public function withAvg<TRelatedFields, TRelated, TResult, T as ?num>(
-        AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
-            $relation,
-        MemberOf<TRelatedFields, \Hacklar\Column<T>> $column,
-    ): this {
-        return $this->withAggregate($relation->avg($column));
     }
 
     public function withGlobalScope(
@@ -1335,8 +1068,14 @@ abstract class Builder<TFields, TModel>
         // MySQL rejects index hints on single-table DELETE.
         $builder = clone $this;
         $builder->indexHint = null;
-        $result = await $this->db
-            ->execute(\Hacklar\Sql::raw('DELETE')->then($builder->fromWhere()));
+        // A limited delete removes the selected keys, as Laravel's grammars
+        // compile DELETE ... LIMIT for drivers without it.
+        $from = $builder->oneOfMany is null &&
+            ($builder->take is nonnull || ($builder->skip ?? 0) > 0)
+            ? $builder->fromPredicate($builder->writePredicate())
+            : $builder->fromWhere();
+        $result =
+            await $this->db->execute(\Hacklar\Sql::raw('DELETE')->then($from));
         return $result['affected'];
     }
 

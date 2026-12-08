@@ -3,9 +3,15 @@ namespace App\Models;
 
 use namespace Hacklar;
 
-<<__ConsistentConstruct>>
+<<
+    __ConsistentConstruct,
+    \Illuminate\Database\Eloquent\Attributes\Table('rel_positions'),
+    \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
+>>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
 class RelPosition extends \Illuminate\Database\Eloquent\Model<RelPositionFields, RelPositionInsert, RelPositionUpdate, RelPosition> {
+    use \Illuminate\Database\Eloquent\HasCollection<RelPosition>;
+
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
         'id' => 0,
         'name' => '',
@@ -222,6 +228,23 @@ class RelPosition extends \Illuminate\Database\Eloquent\Model<RelPositionFields,
                 }
             },
         );
+    }
+
+    <<__Override>>
+    public function newInstance(
+        dict<string, mixed> $attributes = dict[],
+        bool $exists = false,
+    ): this {
+        $model = new static($this->connection);
+        $model->exists = $exists;
+        $model->assignAttributes(
+            $attributes as shape(
+                ?'id' => int,
+                ?'name' => string,
+            ),
+        );
+        if ($exists) $model->syncOriginal();
+        return $model;
     }
 
     public function newQueryForRestoration(

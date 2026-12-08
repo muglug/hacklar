@@ -3,9 +3,27 @@ namespace App\Models;
 
 use namespace Hacklar;
 
-<<__ConsistentConstruct>>
+<<
+    __ConsistentConstruct,
+    \Illuminate\Database\Eloquent\Attributes\Table('users'),
+    \Illuminate\Database\Eloquent\Attributes\UseFactory(
+        \App\UsersFactory::class,
+    ),
+    \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
+>>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
 class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert, UsersUpdate, Users> {
+    use \Illuminate\Database\Eloquent\HasCollection<Users>;
+
+    use \Illuminate\Database\Eloquent\Factories\HasFactory<
+        Users,
+        \App\UsersFactory,
+    >;
+
+    protected static function newFactory(): \App\UsersFactory {
+        return \App\UsersFactory::new();
+    }
+
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
         'id' => 0,
         'name' => '',
@@ -272,6 +290,26 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
                 }
             },
         );
+    }
+
+    <<__Override>>
+    public function newInstance(
+        dict<string, mixed> $attributes = dict[],
+        bool $exists = false,
+    ): this {
+        $model = new static($this->connection);
+        $model->exists = $exists;
+        $model->assignAttributes(
+            $attributes as shape(
+                ?'id' => int,
+                ?'name' => string,
+                ?'email' => string,
+                ?'bio' => ?string,
+                ?'score' => int,
+            ),
+        );
+        if ($exists) $model->syncOriginal();
+        return $model;
     }
 
     public function newQueryForRestoration(

@@ -3,7 +3,10 @@ namespace App\Models;
 
 use namespace Hacklar;
 
-<<__ConsistentConstruct>>
+<<
+    __ConsistentConstruct,
+    \Illuminate\Database\Eloquent\Attributes\Table('notifications'),
+>>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
 class Notifications extends \Illuminate\Notifications\DatabaseNotification<NotificationsFields, NotificationsInsert, NotificationsUpdate, Notifications> {
     <<__Override>>
@@ -372,6 +375,29 @@ class Notifications extends \Illuminate\Notifications\DatabaseNotification<Notif
                 }
             },
         );
+    }
+
+    <<__Override>>
+    public function newInstance(
+        dict<string, mixed> $attributes = dict[],
+        bool $exists = false,
+    ): this {
+        $model = new static($this->connection);
+        $model->exists = $exists;
+        $model->assignAttributes(
+            $attributes as shape(
+                ?'id' => string,
+                ?'type' => string,
+                ?'notifiable_type' => string,
+                ?'notifiable_id' => int,
+                ?'data' => string,
+                ?'read_at' => ?string,
+                ?'created_at' => ?string,
+                ?'updated_at' => ?string,
+            ),
+        );
+        if ($exists) $model->syncOriginal();
+        return $model;
     }
 
     public function newQueryForRestoration(

@@ -261,6 +261,21 @@ trait HasRelationships<TModel> {
         return $value;
     }
 
+    protected vec<string> $touches = vec[];
+
+    public function touches(string $relation): bool {
+        return \HH\Lib\C\contains($this->getTouchedRelations(), $relation);
+    }
+
+    public function getTouchedRelations(): vec<string> {
+        return $this->touches;
+    }
+
+    public function setTouchedRelations(vec<string> $touches): this {
+        $this->touches = $touches;
+        return $this;
+    }
+
     public function getRelations(): dict<string, mixed> {
         return Dict\map($this->relations, $entry ==> $entry['value']);
     }

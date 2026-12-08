@@ -3,9 +3,15 @@ namespace App\Models;
 
 use namespace Hacklar;
 
-<<__ConsistentConstruct>>
+<<
+    __ConsistentConstruct,
+    \Illuminate\Database\Eloquent\Attributes\Table('rel_taggables'),
+    \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
+>>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
 class RelTaggable extends \Illuminate\Database\Eloquent\Relations\MorphPivot<RelTaggableFields, RelTaggableInsert, nothing, RelTaggable> {
+    use \Illuminate\Database\Eloquent\HasCollection<RelTaggable>;
+
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
         'tag_id' => 0,
         'taggable_type' => '',
@@ -222,6 +228,24 @@ class RelTaggable extends \Illuminate\Database\Eloquent\Relations\MorphPivot<Rel
                 }
             },
         );
+    }
+
+    <<__Override>>
+    public function newInstance(
+        dict<string, mixed> $attributes = dict[],
+        bool $exists = false,
+    ): this {
+        $model = new static($this->connection);
+        $model->exists = $exists;
+        $model->assignAttributes(
+            $attributes as shape(
+                ?'tag_id' => int,
+                ?'taggable_type' => string,
+                ?'taggable_id' => int,
+            ),
+        );
+        if ($exists) $model->syncOriginal();
+        return $model;
     }
 
     public function newQueryForRestoration(

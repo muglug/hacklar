@@ -883,7 +883,7 @@ final class Stringable implements \StringishObject, \JsonSerializable {
         return $this->toString();
     }
 
-    public function toString(): string {
+    public function toString()[]: string {
         return $this->value;
     }
 

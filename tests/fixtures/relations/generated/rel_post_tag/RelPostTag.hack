@@ -3,9 +3,14 @@ namespace App\Models;
 
 use namespace Hacklar;
 
-<<__ConsistentConstruct>>
+<<
+    __ConsistentConstruct,
+    \Illuminate\Database\Eloquent\Attributes\Table('rel_post_tag'),
+>>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
 class RelPostTag extends \Illuminate\Database\Eloquent\Relations\Pivot<RelPostTagFields, RelPostTagInsert, nothing, RelPostTag> {
+    use \Illuminate\Database\Eloquent\HasCollection<RelPostTag>;
+
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
         'post_id' => 0,
         'tag_id' => 0,
@@ -252,6 +257,26 @@ class RelPostTag extends \Illuminate\Database\Eloquent\Relations\Pivot<RelPostTa
                 }
             },
         );
+    }
+
+    <<__Override>>
+    public function newInstance(
+        dict<string, mixed> $attributes = dict[],
+        bool $exists = false,
+    ): this {
+        $model = new static($this->connection);
+        $model->exists = $exists;
+        $model->assignAttributes(
+            $attributes as shape(
+                ?'post_id' => int,
+                ?'tag_id' => int,
+                ?'flag' => ?string,
+                ?'created_at' => ?string,
+                ?'updated_at' => ?string,
+            ),
+        );
+        if ($exists) $model->syncOriginal();
+        return $model;
     }
 
     public function newQueryForRestoration(

@@ -390,7 +390,7 @@ final class Uri
     }
 
     // Get the string representation of the URI.
-    public function toString(): string {
+    public function toString()[]: string {
         return $this->uri->toString();
     }
 

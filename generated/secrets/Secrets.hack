@@ -3,9 +3,17 @@ namespace App\Models;
 
 use namespace Hacklar;
 
-<<__ConsistentConstruct>>
+<<
+    __ConsistentConstruct,
+    \Illuminate\Database\Eloquent\Attributes\Table('secrets'),
+    \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
+>>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
 class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, SecretsInsert, SecretsUpdate, Secrets> {
+    use \Illuminate\Database\Eloquent\Concerns\HasUuids;
+
+    use \Illuminate\Database\Eloquent\HasCollection<Secrets>;
+
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
         'secret_key' => '',
     ];
@@ -249,6 +257,25 @@ class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, Secrets
         );
     }
 
+    <<__Override>>
+    public function newInstance(
+        dict<string, mixed> $attributes = dict[],
+        bool $exists = false,
+    ): this {
+        $model = new static($this->connection);
+        $model->exists = $exists;
+        $model->assignAttributes(
+            $attributes as shape(
+                ?'secret_key' => string,
+                ?'contents' => string,
+                ?'labels' => ?vec<_>,
+                ?'metadata' => ?dict<_, _>,
+            ),
+        );
+        if ($exists) $model->syncOriginal();
+        return $model;
+    }
+
     public function newQueryForRestoration(
         \Illuminate\Database\Eloquent\RestorationKeys<string> $ids,
     ): SecretsQuery {
@@ -303,10 +330,6 @@ class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, Secrets
 
     protected async function performInsert(): Awaitable<void> {
         $attributes = $this->getAttributes();
-        if (!\HH\Lib\C\contains_key($attributes, 'secret_key')) {
-            $this->setAttribute(#secret_key, \Illuminate\Support\Str::uuid7());
-            $attributes = $this->getAttributes();
-        }
         await Hacklar\Writes::insert(
             $this->connection,
             'secrets',
