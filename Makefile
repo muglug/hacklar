@@ -639,6 +639,11 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Queue/QueueSizeTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Queue/QueueDelayTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Bus/DispatcherTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Foundation/Testing/Concerns/MakeHttpRequestsTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Routing/PreviousUrlTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Console/Scheduling/SchedulePauseCommandTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Console/Scheduling/ScheduleResumeCommandTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Console/Scheduling/ScheduleInterruptCommandTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Broadcasting/AblyBroadcasterTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Broadcasting/Ably2BroadcasterTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Broadcasting/MercureChannelEncrypterTest.hack

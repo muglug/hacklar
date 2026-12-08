@@ -205,7 +205,7 @@ trait MakesHttpRequests {
 
     // Visit the given URI with a GET request.
     public function get(
-        string $uri,
+        \Illuminate\Support\UriString $uri,
         /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         dict<string, string> $headers = dict[],
     ): Awaitable<TestResponse> {
@@ -220,10 +220,11 @@ trait MakesHttpRequests {
     }
 
     // Visit the given URI with a GET request, expecting a JSON response.
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function getJson(
-        string $uri,
+        \Illuminate\Support\UriString $uri,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         dict<string, string> $headers = dict[],
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         int $options = 0,
     ): Awaitable<TestResponse> {
         return $this->json('GET', $uri, dict[], $headers, $options);
@@ -232,7 +233,7 @@ trait MakesHttpRequests {
     // Visit the given URI with a POST request.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function post(
-        string $uri,
+        \Illuminate\Support\UriString $uri,
         /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         dict<arraykey, mixed> $data = dict[],
         /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
@@ -250,7 +251,7 @@ trait MakesHttpRequests {
 
     // Visit the given URI with a POST request, expecting a JSON response.
     public function postJson(
-        string $uri,
+        \Illuminate\Support\UriString $uri,
         dict<arraykey, mixed> $data = dict[],
         /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         dict<string, string> $headers = dict[],
@@ -263,7 +264,7 @@ trait MakesHttpRequests {
     // Visit the given URI with a PUT request.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function put(
-        string $uri,
+        \Illuminate\Support\UriString $uri,
         /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         dict<arraykey, mixed> $data = dict[],
         /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
@@ -282,7 +283,7 @@ trait MakesHttpRequests {
     // Visit the given URI with a PUT request, expecting a JSON response.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function putJson(
-        string $uri,
+        \Illuminate\Support\UriString $uri,
         dict<arraykey, mixed> $data = dict[],
         dict<string, string> $headers = dict[],
         int $options = 0,
@@ -293,7 +294,7 @@ trait MakesHttpRequests {
     // Visit the given URI with a PATCH request.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function patch(
-        string $uri,
+        \Illuminate\Support\UriString $uri,
         /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         dict<arraykey, mixed> $data = dict[],
         /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
@@ -312,7 +313,7 @@ trait MakesHttpRequests {
     // Visit the given URI with a PATCH request, expecting a JSON response.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function patchJson(
-        string $uri,
+        \Illuminate\Support\UriString $uri,
         dict<arraykey, mixed> $data = dict[],
         dict<string, string> $headers = dict[],
         int $options = 0,
@@ -323,7 +324,7 @@ trait MakesHttpRequests {
     // Visit the given URI with a DELETE request.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function delete(
-        string $uri,
+        \Illuminate\Support\UriString $uri,
         /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         dict<arraykey, mixed> $data = dict[],
         /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
@@ -342,7 +343,7 @@ trait MakesHttpRequests {
     // Visit the given URI with a DELETE request, expecting a JSON response.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function deleteJson(
-        string $uri,
+        \Illuminate\Support\UriString $uri,
         dict<arraykey, mixed> $data = dict[],
         dict<string, string> $headers = dict[],
         int $options = 0,
@@ -353,7 +354,7 @@ trait MakesHttpRequests {
     // Visit the given URI with an OPTIONS request.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function options(
-        string $uri,
+        \Illuminate\Support\UriString $uri,
         dict<arraykey, mixed> $data = dict[],
         dict<string, string> $headers = dict[],
     ): Awaitable<TestResponse> {
@@ -370,7 +371,7 @@ trait MakesHttpRequests {
     // Visit the given URI with an OPTIONS request, expecting JSON.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function optionsJson(
-        string $uri,
+        \Illuminate\Support\UriString $uri,
         dict<arraykey, mixed> $data = dict[],
         dict<string, string> $headers = dict[],
         int $options = 0,
@@ -381,7 +382,7 @@ trait MakesHttpRequests {
     // Visit the given URI with a HEAD request.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function head(
-        string $uri,
+        \Illuminate\Support\UriString $uri,
         dict<string, string> $headers = dict[],
     ): Awaitable<TestResponse> {
         return $this->call(
@@ -397,7 +398,7 @@ trait MakesHttpRequests {
     // Visit the given URI with a QUERY request.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function query(
-        string $uri,
+        \Illuminate\Support\UriString $uri,
         dict<arraykey, mixed> $data = dict[],
         dict<string, string> $headers = dict[],
     ): Awaitable<TestResponse> {
@@ -414,7 +415,7 @@ trait MakesHttpRequests {
     // Visit the given URI with a QUERY request, expecting a JSON response.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function queryJson(
-        string $uri,
+        \Illuminate\Support\UriString $uri,
         dict<arraykey, mixed> $data = dict[],
         dict<string, string> $headers = dict[],
         int $options = 0,
@@ -425,7 +426,7 @@ trait MakesHttpRequests {
     // Call the given URI with a JSON request.
     public function json(
         string $method,
-        string $uri,
+        \Illuminate\Support\UriString $uri,
         dict<arraykey, mixed> $data = dict[],
         dict<string, string> $headers = dict[],
         int $options = 0,
@@ -455,7 +456,7 @@ trait MakesHttpRequests {
     // Call the given URI and return the response.
     public async function call(
         string $method,
-        string $uri,
+        \Illuminate\Support\UriString $uri,
         dict<arraykey, mixed> $parameters = dict[],
         dict<string, string> $cookies = dict[],
         dict<arraykey, mixed> $files = dict[],
@@ -501,7 +502,10 @@ trait MakesHttpRequests {
     }
 
     // Turn the given URI into a fully qualified URL.
-    protected function prepareUrlForRequest(string $uri): string {
+    protected function prepareUrlForRequest(
+        \Illuminate\Support\UriString $uri,
+    ): string {
+        $uri = $uri is string ? $uri : $uri->__toString();
         if (
             Str\starts_with($uri, 'http://') ||
             Str\starts_with($uri, 'https://')

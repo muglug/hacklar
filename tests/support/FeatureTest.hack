@@ -55,7 +55,10 @@ final class FeatureTest extends \Illuminate\Foundation\Testing\TestCase {
     // application's URL generator requires, so relative URIs are sent to
     // localhost as given.
     <<__Override>>
-    protected function prepareUrlForRequest(string $uri): string {
+    protected function prepareUrlForRequest(
+        \Illuminate\Support\UriString $uri,
+    ): string {
+        $uri = $uri is string ? $uri : $uri->__toString();
         if (
             Str\starts_with($uri, 'http://') ||
             Str\starts_with($uri, 'https://')
