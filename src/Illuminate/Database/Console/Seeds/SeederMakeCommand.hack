@@ -1,67 +1,54 @@
 namespace Illuminate\Database\Console\Seeds;
 
 use namespace HH\Lib\Str;
-use type Illuminate\Console\Application as Artisan;
-use type Illuminate\Filesystem\Filesystem;
+use type Hacklar\OptionType;
 
 /**
- * Laravel's make:seeder, without the GeneratorCommand base: it writes a
- * Seeder subclass from the stub into the constructor's directory and
- * namespace. --force overwrites an existing seeder.
+ * Laravel's make:seeder: a Seeder subclass from the stub, written under
+ * database/seeders (or database/seeds when that directory exists) in the
+ * Database\Seeders namespace. Generated files are .hack files.
  */
-/* HAKANA_IGNORE[UnusedClass] Laravel API. */
-final class SeederMakeCommand extends \Illuminate\Console\Command {
-    public function __construct(
-        protected Filesystem $files,
-        protected string $path,
-        protected string $namespace = 'Database\\Seeders',
-    ) {}
+final class SeederMakeCommand extends \Illuminate\Console\GeneratorCommand {
+    protected string $type = 'Seeder';
 
-    public function register(Artisan $artisan): void {
-        $this->setApplication($artisan);
-        $artisan->options(
-            'make:seeder NAME [--force]',
-            1,
-            1,
-            dict['force' => \Hacklar\OptionType::FLAG],
-            $input ==> {
-                $this->setInput($input);
-                return $this->handle();
-            },
-        );
+    public function getName(): string {
+        return 'make:seeder';
     }
 
-    public async function handle(): Awaitable<void> {
-        $name =
-            \Illuminate\Support\Str::studly(Str\trim($this->argument(0) ?? ''));
-        $path = $this->getPath($name);
-        if (!$this->hasOption('force') && $this->files->exists($path)) {
-            await \HackCompat\Console\Components::error(
-                $this->getOutput(),
-                'Seeder already exists.',
-            );
-            return;
-        }
-        $this->files->ensureDirectoryExists(\dirname($path));
-        $this->files->put($path, $this->buildClass($name));
-        await \HackCompat\Console\Components::info(
-            $this->getOutput(),
-            Str\format('Seeder [%s] created successfully.', $path),
-        );
+    <<__Override>>
+    protected function getOptions(): dict<string, OptionType> {
+        return dict['force' => OptionType::FLAG];
     }
 
     protected function getStub(): string {
-        return __DIR__.'/stubs/seeder.stub';
+        return $this->resolveStubPath('/stubs/seeder.stub');
     }
 
+    // The application's stubs/ copy when it exists, otherwise this one.
+    <<__Override>>
+    protected function resolveStubPath(string $stub): string {
+        $customPath = $this->laravel->basePath(Str\trim($stub, '/'));
+        return \is_file($customPath) ? $customPath : __DIR__.$stub;
+    }
+
+    <<__Override>>
     protected function getPath(string $name): string {
-        return $this->path.'/'.$name.'.hack';
+        $name = Str\replace(
+            \Illuminate\Support\Str::replaceFirst(
+                $this->rootNamespace(),
+                '',
+                $name,
+            ),
+            '\\',
+            '/',
+        );
+        if (\is_dir($this->laravel->databasePath().'/seeds'))
+            return $this->laravel->databasePath().'/seeds/'.$name.'.hack';
+        return $this->laravel->databasePath().'/seeders/'.$name.'.hack';
     }
 
-    protected function buildClass(string $name): string {
-        return Str\replace_every(
-            $this->files->get($this->getStub()),
-            dict['{{ namespace }}' => $this->namespace, '{{ class }}' => $name],
-        );
+    <<__Override>>
+    protected function rootNamespace(): string {
+        return 'Database\\Seeders\\';
     }
 }

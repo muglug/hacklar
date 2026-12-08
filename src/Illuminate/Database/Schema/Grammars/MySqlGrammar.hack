@@ -826,6 +826,7 @@ class MySqlGrammar extends Grammar {
                 ->then(Sql::raw(')'));
     }
 
+    // Laravel calls the modify{Name} method for each modifier it lists.
     <<__Override>>
     protected function modify(
         string $modifier,
@@ -834,75 +835,161 @@ class MySqlGrammar extends Grammar {
     ): ?Sql {
         switch ($modifier) {
             case 'VirtualAs':
-                $virtualAs = $column->virtualAs;
-                return $virtualAs is null
-                    ? null
-                    : Sql::raw(' as (')->then($this->getValue($virtualAs))
-                        ->then(Sql::raw(')'));
+                return $this->modifyVirtualAs($blueprint, $column);
             case 'StoredAs':
-                $storedAs = $column->storedAs;
-                return $storedAs is null
-                    ? null
-                    : Sql::raw(' as (')->then($this->getValue($storedAs))
-                        ->then(Sql::raw(') stored'));
+                return $this->modifyStoredAs($blueprint, $column);
             case 'Unsigned':
-                return $column->unsigned ? Sql::raw(' unsigned') : null;
+                return $this->modifyUnsigned($blueprint, $column);
             case 'Charset':
-                $charset = $column->charset;
-                return $charset is null
-                    ? null
-                    : Sql::raw(' character set ')->then(
-                        $this->wrapValue($charset),
-                    );
+                return $this->modifyCharset($blueprint, $column);
             case 'Collate':
-                $collation = $column->collation;
-                return $collation is null
-                    ? null
-                    : Sql::raw(' collate ')->then(Sql::literal($collation));
+                return $this->modifyCollate($blueprint, $column);
             case 'Nullable':
-                if ($column->virtualAs is null && $column->storedAs is null)
-                    return $column->nullable === true
-                        ? Sql::raw(' null')
-                        : Sql::raw(' not null');
-                return
-                    $column->nullable === false ? Sql::raw(' not null') : null;
+                return $this->modifyNullable($blueprint, $column);
             case 'Invisible':
-                return $column->invisible ? Sql::raw(' invisible') : null;
+                return $this->modifyInvisible($blueprint, $column);
             case 'Default':
-                $default = $column->default;
-                return $default is null
-                    ? null
-                    : Sql::raw(' default ')->then(
-                        $this->getDefaultValue($default),
-                    );
+                return $this->modifyDefault($blueprint, $column);
             case 'OnUpdate':
-                $onUpdate = $column->onUpdate;
-                return $onUpdate is null
-                    ? null
-                    : Sql::raw(' on update ')->then($this->getValue($onUpdate));
+                return $this->modifyOnUpdate($blueprint, $column);
             case 'Increment':
-                if (
-                    !C\contains($this->serials, $column->type) ||
-                    !$column->autoIncrement
-                ) return null;
-                return $this->hasCommand($blueprint, 'primary') ||
-                    ($column->change && $column->primary is null)
-                    ? Sql::raw(' auto_increment')
-                    : Sql::raw(' auto_increment primary key');
+                return $this->modifyIncrement($blueprint, $column);
             case 'First':
-                return $column->first ? Sql::raw(' first') : null;
+                return $this->modifyFirst($blueprint, $column);
             case 'After':
-                $after = $column->after;
-                return $after is null
-                    ? null
-                    : Sql::raw(' after ')->then($this->wrap($after));
+                return $this->modifyAfter($blueprint, $column);
             case 'Comment':
-                $comment = $column->comment;
-                return $comment is null
-                    ? null
-                    : Sql::raw(' comment ')->then(Sql::literal($comment));
+                return $this->modifyComment($blueprint, $column);
             default:
                 return null;
         }
+    }
+
+    protected function modifyVirtualAs(
+        Blueprint $_blueprint,
+        ColumnDefinition $column,
+    ): ?Sql {
+        $virtualAs = $column->virtualAs;
+        return $virtualAs is null
+            ? null
+            : Sql::raw(' as (')->then($this->getValue($virtualAs))
+                ->then(Sql::raw(')'));
+    }
+
+    protected function modifyStoredAs(
+        Blueprint $_blueprint,
+        ColumnDefinition $column,
+    ): ?Sql {
+        $storedAs = $column->storedAs;
+        return $storedAs is null
+            ? null
+            : Sql::raw(' as (')->then($this->getValue($storedAs))
+                ->then(Sql::raw(') stored'));
+    }
+
+    protected function modifyUnsigned(
+        Blueprint $_blueprint,
+        ColumnDefinition $column,
+    ): ?Sql {
+        return $column->unsigned ? Sql::raw(' unsigned') : null;
+    }
+
+    protected function modifyCharset(
+        Blueprint $_blueprint,
+        ColumnDefinition $column,
+    ): ?Sql {
+        $charset = $column->charset;
+        return $charset is null
+            ? null
+            : Sql::raw(' character set ')->then($this->wrapValue($charset));
+    }
+
+    protected function modifyCollate(
+        Blueprint $_blueprint,
+        ColumnDefinition $column,
+    ): ?Sql {
+        $collation = $column->collation;
+        return $collation is null
+            ? null
+            : Sql::raw(' collate ')->then(Sql::literal($collation));
+    }
+
+    protected function modifyNullable(
+        Blueprint $_blueprint,
+        ColumnDefinition $column,
+    ): ?Sql {
+        if ($column->virtualAs is null && $column->storedAs is null)
+            return $column->nullable === true
+                ? Sql::raw(' null')
+                : Sql::raw(' not null');
+        return $column->nullable === false ? Sql::raw(' not null') : null;
+    }
+
+    protected function modifyInvisible(
+        Blueprint $_blueprint,
+        ColumnDefinition $column,
+    ): ?Sql {
+        return $column->invisible ? Sql::raw(' invisible') : null;
+    }
+
+    protected function modifyDefault(
+        Blueprint $_blueprint,
+        ColumnDefinition $column,
+    ): ?Sql {
+        $default = $column->default;
+        return $default is null
+            ? null
+            : Sql::raw(' default ')->then($this->getDefaultValue($default));
+    }
+
+    protected function modifyOnUpdate(
+        Blueprint $_blueprint,
+        ColumnDefinition $column,
+    ): ?Sql {
+        $onUpdate = $column->onUpdate;
+        return $onUpdate is null
+            ? null
+            : Sql::raw(' on update ')->then($this->getValue($onUpdate));
+    }
+
+    protected function modifyIncrement(
+        Blueprint $blueprint,
+        ColumnDefinition $column,
+    ): ?Sql {
+        if (
+            !C\contains($this->serials, $column->type) ||
+            !$column->autoIncrement
+        ) return null;
+        return $this->hasCommand($blueprint, 'primary') ||
+            ($column->change && $column->primary is null)
+            ? Sql::raw(' auto_increment')
+            : Sql::raw(' auto_increment primary key');
+    }
+
+    protected function modifyFirst(
+        Blueprint $_blueprint,
+        ColumnDefinition $column,
+    ): ?Sql {
+        return $column->first ? Sql::raw(' first') : null;
+    }
+
+    protected function modifyAfter(
+        Blueprint $_blueprint,
+        ColumnDefinition $column,
+    ): ?Sql {
+        $after = $column->after;
+        return $after is null
+            ? null
+            : Sql::raw(' after ')->then($this->wrap($after));
+    }
+
+    protected function modifyComment(
+        Blueprint $_blueprint,
+        ColumnDefinition $column,
+    ): ?Sql {
+        $comment = $column->comment;
+        return $comment is null
+            ? null
+            : Sql::raw(' comment ')->then(Sql::literal($comment));
     }
 }

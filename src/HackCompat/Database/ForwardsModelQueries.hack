@@ -1371,6 +1371,17 @@ trait ForwardsModelQueries<TFields, TModel> {
     }
 
     <<__NeedsConcrete>>
+    public static function orWhereMorphedTo<TTarget>(
+        \HackCompat\Database\MorphToRelation<TTarget> $relation,
+        ?TTarget $model,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->orWhereMorphedTo<TTarget>(
+            $relation,
+            $model,
+        );
+    }
+
+    <<__NeedsConcrete>>
     public static function orWhereNone<T as \HackCompat\Scalar>(
         vec<\HH\EnumClass\Label<TFields, \Hacklar\Column<T>>> $keys,
         T $value,
@@ -1445,6 +1456,17 @@ trait ForwardsModelQueries<TFields, TModel> {
             $key,
             $pattern,
             $caseSensitive,
+        );
+    }
+
+    <<__NeedsConcrete>>
+    public static function orWhereNotMorphedTo<TTarget>(
+        \HackCompat\Database\MorphToRelation<TTarget> $relation,
+        ?TTarget $model,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->orWhereNotMorphedTo<TTarget>(
+            $relation,
+            $model,
         );
     }
 
@@ -2491,6 +2513,17 @@ trait ForwardsModelQueries<TFields, TModel> {
     }
 
     <<__NeedsConcrete>>
+    public static function whereMorphedTo<TTarget>(
+        \HackCompat\Database\MorphToRelation<TTarget> $relation,
+        ?TTarget $model,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->whereMorphedTo<TTarget>(
+            $relation,
+            $model,
+        );
+    }
+
+    <<__NeedsConcrete>>
     public static function whereNested(
         (function(
             \Illuminate\Database\Eloquent\Builder<TFields, TModel>,
@@ -2572,6 +2605,17 @@ trait ForwardsModelQueries<TFields, TModel> {
             $key,
             $pattern,
             $caseSensitive,
+        );
+    }
+
+    <<__NeedsConcrete>>
+    public static function whereNotMorphedTo<TTarget>(
+        \HackCompat\Database\MorphToRelation<TTarget> $relation,
+        ?TTarget $model,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->whereNotMorphedTo<TTarget>(
+            $relation,
+            $model,
         );
     }
 

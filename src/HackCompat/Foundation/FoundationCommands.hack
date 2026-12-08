@@ -87,5 +87,7 @@ abstract final class FoundationCommands {
                 $app,
             )
         )->register($console);
+        (new \Illuminate\Database\Console\Seeds\SeederMakeCommand($files, $app))
+            ->register($console);
     }
 }

@@ -190,6 +190,74 @@ final class DatabaseEloquentMorphToTest extends TestCase {
         );
     }
 
+    // From DatabaseEloquentBuilderTest: testWhereMorphedTo,
+    // testWhereMorphedToNull, testWhereNotMorphedTo, testOrWhereMorphedTo,
+    // testOrWhereMorphedToNull and testOrWhereNotMorphedTo, run against
+    // stored notes instead of compared SQL strings.
+    public async function testWhereMorphedTo(): Awaitable<void> {
+        $db = await self::database();
+        await self::note($db, 1, 'post', 1)->save();
+        await self::note($db, 2, 'member', 1)->save();
+        await self::note($db, 3, null, null)->save();
+        $relation = self::note($db, 9, null, null)->subjectRelation();
+        $post =
+            new Models\NotesSubjectPost(await Models\Posts::findOrFail($db, 1));
+        $member = new Models\NotesSubjectMember(
+            await Models\Users::findOrFail($db, 1),
+        );
+        $ids = async (Models\NotesQuery $query) ==>
+            await $query->orderBy(#id)->pluck(#id);
+
+        self::assertSame(
+            vec[1],
+            await $ids(
+                Models\Notes::query($db)->whereMorphedTo($relation, $post),
+            ),
+        );
+        self::assertSame(
+            vec[3],
+            await $ids(
+                Models\Notes::query($db)->whereMorphedTo($relation, null),
+            ),
+        );
+        self::assertSame(
+            vec[2, 3],
+            await $ids(
+                Models\Notes::query($db)->whereNotMorphedTo($relation, $post),
+            ),
+        );
+        self::assertSame(
+            vec[1, 2],
+            await $ids(
+                Models\Notes::query($db)->whereNotMorphedTo($relation, null),
+            ),
+        );
+        self::assertSame(
+            vec[1, 2],
+            await $ids(
+                Models\Notes::query($db)
+                    ->whereMorphedTo($relation, $post)
+                    ->orWhereMorphedTo($relation, $member),
+            ),
+        );
+        self::assertSame(
+            vec[1, 3],
+            await $ids(
+                Models\Notes::query($db)
+                    ->whereMorphedTo($relation, $post)
+                    ->orWhereMorphedTo($relation, null),
+            ),
+        );
+        self::assertSame(
+            vec[1, 3],
+            await $ids(
+                Models\Notes::query($db)
+                    ->where(#id, 1)
+                    ->orWhereNotMorphedTo($relation, $member),
+            ),
+        );
+    }
+
     private static async function database(): Awaitable<Connection> {
         $db = await SQLiteConnector::open(':memory:');
         await $db->execute(Sql::raw(

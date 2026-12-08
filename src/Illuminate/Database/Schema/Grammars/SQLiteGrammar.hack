@@ -652,54 +652,92 @@ final class SQLiteGrammar extends Grammar {
         );
     }
 
+    // Laravel calls the modify{Name} method for each modifier it lists.
     <<__Override>>
     protected function modify(
         string $modifier,
-        Blueprint $_blueprint,
+        Blueprint $blueprint,
         ColumnDefinition $column,
     ): ?Sql {
         switch ($modifier) {
             case 'VirtualAs':
-                $virtualAs = $column->virtualAs;
-                return $virtualAs is null
-                    ? null
-                    : Sql::raw(' as (')->then($this->getValue($virtualAs))
-                        ->then(Sql::raw(')'));
+                return $this->modifyVirtualAs($blueprint, $column);
             case 'StoredAs':
-                $storedAs = $column->storedAs;
-                return $storedAs is null
-                    ? null
-                    : Sql::raw(' as (')->then($this->getValue($storedAs))
-                        ->then(Sql::raw(') stored'));
+                return $this->modifyStoredAs($blueprint, $column);
             case 'Nullable':
-                if ($column->virtualAs is null && $column->storedAs is null)
-                    return $column->nullable === true
-                        ? null
-                        : Sql::raw(' not null');
-                return
-                    $column->nullable === false ? Sql::raw(' not null') : null;
+                return $this->modifyNullable($blueprint, $column);
             case 'Default':
-                $default = $column->default;
-                if (
-                    $default is null ||
-                    $column->virtualAs is nonnull ||
-                    $column->storedAs is nonnull
-                ) return null;
-                return Sql::raw(' default ')->then(
-                    $this->getDefaultValue($default),
-                );
+                return $this->modifyDefault($blueprint, $column);
             case 'Increment':
-                return C\contains($this->serials, $column->type) &&
-                    $column->autoIncrement
-                    ? Sql::raw(' primary key autoincrement')
-                    : null;
+                return $this->modifyIncrement($blueprint, $column);
             case 'Collate':
-                $collation = $column->collation;
-                return $collation is null
-                    ? null
-                    : Sql::raw(' collate ')->then(Sql::literal($collation));
+                return $this->modifyCollate($blueprint, $column);
             default:
                 return null;
         }
+    }
+
+    protected function modifyVirtualAs(
+        Blueprint $_blueprint,
+        ColumnDefinition $column,
+    ): ?Sql {
+        $virtualAs = $column->virtualAs;
+        return $virtualAs is null
+            ? null
+            : Sql::raw(' as (')->then($this->getValue($virtualAs))
+                ->then(Sql::raw(')'));
+    }
+
+    protected function modifyStoredAs(
+        Blueprint $_blueprint,
+        ColumnDefinition $column,
+    ): ?Sql {
+        $storedAs = $column->storedAs;
+        return $storedAs is null
+            ? null
+            : Sql::raw(' as (')->then($this->getValue($storedAs))
+                ->then(Sql::raw(') stored'));
+    }
+
+    protected function modifyNullable(
+        Blueprint $_blueprint,
+        ColumnDefinition $column,
+    ): ?Sql {
+        if ($column->virtualAs is null && $column->storedAs is null)
+            return $column->nullable === true ? null : Sql::raw(' not null');
+        return $column->nullable === false ? Sql::raw(' not null') : null;
+    }
+
+    protected function modifyDefault(
+        Blueprint $_blueprint,
+        ColumnDefinition $column,
+    ): ?Sql {
+        $default = $column->default;
+        if (
+            $default is null ||
+            $column->virtualAs is nonnull ||
+            $column->storedAs is nonnull
+        ) return null;
+        return Sql::raw(' default ')->then($this->getDefaultValue($default));
+    }
+
+    protected function modifyIncrement(
+        Blueprint $_blueprint,
+        ColumnDefinition $column,
+    ): ?Sql {
+        return
+            C\contains($this->serials, $column->type) && $column->autoIncrement
+                ? Sql::raw(' primary key autoincrement')
+                : null;
+    }
+
+    protected function modifyCollate(
+        Blueprint $_blueprint,
+        ColumnDefinition $column,
+    ): ?Sql {
+        $collation = $column->collation;
+        return $collation is null
+            ? null
+            : Sql::raw(' collate ')->then(Sql::literal($collation));
     }
 }

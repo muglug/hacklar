@@ -16,7 +16,8 @@ use type Hacklar\{
  * query constraints are typed callbacks on the related builder; the
  * existence checks are correlated subqueries, as the relation aggregates
  * build them. Laravel's string relation paths, nested "a.b" relations and
- * morph-type filters (whereHasMorph) are left out.
+ * morph-type filters (whereHasMorph) are left out; whereMorphedTo takes the
+ * MorphTo relation.
  */
 trait QueriesRelationships<TFields, TModel> {
     require extends \Illuminate\Database\Query\Builder<TFields>;
@@ -276,6 +277,67 @@ trait QueriesRelationships<TFields, TModel> {
         return $this->orWhereDoesntHave(
             $relation,
             $query ==> $query->where($column, $value, $operator),
+        );
+    }
+
+    // Rows whose polymorphic relation points at the target, or whose morph
+    // type is null for a null target. Laravel takes the relation's name or
+    // instance and a model or class name; here the MorphTo relation and the
+    // generated target.
+    public function whereMorphedTo<TTarget>(
+        \HackCompat\Database\MorphToRelation<TTarget> $relation,
+        ?TTarget $model,
+    ): this {
+        return $this->whereRaw($this->morphedTo($relation, $model, false));
+    }
+
+    public function whereNotMorphedTo<TTarget>(
+        \HackCompat\Database\MorphToRelation<TTarget> $relation,
+        ?TTarget $model,
+    ): this {
+        return $this->whereRaw($this->morphedTo($relation, $model, true));
+    }
+
+    public function orWhereMorphedTo<TTarget>(
+        \HackCompat\Database\MorphToRelation<TTarget> $relation,
+        ?TTarget $model,
+    ): this {
+        return $this->orWhereRaw($this->morphedTo($relation, $model, false));
+    }
+
+    public function orWhereNotMorphedTo<TTarget>(
+        \HackCompat\Database\MorphToRelation<TTarget> $relation,
+        ?TTarget $model,
+    ): this {
+        return $this->orWhereRaw($this->morphedTo($relation, $model, true));
+    }
+
+    private function morphedTo<TTarget>(
+        \HackCompat\Database\MorphToRelation<TTarget> $relation,
+        ?TTarget $model,
+        bool $not,
+    ): Sql {
+        $type = Sql::column(static::TABLE, $relation->getMorphType());
+        if ($model is null)
+            return $type->then(
+                $not ? Sql::raw(' IS NOT NULL') : Sql::raw(' IS NULL'),
+            );
+        list($morphType, $key) = $relation->morphKeysFor($model);
+        $foreignKey =
+            Sql::column(static::TABLE, $relation->getForeignKeyName());
+        if (!$not)
+            return Sql::allOf(vec[
+                $type->then(Sql::raw(' = '))->then(Sql::value($morphType)),
+                $foreignKey->then(Sql::raw(' = '))->then(Sql::value($key)),
+            ])->parens();
+        // Laravel compares the type null-safely, so rows with a null type
+        // are not the target.
+        return Sql::raw('NOT ')->then(
+            Sql::allOf(vec[
+                $this->getGrammar()
+                    ->whereNullSafeEquals($type, Sql::value($morphType)),
+                $foreignKey->then(Sql::raw(' = '))->then(Sql::value($key)),
+            ])->parens(),
         );
     }
 

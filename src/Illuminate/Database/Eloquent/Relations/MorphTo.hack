@@ -33,7 +33,9 @@ final class MorphTo<
     TTarget,
     TConstraints,
     TCounts,
-> extends Relation<TFields, TModel, TModel, TQuery, ?TTarget> {
+>
+    extends Relation<TFields, TModel, TModel, TQuery, ?TTarget>
+    implements \HackCompat\Database\MorphToRelation<TTarget> {
     use Concerns\InteractsWithDictionary;
 
     private vec<TModel> $models = vec[];
@@ -290,6 +292,11 @@ final class MorphTo<
             'Expected a related Eloquent model',
         );
         if (!$model::isIgnoringTouch(\get_class($model))) await $model->touch();
+    }
+
+    // The morph type and key that point at the target, for whereMorphedTo.
+    public function morphKeysFor(?TTarget $model): (?string, ?TKey) {
+        return ($this->keysOf)($model);
     }
 
     public function is(?TTarget $model): bool {

@@ -1162,6 +1162,14 @@ trait ForwardsRelationQueries<
         return $this;
     }
 
+    public function orWhereMorphedTo<TTarget>(
+        \HackCompat\Database\MorphToRelation<TTarget> $relation,
+        ?TTarget $model,
+    ): this {
+        $this->getQuery()->orWhereMorphedTo<TTarget>($relation, $model);
+        return $this;
+    }
+
     public function orWhereNone<T as \HackCompat\Scalar>(
         vec<\HH\EnumClass\Label<TFields, \Hacklar\Column<T>>> $keys,
         T $value,
@@ -1225,6 +1233,14 @@ trait ForwardsRelationQueries<
         bool $caseSensitive = false,
     ): this {
         $this->getQuery()->orWhereNotLike<T>($key, $pattern, $caseSensitive);
+        return $this;
+    }
+
+    public function orWhereNotMorphedTo<TTarget>(
+        \HackCompat\Database\MorphToRelation<TTarget> $relation,
+        ?TTarget $model,
+    ): this {
+        $this->getQuery()->orWhereNotMorphedTo<TTarget>($relation, $model);
         return $this;
     }
 
@@ -2106,6 +2122,14 @@ trait ForwardsRelationQueries<
         return $this;
     }
 
+    public function whereMorphedTo<TTarget>(
+        \HackCompat\Database\MorphToRelation<TTarget> $relation,
+        ?TTarget $model,
+    ): this {
+        $this->getQuery()->whereMorphedTo<TTarget>($relation, $model);
+        return $this;
+    }
+
     public function whereNested(
         (function(
             TQuery,
@@ -2178,6 +2202,14 @@ trait ForwardsRelationQueries<
         bool $caseSensitive = false,
     ): this {
         $this->getQuery()->whereNotLike<T>($key, $pattern, $caseSensitive);
+        return $this;
+    }
+
+    public function whereNotMorphedTo<TTarget>(
+        \HackCompat\Database\MorphToRelation<TTarget> $relation,
+        ?TTarget $model,
+    ): this {
+        $this->getQuery()->whereNotMorphedTo<TTarget>($relation, $model);
         return $this;
     }
 
