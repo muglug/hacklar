@@ -28,7 +28,6 @@ trait ReadsQueueAttributes {
         class<mixed> $target,
         class<T> $attributeClass,
     ): ?T {
-        /* HAKANA_IGNORE[PossiblyInvalidArgument] T is bounded by ClassLikeAttribute; hh checks the call. */
         return static::getAttributeInstance($target, $attributeClass);
     }
 
