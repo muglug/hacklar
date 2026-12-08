@@ -17,7 +17,7 @@ use type Illuminate\Contracts\Bus\{
     Dispatcher as BusDispatcher,
 };
 use type Illuminate\Contracts\Cache\Factory as CacheFactory;
-use type Illuminate\Contracts\Foundation\Application as ApplicationContract;
+use type HackCompat\Foundation\ApplicationEnvironment as ApplicationContract;
 use type Illuminate\Events\Dispatcher;
 use type Illuminate\Support\ProcessUtils;
 use type Hacklar\QueuedCommand;

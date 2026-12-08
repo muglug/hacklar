@@ -151,7 +151,7 @@ final class ScheduleWorkCommandTestStub
 // environment that is never down for maintenance, counting the calls the
 // doubles expected.
 final class FakeApplication
-    implements \Illuminate\Contracts\Foundation\Application {
+    implements \HackCompat\Foundation\ApplicationEnvironment {
     public int $environmentCalls = 0;
     public int $maintenanceCalls = 0;
 

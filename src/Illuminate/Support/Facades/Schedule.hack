@@ -137,7 +137,7 @@ final class Schedule extends Facade {
     }
 
     public static function dueEvents(
-        \Illuminate\Contracts\Foundation\Application $app,
+        \HackCompat\Foundation\ApplicationEnvironment $app,
     ): Awaitable<vec<\Illuminate\Console\Scheduling\Event>> {
         return static::getFacadeRoot()->dueEvents($app);
     }

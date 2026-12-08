@@ -4,7 +4,7 @@ namespace App;
 // without a Foundation application: the environment name and whether
 // maintenance mode is on.
 final class ConsoleEnvironment
-    implements \Illuminate\Contracts\Foundation\Application {
+    implements \HackCompat\Foundation\ApplicationEnvironment {
     public function environment(): string {
         return setting('APP_ENV', 'production');
     }

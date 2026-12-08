@@ -13,7 +13,7 @@ use type Illuminate\Container\Container;
 
 // The application the scheduler asks about maintenance and environment.
 final class ScheduleFixtureApplication
-    implements \Illuminate\Contracts\Foundation\Application {
+    implements \HackCompat\Foundation\ApplicationEnvironment {
     public bool $down = false;
 
     public function __construct(public string $name = 'production') {}

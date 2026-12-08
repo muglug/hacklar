@@ -45,7 +45,16 @@ class Dispatcher<T> implements \Illuminate\Contracts\Events\Dispatcher<T> {
      */
     public function listen(EventCallback<T> ...$listeners): void {
         foreach ($listeners as $listener)
-            $this->addListener(($event, $_tx) ==> $listener($event));
+            $this->addListener($this->makeListener($listener));
+    }
+
+    // Laravel's makeListener() resolves a class or closure into a
+    // callable; listeners here are closures, which get the dispatch's
+    // transaction argument.
+    protected function makeListener(
+        EventCallback<T> $listener,
+    ): EventListener<T> {
+        return ($event, $_tx) ==> $listener($event);
     }
 
     /**
@@ -72,14 +81,21 @@ class Dispatcher<T> implements \Illuminate\Contracts\Events\Dispatcher<T> {
     public function listenAfterCommit(
         (function(T): Awaitable<void>) $listener,
     ): void {
-        $this->listenAtDispatch(async (
-            T $event,
-            ?\Hacklar\Transaction $tx,
-        ) ==> {
+        $this->listenAtDispatch(
+            $this->createCallbackForListenerRunningAfterCommits($listener),
+        );
+    }
+
+    // Runs the listener once the dispatch's transaction (or the resolver's
+    // current one) commits, or at once outside a transaction.
+    protected function createCallbackForListenerRunningAfterCommits(
+        (function(T): Awaitable<void>) $listener,
+    ): (function(T, ?\Hacklar\Transaction): Awaitable<void>) {
+        return async (T $event, ?\Hacklar\Transaction $tx) ==> {
             $transaction = $tx ?? $this->resolveTransactionManager();
             if ($transaction is null) await $listener($event);
             else $transaction->afterCommit(() ==> $listener($event));
-        });
+        };
     }
     public function background(
         \Illuminate\Support\Defer\DeferredCallbackCollection $deferred,
@@ -116,28 +132,66 @@ class Dispatcher<T> implements \Illuminate\Contracts\Events\Dispatcher<T> {
             $bytes ==> $listener($decode($bytes)),
             $options['middleware'] ?? vec[],
         );
-        $this->listenAtDispatch(async (
-            T $event,
-            ?\Hacklar\Transaction $tx,
-        ) ==> {
+        $this->listenAtDispatch(
+            $this->createQueuedHandlerCallable(
+                $jobs,
+                $job,
+                $encode,
+                $delay,
+                $options,
+            ),
+        );
+    }
+
+    // The listener that queues the job for each event its when() accepts.
+    protected function createQueuedHandlerCallable(
+        \Hacklar\JobQueue $jobs,
+        string $job,
+        (function(T): string) $encode,
+        int $delay,
+        \Hacklar\QueuedListenerOptions<T> $options,
+    ): (function(T, ?\Hacklar\Transaction): Awaitable<void>) {
+        return async (T $event, ?\Hacklar\Transaction $tx) ==> {
             $when = $options['when'] ?? null;
             if ($when is nonnull && !$when($event)) return;
-            $payload = $encode($event);
-            if ($debounce is nonnull) {
-                await $jobs->debounce(
-                    $tx,
-                    $job,
-                    $debounce($event),
-                    $payload,
-                    $delay,
-                    $options['max_wait'] ?? null,
-                );
-                return;
-            }
-            if ($tx is nonnull)
-                await $jobs->enqueue($tx, $job, $payload, \time() + $delay);
-            else await $jobs->push($job, $payload, $delay);
-        });
+            await $this->queueHandler(
+                $jobs,
+                $job,
+                $event,
+                $encode($event),
+                $tx,
+                $delay,
+                $options,
+            );
+        };
+    }
+
+    // Queues the listener's job: debounced, inside the transaction, or
+    // pushed at once.
+    protected async function queueHandler(
+        \Hacklar\JobQueue $jobs,
+        string $job,
+        T $event,
+        string $payload,
+        ?\Hacklar\Transaction $tx,
+        int $delay,
+        \Hacklar\QueuedListenerOptions<T> $options,
+    ): Awaitable<void> {
+        $debounce = $options['debounce'] ?? null;
+        if ($debounce is nonnull) {
+            await $jobs->debounce(
+                $tx,
+                $job,
+                $debounce($event),
+                $payload,
+                $delay,
+                $options['max_wait'] ?? null,
+            );
+            return;
+        }
+        if ($tx is nonnull)
+            await $jobs->enqueue($tx, $job, $payload, \time() + $delay);
+        else await $jobs->push($job, $payload, $delay);
     }
 
     public function afterCommit(\Hacklar\Transaction $tx, T $event): void {
@@ -335,10 +389,7 @@ class Dispatcher<T> implements \Illuminate\Contracts\Events\Dispatcher<T> {
         T $event,
         (function(\Throwable): void) $report,
     ): Awaitable<void> {
-        $listeners = Vec\map(
-            $this->listenersFor($event),
-            $registration ==> $registration['listener'],
-        );
+        $listeners = $this->prepareListeners($event);
         if ($this->shouldBroadcast($event))
             $listeners = Vec\concat(
                 vec[async (T $event, ?\Hacklar\Transaction $tx) ==> {
@@ -366,6 +417,15 @@ class Dispatcher<T> implements \Illuminate\Contracts\Events\Dispatcher<T> {
             'position' => DeferredProviderEventContext::reservePosition(),
             'listener' => $listener,
             'collectResponse' => true,
+        );
+    }
+
+    // The listeners that run for the event, including the activations of
+    // providers deferred until it, in registration order.
+    protected function prepareListeners(T $event): vec<EventListener<T>> {
+        return Vec\map(
+            $this->listenersFor($event),
+            $registration ==> $registration['listener'],
         );
     }
 

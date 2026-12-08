@@ -76,7 +76,9 @@ type ContextualAttributeHandler = (function(
  *   share a bound class, Bind binds an unbound interface to the service
  *   resolved for its concrete class, and afterResolvingAttribute() callbacks
  *   run for resolved objects whose class carries the attribute.
- * - The ArrayAccess and magic property accessors are left out; services
+ * - Hack objects cannot implement ArrayAccess, so offsetExists, offsetGet,
+ *   offsetSet and offsetUnset are plain methods taking a class name, as
+ *   makeClass() does. The magic property accessors are left out; services
  *   are typed and resolved with make<T>().
  */
 final class Container implements \Illuminate\Contracts\Container\Container {
@@ -165,7 +167,7 @@ final class Container implements \Illuminate\Contracts\Container\Container {
             : $this->getContextualConcrete((string)$target['type']);
     }
 
-    private function getContextualConcrete(
+    protected function getContextualConcrete(
         string $abstract,
     ): ?ContextualFactory {
         if (C\is_empty($this->contextual)) return null;
@@ -298,12 +300,23 @@ final class Container implements \Illuminate\Contracts\Container\Container {
             !C\contains_key($this->notifyingRebound, $key),
             'Cannot rebind a service during rebound callbacks',
         );
-        unset($this->instances[$key]);
-        unset($this->aliases[$key]);
+        $this->dropStaleInstances($key);
         $this->bindings[$key] =
             shape('factory' => $factory, 'shared' => $shared);
         if ($scoped) $this->scopedInstances[] = $key;
         if (C\contains_key($this->resolved, $key)) $this->rebound($key);
+    }
+
+    // Drops the shared instance and alias a new binding replaces.
+    protected function dropStaleInstances(string $abstract): void {
+        unset($this->instances[$abstract]);
+        unset($this->aliases[$abstract]);
+    }
+
+    // Laravel removes the name from every alias list; aliases here are
+    // keyed by the alias, so the name's own alias entry goes.
+    protected function removeAbstractAlias(string $searched): void {
+        unset($this->aliases[$searched]);
     }
 
     public function bindIf<reify T as nonnull>(
@@ -349,7 +362,7 @@ final class Container implements \Illuminate\Contracts\Container\Container {
         );
         $notify = C\contains_key($this->reboundRegistrations, $key) &&
             $this->bound<T>();
-        unset($this->aliases[$key]);
+        $this->removeAbstractAlias($key);
         $this->instances[$key] = $value;
         if ($notify) $this->rebound($key);
     }
@@ -453,6 +466,13 @@ final class Container implements \Illuminate\Contracts\Container\Container {
         }
     }
 
+    /* HAKANA_IGNORE[UnusedPrivateMethod] Laravel API; protected in a final class. */
+    protected function getReboundCallbacks(
+        string $abstract,
+    ): vec<ReboundCallback> {
+        return $this->reboundRegistrations[$abstract]['callbacks'] ?? vec[];
+    }
+
     private function fireReboundCallbacks(
         string $key,
         vec<ReboundCallback> $callbacks,
@@ -527,7 +547,7 @@ final class Container implements \Illuminate\Contracts\Container\Container {
         };
     }
 
-    private function fireBeforeResolutionCallbacks(
+    protected function fireBeforeResolvingCallbacks(
         classname<nonnull> $type,
         string $key,
     ): void {
@@ -548,34 +568,99 @@ final class Container implements \Illuminate\Contracts\Container\Container {
             );
         $this->notifyingBeforeResolution[] = $key;
         try {
-            foreach ($this->globalBeforeResolvingCallbacks as $callback) {
-                $callback($type, $this);
-            }
-            foreach ($callbacks as $callback) {
-                $callback($type, $this);
-            }
+            $this->fireBeforeCallbackArray(
+                $type,
+                $this->globalBeforeResolvingCallbacks,
+            );
+            $this->fireBeforeCallbackArray($type, $callbacks);
         } finally {
             unset($this->notifyingBeforeResolution[$key]);
         }
     }
 
-    private function fireResolutionCallbacks(nonnull $value): void {
-        foreach ($this->globalResolvingCallbacks as $callback) {
-            $callback($value, $this);
+    protected function fireBeforeCallbackArray(
+        classname<nonnull> $type,
+        vec<BeforeResolutionCallback> $callbacks,
+    ): void {
+        foreach ($callbacks as $callback) {
+            $callback($type, $this);
         }
-        foreach ($this->resolvingCallbacks as $callbacks) {
-            foreach ($callbacks as $callback)
-                $callback($value, $this);
+    }
+
+    // The resolving callbacks, then the after-resolving ones, as Laravel
+    // fires them for each resolved object.
+    private function fireResolutionCallbacks(
+        string $abstract,
+        nonnull $value,
+    ): void {
+        $this->fireResolvingCallbacks($abstract, $value);
+        $this->fireAfterResolvingCallbacks($abstract, $value);
+    }
+
+    protected function fireResolvingCallbacks(
+        string $abstract,
+        nonnull $object,
+    ): void {
+        $this->fireCallbackArray($object, $this->globalResolvingCallbacks);
+        $this->fireCallbackArray(
+            $object,
+            $this->getCallbacksForType(
+                $abstract,
+                $object,
+                $this->resolvingCallbacks,
+            ),
+        );
+    }
+
+    protected function fireAfterResolvingCallbacks(
+        string $abstract,
+        nonnull $object,
+    ): void {
+        $this->fireCallbackArray($object, $this->globalAfterResolvingCallbacks);
+        $this->fireCallbackArray(
+            $object,
+            $this->getCallbacksForType(
+                $abstract,
+                $object,
+                $this->afterResolvingCallbacks,
+            ),
+        );
+        $this->fireAfterResolvingAttributeCallbacks($object);
+    }
+
+    // Laravel passes the object's attributes; here each callback reads the
+    // attribute it registered for.
+    protected function fireAfterResolvingAttributeCallbacks(
+        nonnull $object,
+    ): void {
+        $this->fireCallbackArray(
+            $object,
+            $this->afterResolvingAttributeCallbacks,
+        );
+    }
+
+    // The callbacks registered for the service or for a type the object
+    // is an instance of. Each callback still checks the value's type, as
+    // aliases register under the type they point to.
+    protected function getCallbacksForType(
+        string $abstract,
+        nonnull $object,
+        dict<string, vec<ResolutionCallback>> $callbacksPerType,
+    ): vec<ResolutionCallback> {
+        $results = vec[];
+        foreach ($callbacksPerType as $type => $callbacks) {
+            if ($type === $abstract || \is_a($object, $type))
+                $results = Vec\concat($results, $callbacks);
         }
-        foreach ($this->globalAfterResolvingCallbacks as $callback) {
-            $callback($value, $this);
-        }
-        foreach ($this->afterResolvingCallbacks as $callbacks) {
-            foreach ($callbacks as $callback)
-                $callback($value, $this);
-        }
-        foreach ($this->afterResolvingAttributeCallbacks as $callback) {
-            $callback($value, $this);
+        return $results;
+    }
+
+    protected function fireCallbackArray(
+        nonnull $object,
+        vec<ResolutionCallback> $callbacks,
+    ): void {
+        foreach ($callbacks as $callback) {
+            $callback($object, $this);
         }
     }
 
@@ -624,6 +709,40 @@ final class Container implements \Illuminate\Contracts\Container\Container {
         return $value;
     }
 
+    // Laravel's $container[$key] reads and writes, by class name.
+    public function offsetExists(classname<nonnull> $key): bool {
+        return $this->boundKey((string)$key);
+    }
+
+    public function offsetGet(classname<nonnull> $key): nonnull {
+        return $this->makeClass($key);
+    }
+
+    // Binds the class to the value, as Laravel binds a non-closure value.
+    public function offsetSet(classname<nonnull> $key, nonnull $value): void {
+        invariant(
+            \is_a($value, (string)$key),
+            'The value bound for %s must be an instance of it',
+            (string)$key,
+        );
+        $name = (string)$key;
+        invariant(
+            !C\contains_key($this->resolving, $name),
+            'Cannot rebind a service during resolution',
+        );
+        $this->dropStaleInstances($name);
+        $this->bindings[$name] =
+            shape('factory' => $_ ==> $value, 'shared' => false);
+        if (C\contains_key($this->resolved, $name)) $this->rebound($name);
+    }
+
+    public function offsetUnset(classname<nonnull> $key): void {
+        $name = (string)$key;
+        unset($this->bindings[$name]);
+        unset($this->instances[$name]);
+        unset($this->resolved[$name]);
+    }
+
     private function makeService<<<__Enforceable>> reify T as nonnull>(
         bool $withContext,
         dict<string, mixed> $parameters = dict[],
@@ -663,7 +782,7 @@ final class Container implements \Illuminate\Contracts\Container\Container {
         }
     }
 
-    private function resolve<<<__Enforceable>> reify T as nonnull>(
+    protected function resolve<<<__Enforceable>> reify T as nonnull>(
         classname<T> $type,
         string $key,
         bool $withContext,
@@ -692,7 +811,7 @@ final class Container implements \Illuminate\Contracts\Container\Container {
         }
 
         if ($fireBeforeCallbacks)
-            $this->fireBeforeResolutionCallbacks($type, $key);
+            $this->fireBeforeResolvingCallbacks($type, $key);
         // Like Laravel, overrides or a contextual factory build a fresh
         // value that is neither taken from nor kept as the shared instance.
         $fresh = $contextual is nonnull || !C\is_empty($parameters);
@@ -703,9 +822,9 @@ final class Container implements \Illuminate\Contracts\Container\Container {
             $contextual is null &&
             !C\contains_key($this->bindings, $key) &&
             $existing is null
-        ) $this->bindFromAttributes($type);
+        ) $this->getConcreteBindingFromAttributes($type);
         $binding = $this->bindings[$key] ?? null;
-        $factory = $contextual ?? $binding['factory'] ?? null;
+        $factory = $contextual ?? $this->getConcrete($key);
         if ($factory is null) throw $this->notInstantiable($key);
         // Like Laravel, a contextual factory may resolve the ordinary service
         // it stands in for, so only ordinary builds guard against cycles.
@@ -728,7 +847,7 @@ final class Container implements \Illuminate\Contracts\Container\Container {
                     $this->sharedByAttribute($type)
                 )
             ) $this->instances[$key] = $value;
-            $this->fireResolutionCallbacks($value);
+            $this->fireResolutionCallbacks($key, $value);
             if ($contextual is null) $this->resolved[] = $key;
             return tuple($value, $fresh);
         } finally {
@@ -736,7 +855,21 @@ final class Container implements \Illuminate\Contracts\Container\Container {
         }
     }
 
-    private function build(
+    // The factory bound for the service, or null. Laravel returns the
+    // abstract name when unbound, to autowire it; nothing autowires here.
+    protected function getConcrete(string $abstract): ?ContextualFactory {
+        return $this->bindings[$abstract]['factory'] ?? null;
+    }
+
+    // Whether the service can be built: it has a factory.
+    /* HAKANA_IGNORE[UnusedPrivateMethod] Laravel API; protected in a final class. */
+    protected function isBuildable(string $abstract): bool {
+        return $this->getConcrete($abstract) is nonnull;
+    }
+
+    // Runs the factory with the service on the build stack and its
+    // overrides current. Laravel's build() autowires a class name.
+    protected function build(
         string $key,
         ContextualFactory $factory,
         dict<string, mixed> $parameters,
@@ -752,7 +885,9 @@ final class Container implements \Illuminate\Contracts\Container\Container {
         }
     }
 
-    private function notInstantiable(string $key): BindingResolutionException {
+    protected function notInstantiable(
+        string $key,
+    ): BindingResolutionException {
         $message = 'Target ['.$key.'] is not instantiable';
         if (!C\is_empty($this->buildStack))
             $message .=
@@ -785,11 +920,13 @@ final class Container implements \Illuminate\Contracts\Container\Container {
         return $scope is nonnull;
     }
 
-    // Laravel's getConcreteBindingFromAttributes(): an unbound interface's
-    // Bind attribute binds it to the service resolved for its concrete
-    // class. Like Laravel, Bind is ignored until an environment resolver is
-    // set, and a miss is checked again once one is.
-    private function bindFromAttributes(classname<nonnull> $type): void {
+    // An unbound interface's Bind attribute binds it to the service
+    // resolved for its concrete class (Laravel returns the concrete and
+    // binds it in resolve()). Like Laravel, Bind is ignored until an
+    // environment resolver is set, and a miss is checked again once one is.
+    protected function getConcreteBindingFromAttributes(
+        classname<nonnull> $type,
+    ): void {
         $key = (string)$type;
         if (C\contains_key($this->checkedForAttributeBindings, $key)) return;
         $this->checkedForAttributeBindings[] = $key;

@@ -161,4 +161,11 @@ trait FluentAttributes implements InteractsWithData {
         foreach ($this->getAttributes() as $key => $value)
             yield $key => $value;
     }
+
+    // InteractsWithData's isBackedEnum, declared here as on Fluent. Every
+    // Hack enum has a base type, so any enum's name qualifies.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function isBackedEnum(mixed $enumClass): bool {
+        return $enumClass is string && \enum_exists($enumClass);
+    }
 }

@@ -9,7 +9,7 @@ trait ConfirmableTrait {
     require extends Command;
 
     abstract public function getLaravel(
-    ): \Illuminate\Contracts\Foundation\Application;
+    ): \HackCompat\Foundation\ApplicationEnvironment;
 
     // Confirm before proceeding with the action. --force skips the
     // question.

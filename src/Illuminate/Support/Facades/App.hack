@@ -97,6 +97,12 @@ final class App extends Facade {
         static::getFacadeRoot()->afterBootstrapping($bootstrapper, $callback);
     }
 
+    public static function afterLoadingEnvironment(
+        (function(\Illuminate\Foundation\Application): void) $callback,
+    ): void {
+        static::getFacadeRoot()->afterLoadingEnvironment($callback);
+    }
+
     public static function afterResolving<<<__Enforceable>> reify T as nonnull>(
         (function(T, \Illuminate\Container\Container): void) $callback,
     ): void {
@@ -304,6 +310,11 @@ final class App extends Facade {
         return static::getFacadeRoot()->detectEnvironment($callback);
     }
 
+    public static function dontMergeFrameworkConfiguration(
+    ): \Illuminate\Foundation\Application {
+        return static::getFacadeRoot()->dontMergeFrameworkConfiguration();
+    }
+
     public static function environment(): string {
         return static::getFacadeRoot()->environment();
     }
@@ -414,6 +425,10 @@ final class App extends Facade {
         return static::getFacadeRoot()->getGlobalMiddleware();
     }
 
+    public static function getInstance(): \Illuminate\Foundation\Application {
+        return \Illuminate\Foundation\Application::getInstance();
+    }
+
     public static function getLastParameterOverride(): dict<string, mixed> {
         return static::getFacadeRoot()->getLastParameterOverride();
     }
@@ -450,6 +465,10 @@ final class App extends Facade {
         \Illuminate\Http\Request $request,
     ): Awaitable<\Illuminate\Http\Response> {
         return static::getFacadeRoot()->handle($request);
+    }
+
+    public static function handleCommand(vec<string> $input): Awaitable<int> {
+        return static::getFacadeRoot()->handleCommand($input);
     }
 
     public static function handleRequest(
@@ -578,6 +597,25 @@ final class App extends Facade {
         return static::getFacadeRoot()->makeWith<T>($parameters);
     }
 
+    public static function offsetExists(classname<nonnull> $key): bool {
+        return static::getFacadeRoot()->offsetExists($key);
+    }
+
+    public static function offsetGet(classname<nonnull> $key): nonnull {
+        return static::getFacadeRoot()->offsetGet($key);
+    }
+
+    public static function offsetSet(
+        classname<nonnull> $key,
+        nonnull $value,
+    ): void {
+        static::getFacadeRoot()->offsetSet($key, $value);
+    }
+
+    public static function offsetUnset(classname<nonnull> $key): void {
+        static::getFacadeRoot()->offsetUnset($key);
+    }
+
     public static function path(string $path = ''): string {
         return static::getFacadeRoot()->path($path);
     }
@@ -619,10 +657,21 @@ final class App extends Facade {
         static::getFacadeRoot()->registerConfiguredProviders();
     }
 
+    public static function registerDeferredProvider(
+        class<\Illuminate\Support\ServiceProvider> $provider,
+        ?string $service = null,
+    ): void {
+        static::getFacadeRoot()->registerDeferredProvider($provider, $service);
+    }
+
     public static function registered(
         (function(\Illuminate\Foundation\Application): void) $callback,
     ): void {
         static::getFacadeRoot()->registered($callback);
+    }
+
+    public static function removeDeferredServices(vec<string> $services): void {
+        static::getFacadeRoot()->removeDeferredServices($services);
     }
 
     public static function resolveEnvironmentUsing(
@@ -733,6 +782,12 @@ final class App extends Facade {
         return static::getFacadeRoot()->setBasePath($basePath);
     }
 
+    public static function setDeferredServices(
+        dict<string, class<\Illuminate\Support\ServiceProvider>> $services,
+    ): void {
+        static::getFacadeRoot()->setDeferredServices($services);
+    }
+
     public static function setFallbackLocale(string $fallbackLocale): void {
         static::getFacadeRoot()->setFallbackLocale($fallbackLocale);
     }
@@ -743,8 +798,22 @@ final class App extends Facade {
         static::getFacadeRoot()->setGlobalMiddleware($middleware);
     }
 
+    public static function setInstance(
+        ?\Illuminate\Foundation\Application $app = null,
+    ): ?\Illuminate\Foundation\Application {
+        return \Illuminate\Foundation\Application::setInstance($app);
+    }
+
     public static function setLocale(string $locale): void {
         static::getFacadeRoot()->setLocale($locale);
+    }
+
+    public static function shouldMergeFrameworkConfiguration(): bool {
+        return static::getFacadeRoot()->shouldMergeFrameworkConfiguration();
+    }
+
+    public static function shouldSkipMiddleware(): bool {
+        return static::getFacadeRoot()->shouldSkipMiddleware();
     }
 
     public static function signedRoute(
