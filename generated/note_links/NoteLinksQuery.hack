@@ -4,7 +4,13 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class NoteLinksQuery
-    extends \Illuminate\Database\Eloquent\Builder<NoteLinksFields, NoteLinks> {
+    extends \Illuminate\Database\Eloquent\Builder<NoteLinksFields, NoteLinks>
+    implements \HackCompat\Database\RowWrites<
+        NoteLinksFields,
+        NoteLinks,
+        NoteLinksInsert,
+        nothing,
+    > {
     const string TABLE = 'note_links';
     const vec<string> FIELDS = vec['note_id', 'linked_type', 'linked_id'];
     const vec<string> UPDATE_FIELDS = vec[];

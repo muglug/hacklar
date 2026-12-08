@@ -24,6 +24,25 @@ final class MorphMany<
         return await $this->get();
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function initRelation(
+        vec<TParent> $models,
+        string $relation,
+    ): vec<TParent> {
+        foreach ($models as $model)
+            self::setRelationOn($model, $relation, vec[]);
+        return $models;
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function match(
+        vec<TParent> $models,
+        vec<TModel> $results,
+        string $relation,
+    ): vec<TParent> {
+        return $this->matchMany($models, $results, $relation);
+    }
+
     public function one(
     ): MorphOne<TFields, TModel, TParent, TQuery, TKey, TCreate> {
         return new MorphOne<TFields, TModel, TParent, TQuery, TKey, TCreate>(

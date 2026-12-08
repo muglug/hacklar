@@ -4,7 +4,13 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class NotesQuery
-    extends \Illuminate\Database\Eloquent\Builder<NotesFields, Notes> {
+    extends \Illuminate\Database\Eloquent\Builder<NotesFields, Notes>
+    implements \HackCompat\Database\RowWrites<
+        NotesFields,
+        Notes,
+        NotesInsert,
+        NotesUpdate,
+    > {
     const string TABLE = 'notes';
     const vec<string> FIELDS = vec['id', 'body', 'subject_type', 'subject_id'];
     const vec<string> UPDATE_FIELDS = vec['body', 'subject_type', 'subject_id'];

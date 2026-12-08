@@ -571,6 +571,29 @@ abstract class Builder<TFields>
         return $or ? $this->alternative($clause) : $this->condition($clause);
     }
 
+    // Laravel's newQuery() builds an empty builder on the same connection.
+    // Builders here are typed by table, so this is a copy of the query
+    // with every query part reset.
+    public function newQuery(): this {
+        return $this->cloneWithout(vec[
+            'columns',
+            'distinct',
+            'from',
+            'joins',
+            'wheres',
+            'groups',
+            'havings',
+            'orders',
+            'limit',
+            'offset',
+            'unions',
+            'unionOrders',
+            'unionLimit',
+            'unionOffset',
+            'lock',
+        ]);
+    }
+
     // A copy with the named parts reset, as Laravel's cloneWithout():
     // columns, distinct, from, joins, wheres, groups, havings, orders,
     // limit, offset, unions, unionOrders, unionLimit, unionOffset, lock.

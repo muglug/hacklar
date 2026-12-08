@@ -8,7 +8,14 @@ final class SoftDeleteRecordQuery
         SoftDeleteRecordFields,
         SoftDeleteRecord,
     >
-    implements \HackCompat\Database\SoftDeletingQuery {
+    implements
+        \HackCompat\Database\RowWrites<
+            SoftDeleteRecordFields,
+            SoftDeleteRecord,
+            SoftDeleteRecordInsert,
+            SoftDeleteRecordUpdate,
+        >,
+        \HackCompat\Database\SoftDeletingQuery {
     const string TABLE = 'soft_delete_records';
     const vec<string> FIELDS = vec['id', 'name', 'archived_at', 'updated_at'];
     const vec<string> UPDATE_FIELDS = vec['name', 'updated_at'];

@@ -444,6 +444,24 @@ trait HasRelationships<TModel> {
         return $this;
     }
 
+    /**
+     * Laravel's setRelation by name, for relation code that has a name and
+     * no label, such as Relation::match(). The name resolves to the model's
+     * generated relation label, which decodes the value on getRelation().
+     */
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent model API. */
+    public function setRelationNamed(string $relation, mixed $value): this {
+        $label = $this->queueableRelation($relation);
+        if ($label is null)
+            throw \Illuminate\Database\Eloquent\RelationNotFoundException::make(
+                $this,
+                $relation,
+            );
+        $this->relations[$relation] =
+            shape('relation' => $label, 'value' => $value);
+        return $this;
+    }
+
     /* HAKANA_IGNORE[UnusedReturnValue] Fluent model API. */
     public function unsetRelation(Hacklar\NamedRelation<TModel> $relation): this {
         unset($this->relations[$relation->name()]);

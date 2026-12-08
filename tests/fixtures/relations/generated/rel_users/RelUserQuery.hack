@@ -4,7 +4,13 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class RelUserQuery
-    extends \Illuminate\Database\Eloquent\Builder<RelUserFields, RelUser> {
+    extends \Illuminate\Database\Eloquent\Builder<RelUserFields, RelUser>
+    implements \HackCompat\Database\RowWrites<
+        RelUserFields,
+        RelUser,
+        RelUserInsert,
+        RelUserUpdate,
+    > {
     const string TABLE = 'rel_users';
     const vec<string> FIELDS = vec['id', 'email', 'country_id', 'position_id'];
     const vec<string> UPDATE_FIELDS =

@@ -4,7 +4,13 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class RelPostQuery
-    extends \Illuminate\Database\Eloquent\Builder<RelPostFields, RelPost> {
+    extends \Illuminate\Database\Eloquent\Builder<RelPostFields, RelPost>
+    implements \HackCompat\Database\RowWrites<
+        RelPostFields,
+        RelPost,
+        RelPostInsert,
+        RelPostUpdate,
+    > {
     const string TABLE = 'rel_posts';
     const vec<string> FIELDS = vec['id', 'user_id', 'title'];
     const vec<string> UPDATE_FIELDS = vec['id', 'user_id', 'title'];

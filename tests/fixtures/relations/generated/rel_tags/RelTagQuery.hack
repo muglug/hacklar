@@ -4,7 +4,13 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class RelTagQuery
-    extends \Illuminate\Database\Eloquent\Builder<RelTagFields, RelTag> {
+    extends \Illuminate\Database\Eloquent\Builder<RelTagFields, RelTag>
+    implements \HackCompat\Database\RowWrites<
+        RelTagFields,
+        RelTag,
+        RelTagInsert,
+        RelTagUpdate,
+    > {
     const string TABLE = 'rel_tags';
     const vec<string> FIELDS = vec['id', 'name'];
     const vec<string> UPDATE_FIELDS = vec['id', 'name'];

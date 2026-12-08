@@ -27,9 +27,15 @@ use function Hacklar\Test\Laravel\Database\relation_database;
  *   testCanUpdateExistingPivotUsing*: writes take ids, not models.
  * - testFindMethodStringyKey, testCustomRelatedKey, testGlobalScopeColumns,
  *   testPivotDoesntHavePrimaryKey: fixtures use integer keys and no scopes.
- * - testFirstOrNew*, testFirstOrCreate*, testCreateOrFirst*,
- *   testUpdateOrCreate*, testIncrementOrCreate*, testForceCreate*: these
- *   take untyped attribute arrays; use the related query and save().
+ * - The creation methods take the related query's typed rows, whose
+ *   insert shape names every required column, so lookups match on the id
+ *   and name together instead of the name alone. Pivot writes run on the
+ *   relation query's connection.
+ * - testForceCreate*, testIncrementOrCreate*: the fixture tags have no
+ *   guarded or counter columns; incrementOrCreate is covered on the
+ *   builder.
+ * - testCreateOrFirstWithinTransaction, *QueryBuilderIsolation: the
+ *   fixtures have no unique tag names.
  * - testTouching*, testCanTouchRelatedModels, testNoTouchingHappensIfNotConfigured:
  *   relation touches are not ported.
  * - testWherePivotWithClosure*, testWherePivotOnBoolean,
@@ -655,6 +661,281 @@ final class EloquentBelongsToManyTest extends TestCase {
         self::assertSame(
             vec[1, 2, 3, 4],
             await $post->tags()->orderBy(#id)->pluck(#id),
+        );
+    }
+
+    public async function testFirstOrNewMethod(): Awaitable<void> {
+        $db = await relation_database();
+        $post = await self::post($db, 1);
+        $tag = await self::tag($db, 1, 'one');
+        await $post->tags()->attach($db, keyset[$tag->id]);
+
+        self::assertSame(
+            $tag->id,
+            (await $post->tags()->firstOrNew(shape('id' => 1, 'name' => 'one')))
+                ->id,
+        );
+        $new = await $post->tags()
+            ->firstOrNew(shape('id' => 666, 'name' => 'x'));
+        self::assertInstanceOf(Models\RelTag::class, $new);
+        self::assertFalse($new->exists);
+    }
+
+    public async function testFirstOrNewMethodWithValues(): Awaitable<void> {
+        $db = await relation_database();
+        $post = await self::post($db, 1);
+        $tag = await self::tag($db, 1, 'one');
+        await $post->tags()->attach($db, keyset[$tag->id]);
+
+        $existing = await $post->tags()
+            ->firstOrNew(
+                shape('id' => 1, 'name' => 'one'),
+                shape('name' => 'foo'),
+            );
+        self::assertSame($tag->id, $existing->id);
+        self::assertSame('one', $existing->name);
+
+        $new = await $post->tags()
+            ->firstOrNew(
+                shape('id' => 2, 'name' => 'foo'),
+                shape('name' => 'bar'),
+            );
+        self::assertSame('bar', $new->name);
+        self::assertFalse($new->exists);
+    }
+
+    public async function testFirstOrCreateMethod(): Awaitable<void> {
+        $db = await relation_database();
+        $post = await self::post($db, 1);
+        $tag = await self::tag($db, 1, 'one');
+        await $post->tags()->attach($db, keyset[$tag->id]);
+
+        self::assertSame(
+            $tag->id,
+            (
+                await $post->tags()
+                    ->firstOrCreate(shape('id' => 1, 'name' => 'one'))
+            )
+                ->id,
+        );
+        $new = await $post->tags()
+            ->firstOrCreate(shape('id' => 2, 'name' => 'wavez'));
+        self::assertSame('wavez', $new->name);
+        self::assertTrue($new->exists);
+        self::assertSame(
+            vec[1, 2],
+            await $post->tags()->orderBy(#id)->pluck(#id),
+        );
+    }
+
+    public async function testFirstOrCreateUnrelatedExisting(
+    ): Awaitable<void> {
+        $db = await relation_database();
+        $post = await self::post($db, 1);
+        $tag = await self::tag($db, 1, 'foo');
+
+        $postTag = await $post->tags()
+            ->firstOrCreate(
+                shape('id' => 1, 'name' => 'foo'),
+                null,
+                dict[
+                    'flag' => 'joined',
+                ],
+            );
+        self::assertTrue($postTag->exists);
+        self::assertTrue($postTag->is($tag));
+        self::assertTrue($tag->is(await $post->tags()->first()));
+        self::assertSame(
+            'joined',
+            (await self::pivotFlags($db, $post))[1] ?? null,
+        );
+    }
+
+    public async function testFirstOrCreateMethodWithValues(): Awaitable<void> {
+        $db = await relation_database();
+        $post = await self::post($db, 1);
+
+        $new = await $post->tags()
+            ->firstOrCreate(
+                shape('id' => 5, 'name' => 'qux'),
+                shape('name' => 'bar'),
+            );
+        self::assertSame('bar', $new->name);
+        self::assertSame(
+            'bar',
+            (await Models\RelTag::query($db)->findOrFail(5))->name,
+        );
+    }
+
+    public async function testCreateOrFirst(): Awaitable<void> {
+        $db = await relation_database();
+        $post = await self::post($db, 1);
+        $tag = await self::tag($db, 1, 'one');
+        await $post->tags()->attach($db, keyset[$tag->id]);
+
+        self::assertSame(
+            $tag->id,
+            (
+                await $post->tags()
+                    ->createOrFirst(shape('id' => 1, 'name' => 'one'))
+            )
+                ->id,
+        );
+        $new = await $post->tags()
+            ->createOrFirst(shape('id' => 2, 'name' => 'wavez'));
+        self::assertSame('wavez', $new->name);
+        self::assertSame(
+            vec[1, 2],
+            await $post->tags()->orderBy(#id)->pluck(#id),
+        );
+    }
+
+    public async function testCreateOrFirstUnrelatedExisting(
+    ): Awaitable<void> {
+        $db = await relation_database();
+        $post = await self::post($db, 1);
+        $tag = await self::tag($db, 1, 'one');
+
+        $postTag = await $post->tags()
+            ->createOrFirst(shape('id' => 1, 'name' => 'one'));
+        self::assertTrue($postTag->exists);
+        self::assertTrue($postTag->is($tag));
+        self::assertTrue($tag->is(await $post->tags()->first()));
+    }
+
+    public async function testUpdateOrCreateMethod(): Awaitable<void> {
+        $db = await relation_database();
+        $post = await self::post($db, 1);
+        $tag = await self::tag($db, 1, 'one');
+        await $post->tags()->attach($db, keyset[$tag->id]);
+
+        await $post->tags()
+            ->updateOrCreate(
+                shape('id' => 1, 'name' => 'one'),
+                shape('name' => 'wavez'),
+            );
+        self::assertSame('wavez', (await $tag->fresh())?->name);
+
+        await $post->tags()
+            ->updateOrCreate(
+                shape('id' => 666, 'name' => 'x'),
+                shape('name' => 'dives'),
+            );
+        self::assertSame(
+            vec['wavez', 'dives'],
+            await $post->tags()->orderBy(#id)->pluck(#name),
+        );
+    }
+
+    public async function testUpdateOrCreateUnrelatedExisting(
+    ): Awaitable<void> {
+        $db = await relation_database();
+        $post = await self::post($db, 1);
+        $tag = await self::tag($db, 1, 'foo');
+
+        $postTag = await $post->tags()
+            ->updateOrCreate(
+                shape('id' => 1, 'name' => 'foo'),
+                shape('name' => 'wavez'),
+            );
+        self::assertTrue($postTag->exists);
+        self::assertTrue($postTag->is($tag));
+        self::assertSame('wavez', (await $tag->fresh())?->name);
+        self::assertSame('wavez', $postTag->name);
+        self::assertTrue($tag->is(await $post->tags()->first()));
+    }
+
+    public async function testCreateAndCreateManyAttach(): Awaitable<void> {
+        $db = await relation_database();
+        $post = await self::post($db, 1);
+
+        $tag = await $post->tags()
+            ->create(
+                shape('id' => 1, 'name' => 'one'),
+                dict['flag' => 'taylor'],
+            );
+        self::assertTrue($tag->exists);
+        await $post->tags()->createMany(
+            vec[
+                shape('id' => 2, 'name' => 'two'),
+                shape('id' => 3, 'name' => 'three'),
+            ],
+            vec[dict[], dict['flag' => 'third']],
+        );
+        self::assertSame(
+            vec[1, 2, 3],
+            await $post->tags()->orderBy(#id)->pluck(#id),
+        );
+        $flags = await self::pivotFlags($db, $post);
+        self::assertSame('taylor', $flags[1] ?? null);
+        self::assertSame('third', $flags[3] ?? null);
+        self::assertFalse(
+            $post->tags()->make(shape('id' => 9, 'name' => 'nine'))->exists,
+        );
+    }
+
+    public async function testEagerLoadingThroughTheRelation(
+    ): Awaitable<void> {
+        $db = await relation_database();
+        $one = await self::post($db, 1);
+        $two = await self::post($db, 2);
+        $three = await self::post($db, 3);
+        await self::tag($db, 1, 'one');
+        await self::tag($db, 2, 'two');
+        await $one->tags()->attach($db, keyset[1, 2]);
+        await $two->tags()->attach($db, keyset[2]);
+
+        $relation =
+            \Illuminate\Database\Eloquent\Relations\Relation::noConstraints(
+                () ==> $one->tags(),
+            );
+        $models = vec[$one, $two, $three];
+        $relation->addEagerConstraints($models);
+        $relation->initRelation($models, 'tags');
+        $relation->match($models, await $relation->getEager(), 'tags');
+
+        self::assertSame(
+            vec[1, 2],
+            Vec\sort(Vec\map(
+                $one->getRelation(Models\RelPostRelations::tags),
+                $t ==> $t->id,
+            )),
+        );
+        self::assertSame(
+            vec[2],
+            Vec\map(
+                $two->getRelation(Models\RelPostRelations::tags),
+                $t ==> $t->id,
+            ),
+        );
+        self::assertSame(
+            vec[],
+            $three->getRelation(Models\RelPostRelations::tags),
+        );
+    }
+
+    public async function testRelationExistenceQuery(): Awaitable<void> {
+        $db = await relation_database();
+        $post = await self::post($db, 1);
+        await self::post($db, 2);
+        await self::tag($db, 1, 'one');
+        await $post->tags()->attach($db, keyset[1]);
+
+        $relation = $post->tags();
+        $existence = $relation->getRelationExistenceQuery(
+            Models\RelTag::query($db),
+            Models\RelPost::query($db),
+        );
+        $posts = await Models\RelPost::query($db)
+            ->addWhereExistsQuery($existence)
+            ->pluck(#id);
+        self::assertSame(vec[1], $posts);
+        $count = $relation->getRelationExistenceCountQuery(
+            Models\RelTag::query($db),
+            Models\RelPost::query($db),
+        );
+        self::assertTrue(
+            \HH\Lib\Str\contains($count->toSql()->text(), 'count(*)'),
         );
     }
 

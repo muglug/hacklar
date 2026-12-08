@@ -664,8 +664,11 @@ def render(path):
         raise ValueError("builder must name a fully qualified subclass of the generated query")
     if builder:
         emit("/* HAKANA_IGNORE[MissingFinalOrAbstract] The schema names a custom builder that extends this query. */")
+    # RowWrites carries the row shapes to relations, which cannot name
+    # TQuery::TInsert; see bin/relation-forwarding.
+    rows = f"\\HackCompat\\Database\\RowWrites<{cls}Fields, {cls}, {cls + 'Insert' if insert else 'nothing'}, {cls + 'Update' if update else 'nothing'}>"
     emit(("" if builder else "final ") + f"class {cls}Query extends \\Illuminate\\Database\\Eloquent\\Builder<{cls}Fields, {cls}>" +
-         (" implements \\HackCompat\\Database\\SoftDeletingQuery" if deleted_at else "") + " {",
+         " implements " + rows + (", \\HackCompat\\Database\\SoftDeletingQuery" if deleted_at else "") + " {",
          f"  const string TABLE = '{table}';", f"  const vec<string> FIELDS = vec[{', '.join(map(repr, names))}];",
          f"  const vec<string> UPDATE_FIELDS = vec[{', '.join(map(repr, update_fields))}];",
          f"  const vec<string> PRIMARY_KEY = vec[{', '.join(map(repr, pk))}];",

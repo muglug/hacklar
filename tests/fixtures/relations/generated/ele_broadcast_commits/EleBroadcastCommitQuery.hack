@@ -7,6 +7,12 @@ final class EleBroadcastCommitQuery
     extends \Illuminate\Database\Eloquent\Builder<
         EleBroadcastCommitFields,
         EleBroadcastCommit,
+    >
+    implements \HackCompat\Database\RowWrites<
+        EleBroadcastCommitFields,
+        EleBroadcastCommit,
+        EleBroadcastCommitInsert,
+        EleBroadcastCommitUpdate,
     > {
     const string TABLE = 'ele_broadcast_commits';
     const vec<string> FIELDS = vec['id', 'name'];

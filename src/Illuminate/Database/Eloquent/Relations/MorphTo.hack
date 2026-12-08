@@ -134,10 +134,16 @@ final class MorphTo<
     // getEager() matches the targets to their models, as in Laravel.
     public function match(
         vec<TModel> $models,
-        vec<?TTarget> $_results,
+        vec<TModel> $_results,
         string $_relation,
     ): vec<TModel> {
         return $models;
+    }
+
+    // The declaring model's foreign key; existence checks go through the
+    // generated per-type relation labels.
+    public function getExistenceCompareKey(): string {
+        return $this->getQualifiedForeignKeyName();
     }
 
     public function createModelByType(
@@ -199,6 +205,34 @@ final class MorphTo<
     public function getParentKey(): ?TKey {
         list($_type, $key) = ($this->referenceOf)($this->parent);
         return $key;
+    }
+
+    // The owner key of a morph type's model.
+    public function getMorphOwnerKey(string $type): string {
+        return $this->ownerKey($type);
+    }
+
+    /**
+     * The types for the whereHasMorph() family, each with a new query of
+     * its model; Laravel's "*" reads the stored types, here every type the
+     * relation declares, or the named ones.
+     */
+    public function morphTypeQueries(
+        ?vec<string> $types = null,
+    ): vec<\HackCompat\Database\MorphTypeQuery> {
+        $queries = vec[];
+        foreach ($types ?? Vec\keys($this->ownerKeys) as $type) {
+            $model = $this->createModelByType($type);
+            invariant(
+                $model is Model<_, _, _, _>,
+                'Expected an Eloquent model',
+            );
+            $queries[] = \HackCompat\Database\MorphTypeQuery::of(
+                $type,
+                $model->newQuery(),
+            );
+        }
+        return $queries;
     }
 
     private function ownerKey(string $type): string {

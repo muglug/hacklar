@@ -7,6 +7,12 @@ final class EleAttributedItemQuery
     extends \Illuminate\Database\Eloquent\Builder<
         EleAttributedItemFields,
         EleAttributedItem,
+    >
+    implements \HackCompat\Database\RowWrites<
+        EleAttributedItemFields,
+        EleAttributedItem,
+        EleAttributedItemInsert,
+        EleAttributedItemUpdate,
     > {
     const string TABLE = 'ele_attributed_items';
     const vec<string> FIELDS = vec['id', 'name', 'secret', 'slug'];

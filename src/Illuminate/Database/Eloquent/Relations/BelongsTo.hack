@@ -1,5 +1,6 @@
 namespace Illuminate\Database\Eloquent\Relations;
 
+use namespace HH\Lib\{C, Vec};
 use type Illuminate\Database\Eloquent\{Builder, Model};
 use type Hacklar\{Column, Comparison, Sql};
 
@@ -11,6 +12,7 @@ final class BelongsTo<
     TKey as arraykey,
 > extends Relation<TFields, TModel, TParent, TQuery, ?TModel> {
     use Concerns\ComparesRelatedModels<TModel>;
+    use Concerns\InteractsWithDictionary;
     use Concerns\SupportsDefaultModels<TModel, TParent>;
 
     public function __construct(
@@ -27,6 +29,7 @@ final class BelongsTo<
     }
 
     public function addConstraints(): void {
+        if (!static::$constraints) return;
         $this->query->whereRaw(
             Sql::compare(
                 $this->getOwnerKeyName(),
@@ -34,6 +37,129 @@ final class BelongsTo<
                 $this->getParentKey(),
             ),
         );
+    }
+
+    public function addEagerConstraints(vec<TParent> $models): void {
+        $this->whereInEager(
+            $this->whereInMethod($this->getRelated(), $this->getOwnerKeyName()),
+            $this->getQualifiedOwnerKeyName(),
+            $this->getEagerModelKeys($models),
+        );
+    }
+
+    // The children's foreign key values, unique and sorted.
+    protected function getEagerModelKeys(vec<TParent> $models): vec<arraykey> {
+        $keys = keyset[];
+        foreach ($models as $model) {
+            $value = $this->getForeignKeyFrom($model);
+            if ($value is nonnull) $keys[] = $this->getDictionaryKey($value);
+        }
+        return Vec\sort(vec($keys));
+    }
+
+    protected function getForeignKeyFrom(TParent $model): mixed {
+        invariant(
+            $model is Model<_, _, _, _>,
+            'Expected a child Eloquent model',
+        );
+        return $model->getAttributes()[$this->foreignKey] ?? null;
+    }
+
+    public function initRelation(
+        vec<TParent> $models,
+        string $relation,
+    ): vec<TParent> {
+        foreach ($models as $model)
+            self::setRelationOn(
+                $model,
+                $relation,
+                $this->getDefaultFor($model),
+            );
+        return $models;
+    }
+
+    // Set each child's owner from the results, keyed by the owner key.
+    public function match(
+        vec<TParent> $models,
+        vec<TModel> $results,
+        string $relation,
+    ): vec<TParent> {
+        $dictionary = dict[];
+        foreach ($results as $result) {
+            $value = $this->getRelatedKeyFrom($result);
+            if ($value is nonnull)
+                $dictionary[$this->getDictionaryKey($value)] = $result;
+        }
+        foreach ($models as $model) {
+            $value = $this->getForeignKeyFrom($model);
+            if ($value is null) continue;
+            $key = $this->getDictionaryKey($value);
+            if (C\contains_key($dictionary, $key))
+                self::setRelationOn($model, $relation, $dictionary[$key]);
+        }
+        return $models;
+    }
+
+    // Laravel compares the child's foreign key with the owner key.
+    <<__Override>>
+    public function getRelationExistenceQuery<TParentFields>(
+        TQuery $query,
+        \Illuminate\Database\Query\Builder<TParentFields> $parentQuery,
+        ?Sql $columns = null,
+    ): TQuery {
+        $child = $this->parent;
+        $related = $this->getRelated();
+        invariant(
+            $child is Model<_, _, _, _> && $related is Model<_, _, _, _>,
+            'Expected Eloquent models',
+        );
+        if ($child->getTable() === $related->getTable())
+            return $this->getRelationExistenceQueryForSelfRelation(
+                $query,
+                $parentQuery,
+                $columns,
+            );
+        if ($columns is nonnull) $query->selectRaw($columns);
+        return $query->whereRaw(
+            self::qualified($this->getQualifiedForeignKeyName())
+                ->then(Sql::raw(' = '))
+                ->then(self::qualified($this->getQualifiedOwnerKeyName())),
+        );
+    }
+
+    // The related table under a unique alias, for a relation to its own
+    // table.
+    public function getRelationExistenceQueryForSelfRelation<TParentFields>(
+        TQuery $query,
+        \Illuminate\Database\Query\Builder<TParentFields> $_parentQuery,
+        ?Sql $columns = null,
+    ): TQuery {
+        if ($columns is nonnull) $query->selectRaw($columns);
+        $hash = static::getRelationCountHash();
+        return $query->from($hash)
+            ->whereRaw(
+                Sql::column($hash, $this->getOwnerKeyName())
+                    ->then(Sql::raw(' = '))
+                    ->then(
+                        self::qualified($this->getQualifiedForeignKeyName()),
+                    ),
+            );
+    }
+
+    public function getExistenceCompareKey(): string {
+        return $this->getQualifiedOwnerKeyName();
+    }
+
+    // Whether the owner key is an auto-incrementing integer.
+    /* HAKANA_IGNORE[UnusedPrivateMethod] Laravel API. */
+    protected function relationHasIncrementingId(): bool {
+        $related = $this->getRelated();
+        invariant(
+            $related is Model<_, _, _, _>,
+            'Expected a related Eloquent model',
+        );
+        return $related->getIncrementing() &&
+            C\contains(vec['int', 'integer'], $related->getKeyType());
     }
 
     public async function getResults(): Awaitable<?TModel> {

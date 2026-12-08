@@ -1,6 +1,6 @@
 namespace Illuminate\Database\Eloquent\Relations;
 
-use namespace HH\Lib\Vec;
+use namespace HH\Lib\{C, Vec};
 use type Illuminate\Database\Eloquent\{Builder, Model};
 use type Hacklar\{Column, Comparison, Sql};
 
@@ -43,21 +43,146 @@ abstract class HasOneOrManyThrough<
     }
 
     public function addConstraints(): void {
-        $this->query->whereRaw($this->throughKeys($this->getParentKey()));
+        if (!static::$constraints) return;
+        $this->query->whereRaw(
+            $this->throughKeys(
+                Sql::compare(
+                    $this->firstKey,
+                    Comparison::EQ,
+                    $this->getParentKey(),
+                ),
+            ),
+        );
     }
 
-    // The related column in the intermediate keys reached from the parent.
-    private function throughKeys(?arraykey $parentKey): Sql {
+    // The related column in the intermediate keys of the matching rows.
+    private function throughKeys(Sql $through): Sql {
         return Sql::column($this->relatedTable(), $this->secondKey->name())
             ->then(Sql::raw(' IN (SELECT '))
             ->then(Sql::identifier($this->secondLocalKey))
             ->then(Sql::raw(' FROM '))
             ->then(Sql::identifier($this->throughTable))
             ->then(Sql::raw(' WHERE '))
-            ->then(Sql::compare($this->firstKey, Comparison::EQ, $parentKey))
+            ->then($through)
             ->then(Sql::raw(' AND '))
             ->then(Sql::compare($this->firstKey, Comparison::NE, null))
             ->then(Sql::raw(')'));
+    }
+
+    private vec<arraykey> $eagerKeys = vec[];
+    private dict<arraykey, vec<arraykey>> $throughDictionary = dict[];
+
+    /**
+     * Laravel joins the intermediate table and selects its first key with
+     * each related row. The related rows here are selected by a key
+     * subquery, so getEager() also reads the intermediate rows of the eager
+     * parents, which match() uses to group the related models.
+     */
+    public function addEagerConstraints(vec<TParent> $models): void {
+        $this->eagerKeys = $this->getKeys($models, $this->localKey);
+        $this->query->whereRaw(
+            $this->throughKeys(self::inList($this->firstKey, $this->eagerKeys)),
+        );
+        if (C\is_empty($this->eagerKeys))
+            $this->query->whereRaw(Sql::raw('0 = 1'));
+    }
+
+    <<__Override>>
+    public async function getEager(): Awaitable<vec<TModel>> {
+        $results = await parent::getEager();
+        $this->throughDictionary = dict[];
+        if (C\is_empty($results)) return $results;
+        $rows = await (
+            new \HackCompat\Database\ReportQuery(
+                $this->throughTable,
+                vec[
+                    Sql::identifier($this->firstKey),
+                    Sql::identifier($this->secondLocalKey),
+                ],
+            )
+        )
+            ->where(self::inList($this->firstKey, $this->eagerKeys))
+            ->get($this->query->getConnection());
+        foreach ($rows as $row) {
+            $first = $row[$this->firstKey] ?? null;
+            $second = $row[$this->secondLocalKey] ?? null;
+            if ($first is null || $second is null) continue;
+            $secondKey = $this->getDictionaryKey($second);
+            $this->throughDictionary[$secondKey] ??= vec[];
+            $this->throughDictionary[$secondKey][] =
+                $this->getDictionaryKey($first);
+        }
+        return $results;
+    }
+
+    // The related models of each far parent key, from getEager()'s
+    // intermediate rows.
+    protected function buildFarParentDictionary(
+        vec<TModel> $results,
+    ): dict<arraykey, vec<TModel>> {
+        $dictionary = dict[];
+        foreach ($this->buildDictionary($results) as $second => $models) {
+            foreach ($this->throughDictionary[$second] ?? vec[] as $far) {
+                $dictionary[$far] ??= vec[];
+                foreach ($models as $model)
+                    $dictionary[$far][] = $model;
+            }
+        }
+        return $dictionary;
+    }
+
+    protected function matchThrough(
+        vec<TParent> $models,
+        vec<TModel> $results,
+        string $relation,
+        bool $one,
+    ): vec<TParent> {
+        $dictionary = $this->buildFarParentDictionary($results);
+        foreach ($models as $model) {
+            invariant(
+                $model is Model<_, _, _, _>,
+                'Expected a parent Eloquent model',
+            );
+            $value = $model->getAttributes()[$this->localKey] ?? null;
+            if ($value is null) continue;
+            $related = $dictionary[$this->getDictionaryKey($value)] ?? null;
+            if ($related is null) continue;
+            self::setRelationOn(
+                $model,
+                $relation,
+                $one ? C\first($related) : $related,
+            );
+        }
+        return $models;
+    }
+
+    public function getExistenceCompareKey(): string {
+        return $this->getQualifiedFirstKeyName();
+    }
+
+    // Related rows reached through intermediate rows that point at the
+    // parent query's row.
+    <<__Override>>
+    public function getRelationExistenceQuery<TParentFields>(
+        TQuery $query,
+        \Illuminate\Database\Query\Builder<TParentFields> $_parentQuery,
+        ?Sql $columns = null,
+    ): TQuery {
+        if ($columns is nonnull) $query->selectRaw($columns);
+        return $query->whereRaw(
+            $this->throughKeys(
+                self::qualified($this->getQualifiedFirstKeyName())
+                    ->then(Sql::raw(' = '))
+                    ->then(self::qualified($this->getQualifiedLocalKeyName())),
+            ),
+        );
+    }
+
+    // The intermediate table has no model or soft-delete scope here, so
+    // there are no trashed intermediate rows to include.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function withTrashedParents(): this {
+        return $this;
     }
 
     // The far parent's local key value.
@@ -139,7 +264,6 @@ abstract class HasOneOrManyThrough<
     }
 
     // The related models grouped by the dictionary key of their second key.
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     protected function buildDictionary(
         vec<TModel> $results,
     ): dict<arraykey, vec<TModel>> {

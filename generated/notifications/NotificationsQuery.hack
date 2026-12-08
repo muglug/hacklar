@@ -7,6 +7,12 @@ final class NotificationsQuery
     extends \Illuminate\Database\Eloquent\Builder<
         NotificationsFields,
         Notifications,
+    >
+    implements \HackCompat\Database\RowWrites<
+        NotificationsFields,
+        Notifications,
+        NotificationsInsert,
+        NotificationsUpdate,
     > {
     const string TABLE = 'notifications';
     const vec<string> FIELDS = vec[

@@ -8,7 +8,14 @@ final class EleBroadcastItemQuery
         EleBroadcastItemFields,
         EleBroadcastItem,
     >
-    implements \HackCompat\Database\SoftDeletingQuery {
+    implements
+        \HackCompat\Database\RowWrites<
+            EleBroadcastItemFields,
+            EleBroadcastItem,
+            EleBroadcastItemInsert,
+            EleBroadcastItemUpdate,
+        >,
+        \HackCompat\Database\SoftDeletingQuery {
     const string TABLE = 'ele_broadcast_items';
     const vec<string> FIELDS = vec['id', 'name', 'deleted_at'];
     const vec<string> UPDATE_FIELDS = vec['id', 'name', 'deleted_at'];

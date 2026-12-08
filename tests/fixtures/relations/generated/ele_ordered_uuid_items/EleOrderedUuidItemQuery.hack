@@ -7,6 +7,12 @@ final class EleOrderedUuidItemQuery
     extends \Illuminate\Database\Eloquent\Builder<
         EleOrderedUuidItemFields,
         EleOrderedUuidItem,
+    >
+    implements \HackCompat\Database\RowWrites<
+        EleOrderedUuidItemFields,
+        EleOrderedUuidItem,
+        EleOrderedUuidItemInsert,
+        EleOrderedUuidItemUpdate,
     > {
     const string TABLE = 'ele_ordered_uuid_items';
     const vec<string> FIELDS = vec['id', 'name'];

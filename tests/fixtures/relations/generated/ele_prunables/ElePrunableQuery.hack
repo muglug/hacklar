@@ -5,7 +5,13 @@ use namespace Hacklar;
 
 final class ElePrunableQuery
     extends
-        \Illuminate\Database\Eloquent\Builder<ElePrunableFields, ElePrunable> {
+        \Illuminate\Database\Eloquent\Builder<ElePrunableFields, ElePrunable>
+    implements \HackCompat\Database\RowWrites<
+        ElePrunableFields,
+        ElePrunable,
+        ElePrunableInsert,
+        ElePrunableUpdate,
+    > {
     const string TABLE = 'ele_prunables';
     const vec<string> FIELDS = vec['id', 'name', 'pruned'];
     const vec<string> UPDATE_FIELDS = vec['id', 'name', 'pruned'];

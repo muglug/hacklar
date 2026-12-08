@@ -21,15 +21,14 @@ trait SupportsInverseRelations<
     require extends Relation<TFields, TModel, TParent, TQuery, TResult>;
 
     private ?string $inverseRelationship = null;
-    private ?(function(TModel): void) $inverseAssignment = null;
+    private ?(function(TModel, TParent): void) $inverseAssignment = null;
     private bool $inverseHooked = false;
 
     public function inverse<TValue super TParent>(
         RelationLabel<TModel, TValue> $relation,
     ): this {
-        $parent = $this->getParent();
         $this->inverseRelationship = $relation->name();
-        $this->inverseAssignment = (TModel $model) ==> {
+        $this->inverseAssignment = (TModel $model, TParent $parent) ==> {
             $relation->assign($model, $parent);
         };
         if (!$this->inverseHooked) {
@@ -57,9 +56,14 @@ trait SupportsInverseRelations<
         return $models;
     }
 
-    protected function applyInverseRelationToModel(TModel $model): TModel {
+    // Laravel's parent defaults to the relation's parent; eager matching
+    // passes each model's own parent.
+    protected function applyInverseRelationToModel(
+        TModel $model,
+        ?TParent $parent = null,
+    ): TModel {
         $assign = $this->inverseAssignment;
-        if ($assign is nonnull) $assign($model);
+        if ($assign is nonnull) $assign($model, $parent ?? $this->getParent());
         return $model;
     }
 

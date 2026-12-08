@@ -5,7 +5,13 @@ use namespace Hacklar;
 
 final class RelContractQuery
     extends
-        \Illuminate\Database\Eloquent\Builder<RelContractFields, RelContract> {
+        \Illuminate\Database\Eloquent\Builder<RelContractFields, RelContract>
+    implements \HackCompat\Database\RowWrites<
+        RelContractFields,
+        RelContract,
+        RelContractInsert,
+        RelContractUpdate,
+    > {
     const string TABLE = 'rel_contracts';
     const vec<string> FIELDS = vec['id', 'user_id', 'title'];
     const vec<string> UPDATE_FIELDS = vec['id', 'user_id', 'title'];
