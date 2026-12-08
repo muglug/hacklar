@@ -7,7 +7,8 @@ final class SoftDeleteRecordQuery
     extends \Illuminate\Database\Eloquent\Builder<
         SoftDeleteRecordFields,
         SoftDeleteRecord,
-    > {
+    >
+    implements \HackCompat\Database\SoftDeletingQuery {
     const string TABLE = 'soft_delete_records';
     const vec<string> FIELDS = vec['id', 'name', 'archived_at', 'updated_at'];
     const vec<string> UPDATE_FIELDS = vec['name', 'updated_at'];

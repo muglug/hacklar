@@ -1,32 +1,161 @@
 namespace Illuminate\Database\Eloquent\Relations;
 
 use namespace HH\Lib\Vec;
+use type Illuminate\Database\Eloquent\{Builder, Model};
+use type Hacklar\Sql;
 
-final class MorphTo<TChild, TTarget, TKey as arraykey, TConstraints> {
-    private vec<TConstraints> $constraints = vec[];
+/**
+ * Laravel's MorphTo extends BelongsTo and, once the morph type is known,
+ * swaps in the target model's query. Hack types a relation's query
+ * statically, so this relation carries the declaring model's query, as
+ * Laravel's eager MorphTo (morphEagerTo) does, and reaches each target type
+ * through typed lookups that bin/models generates. The differences:
+ *
+ * - addConstraints limits the declaring model's query to no rows, so the
+ *   query methods forwarded from Relation never read or write unrelated
+ *   child rows. Results come from getResults() and getEager().
+ * - constrain(), morphWith() and morphWithCount() take generated shapes
+ *   keyed by morph alias. morphWith's per-type eager-load arrays become
+ *   per-type callbacks that call with(), since relation labels belong to
+ *   one model.
+ * - Laravel buffers select and withoutGlobalScopes calls and replays them
+ *   on each target query. Column labels belong to one model, so only the
+ *   soft-delete calls are buffered; replayMacros applies them to targets
+ *   whose generated query implements SoftDeletingQuery.
+ * - is() compares the morph type and key of a target, which is typed as
+ *   the generated target union.
+ */
+final class MorphTo<
+    TFields,
+    TModel,
+    TQuery as Builder<TFields, TModel>,
+    TKey as arraykey,
+    TTarget,
+    TConstraints,
+    TCounts,
+> extends Relation<TFields, TModel, TModel, TQuery, ?TTarget> {
+    use Concerns\InteractsWithDictionary;
+
+    private vec<TModel> $models = vec[];
+    private dict<arraykey, dict<arraykey, vec<TModel>>> $dictionary = dict[];
+    private vec<\HackCompat\Database\MorphToMacro> $macroBuffer = vec[];
+    private vec<TConstraints> $morphableConstraints = vec[];
+    private vec<TConstraints> $morphableEagerLoads = vec[];
+    private vec<TCounts> $morphableEagerLoadCounts = vec[];
 
     public function __construct(
-        private TChild $child,
-        private string $relationName,
-        private string $morphType,
+        TQuery $query,
+        TModel $parent,
         private string $foreignKey,
         private dict<string, string> $ownerKeys,
-        private (function(): (?string, ?TKey)) $reference,
+        private string $morphType,
+        private string $relationName,
+        private (function(TModel): (?string, ?TKey)) $referenceOf,
+        private (function(?TTarget): (?string, ?TKey)) $keysOf,
         private (function(
+            MorphTo<
+                TFields,
+                TModel,
+                TQuery,
+                TKey,
+                TTarget,
+                TConstraints,
+                TCounts,
+            >,
             string,
             TKey,
-            vec<TConstraints>,
         ): Awaitable<?TTarget>) $find,
-        private ?(function(TTarget): void) $assign,
-        private ?(function(): void) $clear,
-    ) {}
-
-    public function getParent(): TChild {
-        return $this->child;
+        private (function(
+            MorphTo<
+                TFields,
+                TModel,
+                TQuery,
+                TKey,
+                TTarget,
+                TConstraints,
+                TCounts,
+            >,
+            vec<TModel>,
+        ): Awaitable<vec<?TTarget>>) $load,
+        private (function(TModel, ?TTarget): void) $setRelation,
+        private (function(
+            string,
+        ): \HackCompat\Database\EloquentModel) $createModel,
+        private ?(function(TTarget): void) $assign = null,
+        private ?(function(): void) $clear = null,
+    ) {
+        parent::__construct($query, $parent);
+        $this->addConstraints();
     }
 
-    public function getChild(): TChild {
-        return $this->getParent();
+    public function addConstraints(): void {
+        $this->query->whereRaw(Sql::raw('0 = 1'));
+    }
+
+    public function addEagerConstraints(vec<TModel> $models): void {
+        $this->models = $models;
+        $this->buildDictionary($models);
+    }
+
+    // Group the models by morph type and foreign key.
+    protected function buildDictionary(vec<TModel> $models): void {
+        foreach ($models as $model) {
+            list($type, $key) = ($this->referenceOf)($model);
+            if ($type is null || $type === '' || $key is null) continue;
+            $typeKey = $this->getDictionaryKey($type);
+            $foreignKey = $this->getDictionaryKey($key);
+            $this->dictionary[$typeKey] ??= dict[];
+            $this->dictionary[$typeKey][$foreignKey] ??= vec[];
+            $this->dictionary[$typeKey][$foreignKey][] = $model;
+        }
+    }
+
+    // Load each type's targets and set them on the eager models.
+    <<__Override>>
+    public async function getEager(): Awaitable<vec<TModel>> {
+        $models = $this->models;
+        $targets = await ($this->load)($this, $models);
+        foreach ($models as $index => $model)
+            ($this->setRelation)($model, $targets[$index] ?? null);
+        return $models;
+    }
+
+    public function initRelation(
+        vec<TModel> $models,
+        string $_relation,
+    ): vec<TModel> {
+        foreach ($models as $model)
+            ($this->setRelation)($model, null);
+        return $models;
+    }
+
+    // getEager() matches the targets to their models, as in Laravel.
+    public function match(
+        vec<TModel> $models,
+        vec<?TTarget> $_results,
+        string $_relation,
+    ): vec<TModel> {
+        return $models;
+    }
+
+    public function createModelByType(
+        string $type,
+    ): \HackCompat\Database\EloquentModel {
+        return ($this->createModel)($type);
+    }
+
+    public async function getResults(): Awaitable<?TTarget> {
+        list($type, $key) = ($this->referenceOf)($this->parent);
+        if ($type is null && $key is null) return null;
+        invariant(
+            $type is nonnull && $key is nonnull,
+            'Incomplete polymorphic key',
+        );
+        return await ($this->find)($this, $type, $key);
+    }
+
+    public function getChild(): TModel {
+        return $this->parent;
     }
 
     public function getRelationName(): string {
@@ -41,13 +170,32 @@ final class MorphTo<TChild, TTarget, TKey as arraykey, TConstraints> {
         return $this->foreignKey;
     }
 
+    public function getQualifiedForeignKeyName(): string {
+        $child = $this->parent;
+        invariant(
+            $child is Model<_, _, _, _>,
+            'Expected a child Eloquent model',
+        );
+        return $child->getTable().'.'.$this->foreignKey;
+    }
+
+    // The current type's owner key, as Laravel's lazy MorphTo resolves it.
     public function getOwnerKeyName(): ?string {
-        list($type, $_key) = ($this->reference)();
+        list($type, $_key) = ($this->referenceOf)($this->parent);
         return $type is null ? null : $this->ownerKey($type);
     }
 
+    // Laravel returns an empty string while the type is unknown.
+    public function getQualifiedOwnerKeyName(): string {
+        list($type, $_key) = ($this->referenceOf)($this->parent);
+        if ($type is null) return '';
+        return $this->createModelByType($type)->getTable().
+            '.'.
+            $this->ownerKey($type);
+    }
+
     public function getParentKey(): ?TKey {
-        list($_type, $key) = ($this->reference)();
+        list($_type, $key) = ($this->referenceOf)($this->parent);
         return $key;
     }
 
@@ -57,42 +205,128 @@ final class MorphTo<TChild, TTarget, TKey as arraykey, TConstraints> {
         return $key;
     }
 
+    public function getDictionary(
+    ): dict<arraykey, dict<arraykey, vec<TModel>>> {
+        return $this->dictionary;
+    }
+
+    // Per-type callbacks for the target queries. Later calls take
+    // precedence for a type, as Laravel's array_merge does.
     public function constrain(TConstraints $callbacks): this {
-        $this->constraints[] = $callbacks;
+        $this->morphableConstraints[] = $callbacks;
         return $this;
     }
 
-    public async function getResults(): Awaitable<?TTarget> {
-        list($type, $key) = ($this->reference)();
-        if ($type is null && $key is null) return null;
-        invariant(
-            $type is nonnull && $key is nonnull,
-            'Incomplete polymorphic key',
-        );
-        return await (
-            $this->find
-        )($type, $key, Vec\reverse($this->constraints));
+    // Per-type callbacks that eager load the targets' relations.
+    public function morphWith(TConstraints $with): this {
+        $this->morphableEagerLoads[] = $with;
+        return $this;
     }
 
-    public function associate(TTarget $model): TChild {
+    // Per-type relation aggregates for the targets.
+    public function morphWithCount(TCounts $withCount): this {
+        $this->morphableEagerLoadCounts[] = $withCount;
+        return $this;
+    }
+
+    // The callbacks the generated lookups apply, newest first.
+    public function getMorphableConstraints(): vec<TConstraints> {
+        return Vec\reverse($this->morphableConstraints);
+    }
+
+    public function getMorphableEagerLoads(): vec<TConstraints> {
+        return Vec\reverse($this->morphableEagerLoads);
+    }
+
+    public function getMorphableEagerLoadCounts(): vec<TCounts> {
+        return Vec\reverse($this->morphableEagerLoadCounts);
+    }
+
+    public function withTrashed(): this {
+        $this->macroBuffer[] = \HackCompat\Database\MorphToMacro::WITH_TRASHED;
+        return $this;
+    }
+
+    public function withoutTrashed(): this {
+        $this->macroBuffer[] =
+            \HackCompat\Database\MorphToMacro::WITHOUT_TRASHED;
+        return $this;
+    }
+
+    public function onlyTrashed(): this {
+        $this->macroBuffer[] = \HackCompat\Database\MorphToMacro::ONLY_TRASHED;
+        return $this;
+    }
+
+    // Apply the buffered soft-delete calls to a target's query; targets
+    // without soft deletes ignore them, as Laravel's hasMacro check does.
+    public function replayMacros<TQ>(TQ $query): TQ {
+        if (!($query is \HackCompat\Database\SoftDeletingQuery)) return $query;
+        foreach ($this->macroBuffer as $macro) {
+            switch ($macro) {
+                case \HackCompat\Database\MorphToMacro::WITH_TRASHED:
+                    $query->withTrashed();
+                    break;
+                case \HackCompat\Database\MorphToMacro::WITHOUT_TRASHED:
+                    $query->withoutTrashed();
+                    break;
+                case \HackCompat\Database\MorphToMacro::ONLY_TRASHED:
+                    $query->onlyTrashed();
+                    break;
+            }
+        }
+        return $query;
+    }
+
+    // Touch the target's timestamps when the relation has one.
+    <<__Override>>
+    public async function touch(): Awaitable<void> {
+        if ($this->getParentKey() is null) return;
+        $target = await $this->getResults();
+        if (!($target is \Hacklar\MorphTarget)) return;
+        $model = $target->relatedModel();
+        invariant(
+            $model is Model<_, _, _, _>,
+            'Expected a related Eloquent model',
+        );
+        if (!$model::isIgnoringTouch(\get_class($model))) await $model->touch();
+    }
+
+    public function is(?TTarget $model): bool {
+        if ($model is null) return false;
+        list($type, $key) = ($this->keysOf)($model);
+        list($currentType, $currentKey) = ($this->referenceOf)($this->parent);
+        if ($type is null || $type !== $currentType) return false;
+        if ($key is null || $currentKey is null) return false;
+        if ($key is int || $currentKey is int)
+            return (string)$key === (string)$currentKey;
+        return $key === $currentKey;
+    }
+
+    public function isNot(?TTarget $model): bool {
+        return !$this->is($model);
+    }
+
+    public function associate(TTarget $model): TModel {
         $assign = $this->assign;
         if ($assign is null)
             throw new \LogicException('This polymorphic relation is read-only');
         $assign($model);
-        return $this->child;
+        return $this->parent;
     }
 
-    public function dissociate(): TChild {
+    public function dissociate(): TModel {
         $clear = $this->clear;
         if ($clear is null)
             throw new \LogicException(
                 'This polymorphic relation cannot be cleared',
             );
         $clear();
-        return $this->child;
+        return $this->parent;
     }
 
-    public function disassociate(): TChild {
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel's alias returns the child like dissociate. */
+    public function disassociate(): TModel {
         return $this->dissociate();
     }
 }

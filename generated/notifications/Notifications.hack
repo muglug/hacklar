@@ -639,10 +639,29 @@ class Notifications extends \Illuminate\Notifications\DatabaseNotification<Notif
         string $type,
         int $id,
         vec<NotificationsNotifiableConstraints> $constraints,
+        ?\Illuminate\Database\Eloquent\Relations\MorphTo<
+            NotificationsFields,
+            Notifications,
+            NotificationsQuery,
+            int,
+            NotificationsNotifiable,
+            NotificationsNotifiableConstraints,
+            NotificationsNotifiableCounts,
+        > $relation = null,
     ): Awaitable<?NotificationsNotifiable> {
         switch ($type) {
             case 'user':
-                $query = Users::query($db)->where(#id, $id);
+                $query = Users::query($db);
+                if ($relation is nonnull) {
+                    $query = $relation->replayMacros($query);
+                    foreach ($relation->getMorphableEagerLoads() as $with) {
+                        $scope = $with['user'] ?? null;
+                        if ($scope is null) continue;
+                        $query->callScope($scope);
+                        break;
+                    }
+                }
+                $query = $query->where(#id, $id);
                 foreach ($constraints as $constraint) {
                     $scope = $constraint['user'] ?? null;
                     if ($scope is null) continue;
@@ -664,32 +683,70 @@ class Notifications extends \Illuminate\Notifications\DatabaseNotification<Notif
 
     public function notifiableRelation(
     ): \Illuminate\Database\Eloquent\Relations\MorphTo<
+        NotificationsFields,
         Notifications,
-        NotificationsNotifiable,
+        NotificationsQuery,
         int,
+        NotificationsNotifiable,
         NotificationsNotifiableConstraints,
+        NotificationsNotifiableCounts,
     > {
         return new \Illuminate\Database\Eloquent\Relations\MorphTo<
+            NotificationsFields,
             Notifications,
-            NotificationsNotifiable,
+            NotificationsQuery,
             int,
+            NotificationsNotifiable,
             NotificationsNotifiableConstraints,
+            NotificationsNotifiableCounts,
         >(
+            $this->newQuery()->setEagerLoads(dict[]),
             $this,
-            'notifiable',
-            'notifiable_type',
             'notifiable_id',
             dict['user' => 'id'],
-            () ==> $this->notifiableReference(),
-            ($type, $id, $constraints) ==> self::findNotifiableWithConstraints(
+            'notifiable_type',
+            'notifiable',
+            $model ==> $model->notifiableReference(),
+            $target ==> $target is null
+                ? tuple(null, null)
+                : self::notifiableKeys($target),
+            ($relation, $type, $id) ==> self::findNotifiableWithConstraints(
                 $this->getConnection(),
                 $type,
                 $id,
-                $constraints,
+                $relation->getMorphableConstraints(),
+                $relation,
             ),
+            ($relation, $models) ==> self::loadNotifiableValues(
+                $this->getConnection(),
+                $models,
+                $relation->getMorphableEagerLoadCounts(),
+                $relation->getMorphableConstraints(),
+                $relation,
+            ),
+            ($model, $target) ==> {
+                $model->setRelation(
+                    NotificationsRelations::notifiable,
+                    $target,
+                );
+            },
+            $type ==>
+                self::createNotifiableModel($this->getConnection(), $type),
             $target ==> $this->assignNotifiableTarget($target),
             null,
         );
+    }
+
+    private static function createNotifiableModel(
+        Hacklar\Executor $db,
+        string $type,
+    ): \HackCompat\Database\EloquentModel {
+        switch ($type) {
+            case 'user':
+                return Users::newModelOn($db);
+            default:
+                invariant_violation('Unknown morph type %s', $type);
+        }
     }
 
     private function notifiableReference(): (?string, ?int) {
@@ -739,6 +796,15 @@ class Notifications extends \Illuminate\Notifications\DatabaseNotification<Notif
         vec<Notifications> $models,
         vec<NotificationsNotifiableCounts> $counts = vec[],
         vec<NotificationsNotifiableConstraints> $constraints = vec[],
+        ?\Illuminate\Database\Eloquent\Relations\MorphTo<
+            NotificationsFields,
+            Notifications,
+            NotificationsQuery,
+            int,
+            NotificationsNotifiable,
+            NotificationsNotifiableConstraints,
+            NotificationsNotifiableCounts,
+        > $relation = null,
     ): Awaitable<vec<?NotificationsNotifiable>> {
         $references = vec[];
         $keys = dict[];
@@ -766,6 +832,15 @@ class Notifications extends \Illuminate\Notifications\DatabaseNotification<Notif
                         break;
                     }
                     $query = Users::query($db)->withAggregate(...$projections);
+                    if ($relation is nonnull) {
+                        $query = $relation->replayMacros($query);
+                        foreach ($relation->getMorphableEagerLoads() as $with) {
+                            $scope = $with['user'] ?? null;
+                            if ($scope is null) continue;
+                            $query->callScope($scope);
+                            break;
+                        }
+                    }
                     foreach ($constraints as $constraint) {
                         $scope = $constraint['user'] ?? null;
                         if ($scope is null) continue;

@@ -664,7 +664,8 @@ def render(path):
         raise ValueError("builder must name a fully qualified subclass of the generated query")
     if builder:
         emit("/* HAKANA_IGNORE[MissingFinalOrAbstract] The schema names a custom builder that extends this query. */")
-    emit(("" if builder else "final ") + f"class {cls}Query extends \\Illuminate\\Database\\Eloquent\\Builder<{cls}Fields, {cls}> {{",
+    emit(("" if builder else "final ") + f"class {cls}Query extends \\Illuminate\\Database\\Eloquent\\Builder<{cls}Fields, {cls}>" +
+         (" implements \\HackCompat\\Database\\SoftDeletingQuery" if deleted_at else "") + " {",
          f"  const string TABLE = '{table}';", f"  const vec<string> FIELDS = vec[{', '.join(map(repr, names))}];",
          f"  const vec<string> UPDATE_FIELDS = vec[{', '.join(map(repr, update_fields))}];",
          f"  const vec<string> PRIMARY_KEY = vec[{', '.join(map(repr, pk))}];",
@@ -956,6 +957,15 @@ def render(path):
                  "    if ($first is null) return 0;",
                  "    $values = \\HH\\Lib\\Vec\\map($rows, $row ==> self::fields($row));",
                  f"    return await Hacklar\\Writes::upsertBatch($this, {cls}Query::class, $values, $uniqueBy, $update, Shapes::toDict($first));", "  }")
+    def morph_replay(alias, indent):
+        # The relation's buffered soft-delete calls and per-type eager loads.
+        return [f"{indent}if ($relation is nonnull) {{",
+                f"{indent}  $query = $relation->replayMacros($query);",
+                f"{indent}  foreach ($relation->getMorphableEagerLoads() as $with) {{",
+                f"{indent}    $scope = $with['{alias}'] ?? null;",
+                f"{indent}    if ($scope is null) continue;",
+                f"{indent}    $query->callScope($scope);",
+                f"{indent}    break;", f"{indent}  }}", f"{indent}}}"]
     for method, (kind, key, targets) in morphs.items():
         family, name = cls + camel(method), camel(method)
         nullable = columns[key].startswith("?")
@@ -965,14 +975,17 @@ def render(path):
         can_update = update and {kind, key}.isdisjoint(instance_read_only)
         can_assign = insert or can_update
         relation_class = r"\Illuminate\Database\Eloquent\Relations\MorphTo"
-        relation_type = f"{relation_class}<{cls}, {family}, {key_type}, {constraints}>"
+        relation_type = f"{relation_class}<{cls}Fields, {cls}, {cls}Query, {key_type}, {family}, {constraints}, {family}Counts>"
         emit("", f"  public static function find{name}(Hacklar\\Executor $db, string $type, {key_type} $id): Awaitable<?{family}> {{",
              f"    return self::find{name}WithConstraints($db, $type, $id, vec[]);", "  }",
-             "", f"  private static async function find{name}WithConstraints(Hacklar\\Executor $db, string $type, {key_type} $id, vec<{constraints}> $constraints):",
+             "", f"  private static async function find{name}WithConstraints(Hacklar\\Executor $db, string $type, {key_type} $id, vec<{constraints}> $constraints,",
+             f"    ?{relation_type} $relation = null):",
              f"    Awaitable<?{family}> {{", "    switch ($type) {")
         for alias, _, model, target_key in targets:
             emit(f"      case '{alias}':",
-                 f"        $query = {model}::query($db)->where(#{target_key}, $id);",
+                 f"        $query = {model}::query($db);",
+                 *morph_replay(alias, "        "),
+                 f"        $query = $query->where(#{target_key}, $id);",
                  "        foreach ($constraints as $constraint) {",
                  f"          $scope = $constraint['{alias}'] ?? null;",
                  "          if ($scope is null) continue;",
@@ -985,13 +998,22 @@ def render(path):
              f"    return $this->{method}Relation()->getResults();", "  }",
              "", f"  public function {method}Relation(): {relation_type} {{",
              f"    return new {relation_type}(",
-             f"      $this, '{method}', '{kind}', '{key}',",
+             f"      $this->newQuery()->setEagerLoads(dict[]), $this, '{key}',",
              "      dict[" + ", ".join(f"'{alias}' => '{target_key}'" for alias, _, _, target_key in targets) + "],",
-             f"      () ==> $this->{method}Reference(),",
-             f"      ($type, $id, $constraints) ==> self::find{name}WithConstraints($this->getConnection(), $type, $id, $constraints),",
+             f"      '{kind}', '{method}',",
+             f"      $model ==> $model->{method}Reference(),",
+             f"      $target ==> $target is null ? tuple(null, null) : self::{method}Keys($target),",
+             f"      ($relation, $type, $id) ==> self::find{name}WithConstraints($this->getConnection(), $type, $id, $relation->getMorphableConstraints(), $relation),",
+             f"      ($relation, $models) ==> self::load{name}Values($this->getConnection(), $models, $relation->getMorphableEagerLoadCounts(), $relation->getMorphableConstraints(), $relation),",
+             f"      ($model, $target) ==> {{ $model->setRelation({cls}Relations::{method}, $target); }},",
+             f"      $type ==> self::create{name}Model($this->getConnection(), $type),",
              f"      $target ==> $this->assign{name}Target($target)," if can_assign else "      null,",
              f"      () ==> $this->assign{name}Target(null)," if nullable and can_assign else "      null,",
              "    );", "  }",
+             "", f"  private static function create{name}Model(Hacklar\\Executor $db, string $type): \\HackCompat\\Database\\EloquentModel {{",
+             "    switch ($type) {",
+             *[f"      case '{alias}': return {model}::newModelOn($db);" for alias, _, model, _ in targets],
+             "      default: invariant_violation('Unknown morph type %s', $type);", "    }", "  }",
              "", f"  private function {method}Reference(): (?string, ?{key_type}) {{",
              "    $attributes = $this->getAttributes();",
              f"    return tuple(($attributes['{kind}'] ?? null) is null ? null : $this->getAttribute(#{kind}),",
@@ -1016,6 +1038,7 @@ def render(path):
              f"  public static async function load{name}Values(",
              f"    Hacklar\\Executor $db, vec<{cls}> $models, vec<{family}Counts> $counts = vec[],",
              f"    vec<{constraints}> $constraints = vec[],",
+             f"    ?{relation_type} $relation = null,",
              "  ):",
              f"    Awaitable<vec<?{family}>> {{", "    $references = vec[]; $keys = dict[];",
              "    foreach ($models as $model) {",
@@ -1034,6 +1057,7 @@ def render(path):
                  "            $projections = $selected;",
                  "            break;", "          }",
                  f"          $query = {model}::query($db)->withAggregate(...$projections);",
+                 *morph_replay(alias, "          "),
                  "          foreach ($constraints as $constraint) {",
                  f"            $scope = $constraint['{alias}'] ?? null;",
                  "            if ($scope is null) continue;",

@@ -1690,12 +1690,6 @@ trait ForwardsRelationQueries<
         return $this->getQuery()->toSql();
     }
 
-    public function touch<TColumn as ?string>(
-        ?\HH\EnumClass\Label<TFields, \Hacklar\Column<TColumn>> $column = null,
-    ): Awaitable<?int> {
-        return $this->getQuery()->touch<TColumn>($column);
-    }
-
     public function truncate(): Awaitable<void> {
         return $this->getQuery()->truncate();
     }
