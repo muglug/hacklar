@@ -436,6 +436,13 @@ trait ForwardsModelQueries<TFields, TModel> {
     }
 
     <<__NeedsConcrete>>
+    public static function fromQuery(
+        \Hacklar\Sql $query,
+    ): Awaitable<vec<TModel>> {
+        return static::forwardedQuery()->fromQuery($query);
+    }
+
+    <<__NeedsConcrete>>
     public static function fromRaw(
         \Hacklar\Sql $expression,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {

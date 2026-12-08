@@ -799,7 +799,7 @@ def render(path):
                  f"    $model = await $this->find({values});",
                  "    return $model ?? $this->newModelInstance();", "  }")
         if not encrypted:
-            values_param = f", ?{cls}Update $values = null" if update else ""
+            values_param = f", ?{cls}Update $values = null" if update else ", ?nothing $_values = null"
             fill = ["    if ($values is nonnull) $model->fill($values);"] if update else []
             emit("", f"  private function whereAttributes({cls}Insert $attributes): this {{",
                  "    $query = clone $this;",

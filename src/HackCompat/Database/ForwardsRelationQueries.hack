@@ -365,6 +365,10 @@ trait ForwardsRelationQueries<
         return $this;
     }
 
+    public function fromQuery(\Hacklar\Sql $query): Awaitable<vec<TModel>> {
+        return $this->getQuery()->fromQuery($query);
+    }
+
     public function fromRaw(\Hacklar\Sql $expression): this {
         $this->getQuery()->fromRaw($expression);
         return $this;

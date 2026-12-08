@@ -131,6 +131,7 @@ final class FollowsQuery
 
     public async function firstOrNew(
         FollowsInsert $attributes,
+        ?nothing $_values = null,
     ): Awaitable<Follows> {
         $found = await $this->whereAttributes($attributes)->first();
         if ($found is nonnull) return $found;
@@ -140,6 +141,7 @@ final class FollowsQuery
 
     public async function firstOrCreate(
         FollowsInsert $attributes,
+        ?nothing $_values = null,
     ): Awaitable<Follows> {
         $found = await $this->whereAttributes($attributes)->first();
         if ($found is nonnull) return $found;

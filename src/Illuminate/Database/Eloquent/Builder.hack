@@ -655,6 +655,170 @@ abstract class Builder<TFields, TModel>
         return $models;
     }
 
+    // Laravel's fromQuery: models hydrated from a raw select.
+    public async function fromQuery(Sql $query): Awaitable<vec<TModel>> {
+        $result = await $this->read($query);
+        return await $this->hydrate($result['rows']);
+    }
+
+    /*
+     * Laravel's creation helpers take attribute arrays. Here they take the
+     * query's typed insert and update rows; generated queries override make,
+     * firstOrNew, firstOrCreate, updateOrCreate, update and upsert with their
+     * own shapes, and a model without insertable or updatable rows has
+     * uninhabited row types, so these defaults cannot be reached for it.
+     */
+    public function make(this::TInsert $_attributes): TModel {
+        throw new \LogicException(
+            \get_class($this).' has no typed rows for this method',
+        );
+    }
+
+    public async function create(this::TInsert $attributes): Awaitable<TModel> {
+        $model = $this->make($attributes);
+        invariant($model is Model<_, _, _, _>, 'Expected an Eloquent model');
+        await $model->save();
+        return $model;
+    }
+
+    public function createQuietly(
+        this::TInsert $attributes,
+    ): Awaitable<TModel> {
+        return Model::withoutEvents(() ==> $this->create($attributes));
+    }
+
+    public function forceCreate(this::TInsert $attributes): Awaitable<TModel> {
+        return Model::unguarded(() ==> $this->create($attributes));
+    }
+
+    public function forceCreateQuietly(
+        this::TInsert $attributes,
+    ): Awaitable<TModel> {
+        return Model::withoutEvents(() ==> $this->forceCreate($attributes));
+    }
+
+    // Laravel's createOrFirst: insert the row, and on a unique constraint
+    // violation read the existing row from the writer. Laravel merges a
+    // values array into the insert; fill the typed row instead.
+    public async function createOrFirst(
+        this::TInsert $attributes,
+    ): Awaitable<TModel> {
+        try {
+            return await $this->withSavepointIfNeeded(
+                () ==> $this->create($attributes),
+            );
+        } catch (\Illuminate\Database\UniqueConstraintViolationException $e) {
+            $model = await $this->useWritePdo()->firstOrNew($attributes);
+            invariant(
+                $model is Model<_, _, _, _>,
+                'Expected an Eloquent model',
+            );
+            if (!$model->exists) throw $e;
+            return $model;
+        }
+    }
+
+    public function firstOrNew(
+        this::TInsert $_attributes,
+        ?this::TUpdate $_values = null,
+    ): Awaitable<TModel> {
+        throw new \LogicException(
+            \get_class($this).' has no typed rows for this method',
+        );
+    }
+
+    public function firstOrCreate(
+        this::TInsert $_attributes,
+        ?this::TUpdate $_values = null,
+    ): Awaitable<TModel> {
+        throw new \LogicException(
+            \get_class($this).' has no typed rows for this method',
+        );
+    }
+
+    public function updateOrCreate(
+        this::TInsert $_attributes,
+        this::TUpdate $_values,
+    ): Awaitable<TModel> {
+        throw new \LogicException(
+            \get_class($this).' has no typed rows for this method',
+        );
+    }
+
+    public function update(this::TUpdate $_values): Awaitable<int> {
+        throw new \LogicException(
+            \get_class($this).' has no typed rows for this method',
+        );
+    }
+
+    public function upsert(
+        vec<this::TInsert> $values,
+        vec<\Hacklar\UpsertColumn<TFields>> $_uniqueBy,
+        ?vec<\Hacklar\UpsertColumn<TFields>> $_update = null,
+    ): Awaitable<int> {
+        if (C\is_empty($values))
+            return async {
+                return 0;
+            };
+        throw new \LogicException(
+            \get_class($this).' has no typed rows for this method',
+        );
+    }
+
+    // Laravel's fillForInsert: the rows as models would save them, with
+    // unique ids and timestamps filled in.
+    public function fillForInsert(
+        vec<this::TInsert> $values,
+    ): vec<dict<string, \HackCompat\Scalar>> {
+        return Vec\map($values, $row ==> {
+            $model = $this->make($row);
+            invariant(
+                $model is Model<_, _, _, _>,
+                'Expected an Eloquent model',
+            );
+            $model->setUniqueIds();
+            if ($model->usesTimestamps()) $model->updateTimestamps();
+            return $model->getAttributes();
+        });
+    }
+
+    public async function fillAndInsert(
+        vec<this::TInsert> $values,
+    ): Awaitable<bool> {
+        if (C\is_empty($values)) return true;
+        $builder = $this->applyBeforeQueryCallbacks();
+        await $builder->db->execute(
+            $builder->getGrammar()
+                ->compileInsert(static::TABLE, $this->fillForInsert($values)),
+        );
+        return true;
+    }
+
+    public async function fillAndInsertOrIgnore(
+        vec<this::TInsert> $values,
+    ): Awaitable<int> {
+        if (C\is_empty($values)) return 0;
+        $builder = $this->applyBeforeQueryCallbacks();
+        $result = await $builder->db->execute(
+            $builder->getGrammar()->compileInsertOrIgnore(
+                static::TABLE,
+                $this->fillForInsert($values),
+            ),
+        );
+        return $result['affected'];
+    }
+
+    public async function fillAndInsertGetId(
+        this::TInsert $values,
+    ): Awaitable<int> {
+        $builder = $this->applyBeforeQueryCallbacks();
+        $row = $this->fillForInsert(vec[$values]);
+        $sql = $builder->getGrammar()
+            ->compileInsertGetId(static::TABLE, $row[0], null);
+        return await $builder->getProcessor()
+            ->processInsertGetId($builder->db, $sql, null);
+    }
+
     public async function getModels(): Awaitable<vec<TModel>> {
         $result = await $this->read($this->selectModel());
         return

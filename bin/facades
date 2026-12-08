@@ -20,6 +20,10 @@ Each facade names:
   subtype of the service, the methods the fake also has call it while it
   is active, and the methods only the fake has (its assertions) call the
   fake.
+- then: optionally, a method of the via type that returns the object
+  Laravel's manager hands out, when the Hack manager wraps it
+  (ReadWriteConnection::writer()). Its methods that neither the service
+  nor the via type have are forwarded through it.
 - extra: hand-written methods, such as fake(), that Laravel's facade
   declares itself.
 """
@@ -386,8 +390,8 @@ FACADES = {
                "comment": "Laravel's 'cookie' accessor: the queueing cookie jar."},
     "Crypt": {"service": "\\Illuminate\\Encryption\\Encrypter",
               "comment": "Laravel's 'encrypter' accessor."},
-    "DB": {"service": "\\Illuminate\\Database\\DatabaseManager", "via": "connection",
-           "comment": "Laravel's 'db' accessor; the connection methods go through connection()."},
+    "DB": {"service": "\\Illuminate\\Database\\DatabaseManager", "via": "connection", "then": "writer",
+           "comment": "Laravel's 'db' accessor; the connection methods go through connection(). Laravel's connection holds both PDOs; Hack's ReadWriteConnection wraps a writer and a reader connection, so its own methods route reads, and the remaining Connection methods go to connection()->writer()."},
     "Event": {"service": "\\Illuminate\\Events\\Dispatcher<mixed>", "generic": True,
               "fake": "EventFake<mixed>", "extra": EVENT_FAKE,
               "comment": "Laravel's 'events' accessor: the application dispatcher, bound as Dispatcher<mixed>. The container erases the event type, so EventServiceProvider also binds HackCompat\\Support\\Facades\\EventBinding, which holds it and which the facade resolves. Typed dispatchers (Dispatcher<NotificationEvent>) are separate services. EventFake extends the dispatcher, so fake() swaps it in; its assertions are forwarded too."},
@@ -809,6 +813,14 @@ def generate_facade(source, name, config):
             for method_name, method in collect(source, via_type).items():
                 if method_name not in declared and method_name not in entries:
                     entries[method_name] = (method, f"static::getFacadeRoot()->{via}()")
+        # A method of the returned type that reaches the object Laravel's
+        # manager returns, when the Hack manager wraps it.
+        then = config.get("then")
+        if then:
+            via_methods = collect(source, methods[via].return_type)
+            for method_name, method in collect(source, via_methods[then].return_type).items():
+                if method_name not in declared and method_name not in entries:
+                    entries[method_name] = (method, f"static::getFacadeRoot()->{via}()->{then}()")
     fake = config.get("fake")
     fake_type, fake_methods, detached = None, {}, False
     if fake:

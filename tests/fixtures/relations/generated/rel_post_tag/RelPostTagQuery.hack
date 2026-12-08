@@ -134,6 +134,7 @@ final class RelPostTagQuery
 
     public async function firstOrNew(
         RelPostTagInsert $attributes,
+        ?nothing $_values = null,
     ): Awaitable<RelPostTag> {
         $found = await $this->whereAttributes($attributes)->first();
         if ($found is nonnull) return $found;
@@ -143,6 +144,7 @@ final class RelPostTagQuery
 
     public async function firstOrCreate(
         RelPostTagInsert $attributes,
+        ?nothing $_values = null,
     ): Awaitable<RelPostTag> {
         $found = await $this->whereAttributes($attributes)->first();
         if ($found is nonnull) return $found;
