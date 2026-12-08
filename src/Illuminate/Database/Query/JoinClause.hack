@@ -108,15 +108,11 @@ class JoinClause<TParentFields, TFields> extends Builder<TFields> {
     }
 
     // A clause over the same tables with no conditions.
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function newQuery(): JoinClause<TParentFields, TFields> {
-        return new JoinClause(
-            $this->parentQuery,
-            $this->type,
-            $this->table,
-            $this->joined,
-            $this->joinedName,
-        );
+    <<__Override>>
+    public function newQuery(): this {
+        $clause = clone $this;
+        $clause->setConditions(vec[]);
+        return $clause;
     }
 
     // A query of the parent's table for a subquery inside the join.

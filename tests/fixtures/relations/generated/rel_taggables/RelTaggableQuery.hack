@@ -5,7 +5,13 @@ use namespace Hacklar;
 
 final class RelTaggableQuery
     extends
-        \Illuminate\Database\Eloquent\Builder<RelTaggableFields, RelTaggable> {
+        \Illuminate\Database\Eloquent\Builder<RelTaggableFields, RelTaggable>
+    implements \HackCompat\Database\RowWrites<
+        RelTaggableFields,
+        RelTaggable,
+        RelTaggableInsert,
+        nothing,
+    > {
     const string TABLE = 'rel_taggables';
     const vec<string> FIELDS = vec['tag_id', 'taggable_type', 'taggable_id'];
     const vec<string> UPDATE_FIELDS = vec[];

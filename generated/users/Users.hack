@@ -547,16 +547,14 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
         int,
         PostsUserIdCreateAttributes,
     > {
-        return new \Illuminate\Database\Eloquent\Relations\HasMany<
+        return $this->hasMany<
             PostsFields,
             Posts,
-            Users,
             PostsQuery,
             int,
             PostsUserIdCreateAttributes,
         >(
             Posts::query($this->getConnection()),
-            $this,
             PostsFields::user_id,
             'id',
             () ==> ($this->getAttributes()['id'] ?? null) is null
@@ -654,39 +652,36 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
         int,
         PostsUserIdCreateAttributes,
     > {
-        return (
-            new \Illuminate\Database\Eloquent\Relations\HasOne<
-                PostsFields,
-                Posts,
-                Users,
-                PostsQuery,
-                int,
-                PostsUserIdCreateAttributes,
-            >(
-                Posts::query($this->getConnection()),
-                $this,
-                PostsFields::user_id,
-                'id',
-                () ==> ($this->getAttributes()['id'] ?? null) is null
-                    ? null
-                    : $this->getAttribute(#id),
-                $attributes ==> Posts::makeForUserId(
-                    $this->getConnection(),
-                    $attributes,
-                    $this->getAttribute(#id),
-                ),
-                $child ==> {
+        return $this->hasOne<
+            PostsFields,
+            Posts,
+            PostsQuery,
+            int,
+            PostsUserIdCreateAttributes,
+        >(
+            Posts::query($this->getConnection()),
+            PostsFields::user_id,
+            'id',
+            () ==> ($this->getAttributes()['id'] ?? null) is null
+                ? null
+                : $this->getAttribute(#id),
+            $attributes ==> Posts::makeForUserId(
+                $this->getConnection(),
+                $attributes,
+                $this->getAttribute(#id),
+            ),
+            $child ==> {
                 /* HAKANA_IGNORE[StrictObjectEquality] A related write must use the same attached executor. */
                 $same = $this->getConnection() === $child->getConnection();
-                    invariant(
-                        $same,
-                        'A related model must use the same connection',
-                    );
-                    $child->setAttribute(#user_id, $this->getAttribute(#id));
-                },
-                $child ==> $child->save(),
-            )
-        )->ofMany(#rating, Hacklar\Direction::DESC);
+                invariant(
+                    $same,
+                    'A related model must use the same connection',
+                );
+                $child->setAttribute(#user_id, $this->getAttribute(#id));
+            },
+            $child ==> $child->save(),
+        )
+            ->ofMany(#rating, Hacklar\Direction::DESC);
     }
 
     public static async function loadTopPost(
@@ -847,16 +842,14 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
         ?int,
         NotesSubjectCreateAttributes,
     > {
-        return new \Illuminate\Database\Eloquent\Relations\MorphOne<
+        return $this->morphOne<
             NotesFields,
             Notes,
-            Users,
             NotesQuery,
             ?int,
             NotesSubjectCreateAttributes,
         >(
             Notes::query($this->getConnection())->orderBy(#id),
-            $this,
             NotesFields::subject_id,
             'id',
             () ==> ($this->getAttributes()['id'] ?? null) is null
@@ -930,16 +923,14 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
         int,
         NotificationsNotifiableCreateAttributes,
     > {
-        return new \Illuminate\Database\Eloquent\Relations\MorphMany<
+        return $this->morphMany<
             NotificationsFields,
             Notifications,
-            Users,
             NotificationsQuery,
             int,
             NotificationsNotifiableCreateAttributes,
         >(
             Notifications::query($this->getConnection()),
-            $this,
             NotificationsFields::notifiable_id,
             'id',
             () ==> ($this->getAttributes()['id'] ?? null) is null

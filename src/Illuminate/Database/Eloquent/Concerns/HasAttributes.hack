@@ -71,6 +71,9 @@ trait HasAttributes<TFields> {
         Label<TFields, \Hacklar\Column<T>> $key,
     ): \Hacklar\Column<T>;
     abstract public function getHidden()[]: vec<string>;
+    abstract public function usesTimestamps(): bool;
+    abstract public function getCreatedAtColumn(): ?string;
+    abstract public function getUpdatedAtColumn(): ?string;
     abstract public function getVisible()[]: vec<string>;
 
     protected function writePublicAttribute(
@@ -404,7 +407,7 @@ trait HasAttributes<TFields> {
         $this->attributeCastSnapshot = null;
     }
 
-    private function mergeAttributesFromClassCasts(
+    protected function mergeAttributesFromClassCasts(
         dict<string, Scalar> $attributes,
         ?string $owner,
     )[]: dict<string, Scalar> {
@@ -575,7 +578,7 @@ trait HasAttributes<TFields> {
             case 'immutable_custom_datetime':
                 return $this->asDateTime($value);
             case 'timestamp':
-                return $this->asDateTime($value)->getTimestamp();
+                return $this->asTimestamp($value);
             default:
                 return $value;
         }
@@ -732,7 +735,7 @@ trait HasAttributes<TFields> {
         return $this->mutateAttributeForArray($accessor);
     }
 
-    private function mutateAttributeMarkedAttribute(
+    protected function mutateAttributeMarkedAttribute(
         string $name,
         Attribute<mixed> $accessor,
     ): mixed {
@@ -861,6 +864,134 @@ trait HasAttributes<TFields> {
     public function setDateFormat(string $format): this {
         $this->dateFormat = $format;
         return $this;
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function isJsonCastable(string $key): bool {
+        return $this->hasCast($key, vec[
+            'array',
+            'json',
+            'json:unicode',
+            'object',
+            'collection',
+            'encrypted:array',
+            'encrypted:collection',
+            'encrypted:json',
+            'encrypted:object',
+        ]);
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function isEncryptedCastable(string $key): bool {
+        return $this->hasCast($key, vec[
+            'encrypted',
+            'encrypted:array',
+            'encrypted:collection',
+            'encrypted:json',
+            'encrypted:object',
+        ]);
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function isDecimalCast(string $cast): bool {
+        return Str\starts_with($cast, 'decimal:');
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function isCustomDateTimeCast(string $cast): bool {
+        return Str\starts_with($cast, 'date:') ||
+            Str\starts_with($cast, 'datetime:');
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function isImmutableCustomDateTimeCast(string $cast): bool {
+        return Str\starts_with($cast, 'immutable_date:') ||
+            Str\starts_with($cast, 'immutable_datetime:');
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function isDateCastableWithCustomFormat(string $key): bool {
+        return $this->hasCast(
+            $key,
+            vec['custom_datetime', 'immutable_custom_datetime'],
+        );
+    }
+
+    // Whether the value is a Y-m-d date without a time.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function isStandardDateFormat(string $value): bool {
+        return Regex\matches($value, re"/^(\d{4})-(\d{1,2})-(\d{1,2})$/");
+    }
+
+    // The timestamp columns, which Laravel treats as dates.
+    public function getDates(): vec<?string> {
+        if (!$this->usesTimestamps()) return vec[];
+        return vec[$this->getCreatedAtColumn(), $this->getUpdatedAtColumn()];
+    }
+
+    protected function isDateAttribute(string $key): bool {
+        return
+            C\contains($this->getDates(), $key) || $this->isDateCastable($key);
+    }
+
+    protected function getJsonCastFlags(string $key): int {
+        return $this->hasCast($key, vec['json:unicode'])
+            ? \JSON_UNESCAPED_UNICODE
+            : 0;
+    }
+
+    protected function asJson(mixed $value, int $flags = 0): string {
+        $error = null;
+        $json = \json_encode_with_error($value, inout $error, $flags);
+        if (!($json is string) || $error is nonnull)
+            throw new \Illuminate\Database\Eloquent\JsonEncodingException(
+                $error[1] ?? 'Malformed value',
+            );
+        return $json;
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function castAttributeAsJson(string $key, mixed $value): string {
+        try {
+            return $this->asJson($value, $this->getJsonCastFlags($key));
+        } catch (\Illuminate\Database\Eloquent\JsonEncodingException $e) {
+            throw
+                \Illuminate\Database\Eloquent\JsonEncodingException::forAttribute(
+                    nameof static,
+                    $key,
+                    $e->getMessage(),
+                );
+        }
+    }
+
+    protected function asTimestamp(mixed $value): int {
+        return $this->asDateTime($value)->getTimestamp();
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function castAttributeAsEncryptedString(
+        string $_key,
+        string $value,
+    ): string {
+        return static::currentEncrypter()->encrypt($value, false);
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function fromEncryptedString(string $value): string {
+        return static::currentEncrypter()->decrypt($value, false) as string;
+    }
+
+    // The attributes an update writes, as Laravel's hook for subclasses.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function getDirtyForUpdate(): dict<string, \HackCompat\Scalar> {
+        return $this->getDirty();
+    }
+
+    // The attributes an insert writes, as Laravel's hook for subclasses.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function getAttributesForInsert(
+    )[]: dict<string, \HackCompat\Scalar> {
+        return $this->getAttributes();
     }
 
     protected function isDateCastable(string $key): bool {

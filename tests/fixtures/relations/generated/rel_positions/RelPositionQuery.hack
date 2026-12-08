@@ -5,7 +5,13 @@ use namespace Hacklar;
 
 final class RelPositionQuery
     extends
-        \Illuminate\Database\Eloquent\Builder<RelPositionFields, RelPosition> {
+        \Illuminate\Database\Eloquent\Builder<RelPositionFields, RelPosition>
+    implements \HackCompat\Database\RowWrites<
+        RelPositionFields,
+        RelPosition,
+        RelPositionInsert,
+        RelPositionUpdate,
+    > {
     const string TABLE = 'rel_positions';
     const vec<string> FIELDS = vec['id', 'name'];
     const vec<string> UPDATE_FIELDS = vec['id', 'name'];

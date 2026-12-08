@@ -24,6 +24,23 @@ final class HasMany<
         return await $this->get();
     }
 
+    public function initRelation(
+        vec<TParent> $models,
+        string $relation,
+    ): vec<TParent> {
+        foreach ($models as $model)
+            self::setRelationOn($model, $relation, vec[]);
+        return $models;
+    }
+
+    public function match(
+        vec<TParent> $models,
+        vec<TModel> $results,
+        string $relation,
+    ): vec<TParent> {
+        return $this->matchMany($models, $results, $relation);
+    }
+
     public function one(
     ): HasOne<TFields, TModel, TParent, TQuery, TKey, TCreate> {
         return new HasOne<TFields, TModel, TParent, TQuery, TKey, TCreate>(

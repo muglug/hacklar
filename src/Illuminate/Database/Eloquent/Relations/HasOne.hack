@@ -41,6 +41,27 @@ final class HasOne<
         return $model->getAttributes()[$this->getForeignKeyName()] ?? null;
     }
 
+    public function initRelation(
+        vec<TParent> $models,
+        string $relation,
+    ): vec<TParent> {
+        foreach ($models as $model)
+            self::setRelationOn(
+                $model,
+                $relation,
+                $this->getDefaultFor($model),
+            );
+        return $models;
+    }
+
+    public function match(
+        vec<TParent> $models,
+        vec<TModel> $results,
+        string $relation,
+    ): vec<TParent> {
+        return $this->matchOne($models, $results, $relation);
+    }
+
     public async function getResults(): Awaitable<?TModel> {
         if ($this->getParentKey() is null)
             return $this->getDefaultFor($this->parent);

@@ -691,9 +691,8 @@ class Notifications extends \Illuminate\Notifications\DatabaseNotification<Notif
         NotificationsNotifiableConstraints,
         NotificationsNotifiableCounts,
     > {
-        return new \Illuminate\Database\Eloquent\Relations\MorphTo<
+        return $this->morphTo<
             NotificationsFields,
-            Notifications,
             NotificationsQuery,
             int,
             NotificationsNotifiable,
@@ -701,7 +700,6 @@ class Notifications extends \Illuminate\Notifications\DatabaseNotification<Notif
             NotificationsNotifiableCounts,
         >(
             $this->newQuery()->setEagerLoads(dict[]),
-            $this,
             'notifiable_id',
             dict['user' => 'id'],
             'notifiable_type',

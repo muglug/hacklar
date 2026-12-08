@@ -524,16 +524,14 @@ class RelUser extends \Illuminate\Database\Eloquent\Model<RelUserFields, RelUser
         int,
         RelPostUserIdCreateAttributes,
     > {
-        return new \Illuminate\Database\Eloquent\Relations\HasMany<
+        return $this->hasMany<
             RelPostFields,
             RelPost,
-            RelUser,
             RelPostQuery,
             int,
             RelPostUserIdCreateAttributes,
         >(
             RelPost::query($this->getConnection()),
-            $this,
             RelPostFields::user_id,
             'id',
             () ==> ($this->getAttributes()['id'] ?? null) is null
@@ -609,16 +607,14 @@ class RelUser extends \Illuminate\Database\Eloquent\Model<RelUserFields, RelUser
         int,
         RelContractUserIdCreateAttributes,
     > {
-        return new \Illuminate\Database\Eloquent\Relations\HasOne<
+        return $this->hasOne<
             RelContractFields,
             RelContract,
-            RelUser,
             RelContractQuery,
             int,
             RelContractUserIdCreateAttributes,
         >(
             RelContract::query($this->getConnection()),
-            $this,
             RelContractFields::user_id,
             'id',
             () ==> ($this->getAttributes()['id'] ?? null) is null

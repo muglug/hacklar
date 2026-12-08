@@ -5,7 +5,13 @@ use namespace Hacklar;
 
 final class EleCastItemQuery
     extends
-        \Illuminate\Database\Eloquent\Builder<EleCastItemFields, EleCastItem> {
+        \Illuminate\Database\Eloquent\Builder<EleCastItemFields, EleCastItem>
+    implements \HackCompat\Database\RowWrites<
+        EleCastItemFields,
+        EleCastItem,
+        EleCastItemInsert,
+        EleCastItemUpdate,
+    > {
     const string TABLE = 'ele_cast_items';
     const vec<string> FIELDS = vec[
         'id',

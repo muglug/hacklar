@@ -745,6 +745,26 @@ abstract class Builder<TFields, TModel>
         );
     }
 
+    // Laravel's incrementOrCreate: create the row, or increment the
+    // column of the existing one. Laravel merges the column's default into
+    // the values; the default here is part of the typed rows.
+    public async function incrementOrCreate<T as ?num>(
+        this::TInsert $attributes,
+        Label<TFields, \Hacklar\Column<T>> $column,
+        num $step = 1,
+        ?this::TUpdate $values = null,
+    ): Awaitable<TModel> {
+        $instance = await $this->firstOrCreate($attributes, $values);
+        invariant($instance is Model<_, _, _, _>, 'Expected an Eloquent model');
+        if (!$instance->wasRecentlyCreated) {
+            $key = $instance->getKey();
+            invariant($key is arraykey, 'Expected a model key');
+            await $this->clone()->whereKey($key)->increment($column, $step);
+            await $instance->refresh();
+        }
+        return $instance;
+    }
+
     public function update(this::TUpdate $_values): Awaitable<int> {
         throw new \LogicException(
             \get_class($this).' has no typed rows for this method',
@@ -1226,6 +1246,32 @@ abstract class Builder<TFields, TModel>
         $this->onDelete = $callback;
     }
 
+    // Generated queries delete through deleteRows(), or soft delete.
+    public function delete(): Awaitable<int> {
+        return $this->deleteRows();
+    }
+
+    // The primary keys of the query's rows, as Laravel plucks the qualified
+    // key.
+    public async function modelKeys(): Awaitable<vec<arraykey>> {
+        $keys = vec[];
+        foreach (await $this->get() as $model) {
+            invariant(
+                $model is Model<_, _, _, _>,
+                'Expected an Eloquent model',
+            );
+            $key = $model->getKey();
+            if ($key is arraykey) $keys[] = $key;
+        }
+        return $keys;
+    }
+
+    // The row count for a paginator: the query without its order, limit
+    // and offset.
+    public function getCountForPagination(): Awaitable<int> {
+        return $this->cloneWithout(vec['orders', 'limit', 'offset'])->count();
+    }
+
     protected function deleteRows(): Awaitable<int> {
         $callback = $this->onDelete;
         return $callback is null
@@ -1273,6 +1319,18 @@ abstract class Builder<TFields, TModel>
         foreach ($this->onCloneCallbacks as $callback)
             $callback($copy);
         return $copy;
+    }
+
+    // A copy without query parts, eager loads, aggregates or after-query
+    // callbacks; the global scopes stay, as on the model's new query.
+    <<__Override>>
+    public function newQuery(): this {
+        $query = parent::newQuery();
+        $query->eagerLoad = dict[];
+        $query->aggregateProjections = dict[];
+        $query->afterQueryCallbacks = vec[];
+        $query->oneOfMany = null;
+        return $query;
     }
 
     public function getEagerLoads(

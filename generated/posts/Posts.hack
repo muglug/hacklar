@@ -547,15 +547,8 @@ class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert
         UsersQuery,
         int,
     > {
-        return new \Illuminate\Database\Eloquent\Relations\BelongsTo<
-            UsersFields,
-            Users,
-            Posts,
-            UsersQuery,
-            int,
-        >(
+        return $this->belongsTo<UsersFields, Users, UsersQuery, int>(
             Users::query($this->getConnection()),
-            $this,
             'user_id',
             UsersFields::id,
             'author',
@@ -665,16 +658,14 @@ class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert
         ?int,
         NotesSubjectCreateAttributes,
     > {
-        return new \Illuminate\Database\Eloquent\Relations\MorphMany<
+        return $this->morphMany<
             NotesFields,
             Notes,
-            Posts,
             NotesQuery,
             ?int,
             NotesSubjectCreateAttributes,
         >(
             Notes::query($this->getConnection()),
-            $this,
             NotesFields::subject_id,
             'id',
             () ==> ($this->getAttributes()['id'] ?? null) is null

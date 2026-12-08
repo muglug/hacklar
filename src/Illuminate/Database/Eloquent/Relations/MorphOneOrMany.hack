@@ -42,8 +42,15 @@ abstract class MorphOneOrMany<
 
     <<__Override>>
     public function addConstraints(): void {
+        if (!static::$constraints) return;
         $this->query->whereRaw($this->morphTypePredicate());
         parent::addConstraints();
+    }
+
+    <<__Override>>
+    public function addEagerConstraints(vec<TParent> $models): void {
+        parent::addEagerConstraints($models);
+        $this->query->whereRaw($this->morphTypePredicate());
     }
 
     protected function morphTypePredicate(): Sql {

@@ -4,8 +4,13 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class RelCountryQuery
-    extends
-        \Illuminate\Database\Eloquent\Builder<RelCountryFields, RelCountry> {
+    extends \Illuminate\Database\Eloquent\Builder<RelCountryFields, RelCountry>
+    implements \HackCompat\Database\RowWrites<
+        RelCountryFields,
+        RelCountry,
+        RelCountryInsert,
+        RelCountryUpdate,
+    > {
     const string TABLE = 'rel_countries';
     const vec<string> FIELDS = vec['id', 'name', 'shortname'];
     const vec<string> UPDATE_FIELDS = vec['id', 'name', 'shortname'];

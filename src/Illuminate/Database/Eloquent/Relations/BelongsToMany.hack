@@ -28,6 +28,7 @@ class BelongsToMany<
     T as arraykey,
     TPivot,
 > extends Relation<TFields, TModel, TParent, TQuery, vec<TModel>> {
+    use Concerns\InteractsWithDictionary;
     use Concerns\InteractsWithPivotTable<T, TPivot>;
     use Concerns\SupportsPivotInverseRelations<TParent, TModel, TPivot>;
 
@@ -55,7 +56,496 @@ class BelongsToMany<
     }
 
     public function addConstraints(): void {
+        if (!static::$constraints) return;
+        $this->addWhereConstraints();
+    }
+
+    // The related keys in the parent's pivot rows.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    protected function addWhereConstraints(): this {
         $this->query->whereRaw($this->relatedKeyIn($this->ownerScope()));
+        return $this;
+    }
+
+    // The parents' keys while eager loading; null for one parent.
+    private ?vec<arraykey> $eagerParentKeys = null;
+    // Related keys of each eager parent, from getEager()'s pivot rows.
+    private dict<arraykey, vec<arraykey>> $eagerPivots = dict[];
+
+    /**
+     * Laravel joins the pivot table and reads each related row's parent
+     * from its pivot columns. Related rows here come from a pivot key
+     * subquery, so the pivot scope covers every eager parent and
+     * getEager() also reads their pivot rows for match().
+     */
+    public function addEagerConstraints(vec<TParent> $models): void {
+        $keys = $this->getKeys($models, $this->parentKey);
+        $this->eagerParentKeys = $keys;
+        $this->query->whereRaw($this->relatedKeyIn($this->valueScope()));
+        if (C\is_empty($keys)) $this->query->whereRaw(Sql::raw('0 = 1'));
+    }
+
+    <<__Override>>
+    public async function getEager(): Awaitable<vec<TModel>> {
+        $results = await parent::getEager();
+        $this->eagerPivots = dict[];
+        if (C\is_empty($results)) return $results;
+        $rows = await (
+            new \HackCompat\Database\ReportQuery(
+                $this->table,
+                vec[
+                    Sql::identifier($this->foreignPivotKey),
+                    Sql::identifier($this->relatedPivotKey),
+                ],
+            )
+        )
+            ->where($this->pivotScope())
+            ->get($this->query->getConnection());
+        foreach ($rows as $row) {
+            $parent = $row[$this->foreignPivotKey] ?? null;
+            $related = $row[$this->relatedPivotKey] ?? null;
+            if ($parent is null || $related is null) continue;
+            $key = $this->getDictionaryKey($parent);
+            $this->eagerPivots[$key] ??= vec[];
+            $this->eagerPivots[$key][] = $this->getDictionaryKey($related);
+        }
+        return $results;
+    }
+
+    public function initRelation(
+        vec<TParent> $models,
+        string $relation,
+    ): vec<TParent> {
+        foreach ($models as $model)
+            self::setRelationOn($model, $relation, vec[]);
+        return $models;
+    }
+
+    public function match(
+        vec<TParent> $models,
+        vec<TModel> $results,
+        string $relation,
+    ): vec<TParent> {
+        $dictionary = $this->buildDictionary($results);
+        foreach ($models as $model) {
+            invariant(
+                $model is Model<_, _, _, _>,
+                'Expected a parent Eloquent model',
+            );
+            $value = $model->getAttributes()[$this->parentKey] ?? null;
+            if ($value is null) continue;
+            $key = $this->getDictionaryKey($value);
+            if (C\contains_key($dictionary, $key))
+                self::setRelationOn($model, $relation, $dictionary[$key]);
+        }
+        return $models;
+    }
+
+    // The related models of each eager parent key.
+    protected function buildDictionary(
+        vec<TModel> $results,
+    ): dict<arraykey, vec<TModel>> {
+        $byKey = dict[];
+        foreach ($results as $result) {
+            invariant(
+                $result is Model<_, _, _, _>,
+                'Expected a related Eloquent model',
+            );
+            $value =
+                $result->getAttributes()[$this->relatedKey->name()] ?? null;
+            if ($value is nonnull)
+                $byKey[$this->getDictionaryKey($value)] = $result;
+        }
+        $dictionary = dict[];
+        foreach ($this->eagerPivots as $parent => $relatedKeys) {
+            foreach ($relatedKeys as $related) {
+                $model = $byKey[$related] ?? null;
+                if ($model is null) continue;
+                $dictionary[$parent] ??= vec[];
+                $dictionary[$parent][] = $model;
+            }
+        }
+        return $dictionary;
+    }
+
+    /**
+     * Related rows whose pivot rows point at the parent query's row. A
+     * relation to the parent's own table reads the related table under an
+     * alias, as Laravel's self join does.
+     */
+    <<__Override>>
+    public function getRelationExistenceQuery<TParentFields>(
+        TQuery $query,
+        \Illuminate\Database\Query\Builder<TParentFields> $parentQuery,
+        ?Sql $columns = null,
+    ): TQuery {
+        if ($this->parentTable() === $this->relatedTable())
+            return $this->getRelationExistenceQueryForSelfJoin(
+                $query,
+                $parentQuery,
+                $columns,
+            );
+        if ($columns is nonnull) $query->selectRaw($columns);
+        return $query->whereRaw(
+            $this->relatedKeyIn(
+                self::qualified($this->getQualifiedForeignPivotKeyName())
+                    ->then(Sql::raw(' = '))
+                    ->then(self::qualified($this->getQualifiedParentKeyName())),
+            ),
+        );
+    }
+
+    public function getRelationExistenceQueryForSelfJoin<TParentFields>(
+        TQuery $query,
+        \Illuminate\Database\Query\Builder<TParentFields> $_parentQuery,
+        ?Sql $columns = null,
+    ): TQuery {
+        if ($columns is nonnull) $query->selectRaw($columns);
+        $hash = static::getRelationCountHash();
+        return $query->from($hash)
+            ->whereRaw(
+                Sql::column($hash, $this->relatedKey->name())
+                    ->then(Sql::raw(' IN (SELECT '))
+                    ->then(Sql::identifier($this->relatedPivotKey))
+                    ->then(Sql::raw(' FROM '))
+                    ->then(Sql::identifier($this->table))
+                    ->then(Sql::raw(' WHERE '))
+                    ->then(self::qualified(
+                        $this->getQualifiedForeignPivotKeyName(),
+                    ))
+                    ->then(Sql::raw(' = '))
+                    ->then(self::qualified($this->getQualifiedParentKeyName()))
+                    ->then(Sql::raw(')')),
+            );
+    }
+
+    // The pivot columns as Laravel selects them, aliased with a pivot_
+    // prefix.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function aliasedPivotColumns(): vec<string> {
+        return Vec\map(
+            Vec\unique(Vec\concat(
+                vec[$this->foreignPivotKey, $this->relatedPivotKey],
+                $this->getPivotColumns(),
+            )),
+            $column ==> $this->qualifyPivotColumn($column).' as pivot_'.$column,
+        );
+    }
+
+    // Laravel resolves a pivot model class to its table; the pivot table
+    // here is always named.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function resolveTableName(string $table): string {
+        return $table;
+    }
+
+    // The parent's relation name on the related model, as Laravel guesses
+    // it for touching: the parent's plural class basename in camel case.
+    protected function guessInverseRelation(): string {
+        $parent = $this->parent;
+        invariant(
+            $parent is Model<_, _, _, _>,
+            'Expected a parent Eloquent model',
+        );
+        $basename = C\lastx(Str\split(\get_class($parent), '\\'));
+        return \Illuminate\Support\Str::camel(
+            \Illuminate\Support\Str::pluralStudly($basename),
+        );
+    }
+
+    // Whether the related model touches the parent through its inverse.
+    protected function touchingParent(): bool {
+        $related = $this->getRelated();
+        invariant(
+            $related is Model<_, _, _, _>,
+            'Expected a related Eloquent model',
+        );
+        return $related->touches($this->guessInverseRelation());
+    }
+
+    // Touch the parent and the related models when either side touches.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public async function touchIfTouching(): Awaitable<void> {
+        $parent = $this->parent;
+        invariant(
+            $parent is Model<_, _, _, _>,
+            'Expected a parent Eloquent model',
+        );
+        if ($this->touchingParent()) await $parent->touch();
+        $name = $this->relationName;
+        if ($name is nonnull && $parent->touches($name)) await $this->touch();
+    }
+
+    // The query's executor, on which pivot writes open their transaction.
+    protected function pivotConnection(): \Illuminate\Database\Connection {
+        $db = $this->query->getConnection();
+        invariant(
+            $db is \Illuminate\Database\Connection,
+            'Pivot writes need a database connection',
+        );
+        return $db;
+    }
+
+    // The related query without the relation's constraints, as Laravel's
+    // $this->related->newQuery().
+    protected function newRelatedQuery(): TQuery {
+        return $this->query->newQuery();
+    }
+
+    private static function rows<TInsert, TUpdate>(
+        \HackCompat\Database\RowWrites<TFields, TModel, TInsert, TUpdate>
+            $query,
+    ): \HackCompat\Database\RowWrites<TFields, TModel, TInsert, TUpdate> {
+        return $query;
+    }
+
+    private static function modelExists(TModel $model): bool {
+        invariant(
+            $model is Model<_, _, _, _>,
+            'Expected a related Eloquent model',
+        );
+        return $model->exists;
+    }
+
+    private async function attachModel(
+        TModel $model,
+        dict<string, \HackCompat\Scalar> $joining,
+    ): Awaitable<void> {
+        invariant(
+            $model is Model<_, _, _, _>,
+            'Expected a related Eloquent model',
+        );
+        $key = $this->decodeRelatedKey(
+            $model->getAttributes()[$this->relatedKey->name()] ?? null,
+        );
+        await $this->attach($this->pivotConnection(), keyset[$key], $joining);
+    }
+
+    /*
+     * Laravel's creation methods take attribute arrays. These take the
+     * related query's typed rows, bound through RowWrites as the forwarded
+     * builder methods are; pivot writes run on the query's connection.
+     * Laravel's $touch argument is left out: relation touches are not
+     * ported. The lookups use the generated firstOrNew(), whose new model
+     * already carries the attributes and values.
+     */
+    public function make<TInsert, TUpdate>(TInsert $attributes): TModel
+    where
+        TQuery as \HackCompat\Database\RowWrites<
+            TFields,
+            TModel,
+            TInsert,
+            TUpdate,
+        > {
+        return self::rows<TInsert, TUpdate>($this->query)->make($attributes);
+    }
+
+    // Save a new related model and attach it.
+    public async function create<TInsert, TUpdate>(
+        TInsert $attributes,
+        dict<string, \HackCompat\Scalar> $joining = dict[],
+    ): Awaitable<TModel>
+    where
+        TQuery as \HackCompat\Database\RowWrites<
+            TFields,
+            TModel,
+            TInsert,
+            TUpdate,
+        > {
+        $instance = self::rows<TInsert, TUpdate>($this->newRelatedQuery())
+            ->make($attributes);
+        return await $this->saveAndAttach($instance, $joining);
+    }
+
+    private async function saveAndAttach(
+        TModel $instance,
+        dict<string, \HackCompat\Scalar> $joining,
+    ): Awaitable<TModel> {
+        invariant(
+            $instance is Model<_, _, _, _>,
+            'Expected a related Eloquent model',
+        );
+        await $instance->save();
+        await $this->attachModel($instance, $joining);
+        return $instance;
+    }
+
+    public async function createMany<TInsert, TUpdate>(
+        vec<TInsert> $records,
+        vec<dict<string, \HackCompat\Scalar>> $joinings = vec[],
+    ): Awaitable<vec<TModel>>
+    where
+        TQuery as \HackCompat\Database\RowWrites<
+            TFields,
+            TModel,
+            TInsert,
+            TUpdate,
+        > {
+        $instances = vec[];
+        foreach ($records as $index => $record)
+            $instances[] = await $this->create<TInsert, TUpdate>(
+                $record,
+                $joinings[$index] ?? dict[],
+            );
+        return $instances;
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function createManyQuietly<TInsert, TUpdate>(
+        vec<TInsert> $records,
+        vec<dict<string, \HackCompat\Scalar>> $joinings = vec[],
+    ): Awaitable<vec<TModel>>
+    where
+        TQuery as \HackCompat\Database\RowWrites<
+            TFields,
+            TModel,
+            TInsert,
+            TUpdate,
+        > {
+        return \Hacklar\ModelEventContext::without(
+            () ==> $this->createMany<TInsert, TUpdate>($records, $joinings),
+        );
+    }
+
+    // The related model with the attributes, attached or not, or a new one.
+    <<__Override>>
+    public function firstOrNew<TInsert, TUpdate>(
+        TInsert $attributes,
+        ?TUpdate $values = null,
+    ): Awaitable<TModel>
+    where
+        TQuery as \HackCompat\Database\RowWrites<
+            TFields,
+            TModel,
+            TInsert,
+            TUpdate,
+        > {
+        return self::rows<TInsert, TUpdate>($this->newRelatedQuery())
+            ->firstOrNew($attributes, $values);
+    }
+
+    // The attached model with the attributes; else the related model with
+    // them, attached; else a new model, created and attached.
+    <<__Override>>
+    public async function firstOrCreate<TInsert, TUpdate>(
+        TInsert $attributes,
+        ?TUpdate $values = null,
+        dict<string, \HackCompat\Scalar> $joining = dict[],
+    ): Awaitable<TModel>
+    where
+        TQuery as \HackCompat\Database\RowWrites<
+            TFields,
+            TModel,
+            TInsert,
+            TUpdate,
+        > {
+        $instance = await self::rows<TInsert, TUpdate>($this->query->clone())
+            ->firstOrNew($attributes, $values);
+        if (self::modelExists($instance)) return $instance;
+        $instance = await self::rows<TInsert, TUpdate>($this->newRelatedQuery())
+            ->firstOrNew($attributes, $values);
+        if (!self::modelExists($instance))
+            return await $this->createOrFirstModel<TInsert, TUpdate>(
+                $instance,
+                $attributes,
+                $joining,
+            );
+        try {
+            await $this->query->withSavepointIfNeeded(
+                () ==> $this->attachModel($instance, $joining),
+            );
+        } catch (\Illuminate\Database\UniqueConstraintViolationException $_) {
+            // Another writer attached it.
+        }
+        return $instance;
+    }
+
+    // Create and attach the model; on a unique violation attach the
+    // existing related model, or return the attached one.
+    <<__Override>>
+    public async function createOrFirst<TInsert, TUpdate>(
+        TInsert $attributes,
+        dict<string, \HackCompat\Scalar> $joining = dict[],
+    ): Awaitable<TModel>
+    where
+        TQuery as \HackCompat\Database\RowWrites<
+            TFields,
+            TModel,
+            TInsert,
+            TUpdate,
+        > {
+        return await $this->createOrFirstModel<TInsert, TUpdate>(
+            self::rows<TInsert, TUpdate>($this->newRelatedQuery())
+                ->make($attributes),
+            $attributes,
+            $joining,
+        );
+    }
+
+    private async function createOrFirstModel<TInsert, TUpdate>(
+        TModel $instance,
+        TInsert $attributes,
+        dict<string, \HackCompat\Scalar> $joining,
+    ): Awaitable<TModel>
+    where
+        TQuery as \HackCompat\Database\RowWrites<
+            TFields,
+            TModel,
+            TInsert,
+            TUpdate,
+        > {
+        try {
+            return await $this->query->withSavepointIfNeeded(
+                () ==> $this->saveAndAttach($instance, $joining),
+            );
+        } catch (\Illuminate\Database\UniqueConstraintViolationException $e) {
+            $existing = await self::rows<TInsert, TUpdate>(
+                $this->newRelatedQuery()->useWritePdo(),
+            )
+                ->firstOrNew($attributes);
+            if (!self::modelExists($existing)) throw $e;
+            try {
+                await $this->query->withSavepointIfNeeded(
+                    () ==> $this->attachModel($existing, $joining),
+                );
+                return $existing;
+            } catch (
+                \Illuminate\Database\UniqueConstraintViolationException $_
+            ) {
+                $attached = await self::rows<TInsert, TUpdate>(
+                    $this->query->clone()->useWritePdo(),
+                )
+                    ->firstOrNew($attributes);
+                if (!self::modelExists($attached)) throw $e;
+                return $attached;
+            }
+        }
+    }
+
+    // Update the attached model with the attributes; else update the
+    // related model with them, or create it, and attach it.
+    <<__Override>>
+    public async function updateOrCreate<TInsert, TUpdate>(
+        TInsert $attributes,
+        TUpdate $values,
+        dict<string, \HackCompat\Scalar> $joining = dict[],
+    ): Awaitable<TModel>
+    where
+        TQuery as \HackCompat\Database\RowWrites<
+            TFields,
+            TModel,
+            TInsert,
+            TUpdate,
+        > {
+        $attached = await self::rows<TInsert, TUpdate>($this->query->clone())
+            ->firstOrNew($attributes);
+        if (self::modelExists($attached))
+            return await self::rows<TInsert, TUpdate>($this->query->clone())
+                ->updateOrCreate($attributes, $values);
+        $instance = await self::rows<TInsert, TUpdate>($this->newRelatedQuery())
+            ->updateOrCreate($attributes, $values);
+        await $this->attachModel($instance, $joining);
+        return $instance;
     }
 
     public async function getResults(): Awaitable<vec<TModel>> {
@@ -319,8 +809,12 @@ class BelongsToMany<
         ]);
     }
 
-    // The parent's pivot rows, before withPivotValue() filters.
+    // The parent's pivot rows, before withPivotValue() filters; every
+    // eager parent's rows while eager loading.
     protected function ownerScope(): Sql {
+        $eager = $this->eagerParentKeys;
+        if ($eager is nonnull)
+            return self::inList($this->foreignPivotKey, $eager);
         return Sql::compare(
             $this->foreignPivotKey,
             Comparison::EQ,

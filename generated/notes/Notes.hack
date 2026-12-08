@@ -591,9 +591,8 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
         NotesSubjectConstraints,
         NotesSubjectCounts,
     > {
-        return new \Illuminate\Database\Eloquent\Relations\MorphTo<
+        return $this->morphTo<
             NotesFields,
-            Notes,
             NotesQuery,
             int,
             NotesSubject,
@@ -601,7 +600,6 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
             NotesSubjectCounts,
         >(
             $this->newQuery()->setEagerLoads(dict[]),
-            $this,
             'subject_id',
             dict['post' => 'id', 'member' => 'id'],
             'subject_type',

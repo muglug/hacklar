@@ -1,6 +1,6 @@
 namespace Illuminate\Database\Eloquent\Relations;
 
-use namespace HH\Lib\Vec;
+use namespace HH\Lib\{C, Vec};
 use type Illuminate\Database\Eloquent\{Builder, Model};
 use type Hacklar\{Column, Comparison, ModelEventContext, Sql};
 
@@ -45,6 +45,7 @@ abstract class HasOneOrMany<
     }
 
     public function addConstraints(): void {
+        if (!static::$constraints) return;
         $foreign = $this->getForeignKeyName();
         $this->query
             ->whereRaw(
@@ -53,12 +54,77 @@ abstract class HasOneOrMany<
             ->whereRaw(Sql::compare($foreign, Comparison::NE, null));
     }
 
+    public function addEagerConstraints(vec<TParent> $models): void {
+        $parent = $this->parent;
+        $this->whereInEager(
+            $this->whereInMethod($parent, $this->localKey),
+            $this->getQualifiedForeignKeyName(),
+            $this->getKeys($models, $this->localKey),
+        );
+    }
+
+    // Set each model's single related model from the results.
+    public function matchOne(
+        vec<TParent> $models,
+        vec<TModel> $results,
+        string $relation,
+    ): vec<TParent> {
+        return $this->matchOneOrMany($models, $results, $relation, 'one');
+    }
+
+    // Set each model's related models from the results.
+    public function matchMany(
+        vec<TParent> $models,
+        vec<TModel> $results,
+        string $relation,
+    ): vec<TParent> {
+        return $this->matchOneOrMany($models, $results, $relation, 'many');
+    }
+
+    protected function matchOneOrMany(
+        vec<TParent> $models,
+        vec<TModel> $results,
+        string $relation,
+        string $type,
+    ): vec<TParent> {
+        $dictionary = $this->buildDictionary($results);
+        foreach ($models as $model) {
+            invariant(
+                $model is Model<_, _, _, _>,
+                'Expected a parent Eloquent model',
+            );
+            $value = $model->getAttributes()[$this->localKey] ?? null;
+            if ($value is null) continue;
+            $key = $this->getDictionaryKey($value);
+            if (!C\contains_key($dictionary, $key)) continue;
+            self::setRelationOn(
+                $model,
+                $relation,
+                $this->getRelationValue($dictionary, $key, $type),
+            );
+            $matched = $dictionary[$key];
+            if ($type === 'one') $matched = Vec\take($matched, 1);
+            foreach ($matched as $item)
+                $this->applyInverseRelationToModel($item, $model);
+        }
+        return $models;
+    }
+
+    // The first related model for "one", or all of them for "many".
+    protected function getRelationValue(
+        dict<arraykey, vec<TModel>> $dictionary,
+        arraykey $key,
+        string $type,
+    ): mixed {
+        $value = $dictionary[$key];
+        return $type === 'one' ? C\first($value) : $value;
+    }
+
     protected function oneOfManyCandidateConstraint(): ?Sql {
         return null;
     }
 
     // The related models grouped by the dictionary key of their foreign key.
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     protected function buildDictionary(
         vec<TModel> $results,
     ): dict<arraykey, vec<TModel>> {
@@ -92,6 +158,43 @@ abstract class HasOneOrMany<
 
     public function getExistenceCompareKey(): string {
         return $this->getQualifiedForeignKeyName();
+    }
+
+    // A relation to the parent's own table reads it under an alias.
+    <<__Override>>
+    public function getRelationExistenceQuery<TParentFields>(
+        TQuery $query,
+        \Illuminate\Database\Query\Builder<TParentFields> $parentQuery,
+        ?Sql $columns = null,
+    ): TQuery {
+        $parent = $this->parent;
+        invariant(
+            $parent is Model<_, _, _, _>,
+            'Expected a parent Eloquent model',
+        );
+        if ($parent->getTable() === $this->relatedTable())
+            return $this->getRelationExistenceQueryForSelfRelation(
+                $query,
+                $parentQuery,
+                $columns,
+            );
+        return
+            parent::getRelationExistenceQuery($query, $parentQuery, $columns);
+    }
+
+    public function getRelationExistenceQueryForSelfRelation<TParentFields>(
+        TQuery $query,
+        \Illuminate\Database\Query\Builder<TParentFields> $_parentQuery,
+        ?Sql $columns = null,
+    ): TQuery {
+        if ($columns is nonnull) $query->selectRaw($columns);
+        $hash = static::getRelationCountHash();
+        return $query->from($hash)
+            ->whereRaw(
+                self::qualified($this->getQualifiedParentKeyName())
+                    ->then(Sql::raw(' = '))
+                    ->then(Sql::column($hash, $this->getForeignKeyName())),
+            );
     }
 
     public function getLocalKeyName(): string {

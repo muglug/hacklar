@@ -285,6 +285,19 @@ trait ForwardsModelQueries<TFields, TModel> {
     }
 
     <<__NeedsConcrete>>
+    public static function doesntHaveMorph(
+        \HackCompat\Database\MorphToRelation<nothing> $relation,
+        vec<\HackCompat\Database\MorphTypeQuery> $types,
+        string $boolean = 'and',
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->doesntHaveMorph(
+            $relation,
+            $types,
+            $boolean,
+        );
+    }
+
+    <<__NeedsConcrete>>
     public static function dump(
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
         return static::forwardedQuery()->dump();
@@ -473,6 +486,11 @@ trait ForwardsModelQueries<TFields, TModel> {
     }
 
     <<__NeedsConcrete>>
+    public static function getCountForPagination(): Awaitable<int> {
+        return static::forwardedQuery()->getCountForPagination();
+    }
+
+    <<__NeedsConcrete>>
     public static function getEagerLoads(
     ): dict<string, vec<\Hacklar\EagerLoad<TModel>>> {
         return static::forwardedQuery()->getEagerLoads();
@@ -558,6 +576,23 @@ trait ForwardsModelQueries<TFields, TModel> {
     <<__NeedsConcrete>>
     public static function hasMacro(string $name): bool {
         return static::forwardedQuery()->hasMacro($name);
+    }
+
+    <<__NeedsConcrete>>
+    public static function hasMorph(
+        \HackCompat\Database\MorphToRelation<nothing> $relation,
+        vec<\HackCompat\Database\MorphTypeQuery> $types,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::GTE,
+        int $count = 1,
+        string $boolean = 'and',
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->hasMorph(
+            $relation,
+            $types,
+            $operator,
+            $count,
+            $boolean,
+        );
     }
 
     <<__NeedsConcrete>>
@@ -846,6 +881,16 @@ trait ForwardsModelQueries<TFields, TModel> {
     }
 
     <<__NeedsConcrete>>
+    public static function mergeConstraintsFrom<TOtherFields, TOther>(
+        \Illuminate\Database\Eloquent\Builder<TOtherFields, TOther> $from,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->mergeConstraintsFrom<
+            TOtherFields,
+            TOther,
+        >($from);
+    }
+
+    <<__NeedsConcrete>>
     public static function mergeWheres(
         vec<\Hacklar\Sql> $wheres,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
@@ -857,6 +902,11 @@ trait ForwardsModelQueries<TFields, TModel> {
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
     ): Awaitable<?T> {
         return static::forwardedQuery()->min<T>($column);
+    }
+
+    <<__NeedsConcrete>>
+    public static function modelKeys(): Awaitable<vec<arraykey>> {
+        return static::forwardedQuery()->modelKeys();
     }
 
     <<__NeedsConcrete>>
@@ -919,12 +969,35 @@ trait ForwardsModelQueries<TFields, TModel> {
     }
 
     <<__NeedsConcrete>>
+    public static function orDoesntHaveMorph(
+        \HackCompat\Database\MorphToRelation<nothing> $relation,
+        vec<\HackCompat\Database\MorphTypeQuery> $types,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->orDoesntHaveMorph($relation, $types);
+    }
+
+    <<__NeedsConcrete>>
     public static function orHas(
         \Hacklar\AggregateRelation<TModel> $relation,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::GTE,
         int $count = 1,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
         return static::forwardedQuery()->orHas($relation, $operator, $count);
+    }
+
+    <<__NeedsConcrete>>
+    public static function orHasMorph(
+        \HackCompat\Database\MorphToRelation<nothing> $relation,
+        vec<\HackCompat\Database\MorphTypeQuery> $types,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::GTE,
+        int $count = 1,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->orHasMorph(
+            $relation,
+            $types,
+            $operator,
+            $count,
+        );
     }
 
     <<__NeedsConcrete>>
@@ -1146,6 +1219,15 @@ trait ForwardsModelQueries<TFields, TModel> {
     }
 
     <<__NeedsConcrete>>
+    public static function orWhereDoesntHaveMorph(
+        \HackCompat\Database\MorphToRelation<nothing> $relation,
+        vec<\HackCompat\Database\MorphTypeQuery> $types,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return
+            static::forwardedQuery()->orWhereDoesntHaveMorph($relation, $types);
+    }
+
+    <<__NeedsConcrete>>
     public static function orWhereDoesntHaveRelation<
         TRelatedFields,
         TRelated,
@@ -1216,6 +1298,21 @@ trait ForwardsModelQueries<TFields, TModel> {
             TRelated,
             TMethodResult,
         >($relation, $callback, $operator, $count);
+    }
+
+    <<__NeedsConcrete>>
+    public static function orWhereHasMorph(
+        \HackCompat\Database\MorphToRelation<nothing> $relation,
+        vec<\HackCompat\Database\MorphTypeQuery> $types,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::GTE,
+        int $count = 1,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->orWhereHasMorph(
+            $relation,
+            $types,
+            $operator,
+            $count,
+        );
     }
 
     <<__NeedsConcrete>>
@@ -1368,6 +1465,40 @@ trait ForwardsModelQueries<TFields, TModel> {
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
         return
             static::forwardedQuery()->orWhereMonth<T>($key, $month, $operator);
+    }
+
+    <<__NeedsConcrete>>
+    public static function orWhereMorphDoesntHaveRelation(
+        \HackCompat\Database\MorphToRelation<nothing> $relation,
+        vec<\HackCompat\Database\MorphTypeQuery> $types,
+        string $column,
+        \HackCompat\Scalar $value,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->orWhereMorphDoesntHaveRelation(
+            $relation,
+            $types,
+            $column,
+            $value,
+            $operator,
+        );
+    }
+
+    <<__NeedsConcrete>>
+    public static function orWhereMorphRelation(
+        \HackCompat\Database\MorphToRelation<nothing> $relation,
+        vec<\HackCompat\Database\MorphTypeQuery> $types,
+        string $column,
+        \HackCompat\Scalar $value,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->orWhereMorphRelation(
+            $relation,
+            $types,
+            $column,
+            $value,
+            $operator,
+        );
     }
 
     <<__NeedsConcrete>>
@@ -2255,6 +2386,15 @@ trait ForwardsModelQueries<TFields, TModel> {
     }
 
     <<__NeedsConcrete>>
+    public static function whereDoesntHaveMorph(
+        \HackCompat\Database\MorphToRelation<nothing> $relation,
+        vec<\HackCompat\Database\MorphTypeQuery> $types,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return
+            static::forwardedQuery()->whereDoesntHaveMorph($relation, $types);
+    }
+
+    <<__NeedsConcrete>>
     public static function whereDoesntHaveRelation<
         TRelatedFields,
         TRelated,
@@ -2325,6 +2465,21 @@ trait ForwardsModelQueries<TFields, TModel> {
             TRelated,
             TMethodResult,
         >($relation, $callback, $operator, $count);
+    }
+
+    <<__NeedsConcrete>>
+    public static function whereHasMorph(
+        \HackCompat\Database\MorphToRelation<nothing> $relation,
+        vec<\HackCompat\Database\MorphTypeQuery> $types,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::GTE,
+        int $count = 1,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->whereHasMorph(
+            $relation,
+            $types,
+            $operator,
+            $count,
+        );
     }
 
     <<__NeedsConcrete>>
@@ -2510,6 +2665,40 @@ trait ForwardsModelQueries<TFields, TModel> {
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
         return static::forwardedQuery()->whereMonth<T>($key, $month, $operator);
+    }
+
+    <<__NeedsConcrete>>
+    public static function whereMorphDoesntHaveRelation(
+        \HackCompat\Database\MorphToRelation<nothing> $relation,
+        vec<\HackCompat\Database\MorphTypeQuery> $types,
+        string $column,
+        \HackCompat\Scalar $value,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->whereMorphDoesntHaveRelation(
+            $relation,
+            $types,
+            $column,
+            $value,
+            $operator,
+        );
+    }
+
+    <<__NeedsConcrete>>
+    public static function whereMorphRelation(
+        \HackCompat\Database\MorphToRelation<nothing> $relation,
+        vec<\HackCompat\Database\MorphTypeQuery> $types,
+        string $column,
+        \HackCompat\Scalar $value,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->whereMorphRelation(
+            $relation,
+            $types,
+            $column,
+            $value,
+            $operator,
+        );
     }
 
     <<__NeedsConcrete>>

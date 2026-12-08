@@ -8,7 +8,14 @@ final class EleSoftPrunableQuery
         EleSoftPrunableFields,
         EleSoftPrunable,
     >
-    implements \HackCompat\Database\SoftDeletingQuery {
+    implements
+        \HackCompat\Database\RowWrites<
+            EleSoftPrunableFields,
+            EleSoftPrunable,
+            EleSoftPrunableInsert,
+            EleSoftPrunableUpdate,
+        >,
+        \HackCompat\Database\SoftDeletingQuery {
     const string TABLE = 'ele_soft_prunables';
     const vec<string> FIELDS = vec['id', 'name', 'deleted_at'];
     const vec<string> UPDATE_FIELDS = vec['id', 'name', 'deleted_at'];

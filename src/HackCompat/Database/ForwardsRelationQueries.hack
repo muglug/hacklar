@@ -11,6 +11,14 @@ trait ForwardsRelationQueries<
 > {
     abstract public function getQuery(): TQuery;
 
+    // The relation's query as the generated row shapes' interface.
+    private static function rowWrites<TInsert, TUpdate>(
+        \HackCompat\Database\RowWrites<TFields, TModel, TInsert, TUpdate>
+            $query,
+    ): \HackCompat\Database\RowWrites<TFields, TModel, TInsert, TUpdate> {
+        return $query;
+    }
+
     public function addNestedHavingQuery(
         \Illuminate\Database\Query\Builder<TFields> $query,
         bool $or = false,
@@ -173,6 +181,20 @@ trait ForwardsRelationQueries<
         return $this->getQuery()->countDistinct<T>($key);
     }
 
+    public function createOrFirst<TInsert, TUpdate>(
+        TInsert $attributes,
+    ): Awaitable<TModel>
+    where
+        TQuery as \HackCompat\Database\RowWrites<
+            TFields,
+            TModel,
+            TInsert,
+            TUpdate,
+        > {
+        return self::rowWrites<TInsert, TUpdate>($this->getQuery())
+            ->createOrFirst($attributes);
+    }
+
     public function crossJoin<TJoined>(
         \Illuminate\Database\Query\Builder<TJoined> $table,
         ?(function(
@@ -225,6 +247,10 @@ trait ForwardsRelationQueries<
         return $this->getQuery()->decrementEach($columns);
     }
 
+    public function delete(): Awaitable<int> {
+        return $this->getQuery()->delete();
+    }
+
     public function distinct(): this {
         $this->getQuery()->distinct();
         return $this;
@@ -244,6 +270,15 @@ trait ForwardsRelationQueries<
         \Hacklar\AggregateRelation<TModel> $relation,
     ): this {
         $this->getQuery()->doesntHave($relation);
+        return $this;
+    }
+
+    public function doesntHaveMorph(
+        \HackCompat\Database\MorphToRelation<nothing> $relation,
+        vec<\HackCompat\Database\MorphTypeQuery> $types,
+        string $boolean = 'and',
+    ): this {
+        $this->getQuery()->doesntHaveMorph($relation, $types, $boolean);
         return $this;
     }
 
@@ -299,6 +334,62 @@ trait ForwardsRelationQueries<
         return $this->getQuery()->explain();
     }
 
+    public function fillAndInsert<TInsert, TUpdate>(
+        vec<TInsert> $values,
+    ): Awaitable<bool>
+    where
+        TQuery as \HackCompat\Database\RowWrites<
+            TFields,
+            TModel,
+            TInsert,
+            TUpdate,
+        > {
+        return self::rowWrites<TInsert, TUpdate>($this->getQuery())
+            ->fillAndInsert($values);
+    }
+
+    public function fillAndInsertGetId<TInsert, TUpdate>(
+        TInsert $values,
+    ): Awaitable<int>
+    where
+        TQuery as \HackCompat\Database\RowWrites<
+            TFields,
+            TModel,
+            TInsert,
+            TUpdate,
+        > {
+        return self::rowWrites<TInsert, TUpdate>($this->getQuery())
+            ->fillAndInsertGetId($values);
+    }
+
+    public function fillAndInsertOrIgnore<TInsert, TUpdate>(
+        vec<TInsert> $values,
+    ): Awaitable<int>
+    where
+        TQuery as \HackCompat\Database\RowWrites<
+            TFields,
+            TModel,
+            TInsert,
+            TUpdate,
+        > {
+        return self::rowWrites<TInsert, TUpdate>($this->getQuery())
+            ->fillAndInsertOrIgnore($values);
+    }
+
+    public function fillForInsert<TInsert, TUpdate>(
+        vec<TInsert> $values,
+    ): vec<dict<string, \HackCompat\Scalar>>
+    where
+        TQuery as \HackCompat\Database\RowWrites<
+            TFields,
+            TModel,
+            TInsert,
+            TUpdate,
+        > {
+        return self::rowWrites<TInsert, TUpdate>($this->getQuery())
+            ->fillForInsert($values);
+    }
+
     public function findSole(\HackCompat\Scalar $id): Awaitable<TModel> {
         return $this->getQuery()->findSole($id);
     }
@@ -307,6 +398,38 @@ trait ForwardsRelationQueries<
         (function(): Awaitable<TModel>) $callback,
     ): Awaitable<TModel> {
         return $this->getQuery()->firstOr($callback);
+    }
+
+    public function firstOrCreate<TInsert, TUpdate>(
+        TInsert $attributes,
+        ?TUpdate $values = null,
+    ): Awaitable<TModel>
+    where
+        TQuery as \HackCompat\Database\RowWrites<
+            TFields,
+            TModel,
+            TInsert,
+            TUpdate,
+        > {
+        return self::rowWrites<TInsert, TUpdate>($this->getQuery())
+            ->firstOrCreate($attributes, $values);
+    }
+
+    public function firstOrNew<TInsert, TUpdate>(
+        TInsert $attributes,
+        ?TUpdate $values = null,
+    ): Awaitable<TModel>
+    where
+        TQuery as \HackCompat\Database\RowWrites<
+            TFields,
+            TModel,
+            TInsert,
+            TUpdate,
+        > {
+        return self::rowWrites<TInsert, TUpdate>($this->getQuery())->firstOrNew(
+            $attributes,
+            $values,
+        );
     }
 
     public function firstPerGroup<T>(
@@ -394,6 +517,10 @@ trait ForwardsRelationQueries<
         return $this->getQuery()->getConnection();
     }
 
+    public function getCountForPagination(): Awaitable<int> {
+        return $this->getQuery()->getCountForPagination();
+    }
+
     public function getEagerLoads(
     ): dict<string, vec<\Hacklar\EagerLoad<TModel>>> {
         return $this->getQuery()->getEagerLoads();
@@ -461,6 +588,18 @@ trait ForwardsRelationQueries<
 
     public function hasMacro(string $name): bool {
         return $this->getQuery()->hasMacro($name);
+    }
+
+    public function hasMorph(
+        \HackCompat\Database\MorphToRelation<nothing> $relation,
+        vec<\HackCompat\Database\MorphTypeQuery> $types,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::GTE,
+        int $count = 1,
+        string $boolean = 'and',
+    ): this {
+        $this->getQuery()
+            ->hasMorph($relation, $types, $operator, $count, $boolean);
+        return $this;
     }
 
     public function hasNamedScope(string $scope): bool {
@@ -563,6 +702,83 @@ trait ForwardsRelationQueries<
         vec<(\HH\MemberOf<TFields, \Hacklar\NamedColumn>, num)> $columns,
     ): Awaitable<int> {
         return $this->getQuery()->incrementEach($columns);
+    }
+
+    public function incrementOrCreate<T as ?num, TInsert, TUpdate>(
+        TInsert $attributes,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        num $step = 1,
+        ?TUpdate $values = null,
+    ): Awaitable<TModel>
+    where
+        TQuery as \HackCompat\Database\RowWrites<
+            TFields,
+            TModel,
+            TInsert,
+            TUpdate,
+        > {
+        return self::rowWrites<TInsert, TUpdate>($this->getQuery())
+            ->incrementOrCreate<T>($attributes, $column, $step, $values);
+    }
+
+    public function insert<TInsert, TUpdate>(
+        vec<TInsert> $values,
+    ): Awaitable<bool>
+    where
+        TQuery as \HackCompat\Database\RowWrites<
+            TFields,
+            TModel,
+            TInsert,
+            TUpdate,
+        > {
+        return self::rowWrites<TInsert, TUpdate>($this->getQuery())->insert(
+            $values,
+        );
+    }
+
+    public function insertGetId<TInsert, TUpdate>(
+        TInsert $values,
+        ?string $sequence = null,
+    ): Awaitable<int>
+    where
+        TQuery as \HackCompat\Database\RowWrites<
+            TFields,
+            TModel,
+            TInsert,
+            TUpdate,
+        > {
+        return self::rowWrites<TInsert, TUpdate>($this->getQuery())
+            ->insertGetId($values, $sequence);
+    }
+
+    public function insertOrIgnore<TInsert, TUpdate>(
+        vec<TInsert> $values,
+    ): Awaitable<int>
+    where
+        TQuery as \HackCompat\Database\RowWrites<
+            TFields,
+            TModel,
+            TInsert,
+            TUpdate,
+        > {
+        return self::rowWrites<TInsert, TUpdate>($this->getQuery())
+            ->insertOrIgnore($values);
+    }
+
+    public function insertOrIgnoreReturning<TInsert, TUpdate>(
+        vec<TInsert> $values,
+        ?vec<\HH\MemberOf<TFields, \Hacklar\NamedColumn>> $returning = null,
+        ?vec<\HH\MemberOf<TFields, \Hacklar\NamedColumn>> $uniqueBy = null,
+    ): Awaitable<vec<\HackCompat\RawRow>>
+    where
+        TQuery as \HackCompat\Database\RowWrites<
+            TFields,
+            TModel,
+            TInsert,
+            TUpdate,
+        > {
+        return self::rowWrites<TInsert, TUpdate>($this->getQuery())
+            ->insertOrIgnoreReturning($values, $returning, $uniqueBy);
     }
 
     public function insertOrIgnoreUsing<TOther>(
@@ -718,6 +934,13 @@ trait ForwardsRelationQueries<
         return $this->getQuery()->max<T>($column);
     }
 
+    public function mergeConstraintsFrom<TOtherFields, TOther>(
+        \Illuminate\Database\Eloquent\Builder<TOtherFields, TOther> $from,
+    ): this {
+        $this->getQuery()->mergeConstraintsFrom<TOtherFields, TOther>($from);
+        return $this;
+    }
+
     public function mergeWheres(vec<\Hacklar\Sql> $wheres): this {
         $this->getQuery()->mergeWheres($wheres);
         return $this;
@@ -727,6 +950,14 @@ trait ForwardsRelationQueries<
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
     ): Awaitable<?T> {
         return $this->getQuery()->min<T>($column);
+    }
+
+    public function modelKeys(): Awaitable<vec<arraykey>> {
+        return $this->getQuery()->modelKeys();
+    }
+
+    public function newQuery(): TQuery {
+        return $this->getQuery()->newQuery();
     }
 
     public function numericAggregate(
@@ -775,12 +1006,30 @@ trait ForwardsRelationQueries<
         return $this;
     }
 
+    public function orDoesntHaveMorph(
+        \HackCompat\Database\MorphToRelation<nothing> $relation,
+        vec<\HackCompat\Database\MorphTypeQuery> $types,
+    ): this {
+        $this->getQuery()->orDoesntHaveMorph($relation, $types);
+        return $this;
+    }
+
     public function orHas(
         \Hacklar\AggregateRelation<TModel> $relation,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::GTE,
         int $count = 1,
     ): this {
         $this->getQuery()->orHas($relation, $operator, $count);
+        return $this;
+    }
+
+    public function orHasMorph(
+        \HackCompat\Database\MorphToRelation<nothing> $relation,
+        vec<\HackCompat\Database\MorphTypeQuery> $types,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::GTE,
+        int $count = 1,
+    ): this {
+        $this->getQuery()->orHasMorph($relation, $types, $operator, $count);
         return $this;
     }
 
@@ -977,6 +1226,14 @@ trait ForwardsRelationQueries<
         return $this;
     }
 
+    public function orWhereDoesntHaveMorph(
+        \HackCompat\Database\MorphToRelation<nothing> $relation,
+        vec<\HackCompat\Database\MorphTypeQuery> $types,
+    ): this {
+        $this->getQuery()->orWhereDoesntHaveMorph($relation, $types);
+        return $this;
+    }
+
     public function orWhereDoesntHaveRelation<
         TRelatedFields,
         TRelated,
@@ -1044,6 +1301,17 @@ trait ForwardsRelationQueries<
             $operator,
             $count,
         );
+        return $this;
+    }
+
+    public function orWhereHasMorph(
+        \HackCompat\Database\MorphToRelation<nothing> $relation,
+        vec<\HackCompat\Database\MorphTypeQuery> $types,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::GTE,
+        int $count = 1,
+    ): this {
+        $this->getQuery()
+            ->orWhereHasMorph($relation, $types, $operator, $count);
         return $this;
     }
 
@@ -1159,6 +1427,40 @@ trait ForwardsRelationQueries<
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): this {
         $this->getQuery()->orWhereMonth<T>($key, $month, $operator);
+        return $this;
+    }
+
+    public function orWhereMorphDoesntHaveRelation(
+        \HackCompat\Database\MorphToRelation<nothing> $relation,
+        vec<\HackCompat\Database\MorphTypeQuery> $types,
+        string $column,
+        \HackCompat\Scalar $value,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): this {
+        $this->getQuery()->orWhereMorphDoesntHaveRelation(
+            $relation,
+            $types,
+            $column,
+            $value,
+            $operator,
+        );
+        return $this;
+    }
+
+    public function orWhereMorphRelation(
+        \HackCompat\Database\MorphToRelation<nothing> $relation,
+        vec<\HackCompat\Database\MorphTypeQuery> $types,
+        string $column,
+        \HackCompat\Scalar $value,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): this {
+        $this->getQuery()->orWhereMorphRelation(
+            $relation,
+            $types,
+            $column,
+            $value,
+            $operator,
+        );
         return $this;
     }
 
@@ -1729,6 +2031,83 @@ trait ForwardsRelationQueries<
         return $this;
     }
 
+    public function update<TInsert, TUpdate>(TUpdate $values): Awaitable<int>
+    where
+        TQuery as \HackCompat\Database\RowWrites<
+            TFields,
+            TModel,
+            TInsert,
+            TUpdate,
+        > {
+        return self::rowWrites<TInsert, TUpdate>($this->getQuery())->update(
+            $values,
+        );
+    }
+
+    public function updateFrom<TInsert, TUpdate>(
+        TUpdate $values,
+    ): Awaitable<int>
+    where
+        TQuery as \HackCompat\Database\RowWrites<
+            TFields,
+            TModel,
+            TInsert,
+            TUpdate,
+        > {
+        return self::rowWrites<TInsert, TUpdate>($this->getQuery())->updateFrom(
+            $values,
+        );
+    }
+
+    public function updateOrCreate<TInsert, TUpdate>(
+        TInsert $attributes,
+        TUpdate $values,
+    ): Awaitable<TModel>
+    where
+        TQuery as \HackCompat\Database\RowWrites<
+            TFields,
+            TModel,
+            TInsert,
+            TUpdate,
+        > {
+        return self::rowWrites<TInsert, TUpdate>($this->getQuery())
+            ->updateOrCreate($attributes, $values);
+    }
+
+    public function updateOrInsert<TInsert, TUpdate>(
+        TInsert $attributes,
+        ?TUpdate $values = null,
+    ): Awaitable<bool>
+    where
+        TQuery as \HackCompat\Database\RowWrites<
+            TFields,
+            TModel,
+            TInsert,
+            TUpdate,
+        > {
+        return self::rowWrites<TInsert, TUpdate>($this->getQuery())
+            ->updateOrInsert($attributes, $values);
+    }
+
+    public function upsert<TInsert, TUpdate>(
+        vec<TInsert> $values,
+        vec<\Hacklar\UpsertColumn<TFields>> $uniqueBy,
+        ?vec<\Hacklar\UpsertColumn<TFields>> $update = null,
+    ): Awaitable<int>
+    where
+        TQuery as \HackCompat\Database\RowWrites<
+            TFields,
+            TModel,
+            TInsert,
+            TUpdate,
+        > {
+        return self::rowWrites<TInsert, TUpdate>($this->getQuery())->upsert(
+            $values,
+            $uniqueBy,
+            $update,
+        );
+    }
+
     public function useIndex(string $index): this {
         $this->getQuery()->useIndex($index);
         return $this;
@@ -1900,6 +2279,14 @@ trait ForwardsRelationQueries<
         return $this;
     }
 
+    public function whereDoesntHaveMorph(
+        \HackCompat\Database\MorphToRelation<nothing> $relation,
+        vec<\HackCompat\Database\MorphTypeQuery> $types,
+    ): this {
+        $this->getQuery()->whereDoesntHaveMorph($relation, $types);
+        return $this;
+    }
+
     public function whereDoesntHaveRelation<
         TRelatedFields,
         TRelated,
@@ -1967,6 +2354,16 @@ trait ForwardsRelationQueries<
             $operator,
             $count,
         );
+        return $this;
+    }
+
+    public function whereHasMorph(
+        \HackCompat\Database\MorphToRelation<nothing> $relation,
+        vec<\HackCompat\Database\MorphTypeQuery> $types,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::GTE,
+        int $count = 1,
+    ): this {
+        $this->getQuery()->whereHasMorph($relation, $types, $operator, $count);
         return $this;
     }
 
@@ -2119,6 +2516,35 @@ trait ForwardsRelationQueries<
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): this {
         $this->getQuery()->whereMonth<T>($key, $month, $operator);
+        return $this;
+    }
+
+    public function whereMorphDoesntHaveRelation(
+        \HackCompat\Database\MorphToRelation<nothing> $relation,
+        vec<\HackCompat\Database\MorphTypeQuery> $types,
+        string $column,
+        \HackCompat\Scalar $value,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): this {
+        $this->getQuery()->whereMorphDoesntHaveRelation(
+            $relation,
+            $types,
+            $column,
+            $value,
+            $operator,
+        );
+        return $this;
+    }
+
+    public function whereMorphRelation(
+        \HackCompat\Database\MorphToRelation<nothing> $relation,
+        vec<\HackCompat\Database\MorphTypeQuery> $types,
+        string $column,
+        \HackCompat\Scalar $value,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): this {
+        $this->getQuery()
+            ->whereMorphRelation($relation, $types, $column, $value, $operator);
         return $this;
     }
 

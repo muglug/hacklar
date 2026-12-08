@@ -15,12 +15,16 @@ use type Hacklar\{
  * Relations are the related model's generated labels, and the related
  * query constraints are typed callbacks on the related builder; the
  * existence checks are correlated subqueries, as the relation aggregates
- * build them. Laravel's string relation paths, nested "a.b" relations and
- * morph-type filters (whereHasMorph) are left out; whereMorphedTo takes the
- * MorphTo relation.
+ * build them. Laravel's string relation paths and nested "a.b" relations
+ * are left out; whereMorphedTo and the whereHasMorph family take the
+ * MorphTo relation, the latter with one typed query per morph type.
  */
 trait QueriesRelationships<TFields, TModel> {
     require extends \Illuminate\Database\Query\Builder<TFields>;
+
+    abstract public function withoutGlobalScope(
+        \Illuminate\Database\Eloquent\GlobalScopeKey<TFields, TModel> $scope,
+    ): this;
 
     private dict<string, RelationAggregate<TModel, mixed>>
         $aggregateProjections = dict[];
@@ -341,6 +345,228 @@ trait QueriesRelationships<TFields, TModel> {
         );
     }
 
+    /**
+     * Laravel's hasMorph: rows whose morph type is one of the types and
+     * whose target of that type matches the count. Laravel takes the types
+     * by class name and a closure for every type's query; here each
+     * MorphTypeQuery carries its own typed, narrowed query, so the closure
+     * argument is left out.
+     */
+    public function hasMorph(
+        \HackCompat\Database\MorphToRelation<nothing> $relation,
+        vec<\HackCompat\Database\MorphTypeQuery> $types,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::GTE,
+        int $count = 1,
+        string $boolean = 'and',
+    ): this {
+        $sql =
+            $this->morphExistence($relation, $types, $operator, $count, null);
+        return
+            $boolean === 'or' ? $this->orWhereRaw($sql) : $this->whereRaw($sql);
+    }
+
+    public function orHasMorph(
+        \HackCompat\Database\MorphToRelation<nothing> $relation,
+        vec<\HackCompat\Database\MorphTypeQuery> $types,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::GTE,
+        int $count = 1,
+    ): this {
+        return $this->hasMorph($relation, $types, $operator, $count, 'or');
+    }
+
+    public function doesntHaveMorph(
+        \HackCompat\Database\MorphToRelation<nothing> $relation,
+        vec<\HackCompat\Database\MorphTypeQuery> $types,
+        string $boolean = 'and',
+    ): this {
+        return $this->hasMorph(
+            $relation,
+            $types,
+            \Hacklar\Comparison::LT,
+            1,
+            $boolean,
+        );
+    }
+
+    public function orDoesntHaveMorph(
+        \HackCompat\Database\MorphToRelation<nothing> $relation,
+        vec<\HackCompat\Database\MorphTypeQuery> $types,
+    ): this {
+        return $this->doesntHaveMorph($relation, $types, 'or');
+    }
+
+    public function whereHasMorph(
+        \HackCompat\Database\MorphToRelation<nothing> $relation,
+        vec<\HackCompat\Database\MorphTypeQuery> $types,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::GTE,
+        int $count = 1,
+    ): this {
+        return $this->hasMorph($relation, $types, $operator, $count);
+    }
+
+    public function orWhereHasMorph(
+        \HackCompat\Database\MorphToRelation<nothing> $relation,
+        vec<\HackCompat\Database\MorphTypeQuery> $types,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::GTE,
+        int $count = 1,
+    ): this {
+        return $this->hasMorph($relation, $types, $operator, $count, 'or');
+    }
+
+    public function whereDoesntHaveMorph(
+        \HackCompat\Database\MorphToRelation<nothing> $relation,
+        vec<\HackCompat\Database\MorphTypeQuery> $types,
+    ): this {
+        return $this->doesntHaveMorph($relation, $types);
+    }
+
+    public function orWhereDoesntHaveMorph(
+        \HackCompat\Database\MorphToRelation<nothing> $relation,
+        vec<\HackCompat\Database\MorphTypeQuery> $types,
+    ): this {
+        return $this->doesntHaveMorph($relation, $types, 'or');
+    }
+
+    /**
+     * Laravel's whereMorphRelation: a target of one of the types whose
+     * column matches. A column label belongs to one model, so the column
+     * is named by string and compared in each type's table.
+     */
+    public function whereMorphRelation(
+        \HackCompat\Database\MorphToRelation<nothing> $relation,
+        vec<\HackCompat\Database\MorphTypeQuery> $types,
+        string $column,
+        \HackCompat\Scalar $value,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): this {
+        return $this->whereRaw(
+            $this->morphRelation(
+                $relation,
+                $types,
+                $column,
+                $value,
+                $operator,
+                false,
+            ),
+        );
+    }
+
+    public function orWhereMorphRelation(
+        \HackCompat\Database\MorphToRelation<nothing> $relation,
+        vec<\HackCompat\Database\MorphTypeQuery> $types,
+        string $column,
+        \HackCompat\Scalar $value,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): this {
+        return $this->orWhereRaw(
+            $this->morphRelation(
+                $relation,
+                $types,
+                $column,
+                $value,
+                $operator,
+                false,
+            ),
+        );
+    }
+
+    public function whereMorphDoesntHaveRelation(
+        \HackCompat\Database\MorphToRelation<nothing> $relation,
+        vec<\HackCompat\Database\MorphTypeQuery> $types,
+        string $column,
+        \HackCompat\Scalar $value,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): this {
+        return $this->whereRaw(
+            $this->morphRelation(
+                $relation,
+                $types,
+                $column,
+                $value,
+                $operator,
+                true,
+            ),
+        );
+    }
+
+    public function orWhereMorphDoesntHaveRelation(
+        \HackCompat\Database\MorphToRelation<nothing> $relation,
+        vec<\HackCompat\Database\MorphTypeQuery> $types,
+        string $column,
+        \HackCompat\Scalar $value,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): this {
+        return $this->orWhereRaw(
+            $this->morphRelation(
+                $relation,
+                $types,
+                $column,
+                $value,
+                $operator,
+                true,
+            ),
+        );
+    }
+
+    private function morphRelation(
+        \HackCompat\Database\MorphToRelation<nothing> $relation,
+        vec<\HackCompat\Database\MorphTypeQuery> $types,
+        string $column,
+        \HackCompat\Scalar $value,
+        \Hacklar\Comparison $operator,
+        bool $doesntHave,
+    ): Sql {
+        return $this->morphExistence(
+            $relation,
+            $types,
+            $doesntHave ? \Hacklar\Comparison::LT : \Hacklar\Comparison::GTE,
+            1,
+            Sql::compare($column, $operator, $value),
+        );
+    }
+
+    // For each type, the type column matches and the type's count
+    // compares; the types are alternatives, as Laravel's nested orWhere.
+    private function morphExistence(
+        \HackCompat\Database\MorphToRelation<nothing> $relation,
+        vec<\HackCompat\Database\MorphTypeQuery> $types,
+        \Hacklar\Comparison $operator,
+        int $count,
+        ?Sql $extra,
+    ): Sql {
+        $alternatives = vec[];
+        foreach ($types as $type) {
+            $alias = $type->alias();
+            $subquery = $type->countSql(
+                static::TABLE,
+                $relation->getForeignKeyName(),
+                $relation->getMorphOwnerKey($alias),
+                $extra,
+            );
+            $alternatives[] = Sql::allOf(vec[
+                Sql::column(static::TABLE, $relation->getMorphType())
+                    ->then(Sql::raw(' = '))
+                    ->then(Sql::value($alias)),
+                $this->countComparison($subquery, $operator, $count),
+            ])->parens();
+        }
+        // No types compare a count of zero, as Laravel's where(0, ...).
+        if (C\is_empty($alternatives))
+            return $this->countComparison(Sql::raw('0'), $operator, $count)
+                ->parens();
+        return Sql::anyOf($alternatives)->parens();
+    }
+
+    // Laravel's mergeConstraintsFrom: the other query's where clauses and
+    // removed global scopes.
+    public function mergeConstraintsFrom<TOtherFields, TOther>(
+        \Illuminate\Database\Eloquent\Builder<TOtherFields, TOther> $from,
+    ): this {
+        foreach ($from->removedScopes() as $scope)
+            $this->withoutGlobalScope($scope);
+        return $this->mergeWheres($from->conditions());
+    }
+
     // EXISTS for "at least one" and NOT EXISTS for "none", as Laravel's
     // canUseExistsForExistenceCheck; otherwise the related row count.
     private function relationExistence(
@@ -348,7 +574,18 @@ trait QueriesRelationships<TFields, TModel> {
         \Hacklar\Comparison $operator,
         int $value,
     ): Sql {
-        $subquery = $count->subquery($this->db, static::TABLE);
+        return $this->countComparison(
+            $count->subquery($this->db, static::TABLE),
+            $operator,
+            $value,
+        );
+    }
+
+    private function countComparison(
+        Sql $subquery,
+        \Hacklar\Comparison $operator,
+        int $value,
+    ): Sql {
         if ($value === 1 && $operator === \Hacklar\Comparison::GTE)
             return $this->existenceOf($subquery);
         if ($value === 1 && $operator === \Hacklar\Comparison::LT)

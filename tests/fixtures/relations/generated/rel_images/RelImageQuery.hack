@@ -4,7 +4,13 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class RelImageQuery
-    extends \Illuminate\Database\Eloquent\Builder<RelImageFields, RelImage> {
+    extends \Illuminate\Database\Eloquent\Builder<RelImageFields, RelImage>
+    implements \HackCompat\Database\RowWrites<
+        RelImageFields,
+        RelImage,
+        RelImageInsert,
+        RelImageUpdate,
+    > {
     const string TABLE = 'rel_images';
     const vec<string> FIELDS = vec['id', 'name'];
     const vec<string> UPDATE_FIELDS = vec['id', 'name'];

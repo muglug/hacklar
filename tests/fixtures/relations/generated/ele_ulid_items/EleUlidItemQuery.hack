@@ -5,7 +5,13 @@ use namespace Hacklar;
 
 final class EleUlidItemQuery
     extends
-        \Illuminate\Database\Eloquent\Builder<EleUlidItemFields, EleUlidItem> {
+        \Illuminate\Database\Eloquent\Builder<EleUlidItemFields, EleUlidItem>
+    implements \HackCompat\Database\RowWrites<
+        EleUlidItemFields,
+        EleUlidItem,
+        EleUlidItemInsert,
+        EleUlidItemUpdate,
+    > {
     const string TABLE = 'ele_ulid_items';
     const vec<string> FIELDS = vec['id', 'name'];
     const vec<string> UPDATE_FIELDS = vec['name'];

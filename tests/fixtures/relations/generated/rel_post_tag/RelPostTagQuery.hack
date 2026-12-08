@@ -4,8 +4,13 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class RelPostTagQuery
-    extends
-        \Illuminate\Database\Eloquent\Builder<RelPostTagFields, RelPostTag> {
+    extends \Illuminate\Database\Eloquent\Builder<RelPostTagFields, RelPostTag>
+    implements \HackCompat\Database\RowWrites<
+        RelPostTagFields,
+        RelPostTag,
+        RelPostTagInsert,
+        nothing,
+    > {
     const string TABLE = 'rel_post_tag';
     const vec<string> FIELDS =
         vec['post_id', 'tag_id', 'flag', 'created_at', 'updated_at'];

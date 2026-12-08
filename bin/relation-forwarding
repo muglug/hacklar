@@ -30,6 +30,8 @@ SOURCES = [
 ]
 RELATIONS = ROOT / "src/Illuminate/Database/Eloquent/Relations"
 TARGET = ROOT / "src/HackCompat/Database/ForwardsRelationQueries.hack"
+ROWS_TARGET = ROOT / "src/HackCompat/Database/RowWrites.hack"
+ROWS = "\\HackCompat\\Database\\RowWrites<TFields, TModel, TInsert, TUpdate>"
 MODEL_TARGET = ROOT / "src/HackCompat/Database/ForwardsModelQueries.hack"
 MODEL_SOURCES = [
     ROOT / "src/Illuminate/Database/Eloquent/Model.hack",
@@ -146,16 +148,24 @@ def methods(path):
 
 # These return a modified copy of the query, which is returned as it is:
 # "change the query, return the relation" would drop the change.
-RETURNS_COPY = {"applyScopes", "applyBeforeQueryCallbacks", "clone"}
+RETURNS_COPY = {"applyScopes", "applyBeforeQueryCallbacks", "clone", "newQuery"}
+
+
+# Builder methods that a relation subclass overrides with a compatible
+# signature, so Relation still forwards them.
+OVERRIDDEN = {"firstOrNew", "firstOrCreate", "createOrFirst", "updateOrCreate"}
 
 
 def excluded():
     # Relation::macro is Laravel's static Macroable registry, not the
     # builder's local macros, so those are not forwarded.
     names = {"__construct", "__clone", "macro", "callMacro"}
+    # Pivot models live beside the relations but are not relations.
+    pivots = {"Pivot.hack", "MorphPivot.hack", "AsPivot.hack"}
     for path in RELATIONS.rglob("*.hack"):
-        names.update(re.findall(r"function (\w+)", path.read_text()))
-    return names
+        if path.name not in pivots:
+            names.update(re.findall(r"function (\w+)", path.read_text()))
+    return names - OVERRIDDEN
 
 
 def rename_generics(method, reserved):
@@ -188,15 +198,21 @@ def render(name, method):
     if any(re.search(r"\):\s*[^,]*\bthis\b", p) for p in raw_params):
         return None
     # Hack has no type access on a generic, so TQuery::TInsert cannot stand
-    # in for the builder's this::TInsert row shapes.
-    if any("this::" in p for p in raw_params):
-        return None
+    # in for the builder's this::TInsert row shapes. Those methods take
+    # method generics bound by a where constraint on RowWrites, which every
+    # generated query implements with its own row shapes.
+    rows = any("this::" in p for p in raw_params)
+    if rows:
+        if "TInsert" in generic_names or "TUpdate" in generic_names:
+            return None
+        raw_params = [rows_params(p) for p in raw_params]
+        generics = generics + ["TInsert", "TUpdate"]
     params = [re.sub(r"\bthis\b", "TQuery", p) for p in raw_params]
     returns_this = method["return"] == "this" and name not in RETURNS_COPY
     return_type = method["return"] if returns_this else re.sub(r"\bthis\b", "TQuery", method["return"])
     if any(p.startswith("inout ") for p in params):
         return None
-    scope = generic_names | CLASS_GENERICS
+    scope = generic_names | CLASS_GENERICS | ({"TInsert", "TUpdate"} if rows else set())
     ns, names = method["namespace"], method["names"]
     q = lambda text: qualify(text, ns, names, scope)
     arguments = []
@@ -206,11 +222,16 @@ def render(name, method):
     signature = "    public function " + name
     if generics:
         signature += "<" + ", ".join(q(g) for g in generics) + ">"
-    signature += "(" + ", ".join(q(p) for p in params) + "): " + q(return_type) + " {\n"
+    signature += "(" + ", ".join(q(p) for p in params) + "): " + q(return_type)
+    if rows:
+        signature += " where TQuery as " + ROWS
+        generics = generics[:-2]
+    signature += " {\n"
     # Explicit type arguments keep Hakana from widening them to their bounds.
     ordered = [g.split()[0] for g in generics]
     explicit = "<" + ", ".join(ordered) + ">" if ordered else ""
-    call = "$this->getQuery()->" + name + explicit + "(" + ", ".join(arguments) + ")"
+    target = "self::rowWrites<TInsert, TUpdate>($this->getQuery())" if rows else "$this->getQuery()"
+    call = target + "->" + name + explicit + "(" + ", ".join(arguments) + ")"
     if returns_this:
         body = "        " + call + ";\n        return $this;\n"
     elif method["return"] == "void":
@@ -218,6 +239,47 @@ def render(name, method):
     else:
         body = "        return " + call + ";\n"
     return signature + body + "    }\n"
+
+
+def rows_params(param):
+    """A builder parameter with its row shapes as the RowWrites generics."""
+    param = re.sub(r"/\*.*?\*/\s*", "", param, flags=re.S)
+    return param.replace("this::TInsert", "TInsert").replace("this::TUpdate", "TUpdate").replace("$_", "$")
+
+
+def generate_rows():
+    """The builder methods that take row shapes, as an interface generated
+    queries implement with their own TInsert and TUpdate."""
+    merged = {}
+    for path in SOURCES:
+        merged.update(methods(path))
+    rendered = []
+    for name in sorted(merged):
+        method = merged[name]
+        raw_params = split_top(method["params"])
+        if not any("this::" in p for p in raw_params) or "reify" in method["generics"]:
+            continue
+        generics = split_top(method["generics"])
+        scope = {g.split()[0] for g in generics} | {"TFields", "TModel", "TInsert", "TUpdate"}
+        q = lambda text: qualify(text, method["namespace"], method["names"], scope)
+        signature = "    public function " + name
+        if generics:
+            signature += "<" + ", ".join(q(g) for g in generics) + ">"
+        signature += "(" + ", ".join(q(rows_params(p)) for p in raw_params) + "): " + q(method["return"]) + ";\n"
+        rendered.append(signature)
+    source = (
+        "// Generated by bin/relation-forwarding from the query and Eloquent builders.\n"
+        "namespace HackCompat\\Database;\n\n"
+        "// The builder methods that take a query's row shapes, with the shapes as\n"
+        "// type parameters. Hack has no type access on a generic, so a relation\n"
+        "// cannot name TQuery::TInsert; generated queries implement this with\n"
+        "// their TInsert and TUpdate, and the relation's forwarders bind them\n"
+        "// with a where constraint on the relation's query.\n"
+        "interface RowWrites<TFields, TModel, TInsert, TUpdate> {\n"
+        + "\n".join(rendered) + "}\n"
+    )
+    return subprocess.run([str(HAKANA), "format", "--root", str(ROOT)], input=source,
+                          text=True, capture_output=True, check=True).stdout
 
 
 MEMBER = r"^    (?:<<[^>]*>>\s*)?(?:(?:public|protected|private|abstract|final|static|async)\s+)*function (\w+)"
@@ -344,6 +406,12 @@ def generate():
         "    TQuery as \\Illuminate\\Database\\Eloquent\\Builder<TFields, TModel>,\n"
         "> {\n"
         "    abstract public function getQuery(): TQuery;\n\n"
+        "    // The relation's query as the generated row shapes' interface.\n"
+        "    private static function rowWrites<TInsert, TUpdate>(\n"
+        "        " + ROWS + " $query,\n"
+        "    ): " + ROWS + " {\n"
+        "        return $query;\n"
+        "    }\n\n"
         + body + "}\n"
     )
     return subprocess.run([str(HAKANA), "format", "--root", str(ROOT)], input=source,
@@ -354,7 +422,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
-    outputs = {TARGET: generate(), MODEL_TARGET: generate_model()}
+    outputs = {TARGET: generate(), MODEL_TARGET: generate_model(), ROWS_TARGET: generate_rows()}
     if args.check:
         for target, source in outputs.items():
             if not target.exists() or target.read_text() != source:
