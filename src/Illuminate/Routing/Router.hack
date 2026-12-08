@@ -813,10 +813,12 @@ final class Router
         return $this->addRoute(
             \Hacklar\Method::POST,
             $path,
-            async $r ==> await $handler($r, await $form->validated($r)),
+            // Each request gets its own copy of the form request, which
+            // binds the request it validates.
+            async $r ==> await $handler($r, await (clone $form)->validated($r)),
         )
             ->withPrecognitiveAction(async $r ==> {
-                await $form->validateResolved($r);
+                await (clone $form)->validateResolved($r);
                 return Precognition::success();
             });
     }

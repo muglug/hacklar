@@ -58,6 +58,7 @@ test-models:
 	bin/models --check --source tests/fixtures/relations --output tests/fixtures/relations/generated
 	bin/relation-forwarding --check
 	bin/container-forwarding --check
+	bin/request-forwarding --check
 	bin/schedule-forwarding --check
 	bin/facades --check
 	python3 tests/models.py
@@ -253,6 +254,8 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Http/HttpRedirectResponseTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Http/HttpMimeTypeTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Http/HttpTestingFileFactoryTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Http/HttpClientTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/FoundationFormRequestTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Events/EventsDispatcherTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Events/EventsSubscriberTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Events/QueuedEventsTest.hack

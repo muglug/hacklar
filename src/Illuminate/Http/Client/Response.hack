@@ -10,6 +10,7 @@ type ResponseThrowCallback = (function(Response, RequestException): void);
 
 final class Response {
     use \Illuminate\Http\Client\Concerns\DeterminesStatusCode;
+    use \Illuminate\Support\Traits\Tappable;
 
     public static int $defaultJsonDecodingFlags = 0;
 
@@ -41,6 +42,51 @@ final class Response {
 
     public function body(): string {
         return $this->response['body'];
+    }
+
+    // Laravel's resource(): the body as a readable stream. A streamed
+    // response gives its stream; a buffered one a handle over the body.
+    public function resource(): IO\ReadHandle {
+        return $this->stream ?? new IO\MemoryHandle($this->body());
+    }
+
+    // Dump the decoded JSON body (or the body when it is not JSON), or
+    // one key of it.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public function dump(?string $key = null): this {
+        $content = $this->body();
+        $error = null;
+        $json = \json_decode_with_error(
+            $content,
+            inout $error,
+            true,
+            512,
+            \JSON_FB_HACK_ARRAYS,
+        );
+        $value = $error is null ? $json : $content;
+        \var_dump(
+            $key is null ? $value : \Illuminate\Support\Arr::get($value, $key),
+        );
+        return $this;
+    }
+
+    // Dump the body and end the script.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function dd(?string $key = null): noreturn {
+        $this->dump($key);
+        exit(1);
+    }
+
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public function dumpHeaders(): this {
+        \var_dump($this->headers());
+        return $this;
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function ddHeaders(): noreturn {
+        $this->dumpHeaders();
+        exit(1);
     }
 
     public static function fromStream(
@@ -113,9 +159,12 @@ final class Response {
         return $this->response['protocol_version'] ?? '1.1';
     }
 
+    // The URL the transport reports, else the URL of the request that got
+    // this response (the last one after redirects), as Laravel's fake
+    // transfer stats report it.
     public function effectiveUri(): ?string {
         $url = $this->handlerStats()['url'] ?? null;
-        return $url is string ? $url : null;
+        return $url is string ? $url : $this->requestUrl;
     }
 
     public function handlerStats(): dict<string, mixed> {

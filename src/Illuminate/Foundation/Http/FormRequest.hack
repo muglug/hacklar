@@ -16,8 +16,34 @@ use type Illuminate\Validation\{
 };
 
 /**
- * Laravel's form request. Form requests here take the request as an
- * argument and validate it with validate(). The ErrorBag, RedirectTo,
+ * Laravel's form request. Laravel's FormRequest extends Request and is
+ * built per request with createFrom(). Here a form request wraps the
+ * request it validates instead, and the request's methods are forwarded
+ * by the generated ForwardsRequestCalls trait (bin/request-forwarding),
+ * so $this->input('name'), $this->user() and $this->merge([...]) work
+ * inside the form request as in Laravel. Wrapping was chosen over making
+ * Request extensible because:
+ * - a form request is registered with its route as a typed validator
+ *   object built with its own dependencies (EmailVerificationRequest's
+ *   dispatcher, a test's recorder), while a Request is built by
+ *   capture()/create() from transport state. A subclass would need
+ *   <<__ConsistentConstruct>> on Request so createFrom() could make
+ *   `new static`, which rules out constructor dependencies on form
+ *   requests, and per-request construction in the router;
+ * - Request stays final, so its private transport state and helpers
+ *   keep one implementation.
+ * validateResolved() binds the request first; Router::postForm() clones
+ * the registered form request for each request, so concurrent requests
+ * never share one. The hooks still take the request as an argument as
+ * well. The request's protected helpers (getInputSource,
+ * mergeFilesWithInput, isValidFile, retrieveItem, filterFiles,
+ * convertUploadedFiles, shouldValidatePrecognitiveAttribute) cannot be
+ * forwarded across objects, and capture()/createFromBase() build plain
+ * requests; a form request is created from one with createFrom().
+ * Laravel's InteractsWithModels and the magic accessors and macros are
+ * not ported.
+ *
+ * Form requests validate the request with validate(). The ErrorBag, RedirectTo,
  * RedirectToRoute and StopOnFirstFailure class attributes are read when
  * the validator is built, as Laravel's configureFromAttributes() does,
  * searching the class and its parents; an attribute wins over the
@@ -25,8 +51,17 @@ use type Illuminate\Validation\{
  * FailOnUnknownFields is not ported: rules here are code in
  * validate(), not a dict whose keys name the known fields.
  */
-abstract class FormRequest<+T> implements ValidatesWhenResolved<T> {
+abstract class FormRequest<+T>
+    implements ValidatesWhenResolved<T>, \HackCompat\Support\InteractsWithData {
     use ValidatesWhenResolvedTrait<T>;
+    use \Illuminate\Support\Traits\InteractsWithData;
+    use \Illuminate\Support\Traits\Conditionable;
+    use \HackCompat\Foundation\Http\ForwardsRequestCalls;
+
+    private ?Request $request = null;
+    private ?Validator $validator = null;
+    protected ?\Illuminate\Container\Container $container = null;
+    protected ?\Illuminate\Routing\Redirector $redirector = null;
 
     protected ?string $errorBag = null;
     protected ?string $redirect = null;
@@ -66,8 +101,93 @@ abstract class FormRequest<+T> implements ValidatesWhenResolved<T> {
         }
     }
 
+    // The request this form request wraps.
+    public function request(): Request {
+        $request = $this->request;
+        if ($request is null) {
+            throw new \LogicException(
+                'The form request has not been given a request.',
+            );
+        }
+        return $request;
+    }
+
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public function setRequest(Request $request): this {
+        $this->request = $request;
+        return $this;
+    }
+
+    // Laravel's Request::createFrom($from, $to) for a form request: $to
+    // wraps a copy of $from.
+    public static function createFrom<TForm as FormRequest<mixed>>(
+        Request $from,
+        TForm $to,
+    ): TForm {
+        $to->setRequest(Request::createFrom($from));
+        return $to;
+    }
+
+    // InteractsWithData reads the wrapped request's input.
+    protected function data(
+        ?arraykey $key = null,
+        mixed $default = null,
+    ): mixed {
+        return $this->request()->input($key, $default);
+    }
+
+    // The trait's validateResolved(), binding the request first.
+    public async function validateResolved(Request $request): Awaitable<T> {
+        $this->setRequest($request);
+        $this->prepareForValidation($request);
+        if (!await $this->passesAuthorization($request))
+            $this->failedAuthorization($request);
+        try {
+            $validated = await $this->getValidatedData($request);
+        } catch (ValidationException $error) {
+            $this->failedValidation($request, $error);
+        }
+        $this->passedValidation($request);
+        return $validated;
+    }
+
     public function validated(Request $request): Awaitable<T> {
         return $this->validateResolved($request);
+    }
+
+    // Custom messages for the validator's errors.
+    public function messages(): dict<string, string> {
+        return dict[];
+    }
+
+    // Custom attribute names for the validator's errors.
+    public function attributes(): dict<string, string> {
+        return dict[];
+    }
+
+    // Set the validator instance getValidatorInstance() returns.
+    public function setValidator(Validator $validator): this {
+        $this->validator = $validator;
+        return $this;
+    }
+
+    // Set the redirector; getRedirectUrl() uses its URL generator.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function setRedirector(
+        \Illuminate\Routing\Redirector $redirector,
+    ): this {
+        $this->redirector = $redirector;
+        return $this;
+    }
+
+    // Set the container; getRedirectUrl() resolves the URL generator and
+    // router from it, else from the global container.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function setContainer(
+        \Illuminate\Container\Container $container,
+    ): this {
+        $this->container = $container;
+        return $this;
     }
 
     public async function authorize(
@@ -105,7 +225,8 @@ abstract class FormRequest<+T> implements ValidatesWhenResolved<T> {
         $this->configureFromAttributes();
         $route = $this->redirectRoute;
         if ($this->redirect is null && $route is nonnull) {
-            $container = \Illuminate\Container\Container::getInstance();
+            $container = $this->container ??
+                \Illuminate\Container\Container::getInstance();
             return $container->get<\Illuminate\Routing\UrlGenerator>()
                 ->route(
                     $container->get<\Illuminate\Foundation\Application>()
@@ -120,10 +241,15 @@ abstract class FormRequest<+T> implements ValidatesWhenResolved<T> {
         return $request->all();
     }
 
+    // The validator for the request: the one setValidator() gave, else a
+    // new one. Laravel keeps the one it builds; a form request here may
+    // validate several requests, so each gets its own.
     protected function getValidatorInstance(Request $request): Validator {
+        $validator = $this->validator;
+        if ($validator is nonnull) return $validator;
         $this->configureFromAttributes();
         $precognitive = $request->isPrecognitive();
-        $validator = (new Validator(null, $this->validationData($request)))
+        $validator = $this->createDefaultValidator($request)
             ->setPrecognitiveFields(
                 $precognitive ? $request->precognitiveFields() : null,
             )
@@ -132,9 +258,22 @@ abstract class FormRequest<+T> implements ValidatesWhenResolved<T> {
         $validator->excludeUnvalidatedArrayKeys = true;
         $this->withValidator($request, $validator);
         $validator = $validator->after($this->after($request, $validator));
-        return $precognitive
-            ? $validator->after(Precognition::afterValidationHook($request))
-            : $validator;
+        if ($precognitive)
+            $validator =
+                $validator->after(Precognition::afterValidationHook($request));
+        return $validator;
+    }
+
+    // Laravel's createDefaultValidator(): the validation data with the
+    // custom messages and attribute names. Rules are added in validate().
+    protected function createDefaultValidator(Request $request): Validator {
+        return new Validator(
+            null,
+            $this->validationData($request),
+            dict[],
+            $this->messages(),
+            $this->attributes(),
+        );
     }
 
     protected function withValidator(

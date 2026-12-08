@@ -8,6 +8,9 @@ case type UploadedFileTree = UploadedFile
     | dict<arraykey, UploadedFileTree>
     | vec<UploadedFileTree>;
 
+// Laravel's store options: a disk name, or options with a 'disk' key.
+case type UploadedFileStoreOptions = string | dict<string, string>;
+
 // Laravel's UploadedFile extends Symfony's; this takes Symfony's
 // constructor. The client's name keeps any path it sent, with backslashes
 // read as slashes, and getClientOriginalName() is its last segment. A
@@ -18,16 +21,16 @@ class UploadedFile {
     private string $originalPath;
     private int $error;
     private ?string $hashName = null;
+    private string $clientMimeType;
 
-    // Symfony keeps the client's MIME type for getClientMimeType(), which
-    // is not ported.
     public function __construct(
         private string $path,
         string $originalName,
-        ?string $_mimeType = null,
+        ?string $mimeType = null,
         ?int $error = null,
         private bool $test = false,
     ) {
+        $this->clientMimeType = $mimeType ?? 'application/octet-stream';
         $this->originalPath = Str\replace($originalName, '\\', '/');
         $slash = Str\search_last($this->originalPath, '/');
         $this->originalName = $slash is null
@@ -108,6 +111,37 @@ class UploadedFile {
             !\is_uploaded_file($paths)
         ) throw new \Hacklar\HttpError(422, 'Incomplete upload');
         return new UploadedFile($paths, $names);
+    }
+
+    // Laravel's createFromBase() converts a Symfony upload. The base here
+    // is another UploadedFile; the copy keeps its path, client name, client
+    // MIME type and error.
+    public static function createFromBase(
+        UploadedFile $file,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        bool $test = false,
+    ): UploadedFile {
+        return new UploadedFile(
+            $file->path,
+            $file->originalPath,
+            $file->clientMimeType,
+            $file->error,
+            $test,
+        );
+    }
+
+    // A factory for fake uploads.
+    public static function fake(): Testing\FileFactory {
+        return new Testing\FileFactory();
+    }
+
+    // Symfony's getClientMimeType(): the type the client sent.
+    public function getClientMimeType(): string {
+        return $this->clientMimeType;
+    }
+
+    public function getError(): int {
+        return $this->error;
     }
 
     public function getClientOriginalName(): string {
@@ -243,7 +277,77 @@ class UploadedFile {
             );
         return tuple($width, $height);
     }
-    public async function store(
+    // Store the file on a disk under a hashed name in the directory.
+    public function store(
+        string $path = '',
+        UploadedFileStoreOptions $options = dict[],
+    ): Awaitable<string> {
+        return $this->storeAs(
+            $path,
+            $this->hashName(),
+            $this->parseOptions($options),
+        );
+    }
+
+    // Store the file with public visibility. Disks here have no per-file
+    // visibility, so the 'visibility' option is recorded but unused.
+    public function storePublicly(
+        string $path = '',
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        UploadedFileStoreOptions $options = dict[],
+    ): Awaitable<string> {
+        $options = $this->parseOptions($options);
+        $options['visibility'] = 'public';
+        return $this->storeAs($path, $this->hashName(), $options);
+    }
+
+    // Store the file with public visibility and the given name.
+    public function storePubliclyAs(
+        string $path,
+        ?string $name = null,
+        UploadedFileStoreOptions $options = dict[],
+    ): Awaitable<string> {
+        $options = $this->parseOptions($options);
+        $options['visibility'] = 'public';
+        return $this->storeAs($path, $name, $options);
+    }
+
+    // Store the file on a disk with the given name; with no name, the path
+    // is the name. The disk is the options' 'disk', else the default disk
+    // of the container's FilesystemManager. Returns the stored path.
+    public async function storeAs(
+        string $path,
+        ?string $name = null,
+        UploadedFileStoreOptions $options = dict[],
+    ): Awaitable<string> {
+        if ($name is null) {
+            $name = $path;
+            $path = '';
+        }
+        $options = $this->parseOptions($options);
+        $path = Str\trim($path.'/'.$name, '/');
+        $disk = \Illuminate\Container\Container::getInstance()
+            ->get<\Illuminate\Filesystem\FilesystemManager>()
+            ->get($options['disk'] ?? null);
+        $source = File\open_read_only($this->path);
+        using ($source->closeWhenDisposed()) {
+            await $disk->writeStream($path, $source);
+        }
+        return $path;
+    }
+
+    // A disk name stands for options with that disk.
+    protected function parseOptions(
+        UploadedFileStoreOptions $options,
+    ): dict<string, string> {
+        return $options is string ? dict['disk' => $options] : $options;
+    }
+
+    // Stores an untrusted upload under a random name: rejected with a 413
+    // above the byte limit and a 422 unless its detected MIME type is one
+    // of the given types, whose extension the name takes. Laravel's store()
+    // trusts the client's file; this is the Hack app's checked variant.
+    public async function storeVerified(
         \Illuminate\Contracts\Filesystem\Filesystem $disk,
         int $limit,
         dict<string, string> $extensions,

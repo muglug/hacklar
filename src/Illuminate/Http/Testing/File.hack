@@ -13,17 +13,25 @@ final class File extends UploadedFile {
     public function __construct(public string $name, resource $tempFile) {
         $this->tempFile = $tempFile;
         parent::__construct(
-            (
-                dict(
-                    \stream_get_meta_data($tempFile) as KeyedContainer<_, _>,
-                )['uri'] ??
-                ''
-            ) as string,
+            self::temporaryPath($tempFile),
             $name,
             MimeType::from($name),
             null,
             true,
         );
+    }
+
+    // The path of the temporary file.
+    /* HAKANA_IGNORE[UnusedPrivateMethod] Laravel API. */
+    protected function tempFilePath(): string {
+        return self::temporaryPath($this->tempFile);
+    }
+
+    private static function temporaryPath(resource $file): string {
+        return (
+            dict(\stream_get_meta_data($file) as KeyedContainer<_, _>)['uri'] ??
+            ''
+        ) as string;
     }
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */

@@ -68,10 +68,34 @@ final class Http extends Facade {
         return $factory;
     }
 
+    public static function accept(
+        string $contentType,
+    ): \Illuminate\Http\Client\PendingRequest {
+        return static::getFacadeRoot()->accept($contentType);
+    }
+
+    public static function acceptJson(
+    ): \Illuminate\Http\Client\PendingRequest {
+        return static::getFacadeRoot()->acceptJson();
+    }
+
     public static function allowStrayRequests(
         ?vec<string> $only = null,
     ): \Illuminate\Http\Client\Factory {
         return static::getFacadeRoot()->allowStrayRequests($only);
+    }
+
+    public static function asForm(): \Illuminate\Http\Client\PendingRequest {
+        return static::getFacadeRoot()->asForm();
+    }
+
+    public static function asJson(): \Illuminate\Http\Client\PendingRequest {
+        return static::getFacadeRoot()->asJson();
+    }
+
+    public static function asMultipart(
+    ): \Illuminate\Http\Client\PendingRequest {
+        return static::getFacadeRoot()->asMultipart();
     }
 
     public static function assertNotSent(
@@ -104,6 +128,12 @@ final class Http extends Facade {
         static::getFacadeRoot()->assertSequencesAreEmpty();
     }
 
+    public static function async(
+        bool $async = true,
+    ): \Illuminate\Http\Client\PendingRequest {
+        return static::getFacadeRoot()->async($async);
+    }
+
     public static function baseUrl(
         string $url,
     ): \Illuminate\Http\Client\PendingRequest {
@@ -114,6 +144,27 @@ final class Http extends Facade {
         (function(\Illuminate\Http\Client\Batch): void) $configure,
     ): \Illuminate\Http\Client\Batch {
         return static::getFacadeRoot()->batch($configure);
+    }
+
+    public static function beforeSending(
+        (function(
+            \Illuminate\Http\Client\Request,
+            \Illuminate\Http\Client\PendingRequest,
+        ): ?\Illuminate\Http\Client\Request) $callback,
+    ): \Illuminate\Http\Client\PendingRequest {
+        return static::getFacadeRoot()->beforeSending($callback);
+    }
+
+    public static function connectTimeout(
+        num $seconds,
+    ): \Illuminate\Http\Client\PendingRequest {
+        return static::getFacadeRoot()->connectTimeout($seconds);
+    }
+
+    public static function contentType(
+        string $contentType,
+    ): \Illuminate\Http\Client\PendingRequest {
+        return static::getFacadeRoot()->contentType($contentType);
     }
 
     public static function createPendingRequest(
@@ -132,6 +183,18 @@ final class Http extends Facade {
         ?string $message = null,
     ): \Illuminate\Http\Client\HttpStubHandler {
         return \Illuminate\Http\Client\Factory::failedConnection($message);
+    }
+
+    public static function failedRequest(
+        \Illuminate\Http\Client\FakeResponseBody $body = null,
+        int $status = 200,
+        \Illuminate\Http\Client\FakeResponseHeaders $headers = dict[],
+    ): \Illuminate\Http\Client\RequestException {
+        return \Illuminate\Http\Client\Factory::failedRequest(
+            $body,
+            $status,
+            $headers,
+        );
     }
 
     public static function get(
@@ -180,6 +243,16 @@ final class Http extends Facade {
         ?dict<string, string> $query = null,
     ): Awaitable<\Illuminate\Http\Client\Response> {
         return static::getFacadeRoot()->head($url, $query);
+    }
+
+    public static function isAllowedRequestUrl(string $url): bool {
+        return static::getFacadeRoot()->isAllowedRequestUrl($url);
+    }
+
+    public static function maxRedirects(
+        int $max,
+    ): \Illuminate\Http\Client\PendingRequest {
+        return static::getFacadeRoot()->maxRedirects($max);
     }
 
     public static function patch(
@@ -247,6 +320,20 @@ final class Http extends Facade {
             \Illuminate\Http\Client\Factory::response($body, $status, $headers);
     }
 
+    public static function retry(
+        \Illuminate\Http\Client\RetryTimes $times,
+        \Illuminate\Http\Client\RetryDelay $sleepMilliseconds = 0,
+        ?\Illuminate\Http\Client\RetryWhen $when = null,
+        bool $throw = true,
+    ): \Illuminate\Http\Client\PendingRequest {
+        return static::getFacadeRoot()->retry(
+            $times,
+            $sleepMilliseconds,
+            $when,
+            $throw,
+        );
+    }
+
     public static function send(
         string $method,
         string $url,
@@ -261,6 +348,64 @@ final class Http extends Facade {
         return static::getFacadeRoot()->sequence($responses);
     }
 
+    public static function sink(
+        \Illuminate\Http\Client\ResponseSink $to,
+    ): \Illuminate\Http\Client\PendingRequest {
+        return static::getFacadeRoot()->sink($to);
+    }
+
+    public static function throw(
+        ?(function(
+            \Illuminate\Http\Client\Response,
+            \Illuminate\Http\Client\RequestException,
+        ): void) $callback = null,
+    ): \Illuminate\Http\Client\PendingRequest {
+        return static::getFacadeRoot()->throw($callback);
+    }
+
+    public static function throwIf(
+        \Illuminate\Http\Client\ResponseCondition $condition,
+        ?(function(
+            \Illuminate\Http\Client\Response,
+            \Illuminate\Http\Client\RequestException,
+        ): void) $callback = null,
+    ): \Illuminate\Http\Client\PendingRequest {
+        return static::getFacadeRoot()->throwIf($condition, $callback);
+    }
+
+    public static function timeout(
+        num $seconds,
+    ): \Illuminate\Http\Client\PendingRequest {
+        return static::getFacadeRoot()->timeout($seconds);
+    }
+
+    public static function withAttributes(
+        dict<arraykey, mixed> $attributes,
+    ): \Illuminate\Http\Client\PendingRequest {
+        return static::getFacadeRoot()->withAttributes($attributes);
+    }
+
+    public static function withBasicAuth(
+        string $username,
+        string $password,
+    ): \Illuminate\Http\Client\PendingRequest {
+        return static::getFacadeRoot()->withBasicAuth($username, $password);
+    }
+
+    public static function withBody(
+        ?string $content,
+        string $contentType = 'application/json',
+    ): \Illuminate\Http\Client\PendingRequest {
+        return static::getFacadeRoot()->withBody($content, $contentType);
+    }
+
+    public static function withDigestAuth(
+        string $username,
+        string $password,
+    ): \Illuminate\Http\Client\PendingRequest {
+        return static::getFacadeRoot()->withDigestAuth($username, $password);
+    }
+
     public static function withHeaders(
         dict<string, string> $headers,
     ): \Illuminate\Http\Client\PendingRequest {
@@ -273,6 +418,18 @@ final class Http extends Facade {
         return static::getFacadeRoot()->withMiddleware($middleware);
     }
 
+    public static function withOptions(
+        \Illuminate\Http\Client\PendingRequestOptions $options,
+    ): \Illuminate\Http\Client\PendingRequest {
+        return static::getFacadeRoot()->withOptions($options);
+    }
+
+    public static function withQueryParameters(
+        dict<string, string> $parameters,
+    ): \Illuminate\Http\Client\PendingRequest {
+        return static::getFacadeRoot()->withQueryParameters($parameters);
+    }
+
     public static function withRequestMiddleware(
         \Illuminate\Http\Client\ClientRequestMapper $middleware,
     ): \Illuminate\Http\Client\PendingRequest {
@@ -283,5 +440,40 @@ final class Http extends Facade {
         \Illuminate\Http\Client\ClientResponseMapper $middleware,
     ): \Illuminate\Http\Client\PendingRequest {
         return static::getFacadeRoot()->withResponseMiddleware($middleware);
+    }
+
+    public static function withToken(
+        string $token,
+        string $type = 'Bearer',
+    ): \Illuminate\Http\Client\PendingRequest {
+        return static::getFacadeRoot()->withToken($token, $type);
+    }
+
+    public static function withUrlParameters(
+        dict<string, string> $parameters = dict[],
+    ): \Illuminate\Http\Client\PendingRequest {
+        return static::getFacadeRoot()->withUrlParameters($parameters);
+    }
+
+    public static function withUserAgent(
+        ?string $userAgent,
+    ): \Illuminate\Http\Client\PendingRequest {
+        return static::getFacadeRoot()->withUserAgent($userAgent);
+    }
+
+    public static function withoutGlobalConfiguration<T>(
+        (function(): T) $callback,
+    ): T {
+        return static::getFacadeRoot()->withoutGlobalConfiguration($callback);
+    }
+
+    public static function withoutRedirecting(
+    ): \Illuminate\Http\Client\PendingRequest {
+        return static::getFacadeRoot()->withoutRedirecting();
+    }
+
+    public static function withoutVerifying(
+    ): \Illuminate\Http\Client\PendingRequest {
+        return static::getFacadeRoot()->withoutVerifying();
     }
 }

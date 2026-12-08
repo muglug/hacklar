@@ -41,16 +41,57 @@ trait InteractsWithInput {
         return $key is null ? $server : idx($server, $key, $default);
     }
 
-    // A top-level body parameter, or all of them for a null key.
+    // A top-level body parameter, or all of them for a null key. A JSON
+    // request's body parameters are its decoded body.
     /* HAKANA_IGNORE[UnusedOptionalParameter] Form consumers may supply a fallback. */
     public function post(?arraykey $key = null, mixed $default = null): mixed {
-        return $key is null ? $this->form : idx($this->form, $key, $default);
+        return $this->retrieveItem('request', $key, $default);
+    }
+
+    // Laravel's retrieveItem(): one top-level value from a parameter bag
+    // (query, request, cookies, headers or server), or the whole bag for a
+    // null key.
+    protected function retrieveItem(
+        string $source,
+        ?arraykey $key,
+        mixed $default,
+    ): mixed {
+        switch ($source) {
+            case 'query':
+                $bag = $this->query;
+                break;
+            case 'request':
+                $bag = $this->requestBag();
+                break;
+            case 'cookies':
+                $bag = dict<arraykey, mixed>($this->cookies);
+                break;
+            case 'headers':
+                $bag = dict<arraykey, mixed>($this->headers);
+                break;
+            case 'server':
+                $bag = dict<arraykey, mixed>(
+                    $this->server() as KeyedContainer<_, _>,
+                );
+                break;
+            default:
+                throw new \InvalidArgumentException(
+                    'Unknown request parameter bag ['.$source.'].',
+                );
+        }
+        if ($key is null) return $bag;
+        // Symfony's input bags read a null value as missing.
+        if ($source === 'query' || $source === 'request')
+            return $bag[$key] ?? $default;
+        if ($source === 'headers' && $key is string)
+            $key = Str\lowercase($key);
+        return idx($bag, $key, $default);
     }
 
     // A top-level query parameter, or all of them for a null key.
     /* HAKANA_IGNORE[UnusedOptionalParameter] Query consumers may supply a fallback. */
     public function query(?arraykey $key = null, mixed $default = null): mixed {
-        return $key is null ? $this->query : idx($this->query, $key, $default);
+        return $this->retrieveItem('query', $key, $default);
     }
 
     /* HAKANA_IGNORE[UnusedOptionalParameter] Callers may scope the input to keys. */
@@ -105,7 +146,7 @@ trait InteractsWithInput {
         arraykey ...$more
     ): dict<arraykey, mixed> {
         $input =
-            self::mergeFilesWithInput($this->mergedInput(), $this->allFiles());
+            $this->mergeFilesWithInput($this->mergedInput(), $this->allFiles());
         if (
             $keys is null ||
             $keys === vec[] ||
@@ -155,22 +196,61 @@ trait InteractsWithInput {
             $path,
             null,
         );
-        return $value is UploadedFile ||
+        return $this->isValidFile($value) ||
             (
                 ($value is dict<_, _> || $value is vec<_>) &&
-                C\any($value, $file ==> $file is UploadedFile)
+                C\any($value, $file ==> $this->isValidFile($file))
             );
+    }
+
+    // Laravel's isValidFile(): an uploaded file with a path.
+    protected function isValidFile(mixed $file): bool {
+        return $file is UploadedFile && $file->path() !== '';
+    }
+
+    // The uploaded file at the key as an image, or null when there is none.
+    public function image(string $key): ?\Illuminate\Image\Image {
+        $file = $this->file($key);
+        if (!($file is UploadedFile)) return null;
+        return new \Illuminate\Image\Image(() ==> $file->get(), $file);
+    }
+
+    // Laravel's convertUploadedFiles(): Symfony uploads become Laravel's.
+    // Uploads here are PHP's $_FILES arrays or UploadedFile values; each
+    // becomes an UploadedFile tree, or null when no file was sent.
+    protected function convertUploadedFiles(
+        dict<arraykey, mixed> $files,
+    ): dict<arraykey, ?UploadedFileTree> {
+        $converted = dict[];
+        foreach ($files as $key => $file) {
+            $converted[$key] =
+                $file is UploadedFile ? $file : UploadedFile::convert($file);
+        }
+        return $converted;
+    }
+
+    // Laravel's dump(): var_dump the input, or only the given keys.
+    public function dump(RequestInputKeys $keys = vec[]): this {
+        \var_dump($keys !== vec[] ? $this->only($keys) : $this->all());
+        return $this;
+    }
+
+    // Laravel's Dumpable dd(): dump and end the script.
+    public function dd(RequestInputKeys $keys = vec[]): noreturn {
+        $this->dump($keys);
+        exit(1);
     }
 
     private function convertedFile(arraykey $field): ?UploadedFileTree {
         if (!C\contains_key($this->convertedFiles, $field)) {
-            $this->convertedFiles[$field] =
-                UploadedFile::convert($this->uploads[$field] ?? null);
+            $this->convertedFiles[$field] = $this->convertUploadedFiles(
+                dict[$field => $this->uploads[$field] ?? null],
+            )[$field];
         }
         return $this->convertedFiles[$field];
     }
 
-    private static function mergeFilesWithInput(
+    protected function mergeFilesWithInput(
         dict<arraykey, mixed> $input,
         dict<arraykey, UploadedFileTree> $files,
     ): dict<arraykey, mixed> {
@@ -189,7 +269,7 @@ trait InteractsWithInput {
                 ($value is dict<_, _> || $value is vec<_>) &&
                 ($file is dict<_, _> || $file is vec<_>)
             ) {
-                $merged = self::mergeFilesWithInput(dict($value), dict($file));
+                $merged = $this->mergeFilesWithInput(dict($value), dict($file));
                 $input[$key] = $value is vec<_> && \HH\is_list_like($merged)
                     ? vec($merged)
                     : $merged;

@@ -6,8 +6,10 @@ final class CurlClient
     implements
         \Hacklar\DeadlineHttpClient,
         \Hacklar\StreamingHttpClient,
+        \Hacklar\ConfigurableHttpClient,
         \Hacklar\HttpClientTimeout {
     private ?\Hacklar\HttpDeadline $deadline = null;
+    private \Hacklar\HttpTransportOptions $transportOptions = shape();
 
     public function __construct(
         private ?\Hacklar\AwsSigning $signing = null,
@@ -25,6 +27,14 @@ final class CurlClient
             return $this;
         $next = clone $this;
         $next->deadline = $deadline;
+        return $next;
+    }
+
+    public function withTransportOptions(
+        \Hacklar\HttpTransportOptions $options,
+    ): this {
+        $next = clone $this;
+        $next->transportOptions = $options;
         return $next;
     }
 
@@ -122,8 +132,10 @@ final class CurlClient
             );
             $lines[] = $key.': '.$value;
         }
-        $connectMs =
-            Math\minva(5000, $this->deadline?->remainingMilliseconds() ?? 5000);
+        $connectMs = Math\minva(
+            $this->transportOptions['connect_timeout_ms'] ?? 5000,
+            $this->deadline?->remainingMilliseconds() ?? 5000,
+        );
         $handle = \curl_init($url) as resource;
         try {
             invariant(
@@ -139,6 +151,32 @@ final class CurlClient
                 ]),
                 'Cannot configure HTTP client',
             );
+            $verify = $this->transportOptions['verify'] ?? true;
+            if (!$verify)
+                invariant(
+                    \curl_setopt_array($handle, dict[
+                        \CURLOPT_SSL_VERIFYPEER => false,
+                        \CURLOPT_SSL_VERIFYHOST => 0,
+                    ]),
+                    'Cannot configure TLS verification',
+                );
+            $auth = $this->transportOptions['auth'] ?? null;
+            if ($auth is nonnull) {
+                list($user, $password, $scheme) = $auth;
+                invariant(
+                    $scheme === 'digest' || $scheme === 'ntlm',
+                    'Unsupported HTTP authentication scheme',
+                );
+                invariant(
+                    \curl_setopt_array($handle, dict[
+                        \CURLOPT_HTTPAUTH => $scheme === 'digest'
+                            ? \CURLAUTH_DIGEST
+                            : \CURLAUTH_NTLM,
+                        \CURLOPT_USERPWD => $user.':'.$password,
+                    ]),
+                    'Cannot configure HTTP authentication',
+                );
+            }
             if ($this->metadata)
                 invariant(
                     \curl_setopt_array($handle, dict[

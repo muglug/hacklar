@@ -45,21 +45,16 @@ use type Illuminate\Session\{NullSessionHandler, Store};
  *   decorator, and throws Symfony's message as an UnexpectedValueException
  *   (Symfony's SessionNotFoundException is one).
  *
+ * - createFromBase() takes a Request, as there is no Symfony request; the
+ *   Symfony base requests are built with Request::create(). A JSON
+ *   request's body parameters (post(), get(), Symfony's request bag) are
+ *   its decoded body, so $request->request->all() is post().
+ *
  * Left out:
- * - testImageMethod and testImageMethodReturnsNullForMissingKey: there is
- *   no Illuminate\Image port.
  * - testOldMethodCanGetDefaultValueFromModelByKey: old() takes a plain
  *   default, not a model to read the key from.
- * - testJsonRequestFillsRequestBodyParams and
- *   testGeneratingJsonRequestFromParentRequestUsesCorrectType:
- *   createFromBase, Symfony requests and InputBag/getPayload are not
- *   ported. testInputWithEmptyFilename, testMultipleFileUploadWithEmptyValue,
- *   testCreatingJsonRequestFromBaseDoesNotTriggerRequestPropertyDeprecation,
- *   testJsonRequestsCanMergeDataIntoJsonRequest and
- *   testItCanHaveObjectsInJsonPayload build the request with
- *   Request::create instead, and the last two read the JSON body with
- *   input(), as get() reads it in Laravel only after createFromBase copies
- *   it into the request bag.
+ * - testGeneratingJsonRequestFromParentRequestUsesCorrectType: Symfony's
+ *   getPayload() and InputBag are not ported.
  * - The json_last_error() assertion of
  *   testItDoesNotGenerateJsonErrorsForEmptyContent: Hack has no
  *   json_last_error(); the empty result is checked instead.
@@ -1402,13 +1397,15 @@ final class HttpRequestTest extends TestCase {
             ],
         ];
 
-        $request = Request::create(
+        $baseRequest = Request::create(
             '/?boom=breeze',
             'GET',
             dict['foo' => dict['bar' => 'baz']],
             dict[],
             $invalidFiles,
         );
+
+        $request = Request::createFromBase($baseRequest);
 
         self::assertNull($request->file('file'));
     }
@@ -1424,13 +1421,15 @@ final class HttpRequestTest extends TestCase {
             ],
         ];
 
-        $request = Request::create(
+        $baseRequest = Request::create(
             '/?boom=breeze',
             'GET',
             dict['foo' => dict['bar' => 'baz']],
             dict[],
             $invalidFiles,
         );
+
+        $request = Request::createFromBase($baseRequest);
 
         self::assertEmpty($request->allFiles());
     }
@@ -2047,7 +2046,7 @@ final class HttpRequestTest extends TestCase {
 
     public function testCreatingJsonRequestFromBaseDoesNotTriggerRequestPropertyDeprecation(
     ): void {
-        $request = Request::create(
+        $request = Request::createFromBase(Request::create(
             '/',
             'POST',
             dict[],
@@ -2055,14 +2054,14 @@ final class HttpRequestTest extends TestCase {
             dict[],
             dict['CONTENT_TYPE' => 'application/json'],
             '{"hello":"world"}',
-        );
+        ));
 
         self::assertTrue($request->isJson());
         self::assertSame('world', $request->input('hello'));
     }
 
     public function testJsonRequestsCanMergeDataIntoJsonRequest(): void {
-        $request = Request::create(
+        $base = Request::create(
             '/',
             'POST',
             dict[],
@@ -2071,18 +2070,19 @@ final class HttpRequestTest extends TestCase {
             dict['CONTENT_TYPE' => 'application/json'],
             '{"first":"Taylor","last":"Otwell"}',
         );
+        $request = Request::createFromBase($base);
 
         $request->merge(dict[
-            'name' => (string)($request->input('first') as string).
+            'name' => (string)($request->get('first') as string).
                 ' '.
-                ($request->input('last') as string),
+                ($request->get('last') as string),
         ]);
 
-        self::assertSame('Taylor Otwell', $request->input('name'));
+        self::assertSame('Taylor Otwell', $request->get('name'));
     }
 
     public function testItCanHaveObjectsInJsonPayload(): void {
-        $request = Request::create(
+        $base = Request::create(
             '/',
             'POST',
             dict[],
@@ -2091,11 +2091,135 @@ final class HttpRequestTest extends TestCase {
             dict['CONTENT_TYPE' => 'application/json'],
             '{"framework":{"name":"Laravel"}}',
         );
+        $request = Request::createFromBase($base);
+
+        self::assertSame(dict['name' => 'Laravel'], $request->get('framework'));
+    }
+
+    public function testJsonRequestFillsRequestBodyParams(): void {
+        $body = dict[
+            'foo' => 'bar',
+            'baz' => vec['qux'],
+        ];
+
+        $server = dict[
+            'CONTENT_TYPE' => 'application/json',
+        ];
+
+        $base = Request::create(
+            '/',
+            'GET',
+            dict[],
+            dict[],
+            dict[],
+            $server,
+            \json_encode($body) as string,
+        );
+
+        $request = Request::createFromBase($base);
+
+        self::assertEquals($body, $request->post());
+    }
+
+    public function testImageMethod(): void {
+        $files = dict[
+            'avatar' => dict[
+                'size' => 500,
+                'name' => 'avatar.jpg',
+                'tmp_name' => __FILE__,
+                'type' => 'image/jpeg',
+                'error' => null,
+            ],
+        ];
+        $request = Request::create('/', 'GET', dict[], dict[], $files);
+        self::assertInstanceOf(
+            \Illuminate\Image\Image::class,
+            $request->image('avatar'),
+        );
+    }
+
+    public function testImageMethodReturnsNullForMissingKey(): void {
+        $request = Request::create('/', 'GET', dict[], dict[], dict[]);
+        self::assertNull($request->image('avatar'));
+    }
+
+    // Not upstream: Laravel's uri() and the Symfony accessors it inherits.
+    public function testUriAndSymfonyAccessors(): void {
+        $request = Request::create(
+            'https://example.com:8443/foo/bar?baz=1',
+            'PUT',
+            dict[],
+            dict[],
+            dict[],
+            dict[
+                'HTTP_ACCEPT_LANGUAGE' =>
+                    'fr-CH, fr;q=0.9, en;q=0.8, de;q=0.7, *;q=0.5',
+                'HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest',
+                'CONTENT_TYPE' => 'application/json; charset=utf-8',
+            ],
+            '{"a":1}',
+        );
 
         self::assertSame(
-            dict['name' => 'Laravel'],
-            $request->input('framework'),
+            'https://example.com:8443/foo/bar?baz=1',
+            $request->uri()->value(),
         );
+        self::assertSame('PUT', $request->getMethod());
+        self::assertTrue($request->isMethod('put'));
+        self::assertFalse($request->isMethodSafe());
+        self::assertSame('https', $request->getScheme());
+        self::assertTrue($request->isSecure());
+        self::assertSame('example.com', $request->getHost());
+        self::assertSame(8443, $request->getPort());
+        self::assertSame('example.com:8443', $request->getHttpHost());
+        self::assertSame(
+            'https://example.com:8443',
+            $request->getSchemeAndHttpHost(),
+        );
+        self::assertSame('/foo/bar?baz=1', $request->getRequestUri());
+        self::assertSame('/foo/bar', $request->getPathInfo());
+        self::assertSame('baz=1', $request->getQueryString());
+        self::assertSame('127.0.0.1', $request->getClientIp());
+        self::assertSame(vec['127.0.0.1'], $request->getClientIps());
+        self::assertSame('{"a":1}', $request->getContent());
+        self::assertTrue($request->isXmlHttpRequest());
+        self::assertSame('json', $request->getContentTypeFormat());
+        self::assertSame(
+            vec['fr_CH', 'fr', 'en', 'de', '*'],
+            $request->getLanguages(),
+        );
+        self::assertSame('fr_CH', $request->getPreferredLanguage());
+        self::assertSame('en', $request->getPreferredLanguage(vec['en', 'de']));
+        self::assertSame('fr', $request->getPreferredLanguage(vec['de', 'fr']));
+        self::assertSame('de', $request->getPreferredLanguage(vec['de', 'it']));
+        self::assertSame(80, Request::create('http://example.com')->getPort());
+    }
+
+    // Not upstream: the Request::validate() macro FoundationServiceProvider
+    // registers.
+    public function testValidateMacro(): void {
+        $request =
+            Request::create('/', 'POST', dict['name' => 'Taylor', 'x' => 1]);
+        self::assertSame(
+            dict['name' => 'Taylor'],
+            $request->validate(dict[
+                'name' => vec[
+                    \Illuminate\Validation\Validator::required(),
+                ],
+            ]),
+        );
+
+        try {
+            Request::create('/', 'POST')->validateWithBag(
+                'login',
+                dict[
+                    'name' => vec[\Illuminate\Validation\Validator::required()],
+                ],
+            );
+            self::fail('Expected a ValidationException.');
+        } catch (\Illuminate\Validation\ValidationException $exception) {
+            self::assertSame('login', $exception->errorBag);
+        }
     }
 
     public function testItDoesNotGenerateJsonErrorsForEmptyContent(): void {
