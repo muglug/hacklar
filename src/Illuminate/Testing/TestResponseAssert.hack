@@ -14,7 +14,9 @@ use type Illuminate\Support\{Arr, ViewErrorBag};
 final class TestResponseAssert {
     private function __construct(protected TestResponse $response) {}
 
-    public static function withResponse(TestResponse $response): TestResponseAssert {
+    public static function withResponse(
+        TestResponse $response,
+    ): TestResponseAssert {
         return new TestResponseAssert($response);
     }
 
@@ -34,20 +36,41 @@ final class TestResponseAssert {
         $this->check(() ==> Assert::assertFalse($condition, $message));
     }
 
-    public function assertSame(mixed $expected, mixed $actual, string $message = ''): void {
+    public function assertSame(
+        mixed $expected,
+        mixed $actual,
+        string $message = '',
+    ): void {
         $this->check(() ==> Assert::assertSame($expected, $actual, $message));
     }
 
-    public function assertEquals(mixed $expected, mixed $actual, string $message = ''): void {
+    public function assertEquals(
+        mixed $expected,
+        mixed $actual,
+        string $message = '',
+    ): void {
         $this->check(() ==> Assert::assertEquals($expected, $actual, $message));
     }
 
-    public function assertNotEquals(mixed $expected, mixed $actual, string $message = ''): void {
-        $this->check(() ==> Assert::assertNotEquals($expected, $actual, $message));
+    public function assertNotEquals(
+        mixed $expected,
+        mixed $actual,
+        string $message = '',
+    ): void {
+        $this->check(
+            () ==> Assert::assertNotEquals($expected, $actual, $message),
+        );
     }
 
-    public function assertEqualsIgnoringCase(string $expected, string $actual, string $message = ''): void {
-        $this->check(() ==> Assert::assertEqualsIgnoringCase($expected, $actual, $message));
+    public function assertEqualsIgnoringCase(
+        string $expected,
+        string $actual,
+        string $message = '',
+    ): void {
+        $this->check(
+            () ==>
+                Assert::assertEqualsIgnoringCase($expected, $actual, $message),
+        );
     }
 
     public function assertNull(mixed $actual, string $message = ''): void {
@@ -62,28 +85,68 @@ final class TestResponseAssert {
         $this->check(() ==> Assert::assertNotEmpty($actual, $message));
     }
 
-    public function assertStringContainsString(string $needle, string $haystack, string $message = ''): void {
-        $this->check(() ==> Assert::assertStringContainsString($needle, $haystack, $message));
+    public function assertStringContainsString(
+        string $needle,
+        string $haystack,
+        string $message = '',
+    ): void {
+        $this->check(
+            () ==> Assert::assertStringContainsString(
+                $needle,
+                $haystack,
+                $message,
+            ),
+        );
     }
 
-    public function assertStringNotContainsString(string $needle, string $haystack, string $message = ''): void {
-        $this->check(() ==> Assert::assertStringNotContainsString($needle, $haystack, $message));
+    public function assertStringNotContainsString(
+        string $needle,
+        string $haystack,
+        string $message = '',
+    ): void {
+        $this->check(
+            () ==> Assert::assertStringNotContainsString(
+                $needle,
+                $haystack,
+                $message,
+            ),
+        );
     }
 
-    public function assertThat(mixed $value, \HackCompat\Testing\Constraint $constraint, string $message = ''): void {
+    public function assertThat(
+        mixed $value,
+        \HackCompat\Testing\Constraint $constraint,
+        string $message = '',
+    ): void {
         $this->check(() ==> Assert::assertThat($value, $constraint, $message));
     }
 
-    public function assertArrayHasKey(arraykey $key, KeyedContainer<arraykey, mixed> $array, string $message = ''): void {
+    public function assertArrayHasKey(
+        arraykey $key,
+        KeyedContainer<arraykey, mixed> $array,
+        string $message = '',
+    ): void {
         $this->check(() ==> Assert::assertArrayHasKey($key, $array, $message));
     }
 
-    public function assertContains(mixed $needle, Traversable<mixed> $haystack, string $message = ''): void {
-        $this->check(() ==> Assert::assertContains($needle, $haystack, $message));
+    public function assertContains(
+        mixed $needle,
+        Traversable<mixed> $haystack,
+        string $message = '',
+    ): void {
+        $this->check(
+            () ==> Assert::assertContains($needle, $haystack, $message),
+        );
     }
 
-    public function assertNotContains(mixed $needle, Traversable<mixed> $haystack, string $message = ''): void {
-        $this->check(() ==> Assert::assertNotContains($needle, $haystack, $message));
+    public function assertNotContains(
+        mixed $needle,
+        Traversable<mixed> $haystack,
+        string $message = '',
+    ): void {
+        $this->check(
+            () ==> Assert::assertNotContains($needle, $haystack, $message),
+        );
     }
 
     public function fail(string $message = ''): noreturn {
@@ -95,7 +158,8 @@ final class TestResponseAssert {
     ): AssertionFailedError {
         $lastException = $this->response->exceptions->last();
         if ($lastException is nonnull)
-            return $this->appendExceptionToException($lastException, $exception);
+            return
+                $this->appendExceptionToException($lastException, $exception);
         $base = $this->response->baseResponse;
         if ($base is RedirectResponse) {
             $session = $base->getSession();
@@ -124,11 +188,26 @@ final class TestResponseAssert {
         \Throwable $exceptionToAppend,
         AssertionFailedError $exception,
     ): AssertionFailedError {
-        $message = "The following exception occurred during the last request:\n\n".
-            $exceptionToAppend->__toString().
+        $message =
+            "The following exception occurred during the last request:\n\n".
+            self::throwableToString($exceptionToAppend).
             "\n\n----------------------------------------------------------------------------------\n\n".
             $exceptionToAppend->getMessage();
         return $this->appendMessageToException($message, $exception);
+    }
+
+    // PHP's Throwable::__toString() format, which Laravel appends; HHVM's
+    // own __toString() reads "exception 'Class' with message ...".
+    private static function throwableToString(\Throwable $e): string {
+        return \get_class($e).
+            ': '.
+            $e->getMessage().
+            ' in '.
+            $e->getFile().
+            ':'.
+            (string)$e->getLine().
+            "\nStack trace:\n".
+            $e->getTraceAsString();
     }
 
     protected function appendErrorsToException(

@@ -39,7 +39,21 @@ class AssertableJsonString implements \Countable {
     }
 
     private static function decode(string $json): mixed {
-        return \json_decode($json, true, 512, \JSON_FB_HACK_ARRAYS);
+        return
+            self::phpKeys(\json_decode($json, true, 512, \JSON_FB_HACK_ARRAYS));
+    }
+
+    // PHP's json_decode stores decimal integer object keys as integers;
+    // HHVM's dicts keep them as strings.
+    private static function phpKeys(mixed $value): mixed {
+        if ($value is vec<_>) return Vec\map($value, $v ==> self::phpKeys($v));
+        if (!($value is dict<_, _>)) return $value;
+        $result = dict[];
+        foreach ($value as $key => $item) {
+            if ($key is string && (string)(int)$key === $key) $key = (int)$key;
+            $result[$key] = self::phpKeys($item);
+        }
+        return $result;
     }
 
     // Validate and return the decoded response JSON, or the value at the
