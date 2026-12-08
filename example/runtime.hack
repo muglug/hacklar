@@ -264,7 +264,9 @@ function runtimeRoutes(
                 $services->get<\Illuminate\Routing\UrlGenerator>()->verify($r);
                 $name = ($r->query('disk') |> $$ is string ? $$ : '');
                 $disk = $name === ''
-                    ? $services->get<Hacklar\StorageDisk>()
+                    ? $services->get<
+                        \Illuminate\Contracts\Filesystem\Filesystem,
+                    >()
                     : storageDisk(
                         $services->get<
                             \Illuminate\Filesystem\FilesystemManager,
@@ -307,7 +309,7 @@ function runtimeRoutes(
             ? $file->boundedDimensions(4096, 4096, 12000000)
             : null;
         $key = await $file->store(
-            $services->get<Hacklar\StorageDisk>(),
+            $services->get<\Illuminate\Contracts\Filesystem\Filesystem>(),
             $limit,
             dict[
                 'image/png' => 'png',

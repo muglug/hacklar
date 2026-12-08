@@ -590,7 +590,7 @@ function application(
             $s ==> $s->get<\Illuminate\Encryption\Encrypter>(),
         );
         $services->singleton<\Illuminate\Filesystem\FilesystemManager>($_ ==> storageDisks());
-        $services->singleton<Hacklar\StorageDisk>($s ==> storageDisk($s->get<\Illuminate\Filesystem\FilesystemManager>()));
+        $services->singleton<\Illuminate\Contracts\Filesystem\Filesystem>($s ==> storageDisk($s->get<\Illuminate\Filesystem\FilesystemManager>()));
         $services->singleton<\Illuminate\Mail\MailManager>($s ==> mailManager($s));
         $services->singleton<\Illuminate\Contracts\Mail\Factory>(
             $s ==> $s->get<\Illuminate\Mail\MailManager>(),

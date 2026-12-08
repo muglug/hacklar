@@ -1,20 +1,23 @@
-namespace HackCompat\Filesystem;
+namespace Illuminate\Filesystem;
 
 use namespace HH\Lib\{C, Regex, Str};
 
-case type StoragePaths = string | vec<string>;
+use type HackCompat\Filesystem\StoragePaths;
 
 /**
- * Laravel's adapters inherit these from FilesystemAdapter, which builds
- * them on the Flysystem driver. Here each adapter implements the storage
- * primitives itself, so this trait adds the shared methods on top of
- * them. Laravel reports or returns false when the driver refuses; these
- * return false or null in the same places and let other errors escape.
- * The assertions use invariants, as the testing fakes do.
+ * Laravel's Illuminate\Filesystem\FilesystemAdapter, which builds a disk's
+ * methods on a Flysystem driver. There is no Flysystem here: each adapter
+ * implements the storage primitives of the Filesystem contract itself, and
+ * this base class adds the shared methods on top of them. Laravel reports
+ * or returns false when the driver refuses; these return false or null in
+ * the same places and let other errors escape. The assertions use
+ * invariants, as the testing fakes do. Left out: Macroable, the Flysystem
+ * accessors (getDriver, getAdapter, getConfig), per-file visibility, and
+ * putFile/putFileAs and serve(), which take Laravel's File and the
+ * temporary URL routes.
  */
-trait FilesystemAdapterMethods {
-    require implements \Hacklar\StorageDisk;
-
+abstract class FilesystemAdapter
+    implements \Illuminate\Contracts\Filesystem\Filesystem {
     public async function exists(string $path): Awaitable<bool> {
         if (await $this->fileExists($path)) return true;
         return await $this->directoryExists($path);

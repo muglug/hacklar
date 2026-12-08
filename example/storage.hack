@@ -89,7 +89,7 @@ function storageS3(): \Illuminate\Filesystem\AwsS3V3Adapter {
 function storageDisk(
     \Illuminate\Filesystem\FilesystemManager $disks,
     ?string $name = null,
-): Hacklar\StorageDisk {
+): \Illuminate\Contracts\Filesystem\Filesystem {
     $disk = $disks->get($name);
     return setting('FILESYSTEM_ENCRYPT', '0') === '1'
         ? new Hacklar\EncryptedDisk(
@@ -99,6 +99,8 @@ function storageDisk(
         : $disk;
 }
 
-function disk(?string $name = null): Hacklar\StorageDisk {
+function disk(
+    ?string $name = null,
+): \Illuminate\Contracts\Filesystem\Filesystem {
     return storageDisk(storageDisks(), $name);
 }

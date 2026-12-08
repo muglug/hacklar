@@ -244,7 +244,7 @@ class UploadedFile {
         return tuple($width, $height);
     }
     public async function store(
-        \Hacklar\StorageDisk $disk,
+        \Illuminate\Contracts\Filesystem\Filesystem $disk,
         int $limit,
         dict<string, string> $extensions,
     ): Awaitable<string> {

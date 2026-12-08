@@ -1999,6 +1999,10 @@
       "git_blob": "f6b8aea1ac90acc29f9b2fa9eb7170ddee67f45b",
       "sha256": "0d910c1027781e75f35613caa93fe4495901fd244b5dffff7f2ceb1527f0ac0f"
     },
+    "src/Illuminate/Filesystem/FilesystemServiceProvider.php": {
+      "git_blob": "304703cc0bd5571d61bdec8543c6a6ed07997d4f",
+      "sha256": "5de16d1417c42b0350929ab2c02fccb80b66b5e478c72df45c142528f83b4c3c"
+    },
     "src/Illuminate/Filesystem/LocalFilesystemAdapter.php": {
       "git_blob": "a21d8099ed12ff4261f92d726376c85523547996",
       "sha256": "37729c8abb791865c715de9fe797fb32a9b27e0c581344efa97b299e92acd2de"
@@ -134225,6 +134229,146 @@
         "Illuminate\\Contracts\\Filesystem\\Filesystem",
         "Illuminate\\Filesystem\\FilesystemAdapter"
       ]
+    },
+    "Illuminate\\Filesystem\\FilesystemServiceProvider": {
+      "kind": "class",
+      "path": "src/Illuminate/Filesystem/FilesystemServiceProvider.php",
+      "line": 11,
+      "parents": [
+        "Illuminate\\Support\\ServiceProvider"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "boot": {
+          "origin": "Illuminate\\Filesystem\\FilesystemServiceProvider",
+          "path": "src/Illuminate/Filesystem/FilesystemServiceProvider.php",
+          "line": 18,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function boot()"
+        },
+        "register": {
+          "origin": "Illuminate\\Filesystem\\FilesystemServiceProvider",
+          "path": "src/Illuminate/Filesystem/FilesystemServiceProvider.php",
+          "line": 28,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function register()"
+        },
+        "registerNativeFilesystem": {
+          "origin": "Illuminate\\Filesystem\\FilesystemServiceProvider",
+          "path": "src/Illuminate/Filesystem/FilesystemServiceProvider.php",
+          "line": 39,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function registerNativeFilesystem()"
+        },
+        "registerFlysystem": {
+          "origin": "Illuminate\\Filesystem\\FilesystemServiceProvider",
+          "path": "src/Illuminate/Filesystem/FilesystemServiceProvider.php",
+          "line": 51,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function registerFlysystem()"
+        },
+        "registerManager": {
+          "origin": "Illuminate\\Filesystem\\FilesystemServiceProvider",
+          "path": "src/Illuminate/Filesystem/FilesystemServiceProvider.php",
+          "line": 69,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function registerManager()"
+        },
+        "serveFiles": {
+          "origin": "Illuminate\\Filesystem\\FilesystemServiceProvider",
+          "path": "src/Illuminate/Filesystem/FilesystemServiceProvider.php",
+          "line": 83,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function serveFiles()"
+        },
+        "shouldServeFiles": {
+          "origin": "Illuminate\\Filesystem\\FilesystemServiceProvider",
+          "path": "src/Illuminate/Filesystem/FilesystemServiceProvider.php",
+          "line": 136,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "config",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function shouldServeFiles(array $config)"
+        },
+        "getDefaultDriver": {
+          "origin": "Illuminate\\Filesystem\\FilesystemServiceProvider",
+          "path": "src/Illuminate/Filesystem/FilesystemServiceProvider.php",
+          "line": 146,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getDefaultDriver()"
+        },
+        "getCloudDriver": {
+          "origin": "Illuminate\\Filesystem\\FilesystemServiceProvider",
+          "path": "src/Illuminate/Filesystem/FilesystemServiceProvider.php",
+          "line": 156,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getCloudDriver()"
+        }
+      }
     },
     "Illuminate\\Filesystem\\LocalFilesystemAdapter": {
       "kind": "class",

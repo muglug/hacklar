@@ -3898,6 +3898,26 @@
     "Illuminate\\Events\\EventServiceProvider": {
       "hack": "src/Illuminate/Events/EventServiceProvider.hack",
       "php": "src/Illuminate/Events/EventServiceProvider.php"
+    },
+    "Illuminate\\Filesystem\\FilesystemAdapter": {
+      "hack": "src/Illuminate/Filesystem/FilesystemAdapter.hack",
+      "php": "src/Illuminate/Filesystem/FilesystemAdapter.php"
+    },
+    "Illuminate\\Filesystem\\FilesystemServiceProvider": {
+      "hack": "src/Illuminate/Filesystem/FilesystemServiceProvider.hack",
+      "php": "src/Illuminate/Filesystem/FilesystemServiceProvider.php"
+    },
+    "Illuminate\\Contracts\\Filesystem\\Filesystem": {
+      "hack": "src/Illuminate/Contracts/Filesystem/Filesystem.hack",
+      "php": "src/Illuminate/Contracts/Filesystem/Filesystem.php"
+    },
+    "Illuminate\\Contracts\\Filesystem\\Cloud": {
+      "hack": "src/Illuminate/Contracts/Filesystem/Cloud.hack",
+      "php": "src/Illuminate/Contracts/Filesystem/Cloud.php"
+    },
+    "Illuminate\\Contracts\\Filesystem\\Factory": {
+      "hack": "src/Illuminate/Contracts/Filesystem/Factory.hack",
+      "php": "src/Illuminate/Contracts/Filesystem/Factory.php"
     }
   },
   "php_dependency_paths": {
@@ -3924,6 +3944,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "680894cbf3e5e34ec616eb736365a711e1ad4b0bfb3b0ec7c1ed9e28db4ee169",
+  "upstream_snapshot_sha256": "9754799a3789782b069ee8a72340bba34db226eb4dd1429de7c5ee6ed76515fc",
   "baseline": "laravel-parity-baseline.json"
 }
