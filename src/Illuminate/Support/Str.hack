@@ -33,16 +33,13 @@ case type MatchReplacement = string
 
 /**
  * Laravel's Illuminate\Support\Str. Methods that need CommonMark
- * (markdown, inlineMarkdown), voku's transliteration (ascii,
- * transliterate),
- * or a translator (trans) are not ported, nor is Macroable. UUIDs and
+ * (markdown, inlineMarkdown) are not ported, nor is Macroable; ascii and
+ * transliterate use ICU's transforms where Laravel uses voku's tables. UUIDs and
  * ULIDs are strings here, as there is no ramsey/uuid UuidInterface or
  * Symfony Ulid object; orderedUuid() keeps ramsey's timestamp-first
  * COMB layout. The pluralizing methods (plural, singular, counted,
  * pluralStudly, pluralPascal) use Pluralizer, and plural()'s prepended
- * count is formatted with Number::format. Without ascii(),
- * slug() keeps letters outside
- * ASCII. Where Laravel returns false (charAt, position,
+ * count is formatted with Number::format. Where Laravel returns false (charAt, position,
  * fromBase64) these return null, and PHP's ValueError is an
  * InvalidArgumentException, which HHVM has instead.
  */
@@ -61,6 +58,108 @@ final class Str {
     private static ?(function(int): string) $randomStringFactory = null;
     private static ?(function(): string) $uuidFactory = null;
     private static ?(function(): string) $ulidFactory = null;
+    private static ?\Transliterator $transliterator = null;
+
+    // voku's letters for the languages whose rules differ from ICU's
+    // defaults.
+    const dict<string, dict<string, string>> ASCII_LANGUAGE_MAPS = dict[
+        'de' => dict[
+            'ä' => 'ae',
+            'ö' => 'oe',
+            'ü' => 'ue',
+            'Ä' => 'Ae',
+            'Ö' => 'Oe',
+            'Ü' => 'Ue',
+            'ß' => 'ss',
+        ],
+        'bg' => dict[
+            'а' => 'a',
+            'А' => 'A',
+            'б' => 'b',
+            'Б' => 'B',
+            'в' => 'v',
+            'В' => 'V',
+            'г' => 'g',
+            'Г' => 'G',
+            'д' => 'd',
+            'Д' => 'D',
+            'е' => 'e',
+            'Е' => 'E',
+            'ж' => 'zh',
+            'Ж' => 'Zh',
+            'з' => 'z',
+            'З' => 'Z',
+            'и' => 'i',
+            'И' => 'I',
+            'й' => 'y',
+            'Й' => 'Y',
+            'к' => 'k',
+            'К' => 'K',
+            'л' => 'l',
+            'Л' => 'L',
+            'м' => 'm',
+            'М' => 'M',
+            'н' => 'n',
+            'Н' => 'N',
+            'о' => 'o',
+            'О' => 'O',
+            'п' => 'p',
+            'П' => 'P',
+            'р' => 'r',
+            'Р' => 'R',
+            'с' => 's',
+            'С' => 'S',
+            'т' => 't',
+            'Т' => 'T',
+            'у' => 'u',
+            'У' => 'U',
+            'ф' => 'f',
+            'Ф' => 'F',
+            'х' => 'h',
+            'Х' => 'H',
+            'ц' => 'ts',
+            'Ц' => 'Ts',
+            'ч' => 'ch',
+            'Ч' => 'Ch',
+            'ш' => 'sh',
+            'Ш' => 'Sh',
+            'щ' => 'sht',
+            'Щ' => 'Sht',
+            'ъ' => 'a',
+            'Ъ' => 'A',
+            'ь' => 'y',
+            'Ь' => 'Y',
+            'ю' => 'yu',
+            'Ю' => 'Yu',
+            'я' => 'ya',
+            'Я' => 'Ya',
+        ],
+    ];
+
+    // The negative and double circled numbers, which have no NFKC form.
+    const dict<string, string> ASCII_ENCLOSED_NUMBERS = dict[
+        '⓫' => '11',
+        '⓬' => '12',
+        '⓭' => '13',
+        '⓮' => '14',
+        '⓯' => '15',
+        '⓰' => '16',
+        '⓱' => '17',
+        '⓲' => '18',
+        '⓳' => '19',
+        '⓴' => '20',
+        '⓵' => '1',
+        '⓶' => '2',
+        '⓷' => '3',
+        '⓸' => '4',
+        '⓹' => '5',
+        '⓺' => '6',
+        '⓻' => '7',
+        '⓼' => '8',
+        '⓽' => '9',
+        '⓾' => '10',
+        '⓿' => '0',
+    ];
 
     // Get a new stringable object from the given string.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
@@ -358,6 +457,42 @@ final class Str {
                 return true;
         }
         return false;
+    }
+
+    // Transliterate a UTF-8 value to ASCII. Laravel uses voku's tables;
+    // here ICU's Any-Latin and Latin-ASCII transforms do, after NFKC and
+    // voku's rules for the enclosed numbers and, for 'de' and 'bg', those
+    // languages' letters. Characters with no ASCII form are removed.
+    public static function ascii(
+        string $value,
+        string $language = 'en',
+    ): string {
+        return self::toAscii($value, $language, '');
+    }
+
+    // Transliterate a string to its closest ASCII representation,
+    // replacing each character that has none with $unknown. Strict and
+    // lenient modes both use ICU, as voku's strict mode does when intl is
+    // installed.
+    public static function transliterate(
+        string $string,
+        ?string $unknown = '?',
+        /* HAKANA_IGNORE[UnusedParameter] Both modes use ICU. */
+        ?bool $strict = false,
+    ): string {
+        return self::toAscii($string, null, $unknown ?? '');
+    }
+
+    // Translate the given message to a Stringable, through the Lang
+    // facade's translator (Laravel's __()). A key that resolves to a group
+    // of lines gives the key.
+    public static function trans(
+        string $key,
+        dict<arraykey, mixed> $replace = dict[],
+        ?string $locale = null,
+    ): Stringable {
+        $line = \Illuminate\Support\Facades\Lang::get($key, $replace, $locale);
+        return new Stringable($line is string ? $line : $key);
     }
 
     // Determine if a given string is 7 bit ASCII, as voku's
@@ -1136,7 +1271,7 @@ final class Str {
     }
 
     // Replace the given value in the given strings regardless of case.
-    private static function replaceWhileIgnoringCase(
+    protected static function replaceWhileIgnoringCase(
         StringOrList $search,
         StringOrList $replace,
         vec<string> $subjects,
@@ -1413,17 +1548,17 @@ final class Str {
         return Str\join($words, ' ');
     }
 
-    // Generate a URL friendly "slug" from a given string. Laravel first
-    // transliterates the title to ASCII in the given language with voku,
-    // which is not ported, so letters outside ASCII are kept.
+    // Generate a URL friendly "slug" from a given string, transliterated
+    // to ASCII in the given language unless it is null.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public static function slug(
         string $title,
         string $separator = '-',
-        /* HAKANA_IGNORE[UnusedParameter] There is no transliteration to ASCII. */
         ?string $language = 'en',
         dict<string, string> $dictionary = dict['@' => 'at'],
     ): string {
+        if ($language is nonnull) $title = self::ascii($title, $language);
+
         // Convert all dashes/underscores into separator
         $flip = $separator === '-' ? '_' : '-';
         $title = self::pregReplace(
@@ -1973,6 +2108,33 @@ final class Str {
     ): ?string {
         /* HAKANA_IGNORE[NonLiteralRegex] Patterns built as Laravel builds them. */
         return \preg_replace($pattern, $replacement, $subject) as ?string;
+    }
+
+    private static function toAscii(
+        string $value,
+        ?string $language,
+        string $unknown,
+    ): string {
+        if ($value === '') return '';
+        $map = $language is null
+            ? null
+            : self::ASCII_LANGUAGE_MAPS[$language] ?? null;
+        if ($map is nonnull) $value = Str\replace_every($value, $map);
+        $value = Str\replace_every($value, self::ASCII_ENCLOSED_NUMBERS);
+        $transliterator = self::$transliterator;
+        if ($transliterator is null) {
+            $transliterator =
+                \Transliterator::create('NFKC; Any-Latin; Latin-ASCII');
+            self::$transliterator = $transliterator;
+        }
+        $transliterated = $transliterator?->transliterate($value);
+        if ($transliterated is string) $value = $transliterated;
+        return self::pregReplaceCallback(
+            '/[^\x00-\x7F]/u',
+            $_ ==> $unknown,
+            $value,
+        ) ??
+            '';
     }
 
     private static function pregReplaceCallback(

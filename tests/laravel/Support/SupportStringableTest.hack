@@ -9,14 +9,14 @@ use namespace HH\Lib\Str as HStr;
  * Port of laravel/framework tests/Support/SupportStringableTest.php.
  *
  * Left out, with the Stringable methods they cover:
- * - testAscii, testTransliterate, testAsciiWithSpecificLocale: ascii()
- *   and transliterate() need voku.
  * - testMarkdown, testInlineMarkdown: CommonMark is not ported.
- * - testToDate, testToDateThrowsException: toDate() needs Carbon.
- * - testArrayAccess: Hack has no ArrayAccess.
- * - testEncryptAndDecrypt: encrypt() and decrypt() need an encrypter
- *   facade.
  * - testDump: dump() needs VarDumper.
+ *
+ * toDate() returns a DateTimeImmutable, so testToDate compares timestamps
+ * and dates under a UTC default zone, and testToDateThrowsException
+ * expects an InvalidArgumentException; testArrayAccess calls offsetGet and
+ * offsetExists, and adds offsetSet, negative offsets and offsetUnset; testEncryptAndDecrypt swaps an Encrypter into the Crypt
+ * facade.
  *
  * Within ported tests: (string) casts are toString(); null and numeric
  * arguments, which Hack's types reject, are passed as the strings
@@ -3028,6 +3028,105 @@ final class SupportStringableTest extends TestCase {
             (string)\hash('sha256', 'foobarbaz'),
             $this->stringable('foobarbaz')->hash('sha256')->toString(),
         );
+    }
+
+    public function testAscii(): void {
+        self::assertSame('@', $this->stringable('@')->ascii()->toString());
+        self::assertSame('u', $this->stringable('ü')->ascii()->toString());
+    }
+
+    public function testTransliterate(): void {
+        self::assertSame(
+            'HHH',
+            $this->stringable('🎂🚧🏆')->transliterate('H')->toString(),
+        );
+        self::assertSame(
+            'Hello',
+            $this->stringable('🎂')->transliterate('Hello')->toString(),
+        );
+    }
+
+    public function testAsciiWithSpecificLocale(): void {
+        self::assertSame(
+            'h H sht Sht a A ia yo',
+            $this->stringable('х Х щ Щ ъ Ъ иа йо')
+                ->ascii('bg')
+                ->toString(),
+        );
+        self::assertSame(
+            'ae oe ue Ae Oe Ue',
+            $this->stringable('ä ö ü Ä Ö Ü')->ascii('de')->toString(),
+        );
+    }
+
+    public function testToDate(): void {
+        $zone = \date_default_timezone_get();
+        \date_default_timezone_set('UTC');
+        try {
+            $current = new \DateTimeImmutable('2020-01-01 16:30:25');
+
+            self::assertSame(
+                $current->getTimestamp(),
+                $this->stringable('20-01-01 16:30:25')
+                    ->toDate()
+                    ->getTimestamp(),
+            );
+            self::assertSame(
+                $current->getTimestamp(),
+                $this->stringable('1577896225')->toDate('U')->getTimestamp(),
+            );
+            self::assertSame(
+                $current->getTimestamp(),
+                $this->stringable('20-01-01 13:30:25')
+                    ->toDate(null, 'America/Santiago')
+                    ->getTimestamp(),
+            );
+
+            self::assertSame(
+                $current->format('Y-m-d'),
+                $this->stringable('2020-01-01')->toDate()->format('Y-m-d'),
+            );
+            self::assertSame(
+                '16:30:25',
+                $this->stringable('16:30:25')->toDate()->format('H:i:s'),
+            );
+        } finally {
+            \date_default_timezone_set($zone);
+        }
+    }
+
+    public function testToDateThrowsException(): void {
+        self::assertThrows(
+            \InvalidArgumentException::class,
+            () ==> $this->stringable('not a date')->toDate(),
+        );
+    }
+
+    public function testArrayAccess(): void {
+        $str = $this->stringable('my string');
+        self::assertSame('m', $str->offsetGet(0));
+        self::assertSame('t', $str->offsetGet(4));
+        self::assertTrue($str->offsetExists(2));
+        self::assertFalse($str->offsetExists(10));
+
+        $str->offsetSet(0, 'M');
+        self::assertSame('My string', $str->toString());
+        self::assertSame('g', $str->offsetGet(-1));
+        self::assertThrows(\Error::class, () ==> $str->offsetUnset(0));
+    }
+
+    public function testEncryptAndDecrypt(): void {
+        \Illuminate\Support\Facades\Crypt::swap(
+            new \Illuminate\Encryption\Encrypter(HStr\repeat('b', 16)),
+        );
+        try {
+            $encrypted = $this->stringable('foo')->encrypt();
+
+            self::assertNotSame('foo', $encrypted->value());
+            self::assertSame('foo', $encrypted->decrypt()->value());
+        } finally {
+            \Illuminate\Support\Facades\Facade::clearResolvedInstances();
+        }
     }
 }
 
