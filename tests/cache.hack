@@ -193,7 +193,7 @@ async function cache_maintenance_contract(
     $console = Application::configure()
         ->withMaintenanceMode($writer)
         ->create()
-        ->service<ConsoleKernel>();
+        ->get<ConsoleKernel>();
     $app = Application::configure()
         ->withMaintenanceMode($reader)
         ->withRouting(($router, $_services) ==> {

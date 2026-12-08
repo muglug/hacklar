@@ -20,7 +20,7 @@ final class PersistentDeferredProvider
     extends ServiceProvider
     implements DeferrableProvider {
     public function provides(): vec<class<nonnull>> {
-        $this->app->service<ManifestCacheTrace>()->inspected++;
+        $this->app->get<ManifestCacheTrace>()->inspected++;
         return vec[
             PersistentProviderService::class,
             PersistentProviderAlias::class,
@@ -34,7 +34,7 @@ final class PersistentDeferredProvider
 
     <<__Override>>
     public function register(): void {
-        $this->app->service<ManifestCacheTrace>()->steps[] = 'deferred';
+        $this->app->get<ManifestCacheTrace>()->steps[] = 'deferred';
         $this->app->withServices($services ==> {
             $services->singleton<PersistentProviderService>(
                 $_ ==> new PersistentProviderService(),
@@ -50,14 +50,14 @@ final class PersistentDeferredProvider
 final class PersistentFirstProvider extends ServiceProvider {
     <<__Override>>
     public function register(): void {
-        $this->app->service<ManifestCacheTrace>()->steps[] = 'first';
+        $this->app->get<ManifestCacheTrace>()->steps[] = 'first';
     }
 }
 
 final class PersistentSecondProvider extends ServiceProvider {
     <<__Override>>
     public function register(): void {
-        $this->app->service<ManifestCacheTrace>()->steps[] = 'second';
+        $this->app->get<ManifestCacheTrace>()->steps[] = 'second';
     }
 }
 
@@ -102,14 +102,14 @@ async function manifest_cache_reuses_declared_providers(
     $bytes = \file_get_contents($file) as string;
     $warmTrace = new ManifestCacheTrace();
     $warm = cached_manifest_application($root, $warmTrace, $providers, $file);
-    $response = await $warm->service<HttpKernel>()
+    $response = await $warm->get<HttpKernel>()
         ->handle(new Request('GET', '/provider-cache'));
     invariant(
         $response->body === 'ok' &&
             $warmTrace->inspected === 0 &&
             $warmTrace->steps === vec['first', 'second', 'deferred'] &&
-            \spl_object_hash($warm->service<PersistentProviderAlias>()) ===
-                \spl_object_hash($warm->service<PersistentProviderService>()) &&
+            \spl_object_hash($warm->get<PersistentProviderAlias>()) ===
+                \spl_object_hash($warm->get<PersistentProviderService>()) &&
             \file_get_contents($file) === $bytes,
         'Warm HTTP bootstrap restores typed providers and service and event indexes without probing metadata',
     );
@@ -235,7 +235,7 @@ async function manifest_cache_explicit_event_registration(
         PersistentDeferredProvider::class,
         vec[RequestHandled::class],
     );
-    $response = await $app->service<HttpKernel>()
+    $response = await $app->get<HttpKernel>()
         ->handle(new Request('GET', '/provider-cache'));
     invariant(
         $response->body === 'ok' && $trace->steps === vec['deferred'],

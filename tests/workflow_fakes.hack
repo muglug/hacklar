@@ -52,7 +52,7 @@ async function fake_workflow_http_and_transactions(
         })
         ->create();
     $fake = new \Laravel\Workflow\Testing\FakeWorkflows(
-        $app->service<Hacklar\JobQueue>(),
+        $app->get<Hacklar\JobQueue>(),
         keyset['fake.notice', 'live.notice'],
         keyset['live.notice'],
     );

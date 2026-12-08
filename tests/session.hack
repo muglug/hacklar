@@ -2930,7 +2930,7 @@ async function session_manager_application(
     \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
     $app = \App\application($db);
-    $manager = $app->service<\Illuminate\Session\SessionManager>();
+    $manager = $app->get<\Illuminate\Session\SessionManager>();
     invariant(
         $manager->getDefaultDriver() ===
             \App\setting('SESSION_DRIVER', 'database') &&

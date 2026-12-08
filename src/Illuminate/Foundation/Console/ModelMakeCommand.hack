@@ -87,7 +87,7 @@ final class ModelMakeCommand extends \Illuminate\Console\GeneratorCommand {
             "\n",
         );
 
-        $services = $this->laravel->container();
+        $services = $this->laravel;
         $process = $services->bound<Process>()
             ? $services->get<Process>()
             : new Process();

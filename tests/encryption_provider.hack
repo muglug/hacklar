@@ -61,9 +61,9 @@ async function configured_encryption_provider_contract(): Awaitable<void> {
         'HTTP startup registers the provider and leaves key resolution lazy',
     );
     $result = await $app->handle(new Request('GET', '/decrypt'));
-    $concrete = $app->service<Encrypter>();
-    $contract = $app->service<EncrypterContract>();
-    $strings = $app->service<StringEncrypter>();
+    $concrete = $app->get<Encrypter>();
+    $contract = $app->get<EncrypterContract>();
+    $strings = $app->get<StringEncrypter>();
     invariant(
         $result->status === 200 &&
             $result->body === 'encoded' &&
@@ -83,11 +83,11 @@ async function configured_encryption_provider_contract(): Awaitable<void> {
     );
 
     $app->withServices($services ==> $services->forgetInstance<Encrypter>());
-    $rebuilt = $app->service<EncrypterContract>();
+    $rebuilt = $app->get<EncrypterContract>();
     invariant(
         $rebuilt !== $concrete &&
-            $rebuilt === $app->service<Encrypter>() &&
-            $rebuilt === $app->service<StringEncrypter>(),
+            $rebuilt === $app->get<Encrypter>() &&
+            $rebuilt === $app->get<StringEncrypter>(),
         'Contract resolution follows the active shared concrete binding',
     );
 }
@@ -111,14 +111,14 @@ function missing_key_contract(): void {
         $services->instance<EncryptionConfig>(new EncryptionConfig($key));
     });
     invariant(
-        $app->service<EncrypterContract>()->getKey() === $key,
+        $app->get<EncrypterContract>()->getKey() === $key,
         'Failed resolution can recover after an explicit key is configured',
     );
 }
 
 function expect_missing_key(Application $app): void {
     try {
-        $unexpected = $app->service<EncrypterContract>();
+        $unexpected = $app->get<EncrypterContract>();
         invariant_violation(
             'Unexpected encryption service %s',
             \get_class($unexpected),
@@ -158,7 +158,7 @@ function environment_encryption_provider_contract(): void {
         $app->boot();
         $legacy = EncryptionConfig::configured();
         invariant(
-            $app->service<EncrypterContract>()->getAllKeys() ===
+            $app->get<EncrypterContract>()->getAllKeys() ===
                 $legacy->getAllKeys() &&
                 $legacy->getAllKeys() === vec[$key, $old],
             'The environment adapter supports both typed provider and existing callers',

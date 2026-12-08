@@ -38,7 +38,7 @@ final class ArtisanCommandTest extends ApplicationTestCase {
     <<__Override>>
     public async function createApplication(): Awaitable<Application> {
         $app = await parent::createApplication();
-        $app->container()->extend<Artisan>(($console, $_) ==> {
+        $app->extend<Artisan>(($console, $_) ==> {
             self::registerCommands($console, $this);
             return $console;
         });

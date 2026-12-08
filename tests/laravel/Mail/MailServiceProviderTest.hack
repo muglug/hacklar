@@ -36,12 +36,12 @@ final class MailServiceProviderTest extends TestCase {
 
     public function testProviderBindsTheManagerAndTheDefaultMailer(): void {
         $app = self::app();
-        $manager = $app->service<MailManager>();
-        self::assertSame($manager, $app->service<Factory>());
+        $manager = $app->get<MailManager>();
+        self::assertSame($manager, $app->get<Factory>());
         self::assertSame('array', $manager->getDefaultDriver());
-        $mailer = $app->service<Mailer>();
+        $mailer = $app->get<Mailer>();
         self::assertSame($manager->mailer(), $mailer);
-        self::assertSame($mailer, $app->service<MailerContract>());
+        self::assertSame($mailer, $app->get<MailerContract>());
     }
 
     public function testProviderIsDeferred(): void {

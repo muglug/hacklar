@@ -349,7 +349,7 @@ async function router_patterns_and_middleware_groups(): Awaitable<void> {
             );
             $routes->get('/users/{id}', $ok)->name('admin.user');
         });
-    $user = $router->getRouteByName('admin.user');
+    $user = ($router->getRoutes()->getByName('admin.user') as nonnull);
     $matched = new Ref(vec[]);
     $router->matched(async $event ==> {
         $matched->value[] = tuple(
@@ -380,7 +380,9 @@ async function router_patterns_and_middleware_groups(): Awaitable<void> {
             $admin->status === 200 &&
             $inside->value === tuple(true, '/admin', 1) &&
             $user->setWheres(dict['id' => $digits])->getPrefix() === '/admin' &&
-            $router->getRouteByName('admin.user')->wheres ===
+            (
+                $router->getRoutes()->getByName('admin.user') as nonnull
+            )->wheres ===
                 dict['id' => $digits] &&
             !$router->hasGroupStack() &&
             $router->getGroupStack() === vec[] &&
@@ -581,7 +583,10 @@ async function route_groups_tests(): Awaitable<void> {
         ->metadata(dict['version' => 2]);
     invariant(
         $replacement->getName() === 'replace' &&
-            $router->getRouteByName('replace')->getMetadata('version') === 2,
+            (
+                $router->getRoutes()->getByName('replace') as nonnull
+            )->getMetadata('version') ===
+                2,
         'Replacing a named route updates the named lookup',
     );
     await grouped_routes();

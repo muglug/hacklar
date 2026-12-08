@@ -566,20 +566,10 @@ final class Router
         );
     }
 
-    public function getRouteByName(string $name): Route {
-        $route = $this->findRouteByName($name);
+    private function getRouteByName(string $name): Route {
+        $route = $this->routes->getByName($name);
         if ($route is nonnull) return $route;
         throw new \OutOfBoundsException('Unknown route '.$name);
-    }
-
-    public function findRouteByName(string $name): ?Route {
-        return $this->routes->getByName($name);
-    }
-
-    public function getRouteByAction(string $action): Route {
-        $route = $this->routes->getByAction($action);
-        if ($route is nonnull) return $route;
-        throw new \InvalidArgumentException('Action '.$action.' not defined.');
     }
 
     public function url(
@@ -894,7 +884,10 @@ final class Router
 
     public function has(string ...$names): bool {
         return !C\is_empty($names) &&
-            C\every($names, $name ==> $this->findRouteByName($name) is nonnull);
+            C\every(
+                $names,
+                $name ==> $this->routes->getByName($name) is nonnull,
+            );
     }
 
     public function current(): ?Route {

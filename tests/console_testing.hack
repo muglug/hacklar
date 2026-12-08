@@ -114,12 +114,12 @@ final class ConsoleRouteSteps {
 final class ConsoleRouteTestProvider extends ServiceProvider {
     <<__Override>>
     public function register(): void {
-        $this->app->service<ConsoleRouteSteps>()->events[] = 'register';
+        $this->app->get<ConsoleRouteSteps>()->events[] = 'register';
     }
 
     <<__Override>>
     public function boot(): void {
-        $this->app->service<ConsoleRouteSteps>()->events[] = 'boot';
+        $this->app->get<ConsoleRouteSteps>()->events[] = 'boot';
     }
 }
 
@@ -187,9 +187,9 @@ async function configured_console_routes_contract(): Awaitable<void> {
         ->withRouting(null, shape('commands' => $primary))
         ->withCommands(vec[$primary, console_retry_route<>]);
     $app = $builder->create();
-    $kernel = $app->service<ConsoleKernelContract>();
+    $kernel = $app->get<ConsoleKernelContract>();
     invariant(
-        $kernel === $app->service<Kernel>() &&
+        $kernel === $app->get<Kernel>() &&
             $steps->events === vec[] &&
             !$app->isBooted(),
         'Resolving the console kernel leaves the provider stages and registry pending',
@@ -207,7 +207,7 @@ async function configured_console_routes_contract(): Awaitable<void> {
         );
     }
 
-    $registry = $app->service<ConsoleApplication>();
+    $registry = $app->get<ConsoleApplication>();
     await artisan($registry, vec['file:partial'])->assertExitCode(2)->run();
     await artisan($registry, vec['base', '--', '--literal'])
         ->assertSuccessful()
@@ -250,7 +250,7 @@ async function configured_console_routes_contract(): Awaitable<void> {
                     'recovered',
                     'late',
                 ] &&
-            $app->service<ConsoleApplication>() === $registry,
+            $app->get<ConsoleApplication>() === $registry,
         'A failed file retries without replacing the registry or replaying any successful loader',
     );
 }

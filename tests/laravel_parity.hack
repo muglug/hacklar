@@ -156,7 +156,7 @@ final class ProviderSteps {
 final class ParityProvider extends Support\ServiceProvider {
     <<__Override>>
     public function register(): void {
-        $log = $this->app->service<ProviderSteps>();
+        $log = $this->app->get<ProviderSteps>();
         $log->steps[] = 'register';
         $this->app->withServices(
             $services ==> $services->instance<ParityService>(
@@ -173,19 +173,19 @@ final class ParityProvider extends Support\ServiceProvider {
 
     <<__Override>>
     public function boot(): void {
-        $this->app->service<ProviderSteps>()->steps[] = 'provider boot';
+        $this->app->get<ProviderSteps>()->steps[] = 'provider boot';
     }
 }
 
 final class LateParityProvider extends Support\ServiceProvider {
     <<__Override>>
     public function register(): void {
-        $this->app->service<ProviderSteps>()->steps[] = 'late register';
+        $this->app->get<ProviderSteps>()->steps[] = 'late register';
     }
 
     <<__Override>>
     public function boot(): void {
-        $this->app->service<ProviderSteps>()->steps[] = 'late boot';
+        $this->app->get<ProviderSteps>()->steps[] = 'late boot';
     }
 }
 

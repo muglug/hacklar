@@ -54,11 +54,11 @@ final class FoundationDocsCommandTest extends ApplicationTestCase {
     <<__Override>>
     public async function createApplication(): Awaitable<Application> {
         $app = await parent::createApplication();
-        $app->container()->singleton<\Illuminate\Http\Client\Factory>(
+        $app->singleton<\Illuminate\Http\Client\Factory>(
             $_ ==> new \Illuminate\Http\Client\Factory(),
         );
         $command = $this->command($app);
-        $app->container()->singleton<Artisan>($_ ==> {
+        $app->singleton<Artisan>($_ ==> {
             $console = new Artisan();
             $command->register($console);
             return $console;
@@ -69,7 +69,7 @@ final class FoundationDocsCommandTest extends ApplicationTestCase {
     <<__Override>>
     protected function setUp(): void {
         $this->openedUrl = null;
-        Facade::setFacadeApplication($this->app()->container());
+        Facade::setFacadeApplication($this->app());
         Http::preventStrayRequests();
         Http::fake(dict[
             'https://laravel.com/docs/8.x/index.json' => Http::response(

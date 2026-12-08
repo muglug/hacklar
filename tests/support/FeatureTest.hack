@@ -94,7 +94,7 @@ final class FeatureTest extends \Illuminate\Foundation\Testing\TestCase {
         keyset<string> $except = keyset[],
     ): \Illuminate\Support\Testing\Fakes\QueueFake {
         return new \Illuminate\Support\Testing\Fakes\QueueFake(
-            $this->app->service<\Hacklar\JobQueue>(),
+            $this->app->get<\Hacklar\JobQueue>(),
             $only,
             $except,
         );

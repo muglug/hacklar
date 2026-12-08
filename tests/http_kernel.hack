@@ -80,8 +80,8 @@ async function default_http_kernel_contract(): Awaitable<void> {
         $trace->value[] = 'booted';
     });
 
-    $kernel = $app->service<Kernel>();
-    $contract = $app->service<HttpKernel>();
+    $kernel = $app->get<Kernel>();
+    $contract = $app->get<HttpKernel>();
     invariant(
         $kernel === $contract && $contract->getApplication() === $app,
         'The contract resolves the shared kernel for the application',
@@ -180,7 +180,7 @@ async function http_kernel_client_contract(): Awaitable<void> {
             });
         })
             ->create();
-        $probe = new RecordingHttpKernel($app->service<Kernel>());
+        $probe = new RecordingHttpKernel($app->get<Kernel>());
         $app->withServices(
             $services ==> $services->instance<HttpKernel>($probe),
         );

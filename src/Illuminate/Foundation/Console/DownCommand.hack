@@ -46,7 +46,7 @@ final class DownCommand extends \Illuminate\Console\Command {
             $payload = await $this->getDownFilePayload($input);
             await $mode->activate($payload);
             await $this->app
-                ->service<MaintenanceModeEvents>()
+                ->get<MaintenanceModeEvents>()
                 ->dispatcher
                 ->dispatch(new MaintenanceModeEnabled());
         } catch (CommandUsageError $error) {

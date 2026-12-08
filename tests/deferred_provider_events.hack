@@ -45,7 +45,7 @@ final class HttpEventProvider
 
     <<__Override>>
     public function register(): void {
-        $trace = $this->app->service<ProviderEventTrace>();
+        $trace = $this->app->get<ProviderEventTrace>();
         $trace->steps[] = 'http register';
         \HH\Asio\join($trace->signals->dispatch(new ExplicitProviderSignal()));
         $this->app->withServices($services ==> {
@@ -55,7 +55,7 @@ final class HttpEventProvider
             $services->alias<EventProviderService, EventProviderAlias>();
         });
         $this->app
-            ->service<HttpLifecycleEvents>()
+            ->get<HttpLifecycleEvents>()
             ->dispatcher
             ->listen(async $event ==> {
                 if ($event is RequestHandled) $trace->steps[] = 'http listener';
@@ -64,7 +64,7 @@ final class HttpEventProvider
 
     <<__Override>>
     public function boot(): void {
-        $trace = $this->app->service<ProviderEventTrace>();
+        $trace = $this->app->get<ProviderEventTrace>();
         $trace->steps[] = 'http boot';
         if ($trace->failBoot)
             throw new \RuntimeException('Deferred boot failed');
@@ -85,10 +85,10 @@ final class ConsoleEventProvider
 
     <<__Override>>
     public function register(): void {
-        $trace = $this->app->service<ProviderEventTrace>();
+        $trace = $this->app->get<ProviderEventTrace>();
         $trace->steps[] = 'console register';
         $this->app
-            ->service<Artisan>()
+            ->get<Artisan>()
             ->events()
             ->listen(async $event ==> {
                 if ($event is CommandStarting)
@@ -98,7 +98,7 @@ final class ConsoleEventProvider
 
     <<__Override>>
     public function boot(): void {
-        $this->app->service<ProviderEventTrace>()->steps[] = 'console boot';
+        $this->app->get<ProviderEventTrace>()->steps[] = 'console boot';
     }
 }
 
@@ -116,7 +116,7 @@ final class SignalEventProvider
 
     <<__Override>>
     public function register(): void {
-        $trace = $this->app->service<ProviderEventTrace>();
+        $trace = $this->app->get<ProviderEventTrace>();
         $trace->steps[] = 'signal register';
         $trace->signals->listen(async $_event ==> {
             $trace->steps[] = 'signal listener';
@@ -125,14 +125,14 @@ final class SignalEventProvider
 
     <<__Override>>
     public function boot(): void {
-        $this->app->service<ProviderEventTrace>()->steps[] = 'signal boot';
+        $this->app->get<ProviderEventTrace>()->steps[] = 'signal boot';
     }
 }
 
 final class EagerListeningProvider extends ServiceProvider {
     <<__Override>>
     public function register(): void {
-        $trace = $this->app->service<ProviderEventTrace>();
+        $trace = $this->app->get<ProviderEventTrace>();
         $trace->signals->listen(async $_event ==> {
             $trace->steps[] = 'eager listener';
         });
@@ -142,7 +142,7 @@ final class EagerListeningProvider extends ServiceProvider {
 final class EagerEmittingProvider extends ServiceProvider {
     <<__Override>>
     public function register(): void {
-        $trace = $this->app->service<ProviderEventTrace>();
+        $trace = $this->app->get<ProviderEventTrace>();
         $trace->steps[] = 'eager register';
         \HH\Asio\join($trace->signals->dispatch(new EagerProviderSignal()));
     }
@@ -174,7 +174,7 @@ async function event_provider_http_retry(): Awaitable<void> {
         );
         $trace->steps[] = 'registered';
     });
-    $http = $app->service<HttpKernel>();
+    $http = $app->get<HttpKernel>();
     try {
         await $http->handle(new Request('GET', '/probe'));
         invariant_violation('Expected the provider boot exception');
@@ -193,8 +193,8 @@ async function event_provider_http_retry(): Awaitable<void> {
     invariant(
         $response->body === 'ok' &&
             !$app->isDeferredService(EventProviderAlias::class) &&
-            \spl_object_hash($app->service<EventProviderAlias>()) ===
-                \spl_object_hash($app->service<EventProviderService>()) &&
+            \spl_object_hash($app->get<EventProviderAlias>()) ===
+                \spl_object_hash($app->get<EventProviderService>()) &&
             $trace->steps ===
                 vec[
                     'registered',
@@ -235,8 +235,8 @@ async function event_provider_http_retry(): Awaitable<void> {
     $otherTrace = new ProviderEventTrace();
     $other = event_provider_application($otherTrace);
     $other->boot();
-    $service = $other->service<EventProviderAlias>();
-    $otherResponse = await $other->service<HttpKernel>()
+    $service = $other->get<EventProviderAlias>();
+    $otherResponse = await $other->get<HttpKernel>()
         ->handle(new Request('GET', '/probe'));
     invariant(
         $service is EventProviderService &&
@@ -359,7 +359,7 @@ async function event_provider_console(): Awaitable<void> {
             });
         })
         ->create();
-    $kernel = $app->service<ConsoleKernel>();
+    $kernel = $app->get<ConsoleKernel>();
 
     $firstStatus = await $kernel->handle(vec['probe:event-provider']);
     $secondStatus = await $kernel->handle(vec['probe:event-provider']);

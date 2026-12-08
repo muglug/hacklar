@@ -256,10 +256,7 @@ final class MakesHttpRequestsTest extends ApplicationTestCase {
         ));
     }
     private function sessionRoutes(): void {
-        $manager = new \Illuminate\Session\SessionManager(
-            $this->app->container(),
-            'array',
-        );
+        $manager = new \Illuminate\Session\SessionManager($this->app, 'array');
         $this->app->instance<\Illuminate\Session\SessionManager>($manager);
         $start = new \Illuminate\Session\Middleware\StartSession($manager);
         $this->app

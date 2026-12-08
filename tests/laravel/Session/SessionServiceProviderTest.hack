@@ -32,7 +32,7 @@ final class SessionServiceProviderTest extends TestCase {
             ->create();
         $app->register(new SessionServiceProvider($app));
 
-        $manager = $app->service<SessionManager>();
+        $manager = $app->get<SessionManager>();
         self::assertSame('array', $manager->getDefaultDriver());
         $config = $manager->getSessionConfig();
         self::assertSame(30, $config['lifetime'] ?? null);
@@ -45,10 +45,7 @@ final class SessionServiceProviderTest extends TestCase {
         $options = $config['cookie_options'] ?? shape();
         self::assertSame('Strict', $options['same_site'] ?? null);
         self::assertTrue($options['secure'] ?? false);
-        self::assertInstanceOf(
-            StartSession::class,
-            $app->service<StartSession>(),
-        );
+        self::assertInstanceOf(StartSession::class, $app->get<StartSession>());
     }
 }
 

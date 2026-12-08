@@ -23,20 +23,20 @@ final class ProbeBootstrapper extends \Hacklar\Bootstrapper {
             $app->hasBeenBootstrapped(),
             'Bootstrap marks the application before running a stage',
         );
-        $app->service<BootstrapSteps>()->events[] = 'probe';
+        $app->get<BootstrapSteps>()->events[] = 'probe';
     }
 }
 
 final class BootstrapTestProvider extends ServiceProvider {
     <<__Override>>
     public function register(): void {
-        $this->app->service<BootstrapSteps>()->events[] = 'register';
+        $this->app->get<BootstrapSteps>()->events[] = 'register';
         $this->app->boot();
     }
 
     <<__Override>>
     public function boot(): void {
-        $this->app->service<BootstrapSteps>()->events[] = 'boot';
+        $this->app->get<BootstrapSteps>()->events[] = 'boot';
     }
 }
 
@@ -88,7 +88,7 @@ final class VendorAssetsProvider extends ServiceProvider {
 final class RetryBootstrapProvider extends ServiceProvider {
     <<__Override>>
     public function register(): void {
-        $steps = $this->app->service<BootstrapSteps>();
+        $steps = $this->app->get<BootstrapSteps>();
         $steps->attempts++;
         if ($steps->attempts === 1)
             throw new \DomainException('Temporary registration failure');
@@ -97,7 +97,7 @@ final class RetryBootstrapProvider extends ServiceProvider {
 
     <<__Override>>
     public function boot(): void {
-        $this->app->service<BootstrapSteps>()->events[] = 'retry boot';
+        $this->app->get<BootstrapSteps>()->events[] = 'retry boot';
     }
 }
 
@@ -357,7 +357,7 @@ function application_container_forwarding(): void {
             $app->has<BootstrapSteps>() &&
             $app->make<BootstrapSteps>() === $steps &&
             $app->get<BootstrapSteps>() === $steps &&
-            $app->container()->get<BootstrapSteps>() === $steps &&
+            $app->get<BootstrapSteps>() === $steps &&
             vec($app->tagged('steps')) === vec[$steps] &&
             $app->factory<BootstrapSteps>()() === $steps,
         'The application forwards container calls to its container',
@@ -626,10 +626,10 @@ async function foundation_bootstrap_tests(): Awaitable<void> {
         'Building the application leaves bootstrap work pending',
     );
     $app->beforeBootstrapping(ProbeBootstrapper::class, $application ==> {
-        $application->service<BootstrapSteps>()->events[] = 'before probe';
+        $application->get<BootstrapSteps>()->events[] = 'before probe';
     });
     $app->afterBootstrapping(ProbeBootstrapper::class, $application ==> {
-        $application->service<BootstrapSteps>()->events[] = 'after probe';
+        $application->get<BootstrapSteps>()->events[] = 'after probe';
     });
     $app->bootstrapWith(vec[ProbeBootstrapper::class]);
     invariant(

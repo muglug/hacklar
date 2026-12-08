@@ -204,9 +204,9 @@ async function queue_routed_bus_dispatch(Connection $db): Awaitable<void> {
 
 async function after_response_bus_dispatch(Connection $db): Awaitable<void> {
     $app = \App\application($db);
-    $bus = $app->service<Dispatcher>();
-    $contract = $app->service<DispatcherContract>();
-    $queue = $app->service<JobQueue>();
+    $bus = $app->get<Dispatcher>();
+    $contract = $app->get<DispatcherContract>();
+    $queue = $app->get<JobQueue>();
     $trace = new Ref<vec<string>>(vec[]);
     $queue->register('bus.after-response', async $label ==> {
         $trace->value[] = $label;
@@ -253,7 +253,7 @@ async function after_response_bus_dispatch(Connection $db): Awaitable<void> {
         });
     });
 
-    $kernel = $app->service<Kernel>();
+    $kernel = $app->get<Kernel>();
     $first = new Request('GET', '/bus-defer-a');
     $firstResponse = await $kernel->handle($first);
     invariant($trace->value === vec[], 'Handling does not dispatch early');
@@ -353,26 +353,26 @@ async function direct_bus_contract(): Awaitable<void> {
 
 async function application_bus_contract(Connection $db): Awaitable<void> {
     $app = \App\application($db);
-    $bus = $app->service<DispatcherContract>();
-    $queueing = $app->service<QueueingDispatcher>();
+    $bus = $app->get<DispatcherContract>();
+    $queueing = $app->get<QueueingDispatcher>();
     invariant(
-        $app->service<Dispatcher>() === $bus && $bus === $queueing,
+        $app->get<Dispatcher>() === $bus && $bus === $queueing,
         'Both bus contracts resolve the shared application dispatcher',
     );
-    $manager = $app->service<\Illuminate\Queue\QueueManager>();
+    $manager = $app->get<\Illuminate\Queue\QueueManager>();
     $manager->route('bus.app-routed', 'reports', 'sync');
     $manager->forward('reports', 'reports-v2', null);
     $routedCommand =
         new QueuedCommand(shape('name' => 'bus.app-routed', 'payload' => 'x'));
     invariant(
-        $app->service<Dispatcher>()
+        $app->get<Dispatcher>()
             ->resolveConnectionFromQueueRoute($routedCommand) ===
             'sync' &&
             $manager->queueRoutes()->forwardedQueue('reports') === 'reports-v2',
         'The application dispatcher reads the queue manager routes',
     );
 
-    $queue = $app->service<JobQueue>();
+    $queue = $app->get<JobQueue>();
     $delivered = new Ref<vec<(string, string, bool)>>(vec[]);
     $job = new TypedJob('bus.typed', new JobPayload<string>(
         $value ==> $value,
@@ -438,7 +438,7 @@ async function application_bus_contract(Connection $db): Awaitable<void> {
         'Both paths preserve queue fake interception and the wire payload',
     );
 
-    $registry = $app->service<QueueConnections>();
+    $registry = $app->get<QueueConnections>();
     $priority = $registry->open($db, 'database', 'bus-priority');
     $id = await $queueing->dispatchToQueue(new QueuedCommand(
         shape('name' => 'announce', 'payload' => 'priority', 'delay' => 60),

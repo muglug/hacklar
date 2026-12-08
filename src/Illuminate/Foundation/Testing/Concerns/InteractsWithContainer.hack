@@ -26,7 +26,7 @@ trait InteractsWithContainer {
     // Remove an instance registered with instance() or swap().
     /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     protected function forgetMock<reify T as nonnull>(): this {
-        $this->app()->container()->forgetInstance<T>();
+        $this->app()->forgetInstance<T>();
         return $this;
     }
 }

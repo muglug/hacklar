@@ -17,6 +17,6 @@ class RegisterFacades extends \Hacklar\Bootstrapper {
     public function bootstrap(Application $app): void {
         Facade::clearResolvedInstances();
 
-        Facade::setFacadeApplication($app->container());
+        Facade::setFacadeApplication($app);
     }
 }

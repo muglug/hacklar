@@ -754,9 +754,9 @@ function application(
             );
         });
     $app = $builder->create();
-    $sessions = $app->service<\Illuminate\Session\Middleware\StartSession>();
+    $sessions = $app->get<\Illuminate\Session\Middleware\StartSession>();
     $sessionConfig =
-        $app->service<\Illuminate\Session\SessionManager>()->getSessionConfig();
+        $app->get<\Illuminate\Session\SessionManager>()->getSessionConfig();
     $sessionCookie =
         $sessionConfig['cookie'] ?? \Illuminate\Session\Store::COOKIE;
     $builder->withMiddleware(async ($request, $next) ==> {

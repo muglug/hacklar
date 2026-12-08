@@ -26,13 +26,13 @@ final class ManifestDeferredProvider
     extends ServiceProvider
     implements DeferrableProvider {
     public function provides(): vec<class<nonnull>> {
-        $this->app->service<ProviderManifestProbe>()->inspections++;
+        $this->app->get<ProviderManifestProbe>()->inspections++;
         return vec[ManifestDeferredService::class, ManifestServiceAlias::class];
     }
 
     <<__Override>>
     public function register(): void {
-        $this->app->service<ProviderManifestProbe>()->phases[] =
+        $this->app->get<ProviderManifestProbe>()->phases[] =
             'deferred register';
         $this->app->withServices($services ==> {
             $services->singleton<ManifestDeferredService>(
@@ -44,8 +44,7 @@ final class ManifestDeferredProvider
 
     <<__Override>>
     public function boot(): void {
-        $this->app->service<ProviderManifestProbe>()->phases[] =
-            'deferred boot';
+        $this->app->get<ProviderManifestProbe>()->phases[] = 'deferred boot';
     }
 }
 
@@ -57,8 +56,7 @@ final class DiscoveredManifestProvider extends ServiceProvider {
                 is nonnull,
             'Framework providers register before discovered packages',
         );
-        $this->app->service<ProviderManifestProbe>()->phases[] =
-            'package register';
+        $this->app->get<ProviderManifestProbe>()->phases[] = 'package register';
         $this->app->withServices($services ==> {
             $services->singleton<PackageManifestService>(
                 $_ ==> new PackageManifestService(),
@@ -68,14 +66,14 @@ final class DiscoveredManifestProvider extends ServiceProvider {
 
     <<__Override>>
     public function boot(): void {
-        $this->app->service<ProviderManifestProbe>()->phases[] = 'package boot';
+        $this->app->get<ProviderManifestProbe>()->phases[] = 'package boot';
     }
 }
 
 final class AppManifestProvider extends ServiceProvider {
     <<__Override>>
     public function register(): void {
-        $probe = $this->app->service<ProviderManifestProbe>();
+        $probe = $this->app->get<ProviderManifestProbe>();
         if ($probe->fail) throw new \RuntimeException('Eager bootstrap failed');
         invariant(
             $this->app->getProvider(DiscoveredManifestProvider::class)
@@ -87,7 +85,7 @@ final class AppManifestProvider extends ServiceProvider {
 
     <<__Override>>
     public function boot(): void {
-        $this->app->service<ProviderManifestProbe>()->phases[] = 'app boot';
+        $this->app->get<ProviderManifestProbe>()->phases[] = 'app boot';
     }
 }
 
@@ -183,14 +181,14 @@ async function discover_provider_manifest_http(): Awaitable<void> {
     );
 
     $deferred = await $app->handle(new Request('GET', '/deferred'));
-    $service = $app->service<ManifestDeferredService>();
+    $service = $app->get<ManifestDeferredService>();
     invariant(
         $deferred->status === 200 &&
             $deferred->body === 'deferred' &&
             !$app->isDeferredService(ManifestServiceAlias::class) &&
             !$app->isDeferredService(ManifestDeferredService::class) &&
             \spl_object_hash($service) ===
-                \spl_object_hash($app->service<ManifestServiceAlias>()) &&
+                \spl_object_hash($app->get<ManifestServiceAlias>()) &&
             $probe->phases ===
                 vec[
                     'package register',
@@ -228,7 +226,7 @@ async function retry_provider_manifest_in_console(): Awaitable<void> {
             });
         })
         ->create();
-    $kernel = $app->service<ConsoleKernel>();
+    $kernel = $app->get<ConsoleKernel>();
 
     try {
         await $kernel->handle(vec['probe:providers']);

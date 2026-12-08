@@ -278,10 +278,6 @@ final class App extends Facade {
         static::getFacadeRoot()->configureProviders($providers);
     }
 
-    public static function container(): \Illuminate\Container\Container {
-        return static::getFacadeRoot()->container();
-    }
-
     public static function currentEnvironmentIs(string ...$environments): bool {
         return static::getFacadeRoot()->currentEnvironmentIs(...$environments);
     }
@@ -770,10 +766,6 @@ final class App extends Facade {
         (function(\Illuminate\Container\Container): T) $factory,
     ): void {
         static::getFacadeRoot()->scopedIf<T>($factory);
-    }
-
-    public static function service<<<__Enforceable>> reify T as nonnull>(): T {
-        return static::getFacadeRoot()->service<T>();
     }
 
     public static function setBasePath(

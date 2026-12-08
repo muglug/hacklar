@@ -199,10 +199,10 @@ async function partial_sqs_enqueue_events(Connection $db): Awaitable<void> {
 
 async function application_bus_enqueue_events(Connection $db): Awaitable<void> {
     $app = \App\application($db);
-    $bus = $app->service<Dispatcher>();
+    $bus = $app->get<Dispatcher>();
     $lane = 'enqueue-bus-'.SecureRandom\string(12, 'abcdef0123456789');
     $trace = new Ref<vec<JobQueued>>(vec[]);
-    $app->service<WorkerEvents>()
+    $app->get<WorkerEvents>()
         ->dispatcher
         ->listen(async $event ==> {
             if ($event is JobQueued) $trace->value[] = $event;
@@ -231,7 +231,7 @@ async function application_bus_enqueue_events(Connection $db): Awaitable<void> {
             'The shared application dispatcher reports single and bulk jobs after commit',
         );
     } finally {
-        await $app->service<QueueConnections>()
+        await $app->get<QueueConnections>()
             ->open($db, 'database', $lane)
             ->clear();
     }
