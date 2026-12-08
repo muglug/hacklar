@@ -48,7 +48,8 @@ abstract class Command {
         $this->configuredFromAttributes = true;
         $reflection = new \ReflectionClass(static::class);
 
-        $signature = $reflection->getAttributeClass(Attributes\Signature::class);
+        $signature =
+            $reflection->getAttributeClass(Attributes\Signature::class);
         if ($signature is nonnull) {
             $this->signature = $signature->signature;
             $aliases = $signature->aliases;
@@ -77,29 +78,35 @@ abstract class Command {
         $usage = (new \ReflectionClass(static::class))
             ->getAttributeClass(Attributes\Usage::class);
         if ($usage is nonnull)
-            foreach ($usage->usages as $one) $this->addUsage($one);
+            foreach ($usage->usages as $one)
+                $this->addUsage($one);
     }
 
     // Add a command usage example.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function addUsage(string $usage): this {
         $this->usages[] = $usage;
         return $this;
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function getUsages(): vec<string> {
         return $this->usages;
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function getDescription(): string {
         $this->configureFromAttributes();
         return $this->description;
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function getHelp(): string {
         $this->configureFromAttributes();
         return $this->help;
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function getAliases(): vec<string> {
         $this->configureFromAttributes();
         return $this->aliases;
@@ -130,6 +137,7 @@ abstract class Command {
 
     // Hack-only: register the command's handler under its signature's
     // name and aliases, with the argument counts and options it declares.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     protected function registerSignature(
         Application $artisan,
         (function(CommandInput): Awaitable<void>) $handle,
@@ -159,12 +167,22 @@ abstract class Command {
                 : \Hacklar\OptionType::FLAG;
             $usage .= ' [--'.
                 $option->getName().
-                ($option->acceptValue() ? '='.\HH\Lib\Str\uppercase($option->getName()) : '').
+                (
+                    $option->acceptValue()
+                        ? '='.\HH\Lib\Str\uppercase($option->getName())
+                        : ''
+                ).
                 ']';
         }
 
         foreach (\HH\Lib\Vec\concat(vec[$name], $this->aliases) as $command) {
-            $artisan->options($command.$usage, $required, $maximum, $spec, $handle);
+            $artisan->options(
+                $command.$usage,
+                $required,
+                $maximum,
+                $spec,
+                $handle,
+            );
             if ($this->description !== '')
                 $artisan->describe($command, $this->description);
             if ($this->hidden) $artisan->hide($command);
@@ -175,7 +193,8 @@ abstract class Command {
     public function getName(): string {
         $this->configureFromAttributes();
         $signature = $this->signature;
-        return $signature is null ? nameof static : Parser::parse($signature)[0];
+        return
+            $signature is null ? nameof static : Parser::parse($signature)[0];
     }
 
     // The isolation lock's identifier, null for one lock per command.

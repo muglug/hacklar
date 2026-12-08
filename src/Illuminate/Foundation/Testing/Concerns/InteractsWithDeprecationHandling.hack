@@ -13,6 +13,7 @@ trait InteractsWithDeprecationHandling {
     protected bool $originalDeprecationHandler = false;
 
     // Restore deprecation handling.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     protected function withDeprecationHandling(): this {
         if ($this->originalDeprecationHandler) {
             \restore_error_handler();
@@ -22,15 +23,31 @@ trait InteractsWithDeprecationHandling {
     }
 
     // Disable deprecation handling for the test.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     protected function withoutDeprecationHandling(): this {
         if (!$this->originalDeprecationHandler) {
             \set_error_handler(
-                (int $level, string $message, string $file = '', int $line = 0, mixed ...$_) ==> {
+                (
+                    int $level,
+                    string $message,
+                    string $file = '',
+                    int $line = 0,
+                    mixed ...$_
+                ) ==> {
                     if (
-                        C\contains(vec[\E_DEPRECATED, \E_USER_DEPRECATED], $level) ||
-                        (\error_reporting() & $level) !== 0
+                        C\contains(
+                            vec[\E_DEPRECATED, \E_USER_DEPRECATED],
+                            $level,
+                        ) ||
+                        ((int)\error_reporting() & $level) !== 0
                     )
-                        throw new \ErrorException($message, 0, $level, $file, $line);
+                        throw new \ErrorException(
+                            $message,
+                            0,
+                            $level,
+                            $file,
+                            $line,
+                        );
                     return false;
                 },
             );

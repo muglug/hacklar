@@ -33,7 +33,8 @@ class LoadEnvironmentVariables extends \Hacklar\Bootstrapper {
             $argv = \HH\global_get('argv');
             $args = vec[];
             if ($argv is Traversable<_>)
-                foreach ($argv as $arg) $args[] = (string)$arg;
+                foreach ($argv as $arg)
+                    $args[] = (string)$arg;
             $environment = (new \Illuminate\Foundation\EnvironmentDetector())
                 ->detect(() ==> '', $args);
             if (

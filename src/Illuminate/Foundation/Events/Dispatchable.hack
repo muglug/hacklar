@@ -21,14 +21,18 @@ trait Dispatchable {
     }
 
     // Dispatch the event if the given truth test passes.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public async function dispatchIf(bool $boolean): Awaitable<?vec<mixed>> {
-        return $boolean ? await $this->dispatch() : null;
+        if (!$boolean) return null;
+        return await $this->dispatch();
     }
 
     // Dispatch the event unless the given truth test passes.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public async function dispatchUnless(
         bool $boolean,
     ): Awaitable<?vec<mixed>> {
-        return !$boolean ? await $this->dispatch() : null;
+        if ($boolean) return null;
+        return await $this->dispatch();
     }
 }

@@ -12,6 +12,7 @@ use type Illuminate\Http\{Request, Response};
  * callbacks here have no "always" flag; a callback that must run anyway
  * goes on the request's after-response callbacks.
  */
+/* HAKANA_IGNORE[UnusedClass] Laravel API. */
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend Laravel's middleware. */
 class InvokeDeferredCallbacks implements \Hacklar\TerminableMiddleware {
     // Handle the incoming request.
@@ -30,6 +31,7 @@ class InvokeDeferredCallbacks implements \Hacklar\TerminableMiddleware {
         $successful = $response->status < 400;
         await $request->deferred->invokeWhen(($_key, $_work) ==> $successful);
         if (!$successful)
-            $request->deferred = new \Illuminate\Support\Defer\DeferredCallbackCollection();
+            $request->deferred =
+                new \Illuminate\Support\Defer\DeferredCallbackCollection();
     }
 }

@@ -8,6 +8,7 @@ namespace Illuminate\Foundation\Bus;
  * HackCompat\Bus\BatchCallbacks::registerChainCatch, as PendingChain's
  * catch callbacks are.
  */
+/* HAKANA_IGNORE[UnusedClass] Laravel API. */
 final class PendingClosureDispatch extends PendingDispatch {
     // Add a callback to be executed if the job fails.
     public function catch(string $callback): this {

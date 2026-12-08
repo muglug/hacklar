@@ -12,6 +12,7 @@ use type Illuminate\Support\Facades\Context;
  * takes, and the store is its uniqueVia repository's name, else null
  * (the default store), where Laravel reads cache.default.
  */
+/* HAKANA_IGNORE[UnusedTrait] Laravel API. */
 trait InteractsWithUniqueJobs {
     // Store unique job information in the context in case we can't resolve the job on the queue side.
     public function addUniqueJobInformationToContext(UniqueJob $job): void {

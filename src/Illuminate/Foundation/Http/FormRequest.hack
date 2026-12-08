@@ -39,7 +39,8 @@ abstract class FormRequest<+T> implements ValidatesWhenResolved<T> {
         if ($this->configuredFromAttributes) return;
         $this->configuredFromAttributes = true;
         if (
-            $this->nearestAttribute(Attributes\StopOnFirstFailure::class) is nonnull
+            $this->nearestAttribute(Attributes\StopOnFirstFailure::class)
+                is nonnull
         )
             $this->stopOnFirstFailure = true;
         $redirect = $this->nearestAttribute(Attributes\RedirectTo::class);
@@ -56,7 +57,7 @@ abstract class FormRequest<+T> implements ValidatesWhenResolved<T> {
     ): ?TAttribute {
         $reflection = new \ReflectionClass(static::class);
         while (true) {
-            /* HAKANA_IGNORE[PossiblyInvalidArgument] TAttribute is bounded by ClassAttribute; hh checks the call. */
+            /* HAKANA_IGNORE[InvalidArgument] TAttribute is bounded by ClassAttribute; hh checks the call. */
             $found = $reflection->getAttributeClass($attribute);
             if ($found is nonnull) return $found;
             $parent = $reflection->getParentClass();
@@ -105,10 +106,12 @@ abstract class FormRequest<+T> implements ValidatesWhenResolved<T> {
         $route = $this->redirectRoute;
         if ($this->redirect is null && $route is nonnull) {
             $container = \Illuminate\Container\Container::getInstance();
-            return $container->get<\Illuminate\Routing\UrlGenerator>()->route(
-                $container->get<\Illuminate\Foundation\Application>()->router(),
-                $route,
-            );
+            return $container->get<\Illuminate\Routing\UrlGenerator>()
+                ->route(
+                    $container->get<\Illuminate\Foundation\Application>()
+                        ->router(),
+                    $route,
+                );
         }
         return $this->redirect;
     }

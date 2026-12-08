@@ -32,7 +32,10 @@ final class Mix {
     ): HtmlString {
         if (!Str\starts_with($path, '/')) $path = '/'.$path;
 
-        if ($manifestDirectory !== '' && !Str\starts_with($manifestDirectory, '/'))
+        if (
+            $manifestDirectory !== '' &&
+            !Str\starts_with($manifestDirectory, '/')
+        )
             $manifestDirectory = '/'.$manifestDirectory;
 
         $hot = $this->publicPath($manifestDirectory.'/hot');
@@ -54,7 +57,8 @@ final class Mix {
             return new HtmlString('//localhost:8080'.$path);
         }
 
-        $manifestPath = $this->publicPath($manifestDirectory.'/mix-manifest.json');
+        $manifestPath =
+            $this->publicPath($manifestDirectory.'/mix-manifest.json');
 
         if (!C\contains_key(self::$manifests, $manifestPath)) {
             if (!\is_file($manifestPath))
@@ -80,8 +84,9 @@ final class Mix {
 
         $file = $manifest[$path] ?? null;
         if ($file is null) {
-            $exception =
-                new MixFileNotFoundException('Unable to locate Mix file: '.$path.'.');
+            $exception = new MixFileNotFoundException(
+                'Unable to locate Mix file: '.$path.'.',
+            );
 
             if (!$this->debug) {
                 $report = $this->report;

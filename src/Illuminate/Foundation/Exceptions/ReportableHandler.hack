@@ -30,6 +30,7 @@ final class ReportableHandler<<<__Enforceable>> reify T as \Throwable> {
     }
 
     // Indicate that report handling should stop after invoking this callback.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function stop(): this {
         $this->shouldStop = true;
         return $this;

@@ -1,6 +1,6 @@
 namespace Illuminate\Foundation\Bootstrap;
 
-use namespace HH\Lib\C;
+use namespace HH\Lib\{C, Str};
 use type Illuminate\Foundation\Application;
 use type Illuminate\Http\Request;
 
@@ -23,6 +23,7 @@ use type Illuminate\Http\Request;
  * - flushHandlersState() restores the error and exception handlers once
  *   each, as HHVM has no get_error_handler().
  */
+/* HAKANA_IGNORE[UnusedClass] Laravel API. */
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Laravel's bootstrapper is extensible. */
 class HandleExceptions extends \Hacklar\Bootstrapper {
     // The application instance.
@@ -36,10 +37,15 @@ class HandleExceptions extends \Hacklar\Bootstrapper {
         \error_reporting(-1);
 
         \set_error_handler(
-            (int $level, string $message, string $file = '', int $line = 0, mixed ...$_) ==>
-                static::$app is null
-                    ? false
-                    : $this->handleError($level, $message, $file, $line),
+            (
+                int $level,
+                string $message,
+                string $file = '',
+                int $line = 0,
+                mixed ...$_
+            ) ==> static::$app is null
+                ? false
+                : $this->handleError($level, $message, $file, $line),
         );
 
         \set_exception_handler((\Throwable $e) ==> {
@@ -50,7 +56,8 @@ class HandleExceptions extends \Hacklar\Bootstrapper {
             if (static::$app is nonnull) $this->handleShutdown();
         });
 
-        if ($app->environment() !== 'testing') \ini_set('display_errors', 'Off');
+        if ($app->environment() !== 'testing')
+            \ini_set('display_errors', 'Off');
     }
 
     // Report PHP deprecations, or convert PHP errors to ErrorException instances.
@@ -64,7 +71,7 @@ class HandleExceptions extends \Hacklar\Bootstrapper {
             $this->handleDeprecationError($message, $file, $line, $level);
             return true;
         }
-        if ((\error_reporting() & $level) !== 0)
+        if (((int)\error_reporting() & $level) !== 0)
             throw new \ErrorException($message, 0, $level, $file, $line);
         return false;
     }
@@ -82,10 +89,11 @@ class HandleExceptions extends \Hacklar\Bootstrapper {
         if ($app is null || !$app->bound<\Illuminate\Log\Logger>()) return;
 
         try {
-            $app->make<\Illuminate\Log\Logger>()->log(
-                \Hacklar\LogLevel::WARNING,
-                \sprintf('%s in %s on line %s', $message, $file, $line),
-            );
+            $app->make<\Illuminate\Log\Logger>()
+                ->log(
+                    \Hacklar\LogLevel::WARNING,
+                    Str\format('%s in %s on line %d', $message, $file, $line),
+                );
         } catch (\Throwable $_) {
             return;
         }

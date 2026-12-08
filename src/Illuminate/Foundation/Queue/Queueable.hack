@@ -5,6 +5,7 @@ namespace Illuminate\Foundation\Queue;
  * InteractsWithQueue and Bus Queueable traits together. SerializesModels
  * is left out; queued payloads here are explicit (toQueuedCommand()).
  */
+/* HAKANA_IGNORE[UnusedTrait] Laravel API. */
 trait Queueable {
     use \Illuminate\Foundation\Bus\Dispatchable;
     use \Illuminate\Queue\InteractsWithQueue;

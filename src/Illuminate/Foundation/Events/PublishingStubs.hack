@@ -8,6 +8,7 @@ final class PublishingStubs {
     public function __construct(public dict<string, string> $stubs) {}
 
     // Add a new stub to be published.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function add(string $path, string $name): this {
         $this->stubs[$path] = $name;
         return $this;
@@ -15,7 +16,7 @@ final class PublishingStubs {
 
     public static function dispatcher(
     ): \Illuminate\Events\Dispatcher<PublishingStubs> {
-        return
-            \HackCompat\Foundation\FoundationEvents::instance()->publishingStubs;
+        return \HackCompat\Foundation\FoundationEvents::instance()
+            ->publishingStubs;
     }
 }

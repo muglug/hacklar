@@ -8,6 +8,7 @@ use type Illuminate\Support\Facades\Gate;
  * Gate facade's gate for this user. The gate identifies users by their
  * auth identifier, so the trait requires Authenticatable.
  */
+/* HAKANA_IGNORE[UnusedTrait] Laravel API. */
 trait Authorizable {
     require implements \Illuminate\Contracts\Auth\Authenticatable;
 

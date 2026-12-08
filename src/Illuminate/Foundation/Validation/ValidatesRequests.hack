@@ -12,6 +12,7 @@ use type Illuminate\Validation\{RuleSet, ValidationException, Validator};
  * does. validateWith() takes the request explicitly, as Hack has no
  * request() helper.
  */
+/* HAKANA_IGNORE[UnusedTrait] Laravel API. */
 trait ValidatesRequests {
     // Run the validation routine against the given validator.
     public function validateWith(
@@ -33,8 +34,13 @@ trait ValidatesRequests {
         dict<string, string> $messages = dict[],
         dict<string, string> $attributes = dict[],
     ): dict<arraykey, mixed> {
-        $validator =
-            new Validator(null, $request->all(), $rules, $messages, $attributes);
+        $validator = new Validator(
+            null,
+            $request->all(),
+            $rules,
+            $messages,
+            $attributes,
+        );
 
         return $this->validateWith($validator, $request);
     }

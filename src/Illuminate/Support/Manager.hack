@@ -32,6 +32,7 @@ abstract class Manager<TDriver as nonnull> {
 
     abstract public function getDefaultDriver(): ?string;
 
+    /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
     public function driver(?string $driver = null): TDriver {
         $driver = $driver is null || $driver === ''
             ? $this->getDefaultDriver()
@@ -65,6 +66,7 @@ abstract class Manager<TDriver as nonnull> {
         return $this->customCreators[$driver]($this->container);
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function extend(
         string $driver,
         (function(Container): TDriver) $callback,
@@ -73,19 +75,23 @@ abstract class Manager<TDriver as nonnull> {
         return $this;
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function getDrivers(): dict<string, TDriver> {
         return $this->drivers;
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function getContainer(): Container {
         return $this->container;
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function setContainer(Container $container): this {
         $this->container = $container;
         return $this;
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function forgetDrivers(): this {
         $this->drivers = dict[];
         return $this;

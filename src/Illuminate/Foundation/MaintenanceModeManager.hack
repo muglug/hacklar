@@ -46,7 +46,8 @@ final class MaintenanceModeManager
             $store = $default is string ? $default : null;
         }
         return new CacheBasedMaintenanceMode(
-            $this->container->get<\Illuminate\Cache\CacheManager>()
+            $this->container
+                ->get<\Illuminate\Cache\CacheManager>()
                 ->store($store),
             'illuminate:foundation:down',
         );

@@ -162,6 +162,7 @@ final class ApplicationBuilder {
     }
 
     // Register the application's exception handling callbacks.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function withExceptions(
         ?(function(Exceptions): void) $using = null,
     ): this {

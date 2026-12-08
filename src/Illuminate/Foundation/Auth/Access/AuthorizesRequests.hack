@@ -13,6 +13,7 @@ use type Illuminate\Support\Facades\Gate;
  * controller middleware, and controllers here declare theirs through
  * HasMiddleware.
  */
+/* HAKANA_IGNORE[UnusedTrait] Laravel API. */
 trait AuthorizesRequests {
     // Authorize a given action for the current user.
     public function authorize(
@@ -47,6 +48,7 @@ trait AuthorizesRequests {
         $trace = \debug_backtrace(\DEBUG_BACKTRACE_IGNORE_ARGS, 3);
         $frame = $trace[2] ?? null;
         $method = $frame is KeyedContainer<_, _>
+            /* HAKANA_IGNORE[RedundantNonnullEntryCheck] hh types backtrace frames as untyped dicts. */
             ? (string)($frame['function'] ?? '')
             : '';
 

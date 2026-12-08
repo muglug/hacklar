@@ -375,6 +375,8 @@ FACADES = {
               "comment": "Laravel's 'cache' accessor; the repository methods go through store()."},
     "Config": {"service": "\\Illuminate\\Config\\Repository",
                "comment": "Laravel's 'config' accessor."},
+    "Concurrency": {"service": "\\Illuminate\\Concurrency\\ConcurrencyManager", "via": "driver",
+                    "comment": "Laravel's concurrency manager; the driver methods go through driver()."},
     "Context": {"service": "\\Illuminate\\Log\\Context\\Repository",
                 "comment": "Laravel's context repository, scoped to the request or job."},
     "Cookie": {"service": "\\Illuminate\\Cookie\\CookieJar", "extra": COOKIE_EXTRA,

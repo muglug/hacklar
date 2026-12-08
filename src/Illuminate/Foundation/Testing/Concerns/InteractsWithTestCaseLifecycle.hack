@@ -92,7 +92,9 @@ trait InteractsWithTestCaseLifecycle {
             await $this->beginDatabaseTransaction();
         if ($this is \HackCompat\Testing\DisablesMiddlewareForAllTests)
             await $this->disableMiddlewareForAllTests();
-        foreach ((new \ReflectionClass(static::class))->getMethods() as $method) {
+        foreach (
+            (new \ReflectionClass(static::class))->getMethods() as $method
+        ) {
             $name = $method->getName();
             if (
                 $method->getAttributeClass(

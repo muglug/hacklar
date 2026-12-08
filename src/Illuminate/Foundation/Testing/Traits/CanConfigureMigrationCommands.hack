@@ -48,7 +48,8 @@ trait CanConfigureMigrationCommands {
     protected function seeder(): ?string {
         return $this->nearestTestCaseAttribute(
             \Illuminate\Foundation\Testing\Attributes\Seeder::class,
-        )?->class;
+        )
+            ?->class;
     }
 
     // The attribute declared on the test case's class or a parent.
@@ -57,7 +58,7 @@ trait CanConfigureMigrationCommands {
     ): ?T {
         $class = new \ReflectionClass(static::class);
         while (true) {
-            /* HAKANA_IGNORE[PossiblyInvalidArgument] T is bounded by ClassAttribute; hh checks the call. */
+            /* HAKANA_IGNORE[InvalidArgument] T is bounded by ClassAttribute; hh checks the call. */
             $found = $class->getAttributeClass($attribute);
             if ($found is nonnull) return $found;
             $parent = $class->getParentClass();

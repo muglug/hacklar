@@ -481,6 +481,12 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Http/Middleware/CacheTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/Http/Middleware/ValidatePathEncodingTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Routing/RouteRedirectTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Console/ConsoleParserTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Console/SignalsTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Console/CacheCommandMutexTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/FoundationEnvironmentDetectorTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/Bootstrap/LoadEnvironmentVariablesTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Concurrency/ConcurrencyTest.hack
 	python3 tests/console.py
 	python3 tests/ticks.py
 	python3 tests/aws_credentials.py

@@ -8,6 +8,7 @@ use type Illuminate\Support\Facades\Bus;
  * dispatchSync() send a bus command through the Bus facade, as Laravel's
  * dispatch() and dispatch_sync() helpers do.
  */
+/* HAKANA_IGNORE[UnusedTrait] Laravel API. */
 trait DispatchesJobs {
     // Dispatch a job to its appropriate handler.
     protected function dispatch<T>(

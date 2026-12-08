@@ -22,27 +22,32 @@ trait Dispatchable {
     }
 
     // Dispatch the job if the given truth test passes.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function dispatchIf(bool $boolean): ?PendingDispatch {
         return $boolean ? $this->dispatch() : null;
     }
 
     // Dispatch the job unless the given truth test passes.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function dispatchUnless(bool $boolean): ?PendingDispatch {
         return !$boolean ? $this->dispatch() : null;
     }
 
     // Dispatch the job in the current process; queued jobs run through
     // their queue's sync dispatch.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function dispatchSync(): Awaitable<mixed> {
         return Bus::dispatchSync<mixed>($this->toQueuedCommand());
     }
 
     // Dispatch the job after the response is sent to the browser.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function dispatchAfterResponse(): PendingDispatch {
         return $this->dispatch()->afterResponse();
     }
 
     // Set the jobs that should run if this job is successful.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function withChain(vec<Chainable> $chain): PendingChain {
         return new PendingChain($this->toQueuedCommand(), $chain);
     }

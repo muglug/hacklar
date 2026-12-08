@@ -155,6 +155,8 @@ abstract final class Parser {
     ): (string, string) {
         $parts = Regex\split(Str\trim($token), re'/\s+:\s+/', 2);
 
-        return C\count($parts) === 2 ? tuple($parts[0], $parts[1]) : tuple($token, '');
+        return C\count($parts) === 2
+            ? tuple($parts[0], $parts[1])
+            : tuple($token, '');
     }
 }

@@ -9,6 +9,7 @@ use type Illuminate\Support\Facades\Facade;
  * the configured class aliases with AliasLoader; Hack cannot alias
  * classes at autoload time, so facades are used by their full names.
  */
+/* HAKANA_IGNORE[UnusedClass] Laravel API. */
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Laravel's bootstrapper is extensible. */
 class RegisterFacades extends \Hacklar\Bootstrapper {
     // Bootstrap the given application.

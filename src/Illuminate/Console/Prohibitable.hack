@@ -5,6 +5,7 @@ namespace Illuminate\Console;
  * running (as destructive commands are in production); the command checks
  * isProhibited() before working.
  */
+/* HAKANA_IGNORE[UnusedTrait] Laravel API. */
 trait Prohibitable {
     require extends Command;
 
@@ -17,12 +18,16 @@ trait Prohibitable {
     }
 
     // Determine if the command is prohibited from running and display a warning if so.
-    protected async function isProhibited(bool $quiet = false): Awaitable<bool> {
+    protected async function isProhibited(
+        bool $quiet = false,
+    ): Awaitable<bool> {
         if (!static::$prohibitedFromRunning) return false;
 
         if (!$quiet)
             await $this->components
-                ->warn('This command is prohibited from running in this environment.');
+                ->warn(
+                    'This command is prohibited from running in this environment.',
+                );
 
         return true;
     }

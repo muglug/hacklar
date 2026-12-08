@@ -10,6 +10,7 @@ use type Illuminate\Http\Request;
  * bound config repository's, else APP_URL, else http://localhost) so
  * console code can generate URLs.
  */
+/* HAKANA_IGNORE[UnusedClass] Laravel API. */
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Laravel's bootstrapper is extensible. */
 class SetRequestForConsole extends \Hacklar\Bootstrapper {
     // Bootstrap the given application.

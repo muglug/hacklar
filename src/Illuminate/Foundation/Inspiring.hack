@@ -7,6 +7,7 @@ use type Illuminate\Support\Collection;
  * Laravel's Inspiring quotes, formatted for the console with Laravel's
  * style tags.
  */
+/* HAKANA_IGNORE[UnusedClass] Laravel API. */
 abstract final class Inspiring {
     // Get an inspiring quote.
     public static function quote(): string {
@@ -61,7 +62,7 @@ abstract final class Inspiring {
     }
 
     // Formats the given quote for a pretty console output.
-    private static function formatForConsole(string $quote): string {
+    protected static function formatForConsole(string $quote): string {
         $parts = Str\split($quote, '-');
         return Str\format(
             "\n  <options=bold>\u{201c} %s \u{201d}</>\n  <fg=gray>\u{2014} %s</>\n",

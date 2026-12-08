@@ -9,6 +9,7 @@ use type HackCompat\Console\{InputArgument, InputOption};
  * Command::registerSignature() adds them to the registration, and
  * specifyParameters() returns them.
  */
+/* HAKANA_IGNORE[UnusedTrait] Laravel API. */
 trait HasParameters {
     // Specify the arguments and options on the command.
     protected function specifyParameters(

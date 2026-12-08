@@ -543,10 +543,16 @@ final class Application
         $previous = $this->locale;
         $this->locale = $locale;
         if ($this->services->resolved<\Illuminate\Translation\Translator>())
-            $this->services->get<\Illuminate\Translation\Translator>()
+            $this->services
+                ->get<\Illuminate\Translation\Translator>()
                 ->setLocale($locale);
         \HH\Asio\join(
-            (new \Illuminate\Foundation\Events\LocaleUpdated($locale, $previous))
+            (
+                new \Illuminate\Foundation\Events\LocaleUpdated(
+                    $locale,
+                    $previous,
+                )
+            )
                 ->dispatch(),
         );
     }

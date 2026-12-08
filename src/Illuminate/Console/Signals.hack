@@ -29,15 +29,34 @@ class Signals {
     // Register a new signal handler.
     public function register(int $signal, SignalHandler $callback): void {
         if (!C\contains_key($this->previousHandlers, $signal))
-            $this->previousHandlers[$signal] = null;
+            $this->previousHandlers[$signal] = $this->initializeSignal($signal);
 
         $this->registry->register($signal, $callback);
 
-        $handlers = $this->registry->getHandlers();
+        $handlers = $this->getHandlers();
         $list = $handlers[$signal];
         $last = C\lastx($list);
         $handlers[$signal] =
             Vec\concat(vec[$last], Vec\take($list, C\count($list) - 1));
+        $this->setHandlers($handlers);
+    }
+
+    // The signal's handlers from before Laravel's registration. Laravel
+    // keeps a callable pcntl handler installed outside the registry; HHVM
+    // has no pcntl_signal_get_handler, so a signal starts with none.
+    protected function initializeSignal(int $_signal): ?vec<SignalHandler> {
+        return null;
+    }
+
+    // Laravel reads and writes the registry's private signalHandlers by
+    // binding a closure to it; the Hack registry exposes them.
+    protected function getHandlers(): dict<int, vec<SignalHandler>> {
+        return $this->registry->getHandlers();
+    }
+
+    protected function setHandlers(
+        dict<int, vec<SignalHandler>> $handlers,
+    ): void {
         $this->registry->setHandlers($handlers);
     }
 
@@ -52,19 +71,19 @@ class Signals {
             }
             $restored[$signal] = $handlers;
         }
-        $this->registry->setHandlers($restored);
+        $this->setHandlers($restored);
     }
 
     // Execute the given callback if "signals" should be used and are available.
     public static function whenAvailable((function(): void) $callback): void {
         $resolver = static::$availabilityResolver;
-        $available = $resolver is null
-            ? \function_exists('pcntl_signal')
-            : $resolver();
+        $available =
+            $resolver is null ? \function_exists('pcntl_signal') : $resolver();
         if ($available) $callback();
     }
 
     // Set the availability resolver.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public static function resolveAvailabilityUsing(
         ?(function(): bool) $resolver,
     ): void {

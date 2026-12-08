@@ -15,6 +15,7 @@ use type Illuminate\Http\Request;
  * for Laravel's getKey(). Verified is dispatched through the given typed
  * dispatcher, where Laravel uses the event() helper.
  */
+/* HAKANA_IGNORE[UnusedClass] Laravel API. */
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Laravel's request is extensible. */
 class EmailVerificationRequest
     extends \Illuminate\Foundation\Http\FormRequest<dict<arraykey, mixed>> {

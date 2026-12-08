@@ -13,12 +13,13 @@ use type Illuminate\Support\NodePackageManager;
  * priority come from debug_backtrace() as in Laravel; a frame without a
  * file is skipped rather than resolved through reflection.
  */
+/* HAKANA_IGNORE[UnusedClass] Laravel API. */
 abstract final class DevCommands {
     private static ?NodePackageManager $packageManager = null;
     private static int $colorCount = 0;
     private static dict<string, DevCommand> $commands = dict[];
-    private static vec<string> $only = vec[];
-    private static vec<string> $except = vec[];
+    private static vec<string> $onlyCommands = vec[];
+    private static vec<string> $exceptCommands = vec[];
     private static vec<string> $order = vec[];
     private static DevCommandMode $mode = DevCommandMode::TABS;
     private static bool $withTimestamps = false;
@@ -58,9 +59,11 @@ abstract final class DevCommands {
         $trace = \debug_backtrace(\DEBUG_BACKTRACE_IGNORE_ARGS);
         $frames = vec[];
         foreach ($trace as $frame)
+            /* HAKANA_IGNORE[RedundantTypeComparison] hh types backtrace frames as mixed. */
             if ($frame is KeyedContainer<_, _>) {
                 $entry = dict[];
                 foreach ($frame as $key => $value)
+                    /* HAKANA_IGNORE[RedundantTypeComparison] hh types backtrace keys as mixed. */
                     if ($key is string) $entry[$key] = $value;
                 $frames[] = $entry;
             }
@@ -71,13 +74,17 @@ abstract final class DevCommands {
 
         $existing = self::$commands[$devCommand->name()] ?? null;
 
-        if ($existing is null || $devCommand->priority() >= $existing->priority())
+        if (
+            $existing is null ||
+            $devCommand->priority() >= $existing->priority()
+        )
             self::$commands[$devCommand->name()] = $devCommand;
 
         return $devCommand;
     }
 
     // Register an Artisan dev command.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public static function artisan(
         string $command,
         ?string $name = null,
@@ -89,6 +96,7 @@ abstract final class DevCommands {
     }
 
     // Register a Node package manager script as a dev command.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public static function node(
         string $command,
         ?string $name = null,
@@ -126,11 +134,14 @@ abstract final class DevCommands {
             ) continue;
 
             $cmd = $command->toArray();
+            $name = (string)$cmd['name'];
 
+            $only = self::$onlyCommands;
+            $excluded = self::listed(self::$exceptCommands, $name);
             if (
-                (self::$only !== vec[] && !C\contains(self::$only, $cmd['name'])) ||
-                C\contains(self::$except, $cmd['name'])
-            ) continue;
+                (!C\is_empty($only) && !self::listed($only, $name)) || $excluded
+            )
+                continue;
 
             $commands[] = $cmd;
         }
@@ -217,7 +228,8 @@ abstract final class DevCommands {
     }
 
     protected static function getColor(vec<DevCommandArray> $commands): string {
-        $colors = Vec\map(DevCommandColor::getValues(), $color ==> (string)$color);
+        $colors =
+            Vec\map(DevCommandColor::getValues(), $color ==> (string)$color);
         $existing = keyset[];
         foreach ($commands as $command) {
             $color = $command['color'];
@@ -264,7 +276,12 @@ abstract final class DevCommands {
                 return DevCommand::PRIORITY_DEFAULT;
 
             if (!($file is string) || $file === '') continue;
-            if ($file === $app->basePath(\Illuminate\Console\Application::$artisanBinary))
+            if (
+                $file ===
+                    $app->basePath(
+                        \Illuminate\Console\Application::$artisanBinary,
+                    )
+            )
                 continue;
 
             if (!Str\contains($file, $app->basePath('vendor')))
@@ -274,12 +291,16 @@ abstract final class DevCommands {
         return DevCommand::PRIORITY_VENDOR;
     }
 
+    private static function listed(vec<string> $names, string $name): bool {
+        return C\contains($names, $name);
+    }
+
     public static function only(string ...$names): void {
-        self::$only = vec($names);
+        self::$onlyCommands = vec($names);
     }
 
     public static function except(string ...$names): void {
-        self::$except = vec($names);
+        self::$exceptCommands = vec($names);
     }
 
     public static function order(vec<string> $names): void {
@@ -305,8 +326,8 @@ abstract final class DevCommands {
         self::$packageManager = null;
         self::$colorCount = 0;
         self::$commands = dict[];
-        self::$only = vec[];
-        self::$except = vec[];
+        self::$onlyCommands = vec[];
+        self::$exceptCommands = vec[];
         self::$order = vec[];
         self::$mode = DevCommandMode::TABS;
         self::$withTimestamps = false;

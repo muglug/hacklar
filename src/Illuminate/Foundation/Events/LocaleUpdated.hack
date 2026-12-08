@@ -5,7 +5,9 @@ final class LocaleUpdated {
     use Dispatchable;
 
     public function __construct(
+        /* HAKANA_IGNORE[UnusedPublicOrProtectedProperty] Laravel API. */
         public string $locale,
+        /* HAKANA_IGNORE[UnusedPublicOrProtectedProperty] Laravel API. */
         public ?string $previousLocale = null,
     ) {}
 

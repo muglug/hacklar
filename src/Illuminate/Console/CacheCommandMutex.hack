@@ -30,10 +30,15 @@ class CacheCommandMutex implements CommandMutex {
             return $store->lock($this->commandMutexName($command), $expiresAt)
                 ->acquire();
 
-        return $repository->add($this->commandMutexName($command), true, $expiresAt);
+        return $repository->add(
+            $this->commandMutexName($command),
+            true,
+            $expiresAt,
+        );
     }
 
     // Determine if a command mutex exists for the given command.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public async function exists(Command $command): Awaitable<bool> {
         $repository = $this->cache->store($this->store);
         $store = $repository->getStore();
@@ -49,12 +54,14 @@ class CacheCommandMutex implements CommandMutex {
     }
 
     // Release the mutex for the given command.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public async function forget(Command $command): Awaitable<bool> {
         $repository = $this->cache->store($this->store);
         $store = $repository->getStore();
 
         if ($store is LockProvider && $this->shouldUseLocks($store)) {
-            await $store->lock($this->commandMutexName($command))->forceRelease();
+            await $store->lock($this->commandMutexName($command))
+                ->forceRelease();
             return true;
         }
 
@@ -63,13 +70,15 @@ class CacheCommandMutex implements CommandMutex {
 
     // Get the isolatable command mutex name.
     protected function commandMutexName(Command $command): string {
-        $baseName = 'framework'.\DIRECTORY_SEPARATOR.'command-'.$command->getName();
+        $baseName =
+            'framework'.\DIRECTORY_SEPARATOR.'command-'.$command->getName();
         $id = $command->isolatableId();
 
         return $id is null ? $baseName : $baseName.'-'.$id;
     }
 
     // Specify the cache store that should be used.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function useStore(?string $store): this {
         $this->store = $store;
         return $this;

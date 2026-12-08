@@ -17,16 +17,19 @@ trait InteractsWithSignals {
     ): \HackCompat\Console\SignalRegistry;
 
     // Define a callback to be run when the given signal(s) occurs.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function trap(vec<int> $signals, SignalHandler $callback): void {
         Signals::whenAvailable(() ==> {
             $registrar = $this->signals ?? new Signals($this->signalRegistry());
             $this->signals = $registrar;
 
-            foreach ($signals as $signal) $registrar->register($signal, $callback);
+            foreach ($signals as $signal)
+                $registrar->register($signal, $callback);
         });
     }
 
     // Untrap signal handlers set within the command's handler.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function untrap(): void {
         $this->signals?->unregister();
         $this->signals = null;

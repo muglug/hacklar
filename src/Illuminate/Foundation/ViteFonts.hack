@@ -65,7 +65,8 @@ final class ViteFonts {
         $inline = $style['inline'] ?? null;
         if ($inline is string) return $inline;
         $file = $style['file'] ?? null;
-        if ($file is string) return $this->readStyleFile($buildDirectory, $file);
+        if ($file is string)
+            return $this->readStyleFile($buildDirectory, $file);
         return '';
     }
 
@@ -212,14 +213,17 @@ final class ViteFonts {
     }
 
     private function publicPath(string $path): string {
-        return Str\trim_right($this->publicPath, '/').'/'.Str\trim_left($path, '/');
+        return Str\trim_right($this->publicPath, '/').
+            '/'.
+            Str\trim_left($path, '/');
     }
 
     private static function stringKeys(
         KeyedContainer<arraykey, mixed> $values,
     ): dict<string, mixed> {
         $result = dict[];
-        foreach ($values as $key => $value) $result[(string)$key] = $value;
+        foreach ($values as $key => $value)
+            $result[(string)$key] = $value;
         return $result;
     }
 }

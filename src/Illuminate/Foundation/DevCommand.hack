@@ -57,26 +57,32 @@ class DevCommand {
         return $this;
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function blue(): this {
         return $this->color(DevCommandColor::BLUE);
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function purple(): this {
         return $this->color(DevCommandColor::PURPLE);
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function pink(): this {
         return $this->color(DevCommandColor::PINK);
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function orange(): this {
         return $this->color(DevCommandColor::ORANGE);
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function green(): this {
         return $this->color(DevCommandColor::GREEN);
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function yellow(): this {
         return $this->color(DevCommandColor::YELLOW);
     }

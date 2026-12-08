@@ -131,8 +131,8 @@ final class Handler {
         (function(T): mixed) $reportUsing,
     ): ReportableHandler<T> {
         $handler = new ReportableHandler<T>($reportUsing);
-        $this->reportCallbacks[] =
-            $e ==> $handler->handles($e) ? $handler->invoke($e) : null;
+        $this->reportCallbacks[] = (\Throwable $e): ?bool ==>
+            $handler->handles($e) ? $handler->invoke($e) : null;
         return $handler;
     }
 

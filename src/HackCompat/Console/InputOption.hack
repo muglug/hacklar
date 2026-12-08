@@ -27,7 +27,8 @@ final class InputOption {
     }
 
     public function acceptValue(): bool {
-        return ($this->mode & (self::VALUE_REQUIRED | self::VALUE_OPTIONAL)) !== 0;
+        return
+            ($this->mode & (self::VALUE_REQUIRED | self::VALUE_OPTIONAL)) !== 0;
     }
 
     public function isArray(): bool {

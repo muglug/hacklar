@@ -104,7 +104,8 @@ final class Application {
     // The registry the commands' signal handlers are registered with, as
     // Symfony's Application::getSignalRegistry() gives it.
     public function getSignalRegistry(): \HackCompat\Console\SignalRegistry {
-        $registry = $this->signalRegistry ?? new \HackCompat\Console\SignalRegistry();
+        $registry =
+            $this->signalRegistry ?? new \HackCompat\Console\SignalRegistry();
         $this->signalRegistry = $registry;
         return $registry;
     }
@@ -115,6 +116,7 @@ final class Application {
     }
 
     // A command's description, '' when it has none.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function description(string $name): string {
         return $this->descriptions[$name] ?? '';
     }
@@ -124,6 +126,7 @@ final class Application {
         $this->hiddenCommands[] = $name;
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function isHidden(string $name): bool {
         return C\contains_key($this->hiddenCommands, $name);
     }
@@ -271,7 +274,8 @@ final class Application {
         $arguments = $tokens;
         if (!$this->started) {
             $this->started = true;
-            await $this->startingEvents->dispatch(new Events\ArtisanStarting($this));
+            await $this->startingEvents
+                ->dispatch(new Events\ArtisanStarting($this));
         }
         $io = $capture;
         if ($io is null) {
@@ -298,7 +302,8 @@ final class Application {
             await $io->line(Str\join(
                 \HH\Lib\Dict\filter_keys(
                     $this->usages,
-                    $command ==> !C\contains_key($this->hiddenCommands, $command),
+                    $command ==>
+                        !C\contains_key($this->hiddenCommands, $command),
                 ),
                 "\n",
             ));
