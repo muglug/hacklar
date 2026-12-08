@@ -3,10 +3,6 @@ namespace Hacklar;
 use namespace HH\Lib\{C, Regex, SecureRandom, Str, Vec};
 use type Illuminate\Events\Dispatcher;
 use type Illuminate\Queue\{WorkerEvent, WorkerOptions};
-enum ImmediateQueue: string {
-    SYNC = 'sync';
-    DISCARD = 'discard';
-}
 
 type JobHandler = (function(string): Awaitable<void>);
 type QueueEntry = shape('name' => string, 'payload' => string, ?'delay' => int);
@@ -77,20 +73,6 @@ type WorkflowFailureHandler = (function(
     \Laravel\Workflow\WorkflowFailed,
     string,
 ): Awaitable<void>);
-final class ReleaseJob extends \Exception {
-    public function __construct(public int $delay) {
-        invariant($delay >= 0, 'Invalid release delay');
-        parent::__construct('Release job');
-    }
-}
-
-enum JobDisposition: string {
-    COMPLETED = 'completed';
-    SKIPPED = 'skipped';
-    SUSPENDED = 'suspended';
-    POSTPONED = 'postponed';
-    FAILED = 'failed';
-}
 
 type JobDecision = shape(
     'disposition' => \Hacklar\JobDisposition,

@@ -9,7 +9,3 @@ interface EagerLoad<TModel> {
         EagerLoadState $state,
     ): Awaitable<void>;
 }
-
-interface ProjectedEagerLoad {
-    public function hasEagerLoadProjection(): bool;
-}

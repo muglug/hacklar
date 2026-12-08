@@ -2,21 +2,6 @@ namespace Hacklar;
 
 use namespace HH\Lib\{Regex, Str};
 
-/* HAKANA_IGNORE[InterfaceSingleImplementor] A common type lets count and existence accept labels with different related models. */
-interface AggregateRelation<TModel> {
-    public function count(): RelationAggregate<TModel, int>;
-    public function exists(): RelationAggregate<TModel, bool>;
-}
-
-enum RelationAggregateFunction: string {
-    Count = 'count';
-    Exists = 'exists';
-    Min = 'min';
-    Max = 'max';
-    Sum = 'sum';
-    Avg = 'avg';
-}
-
 type RelationAggregateValues =
     dict<string, shape('raw' => mixed, 'value' => mixed)>;
 

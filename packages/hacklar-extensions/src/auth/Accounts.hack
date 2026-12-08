@@ -1,10 +1,6 @@
 namespace Hacklar;
 
 use namespace HH\Lib\{SecureRandom, Str};
-enum AccountAction: string {
-    VERIFY = 'verify';
-    RESET = 'reset';
-}
 
 final class Accounts {
     public function __construct(private \Illuminate\Database\Connection $db) {}

@@ -1,4 +1,5 @@
 namespace Hacklar;
+
 // A null identity represents a guest. A policy returns null to allow the
 // action or an HttpError to preserve the denial's public status and message.
 final class Ability<TUser, TResource> {

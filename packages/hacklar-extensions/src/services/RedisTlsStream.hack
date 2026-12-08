@@ -1,12 +1,6 @@
 namespace Hacklar;
 
 use namespace HH\Lib\{IO, OS, Regex, Str, Vec};
-final class CloseRedisTlsStream implements \IDisposable {
-    public function __construct(private \Hacklar\RedisTlsStream $stream) {}
-    public function __dispose(): void {
-        $this->stream->close();
-    }
-}
 
 // HHVM's native TLS streams do not verify DNS SANs or expose SNI. Use an
 // OpenSSL TLS connection with nonblocking streams behind an HSL IO handle.

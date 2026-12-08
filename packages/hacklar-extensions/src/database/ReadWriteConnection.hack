@@ -1,6 +1,5 @@
 namespace Hacklar;
 
-use namespace HH\Lib\C;
 // Raw execute() is always sent to the primary. Builders identify SELECTs at the
 // point of construction, including reads that use CTEs or provider functions.
 final class ReadWriteConnection

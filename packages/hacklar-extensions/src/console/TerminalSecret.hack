@@ -1,7 +1,6 @@
 namespace Hacklar;
 
 use namespace HH\Lib\OS;
-final class ConsolePromptCancelled extends \RuntimeException {}
 
 // The helper only controls echo. Its lifeline closes when the command exits,
 // including when an interrupt prevents the command from running its finally.

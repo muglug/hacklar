@@ -1,6 +1,7 @@
 namespace Hacklar;
 
-use namespace HH\Lib\{C, IO, Str};
+use namespace HH\Lib\Str;
+
 final class RedisCommandError extends \RuntimeException {
     public function __construct(public string $reply, public bool $nested) {
         parent::__construct(

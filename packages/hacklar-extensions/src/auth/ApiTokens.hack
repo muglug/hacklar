@@ -1,6 +1,7 @@
 namespace Hacklar;
 
-use namespace HH\Lib\{Regex, SecureRandom, Str};
+use namespace HH\Lib\SecureRandom;
+
 final class ApiTokens {
     public function __construct(private \Hacklar\Executor $db) {}
     public async function issue(

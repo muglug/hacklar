@@ -4,15 +4,6 @@ use namespace HH\Lib\Vec;
 type GroupStep =
     shape(?'job' => \Hacklar\GroupEntry, ?'group' => \Hacklar\JobGroupPlan);
 
-final class JobGroupPlan {
-    public function __construct(
-        public \Hacklar\JobGroupMode $mode,
-        public vec<\Hacklar\GroupStep> $steps,
-        public ?\Hacklar\GroupEntry $onComplete = null,
-        public \Hacklar\JobGroupOptions $options = shape(),
-    ) {}
-}
-
 abstract final class JobGroupGraph {
     const int MAX_DEPTH = 32;
 

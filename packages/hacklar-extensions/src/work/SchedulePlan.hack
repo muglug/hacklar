@@ -39,59 +39,6 @@ type ScheduleAdmission = shape(
     'dispatch_ns' => int,
 );
 
-enum ScheduleEventKind: string {
-    STARTING = 'starting';
-    FINISHED = 'finished';
-    SKIPPED = 'skipped';
-    FAILED = 'failed';
-}
-
-enum ScheduleSkipReason: string {
-    PREDICATE = 'predicate';
-    CLAIMED = 'claimed';
-    OVERLAP = 'overlap';
-}
-
-final class ScheduleResult {
-    public function __construct(
-        public string $name,
-        public string $description,
-        public ?\Throwable $error,
-        public ?int $exitCode,
-        public int $durationNs,
-        public ?\Illuminate\Contracts\Process\ProcessResult $process = null,
-    ) {}
-
-    public function succeeded(): bool {
-        return $this->error is null;
-    }
-}
-
-final class ScheduleFailure {
-    public function __construct(
-        public string $name,
-        public string $stage,
-        public \Throwable $error,
-    ) {}
-}
-
-final class ScheduleEvent {
-    public function __construct(
-        public \Hacklar\ScheduleEventKind $kind,
-        public string $name,
-        public string $description,
-        public ?\Hacklar\ScheduleResult $result = null,
-        public ?\Hacklar\ScheduleSkipReason $reason = null,
-    ) {}
-}
-
-final class ScheduleTickReport {
-    public vec<string> $ran = vec[];
-    public vec<\Hacklar\ScheduleResult> $results = vec[];
-    public vec<\Hacklar\ScheduleFailure> $failures = vec[];
-    public bool $hasDueSubMinute = false;
-}
-
 final class SchedulePlan {
     private dict<string, \Hacklar\ScheduleAction> $actions = dict[];
     private dict<string, \Hacklar\ScheduledJob> $entries = dict[];

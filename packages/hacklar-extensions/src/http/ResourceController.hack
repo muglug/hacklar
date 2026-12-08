@@ -5,16 +5,6 @@ use type Illuminate\Routing\{ControllerMethod, RouteMiddleware};
 
 use type Illuminate\Routing\Controllers\HasMiddleware;
 
-enum ResourceAction: string as string {
-    INDEX = 'index';
-    CREATE = 'create';
-    STORE = 'store';
-    SHOW = 'show';
-    EDIT = 'edit';
-    UPDATE = 'update';
-    DESTROY = 'destroy';
-}
-
 final class ResourceController {
     private function __construct(
         private dict<string, ControllerAction> $actions,

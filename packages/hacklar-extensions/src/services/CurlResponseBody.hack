@@ -1,12 +1,6 @@
 namespace Hacklar;
 
 use namespace HH\Lib\{File, IO, Math, OS, Str};
-final class CloseHttpBody implements \IDisposable {
-    public function __construct(private IO\CloseableReadHandle $body) {}
-    public function __dispose(): void {
-        $this->body->close();
-    }
-}
 
 // Pump curl only when callers need data. Its synchronous write callbacks
 // deposit incoming batches in an unlinked, request-owned temporary file.

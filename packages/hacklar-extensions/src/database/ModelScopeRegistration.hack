@@ -1,9 +1,5 @@
 namespace Hacklar;
 
-interface ModelScopeProvider {
-    public static function registration(): ModelScopeRegistration;
-}
-
 final class ModelScopeRegistration {
     private function __construct(
         private classname<nonnull> $model,

@@ -1,62 +1,6 @@
 namespace Hacklar;
 
 use namespace HH\Lib\{C, Math, Regex, SecureRandom, Vec};
-final class TickHost {
-    private function __construct(
-        public ?string $commandName,
-        public ?string $connection,
-        public vec<string> $queues,
-    ) {}
-
-    public static function command(string $name): this {
-        return new \Hacklar\TickHost($name, null, vec[]);
-    }
-
-    public static function worker(
-        string $connection,
-        vec<string> $queues,
-    ): this {
-        return new \Hacklar\TickHost(null, $connection, $queues);
-    }
-}
-
-final class TickContext {
-    public \Illuminate\Log\Context\Repository $work;
-
-    public function __construct(
-        public ?\Hacklar\TickHost $host,
-        public \Illuminate\Container\Container $services,
-        public bool $shuttingDown,
-    ) {
-        $this->work = new \Illuminate\Log\Context\Repository();
-    }
-}
-
-final class TickScope {
-    private \Laravel\Task\TaskContext $timers;
-    private bool $active = true;
-
-    public function __construct(
-        public \Hacklar\TickHost $host,
-        public \Illuminate\Container\Container $services,
-    ) {
-        $this->timers = new \Laravel\Task\TaskContext();
-    }
-
-    public function running(): bool {
-        return $this->active;
-    }
-
-    public function stop(): void {
-        if (!$this->active) return;
-        $this->active = false;
-        $this->timers->cancel();
-    }
-
-    public function pause(int $milliseconds): Awaitable<void> {
-        return $this->timers->pause($milliseconds);
-    }
-}
 
 type TickOptions = shape(
     ?'immediately' => bool,

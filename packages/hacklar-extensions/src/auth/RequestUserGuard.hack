@@ -5,10 +5,6 @@ use type Illuminate\Http\Request;
 
 type CallbackGuardIdentity = shape('principal' => string, 'user' => nonnull);
 
-final class RequestGuardState {
-    public ?CallbackGuardIdentity $override = null;
-}
-
 // Typed callback guards share a resolver across requests and cache users on
 // the specific request. The existing principal-only middleware stays usable.
 final class RequestUserGuard<<<__Enforceable>> reify TUser as nonnull>

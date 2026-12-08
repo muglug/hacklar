@@ -4,14 +4,6 @@ use type Facebook\XHP\Core\{frag, node};
 use type Facebook\XHP\HTML\{a, li, nav, span, ul};
 use type Illuminate\Pagination\{LengthAwarePaginator, PaginationLink};
 
-interface PaginationNavigation {
-    public function hasPages(): bool;
-    public function previousPageUrl(): ?string;
-    public function nextPageUrl(): ?string;
-    public function path(): string;
-    public function perPage(): int;
-}
-
 type PaginationView = (function(
     PaginationNavigation,
     vec<PaginationLink>,

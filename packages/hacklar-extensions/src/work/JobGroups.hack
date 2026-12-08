@@ -1,10 +1,6 @@
 namespace Hacklar;
 
 use namespace HH\Lib\{C, SecureRandom, Str, Vec};
-enum JobGroupMode: string as string {
-    CHAIN = 'chain';
-    BATCH = 'batch';
-}
 type GroupEntry = shape(
     'name' => string,
     'payload' => string,
@@ -36,12 +32,6 @@ type GroupPlacement = shape(
     'slot' => ?int,
     'batch' => ?string,
 );
-enum GroupOutcome: string as string {
-    SUCCEEDED = 'succeeded';
-    FAILED = 'failed';
-    SKIPPED = 'skipped';
-    CANCELLED = 'cancelled';
-}
 type GroupProgress = shape(
     'mode' => string,
     'total' => int,

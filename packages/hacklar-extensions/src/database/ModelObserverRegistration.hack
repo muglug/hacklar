@@ -7,10 +7,6 @@ use type Illuminate\Database\Eloquent\Concerns\{
     ModelObserver,
 };
 
-interface ModelObserverProvider {
-    public static function registration(): ModelObserverRegistration;
-}
-
 final class ModelObserverRegistration {
     private function __construct(
         private classname<nonnull> $model,
