@@ -11,6 +11,7 @@ final class Transaction
     private vec<(function(): Awaitable<void>)> $onCommit = vec[];
     private ?Transaction $parentSavepoint = null;
     private dict<string, PendingTransactionValue> $pendingValues = dict[];
+    private bool $testBaseline = false;
 
     public function usesDriver(\Hacklar\Driver $driver): bool {
         return \spl_object_hash($this->driver) === \spl_object_hash($driver);
@@ -60,13 +61,25 @@ final class Transaction
         return null;
     }
 
-    public function savepoint<T>(
+    // Laravel's testing DatabaseTransactionsManager treats the test's own
+    // transaction as the baseline: work committed by a transaction opened
+    // inside it runs its after-commit callbacks at once, as it would
+    // outside the test.
+    public function treatAsTestBaseline(): void {
+        $this->testBaseline = true;
+    }
+
+    public function isTestBaseline(): bool {
+        return $this->testBaseline;
+    }
+
+    public async function savepoint<T>(
         (function(\Hacklar\Transaction): Awaitable<T>) $work,
     ): Awaitable<T> {
         invariant($this->active, 'Transaction has finished');
         $descendant = $this->activeDescendant();
-        if ($descendant is nonnull) return $descendant->savepoint($work);
-        return $this->queue->run(async () ==> {
+        if ($descendant is nonnull) return await $descendant->savepoint($work);
+        list($result, $committed) = await $this->queue->run(async () ==> {
             $name = \Hacklar\Sql::identifier(
                 'sp_'.\bin2hex(\HH\Lib\SecureRandom\string(12)),
             );
@@ -102,12 +115,16 @@ final class Transaction
                 }
                 throw $failure;
             }
-            foreach ($inner->onCommit as $callback)
-                $this->onCommit[] = $callback;
             foreach ($inner->pendingValues as $key => $pending)
                 $this->pendingValues[$key] = $pending;
-            return $result;
+            if ($this->testBaseline)
+                return tuple($result, $inner->onCommit);
+            foreach ($inner->onCommit as $callback)
+                $this->onCommit[] = $callback;
+            return tuple($result, vec[]);
         });
+        foreach ($committed as $callback) await $callback();
+        return $result;
     }
 
     public function afterCommit((function(): Awaitable<void>) $action): void {

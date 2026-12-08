@@ -1,0 +1,263 @@
+namespace Hacklar\Test\Laravel\Foundation\Testing\Concerns;
+
+use namespace HH\Lib\C;
+use type Hacklar\Test\Laravel\Foundation\Testing\ApplicationTestCase;
+use type Illuminate\Foundation\Http\Middleware\HandlePrecognitiveRequests;
+use type Illuminate\Http\{RedirectResponse, Request, Response};
+use type Illuminate\Routing\UrlGenerator;
+
+/**
+ * Port of laravel/framework
+ * tests/Foundation/Testing/Concerns/MakesHttpRequestsTest.php.
+ *
+ * Routes are registered on the application's router with handlers that
+ * return responses. The 'middleware.disable' binding is the
+ * HackCompat\Foundation\MiddlewareDisabled marker. The session data that
+ * from() sets is kept until the next request, so the tests read it from
+ * the pending session data. Route URIs are registered with their leading
+ * slash, as this router names routes by the path as given.
+ *
+ * Left out:
+ * - testAuthenticationCredentialsAreSensitiveParameters: HHVM has no
+ *   SensitiveParameter attribute.
+ * - testWithoutAndWithMiddlewareWithParameter: middleware are closures,
+ *   so a single middleware class cannot be disabled.
+ * - testQuerySendsRequestBodyUsingQueryMethod,
+ *   testQueryJsonSendsJsonRequestBodyUsingQueryMethod: the router has no
+ *   QUERY method.
+ */
+final class MakesHttpRequestsTest extends ApplicationTestCase {
+    public function testFromSetsHeaderAndSession(): void {
+        $this->from('previous/url');
+        self::assertSame('previous/url', $this->defaultHeaders['referer']);
+        self::assertSame(
+            'previous/url',
+            $this->pendingSessionData['_previous.url'],
+        );
+    }
+
+    public function testFromRouteSetsHeaderAndSession(): void {
+        $this->app->router()
+            ->get('/previous/url', async $_ ==> new Response('ok'))
+            ->name('previous-url');
+        $this->fromRoute('previous-url');
+        self::assertSame(
+            'http://localhost/previous/url',
+            $this->defaultHeaders['referer'],
+        );
+        self::assertSame(
+            'http://localhost/previous/url',
+            $this->pendingSessionData['_previous.url'],
+        );
+    }
+
+    public function testFromRemoveHeader(): void {
+        $this->withHeader('name', 'Milwad')->from('previous/url');
+        self::assertSame('Milwad', $this->defaultHeaders['name']);
+        $this->withoutHeader('name')->from('previous/url');
+        self::assertArrayNotHasKey('name', $this->defaultHeaders);
+    }
+
+    public function testFromRemoveHeaders(): void {
+        $this->withHeaders(dict['name' => 'Milwad', 'foo' => 'bar'])
+            ->from('previous/url');
+        self::assertSame('Milwad', $this->defaultHeaders['name']);
+        self::assertSame('bar', $this->defaultHeaders['foo']);
+        $this->withoutHeaders(vec['name', 'foo'])->from('previous/url');
+        self::assertArrayNotHasKey('name', $this->defaultHeaders);
+        self::assertArrayNotHasKey('foo', $this->defaultHeaders);
+    }
+
+    public function testWithTokenSetsAuthorizationHeader(): void {
+        $this->withToken('foobar');
+        self::assertSame(
+            'Bearer foobar',
+            $this->defaultHeaders['Authorization'],
+        );
+        $this->withToken('foobar', 'Basic');
+        self::assertSame('Basic foobar', $this->defaultHeaders['Authorization']);
+    }
+
+    public function testWithBasicAuthSetsAuthorizationHeader(): void {
+        $callback = ($username, $password) ==>
+            \base64_encode($username.':'.$password);
+        $username = 'foo';
+        $password = 'bar';
+        $this->withBasicAuth($username, $password);
+        self::assertSame(
+            'Basic '.$callback($username, $password),
+            $this->defaultHeaders['Authorization'],
+        );
+        $password = 'buzz';
+        $this->withBasicAuth($username, $password);
+        self::assertSame(
+            'Basic '.$callback($username, $password),
+            $this->defaultHeaders['Authorization'],
+        );
+    }
+
+    public function testWithoutTokenRemovesAuthorizationHeader(): void {
+        $this->withToken('foobar');
+        self::assertSame(
+            'Bearer foobar',
+            $this->defaultHeaders['Authorization'],
+        );
+        $this->withoutToken();
+        self::assertArrayNotHasKey('Authorization', $this->defaultHeaders);
+    }
+
+    public function testWithoutAndWithMiddleware(): void {
+        self::assertFalse(
+            $this->app->has<\HackCompat\Foundation\MiddlewareDisabled>(),
+        );
+        $this->withoutMiddleware();
+        self::assertTrue(
+            $this->app->has<\HackCompat\Foundation\MiddlewareDisabled>(),
+        );
+        $this->withMiddleware();
+        self::assertFalse(
+            $this->app->has<\HackCompat\Foundation\MiddlewareDisabled>(),
+        );
+    }
+
+    public async function testWithoutMiddlewareSkipsRouteMiddleware(
+    ): Awaitable<void> {
+        $this->app->router()
+            ->get('guarded', async $_ ==> new Response('ok'))
+            ->middleware(async ($_request, $_next) ==> new Response('blocked', 403));
+        (await $this->get('guarded'))->assertForbidden();
+        $this->withoutMiddleware();
+        (await $this->get('guarded'))->assertOk()->assertSee('ok');
+    }
+
+    public function testWithCookieSetCookie(): void {
+        $this->withCookie('foo', 'bar');
+        self::assertCount(1, $this->defaultCookies);
+        self::assertSame('bar', $this->defaultCookies['foo']);
+    }
+
+    public function testWithCookiesSetsCookiesAndOverwritesPreviousValues(
+    ): void {
+        $this->withCookie('foo', 'bar');
+        $this->withCookies(dict['foo' => 'baz', 'new-cookie' => 'new-value']);
+        self::assertCount(2, $this->defaultCookies);
+        self::assertSame('baz', $this->defaultCookies['foo']);
+        self::assertSame('new-value', $this->defaultCookies['new-cookie']);
+    }
+
+    public function testWithUnencryptedCookieSetCookie(): void {
+        $this->withUnencryptedCookie('foo', 'bar');
+        self::assertCount(1, $this->unencryptedCookies);
+        self::assertSame('bar', $this->unencryptedCookies['foo']);
+    }
+
+    public function testWithUnencryptedCookiesSetsCookiesAndOverwritesPreviousValues(
+    ): void {
+        $this->withUnencryptedCookie('foo', 'bar');
+        $this->withUnencryptedCookies(
+            dict['foo' => 'baz', 'new-cookie' => 'new-value'],
+        );
+        self::assertCount(2, $this->unencryptedCookies);
+        self::assertSame('baz', $this->unencryptedCookies['foo']);
+        self::assertSame('new-value', $this->unencryptedCookies['new-cookie']);
+    }
+
+    public function testWithoutAndWithCredentials(): void {
+        $this->encryptCookies = false;
+        self::assertSame(dict[], $this->prepareCookiesForJsonRequest());
+        $this->withCredentials();
+        $this->defaultCookies = dict['foo' => 'bar'];
+        self::assertSame(
+            dict['foo' => 'bar'],
+            $this->prepareCookiesForJsonRequest(),
+        );
+    }
+
+    public async function testFollowingRedirects(): Awaitable<void> {
+        $url = $this->app->get<UrlGenerator>();
+        $this->app->router()
+            ->get('from', async $_ ==> new RedirectResponse($url->to('to')));
+        $this->app->router()->get('to', async $_ ==> new Response('OK'));
+        (await $this->followingRedirects()->get('from'))
+            ->assertOk()
+            ->assertSee('OK');
+    }
+
+    public async function testFollowingRedirectsTerminatesInExpectedOrder(
+    ): Awaitable<void> {
+        $url = $this->app->get<UrlGenerator>();
+        $callOrder = new \HH\Lib\Ref(vec[]);
+        $middleware = new TerminatingMiddleware(
+            ($request, $_) ==> {
+                $callOrder->value[] = $request->path();
+            },
+        );
+        $this->app->router()
+            ->get('from', async $_ ==> new RedirectResponse($url->to('to')))
+            ->middleware($middleware);
+        $this->app->router()
+            ->get('to', async $_ ==> new Response('OK'))
+            ->middleware($middleware);
+        await $this->followingRedirects()->get('from');
+        self::assertEquals(vec['from', 'to'], $callOrder->value);
+    }
+
+    public async function testWithPrecognition(): Awaitable<void> {
+        $this->withPrecognition();
+        self::assertSame('true', $this->defaultHeaders['Precognition']);
+        $precognition = new HandlePrecognitiveRequests();
+        $this->app->router()
+            ->get('test-route', async $_ ==> new Response('ok'))
+            ->middleware(
+                ($request, $next) ==> $precognition->handle($request, $next),
+            );
+        (await $this->get('test-route'))
+            ->assertStatus(204)
+            ->assertHeader('Precognition', 'true')
+            ->assertHeader('Precognition-Success', 'true');
+    }
+
+    public async function testJsonRequestsSendTheBody(): Awaitable<void> {
+        $this->app->router()
+            ->post(
+                'echo',
+                async ($request) ==> new \Illuminate\Http\JsonResponse(dict[
+                    'json' => $request->isJson(),
+                    'name' => $request->input('name'),
+                ]),
+            );
+        (await $this->postJson('echo', dict['name' => 'Taylor']))
+            ->assertOk()
+            ->assertExactJson(dict['json' => true, 'name' => 'Taylor']);
+        self::assertTrue(C\contains_key(
+            $this->latestRequest()?->headers ?? dict[],
+            'accept',
+        ));
+    }
+}
+
+final class TerminatingMiddleware implements \Hacklar\TerminableMiddleware {
+    public function __construct(
+        private (function(Request, Response): void) $callback,
+    ) {}
+
+    public function handle(
+        Request $request,
+        \HackCompat\Handler $next,
+    ): Awaitable<Response> {
+        return $next($request);
+    }
+
+    public async function terminate(
+        Request $request,
+        Response $response,
+    ): Awaitable<void> {
+        ($this->callback)($request, $response);
+    }
+}
+
+<<__EntryPoint>>
+async function laravel_foundation_testing_makes_http_requests_test(
+): Awaitable<void> {
+    await (new MakesHttpRequestsTest())->run();
+}

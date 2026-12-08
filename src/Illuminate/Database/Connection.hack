@@ -484,7 +484,7 @@ final class Connection
         (function(): Awaitable<void>) $callback,
     ): Awaitable<void> {
         $current = $this->currentTransaction();
-        if ($current is nonnull) {
+        if ($current is nonnull && !$current->isTestBaseline()) {
             $current->afterCommit($callback);
             return;
         }

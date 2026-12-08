@@ -1250,7 +1250,9 @@ final class Router {
                 throw $error;
             }
         };
-        $middleware = $this->gatherRouteMiddleware($route);
+        $middleware = $request->middlewareStack->isDisabled()
+            ? vec[]
+            : $this->gatherRouteMiddleware($route);
         $request->middlewareStack->selectRoute($middleware);
         return (
             new Pipeline<\Illuminate\Http\Request, \Illuminate\Http\Response>()

@@ -1271,6 +1271,10 @@ final class Application
         } catch (\Throwable $error) {
             return await $this->errors->handleAsync($request, $error);
         } finally {
+            // Laravel's middleware.disable binding, set by the testing
+            // withoutMiddleware(), skips every middleware.
+            if ($this->services->bound<\HackCompat\Foundation\MiddlewareDisabled>())
+                $request->middlewareStack->disable();
             $request->middlewareStack->selectGlobal($this->middleware);
         }
         if ($request->method === 'POST' && $request->isForm()) {

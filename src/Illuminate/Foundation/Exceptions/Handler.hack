@@ -51,10 +51,49 @@ final class Handler {
     private vec<\Hacklar\ErrorReporter> $reporters = vec[];
     private keyset<arraykey> $dontFlash =
         keyset['current_password', 'password', 'password_confirmation'];
+    // Set by the testing withoutExceptionHandling(): the exception classes
+    // still rendered; any other error is rethrown. Laravel swaps the
+    // handler binding for an anonymous class instead.
+    private ?vec<classname<\Throwable>> $rethrowExcept = null;
     public function __construct(
         private bool $debug = false,
         private ?\Illuminate\Log\Logger $logger = null,
     ) {}
+
+    // Rethrow errors rather than reporting and rendering them, except the
+    // given classes, as Laravel's testing withoutExceptionHandling() does.
+    public function withoutHandling(
+        vec<classname<\Throwable>> $except = vec[],
+    ): void {
+        $this->rethrowExcept = $except;
+    }
+
+    // Report and render errors again.
+    public function withHandling(): void {
+        $this->rethrowExcept = null;
+    }
+
+    public function handlesExceptions(): bool {
+        return $this->rethrowExcept is null;
+    }
+
+    private function rethrowUnlessHandled(
+        \Illuminate\Http\Request $request,
+        \Throwable $error,
+    ): void {
+        $except = $this->rethrowExcept;
+        if ($except is null) return;
+        foreach ($except as $class)
+            if (\is_a($error, $class)) return;
+        if ($error is \Hacklar\HttpError && $error->status === 404)
+            throw new \Hacklar\HttpError(
+                404,
+                $request->method().' '.$request->url(),
+                $error->headers,
+                $error,
+            );
+        throw $error;
+    }
     public function renderUsing(\Hacklar\ErrorRenderer $render): void {
         $this->renderers[] = $render;
     }
@@ -336,6 +375,7 @@ final class Handler {
         \Illuminate\Http\Request $request,
         \Throwable $error,
     ): \Illuminate\Http\Response {
+        $this->rethrowUnlessHandled($request, $error);
         $error = $this->mapException($error);
         $status = $this->report($request, $error);
         $response = $this->custom($request, $error) ??
@@ -346,6 +386,7 @@ final class Handler {
         \Illuminate\Http\Request $request,
         \Throwable $error,
     ): Awaitable<\Illuminate\Http\Response> {
+        $this->rethrowUnlessHandled($request, $error);
         $error = $this->mapException($error);
         $status = $this->report($request, $error);
         $response = await $this->renderAsync($request, $error, $status);
