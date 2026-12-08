@@ -750,7 +750,7 @@ function commands(
                 $payload[(string)$key] = $value;
             $socket = $args[3] ?? null;
             if ($socket is nonnull) $payload['socket'] = $socket;
-            await broadcasting($db)->connection()
+            await broadcasting($db)->connection('reverb')
                 ->broadcast(vec[$args[0]], $args[1], $payload);
         },
     );

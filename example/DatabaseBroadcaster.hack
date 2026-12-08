@@ -8,13 +8,19 @@ use namespace HH\Lib\{C, Vec};
  * under the channel name without its private- or presence- prefix, for
  * GET /broadcast/{channel} and the /events stream; the socket is dropped.
  * Channel authorization follows the Redis broadcaster: the channel's
- * callback decides, and a presence channel returns the member data.
+ * callback decides, and a presence channel returns the member data. When
+ * browsers subscribe through a websocket server (Reverb), pass its
+ * broadcaster as $sockets and it signs the authorization response.
  */
 final class DatabaseBroadcaster
     extends \Illuminate\Broadcasting\Broadcasters\Broadcaster {
     use \Illuminate\Broadcasting\Broadcasters\UsePusherChannelConventions;
 
-    public function __construct(private \Illuminate\Database\Connection $db) {}
+    public function __construct(
+        private \Illuminate\Database\Connection $db,
+        private ?\Illuminate\Broadcasting\Broadcasters\Broadcaster $sockets =
+            null,
+    ) {}
 
     public async function auth(
         \Illuminate\Http\Request $request,
@@ -36,6 +42,10 @@ final class DatabaseBroadcaster
         \Illuminate\Http\Request $request,
         mixed $result,
     ): Awaitable<mixed> {
+        $sockets = $this->sockets;
+        if ($sockets is nonnull)
+            return
+                await $sockets->validAuthenticationResponse($request, $result);
         if ($result is bool) return \json_encode($result);
         $channelName =
             $this->normalizeChannelName(self::channelName($request) ?? '');
@@ -101,11 +111,9 @@ final class DatabaseBroadcaster
         int $after,
     ): Awaitable<\Illuminate\Http\Response> {
         $body = "retry: 1000\n\n";
-        foreach (await $this->records($channel, $after) as $event) {
-            $message = \json_encode($event['message']);
-            invariant($message is string, 'Invalid event');
-            $body .= 'id: '.$event['id']."\ndata: ".$message."\n\n";
-        }
+        // Each stored message is one line of JSON: {"event": ..., "data": ...}.
+        foreach (await $this->records($channel, $after) as $event)
+            $body .= 'id: '.$event['id']."\ndata: ".$event['message']."\n\n";
         return new \Illuminate\Http\Response($body, 200, dict[
             'Content-Type' => 'text/event-stream',
             'Cache-Control' => 'no-store',

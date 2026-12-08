@@ -51,7 +51,17 @@ function broadcastManager(
             ],
         ),
     );
-    $manager->extend('database', ($_, $_) ==> new DatabaseBroadcaster($db));
+    // With Reverb configured, browsers subscribe through it, so it signs the
+    // channel authorization; the database stores the events.
+    $manager->extend('database', ($_, $_) ==> {
+        $sockets = null;
+        if (setting('REVERB_APP_KEY', '') !== '') {
+            $reverb = $manager->connection('reverb');
+            if ($reverb is \Illuminate\Broadcasting\Broadcasters\Broadcaster)
+                $sockets = $reverb;
+        }
+        return new DatabaseBroadcaster($db, $sockets);
+    });
     $manager->extend(
         'log',
         ($_, $_) ==>

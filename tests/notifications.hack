@@ -132,6 +132,9 @@ async function notification_fanout_test(): Awaitable<void> {
             $memory,
             ($_, $lane) ==> $lane === 'notify-mail' ? $mailQueue : $mobileQueue,
         );
+        // Queued deliveries encrypt with the container's Encrypter, as
+        // Laravel's queue does.
+        \Illuminate\Container\Container::setInstance($services);
         $notifications = new ChannelManager($services);
         $mobile = new TestMobileNotifications();
         $notifications->extend('mobile', $_ ==> $mobile);
@@ -307,6 +310,7 @@ async function notification_fanout_test(): Awaitable<void> {
         );
         await notification_sms_retry_test($db, $crypt);
     } finally {
+        \Illuminate\Container\Container::setInstance(null);
         await $db->close();
     }
 }

@@ -842,7 +842,10 @@ with tempfile.TemporaryDirectory() as directory:
             assert queued.strip() and not list(mailbox.iterdir())
             artisan("queue:work", "--once")
             letter, = mailbox.iterdir()
-            assert json.loads(letter.read_text()) == {"to": "queue@example.test", "subject": "Queued", "text": "Body"}
+            sent = json.loads(letter.read_text())
+            # A MailMessage renders the default notification template.
+            assert sent["to"] == "queue@example.test" and sent["subject"] == "Queued"
+            assert "Body" in sent["text"] and "Body" in sent["html"], sent
             letter.unlink()
             webhook_run = artisan("workflow:start", "callback").decode().strip()
             callback = artisan("workflow:resume-url", webhook_run, "decision", "120").decode().strip()
@@ -989,10 +992,13 @@ with tempfile.TemporaryDirectory() as directory:
                 else:
                     raise AssertionError("Modified signed URL accepted")
             with urlopen(Request(base + "/events", headers={"Cookie": cookie})) as response:
-                assert b'data: "test announcement"' in response.read()
+                streamed = [json.loads(line[6:]) for line in response.read().decode().splitlines() if line.startswith("data: ")]
+                assert streamed[0]["event"] == "Announcement" and streamed[0]["data"]["message"] == "test announcement", streamed
             with urlopen(Request(base + "/broadcast/announcements?after=0", headers={"Cookie": cookie})) as response:
                 events = json.load(response)
-                assert events[0]["message"] == "test announcement" and isinstance(events[0]["id"], str)
+                stored = json.loads(events[0]["message"])
+                assert stored["event"] == "Announcement" and stored["data"]["message"] == "test announcement"
+                assert isinstance(events[0]["id"], str)
             try:
                 urlopen(Request(base + "/broadcast/user-other", headers={"Cookie": cookie}))
                 raise AssertionError("Cross-user subscription allowed")
