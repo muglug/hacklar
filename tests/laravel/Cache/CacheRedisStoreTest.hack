@@ -73,6 +73,22 @@ final class CacheRedisStoreTest extends TestCase {
         self::assertNull(await $store->get('counter'));
     }
 
+    public async function testForeverManyAndForgetManyKeys(): Awaitable<void> {
+        $store = $this->liveStore();
+        if ($store is null) return;
+        self::assertSame(
+            dict['a' => true, 'b' => true],
+            await $store->foreverMany(dict['a' => 'one', 'b' => 'two']),
+        );
+        self::assertSame('one', await $store->get('a'));
+        self::assertSame('two', await $store->get('b'));
+        self::assertSame(
+            vec[true, true, false],
+            await $store->forgetManyKeys(vec['a', 'b', 'missing']),
+        );
+        self::assertNull(await $store->get('a'));
+    }
+
     public async function testLocks(): Awaitable<void> {
         $store = $this->liveStore();
         if ($store is null) return;

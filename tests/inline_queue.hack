@@ -144,7 +144,7 @@ async function inline_queue_test(): Awaitable<void> {
             invariant(
                 $value === "\x00\xff" &&
                     $incoming->fields() === dict['tenant' => 'team'] &&
-                    $incoming->get('internal') === 42,
+                    $incoming->getHidden('internal') === 42,
                 'Job restores context',
             );
         });

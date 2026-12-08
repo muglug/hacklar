@@ -6,7 +6,6 @@ final class AwsS3V3Adapter
     implements
         \Hacklar\ConditionalDisk,
         \Illuminate\Contracts\Filesystem\Cloud {
-    use \Illuminate\Support\Traits\Conditionable;
 
     const int PART_SIZE = 8 * 1024 * 1024;
     public function __construct(

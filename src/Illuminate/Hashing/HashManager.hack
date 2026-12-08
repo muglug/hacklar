@@ -108,10 +108,15 @@ class HashManager implements Hasher {
         return $instance;
     }
 
+    // Call a custom driver creator.
+    protected function callCustomCreator(string $driver): Hasher {
+        return $this->customCreators[$driver]($this->container);
+    }
+
     // Create a new driver instance.
     protected function createDriver(string $driver): Hasher {
         if (C\contains_key($this->customCreators, $driver))
-            return $this->customCreators[$driver]($this->container);
+            return $this->callCustomCreator($driver);
         switch ($driver) {
             case 'bcrypt':
                 return $this->createBcryptDriver();

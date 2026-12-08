@@ -145,6 +145,54 @@ final class RedisStore
             'OK';
     }
 
+    // Store multiple items in the cache indefinitely, pipelined on a single
+    // server; returns each key's result.
+    public async function foreverMany(
+        dict<string, mixed> $values,
+    ): Awaitable<dict<string, bool>> {
+        $connection = $this->connection();
+        if (C\count($values) < 2 || $connection->isCluster()) {
+            $results = dict[];
+            foreach ($values as $key => $value)
+                $results[$key] = await $this->forever($key, $value);
+            return $results;
+        }
+        $commands = vec[];
+        foreach ($values as $key => $value)
+            $commands[] = vec[
+                'SET',
+                $connection->prefixed($this->prefix.$key),
+                $this->serialize($value),
+            ];
+        $replies = await $connection->pipeline($commands);
+        $results = dict[];
+        $i = 0;
+        foreach ($values as $key => $_) {
+            $results[$key] = ($replies[$i] ?? null) === 'OK';
+            $i++;
+        }
+        return $results;
+    }
+
+    // Remove multiple items from the cache, pipelined on a single server;
+    // returns whether each key was removed.
+    public async function forgetManyKeys(
+        vec<string> $keys,
+    ): Awaitable<vec<bool>> {
+        $connection = $this->connection();
+        if (C\count($keys) < 2 || $connection->isCluster()) {
+            $results = vec[];
+            foreach ($keys as $key)
+                $results[] = await $this->forget($key);
+            return $results;
+        }
+        $replies = await $connection->pipeline(Vec\map(
+            $keys,
+            $key ==> vec['DEL', $connection->prefixed($this->prefix.$key)],
+        ));
+        return Vec\map($replies, $reply ==> $reply is int && $reply > 0);
+    }
+
     public function lock(
         string $name,
         int $seconds = 0,

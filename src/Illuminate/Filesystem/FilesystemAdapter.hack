@@ -18,6 +18,8 @@ use type HackCompat\Filesystem\StoragePaths;
  */
 abstract class FilesystemAdapter
     implements \Illuminate\Contracts\Filesystem\Filesystem {
+    use \Illuminate\Support\Traits\Conditionable;
+
     public async function exists(string $path): Awaitable<bool> {
         if (await $this->fileExists($path)) return true;
         return await $this->directoryExists($path);
