@@ -166,7 +166,7 @@ final class MercureBroadcasterTest extends TestCase {
 
         self::assertSame(
             vec[dict['name' => 'private-room.1']],
-            self::data($response)['channel_names'],
+            self::data($response)['channel_names'] ?? null,
         );
 
         $details = self::details($response);
@@ -175,13 +175,13 @@ final class MercureBroadcasterTest extends TestCase {
             vec[dict[
                 'match' => 'https://laravel.alt/echo/channel/private-room.1',
             ]],
-            $details[0]['topics'],
+            $details[0]['topics'] ?? null,
         );
         self::assertSame(
             vec[dict[
                 'match' => 'https://laravel.alt/echo/whisper/private-room.1',
             ]],
-            $details[1]['topics'],
+            $details[1]['topics'] ?? null,
         );
     }
 
@@ -190,10 +190,16 @@ final class MercureBroadcasterTest extends TestCase {
         $response = await $this->auth(vec['news'], 1);
 
         $data = self::data($response);
-        self::assertSame(vec[dict['name' => 'news']], $data['channel_names']);
-        self::assertSame(300, $data['expires_in']);
-        self::assertSame('https://laravel.alt/echo/', $data['topic_prefix']);
-        self::assertTrue($data['client_events']);
+        self::assertSame(
+            vec[dict['name' => 'news']],
+            $data['channel_names'] ?? null,
+        );
+        self::assertSame(300, $data['expires_in'] ?? null);
+        self::assertSame(
+            'https://laravel.alt/echo/',
+            $data['topic_prefix'] ?? null,
+        );
+        self::assertTrue($data['client_events'] ?? null);
 
         self::assertArrayNotHasKey(
             'authorization_details',
@@ -207,7 +213,7 @@ final class MercureBroadcasterTest extends TestCase {
 
         self::assertSame(
             vec[dict['name' => 'private-room.1', 'denied' => true]],
-            self::data($response)['channel_names'],
+            self::data($response)['channel_names'] ?? null,
         );
         self::assertArrayNotHasKey(
             'authorization_details',
@@ -228,7 +234,7 @@ final class MercureBroadcasterTest extends TestCase {
                 dict['name' => 'private-secret', 'denied' => true],
                 dict['name' => 'private-room.1'],
             ],
-            self::data($response)['channel_names'],
+            self::data($response)['channel_names'] ?? null,
         );
 
         $details = self::details($response);
@@ -236,13 +242,13 @@ final class MercureBroadcasterTest extends TestCase {
             vec[dict[
                 'match' => 'https://laravel.alt/echo/channel/private-room.1',
             ]],
-            $details[0]['topics'],
+            $details[0]['topics'] ?? null,
         );
         self::assertSame(
             vec[dict[
                 'match' => 'https://laravel.alt/echo/whisper/private-room.1',
             ]],
-            $details[1]['topics'],
+            $details[1]['topics'] ?? null,
         );
     }
 
@@ -254,7 +260,7 @@ final class MercureBroadcasterTest extends TestCase {
 
         self::assertSame(
             vec[dict['name' => 'news'], dict['name' => 'private-room.1']],
-            self::data($response)['channel_names'],
+            self::data($response)['channel_names'] ?? null,
         );
 
         $claims = self::claims($response);
@@ -277,10 +283,10 @@ final class MercureBroadcasterTest extends TestCase {
                     ]],
                 ],
             ],
-            $claims['authorization_details'],
+            $claims['authorization_details'] ?? null,
         );
-        self::assertSame('42', $claims['sub']);
-        self::assertSame('https://app.example.com', $claims['iss']);
+        self::assertSame('42', $claims['sub'] ?? null);
+        self::assertSame('https://app.example.com', $claims['iss'] ?? null);
     }
 
     public async function testAuthGrantsPresenceChannelWithPayloadAndSubscriptionEventsPattern(
@@ -301,7 +307,7 @@ final class MercureBroadcasterTest extends TestCase {
                 'user_id' => '42',
                 'user_info' => dict['id' => 42, 'name' => 'alice'],
             ],
-            $detail['payload'],
+            $detail['payload'] ?? null,
         );
         self::assertSame(
             vec[
@@ -315,7 +321,7 @@ final class MercureBroadcasterTest extends TestCase {
                     'match_type' => 'urlpattern',
                 ],
             ],
-            $detail['topics'],
+            $detail['topics'] ?? null,
         );
     }
 
@@ -348,7 +354,7 @@ final class MercureBroadcasterTest extends TestCase {
         self::assertFalse($updates[0]->isPrivate());
         self::assertSame(
             vec['news', 'weather'],
-            self::json($updates[0]->getData())['channels'],
+            self::json($updates[0]->getData())['channels'] ?? null,
         );
     }
 
@@ -372,7 +378,7 @@ final class MercureBroadcasterTest extends TestCase {
             self::assertTrue($updates[$index]->isPrivate());
             self::assertSame(
                 vec[$channel],
-                self::json($updates[$index]->getData())['channels'],
+                self::json($updates[$index]->getData())['channels'] ?? null,
             );
         }
     }
@@ -386,8 +392,8 @@ final class MercureBroadcasterTest extends TestCase {
         );
 
         $data = self::json($this->updates()[0]->getData());
-        self::assertSame('abcd.1234', $data['socket']);
-        self::assertSame(dict['text' => 'hi'], $data['payload']);
+        self::assertSame('abcd.1234', $data['socket'] ?? null);
+        self::assertSame(dict['text' => 'hi'], $data['payload'] ?? null);
     }
 
     public async function testBroadcastOmitsTheSocketKeyFromTheEnvelopeWhenAbsent(
@@ -474,7 +480,7 @@ final class MercureBroadcasterTest extends TestCase {
     ): Awaitable<void> {
         $claims = self::claims(await $this->auth(vec['news'], null));
 
-        self::assertSame('anonymous', $claims['sub']);
+        self::assertSame('anonymous', $claims['sub'] ?? null);
         self::assertArrayNotHasKey('authorization_details', $claims);
     }
 
@@ -500,7 +506,7 @@ final class MercureBroadcasterTest extends TestCase {
             vec[dict[
                 'match' => 'https://laravel.alt/echo/channel/private-inbox.42',
             ]],
-            $details[0]['topics'],
+            $details[0]['topics'] ?? null,
         );
         self::assertArrayNotHasKey('payload', $details[0]);
 
@@ -520,18 +526,21 @@ final class MercureBroadcasterTest extends TestCase {
                         'match_type' => 'urlpattern',
                     ],
                 ],
-                $details[$index + 1]['topics'],
+                $details[$index + 1]['topics'] ?? null,
             );
             self::assertSame(
                 dict[
                     'user_id' => '42',
                     'user_info' => dict['id' => 42, 'room' => $room],
                 ],
-                $details[$index + 1]['payload'],
+                $details[$index + 1]['payload'] ?? null,
             );
         }
 
-        self::assertSame(vec['subscribe', 'publish'], $details[3]['actions']);
+        self::assertSame(
+            vec['subscribe', 'publish'],
+            $details[3]['actions'] ?? null,
+        );
         self::assertSame(
             vec[
                 dict[
@@ -547,7 +556,7 @@ final class MercureBroadcasterTest extends TestCase {
                         'https://laravel.alt/echo/whisper/private-inbox.42',
                 ],
             ],
-            $details[3]['topics'],
+            $details[3]['topics'] ?? null,
         );
         self::assertArrayNotHasKey('payload', $details[3]);
     }
@@ -558,7 +567,7 @@ final class MercureBroadcasterTest extends TestCase {
 
         self::assertSame(
             vec[dict['name' => 'private-encrypted-room.1', 'denied' => true]],
-            self::data($response)['channel_names'],
+            self::data($response)['channel_names'] ?? null,
         );
     }
 
@@ -602,7 +611,7 @@ final class MercureBroadcasterTest extends TestCase {
             42,
         ));
 
-        $channels = self::data($response)['channel_names'] as vec<_>;
+        $channels = (self::data($response)['channel_names'] ?? null) as vec<_>;
         self::assertSame(
             dict[
                 'name' => 'private-encrypted-orders.1',
@@ -662,7 +671,7 @@ final class MercureBroadcasterTest extends TestCase {
                     ],
                 ],
             ],
-            self::claims($response)['authorization_details'],
+            self::claims($response)['authorization_details'] ?? null,
         );
     }
 
@@ -677,7 +686,7 @@ final class MercureBroadcasterTest extends TestCase {
 
         self::assertSame(
             vec[dict['name' => 'private-encrypted-orders.1', 'denied' => true]],
-            self::data($response)['channel_names'],
+            self::data($response)['channel_names'] ?? null,
         );
     }
 
@@ -720,8 +729,11 @@ final class MercureBroadcasterTest extends TestCase {
             );
             self::assertTrue($update->isPrivate());
             self::assertSame(vec['channels', 'data'], Vec\keys($data));
-            self::assertSame(vec[$channel], $data['channels']);
-            self::assertCount(5, Str\split($data['data'] as string, '.'));
+            self::assertSame(vec[$channel], $data['channels'] ?? null);
+            self::assertCount(
+                5,
+                Str\split(($data['data'] ?? null) as string, '.'),
+            );
         }
     }
 
@@ -733,7 +745,8 @@ final class MercureBroadcasterTest extends TestCase {
             dict['text' => 'hi', 'socket' => 'abcd.1234'],
         );
 
-        $jwe = self::json($this->updates()[0]->getData())['data'] as string;
+        $jwe = (self::json($this->updates()[0]->getData())['data'] ?? null)
+            as string;
         $plaintext = MercureChannelEncrypterTest::decrypt(
             $jwe,
             self::channelKey('private-encrypted-room.1'),
@@ -760,7 +773,8 @@ final class MercureBroadcasterTest extends TestCase {
         await $this->encryptedBroadcaster()
             ->broadcast(vec['private-encrypted-a'], 'Tick');
 
-        $jwe = self::json($this->updates()[0]->getData())['data'] as string;
+        $jwe = (self::json($this->updates()[0]->getData())['data'] ?? null)
+            as string;
 
         self::assertNull(MercureChannelEncrypterTest::decrypt(
             $jwe,
@@ -858,10 +872,10 @@ final class MercureBroadcasterTest extends TestCase {
             self::requestFor(vec['private-room.1'], 42),
         );
 
-        self::assertFalse(self::data($response)['client_events']);
+        self::assertFalse(self::data($response)['client_events'] ?? null);
         $details = self::details($response);
         self::assertCount(1, $details);
-        self::assertSame(vec['subscribe'], $details[0]['actions']);
+        self::assertSame(vec['subscribe'], $details[0]['actions'] ?? null);
     }
 
     public async function testAuthAndBroadcastHonorACustomTopicPrefix(
@@ -880,7 +894,7 @@ final class MercureBroadcasterTest extends TestCase {
 
         self::assertSame(
             'https://app.example.com/broadcasting/',
-            self::data($response)['topic_prefix'],
+            self::data($response)['topic_prefix'] ?? null,
         );
         $details = self::details($response);
         self::assertSame(
@@ -888,14 +902,14 @@ final class MercureBroadcasterTest extends TestCase {
                 'match' =>
                     'https://app.example.com/broadcasting/channel/private-room.1',
             ]],
-            $details[0]['topics'],
+            $details[0]['topics'] ?? null,
         );
         self::assertSame(
             vec[dict[
                 'match' =>
                     'https://app.example.com/broadcasting/whisper/private-room.1',
             ]],
-            $details[1]['topics'],
+            $details[1]['topics'] ?? null,
         );
 
         await $broadcaster->broadcast(vec['news'], 'Tick');
@@ -1003,7 +1017,8 @@ final class MercureBroadcasterTest extends TestCase {
         mixed $response,
     ): vec<dict<arraykey, mixed>> {
         return Vec\map(
-            self::claims($response)['authorization_details'] as vec<_>,
+            (self::claims($response)['authorization_details'] ?? null)
+                as vec<_>,
             $detail ==> $detail as dict<_, _>,
         );
     }

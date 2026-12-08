@@ -20,6 +20,7 @@ final class MercureHub {
         private ?string $cookieName = null,
     ) {}
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Symfony Mercure API. */
     public function getUrl(): string {
         return $this->url;
     }
@@ -28,6 +29,7 @@ final class MercureHub {
         return $this->publicUrl ?? $this->url;
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Symfony Mercure API. */
     public function getProvider(): MercureTokenProvider {
         return $this->jwtProvider;
     }
@@ -41,6 +43,7 @@ final class MercureHub {
     }
 
     // Publish the update; returns the ID the hub assigned it.
+    /* HAKANA_IGNORE[UnusedReturnValue] Symfony Mercure API. */
     public async function publish(MercureUpdate $update): Awaitable<string> {
         $fields = Vec\map(
             $update->getTopics(),

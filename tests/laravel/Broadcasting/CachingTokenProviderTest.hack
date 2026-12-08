@@ -51,7 +51,7 @@ final class CachingTokenProviderTest extends TestCase {
     private static function tokenWithClaims(
         dict<string, mixed> $claims,
     ): string {
-        $encode = (mixed $data) ==> \rtrim(
+        $encode = (mixed $data) ==> \HH\Lib\Str\trim_right(
             (string)\strtr(
                 \base64_encode((string)\json_encode($data)),
                 '+/',

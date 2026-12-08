@@ -130,7 +130,7 @@ trait CreatesMercureDrivers {
         if ($encodedKey === '') return null;
         $encodedKey = Str\strip_prefix($encodedKey, 'base64:');
         $key = \base64_decode($encodedKey, true);
-        if (!($key is string) || \strlen($key) !== 32)
+        if (!($key is string) || Str\length($key) !== 32)
             throw new \InvalidArgumentException(
                 'The Mercure "encryption_key" configuration value must be a base64-encoded 32-byte key.',
             );
@@ -188,7 +188,7 @@ trait CreatesMercureDrivers {
             'HS256';
         $minimumLength =
             dict['HS256' => 32, 'HS384' => 48, 'HS512' => 64][$algorithm] ?? 0;
-        if (\strlen($secret) < $minimumLength)
+        if (Str\length($secret) < $minimumLength)
             throw new \InvalidArgumentException(Str\format(
                 'The Mercure "secret" (or "%s_secret") configuration value must be at least %d bytes long to sign %s tokens.',
                 $side,
@@ -220,7 +220,7 @@ trait CreatesMercureDrivers {
                 $appUrl is nonnull && $appUrl !== '' ? $appUrl : $url;
         $clientId = $claims['client_id'] ?? null;
         if ($clientId is null || $clientId === '')
-            $claims['client_id'] = $claims['iss'];
+            $claims['client_id'] = $claims['iss'] ?? null;
         return $claims;
     }
 

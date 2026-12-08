@@ -80,7 +80,7 @@ final class MercureChannelEncrypterTest extends TestCase {
     public static function decode(string $data): string {
         $padded = \str_pad(
             (string)\strtr($data, '-_', '+/'),
-            \strlen($data) + (4 - \strlen($data) % 4) % 4,
+            \HH\Lib\Str\length($data) + (4 - \HH\Lib\Str\length($data) % 4) % 4,
             '=',
         );
         return (string)\base64_decode((string)$padded);

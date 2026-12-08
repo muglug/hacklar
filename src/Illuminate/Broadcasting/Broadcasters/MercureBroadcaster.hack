@@ -66,6 +66,7 @@ final class MercureBroadcaster extends Broadcaster {
             try {
                 $channelUser = $this->retrieveUser($request, $normalized);
                 if ($channelUser is null) throw self::accessDenied();
+                /* HAKANA_IGNORE[AwaitVariableDefinedOutsideIf] The check must run for every guarded channel. */
                 $result = await $this->verifyUserCanAccessChannel(
                     $request,
                     $normalized,

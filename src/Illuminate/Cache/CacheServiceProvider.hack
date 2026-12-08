@@ -159,6 +159,9 @@ class CacheServiceProvider extends ServiceProvider implements DeferrableProvider
                 case 'key':
                     $result['key'] = $value as string;
                     break;
+                case 'disk':
+                    $result['disk'] = $value as ?string;
+                    break;
                 default:
                     break;
             }
