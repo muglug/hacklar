@@ -1,6 +1,11 @@
 namespace Illuminate\Container;
 
-use namespace HH\Lib\{C, Vec};
+use namespace HH\Lib\{C, Str, Vec};
+use type Illuminate\Container\Attributes\{Bind, Scoped, Singleton};
+use type Illuminate\Contracts\Container\{
+    BindingResolutionException,
+    CircularDependencyException,
+};
 
 type BeforeResolutionCallback = (function(
     classname<nonnull>,
@@ -25,7 +30,11 @@ type ReboundCallback = (function(
 type ContextualFactory = (function(\Illuminate\Container\Container): nonnull);
 type ServiceAlias = shape(
     'type' => classname<nonnull>,
-    'resolve' => (function(\Illuminate\Container\Container, bool): nonnull),
+    'resolve' => (function(
+        \Illuminate\Container\Container,
+        bool,
+        dict<string, mixed>,
+    ): nonnull),
     'accepts' => (function(nonnull): bool),
 );
 
@@ -34,8 +43,43 @@ type ReboundRegistration = shape(
     'callbacks' => vec<ReboundCallback>,
 );
 
-// Reified service keys preserve interface types across registration and resolution.
-final class Container {
+// Any contextual attribute, whatever it resolves to.
+type AnyAttribute = \Illuminate\Contracts\Container\ContextualAttribute<mixed>;
+
+type ContextualAttributeHandler = (function(
+    AnyAttribute,
+    \Illuminate\Container\Container,
+): mixed);
+
+/**
+ * Laravel's service container, keyed by type.
+ *
+ * Reified service keys preserve interface types across registration and
+ * resolution; generic arguments are erased from the key. Hack cannot build
+ * an object from a class name or read constructor types without
+ * reflection, and the project allows no runtime magic, so every service
+ * has an explicit factory and the container never autowires. What follows
+ * from that:
+ *
+ * - BoundMethod is not ported: it injects a callable's parameters by
+ *   reflecting on them. call() and wrap() pass the container to a closure
+ *   instead, and bindMethod() keeps Laravel's Class@method bindings.
+ * - Parameter overrides from make($abstract, $parameters) reach a factory
+ *   through getParameterOverride() and hasParameterOverride(), which are
+ *   public here because a factory, not the container, reads them.
+ * - Contextual attributes on constructor parameters are not read: the
+ *   container does not reflect on parameters. Each attribute resolves
+ *   itself, and a factory calls resolveFromAttribute(new Config('app.name'))
+ *   so whenHasAttribute() handlers still apply.
+ * - Class attributes are read with ReflectionClass::getAttributeClass, once
+ *   per class, as the queue and model attributes are: Singleton and Scoped
+ *   share a bound class, Bind binds an unbound interface to the service
+ *   resolved for its concrete class, and afterResolvingAttribute() callbacks
+ *   run for resolved objects whose class carries the attribute.
+ * - The ArrayAccess and magic property accessors are left out; services
+ *   are typed and resolved with make<T>().
+ */
+final class Container implements \Illuminate\Contracts\Container\Container {
     private dict<string, shape(
         'factory' => (function(\Illuminate\Container\Container): nonnull),
         'shared' => bool,
@@ -72,6 +116,15 @@ final class Container {
         \Illuminate\Container\Container,
     ): mixed)> $methodBindings = dict[];
     private ?(function(vec<string>): bool) $environmentResolver = null;
+    // The parameter overrides of each make() being resolved, innermost last.
+    private vec<dict<string, mixed>> $with = vec[];
+    // Each class's Singleton or Scoped attribute: 'singleton', 'scoped' or null.
+    private dict<string, ?string> $attributeScopes = dict[];
+    private keyset<string> $checkedForAttributeBindings = keyset[];
+    private dict<string, ContextualAttributeHandler> $contextualAttributes =
+        dict[];
+    private vec<ResolutionCallback> $afterResolvingAttributeCallbacks = vec[];
+    private dict<string, ?\HH\ClassLikeAttribute> $classAttributes = dict[];
 
     public function __construct(
         private ?(function(string): void) $loadDeferred = null,
@@ -99,6 +152,17 @@ final class Container {
         $service = (string)$this->getAlias<T>();
         $this->contextual[$context] ??= dict[];
         $this->contextual[$context][$service] = $factory;
+    }
+
+    // The contextual factory for a service, under its own name or, for an
+    // alias, under the service it points to.
+    private function contextualFor(string $key): ?ContextualFactory {
+        $contextual = $this->getContextualConcrete($key);
+        if ($contextual is nonnull) return $contextual;
+        $target = $this->aliasTarget($key);
+        return $target is null
+            ? null
+            : $this->getContextualConcrete((string)$target['type']);
     }
 
     private function getContextualConcrete(
@@ -130,9 +194,13 @@ final class Container {
         );
         $type = \HH\ReifiedGenerics\get_classname<TTarget>();
         $cursor = (string)$type;
+        if ($cursor === $key)
+            throw new \LogicException('['.$key.'] is aliased to itself.');
         while (true) {
             if ($cursor === $key) {
-                throw new \LogicException('Circular service alias for '.$key);
+                throw new \LogicException(
+                    'Circular alias reference for ['.$key.'].',
+                );
             }
             $next = $this->aliases[$cursor] ?? null;
             if ($next is null) break;
@@ -143,7 +211,9 @@ final class Container {
             'resolve' => (
                 \Illuminate\Container\Container $container,
                 bool $withContext,
-            ): nonnull ==> $container->makeService<TTarget>($withContext),
+                dict<string, mixed> $parameters,
+            ): nonnull ==>
+                $container->makeService<TTarget>($withContext, $parameters),
             'accepts' => (nonnull $value): bool ==> $value is TTarget,
         );
     }
@@ -203,7 +273,8 @@ final class Container {
     public function isShared<reify T as nonnull>(): bool {
         $key = self::key<T>();
         return C\contains_key($this->instances, $key) ||
-            ($this->bindings[$key]['shared'] ?? false);
+            ($this->bindings[$key]['shared'] ?? false) ||
+            $this->sharedByAttribute(\HH\ReifiedGenerics\get_classname<T>());
     }
 
     public function bind<reify T as nonnull>(
@@ -337,7 +408,7 @@ final class Container {
         $key = $this->canonicalKey($requested, $target);
         $resolve = (\Illuminate\Container\Container $container): nonnull ==>
             $target is nonnull
-                ? ($target['resolve'])($container, false)
+                ? ($target['resolve'])($container, false, dict[])
                 : $container->makeService<T>(false);
         $this->reboundRegistrations[$key] ??= shape(
             'resolve' => $resolve,
@@ -460,23 +531,27 @@ final class Container {
         classname<nonnull> $type,
         string $key,
     ): void {
+        // Like Laravel, a type's callbacks also run for its subtypes.
+        $callbacks = vec[];
+        foreach ($this->beforeResolvingCallbacks as $registered => $list) {
+            if ($registered === $key || \is_subclass_of($key, $registered)) {
+                $callbacks = Vec\concat($callbacks, $list);
+            }
+        }
         if (
             C\is_empty($this->globalBeforeResolvingCallbacks) &&
-            !C\contains_key($this->beforeResolvingCallbacks, $key)
+            C\is_empty($callbacks)
         ) return;
-        invariant(
-            !C\contains_key($this->notifyingBeforeResolution, $key),
-            'Circular service dependency %s',
-            $key,
-        );
+        if (C\contains_key($this->notifyingBeforeResolution, $key))
+            throw new CircularDependencyException(
+                'Circular dependency detected while resolving ['.$key.'].',
+            );
         $this->notifyingBeforeResolution[] = $key;
         try {
             foreach ($this->globalBeforeResolvingCallbacks as $callback) {
                 $callback($type, $this);
             }
-            foreach (
-                $this->beforeResolvingCallbacks[$key] ?? vec[] as $callback
-            ) {
+            foreach ($callbacks as $callback) {
                 $callback($type, $this);
             }
         } finally {
@@ -499,35 +574,79 @@ final class Container {
             foreach ($callbacks as $callback)
                 $callback($value, $this);
         }
+        foreach ($this->afterResolvingAttributeCallbacks as $callback) {
+            $callback($value, $this);
+        }
     }
 
+    // Laravel's PSR-11 get(): a failure to resolve a service the container
+    // has no entry for becomes an EntryNotFoundException. Laravel wraps any
+    // exception; here only a BindingResolutionException is wrapped, so
+    // invariant failures and factory errors keep their own type.
     public function get<<<__Enforceable>> reify T as nonnull>(): T {
-        return $this->make<T>();
+        try {
+            return $this->make<T>();
+        } catch (BindingResolutionException $e) {
+            if ($this->has<T>()) throw $e;
+            throw new EntryNotFoundException(
+                (string)\HH\ReifiedGenerics\get_classname<T>(),
+                (int)$e->getCode(),
+                $e,
+            );
+        }
     }
 
-    public function make<<<__Enforceable>> reify T as nonnull>(): T {
-        return $this->makeService<T>(true);
+    public function make<<<__Enforceable>> reify T as nonnull>(
+        dict<string, mixed> $parameters = dict[],
+    ): T {
+        return $this->makeService<T>(true, $parameters);
+    }
+
+    public function makeWith<<<__Enforceable>> reify T as nonnull>(
+        dict<string, mixed> $parameters = dict[],
+    ): T {
+        return $this->make<T>($parameters);
+    }
+
+    // Laravel's make() with a class name rather than a type argument, for
+    // classes named by attribute arguments (Bind, Give). Without the type
+    // argument the result is only known to be nonnull.
+    public function makeClass(
+        classname<nonnull> $class,
+        dict<string, mixed> $parameters = dict[],
+    ): nonnull {
+        $key = (string)$class;
+        $target = $this->aliasTarget($key);
+        if ($target is nonnull)
+            return ($target['resolve'])($this, true, $parameters);
+        list($value, $_contextual) =
+            $this->resolve<nonnull>($class, $key, true, true, $parameters);
+        return $value;
     }
 
     private function makeService<<<__Enforceable>> reify T as nonnull>(
         bool $withContext,
+        dict<string, mixed> $parameters = dict[],
     ): T {
         $type = \HH\ReifiedGenerics\get_classname<T>();
         $key = (string)$type;
         $target = $this->aliasTarget($key);
-        if ($target is nonnull)
-            return ($target['resolve'])($this, $withContext) as T;
+        // A contextual binding for the alias itself wins over its target.
+        if (
+            $target is nonnull &&
+            !($withContext && $this->contextualFor($key) is nonnull)
+        ) return ($target['resolve'])($this, $withContext, $parameters) as T;
 
         if (C\contains_key($this->reboundPending, $key)) {
             list($value, $_contextual) =
-                $this->resolve<T>($type, $key, $withContext);
+                $this->resolve<T>($type, $key, $withContext, true, $parameters);
             return $value;
         }
 
         $this->reboundPending[$key] = null;
         try {
             list($value, $contextual) =
-                $this->resolve<T>($type, $key, $withContext);
+                $this->resolve<T>($type, $key, $withContext, true, $parameters);
             $callbacks = $this->reboundPending[$key];
             if ($callbacks is nonnull) {
                 $rebound = $value;
@@ -549,9 +668,12 @@ final class Container {
         string $key,
         bool $withContext,
         bool $fireBeforeCallbacks = true,
+        dict<string, mixed> $parameters = dict[],
     ): (T, bool) {
+        $contextual = $withContext ? $this->contextualFor($key) : null;
         $loadDeferred = $this->loadDeferred;
         if (
+            $contextual is null &&
             $loadDeferred is nonnull &&
             !C\contains_key($this->instances, $key) &&
             (
@@ -563,49 +685,137 @@ final class Container {
             $target = $this->aliasTarget($key);
             if ($target is nonnull)
                 return tuple(
-                    ($target['resolve'])($this, $withContext) as T,
+                    ($target['resolve'])($this, $withContext, $parameters) as T,
                     false,
                 );
+            $contextual = $withContext ? $this->contextualFor($key) : null;
         }
 
         if ($fireBeforeCallbacks)
             $this->fireBeforeResolutionCallbacks($type, $key);
-        $contextual = $withContext ? $this->getContextualConcrete($key) : null;
+        // Like Laravel, overrides or a contextual factory build a fresh
+        // value that is neither taken from nor kept as the shared instance.
+        $fresh = $contextual is nonnull || !C\is_empty($parameters);
         $existing = $this->instances[$key] ?? null;
-        if ($contextual is null && $existing is nonnull)
+        if (!$fresh && $existing is nonnull)
             return tuple($existing as T, false);
+        if (
+            $contextual is null &&
+            !C\contains_key($this->bindings, $key) &&
+            $existing is null
+        ) $this->bindFromAttributes($type);
         $binding = $this->bindings[$key] ?? null;
         $factory = $contextual ?? $binding['factory'] ?? null;
-        invariant($factory is nonnull, 'Unknown service %s', $key);
-        invariant(
-            !C\contains_key($this->resolving, $key),
-            'Circular service dependency %s',
-            $key,
-        );
-        $this->resolving[] = $key;
+        if ($factory is null) throw $this->notInstantiable($key);
+        // Like Laravel, a contextual factory may resolve the ordinary service
+        // it stands in for, so only ordinary builds guard against cycles.
+        $guarded = $contextual is null;
+        if ($guarded && C\contains_key($this->resolving, $key))
+            throw new CircularDependencyException(
+                'Circular dependency detected while resolving ['.$key.'].',
+            );
+        if ($guarded) $this->resolving[] = $key;
+        $canonical = $this->canonicalKey($key, $this->aliasTarget($key));
         try {
-            $value = $this->build($key, $factory) as T;
-            foreach ($this->extenders[$key] ?? vec[] as $extender) {
+            $value = $this->build($key, $factory, $parameters) as T;
+            foreach ($this->extenders[$canonical] ?? vec[] as $extender) {
                 $value = $extender($value, $this) as T;
             }
-            if ($contextual is null && ($binding['shared'] ?? false))
-                $this->instances[$key] = $value;
+            if (
+                !$fresh &&
+                (
+                    ($binding['shared'] ?? false) ||
+                    $this->sharedByAttribute($type)
+                )
+            ) $this->instances[$key] = $value;
             $this->fireResolutionCallbacks($value);
             if ($contextual is null) $this->resolved[] = $key;
-            return tuple($value, $contextual is nonnull);
+            return tuple($value, $fresh);
         } finally {
-            unset($this->resolving[$key]);
+            if ($guarded) unset($this->resolving[$key]);
         }
     }
 
-    private function build(string $key, ContextualFactory $factory): nonnull {
+    private function build(
+        string $key,
+        ContextualFactory $factory,
+        dict<string, mixed> $parameters,
+    ): nonnull {
         $this->buildStack[] = $key;
+        $this->with[] = $parameters;
         try {
             return $factory($this);
         } finally {
             $this->buildStack =
                 Vec\take($this->buildStack, C\count($this->buildStack) - 1);
+            $this->with = Vec\take($this->with, C\count($this->with) - 1);
         }
+    }
+
+    private function notInstantiable(string $key): BindingResolutionException {
+        $message = 'Target ['.$key.'] is not instantiable';
+        if (!C\is_empty($this->buildStack))
+            $message .=
+                ' while building ['.Str\join($this->buildStack, ', ').']';
+        return new BindingResolutionException($message.'.');
+    }
+
+    // The scope a class's Singleton or Scoped attribute gives it, read once.
+    private function attributeScope(classname<nonnull> $type): ?string {
+        $key = (string)$type;
+        if (C\contains_key($this->attributeScopes, $key))
+            return $this->attributeScopes[$key];
+        $scope = null;
+        try {
+            $class = new \ReflectionClass(\HH\classname_to_class($type));
+            if ($class->getAttributeClass(Singleton::class) is nonnull) {
+                $scope = 'singleton';
+            } else if ($class->getAttributeClass(Scoped::class) is nonnull) {
+                $scope = 'scoped';
+            }
+        } catch (\ReflectionException $_) {
+        }
+        $this->attributeScopes[$key] = $scope;
+        return $scope;
+    }
+
+    private function sharedByAttribute(classname<nonnull> $type): bool {
+        $scope = $this->attributeScope($type);
+        if ($scope === 'scoped') $this->scopedInstances[] = (string)$type;
+        return $scope is nonnull;
+    }
+
+    // Laravel's getConcreteBindingFromAttributes(): an unbound interface's
+    // Bind attribute binds it to the service resolved for its concrete
+    // class. Like Laravel, Bind is ignored until an environment resolver is
+    // set, and a miss is checked again once one is.
+    private function bindFromAttributes(classname<nonnull> $type): void {
+        $key = (string)$type;
+        if (C\contains_key($this->checkedForAttributeBindings, $key)) return;
+        $this->checkedForAttributeBindings[] = $key;
+        try {
+            $bind = (new \ReflectionClass(\HH\classname_to_class($type)))
+                ->getAttributeClass(Bind::class);
+        } catch (\ReflectionException $_) {
+            return;
+        }
+        if ($bind is null) return;
+        if ($this->environmentResolver is null) {
+            unset($this->checkedForAttributeBindings[$key]);
+            return;
+        }
+        if (
+            $bind->environments !== vec['*'] &&
+            !$this->currentEnvironmentIs(...$bind->environments)
+        ) return;
+        $concrete = $bind->concrete;
+        $this->bindings[$key] = shape(
+            'factory' => (\Illuminate\Container\Container $container) ==>
+                $container->makeClass($concrete),
+            'shared' => $this->attributeScope($type) is nonnull,
+        );
+        if ($this->attributeScope($type) === 'scoped')
+            $this->scopedInstances[] = $key;
     }
 
     // Restore container registrations if a deferred provider fails partway through.
@@ -698,9 +908,17 @@ final class Container {
         }
     }
 
-    public function tagged(string $tag): vec<nonnull> {
-        return
-            Vec\map($this->tags[$tag] ?? vec[], $resolve ==> $resolve($this));
+    // Like Laravel, the tagged services resolve lazily, on each iteration.
+    public function tagged(string $tag): RewindableGenerator<nonnull> {
+        $resolvers = $this->tags[$tag] ?? vec[];
+        return new RewindableGenerator(
+            () ==> {
+                foreach ($resolvers as $resolve) {
+                    yield $resolve($this);
+                }
+            },
+            () ==> C\count($resolvers),
+        );
     }
 
     public function getBindings(): dict<string, bool> {
@@ -759,5 +977,102 @@ final class Container {
         $this->forgetInstances();
         $this->scopedInstances = keyset[];
         $this->resolved = keyset[];
+        $this->attributeScopes = dict[];
+        $this->checkedForAttributeBindings = keyset[];
+        $this->classAttributes = dict[];
+    }
+
+    // Laravel's call() injects a callable's parameters by reflection
+    // (BoundMethod). Here the callable receives the container and resolves
+    // what it needs; Class@method strings go through bindMethod().
+    public function call<T>(
+        (function(\Illuminate\Container\Container): T) $callback,
+    ): T {
+        return $callback($this);
+    }
+
+    public function wrap<T>(
+        (function(\Illuminate\Container\Container): T) $callback,
+    ): (function(): T) {
+        return () ==> $this->call($callback);
+    }
+
+    // The service the container is building, or null.
+    public function currentlyResolving(): ?string {
+        return C\last($this->buildStack);
+    }
+
+    // The overrides passed to the make() whose factory is running.
+    public function getLastParameterOverride(): dict<string, mixed> {
+        return C\last($this->with) ?? dict[];
+    }
+
+    public function hasParameterOverride(string $name): bool {
+        return C\contains_key($this->getLastParameterOverride(), $name);
+    }
+
+    public function getParameterOverride(string $name): mixed {
+        return $this->getLastParameterOverride()[$name] ?? null;
+    }
+
+    // Laravel's whenHasAttribute(): resolveFromAttribute() gives this
+    // handler's value for the attribute class instead of the attribute's own.
+    public function whenHasAttribute<
+        <<__Enforceable>> reify TAttr as \Illuminate\Container\AnyAttribute,
+    >(
+        (function(TAttr, \Illuminate\Container\Container): mixed) $handler,
+    ): void {
+        $this->contextualAttributes[
+            (string)\HH\ReifiedGenerics\get_classname<TAttr>()
+        ] = (
+            AnyAttribute $attribute,
+            \Illuminate\Container\Container $container,
+        ): mixed ==> $handler($attribute as TAttr, $container);
+    }
+
+    public function resolveFromAttribute(AnyAttribute $attribute): mixed {
+        $handler = $this->contextualAttributes[\get_class($attribute)] ?? null;
+        return $handler is nonnull
+            ? $handler($attribute, $this)
+            : $attribute->resolve($this);
+    }
+
+    // Laravel's afterResolvingAttribute(): the callback runs after the
+    // container resolves an object whose class carries the attribute.
+    public function afterResolvingAttribute<
+        <<__Enforceable>> reify TAttribute as \HH\ClassAttribute,
+    >(
+        (function(
+            TAttribute,
+            nonnull,
+            \Illuminate\Container\Container,
+        ): void) $callback,
+    ): void {
+        $this->afterResolvingAttributeCallbacks[] = (
+            nonnull $value,
+            \Illuminate\Container\Container $container,
+        ): void ==> {
+            if (!\is_object($value)) return;
+            $attribute = $container->classAttribute(
+                $value,
+                \HH\ReifiedGenerics\get_classname<TAttribute>(),
+            );
+            if ($attribute is nonnull)
+                $callback($attribute as TAttribute, $value, $container);
+        };
+    }
+
+    // A class's attribute, read once per class and attribute.
+    private function classAttribute<T as \HH\ClassLikeAttribute>(
+        nonnull $object,
+        classname<T> $attribute,
+    ): ?\HH\ClassLikeAttribute {
+        $key = \get_class($object).'#'.(string)$attribute;
+        if (!C\contains_key($this->classAttributes, $key)) {
+            $this->classAttributes[$key] = (new \ReflectionObject($object))
+                /* HAKANA_IGNORE[PossiblyInvalidArgument] Class attributes are class-like attributes. */
+                ->getAttributeClass(\HH\classname_to_class($attribute));
+        }
+        return $this->classAttributes[$key];
     }
 }

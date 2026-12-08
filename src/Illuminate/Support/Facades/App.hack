@@ -109,6 +109,18 @@ final class App extends Facade {
         static::getFacadeRoot()->afterResolvingAny($callback);
     }
 
+    public static function afterResolvingAttribute<
+        <<__Enforceable>> reify TAttribute as \HH\ClassAttribute,
+    >(
+        (function(
+            TAttribute,
+            nonnull,
+            \Illuminate\Container\Container,
+        ): void) $callback,
+    ): void {
+        static::getFacadeRoot()->afterResolvingAttribute<TAttribute>($callback);
+    }
+
     public static function alias<
         <<__Enforceable>> reify TTarget as nonnull,
         reify TAlias as nonnull,
@@ -194,6 +206,12 @@ final class App extends Facade {
         return static::getFacadeRoot()->bound<T>();
     }
 
+    public static function call<T>(
+        (function(\Illuminate\Container\Container): T) $callback,
+    ): T {
+        return static::getFacadeRoot()->call($callback);
+    }
+
     public static function callMethodBinding(
         string $method,
         nonnull $instance,
@@ -264,6 +282,10 @@ final class App extends Facade {
 
     public static function currentLocale(): string {
         return static::getFacadeRoot()->currentLocale();
+    }
+
+    public static function currentlyResolving(): ?string {
+        return static::getFacadeRoot()->currentlyResolving();
     }
 
     public static function databasePath(string $path = ''): string {
@@ -392,6 +414,10 @@ final class App extends Facade {
         return static::getFacadeRoot()->getGlobalMiddleware();
     }
 
+    public static function getLastParameterOverride(): dict<string, mixed> {
+        return static::getFacadeRoot()->getLastParameterOverride();
+    }
+
     public static function getLoadedProviders(): dict<string, bool> {
         return static::getFacadeRoot()->getLoadedProviders();
     }
@@ -402,6 +428,10 @@ final class App extends Facade {
 
     public static function getNamespace(): string {
         return static::getFacadeRoot()->getNamespace();
+    }
+
+    public static function getParameterOverride(string $name): mixed {
+        return static::getFacadeRoot()->getParameterOverride($name);
     }
 
     public static function getProvider(
@@ -442,6 +472,10 @@ final class App extends Facade {
 
     public static function hasMethodBinding(string $method): bool {
         return static::getFacadeRoot()->hasMethodBinding($method);
+    }
+
+    public static function hasParameterOverride(string $name): bool {
+        return static::getFacadeRoot()->hasParameterOverride($name);
     }
 
     public static function inferBasePath(): string {
@@ -525,8 +559,23 @@ final class App extends Facade {
         return static::getFacadeRoot()->maintenanceMode();
     }
 
-    public static function make<<<__Enforceable>> reify T as nonnull>(): T {
-        return static::getFacadeRoot()->make<T>();
+    public static function make<<<__Enforceable>> reify T as nonnull>(
+        dict<string, mixed> $parameters = dict[],
+    ): T {
+        return static::getFacadeRoot()->make<T>($parameters);
+    }
+
+    public static function makeClass(
+        classname<nonnull> $class,
+        dict<string, mixed> $parameters = dict[],
+    ): nonnull {
+        return static::getFacadeRoot()->makeClass($class, $parameters);
+    }
+
+    public static function makeWith<<<__Enforceable>> reify T as nonnull>(
+        dict<string, mixed> $parameters = dict[],
+    ): T {
+        return static::getFacadeRoot()->makeWith<T>($parameters);
     }
 
     public static function path(string $path = ''): string {
@@ -580,6 +629,12 @@ final class App extends Facade {
         ?(function(vec<string>): bool) $callback,
     ): void {
         static::getFacadeRoot()->resolveEnvironmentUsing($callback);
+    }
+
+    public static function resolveFromAttribute(
+        \Illuminate\Container\AnyAttribute $attribute,
+    ): mixed {
+        return static::getFacadeRoot()->resolveFromAttribute($attribute);
     }
 
     public static function resolveProvider(
@@ -731,7 +786,9 @@ final class App extends Facade {
         static::getFacadeRoot()->tag<T>($tag, ...$more);
     }
 
-    public static function tagged(string $tag): vec<nonnull> {
+    public static function tagged(
+        string $tag,
+    ): \Illuminate\Container\RewindableGenerator<nonnull> {
         return static::getFacadeRoot()->tagged($tag);
     }
 
@@ -806,6 +863,14 @@ final class App extends Facade {
         return static::getFacadeRoot()->when<TConsumer>();
     }
 
+    public static function whenHasAttribute<
+        <<__Enforceable>> reify TAttr as \Illuminate\Container\AnyAttribute,
+    >(
+        (function(TAttr, \Illuminate\Container\Container): mixed) $handler,
+    ): void {
+        static::getFacadeRoot()->whenHasAttribute<TAttr>($handler);
+    }
+
     public static function withCommandRouteFiles(
         vec<\Illuminate\Console\CommandRouteLoader> $loaders,
     ): void {
@@ -849,5 +914,11 @@ final class App extends Facade {
         \Laravel\Tracing\Telemetry $telemetry,
     ): \Illuminate\Foundation\Application {
         return static::getFacadeRoot()->withTelemetry($telemetry);
+    }
+
+    public static function wrap<T>(
+        (function(\Illuminate\Container\Container): T) $callback,
+    ): (function(): T) {
+        return static::getFacadeRoot()->wrap($callback);
     }
 }

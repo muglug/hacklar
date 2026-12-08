@@ -70,13 +70,13 @@ function container_helpers(): void {
     );
     $container->tag<ContainerTestService>('reports', 'labels');
     $container->tag<ContainerTestAliasValue>('reports');
-    $tagged = $container->tagged('reports');
+    $tagged = vec($container->tagged('reports'));
     invariant(
         C\count($tagged) === 2 &&
             $tagged[0] is ContainerTestValue &&
             $tagged[1] is ContainerTestAliasValue &&
-            C\count($container->tagged('labels')) === 1 &&
-            $container->tagged('none') === vec[],
+            $container->tagged('labels')->count() === 1 &&
+            vec($container->tagged('none')) === vec[],
         'tagged resolves every tagged service',
     );
     $bindings = $container->getBindings();
@@ -318,7 +318,7 @@ function container_binding_lifetimes(): void {
         () ==> {
             $container->get<ContainerTestService>();
         },
-        'Unknown service',
+        'ContainerTestService',
     );
     $container->singletonIf<ContainerTestService>(
         $_ ==> new ContainerTestValue('restarted'),
@@ -341,7 +341,7 @@ function container_resolution_recovery(): void {
         () ==> {
             $container->make<ContainerTestService>();
         },
-        'Circular service dependency',
+        'Circular dependency detected',
     );
     invariant(
         !$container->resolved<ContainerTestService>() &&
@@ -516,7 +516,10 @@ function container_before_resolution_callbacks(): void {
     $trace = new Ref<vec<string>>(vec[]);
     $services->beforeResolving<ContainerTestService>(($type, $container) ==> {
         invariant(
-            (string)$type === (string)(nameof ContainerTestService) &&
+            (
+                (string)$type === (string)(nameof ContainerTestService) ||
+                (string)$type === (string)(nameof ContainerTestValue)
+            ) &&
                 $container === $services,
             'Typed before callbacks receive the requested class handle and container',
         );
@@ -572,9 +575,11 @@ function container_before_resolution_callbacks(): void {
                     'typed second',
                     'global first',
                     'global second',
+                    'typed first',
+                    'typed second',
                     'concrete',
                 ],
-        'Every lookup fires before callbacks, including cached and explicit instances',
+        'Every lookup fires before callbacks, including cached and explicit instances, and a type\'s callbacks run for its subtypes',
     );
 }
 
@@ -597,7 +602,7 @@ function container_before_resolution_recovery(): void {
         () ==> {
             $services->get<ContainerTestService>();
         },
-        'Circular service dependency',
+        'Circular dependency detected',
     );
     invariant(
         !$services->bound<ContainerTestService>(),
@@ -1010,7 +1015,7 @@ function container_alias_cycles(): void {
         invariant_violation('A self-alias must fail');
     } catch (\LogicException $failure) {
         invariant(
-            Str\contains($failure->getMessage(), 'Circular service alias'),
+            Str\contains($failure->getMessage(), 'is aliased to itself'),
             'A circular alias is rejected before changing the graph',
         );
     }
@@ -1022,7 +1027,7 @@ function container_alias_cycles(): void {
         () ==> {
             $services->get<ContainerTestAlias>();
         },
-        'Circular service dependency',
+        'Circular dependency detected',
     );
     $services->singleton<ContainerTestAliasValue>(
         $_ ==> new ContainerTestAliasValue('recovered'),
@@ -1224,7 +1229,7 @@ function expect_container_failure(
 ): void {
     try {
         $operation();
-    } catch (\HH\InvariantException $failure) {
+    } catch (\Exception $failure) {
         invariant(
             Str\contains($failure->getMessage(), $message),
             'Unexpected container error',

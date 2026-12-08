@@ -875,6 +875,58 @@
       "git_blob": "13d2afba018d8c0a460202bc36901145eb069eaa",
       "sha256": "32bf68c24a639f81751580eca1baeffbd1ecf915fc30a89d4659d7e5b4f47514"
     },
+    "src/Illuminate/Container/Attributes/Bind.php": {
+      "git_blob": "4e3482ad142d1b39c5b783c947b4de4c90608221",
+      "sha256": "a5ddcca75cc1902ece2bab5dfaca84409cdf690e7e1c2124fd7739ad1d956f7e"
+    },
+    "src/Illuminate/Container/Attributes/Cache.php": {
+      "git_blob": "92058850da9b5dae1ae5fc39b3f174a1d07c0abc",
+      "sha256": "8dfc98b4573ebce4e89d2f927355866bf184de519eefa2058f4490b8bb7ac4e0"
+    },
+    "src/Illuminate/Container/Attributes/Config.php": {
+      "git_blob": "0133708a39d48e7a4448bf2a46c5b24258ede3c8",
+      "sha256": "89a1426e874971bb3b4c4601cdc0596a3422dba1cdb4be6669d30ef3e173628a"
+    },
+    "src/Illuminate/Container/Attributes/Context.php": {
+      "git_blob": "1c858074646d34b108678f51d6d0309cde1d9cd2",
+      "sha256": "b17ac0c5368b8751e1999bb7bf451157c03f21299b80c65822ffc445472f6cac"
+    },
+    "src/Illuminate/Container/Attributes/DB.php": {
+      "git_blob": "b6337669be469939974b2ad57d53df5137ee022a",
+      "sha256": "3225ee504e23af4e92ea3930016c866412b4f32e709b1ca2f8276f0c9b035589"
+    },
+    "src/Illuminate/Container/Attributes/Database.php": {
+      "git_blob": "0f9eaa7236cdc4f26d706d516999c57e247f634f",
+      "sha256": "2ac63a130e08b70122369946b39a0891d0c949cb0af5f2cd1df1451e32f46e9c"
+    },
+    "src/Illuminate/Container/Attributes/Give.php": {
+      "git_blob": "508092e24f0bb5cce5146fb44081ab74002097d2",
+      "sha256": "93cbafacf5509661088801200a78dfe1d42da7fc2e01cdb865787ca52a51f325"
+    },
+    "src/Illuminate/Container/Attributes/Log.php": {
+      "git_blob": "9840f26ef5ef37acf95ccdcd7418f6994accb209",
+      "sha256": "8b85e16f4df786af59bc8fd84031b002f3fdf85f8549ecacdde565d04bab9428"
+    },
+    "src/Illuminate/Container/Attributes/RouteParameter.php": {
+      "git_blob": "3b430f845caef6fe7b8926ddfbb11af9ffcaa216",
+      "sha256": "18b12d39a36dc59fc2ad541acd68e0b105a0742138d262cbecdcaf807b046b97"
+    },
+    "src/Illuminate/Container/Attributes/Scoped.php": {
+      "git_blob": "1cf04e08d4b891e90f4bf6970fa9a0c480ea9f3c",
+      "sha256": "68f584c05d19cfe59914709ea772c5d09d5721e72f22215d2fcbd3a44b168d22"
+    },
+    "src/Illuminate/Container/Attributes/Singleton.php": {
+      "git_blob": "6d2eb38e937c4eb41948114cfd3df7b70bcc79d1",
+      "sha256": "bef915b77c7ff3b7cb1975e02ad405f36592d965aef7b30db3db50b05a5a07ab"
+    },
+    "src/Illuminate/Container/Attributes/Storage.php": {
+      "git_blob": "e80e9d377e17f5e1155e465a5ee125673c2a7755",
+      "sha256": "6948fa4aadd60ec85da62a600e766e0662b2132f308ddb98bc316cc985454828"
+    },
+    "src/Illuminate/Container/Attributes/Tag.php": {
+      "git_blob": "944fcd994f268a8436d319fe154d067253512464",
+      "sha256": "9d78576a141a89c50dbc56072af8b85944d55ad4c0077733d75c1828d9c1bc47"
+    },
     "src/Illuminate/Container/Container.php": {
       "git_blob": "26a819ccb69572c9dc4d4b641287946d47a645a5",
       "sha256": "552f066bb595357189994f5ead63f1a94676b02ac52853f6eea0a46bda29aab4"
@@ -882,6 +934,18 @@
     "src/Illuminate/Container/ContextualBindingBuilder.php": {
       "git_blob": "aeed0cfd1c1639aee90088529aa65cf233d10a4c",
       "sha256": "cc829723cb7294f99ebcfcb7f2cf0328146578c1f375868222a7cc0abef86403"
+    },
+    "src/Illuminate/Container/EntryNotFoundException.php": {
+      "git_blob": "42669214f239cfd535ba0405e99b916f304599f7",
+      "sha256": "e11e35f16c5fdc9d6cb55bef67db07e33c578cb2b7772a4deada551af239f50b"
+    },
+    "src/Illuminate/Container/RewindableGenerator.php": {
+      "git_blob": "53013f8fa9524ab3d45945cbeb34d03effea8ada",
+      "sha256": "3ebbac03d48fb0aabb144ecb46e18ceaf11b83ed84aec7f42f3db387b8b8f322"
+    },
+    "src/Illuminate/Container/Util.php": {
+      "git_blob": "ebd345efac27fbfcbbefe944db1858f267caf433",
+      "sha256": "61762b6832c5da1434e6ca6472688c4aa934fd0af130a2fc967ff0401f43ef5b"
     },
     "src/Illuminate/Contracts/Auth/Access/Gate.php": {
       "git_blob": "dd43d69a50c65fab576bce3765ef237f364ef79c",
@@ -1015,13 +1079,29 @@
       "git_blob": "ccac1edac9238044fbee2078d3537f007fea3615",
       "sha256": "f7f3e5a64f1a7dde4dfb21a9ae8abb1b4cc941e4792f836e84c2616a5fa94d5d"
     },
+    "src/Illuminate/Contracts/Container/BindingResolutionException.php": {
+      "git_blob": "a69c24c5ba06200fad33a22374561e1dbacc0816",
+      "sha256": "995f6c9cd6da14e387e849ce21a6924ddf2173cd72bf6f850fd5ef89b6b551d8"
+    },
+    "src/Illuminate/Contracts/Container/CircularDependencyException.php": {
+      "git_blob": "6c90381cc0cda6929d9a17667d643f8c02634636",
+      "sha256": "ed1af04c32f71175f8d1ff5777c7c5a9f36c1c8475671fe9f9c529f8ed6def7d"
+    },
     "src/Illuminate/Contracts/Container/Container.php": {
       "git_blob": "e09b4764786b35e25f04b5a942f643142b7d166c",
       "sha256": "cca1c6c4c50aa8bf7007e786cde473cc9bab83317367f384ab711a0c4d305611"
     },
+    "src/Illuminate/Contracts/Container/ContextualAttribute.php": {
+      "git_blob": "06f6f06b8998ec21a9004bdcc5f10e396833e165",
+      "sha256": "b539663fb8e6f396e54a18159596cd013be5b211bf5af91dbdda846b5f08f6e5"
+    },
     "src/Illuminate/Contracts/Container/ContextualBindingBuilder.php": {
       "git_blob": "38399acc72a797e3bcc20f243c7b080c745857f5",
       "sha256": "edc295c36c194bfcd210be079efa51b74e4e26683bde88c03f32a9daaa9985a9"
+    },
+    "src/Illuminate/Contracts/Container/SelfBuilding.php": {
+      "git_blob": "d9d1dd70e0f0a38751f0c9914d22a9ebdd426bcb",
+      "sha256": "0129fdfda16ffc55008735c9f189190d6eb4b7f18d73d906d6a2f17916965cf9"
     },
     "src/Illuminate/Contracts/Cookie/Factory.php": {
       "git_blob": "f03b376f79c6f4a03a04cbd0c3f012dfdcc3119e",
@@ -44585,6 +44665,744 @@
         }
       }
     },
+    "Illuminate\\Container\\Attributes\\Bind": {
+      "kind": "class",
+      "path": "src/Illuminate/Container/Attributes/Bind.php",
+      "line": 12,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Container\\Attributes\\Bind",
+          "path": "src/Illuminate/Container/Attributes/Bind.php",
+          "line": 36,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "concrete",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "class-string"
+            },
+            {
+              "name": "environments",
+              "type": "string|array|UnitEnum",
+              "optional": true,
+              "default": "['*']",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "non-empty-array<int, UnitEnum|non-empty-string>|non-empty-string|UnitEnum"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        string $concrete,\n        string|array|UnitEnum $environments = ['*'],\n    )"
+        }
+      }
+    },
+    "Illuminate\\Container\\Attributes\\Cache": {
+      "kind": "class",
+      "path": "src/Illuminate/Container/Attributes/Cache.php",
+      "line": 11,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Container\\ContextualAttribute"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Container\\Attributes\\Cache",
+          "path": "src/Illuminate/Container/Attributes/Cache.php",
+          "line": 16,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "store",
+              "type": "UnitEnum|string|null",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "memo",
+              "type": "bool",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public UnitEnum|string|null $store = null,\n        public bool $memo = false,\n    )"
+        },
+        "resolve": {
+          "origin": "Illuminate\\Container\\Attributes\\Cache",
+          "path": "src/Illuminate/Container/Attributes/Cache.php",
+          "line": 29,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "attribute",
+              "type": "self",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "self"
+            },
+            {
+              "name": "container",
+              "type": "Illuminate\\Contracts\\Container\\Container",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Container\\Container"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Cache\\Repository",
+          "signature": "function resolve(self $attribute, Container $container)"
+        }
+      }
+    },
+    "Illuminate\\Container\\Attributes\\Config": {
+      "kind": "class",
+      "path": "src/Illuminate/Container/Attributes/Config.php",
+      "line": 10,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Container\\ContextualAttribute"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Container\\Attributes\\Config",
+          "path": "src/Illuminate/Container/Attributes/Config.php",
+          "line": 15,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "default",
+              "type": "mixed",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(public string $key, public mixed $default = null)"
+        },
+        "resolve": {
+          "origin": "Illuminate\\Container\\Attributes\\Config",
+          "path": "src/Illuminate/Container/Attributes/Config.php",
+          "line": 26,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "attribute",
+              "type": "self",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "self"
+            },
+            {
+              "name": "container",
+              "type": "Illuminate\\Contracts\\Container\\Container",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Container\\Container"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function resolve(self $attribute, Container $container)"
+        }
+      }
+    },
+    "Illuminate\\Container\\Attributes\\Context": {
+      "kind": "class",
+      "path": "src/Illuminate/Container/Attributes/Context.php",
+      "line": 11,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Container\\ContextualAttribute"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Container\\Attributes\\Context",
+          "path": "src/Illuminate/Container/Attributes/Context.php",
+          "line": 16,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "default",
+              "type": "mixed",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "hidden",
+              "type": "bool",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(public string $key, public mixed $default = null, public bool $hidden = false)"
+        },
+        "resolve": {
+          "origin": "Illuminate\\Container\\Attributes\\Context",
+          "path": "src/Illuminate/Container/Attributes/Context.php",
+          "line": 27,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "attribute",
+              "type": "self",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "self"
+            },
+            {
+              "name": "container",
+              "type": "Illuminate\\Contracts\\Container\\Container",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Container\\Container"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "mixed",
+          "doc_return": "mixed",
+          "signature": "function resolve(self $attribute, Container $container): mixed"
+        }
+      }
+    },
+    "Illuminate\\Container\\Attributes\\DB": {
+      "kind": "class",
+      "path": "src/Illuminate/Container/Attributes/DB.php",
+      "line": 8,
+      "parents": [
+        "Illuminate\\Container\\Attributes\\Database"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {}
+    },
+    "Illuminate\\Container\\Attributes\\Database": {
+      "kind": "class",
+      "path": "src/Illuminate/Container/Attributes/Database.php",
+      "line": 11,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Container\\ContextualAttribute"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Container\\Attributes\\Database",
+          "path": "src/Illuminate/Container/Attributes/Database.php",
+          "line": 16,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "connection",
+              "type": "UnitEnum|string|null",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(public UnitEnum|string|null $connection = null)"
+        },
+        "resolve": {
+          "origin": "Illuminate\\Container\\Attributes\\Database",
+          "path": "src/Illuminate/Container/Attributes/Database.php",
+          "line": 27,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "attribute",
+              "type": "self",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "self"
+            },
+            {
+              "name": "container",
+              "type": "Illuminate\\Contracts\\Container\\Container",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Container\\Container"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Database\\Connection",
+          "signature": "function resolve(self $attribute, Container $container)"
+        }
+      }
+    },
+    "Illuminate\\Container\\Attributes\\Give": {
+      "kind": "class",
+      "path": "src/Illuminate/Container/Attributes/Give.php",
+      "line": 10,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Container\\ContextualAttribute"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Container\\Attributes\\Give",
+          "path": "src/Illuminate/Container/Attributes/Give.php",
+          "line": 18,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "class",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "params",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public string $class,\n        public array $params = [],\n    )"
+        },
+        "resolve": {
+          "origin": "Illuminate\\Container\\Attributes\\Give",
+          "path": "src/Illuminate/Container/Attributes/Give.php",
+          "line": 31,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "attribute",
+              "type": "self",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "self"
+            },
+            {
+              "name": "container",
+              "type": "Illuminate\\Contracts\\Container\\Container",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Container\\Container"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "mixed",
+          "doc_return": "mixed",
+          "signature": "function resolve(self $attribute, Container $container): mixed"
+        }
+      }
+    },
+    "Illuminate\\Container\\Attributes\\Log": {
+      "kind": "class",
+      "path": "src/Illuminate/Container/Attributes/Log.php",
+      "line": 13,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Container\\ContextualAttribute"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Container\\Attributes\\Log",
+          "path": "src/Illuminate/Container/Attributes/Log.php",
+          "line": 21,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "channel",
+              "type": "UnitEnum|string|null",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "UnitEnum|string|null"
+            },
+            {
+              "name": "name",
+              "type": "UnitEnum|string|null",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "UnitEnum|string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public UnitEnum|string|null $channel = null,\n        public UnitEnum|string|null $name = null,\n    )"
+        },
+        "resolve": {
+          "origin": "Illuminate\\Container\\Attributes\\Log",
+          "path": "src/Illuminate/Container/Attributes/Log.php",
+          "line": 34,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "attribute",
+              "type": "self",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "self"
+            },
+            {
+              "name": "container",
+              "type": "Illuminate\\Contracts\\Container\\Container",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Container\\Container"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Psr\\Log\\LoggerInterface",
+          "signature": "function resolve(self $attribute, Container $container)"
+        }
+      }
+    },
+    "Illuminate\\Container\\Attributes\\RouteParameter": {
+      "kind": "class",
+      "path": "src/Illuminate/Container/Attributes/RouteParameter.php",
+      "line": 11,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Container\\ContextualAttribute"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Container\\Attributes\\RouteParameter",
+          "path": "src/Illuminate/Container/Attributes/RouteParameter.php",
+          "line": 16,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "parameter",
+              "type": "?string",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(public ?string $parameter = null)"
+        },
+        "resolve": {
+          "origin": "Illuminate\\Container\\Attributes\\RouteParameter",
+          "path": "src/Illuminate/Container/Attributes/RouteParameter.php",
+          "line": 27,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "attribute",
+              "type": "self",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "self"
+            },
+            {
+              "name": "container",
+              "type": "Illuminate\\Contracts\\Container\\Container",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Container\\Container"
+            },
+            {
+              "name": "parameter",
+              "type": "ReflectionParameter",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function resolve(self $attribute, Container $container, ReflectionParameter $parameter)"
+        }
+      }
+    },
+    "Illuminate\\Container\\Attributes\\Scoped": {
+      "kind": "class",
+      "path": "src/Illuminate/Container/Attributes/Scoped.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {}
+    },
+    "Illuminate\\Container\\Attributes\\Singleton": {
+      "kind": "class",
+      "path": "src/Illuminate/Container/Attributes/Singleton.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {}
+    },
+    "Illuminate\\Container\\Attributes\\Storage": {
+      "kind": "class",
+      "path": "src/Illuminate/Container/Attributes/Storage.php",
+      "line": 11,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Container\\ContextualAttribute"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Container\\Attributes\\Storage",
+          "path": "src/Illuminate/Container/Attributes/Storage.php",
+          "line": 16,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "disk",
+              "type": "UnitEnum|string|null",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(public UnitEnum|string|null $disk = null)"
+        },
+        "resolve": {
+          "origin": "Illuminate\\Container\\Attributes\\Storage",
+          "path": "src/Illuminate/Container/Attributes/Storage.php",
+          "line": 27,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "attribute",
+              "type": "self",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "self"
+            },
+            {
+              "name": "container",
+              "type": "Illuminate\\Contracts\\Container\\Container",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Container\\Container"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Filesystem\\Filesystem",
+          "signature": "function resolve(self $attribute, Container $container)"
+        }
+      }
+    },
+    "Illuminate\\Container\\Attributes\\Tag": {
+      "kind": "class",
+      "path": "src/Illuminate/Container/Attributes/Tag.php",
+      "line": 12,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Container\\ContextualAttribute"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Container\\Attributes\\Tag",
+          "path": "src/Illuminate/Container/Attributes/Tag.php",
+          "line": 14,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "tag",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public string $tag,\n    )"
+        },
+        "resolve": {
+          "origin": "Illuminate\\Container\\Attributes\\Tag",
+          "path": "src/Illuminate/Container/Attributes/Tag.php",
+          "line": 26,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "attribute",
+              "type": "self",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "self"
+            },
+            {
+              "name": "container",
+              "type": "Illuminate\\Contracts\\Container\\Container",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Container\\Container"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function resolve(self $attribute, Container $container)"
+        }
+      }
+    },
     "Illuminate\\Container\\Container": {
       "kind": "class",
       "path": "src/Illuminate/Container/Container.php",
@@ -47115,6 +47933,205 @@
           "signature": "function giveConfig($key, $default = null)"
         }
       }
+    },
+    "Illuminate\\Container\\EntryNotFoundException": {
+      "kind": "class",
+      "path": "src/Illuminate/Container/EntryNotFoundException.php",
+      "line": 8,
+      "parents": [
+        "Exception"
+      ],
+      "interfaces": [
+        "Psr\\Container\\NotFoundExceptionInterface"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {}
+    },
+    "Illuminate\\Container\\RewindableGenerator": {
+      "kind": "class",
+      "path": "src/Illuminate/Container/RewindableGenerator.php",
+      "line": 9,
+      "parents": [],
+      "interfaces": [
+        "Countable",
+        "IteratorAggregate"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Container\\RewindableGenerator",
+          "path": "src/Illuminate/Container/RewindableGenerator.php",
+          "line": 31,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "generator",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            },
+            {
+              "name": "count",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable|int"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(callable $generator, $count)"
+        },
+        "getIterator": {
+          "origin": "Illuminate\\Container\\RewindableGenerator",
+          "path": "src/Illuminate/Container/RewindableGenerator.php",
+          "line": 42,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "Traversable",
+          "doc_return": "Traversable",
+          "signature": "function getIterator(): Traversable"
+        },
+        "count": {
+          "origin": "Illuminate\\Container\\RewindableGenerator",
+          "path": "src/Illuminate/Container/RewindableGenerator.php",
+          "line": 52,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "int",
+          "doc_return": "int",
+          "signature": "function count(): int"
+        }
+      }
+    },
+    "Illuminate\\Container\\Util": {
+      "kind": "class",
+      "path": "src/Illuminate/Container/Util.php",
+      "line": 13,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "arrayWrap": {
+          "origin": "Illuminate\\Container\\Util",
+          "path": "src/Illuminate/Container/Util.php",
+          "line": 23,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function arrayWrap($value)"
+        },
+        "unwrapIfClosure": {
+          "origin": "Illuminate\\Container\\Util",
+          "path": "src/Illuminate/Container/Util.php",
+          "line": 41,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "args",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": true,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": true,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function unwrapIfClosure($value, ...$args)"
+        },
+        "getParameterClassName": {
+          "origin": "Illuminate\\Container\\Util",
+          "path": "src/Illuminate/Container/Util.php",
+          "line": 54,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "parameter",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\ReflectionParameter"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|null",
+          "signature": "function getParameterClassName($parameter)"
+        },
+        "getContextualAttributeFromDependency": {
+          "origin": "Illuminate\\Container\\Util",
+          "path": "src/Illuminate/Container/Util.php",
+          "line": 83,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "dependency",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\ReflectionParameter"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "ReflectionAttribute|null",
+          "signature": "function getContextualAttributeFromDependency($dependency)"
+        }
+      },
+      "documented_methods": {},
+      "mixins": []
     },
     "Illuminate\\Contracts\\Auth\\Access\\Gate": {
       "kind": "interface",
@@ -50550,6 +51567,34 @@
       "trait_aliases": [],
       "methods": {}
     },
+    "Illuminate\\Contracts\\Container\\BindingResolutionException": {
+      "kind": "class",
+      "path": "src/Illuminate/Contracts/Container/BindingResolutionException.php",
+      "line": 8,
+      "parents": [
+        "Exception"
+      ],
+      "interfaces": [
+        "Psr\\Container\\ContainerExceptionInterface"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {}
+    },
+    "Illuminate\\Contracts\\Container\\CircularDependencyException": {
+      "kind": "class",
+      "path": "src/Illuminate/Contracts/Container/CircularDependencyException.php",
+      "line": 8,
+      "parents": [
+        "Exception"
+      ],
+      "interfaces": [
+        "Psr\\Container\\ContainerExceptionInterface"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {}
+    },
     "Illuminate\\Contracts\\Container\\Container": {
       "kind": "interface",
       "path": "src/Illuminate/Contracts/Container/Container.php",
@@ -51293,6 +52338,16 @@
         }
       }
     },
+    "Illuminate\\Contracts\\Container\\ContextualAttribute": {
+      "kind": "interface",
+      "path": "src/Illuminate/Contracts/Container/ContextualAttribute.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {}
+    },
     "Illuminate\\Contracts\\Container\\ContextualBindingBuilder": {
       "kind": "interface",
       "path": "src/Illuminate/Contracts/Container/ContextualBindingBuilder.php",
@@ -51404,6 +52459,33 @@
           "signature": "function giveConfig($key, $default = null)"
         }
       }
+    },
+    "Illuminate\\Contracts\\Container\\SelfBuilding": {
+      "kind": "interface",
+      "path": "src/Illuminate/Contracts/Container/SelfBuilding.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {},
+      "documented_methods": {
+        "newInstance": {
+          "origin": "Illuminate\\Contracts\\Container\\SelfBuilding",
+          "path": "src/Illuminate/Contracts/Container/SelfBuilding.php",
+          "line": 6,
+          "visibility": "public",
+          "static": true,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "@method static static newInstance()",
+          "declaration_kind": "doc"
+        }
+      },
+      "mixins": []
     },
     "Illuminate\\Contracts\\Cookie\\Factory": {
       "kind": "interface",

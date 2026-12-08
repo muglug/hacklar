@@ -358,7 +358,7 @@ function application_container_forwarding(): void {
             $app->make<BootstrapSteps>() === $steps &&
             $app->get<BootstrapSteps>() === $steps &&
             $app->container()->get<BootstrapSteps>() === $steps &&
-            $app->tagged('steps') === vec[$steps] &&
+            vec($app->tagged('steps')) === vec[$steps] &&
             $app->factory<BootstrapSteps>()() === $steps,
         'The application forwards container calls to its container',
     );

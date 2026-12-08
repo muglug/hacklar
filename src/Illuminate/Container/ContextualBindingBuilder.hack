@@ -2,7 +2,12 @@ namespace Illuminate\Container;
 
 use type Illuminate\Container\Container as ServiceContainer;
 
-final class ContextualBindingBuilder<TService> {
+// Laravel's when()->needs()->give() over explicit factories. needs() takes
+// the service as a type argument; giveTagged() and giveConfig() are left
+// out, as the contract explains.
+final class ContextualBindingBuilder<TService>
+    implements
+        \Illuminate\Contracts\Container\ContextualBindingBuilder<TService> {
     public function __construct(
         private ServiceContainer $container,
         private classname<nonnull> $consumer,
