@@ -11,12 +11,15 @@ use type HackCompat\Notifications\NotifiableEntity;
  * method were missing (to* return null). The base also uses Queueable, as
  * Laravel's generated notifications do, and its connection, queue and
  * delay apply when the notification is queued. Locales are recorded but
- * not applied. SerializesModels is not ported: queued notifications are
- * rebuilt through HackCompat\Notifications\QueuedNotifications.
+ * not applied. It uses SerializesModels as upstream does, but queued
+ * notifications are rebuilt through HackCompat\Notifications\
+ * QueuedNotifications; a codec may restore models with the trait's
+ * helpers and the model's jobModel().
  */
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend Laravel's notification. */
 class Notification {
     use \Illuminate\Bus\Queueable;
+    use \Illuminate\Queue\SerializesModels;
 
     // The unique identifier for the notification.
     public ?string $id = null;

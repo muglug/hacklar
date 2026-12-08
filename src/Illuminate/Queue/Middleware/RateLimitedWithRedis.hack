@@ -23,6 +23,30 @@ final class RateLimitedWithRedis extends RateLimited {
         parent::__construct($limiterName);
     }
 
+    // Hack-only: the settings a queued through() list carries.
+    <<__Override>>
+    public function toQueuePayload(): dict<string, mixed> {
+        $settings = parent::toQueuePayload();
+        $settings['connectionName'] = $this->connectionName;
+        return $settings;
+    }
+
+    // Hack-only: the middleware a queued through() list describes.
+    public static function fromRedisQueuePayload(
+        dict<string, mixed> $settings,
+    ): RateLimitedWithRedis {
+        $connection = $settings['connectionName'] ?? null;
+        return (
+            new RateLimitedWithRedis(
+                \HackCompat\Queue\QueuedMiddleware::string(
+                    $settings,
+                    'limiterName',
+                ),
+                $connection is string ? $connection : null,
+            )
+        )->restoreQueuedSettings($settings);
+    }
+
     // Handle a rate limited job.
     <<__Override>>
     protected async function handleJob(
@@ -106,6 +130,7 @@ final class RateLimitedWithRedis extends RateLimited {
     }
 
     // Specify the Redis connection that should be used.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function connection(string $name): this {
         $this->connectionName = $name;
         return $this;

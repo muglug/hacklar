@@ -30,10 +30,10 @@ final class {{ class }} implements ShouldQueue {
 
     // The bus command that pushes this job.
     public function toQueuedCommand(): QueuedCommand {
-        return new QueuedCommand(
+        return $this->withJobOptions(new QueuedCommand(
             shape('name' => self::JOB, 'payload' => ''),
             $this->connection,
             $this->queue,
-        );
+        ));
     }
 }

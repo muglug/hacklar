@@ -200,7 +200,7 @@ final class ChainedBatch implements \Illuminate\Contracts\Queue\ShouldQueue {
         $command->chainQueue = $this->chainQueue;
         $command->chainCatchCallbacks = $this->chainCatchCallbacks;
         $command->batchId = $this->batchId;
-        return $command;
+        return $this->withJobOptions($command);
     }
 
     // Hack-only: the chained batch a queued command carries.

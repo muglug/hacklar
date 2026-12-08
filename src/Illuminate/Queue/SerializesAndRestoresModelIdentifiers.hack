@@ -87,6 +87,30 @@ trait SerializesAndRestoresModelIdentifiers {
         );
     }
 
+    // The query that reloads the identified models: the model's query
+    // without global scopes, constrained to the keys. Override it to
+    // change how models are restored, as in Laravel. The generated
+    // jobModel() uses the model's typed newQueryForRestoration() instead.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function getQueryForModelRestoration<
+        TFields,
+        TInsert,
+        TUpdate,
+        TModel,
+    >(
+        \Illuminate\Database\Eloquent\Model<TFields, TInsert, TUpdate, TModel>
+            $model,
+        \Illuminate\Database\Eloquent\RestorationKeys<\HackCompat\Scalar> $ids,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        $query = $model->newQueryWithoutScopes();
+        $key = $model->getKeyName();
+        return $ids is vec<_>
+            ? $query->whereRaw(\Hacklar\Sql::inList($key, $ids))
+            : $query->whereRaw(
+                \Hacklar\Sql::compare($key, \Hacklar\Comparison::EQ, $ids),
+            );
+    }
+
     private static function restorationConnection(
         ModelIdentifier $value,
     ): \Hacklar\Executor {

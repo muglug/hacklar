@@ -13,8 +13,13 @@ use type Illuminate\Container\Container;
  * Chain catch callbacks are the names of callbacks registered with
  * HackCompat\Bus\BatchCallbacks::registerChainCatch, where Laravel keeps
  * serialized closures. Connections and queues take strings where Laravel
- * also takes enums. Not ported: the deduplicator callback (a closure) and
- * through() middleware, which Hack jobs declare when they are registered.
+ * also takes enums. The deduplicator is a closure that is called when the
+ * job is queued (its result travels as the job's deduplication ID), since
+ * Hack closures cannot be serialized. through() takes middleware objects
+ * that implement HackCompat\Queue\QueueableMiddleware, carried in the
+ * queued payload and rebuilt by HackCompat\Queue\QueuedMiddleware; they run
+ * inside the middleware the job was registered with, as Laravel runs the
+ * $middleware property after the job's middleware() method.
  */
 trait Queueable {
     // The name of the connection the job should be sent to.
@@ -25,6 +30,11 @@ trait Queueable {
 
     // The job "group" the job should be sent to.
     public ?string $messageGroup = null;
+
+    // The job deduplicator callback the job should use to generate the
+    // deduplication ID (only some queues, such as SQS FIFO, use it). It
+    // receives the job's payload and queue.
+    public ?(function(string, ?string): string) $deduplicator = null;
 
     // The lock owner token for debounce supersession checks.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedProperty] Laravel API. */
@@ -39,6 +49,9 @@ trait Queueable {
 
     // Indicates whether the job should be dispatched after all database transactions have committed.
     public ?bool $afterCommit = null;
+
+    // The middleware the job should be dispatched through.
+    public vec<\HackCompat\Queue\JobMiddleware> $middleware = vec[];
 
     // The jobs that should run if this job is successful.
     public vec<string> $chained = vec[];
@@ -70,6 +83,16 @@ trait Queueable {
     /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function onGroup(string $group): this {
         $this->messageGroup = $group;
+        return $this;
+    }
+
+    // Set the desired job deduplicator callback (only some queues, such as
+    // SQS FIFO, support it).
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public function withDeduplicator(
+        ?(function(string, ?string): string) $deduplicator,
+    ): this {
+        $this->deduplicator = $deduplicator;
         return $this;
     }
 
@@ -119,6 +142,14 @@ trait Queueable {
         return $this;
     }
 
+    // Specify the middleware the job should be dispatched through.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public function through(\HackCompat\Queue\ThroughMiddleware $middleware): this {
+        $this->middleware =
+            \HackCompat\Queue\QueuedMiddleware::wrap($middleware);
+        return $this;
+    }
+
     // Set the jobs that should run if this job is successful.
     /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function chain(vec<Chainable> $chain): this {
@@ -145,6 +176,17 @@ trait Queueable {
         $this->chained[] =
             $this->serializeJob(ChainedBatch::prepareNestedJob($job));
         return $this;
+    }
+
+    // Hack-only: copy the job's through() middleware, message group and
+    // deduplicator onto the bus command that queues it.
+    protected function withJobOptions(
+        \Hacklar\QueuedCommand $command,
+    ): \Hacklar\QueuedCommand {
+        $command->middleware = $this->middleware;
+        $command->messageGroup = $this->messageGroup;
+        $command->deduplicator = $this->deduplicator;
+        return $command;
     }
 
     // Serialize a job for queuing.

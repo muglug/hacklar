@@ -24,14 +24,16 @@ type UnserializeExceptionHandler = (function(
 /**
  * Laravel's Illuminate\Log\Context\Repository. Values are scalars
  * (Hacklar\ContextValue), so dehydrate() serializes them with json_encode
- * rather than PHP's serialize and SerializesModels, and a stack is
+ * rather than PHP's serialize, and a stack is
  * dehydrated as a JSON list and hydrated back into a stack. The events
  * dispatcher is optional: without one the repository keeps its own.
  * dehydrate() and hydrate() are async because the dispatcher is. Left out:
- * Macroable (__call) and the SerializesModels model restoration.
+ * Macroable (__call). It uses SerializesModels as upstream does; context
+ * values are scalars, so no model is ever swapped for an identifier.
  */
 final class Repository {
     use \Illuminate\Support\Traits\Conditionable;
+    use \Illuminate\Queue\SerializesModels;
 
     private static ?UnserializeExceptionHandler
         $handleUnserializeExceptionsUsing = null;

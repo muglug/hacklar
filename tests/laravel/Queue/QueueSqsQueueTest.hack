@@ -24,9 +24,13 @@ use type Hacklar\Testing\{FakeHttpClient, SentRequest};
  *  - JobQueueing and JobQueued go to the dispatcher setEventDispatcher()
  *    gives.
  *
- * Left out: the job-object FIFO cases (message group and deduplication
- * methods on a job object; a FIFO queue uses the configured group and a
- * random deduplication ID), the cases that delay on a FIFO queue or past
+ *  - A job object's message group and deduplicator travel in the bus
+ *    envelope (Hacklar\QueuedCommand), whose onGroup() group and
+ *    withDeduplicator() result the FIFO options use.
+ *
+ * Left out: the job-object deduplicationId() method cases (a bus command
+ * has no such method; without a deduplicator a FIFO queue uses the
+ * configured group and a random deduplication ID), the cases that delay on a FIFO queue or past
  * 15 minutes (they wait in the database outbox, which tests/sqs.hack
  * covers), the overflow cache store-name and flush-on-clear cases (the
  * overflow cache is one Repository), the after-commit and unique rollback
@@ -234,6 +238,35 @@ final class QueueSqsQueueTest extends TestCase {
                 $key ==> $key === 'MessageGroupId',
             ),
         );
+    }
+
+    public async function testPushProperlyPushesJobObjectOntoSqsFifoQueueWithDeduplicator(
+    ): Awaitable<void> {
+        $http = self::ok();
+        $queue = await self::queue($http, self::URL.'.fifo');
+        $job = (
+            new \Hacklar\QueuedCommand(
+                shape('name' => 'job', 'payload' => 'data'),
+                null,
+                self::URL.'.fifo',
+            )
+        )
+            ->onGroup('mocked-group');
+        $job->withDeduplicator(
+            ($payload, $queue) ==>
+                $queue === self::URL.'.fifo' && $payload === 'data'
+                    ? 'mocked-id'
+                    : 'unexpected',
+        );
+        $entry = $job->toQueueEntry();
+
+        await $queue->push($entry['name'], $entry['payload']);
+
+        $body = self::body($http->sent()[0]);
+        self::assertSame('mocked-group', ($body['MessageGroupId'] ?? null));
+        self::assertSame('mocked-id', (
+            $body['MessageDeduplicationId'] ?? null
+        ));
     }
 
     public async function testBulkSendsAllJobsInASingleBatchRequest(

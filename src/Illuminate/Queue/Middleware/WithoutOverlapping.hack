@@ -10,7 +10,8 @@ use type Illuminate\Container\Container;
  * with xxh128, but a Hack job's name is its only name. Durations are
  * seconds or a DateTime/DateInterval.
  */
-final class WithoutOverlapping implements \HackCompat\Queue\JobMiddleware {
+final class WithoutOverlapping
+    implements \HackCompat\Queue\QueueableMiddleware {
     use \Illuminate\Support\InteractsWithTime;
 
     // The number of seconds before the lock should expire.
@@ -28,6 +29,36 @@ final class WithoutOverlapping implements \HackCompat\Queue\JobMiddleware {
         mixed $expiresAfter = 0,
     ) {
         $this->expiresAfter = $this->secondsUntil($expiresAfter);
+    }
+
+    // Hack-only: the settings a queued through() list carries.
+    public function toQueuePayload(): dict<string, mixed> {
+        return dict[
+            'key' => $this->key,
+            'releaseAfter' => $this->releaseAfter,
+            'expiresAfter' => $this->expiresAfter,
+            'prefix' => $this->prefix,
+            'shareKey' => $this->shareKey,
+        ];
+    }
+
+    // Hack-only: the middleware a queued through() list describes.
+    public static function fromQueuePayload(
+        dict<string, mixed> $settings,
+    ): WithoutOverlapping {
+        $middleware = new self(
+            \HackCompat\Queue\QueuedMiddleware::string($settings, 'key'),
+            \HackCompat\Queue\QueuedMiddleware::optionalInt(
+                $settings,
+                'releaseAfter',
+            ),
+            \HackCompat\Queue\QueuedMiddleware::int($settings, 'expiresAfter'),
+        );
+        $middleware->prefix =
+            \HackCompat\Queue\QueuedMiddleware::string($settings, 'prefix');
+        $middleware->shareKey =
+            \HackCompat\Queue\QueuedMiddleware::bool($settings, 'shareKey');
+        return $middleware;
     }
 
     // Process the job.

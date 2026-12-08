@@ -13,8 +13,10 @@ use type Illuminate\Broadcasting\Channel;
  *   new PrivateChannel($model).
  * - The model's optional broadcastAs() and broadcastWith() are the
  *   HackCompat\Database\BroadcastableModel methods, null for the default.
- * - SerializesModels is left out: the broadcast job carries a snapshot of
- *   the payload (see Illuminate\Broadcasting\BroadcastEvent).
+ * - It uses SerializesModels for its restoration helpers, but the
+ *   broadcast job carries a snapshot of the payload (see
+ *   Illuminate\Broadcasting\BroadcastEvent), as HHVM's serialize() never
+ *   calls __serialize().
  * - $connection and $queue are the queue connection and queue, read
  *   through HackCompat\Broadcasting\HasBroadcastQueue; $afterCommit makes
  *   BroadcastsEvents dispatch it after the model's transaction commits.
@@ -27,6 +29,7 @@ final class BroadcastableModelEventOccurred
         \HackCompat\Broadcasting\HasBroadcastQueue,
         \HackCompat\Broadcasting\ShouldBroadcastNowWhen {
     use \Illuminate\Broadcasting\InteractsWithSockets;
+    use \Illuminate\Queue\SerializesModels;
 
     protected vec<Channel> $channels = vec[];
     public ?string $connection = null;
