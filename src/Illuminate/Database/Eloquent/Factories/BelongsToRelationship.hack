@@ -38,7 +38,7 @@ final class BelongsToRelationship<TModel as EloquentModel, TRelatedFields, TPare
             );
             $instance = $recycled ?? await $this->factory->createOne();
         }
-        $this->resolved = $instance->getAttributes()[$key] ?? null;
+        $this->resolved = $instance->getAttributeByName($key);
         $this->isResolved = true;
         return $this->resolved;
     }

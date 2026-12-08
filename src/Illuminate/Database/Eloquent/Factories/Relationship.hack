@@ -20,8 +20,7 @@ final class Relationship<TParent as EloquentModel, TRelatedFields, TChild as Elo
     public async function createFor(TParent $parent): Awaitable<void> {
         $join = $this->relationship->getJoin();
         $parentKey =
-            $parent->getAttributes()[$this->relationship->getParentKeyName()] ??
-            null;
+            $parent->getAttributeByName($this->relationship->getParentKeyName());
         if ($join is null) {
             await $this->factory
                 ->set($this->relationship->getRelatedKeyName(), $parentKey)

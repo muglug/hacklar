@@ -19,7 +19,8 @@ use type HackCompat\Database\EloquentModel;
  */
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Models name their own collection subclasses with CollectedBy. */
 class Collection<TModel as EloquentModel>
-    extends \Illuminate\Support\Collection<int, TModel> {
+    extends \Illuminate\Support\Collection<int, TModel>
+    implements \Illuminate\Contracts\Queue\QueueableCollection {
     public function __construct(Traversable<TModel> $items = vec[]) {
         parent::__construct(vec($items));
     }
@@ -229,6 +230,18 @@ class Collection<TModel as EloquentModel>
 
     public function getQueueableIds(): vec<mixed> {
         return $this->modelKeys();
+    }
+
+    // The relations loaded on every model of the collection.
+    public function getQueueableRelations(): vec<string> {
+        $relations = null;
+        foreach ($this->items as $model) {
+            $loaded = $model->getQueueableRelations();
+            $relations = $relations is null
+                ? $loaded
+                : Vec\filter($relations, $name ==> C\contains($loaded, $name));
+        }
+        return $relations ?? vec[];
     }
 
     public function getQueueableConnection(): ?string {

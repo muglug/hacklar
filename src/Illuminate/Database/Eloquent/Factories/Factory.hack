@@ -20,7 +20,9 @@ case type FactoryState = dict<string, mixed> | Sequence;
  * - definition() returns the attributes; Faker is not available, so
  *   definitions supply their own values (Str::random, a counter, ...).
  *   Attribute values may be scalars, a model (its key is used) or another
- *   factory (a model is created, or recycled, and its key used); Laravel's
+ *   factory (a model is created, or recycled, and its key used; one left
+ *   unexpanded by withoutParents() is omitted, where Laravel sets null);
+ *   Laravel's
  *   per-attribute closures are left out, use stateUsing() to derive values.
  * - modelName() is abstract and returns the model class; Laravel guesses
  *   it from the factory name or reads UseModel.
@@ -42,7 +44,6 @@ case type FactoryState = dict<string, mixed> | Sequence;
  */
 <<__ConsistentConstruct>>
 abstract class Factory<TModel as EloquentModel> {
-    use \Illuminate\Support\Traits\Conditionable;
 
     protected ?int $count = null;
     protected vec<FactoryStateCallback> $states = vec[];
@@ -239,7 +240,9 @@ abstract class Factory<TModel as EloquentModel> {
                         \HH\class_to_classname($attribute->modelName()),
                     )
                 ) {
-                    $attribute = null;
+                    // Left unset where Laravel sets null: the typed
+                    // attributes of a non-null key column reject null.
+                    continue;
                 } else {
                     $recycled = $this->getRandomRecycledModel(
                         $attribute->modelName(),
@@ -248,14 +251,46 @@ abstract class Factory<TModel as EloquentModel> {
                         await $attribute->recycle($this->recycle)
                             ->onExecutor($this->executor)
                             ->createOne();
-                    $attribute = $model->getKey();
+                    $attribute = $model->getAttributeByName($model->getKeyName());
                 }
             } else if ($attribute is EloquentModel) {
-                $attribute = $attribute->getKey();
+                $attribute = $attribute->getAttributeByName(
+                    $attribute->getKeyName(),
+                );
             }
             $expanded[$key] = $attribute;
         }
         return $expanded;
+    }
+
+    // Laravel's Conditionable returns the callback's result; factories are
+    // immutable, so these do, where the shared Conditionable trait returns
+    // the instance it changed in place.
+    public function when(
+        mixed $value,
+        (function(this, mixed): this) $callback,
+        ?(function(this, mixed): this) $default = null,
+    ): this {
+        if (self::truthy($value)) return $callback($this, $value);
+        return $default is null ? $this : $default($this, $value);
+    }
+
+    public function unless(
+        mixed $value,
+        (function(this, mixed): this) $callback,
+        ?(function(this, mixed): this) $default = null,
+    ): this {
+        if (!self::truthy($value)) return $callback($this, $value);
+        return $default is null ? $this : $default($this, $value);
+    }
+
+    private static function truthy(mixed $value): bool {
+        if ($value is null || $value === false) return false;
+        if ($value is int) return $value !== 0;
+        if ($value is float) return $value !== 0.0;
+        if ($value is string) return $value !== '' && $value !== '0';
+        if ($value is Container<_>) return !C\is_empty($value);
+        return true;
     }
 
     public function state(FactoryState $state): this {

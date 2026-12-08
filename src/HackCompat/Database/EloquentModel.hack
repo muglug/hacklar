@@ -24,6 +24,7 @@ interface EloquentModel extends \JsonSerializable {
     public function getConnectionName(): ?string;
     public function getConnection(): \Hacklar\Executor;
     public function getAttributes()[]: dict<string, \HackCompat\Scalar>;
+    public function getAttributeByName(string $key): mixed;
     public function save(): Awaitable<bool>;
     public function delete(): Awaitable<?bool>;
     public function forceDelete(): Awaitable<?bool>;
@@ -60,6 +61,7 @@ interface EloquentModel extends \JsonSerializable {
     public function relationDefinitions(
     ): vec<\Illuminate\Database\Eloquent\ModelRelationInfo>;
     public function getDispatchedEventNames(): vec<string>;
+    public function getQueueableRelations(): vec<string>;
     public function getEventListenerCounts(): dict<string, int>;
     public function toResource(
         ?class<\Illuminate\Http\Resources\Json\JsonResource> $resourceClass =

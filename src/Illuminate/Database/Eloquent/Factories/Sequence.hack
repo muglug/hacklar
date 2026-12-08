@@ -45,7 +45,10 @@ class Sequence implements \Countable {
     ): dict<string, mixed> {
         invariant($this->count > 0, 'A sequence needs at least one state');
         $state = $this->sequence[$this->index % $this->count];
-        $this->index++;
-        return $state($this, $attributes, $parent);
+        try {
+            return $state($this, $attributes, $parent);
+        } finally {
+            $this->index++;
+        }
     }
 }

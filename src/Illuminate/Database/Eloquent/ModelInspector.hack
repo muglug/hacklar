@@ -56,7 +56,7 @@ final class ModelInspector {
             ),
             $this->getObservers($model),
             self::classAttribute<CollectedBy>($model)?->collectionClass ??
-                nameof Collection,
+                nameof \Illuminate\Database\Eloquent\Collection,
             self::classAttribute<UseEloquentBuilder>($model)?->builderClass ??
                 \get_class($model->newQuery()),
             $this->getResource($model),
@@ -85,7 +85,7 @@ final class ModelInspector {
                 'fillable' => $model->isFillable($column['name']),
                 'hidden' => self::attributeIsHidden($column['name'], $model),
                 'appended' => null,
-                'cast' => $casts[$column['name']] ?? null,
+                'cast' => self::castOf($casts[$column['name']] ?? null),
             ),
         );
     }
@@ -130,6 +130,13 @@ final class ModelInspector {
             ),
             $model->getCasts(),
         );
+    }
+
+    // Generated models cast every column from its schema type; a string
+    // column needs no cast, so it reports none, as an uncast Laravel
+    // attribute does.
+    private static function castOf(?string $cast): ?string {
+        return $cast === 'string' ? null : $cast;
     }
 
     protected static function attributeIsHidden(

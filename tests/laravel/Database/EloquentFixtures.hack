@@ -37,6 +37,9 @@ async function eloquent_database(): Awaitable<Connection> {
     await $db->execute(Sql::raw(
         'CREATE TABLE ele_attributed_items (id BIGINT NOT NULL PRIMARY KEY, name VARCHAR(120) NOT NULL, secret VARCHAR(120) NULL, slug VARCHAR(120) NOT NULL UNIQUE)',
     ));
+    await $db->execute(Sql::raw(
+        'CREATE TABLE ele_cast_items (id BIGINT NOT NULL PRIMARY KEY, array_object TEXT NULL, collection TEXT NULL, stringable TEXT NULL, enums TEXT NULL, embedding TEXT NULL, fluent TEXT NULL, uri TEXT NULL)',
+    ));
     $connections = new \Illuminate\Database\DatabaseManager();
     $connections->add('default', $db, null);
     \Illuminate\Database\Eloquent\Model::setConnectionResolver($connections);
