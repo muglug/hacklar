@@ -129,7 +129,7 @@ class MySqlConnection extends Connection {
 
     <<__Override>>
     protected function getDefaultQueryGrammar(): Query\Grammars\Grammar {
-        return (new Query\Grammars\MySqlGrammar())
+        return (new Query\Grammars\MySqlGrammar($this))
             ->setTablePrefix($this->tablePrefix);
     }
 

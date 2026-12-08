@@ -3,6 +3,7 @@ namespace Hacklar\Test\Laravel\Database;
 use namespace HH\Lib\Str;
 use type Hacklar\Sql;
 use type Hacklar\Test\Laravel\TestCase;
+use type Illuminate\Database\Query\Expression;
 use type Illuminate\Database\Query\Grammars\SQLiteGrammar;
 
 /**
@@ -13,12 +14,27 @@ use type Illuminate\Database\Query\Grammars\SQLiteGrammar;
  * directly instead of through reflection. Its result keeps the leading
  * space the grammar joins clauses with, so the test trims it.
  *
- * Left out: testWhereRawReturnsStringWhenExpressionPassed and
- * testWhereRawReturnsStringWhenStringPassed, as the typed builder builds
- * each where clause as a fragment and the grammar has no array-driven
- * whereRaw() compiler.
+ * whereRaw() takes the clause's checked fragment rather than the builder
+ * and a where array; an Expression's fragment comes from getValue().
  */
 final class DatabaseQueryGrammarTest extends TestCase {
+    public function testWhereRawReturnsStringWhenExpressionPassed(): void {
+        $grammar = new SQLiteGrammar();
+        $expression = new Expression(Sql::raw('select "*" from "users"'));
+        self::assertSame(
+            'select "*" from "users"',
+            $grammar->whereRaw($grammar->getValue($expression))->text(),
+        );
+    }
+
+    public function testWhereRawReturnsStringWhenStringPassed(): void {
+        self::assertSame(
+            'select "*" from "users"',
+            (new SQLiteGrammar())->whereRaw(Sql::raw('select "*" from "users"'))
+                ->text(),
+        );
+    }
+
     public function testCompileOrdersAcceptsExpression(): void {
         $sql = (new SQLiteGrammar())->compileOrders(
             vec[Sql::raw('length("name") desc')],

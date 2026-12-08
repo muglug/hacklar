@@ -956,13 +956,10 @@ class Connection
 
     // The number of open connections to the server; SQLite has none.
     public async function threadCount(): Awaitable<?int> {
-        if ($this->dialect() !== \Hacklar\Dialect::MYSQL) return null;
-        $row = await $this->selectOne(
-            \Hacklar\Sql::raw(
-                'SELECT variable_value AS value FROM performance_schema.session_status WHERE variable_name = ',
-            )->then(\Hacklar\Sql::value('threads_connected')),
-        );
-        $value = $row['value'] ?? null;
+        $query = $this->getQueryGrammar()->compileThreadCount();
+        if ($query is null) return null;
+        $row = await $this->selectOne($query);
+        $value = $row['Value'] ?? null;
         return $value is null ? null : \Hacklar\Value::integer($value);
     }
 

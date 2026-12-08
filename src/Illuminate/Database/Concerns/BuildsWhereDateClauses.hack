@@ -23,7 +23,7 @@ trait BuildsWhereDateClauses<TFields> {
         return new \DateTimeImmutable();
     }
 
-    private function relativeToNow<T as ?string>(
+    protected function wherePastOrFuture<T as ?string>(
         Label<TFields, \Hacklar\Column<T>> $key,
         \Hacklar\Comparison $operator,
     ): this {
@@ -34,7 +34,7 @@ trait BuildsWhereDateClauses<TFields> {
         ));
     }
 
-    private function relativeToToday<T as ?string>(
+    protected function whereTodayBeforeOrAfter<T as ?string>(
         Label<TFields, \Hacklar\Column<T>> $key,
         \Hacklar\Comparison $operator,
     ): this {
@@ -48,7 +48,7 @@ trait BuildsWhereDateClauses<TFields> {
     public function wherePast<T as ?string>(
         Label<TFields, \Hacklar\Column<T>> $columns,
     ): this {
-        return $this->relativeToNow($columns, \Hacklar\Comparison::LT);
+        return $this->wherePastOrFuture($columns, \Hacklar\Comparison::LT);
     }
 
     public function orWherePast<T as ?string>(
@@ -60,7 +60,7 @@ trait BuildsWhereDateClauses<TFields> {
     public function whereNowOrPast<T as ?string>(
         Label<TFields, \Hacklar\Column<T>> $columns,
     ): this {
-        return $this->relativeToNow($columns, \Hacklar\Comparison::LTE);
+        return $this->wherePastOrFuture($columns, \Hacklar\Comparison::LTE);
     }
 
     public function orWhereNowOrPast<T as ?string>(
@@ -72,7 +72,7 @@ trait BuildsWhereDateClauses<TFields> {
     public function whereFuture<T as ?string>(
         Label<TFields, \Hacklar\Column<T>> $columns,
     ): this {
-        return $this->relativeToNow($columns, \Hacklar\Comparison::GT);
+        return $this->wherePastOrFuture($columns, \Hacklar\Comparison::GT);
     }
 
     public function orWhereFuture<T as ?string>(
@@ -84,7 +84,7 @@ trait BuildsWhereDateClauses<TFields> {
     public function whereNowOrFuture<T as ?string>(
         Label<TFields, \Hacklar\Column<T>> $columns,
     ): this {
-        return $this->relativeToNow($columns, \Hacklar\Comparison::GTE);
+        return $this->wherePastOrFuture($columns, \Hacklar\Comparison::GTE);
     }
 
     public function orWhereNowOrFuture<T as ?string>(
@@ -96,7 +96,8 @@ trait BuildsWhereDateClauses<TFields> {
     public function whereToday<T as ?string>(
         Label<TFields, \Hacklar\Column<T>> $columns,
     ): this {
-        return $this->relativeToToday($columns, \Hacklar\Comparison::EQ);
+        return
+            $this->whereTodayBeforeOrAfter($columns, \Hacklar\Comparison::EQ);
     }
 
     public function orWhereToday<T as ?string>(
@@ -108,7 +109,8 @@ trait BuildsWhereDateClauses<TFields> {
     public function whereBeforeToday<T as ?string>(
         Label<TFields, \Hacklar\Column<T>> $columns,
     ): this {
-        return $this->relativeToToday($columns, \Hacklar\Comparison::LT);
+        return
+            $this->whereTodayBeforeOrAfter($columns, \Hacklar\Comparison::LT);
     }
 
     public function orWhereBeforeToday<T as ?string>(
@@ -120,7 +122,8 @@ trait BuildsWhereDateClauses<TFields> {
     public function whereAfterToday<T as ?string>(
         Label<TFields, \Hacklar\Column<T>> $columns,
     ): this {
-        return $this->relativeToToday($columns, \Hacklar\Comparison::GT);
+        return
+            $this->whereTodayBeforeOrAfter($columns, \Hacklar\Comparison::GT);
     }
 
     public function orWhereAfterToday<T as ?string>(
@@ -132,7 +135,8 @@ trait BuildsWhereDateClauses<TFields> {
     public function whereTodayOrBefore<T as ?string>(
         Label<TFields, \Hacklar\Column<T>> $columns,
     ): this {
-        return $this->relativeToToday($columns, \Hacklar\Comparison::LTE);
+        return
+            $this->whereTodayBeforeOrAfter($columns, \Hacklar\Comparison::LTE);
     }
 
     public function orWhereTodayOrBefore<T as ?string>(
@@ -144,7 +148,8 @@ trait BuildsWhereDateClauses<TFields> {
     public function whereTodayOrAfter<T as ?string>(
         Label<TFields, \Hacklar\Column<T>> $columns,
     ): this {
-        return $this->relativeToToday($columns, \Hacklar\Comparison::GTE);
+        return
+            $this->whereTodayBeforeOrAfter($columns, \Hacklar\Comparison::GTE);
     }
 
     public function orWhereTodayOrAfter<T as ?string>(

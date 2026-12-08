@@ -1077,7 +1077,7 @@ abstract class Builder<TFields, TModel>
         // Laravel's grammars compile DELETE ... LIMIT and joined deletes for
         // drivers without them.
         $grammar = $builder->getGrammar();
-        $from = $builder->oneOfMany is null &&
+        $sql = $builder->oneOfMany is null &&
             (
                 $builder->take is nonnull ||
                 ($builder->skip ?? 0) > 0 ||
@@ -1085,11 +1085,13 @@ abstract class Builder<TFields, TModel>
                 $builder->fromExpression is nonnull ||
                 $builder->alias is nonnull
             )
-            ? $grammar->compileFrom(static::TABLE)
-                ->then($grammar->compileWheres($builder->writePredicate()))
-            : $builder->fromWhere();
-        $result = await $this->db
-            ->execute(\Hacklar\Sql::raw('DELETE')->then($from));
+            ? $grammar->compileDelete(shape(
+                'table' => static::TABLE,
+                'joins' => vec[],
+                'where' => $builder->writePredicate(),
+            ))
+            : \Hacklar\Sql::raw('DELETE')->then($builder->fromWhere());
+        $result = await $this->db->execute($sql);
         return $result['affected'];
     }
 
@@ -1340,11 +1342,6 @@ abstract class Builder<TFields, TModel>
             Vec\map($columns, $c ==> tuple($c[0]->name(), $c[1])),
             Sql::raw(' - '),
         );
-    }
-
-    // Every column the table's rows are read with.
-    public function getColumns(): vec<string> {
-        return static::FIELDS;
     }
 
     public function increment<T as ?num>(

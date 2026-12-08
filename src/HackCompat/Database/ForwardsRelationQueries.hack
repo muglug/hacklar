@@ -11,10 +11,35 @@ trait ForwardsRelationQueries<
 > {
     abstract public function getQuery(): TQuery;
 
+    public function addNestedHavingQuery(
+        \Illuminate\Database\Query\Builder<TFields> $query,
+        bool $or = false,
+    ): this {
+        $this->getQuery()->addNestedHavingQuery($query, $or);
+        return $this;
+    }
+
+    public function addNestedWhereQuery(
+        \Illuminate\Database\Query\Builder<TFields> $query,
+        bool $or = false,
+    ): this {
+        $this->getQuery()->addNestedWhereQuery($query, $or);
+        return $this;
+    }
+
     public function addSelect(
         \HH\EnumClass\Label<TFields, \Hacklar\NamedColumn> ...$columns
     ): this {
         $this->getQuery()->addSelect(...$columns);
+        return $this;
+    }
+
+    public function addWhereExistsQuery<TOther>(
+        \Illuminate\Database\Query\Builder<TOther> $query,
+        bool $or = false,
+        bool $not = false,
+    ): this {
+        $this->getQuery()->addWhereExistsQuery<TOther>($query, $or, $not);
         return $this;
     }
 
@@ -117,6 +142,11 @@ trait ForwardsRelationQueries<
 
     public function clone(): TQuery {
         return $this->getQuery()->clone();
+    }
+
+    public function cloneWithout(vec<string> $properties): this {
+        $this->getQuery()->cloneWithout($properties);
+        return $this;
     }
 
     public function compareAndUpdateColumn<T as \HackCompat\Scalar>(
@@ -291,6 +321,11 @@ trait ForwardsRelationQueries<
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): Awaitable<?TModel> {
         return $this->getQuery()->firstWhere<T>($key, $value, $operator);
+    }
+
+    public function forNestedWhere(): this {
+        $this->getQuery()->forNestedWhere();
+        return $this;
     }
 
     public function forPage(int $page, int $perPage = 15): this {
@@ -1108,8 +1143,9 @@ trait ForwardsRelationQueries<
     public function orWhereLike<T as ?string>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
         string $pattern,
+        bool $caseSensitive = false,
     ): this {
-        $this->getQuery()->orWhereLike<T>($key, $pattern);
+        $this->getQuery()->orWhereLike<T>($key, $pattern, $caseSensitive);
         return $this;
     }
 
@@ -1182,8 +1218,9 @@ trait ForwardsRelationQueries<
     public function orWhereNotLike<T as ?string>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
         string $pattern,
+        bool $caseSensitive = false,
     ): this {
-        $this->getQuery()->orWhereNotLike<T>($key, $pattern);
+        $this->getQuery()->orWhereNotLike<T>($key, $pattern, $caseSensitive);
         return $this;
     }
 
@@ -1317,6 +1354,16 @@ trait ForwardsRelationQueries<
         return $this;
     }
 
+    public function orWhereVectorDistanceLessThan<T>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        vec<float> $vector,
+        float $maxDistance,
+    ): this {
+        $this->getQuery()
+            ->orWhereVectorDistanceLessThan<T>($column, $vector, $maxDistance);
+        return $this;
+    }
+
     public function orWhereYear<T as ?string>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
         int $year,
@@ -1352,6 +1399,14 @@ trait ForwardsRelationQueries<
 
     public function orderByRaw(\Hacklar\Sql $sql): this {
         $this->getQuery()->orderByRaw($sql);
+        return $this;
+    }
+
+    public function orderByVectorDistance<T>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        vec<float> $vector,
+    ): this {
+        $this->getQuery()->orderByVectorDistance<T>($column, $vector);
         return $this;
     }
 
@@ -1531,6 +1586,15 @@ trait ForwardsRelationQueries<
         string $as,
     ): this {
         $this->getQuery()->selectSub<TOther>($query, $as);
+        return $this;
+    }
+
+    public function selectVectorDistance<T>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        vec<float> $vector,
+        ?string $as = null,
+    ): this {
+        $this->getQuery()->selectVectorDistance<T>($column, $vector, $as);
         return $this;
     }
 
@@ -2029,8 +2093,9 @@ trait ForwardsRelationQueries<
     public function whereLike<T as ?string>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
         string $pattern,
+        bool $caseSensitive = false,
     ): this {
-        $this->getQuery()->whereLike<T>($key, $pattern);
+        $this->getQuery()->whereLike<T>($key, $pattern, $caseSensitive);
         return $this;
     }
 
@@ -2112,8 +2177,9 @@ trait ForwardsRelationQueries<
     public function whereNotLike<T as ?string>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
         string $pattern,
+        bool $caseSensitive = false,
     ): this {
-        $this->getQuery()->whereNotLike<T>($key, $pattern);
+        $this->getQuery()->whereNotLike<T>($key, $pattern, $caseSensitive);
         return $this;
     }
 
@@ -2237,6 +2303,16 @@ trait ForwardsRelationQueries<
         return $this;
     }
 
+    public function whereSub<T, TOther>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        \Hacklar\Comparison $operator,
+        \Illuminate\Database\Query\Builder<TOther> $query,
+        bool $or = false,
+    ): this {
+        $this->getQuery()->whereSub<T, TOther>($column, $operator, $query, $or);
+        return $this;
+    }
+
     public function whereTime<T as ?string>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
         string $time,
@@ -2282,6 +2358,32 @@ trait ForwardsRelationQueries<
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $high,
     ): this {
         $this->getQuery()->whereValueNotBetween<T>($value, $low, $high);
+        return $this;
+    }
+
+    public function whereVectorDistanceLessThan<T>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        vec<float> $vector,
+        float $maxDistance,
+        bool $or = false,
+    ): this {
+        $this->getQuery()->whereVectorDistanceLessThan<T>(
+            $column,
+            $vector,
+            $maxDistance,
+            $or,
+        );
+        return $this;
+    }
+
+    public function whereVectorSimilarTo<T>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        vec<float> $vector,
+        float $minSimilarity = 0.6,
+        bool $order = true,
+    ): this {
+        $this->getQuery()
+            ->whereVectorSimilarTo<T>($column, $vector, $minSimilarity, $order);
         return $this;
     }
 

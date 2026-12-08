@@ -164,7 +164,7 @@ abstract class Builder<TFields>
     }
 
     public function whereRaw(\Hacklar\Sql $sql): this {
-        return $this->condition($sql);
+        return $this->condition($this->getGrammar()->whereRaw($sql));
     }
 
     public function whereBetween<T as ?num>(
@@ -176,38 +176,50 @@ abstract class Builder<TFields>
             $low is nonnull && $high is nonnull,
             'BETWEEN needs two bounds',
         );
-        if ($this->isJoined())
-            return $this->condition(
-                $this->field($key)
-                    ->then(\Hacklar\Sql::raw(' BETWEEN '))
-                    ->then(\Hacklar\Sql::value(\Hacklar\Value::scalar($low)))
-                    ->then(\Hacklar\Sql::raw(' AND '))
-                    ->then(\Hacklar\Sql::value(\Hacklar\Value::scalar($high))),
-            );
         return $this->condition(
-            \Hacklar\Sql::between($this->column($key)->name(), $low, $high),
+            $this->getGrammar()->whereBetween(
+                $this->field($key),
+                \Hacklar\Sql::value(\Hacklar\Value::scalar($low)),
+                \Hacklar\Sql::value(\Hacklar\Value::scalar($high)),
+            ),
         );
     }
 
     public function whereLike<T as ?string>(
         Label<TFields, \Hacklar\Column<T>> $key,
         string $pattern,
+        bool $caseSensitive = false,
     ): this {
-        if ($this->isJoined())
-            return $this->condition(
-                $this->field($key)
-                    ->then(\Hacklar\Sql::raw(' LIKE '))
-                    ->then(\Hacklar\Sql::value($pattern)),
-            );
         return $this->condition(
-            \Hacklar\Sql::like($this->column($key)->name(), $pattern),
+            $this->likeClause($key, $pattern, $caseSensitive, false),
+        );
+    }
+
+    private function likeClause<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        string $pattern,
+        bool $caseSensitive,
+        bool $not,
+    ): \Hacklar\Sql {
+        $grammar = $this->getGrammar();
+        if ($grammar is Grammars\SQLiteGrammar)
+            $pattern =
+                $grammar->prepareWhereLikeBinding($pattern, $caseSensitive);
+        return $grammar->whereLike(
+            $this->field($key),
+            \Hacklar\Sql::value($pattern),
+            $not,
+            $caseSensitive,
         );
     }
 
     protected function document<T as ?string>(
         Label<TFields, \Hacklar\Column<T>> $key,
     ): \Hacklar\Sql {
-        return \Hacklar\Sql::column(static::TABLE, $this->column($key)->name());
+        return \Hacklar\Sql::column(
+            $this->tableName(),
+            $this->column($key)->name(),
+        );
     }
 
     public function whereJsonEq<T as ?string>(
@@ -243,11 +255,8 @@ abstract class Builder<TFields>
         bool $present = true,
     ): this {
         return $this->condition(
-            $this->getGrammar()->compileJsonContainsKey(
-                $this->document($key),
-                $path,
-                $present,
-            ),
+            $this->getGrammar()
+                ->whereJsonContainsKey($this->document($key), $path, !$present),
         );
     }
 
@@ -258,11 +267,11 @@ abstract class Builder<TFields>
         bool $present = true,
     ): this {
         return $this->condition(
-            $this->getGrammar()->compileJsonContains(
+            $this->getGrammar()->whereJsonContains(
                 $this->document($key),
                 $path,
                 $values,
-                $present,
+                !$present,
             ),
         );
     }
@@ -274,11 +283,11 @@ abstract class Builder<TFields>
         bool $present = true,
     ): this {
         return $this->condition(
-            $this->getGrammar()->compileJsonOverlaps(
+            $this->getGrammar()->whereJsonOverlaps(
                 $this->document($key),
                 $path,
                 $values,
-                $present,
+                !$present,
             ),
         );
     }
@@ -320,10 +329,11 @@ abstract class Builder<TFields>
         invariant(!C\is_empty($columns), 'Full text search needs columns');
         $names = Vec\map(
             $columns,
-            $column ==> \Hacklar\Sql::column(static::TABLE, $column->name()),
+            $column ==>
+                \Hacklar\Sql::column($this->tableName(), $column->name()),
         );
         return $this->condition(
-            $this->getGrammar()->compileFullText($names, $value, $booleanMode),
+            $this->getGrammar()->whereFullText($names, $value, $booleanMode),
         );
     }
 
@@ -374,7 +384,7 @@ abstract class Builder<TFields>
         string $value,
         bool $not,
     ): \Hacklar\Sql {
-        return $this->getGrammar()->compileBinaryComparison(
+        return $this->getGrammar()->whereBinary(
             \Hacklar\Sql::identifier($this->column($key)->name()),
             $value,
             $not,
@@ -387,7 +397,7 @@ abstract class Builder<TFields>
         \Hacklar\Comparison $operator,
         vec<\HackCompat\Scalar> $values,
     ): this {
-        return $this->condition(self::rowValues($columns, $operator, $values));
+        return $this->condition($this->rowValues($columns, $operator, $values));
     }
 
     public function orWhereRowValues(
@@ -396,10 +406,10 @@ abstract class Builder<TFields>
         vec<\HackCompat\Scalar> $values,
     ): this {
         return
-            $this->alternative(self::rowValues($columns, $operator, $values));
+            $this->alternative($this->rowValues($columns, $operator, $values));
     }
 
-    private static function rowValues(
+    private function rowValues(
         vec<\HH\MemberOf<TFields, \Hacklar\NamedColumn>> $columns,
         \Hacklar\Comparison $operator,
         vec<\HackCompat\Scalar> $values,
@@ -408,19 +418,14 @@ abstract class Builder<TFields>
             throw new \InvalidArgumentException(
                 'The number of columns must match the number of values',
             );
-        $names = Vec\map(
-            $columns,
-            $column ==> \Hacklar\Sql::identifier($column->name()),
+        return $this->getGrammar()->whereRowValues(
+            Vec\map(
+                $columns,
+                $column ==> \Hacklar\Sql::identifier($column->name()),
+            ),
+            $operator,
+            $values,
         );
-        return \Hacklar\Sql::join($names, \Hacklar\Sql::raw(', '))
-            ->parens()
-            ->then(self::operator($operator))
-            ->then(
-                \Hacklar\Sql::join(
-                    Vec\map($values, $value ==> \Hacklar\Sql::value($value)),
-                    \Hacklar\Sql::raw(', '),
-                )->parens(),
-            );
     }
 
     public function whereJsonLength<T as ?string>(
@@ -430,7 +435,7 @@ abstract class Builder<TFields>
         int $length,
     ): this {
         return $this->condition(
-            $this->getGrammar()->compileJsonLength(
+            $this->getGrammar()->whereJsonLength(
                 $this->document($key),
                 $path,
                 $comparison,
@@ -480,6 +485,18 @@ abstract class Builder<TFields>
         );
     }
 
+    // Laravel's where() with a subquery value: "column operator (select)".
+    public function whereSub<T, TOther>(
+        Label<TFields, \Hacklar\Column<T>> $column,
+        \Hacklar\Comparison $operator,
+        Builder<TOther> $query,
+        bool $or = false,
+    ): this {
+        $clause = $this->getGrammar()
+            ->whereSub($this->field($column), $operator, $query->toSql());
+        return $or ? $this->alternative($clause) : $this->condition($clause);
+    }
+
     public function anyOf(
         (function(this): \Illuminate\Database\Query\Builder<TFields>) $group,
     ): this {
@@ -505,12 +522,221 @@ abstract class Builder<TFields>
     protected function grouped(
         (function(this): \Illuminate\Database\Query\Builder<TFields>) $group,
     ): vec<\Hacklar\Sql> {
-        $empty = clone $this;
-        $empty->setConditions(vec[]);
-        return $group($empty)->conditions();
+        return $group($this->forNestedWhere())->conditions();
     }
 
-    private function alternative(\Hacklar\Sql $clause): this {
+    // A copy without where clauses, for a nested group of conditions; it
+    // keeps the table, alias and joins that qualify its columns.
+    public function forNestedWhere(): this {
+        $empty = clone $this;
+        $empty->setConditions(vec[]);
+        return $empty;
+    }
+
+    // Adds another query's where clauses as one parenthesized group.
+    public function addNestedWhereQuery(
+        Builder<TFields> $query,
+        bool $or = false,
+    ): this {
+        $conditions = $query->conditions();
+        if (C\is_empty($conditions)) return $this;
+        $clause = $this->getGrammar()
+            ->whereNested(\Hacklar\Sql::allOf($conditions));
+        return $or ? $this->alternative($clause) : $this->condition($clause);
+    }
+
+    // Adds another query's HAVING terms as one parenthesized group.
+    public function addNestedHavingQuery(
+        Builder<TFields> $query,
+        bool $or = false,
+    ): this {
+        $havings = $query->havingClause();
+        if ($havings is null) return $this;
+        return $this->addHaving(
+            $or,
+            $this->getGrammar()->compileNestedHavings($havings),
+        );
+    }
+
+    // Adds an [OR] [NOT] EXISTS clause over the query.
+    public function addWhereExistsQuery<TOther>(
+        Builder<TOther> $query,
+        bool $or = false,
+        bool $not = false,
+    ): this {
+        $grammar = $this->getGrammar();
+        $clause = $not
+            ? $grammar->whereNotExists($query->toSql())
+            : $grammar->whereExists($query->toSql());
+        return $or ? $this->alternative($clause) : $this->condition($clause);
+    }
+
+    // A copy with the named parts reset, as Laravel's cloneWithout():
+    // columns, distinct, from, joins, wheres, groups, havings, orders,
+    // limit, offset, unions, unionOrders, unionLimit, unionOffset, lock.
+    public function cloneWithout(vec<string> $properties): this {
+        $clone = $this->clone();
+        foreach ($properties as $property) {
+            switch ($property) {
+                case 'columns':
+                    $clone->columns = null;
+                    break;
+                case 'distinct':
+                    $clone->distinct = false;
+                    break;
+                case 'from':
+                    $clone->alias = null;
+                    $clone->fromExpression = null;
+                    break;
+                case 'joins':
+                    $clone->joins = vec[];
+                    break;
+                case 'wheres':
+                    $clone->setConditions(vec[]);
+                    break;
+                case 'groups':
+                    $clone->groups = vec[];
+                    break;
+                case 'havings':
+                    $clone->havings = vec[];
+                    break;
+                case 'orders':
+                    $clone->orders = dict[];
+                    $clone->orderExpressions = dict[];
+                    $clone->rawOrders = vec[];
+                    break;
+                case 'limit':
+                    $clone->take = null;
+                    break;
+                case 'offset':
+                    $clone->skip = null;
+                    break;
+                case 'unions':
+                    $clone->unions = vec[];
+                    break;
+                case 'unionOrders':
+                    $clone->unionOrders = vec[];
+                    break;
+                case 'unionLimit':
+                    $clone->unionLimit = null;
+                    break;
+                case 'unionOffset':
+                    $clone->unionOffset = null;
+                    break;
+                case 'lock':
+                    $clone->locking = false;
+                    $clone->sharedLocking = false;
+                    break;
+                default:
+                    throw new \InvalidArgumentException(
+                        'Unknown query property ['.$property.'].',
+                    );
+            }
+        }
+        return $clone;
+    }
+
+    // Every column the table's rows are read with.
+    public function getColumns(): vec<string> {
+        return static::FIELDS;
+    }
+
+    // The key chunkById() and lazyById() page by when none is given.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function defaultKeyName(): string {
+        return 'id';
+    }
+
+    // Laravel embeds a string with the AI SDK first; the vector is given
+    // as its floats here.
+    protected function ensureConnectionSupportsVectors(): void {
+        if (!$this->getGrammar()->supportsVectorDistance())
+            throw new \RuntimeException(
+                'Vector distance queries are only supported by Postgres and MariaDB.',
+            );
+    }
+
+    private function vectorDistance<T>(
+        Label<TFields, \Hacklar\Column<T>> $column,
+        vec<float> $vector,
+    ): \Hacklar\Sql {
+        $this->ensureConnectionSupportsVectors();
+        return $this->getGrammar()->compileVectorDistanceExpression(
+            $this->field($column),
+            \Hacklar\Sql::value(\json_encode($vector) as string),
+        );
+    }
+
+    // Selects the column's cosine distance from the vector, as
+    // "<column>_distance" unless named.
+    public function selectVectorDistance<T>(
+        Label<TFields, \Hacklar\Column<T>> $column,
+        vec<float> $vector,
+        ?string $as = null,
+    ): this {
+        $distance = $this->vectorDistance($column, $vector);
+        return $this->selectRaw(
+            $distance->then(\Hacklar\Sql::raw(' AS '))
+                ->then(
+                    \Hacklar\Sql::identifier(
+                        $as ?? $this->name($column).'_distance',
+                    ),
+                ),
+        );
+    }
+
+    public function whereVectorDistanceLessThan<T>(
+        Label<TFields, \Hacklar\Column<T>> $column,
+        vec<float> $vector,
+        float $maxDistance,
+        bool $or = false,
+    ): this {
+        $clause = $this->vectorDistance($column, $vector)
+            ->then(\Hacklar\Sql::raw(' <= '))
+            ->then(\Hacklar\Sql::value($maxDistance));
+        return $or ? $this->alternative($clause) : $this->condition($clause);
+    }
+
+    public function orWhereVectorDistanceLessThan<T>(
+        Label<TFields, \Hacklar\Column<T>> $column,
+        vec<float> $vector,
+        float $maxDistance,
+    ): this {
+        return $this->whereVectorDistanceLessThan(
+            $column,
+            $vector,
+            $maxDistance,
+            true,
+        );
+    }
+
+    // Rows within 1 - $minSimilarity cosine distance, nearest first unless
+    // $order is false.
+    public function whereVectorSimilarTo<T>(
+        Label<TFields, \Hacklar\Column<T>> $column,
+        vec<float> $vector,
+        float $minSimilarity = 0.6,
+        bool $order = true,
+    ): this {
+        $this->whereVectorDistanceLessThan(
+            $column,
+            $vector,
+            1 - $minSimilarity,
+        );
+        return $order ? $this->orderByVectorDistance($column, $vector) : $this;
+    }
+
+    public function orderByVectorDistance<T>(
+        Label<TFields, \Hacklar\Column<T>> $column,
+        vec<float> $vector,
+    ): this {
+        return $this->orderByRaw(
+            $this->vectorDistance($column, $vector)
+                ->then(\Hacklar\Sql::raw(' ASC')),
+        );
+    }
+
+    protected function alternative(\Hacklar\Sql $clause): this {
         if (C\is_empty($this->clauses)) return $this->condition($clause);
         $this->disjuncts[] = \Hacklar\Sql::allOf($this->clauses)->parens();
         $this->clauses = vec[$clause];
@@ -646,12 +872,13 @@ abstract class Builder<TFields>
     protected function orderTerms(): vec<\Hacklar\Sql> {
         $orders = vec[];
         foreach ($this->orders as $column => $direction)
-            $orders[] = (
-                $this->orderExpressions[$column] ?? $this->columnSql($column)
-            )->then(self::directionSql($direction));
+            $orders[] = tuple(
+                $this->orderExpressions[$column] ?? $this->columnSql($column),
+                $direction,
+            );
         foreach ($this->rawOrders as $order)
-            $orders[] = $order;
-        return $orders;
+            $orders[] = tuple($order, null);
+        return $this->getGrammar()->compileOrdersToArray($orders);
     }
 
     protected function fromPredicate(\Hacklar\Sql $predicate): \Hacklar\Sql {
@@ -931,16 +1158,10 @@ abstract class Builder<TFields>
         vec<T> $values,
     ): this {
         if (C\is_empty($values)) return $this;
-        $field = $this->field($column);
-        $sql = \Hacklar\Sql::raw('CASE');
-        foreach ($values as $position => $value)
-            $sql = $sql->then(\Hacklar\Sql::raw(' WHEN '))
-                ->then($field)
-                ->then(\Hacklar\Sql::raw(' = '))
-                ->then(\Hacklar\Sql::value($value))
-                ->then(\Hacklar\Sql::raw(' THEN '))
-                ->then(\Hacklar\Sql::integer($position));
-        return $this->orderByRaw($sql->then(\Hacklar\Sql::raw(' END')));
+        return $this->orderByRaw(
+            $this->getGrammar()
+                ->compileInOrderOf($this->field($column), $values),
+        );
     }
 
     // true when rows exist, otherwise the callback's result.
@@ -1002,7 +1223,7 @@ abstract class Builder<TFields>
     ): this {
         return $this->addHaving(
             false,
-            $this->field($columns)->then(\Hacklar\Sql::raw(' IS NULL')),
+            $this->getGrammar()->compileHavingNull($this->field($columns)),
         );
     }
 
@@ -1011,7 +1232,7 @@ abstract class Builder<TFields>
     ): this {
         return $this->addHaving(
             true,
-            $this->field($column)->then(\Hacklar\Sql::raw(' IS NULL')),
+            $this->getGrammar()->compileHavingNull($this->field($column)),
         );
     }
 
@@ -1020,7 +1241,7 @@ abstract class Builder<TFields>
     ): this {
         return $this->addHaving(
             false,
-            $this->field($columns)->then(\Hacklar\Sql::raw(' IS NOT NULL')),
+            $this->getGrammar()->compileHavingNotNull($this->field($columns)),
         );
     }
 
@@ -1029,7 +1250,7 @@ abstract class Builder<TFields>
     ): this {
         return $this->addHaving(
             true,
-            $this->field($column)->then(\Hacklar\Sql::raw(' IS NOT NULL')),
+            $this->getGrammar()->compileHavingNotNull($this->field($column)),
         );
     }
 
@@ -1084,7 +1305,10 @@ abstract class Builder<TFields>
         $scratch->havings = vec[];
         $nested = $group($scratch)->havingClause();
         if ($nested is null) return $this;
-        return $this->addHaving($or, $nested->parens());
+        return $this->addHaving(
+            $or,
+            $this->getGrammar()->compileNestedHavings($nested),
+        );
     }
 
     private function addHaving(bool $or, \Hacklar\Sql $clause): this {
@@ -1097,7 +1321,17 @@ abstract class Builder<TFields>
         T $value,
         \Hacklar\Comparison $operator,
     ): \Hacklar\Sql {
-        return $this->compareColumn($this->name($key), $operator, $value);
+        $field = $this->field($key);
+        $grammar = $this->getGrammar();
+        if ($value is null && $operator === \Hacklar\Comparison::EQ)
+            return $grammar->compileHavingNull($field);
+        if ($value is null && $operator === \Hacklar\Comparison::NE)
+            return $grammar->compileHavingNotNull($field);
+        return $grammar->compileBasicHaving(
+            $field,
+            $operator,
+            \Hacklar\Sql::value($value),
+        );
     }
 
     private function havingRange<T as ?num>(
@@ -1110,28 +1344,21 @@ abstract class Builder<TFields>
             $low is nonnull && $high is nonnull,
             'BETWEEN needs two bounds',
         );
-        return $this->field($key)
-            ->then(
-                $not
-                    ? \Hacklar\Sql::raw(' NOT BETWEEN ')
-                    : \Hacklar\Sql::raw(' BETWEEN '),
-            )
-            ->then(\Hacklar\Sql::value(\Hacklar\Value::scalar($low)))
-            ->then(\Hacklar\Sql::raw(' AND '))
-            ->then(\Hacklar\Sql::value(\Hacklar\Value::scalar($high)));
+        return $this->getGrammar()->compileHavingBetween(
+            $this->field($key),
+            \Hacklar\Sql::value(\Hacklar\Value::scalar($low)),
+            \Hacklar\Sql::value(\Hacklar\Value::scalar($high)),
+            $not,
+        );
     }
 
     private function havingClause(): ?\Hacklar\Sql {
+        $grammar = $this->getGrammar();
         $sql = null;
         foreach ($this->havings as list($or, $clause)) {
             $sql = $sql is null
                 ? $clause
-                : $sql->then(
-                    $or
-                        ? \Hacklar\Sql::raw(' OR ')
-                        : \Hacklar\Sql::raw(' AND '),
-                )
-                    ->then($clause);
+                : $sql->then($grammar->compileHaving($or, $clause));
         }
         return $sql;
     }
@@ -1151,25 +1378,6 @@ abstract class Builder<TFields>
         Label<TFields, \Hacklar\Column<T>> $key,
     ): \Hacklar\Sql {
         return $this->columnSql($this->name($key));
-    }
-
-    private static function operator(
-        \Hacklar\Comparison $operator,
-    ): \Hacklar\Sql {
-        switch ($operator) {
-            case \Hacklar\Comparison::EQ:
-                return \Hacklar\Sql::raw(' = ');
-            case \Hacklar\Comparison::NE:
-                return \Hacklar\Sql::raw(' <> ');
-            case \Hacklar\Comparison::GT:
-                return \Hacklar\Sql::raw(' > ');
-            case \Hacklar\Comparison::LT:
-                return \Hacklar\Sql::raw(' < ');
-            case \Hacklar\Comparison::GTE:
-                return \Hacklar\Sql::raw(' >= ');
-            case \Hacklar\Comparison::LTE:
-                return \Hacklar\Sql::raw(' <= ');
-        }
     }
 
     public function orWhere<T as \HackCompat\Scalar>(
@@ -1208,7 +1416,7 @@ abstract class Builder<TFields>
         Label<TFields, \Hacklar\Column<T>> $columns,
     ): this {
         return $this->condition(
-            $this->field($columns)->then(\Hacklar\Sql::raw(' IS NULL')),
+            $this->getGrammar()->whereNull($this->field($columns)),
         );
     }
 
@@ -1222,7 +1430,7 @@ abstract class Builder<TFields>
         Label<TFields, \Hacklar\Column<T>> $columns,
     ): this {
         return $this->condition(
-            $this->field($columns)->then(\Hacklar\Sql::raw(' IS NOT NULL')),
+            $this->getGrammar()->whereNotNull($this->field($columns)),
         );
     }
 
@@ -1245,11 +1453,7 @@ abstract class Builder<TFields>
         vec<T> $values,
     ): this {
         return $this->condition(
-            C\is_empty($values)
-                ? \Hacklar\Sql::raw('1 = 1')
-                : \Hacklar\Sql::raw('NOT ')->then(
-                    $this->inValues($this->name($column), $values)->parens(),
-                ),
+            $this->getGrammar()->whereNotIn($this->field($column), $values),
         );
     }
 
@@ -1300,15 +1504,12 @@ abstract class Builder<TFields>
         Label<TFields, \Hacklar\Column<T>> $high,
         bool $not,
     ): \Hacklar\Sql {
-        return $this->field($key)
-            ->then(
-                $not
-                    ? \Hacklar\Sql::raw(' NOT BETWEEN ')
-                    : \Hacklar\Sql::raw(' BETWEEN '),
-            )
-            ->then($this->field($low))
-            ->then(\Hacklar\Sql::raw(' AND '))
-            ->then($this->field($high));
+        return $this->getGrammar()->whereBetweenColumns(
+            $this->field($key),
+            $this->field($low),
+            $this->field($high),
+            $not,
+        );
     }
 
     public function whereBetweenColumns<T>(
@@ -1353,14 +1554,12 @@ abstract class Builder<TFields>
         Label<TFields, \Hacklar\Column<T>> $high,
         bool $not,
     ): \Hacklar\Sql {
-        return \Hacklar\Sql::value($value)->then(
-            $not
-                ? \Hacklar\Sql::raw(' NOT BETWEEN ')
-                : \Hacklar\Sql::raw(' BETWEEN '),
-        )
-            ->then($this->field($low))
-            ->then(\Hacklar\Sql::raw(' AND '))
-            ->then($this->field($high));
+        return $this->getGrammar()->whereValueBetween(
+            \Hacklar\Sql::value($value),
+            $this->field($low),
+            $this->field($high),
+            $not,
+        );
     }
 
     public function whereValueBetween<T as \HackCompat\Scalar>(
@@ -1402,26 +1601,31 @@ abstract class Builder<TFields>
     public function orWhereLike<T as ?string>(
         Label<TFields, \Hacklar\Column<T>> $key,
         string $pattern,
+        bool $caseSensitive = false,
     ): this {
-        return $this->orGroup($q ==> $q->whereLike($key, $pattern));
+        return $this->orGroup(
+            $q ==> $q->whereLike($key, $pattern, $caseSensitive),
+        );
     }
 
     public function whereNotLike<T as ?string>(
         Label<TFields, \Hacklar\Column<T>> $key,
         string $pattern,
+        bool $caseSensitive = false,
     ): this {
         return $this->condition(
-            $this->field($key)
-                ->then(\Hacklar\Sql::raw(' NOT LIKE '))
-                ->then(\Hacklar\Sql::value($pattern)),
+            $this->likeClause($key, $pattern, $caseSensitive, true),
         );
     }
 
     public function orWhereNotLike<T as ?string>(
         Label<TFields, \Hacklar\Column<T>> $key,
         string $pattern,
+        bool $caseSensitive = false,
     ): this {
-        return $this->orGroup($q ==> $q->whereNotLike($key, $pattern));
+        return $this->orGroup(
+            $q ==> $q->whereNotLike($key, $pattern, $caseSensitive),
+        );
     }
 
     public function whereColumn<T>(
@@ -1430,9 +1634,11 @@ abstract class Builder<TFields>
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): this {
         return $this->condition(
-            $this->field($first)
-                ->then(self::operator($operator))
-                ->then($this->field($second)),
+            $this->getGrammar()->whereColumn(
+                $this->field($first),
+                $operator,
+                $this->field($second),
+            ),
         );
     }
 
@@ -1451,7 +1657,7 @@ abstract class Builder<TFields>
         T $value,
     ): this {
         return $this->condition(
-            $this->getGrammar()->compileNullSafeEquals(
+            $this->getGrammar()->whereNullSafeEquals(
                 $this->field($column),
                 \Hacklar\Sql::value($value),
             ),
@@ -1542,7 +1748,7 @@ abstract class Builder<TFields>
 
     public function whereExists<TOther>(Builder<TOther> $callback): this {
         return $this->condition(
-            \Hacklar\Sql::raw('EXISTS ')->then($callback->toSql()->parens()),
+            $this->getGrammar()->whereExists($callback->toSql()),
         );
     }
 
@@ -1552,23 +1758,12 @@ abstract class Builder<TFields>
 
     public function whereNotExists<TOther>(Builder<TOther> $callback): this {
         return $this->condition(
-            \Hacklar\Sql::raw('NOT EXISTS ')->then(
-                $callback->toSql()->parens(),
-            ),
+            $this->getGrammar()->whereNotExists($callback->toSql()),
         );
     }
 
     public function orWhereNotExists<TOther>(Builder<TOther> $callback): this {
         return $this->orGroup($q ==> $q->whereNotExists($callback));
-    }
-
-    // One part of a stored date or time, formatted the way both engines
-    // compare it as text.
-    private function datePart<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
-        \HackCompat\Database\DatePart $part,
-    ): \Hacklar\Sql {
-        return $this->getGrammar()->compileDatePart($part, $this->field($key));
     }
 
     private function compareDatePart<T as ?string>(
@@ -1577,11 +1772,27 @@ abstract class Builder<TFields>
         string $value,
         \Hacklar\Comparison $operator,
     ): this {
-        return $this->condition(
-            $this->datePart($key, $part)
-                ->then(self::operator($operator))
-                ->then(\Hacklar\Sql::value($value)),
-        );
+        $grammar = $this->getGrammar();
+        $field = $this->field($key);
+        $bound = \Hacklar\Sql::value($value);
+        switch ($part) {
+            case \HackCompat\Database\DatePart::Date:
+                $clause = $grammar->whereDate($field, $operator, $bound);
+                break;
+            case \HackCompat\Database\DatePart::Time:
+                $clause = $grammar->whereTime($field, $operator, $bound);
+                break;
+            case \HackCompat\Database\DatePart::Day:
+                $clause = $grammar->whereDay($field, $operator, $bound);
+                break;
+            case \HackCompat\Database\DatePart::Month:
+                $clause = $grammar->whereMonth($field, $operator, $bound);
+                break;
+            case \HackCompat\Database\DatePart::Year:
+                $clause = $grammar->whereYear($field, $operator, $bound);
+                break;
+        }
+        return $this->condition($clause);
     }
 
     private static function datePartValue(
@@ -1931,12 +2142,14 @@ abstract class Builder<TFields>
         );
     }
 
-    // Laravel inlines integer lists; bound placeholders are equally safe.
+    // The integers are inlined, as in Laravel.
     public function whereIntegerInRaw<T as ?int>(
         Label<TFields, \Hacklar\Column<T>> $column,
         vec<int> $values,
     ): this {
-        return $this->condition($this->inValues($this->name($column), $values));
+        return $this->condition(
+            $this->getGrammar()->whereInRaw($this->field($column), $values),
+        );
     }
 
     public function orWhereIntegerInRaw<T as ?int>(
@@ -1951,11 +2164,7 @@ abstract class Builder<TFields>
         vec<int> $values,
     ): this {
         return $this->condition(
-            C\is_empty($values)
-                ? \Hacklar\Sql::raw('1 = 1')
-                : \Hacklar\Sql::raw('NOT ')->then(
-                    $this->inValues($this->name($column), $values)->parens(),
-                ),
+            $this->getGrammar()->whereNotInRaw($this->field($column), $values),
         );
     }
 
@@ -2075,31 +2284,24 @@ abstract class Builder<TFields>
         \Hacklar\Comparison $operator,
         \HackCompat\Scalar $value,
     ): \Hacklar\Sql {
-        if (!$this->isJoined())
-            return \Hacklar\Sql::compare($name, $operator, $value);
+        $grammar = $this->getGrammar();
         $field = $this->columnSql($name);
         if ($value is null && $operator === \Hacklar\Comparison::EQ)
-            return $field->then(\Hacklar\Sql::raw(' IS NULL'));
+            return $grammar->whereNull($field);
         if ($value is null && $operator === \Hacklar\Comparison::NE)
-            return $field->then(\Hacklar\Sql::raw(' IS NOT NULL'));
-        return $field->then(self::operator($operator))
-            ->then(\Hacklar\Sql::value($value));
+            return $grammar->whereNotNull($field);
+        return $grammar->whereBasic(
+            $field,
+            $operator,
+            \Hacklar\Sql::value($value),
+        );
     }
 
     private function inValues(
         string $name,
         vec<\HackCompat\Scalar> $values,
     ): \Hacklar\Sql {
-        if (!$this->isJoined()) return \Hacklar\Sql::inList($name, $values);
-        $list = C\is_empty($values)
-            ? \Hacklar\Sql::raw('NULL')
-            : \Hacklar\Sql::join(
-                Vec\map($values, $value ==> \Hacklar\Sql::value($value)),
-                \Hacklar\Sql::raw(', '),
-            );
-        return $this->columnSql($name)
-            ->then(\Hacklar\Sql::raw(' IN '))
-            ->then($list->parens());
+        return $this->getGrammar()->whereIn($this->columnSql($name), $values);
     }
 
     // The SELECT list: the selected columns, or every column of the table.
@@ -2239,7 +2441,10 @@ abstract class Builder<TFields>
     ): this {
         return $this->join(
             $table,
-            $join ==> $join->where($first, $value, $operator),
+            $join ==> {
+                /* HAKANA_IGNORE[InvalidArgument] Hakana does not substitute Builder's own TFields on a JoinClause called from inside Builder. */
+                $join->where($first, $value, $operator);
+            },
             $type,
         );
     }
@@ -2755,8 +2960,9 @@ abstract class Builder<TFields>
         $result = await $builder->db->execute(
             $builder->getGrammar()->compileUpdate(shape(
                 'table' => static::TABLE,
-                'assignments' => \Hacklar\Writes::assignments($values),
+                'values' => $values,
                 'joins' => $builder->joins,
+                'orders' => $builder->orderTerms(),
                 'where' => $builder->predicate(),
                 'limit' => $builder->take,
                 'rowids' => $builder->selectSql(

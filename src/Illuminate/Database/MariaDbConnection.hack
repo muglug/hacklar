@@ -91,7 +91,7 @@ final class MariaDbConnection extends MySqlConnection {
 
     <<__Override>>
     protected function getDefaultQueryGrammar(): Query\Grammars\Grammar {
-        return (new Query\Grammars\MariaDbGrammar())
+        return (new Query\Grammars\MariaDbGrammar($this))
             ->setTablePrefix($this->tablePrefix);
     }
 
