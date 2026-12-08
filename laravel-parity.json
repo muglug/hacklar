@@ -2154,6 +2154,82 @@
     "Illuminate\\Mail\\Transport\\SesV2Transport": {
       "hack": "src/Illuminate/Mail/Transport/SesV2Transport.hack",
       "php": "src/Illuminate/Mail/Transport/SesV2Transport.php"
+    },
+    "Illuminate\\Contracts\\JsonSchema\\JsonSchema": {
+      "hack": "src/Illuminate/Contracts/JsonSchema/JsonSchema.hack",
+      "php": "src/Illuminate/Contracts/JsonSchema/JsonSchema.php"
+    },
+    "Illuminate\\JsonSchema\\Deserializer": {
+      "hack": "src/Illuminate/JsonSchema/Deserializer.hack",
+      "php": "src/Illuminate/JsonSchema/Deserializer.php"
+    },
+    "Illuminate\\JsonSchema\\JsonSchema": {
+      "hack": "src/Illuminate/JsonSchema/JsonSchema.hack",
+      "php": "src/Illuminate/JsonSchema/JsonSchema.php"
+    },
+    "Illuminate\\JsonSchema\\JsonSchemaTypeFactory": {
+      "hack": "src/Illuminate/JsonSchema/JsonSchemaTypeFactory.hack",
+      "php": "src/Illuminate/JsonSchema/JsonSchemaTypeFactory.php"
+    },
+    "Illuminate\\JsonSchema\\Rules\\DistinctArrayItems": {
+      "hack": "src/Illuminate/JsonSchema/Rules/DistinctArrayItems.hack",
+      "php": "src/Illuminate/JsonSchema/Rules/DistinctArrayItems.php"
+    },
+    "Illuminate\\JsonSchema\\Rules\\MatchesAnyOf": {
+      "hack": "src/Illuminate/JsonSchema/Rules/MatchesAnyOf.hack",
+      "php": "src/Illuminate/JsonSchema/Rules/MatchesAnyOf.php"
+    },
+    "Illuminate\\JsonSchema\\Rules\\MatchesEnum": {
+      "hack": "src/Illuminate/JsonSchema/Rules/MatchesEnum.hack",
+      "php": "src/Illuminate/JsonSchema/Rules/MatchesEnum.php"
+    },
+    "Illuminate\\JsonSchema\\Rules\\RejectEmptyString": {
+      "hack": "src/Illuminate/JsonSchema/Rules/RejectEmptyString.hack",
+      "php": "src/Illuminate/JsonSchema/Rules/RejectEmptyString.php"
+    },
+    "Illuminate\\JsonSchema\\Serializer": {
+      "hack": "src/Illuminate/JsonSchema/Serializer.hack",
+      "php": "src/Illuminate/JsonSchema/Serializer.php"
+    },
+    "Illuminate\\JsonSchema\\Types\\AnyOfType": {
+      "hack": "src/Illuminate/JsonSchema/Types/AnyOfType.hack",
+      "php": "src/Illuminate/JsonSchema/Types/AnyOfType.php"
+    },
+    "Illuminate\\JsonSchema\\Types\\ArrayType": {
+      "hack": "src/Illuminate/JsonSchema/Types/ArrayType.hack",
+      "php": "src/Illuminate/JsonSchema/Types/ArrayType.php"
+    },
+    "Illuminate\\JsonSchema\\Types\\BooleanType": {
+      "hack": "src/Illuminate/JsonSchema/Types/BooleanType.hack",
+      "php": "src/Illuminate/JsonSchema/Types/BooleanType.php"
+    },
+    "Illuminate\\JsonSchema\\Types\\IntegerType": {
+      "hack": "src/Illuminate/JsonSchema/Types/IntegerType.hack",
+      "php": "src/Illuminate/JsonSchema/Types/IntegerType.php"
+    },
+    "Illuminate\\JsonSchema\\Types\\NumberType": {
+      "hack": "src/Illuminate/JsonSchema/Types/NumberType.hack",
+      "php": "src/Illuminate/JsonSchema/Types/NumberType.php"
+    },
+    "Illuminate\\JsonSchema\\Types\\ObjectType": {
+      "hack": "src/Illuminate/JsonSchema/Types/ObjectType.hack",
+      "php": "src/Illuminate/JsonSchema/Types/ObjectType.php"
+    },
+    "Illuminate\\JsonSchema\\Types\\StringType": {
+      "hack": "src/Illuminate/JsonSchema/Types/StringType.hack",
+      "php": "src/Illuminate/JsonSchema/Types/StringType.php"
+    },
+    "Illuminate\\JsonSchema\\Types\\Type": {
+      "hack": "src/Illuminate/JsonSchema/Types/Type.hack",
+      "php": "src/Illuminate/JsonSchema/Types/Type.php"
+    },
+    "Illuminate\\JsonSchema\\Types\\UnionType": {
+      "hack": "src/Illuminate/JsonSchema/Types/UnionType.hack",
+      "php": "src/Illuminate/JsonSchema/Types/UnionType.php"
+    },
+    "Illuminate\\JsonSchema\\ValidationRules": {
+      "hack": "src/Illuminate/JsonSchema/ValidationRules.hack",
+      "php": "src/Illuminate/JsonSchema/ValidationRules.php"
     }
   },
   "php_dependency_paths": {
@@ -2180,6 +2256,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "1592d9e601ef7e5c1c417a8bebce1612a16b09c38fc145cb6ff2c856d988a51b",
+  "upstream_snapshot_sha256": "10e91ef84bdca9204dfb8c8bf79433e8dc160184240a5b7c080955ac0d9c81c2",
   "baseline": "laravel-parity-baseline.json"
 }
