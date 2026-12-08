@@ -427,9 +427,28 @@ abstract class Grammar extends \Illuminate\Database\Grammar {
         return $this->addModifiers($sql, $blueprint, $column);
     }
 
+    // PHP method names ignore case, so Laravel's addColumn('datetime')
+    // reaches typeDateTime(); these are the camel-cased type names.
+    const dict<string, string> CAMEL_CASED_TYPES = dict[
+        'tinytext' => 'tinyText',
+        'mediumtext' => 'mediumText',
+        'longtext' => 'longText',
+        'tinyinteger' => 'tinyInteger',
+        'smallinteger' => 'smallInteger',
+        'mediuminteger' => 'mediumInteger',
+        'biginteger' => 'bigInteger',
+        'datetime' => 'dateTime',
+        'datetimetz' => 'dateTimeTz',
+        'timetz' => 'timeTz',
+        'timestamptz' => 'timestampTz',
+        'ipaddress' => 'ipAddress',
+        'macaddress' => 'macAddress',
+    ];
+
     // The column's SQL type; Laravel calls type<Type>().
     protected function getType(ColumnDefinition $column): Sql {
-        switch ($column->type) {
+        $type = \HH\Lib\Str\lowercase($column->type);
+        switch (static::CAMEL_CASED_TYPES[$type] ?? $type) {
             case 'char':
                 return $this->typeChar($column);
             case 'string':

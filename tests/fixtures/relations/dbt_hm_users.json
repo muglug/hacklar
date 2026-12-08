@@ -1,0 +1,9 @@
+{
+  "class_name": "DbtHmUser",
+  "timestamps": false,
+  "unguarded": true,
+  "has_many": {
+    "logins": {"table": "dbt_hm_logins", "local": "id", "foreign": "user_id"},
+    "posts": {"table": "dbt_hm_posts", "local": "id", "foreign": "user_id"}
+  }
+}

@@ -12,15 +12,22 @@ final class SQLiteBuilder extends Builder {
     /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     <<__Override>>
     public async function createDatabase(string $name): Awaitable<bool> {
-        $file = File\open_write_only($name, File\WriteMode::TRUNCATE);
-        $file->close();
+        // Laravel's File::put() result: false when the file cannot be written.
+        try {
+            $file = File\open_write_only($name, File\WriteMode::TRUNCATE);
+            $file->close();
+        } catch (\HH\Lib\OS\ErrnoException $_) {
+            return false;
+        }
         return true;
     }
 
     /* HAKANA_IGNORE[UnusedInheritedMethod] Laravel API. */
     <<__Override>>
     public async function dropDatabaseIfExists(string $name): Awaitable<bool> {
-        return !\file_exists($name) || \unlink($name);
+        // Laravel's File::delete() result: false when the path cannot be
+        // removed.
+        return !\file_exists($name) || (!\is_dir($name) && \unlink($name));
     }
 
     <<__Override>>

@@ -40,6 +40,7 @@ interface RowWrites<TFields, TModel, TInsert, TUpdate> {
     public function incrementOrCreate<T as ?num>(
         TInsert $attributes,
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        num $default = 1,
         num $step = 1,
         ?TUpdate $values = null,
     ): Awaitable<TModel>;

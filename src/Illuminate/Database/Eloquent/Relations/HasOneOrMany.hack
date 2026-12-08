@@ -46,12 +46,17 @@ abstract class HasOneOrMany<
 
     public function addConstraints(): void {
         if (!static::$constraints) return;
-        $foreign = $this->getForeignKeyName();
+        // Qualified with the related table, as Laravel's foreign key is.
+        $foreign =
+            Sql::column($this->relatedTable(), $this->getForeignKeyName());
+        $value = $this->getParentKey();
         $this->query
             ->whereRaw(
-                Sql::compare($foreign, Comparison::EQ, $this->getParentKey()),
+                $value is null
+                    ? $foreign->then(Sql::raw(' IS NULL'))
+                    : $foreign->then(Sql::raw(' = '))->then(Sql::value($value)),
             )
-            ->whereRaw(Sql::compare($foreign, Comparison::NE, null));
+            ->whereRaw($foreign->then(Sql::raw(' IS NOT NULL')));
     }
 
     public function addEagerConstraints(vec<TParent> $models): void {

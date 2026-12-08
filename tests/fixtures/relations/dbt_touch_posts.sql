@@ -1,0 +1,6 @@
+CREATE TABLE dbt_touch_posts (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  title VARCHAR(255) NOT NULL,
+  created_at DATETIME NULL,
+  updated_at DATETIME NULL
+);

@@ -1,0 +1,4 @@
+CREATE TABLE dbt_auto_filled_models (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  project TEXT NULL
+);

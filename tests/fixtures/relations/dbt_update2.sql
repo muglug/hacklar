@@ -1,0 +1,8 @@
+CREATE TABLE dbt_update2 (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  name VARCHAR(255) NOT NULL,
+  job VARCHAR(255) NULL,
+  deleted_at DATETIME NULL,
+  created_at DATETIME NULL,
+  updated_at DATETIME NULL
+);

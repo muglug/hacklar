@@ -63,6 +63,9 @@ abstract class Builder<TFields>
     protected vec<\Hacklar\Sql> $rawOrders = vec[];
     protected bool $sharedLocking = false;
     protected bool $distinct = false;
+    // Laravel's distinct(...$columns): the columns count() counts distinct
+    // values of.
+    protected vec<string> $distinctColumns = vec[];
     protected vec<\Hacklar\Sql> $groups = vec[];
     protected ?IndexHint $indexHint = null;
     protected ?int $timeout = null;
@@ -606,6 +609,7 @@ abstract class Builder<TFields>
                     break;
                 case 'distinct':
                     $clone->distinct = false;
+                    $clone->distinctColumns = vec[];
                     break;
                 case 'from':
                     $clone->alias = null;
@@ -842,6 +846,8 @@ abstract class Builder<TFields>
     }
 
     public function lockForUpdate(): this {
+        // SQLite has no row locks; Laravel's SQLite grammar compiles none.
+        if ($this->db->dialect() === \Hacklar\Dialect::SQLITE) return $this;
         invariant(
             $this->db is \Hacklar\Transaction &&
                 $this->db->dialect() === \Hacklar\Dialect::MYSQL,
@@ -930,8 +936,20 @@ abstract class Builder<TFields>
                     \Hacklar\Sql::raw('COUNT(*)'),
                 ),
             );
+        $counted = C\is_empty($builder->distinctColumns)
+            ? \Hacklar\Sql::raw('COUNT(*)')
+            : \Hacklar\Sql::raw('COUNT(DISTINCT ')
+                ->then(\Hacklar\Sql::join(
+                    Vec\map(
+                        $builder->distinctColumns,
+                        $name ==> $builder->columnSql($name),
+                    ),
+                    \Hacklar\Sql::raw(', '),
+                ))
+                ->then(\Hacklar\Sql::raw(')'));
         $r = await $builder->read(
-            \Hacklar\Sql::raw('SELECT COUNT(*) AS n')
+            \Hacklar\Sql::raw('SELECT ')->then($counted)
+                ->then(\Hacklar\Sql::raw(' AS n'))
                 ->then($builder->fromWhere())
                 ->then($builder->groupingSql()),
         );
@@ -1142,8 +1160,14 @@ abstract class Builder<TFields>
         return $this->toSql()->bindings();
     }
 
-    public function distinct(): this {
+    // Selects distinct rows. Given columns, count() and pagination totals
+    // count their distinct values, as Laravel's distinct('column') does.
+    public function distinct(
+        Label<TFields, \Hacklar\NamedColumn> ...$columns
+    ): this {
         $this->distinct = true;
+        foreach ($columns as $column)
+            $this->distinctColumns[] = $this->namedColumn($column)->name();
         return $this;
     }
 

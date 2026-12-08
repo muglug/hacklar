@@ -281,8 +281,9 @@ trait ForwardsModelQueries<TFields, TModel, TInsert, TUpdate> {
 
     <<__NeedsConcrete>>
     public static function distinct(
+        \HH\EnumClass\Label<TFields, \Hacklar\NamedColumn> ...$columns
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->distinct();
+        return static::forwardedQuery()->distinct(...$columns);
     }
 
     <<__NeedsConcrete>>
@@ -790,12 +791,14 @@ trait ForwardsModelQueries<TFields, TModel, TInsert, TUpdate> {
     public static function incrementOrCreate<T as ?num>(
         TInsert $attributes,
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        num $default = 1,
         num $step = 1,
         ?TUpdate $values = null,
     ): Awaitable<TModel> {
         return static::forwardedRows()->incrementOrCreate<T>(
             $attributes,
             $column,
+            $default,
             $step,
             $values,
         );

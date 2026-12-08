@@ -18,6 +18,7 @@
       "third-party/xhp-lib/**"
     ],
     "UnusedInheritedMethod": [
+      "tests/fixtures/**/generated/**",
       "third-party/xhp-lib/**"
     ],
     "UnusedPrivateMethod": [

@@ -1,0 +1,5 @@
+CREATE TABLE dbt_unique_composite (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  first_name VARCHAR(255) NOT NULL,
+  last_name VARCHAR(255) NOT NULL
+);

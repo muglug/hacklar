@@ -869,6 +869,10 @@ class Connection
             throw new \RuntimeException(
                 'Strings with null bytes cannot be escaped. Use the binary escape option.',
             );
+        if (!\mb_check_encoding($value, 'UTF-8'))
+            throw new \RuntimeException(
+                'Strings with invalid UTF-8 byte sequences cannot be escaped.',
+            );
         return $this->escapeString($value);
     }
 

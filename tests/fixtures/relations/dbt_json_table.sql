@@ -1,0 +1,4 @@
+CREATE TABLE dbt_json_table (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  json_col TEXT NULL
+);

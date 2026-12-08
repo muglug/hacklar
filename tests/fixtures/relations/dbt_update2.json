@@ -1,0 +1,1 @@
+{"class_name": "DbtUpdate2", "soft_deletes": true, "fillable": ["name"]}

@@ -1,0 +1,7 @@
+CREATE TABLE dbt_comments (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  body VARCHAR(255) NULL,
+  post_id INTEGER NOT NULL,
+  created_at DATETIME NULL,
+  updated_at DATETIME NULL
+);

@@ -1082,16 +1082,17 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
         num $amount,
     ): Awaitable<int> {
         invariant($this->exists, 'Only a stored model can be incremented');
+        $name = $this->column($column)->name();
+        $current = self::storedNumber($this->getAttributes()[$name] ?? null);
+        $next = ($current is num ? $current : 0) + $amount;
+        $this->setRawAttribute($name, $next is int ? $next : (float)$next);
         if (!await $this->dispatchModelEvent('updating')) return 0;
         $affected = await $this->newQueryWithoutScopes()
             ->whereRaw($this->setKeysForSaveQuery())
             ->increment($column, $amount);
-        $name = $this->column($column)->name();
-        $current = $this->getAttributes()[$name] ?? null;
-        $next = $current is num ? $current + $amount : $amount;
-        $this->setRawAttribute($name, $next is int ? $next : (float)$next);
-        $this->syncOriginalAttribute($name);
+        $this->syncWrittenChanges(dict[$name => $this->getAttributes()[$name]]);
         await $this->dispatchModelEvent('updated', false);
+        $this->syncOriginalAttribute($name);
         return $affected;
     }
 
@@ -1126,6 +1127,19 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
         int $sign,
     ): Awaitable<int> {
         invariant($this->exists, 'Only a stored model can be incremented');
+        // Like Laravel, the attributes change before the updating event and
+        // only the adjusted columns are synced afterwards, so other pending
+        // edits stay dirty.
+        $written = dict[];
+        foreach ($columns as list($column, $amount)) {
+            $name = $column->name();
+            $current =
+                self::storedNumber($this->getAttributes()[$name] ?? null);
+            $next = ($current is num ? $current : 0) + $sign * $amount;
+            $value = $next is int ? $next : (float)$next;
+            $this->setRawAttribute($name, $value);
+            $written[$name] = $value;
+        }
         if (!await $this->dispatchModelEvent('updating')) return 0;
         $query = $this->newQueryWithoutScopes()
             ->whereRaw($this->setKeysForSaveQuery());
@@ -1134,21 +1148,21 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
         } else {
             $affected = await $query->decrementEach($columns);
         }
-        foreach ($columns as list($column, $amount)) {
-            $name = $column->name();
-            $current = $this->getAttributes()[$name] ?? null;
-            // Drivers may return stored numbers as strings.
-            if ($current is string && \is_numeric($current))
-                $current = \HH\Lib\Str\contains($current, '.') ||
-                    \HH\Lib\Str\contains(\HH\Lib\Str\lowercase($current), 'e')
-                    ? (float)$current
-                    : (int)$current;
-            $next = ($current is num ? $current : 0) + $sign * $amount;
-            $this->setRawAttribute($name, $next is int ? $next : (float)$next);
-            $this->syncOriginalAttribute($name);
-        }
+        $this->syncWrittenChanges($written);
         await $this->dispatchModelEvent('updated', false);
+        foreach ($written as $name => $_)
+            $this->syncOriginalAttribute($name);
         return $affected;
+    }
+
+    // Drivers may return stored numbers as strings.
+    private static function storedNumber(mixed $current): mixed {
+        if ($current is string && \is_numeric($current))
+            return \HH\Lib\Str\contains($current, '.') ||
+                \HH\Lib\Str\contains(\HH\Lib\Str\lowercase($current), 'e')
+                ? (float)$current
+                : (int)$current;
+        return $current;
     }
 
     public function updateQuietly(TUpdate $attributes): Awaitable<bool> {
@@ -1505,17 +1519,9 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
     ): Awaitable<int> {
         if (C\is_empty($ids)) return 0;
         $key = $this->getKeyName();
+        // Laravel's whereIn on the key.
         $models = await $query
-            ->whereRaw(
-                \Hacklar\Sql::anyOf(Vec\map(
-                    $ids,
-                    $id ==> \Hacklar\Sql::compare(
-                        $key,
-                        \Hacklar\Comparison::EQ,
-                        $id,
-                    ),
-                ))->parens(),
-            )
+            ->whereRaw(\Hacklar\Sql::inList($key, $ids))
             ->get();
         $count = 0;
         foreach ($models as $found) {
