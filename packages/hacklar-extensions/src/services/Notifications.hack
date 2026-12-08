@@ -10,12 +10,9 @@ type NotificationMessage = shape(
 );
 
 type NotificationContent = shape('subject' => string, 'text' => string);
-type NotificationMail = shape(
-    'message' => \Hacklar\MailMessage,
-    ?'stored' => vec<\Hacklar\StoredMailAttachment>,
-);
 type NotificationMessages = shape(
-    ?'mail' => \Hacklar\NotificationMail,
+    // The mailable sent to the recipient's mail route.
+    ?'mail' => \Illuminate\Mail\Mailable,
     ?'channels' => dict<string, \Hacklar\NotificationContent>,
 );
 type NotificationPlan<T> = shape(
@@ -25,6 +22,6 @@ type NotificationPlan<T> = shape(
 );
 
 type PreparedNotification = shape(
-    'mail' => ?\Hacklar\NotificationMail,
+    'mail' => ?\Illuminate\Mail\Mailable,
     'channels' => vec<\Hacklar\NotificationMessage>,
 );

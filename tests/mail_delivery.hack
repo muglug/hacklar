@@ -1,16 +1,64 @@
 namespace Hacklar\Test;
 
 use namespace Hacklar;
-use namespace HH\Lib\{C, Str};
+use namespace HH\Lib\{C, Str, Vec};
+use type Illuminate\Mail\{Mailable, MailManager, SendQueuedMailable};
+use type Illuminate\Mail\Transport\ArrayTransport;
+use type Illuminate\Support\Testing\Fakes\MailFake;
 
 final class MailWorkerFixture {
     public ?Hacklar\JobQueue $queue = null;
     public ?\Illuminate\Container\Container $services = null;
 }
 
+// A rich notice: every address kind, tags, metadata, a custom header, an
+// inline attachment and one read from storage when the mail is sent.
+final class DeliveryNotice extends Mailable {
+    <<__Override>>
+    protected async function build(): Awaitable<void> {
+        $this->from('notices@example.test')
+            ->to('recipient@example.test')
+            ->cc('copy@example.test')
+            ->bcc('audit@example.test')
+            ->replyTo('reply@example.test')
+            ->subject('Delivery notice')
+            ->html('<p>Details</p>')
+            ->text(async $_ ==> 'Details')
+            ->tag('delivery_notice')
+            ->metadata('category', 'delivery_notice')
+            ->attachData(
+                "\x00\xff".'embedded',
+                'embedded.bin',
+                shape('mime' => 'application/octet-stream'),
+            )
+            ->attachFromStorageDisk(
+                'private',
+                'notices/report.txt',
+                'Report.txt',
+                shape('mime' => 'text/plain'),
+            )
+            ->withSymfonyMessage($message ==> {
+                $message->getHeaders()
+                    ->addTextHeader(
+                        'List-Unsubscribe',
+                        '<https://example.test/unsubscribe>',
+                    );
+            });
+    }
+}
+
+final class WelcomeMail extends Mailable {}
+final class ReceiptMail extends Mailable {}
+final class RefundMail extends Mailable {}
+final class QueuedWelcomeMail
+    extends Mailable
+    implements \Illuminate\Contracts\Queue\ShouldQueue {}
+
 <<__EntryPoint>>
 async function mail_delivery_test(): Awaitable<void> {
     await mail_fake_assertions_test();
+    await mail_manager_test();
+    await mail_failover_transport_test();
     await using ($disk = Hacklar\Testing\FakeDisk::create()) {
         $storage = new \Illuminate\Filesystem\FilesystemManager(
             'private',
@@ -30,42 +78,7 @@ async function mail_delivery_test(): Awaitable<void> {
                 Hacklar\Cipher::AES256CBC,
             )
         )->previousKeys(vec[$previousKey]);
-        $binary = "\x00\xff".'embedded';
-        $message = shape(
-            'to' => vec['recipient@example.test'],
-            'subject' => 'Delivery notice',
-            'text' => 'Details',
-            'from' => 'notices@example.test',
-            'html' => '<p>Details</p>',
-            'cc' => vec['copy@example.test'],
-            'bcc' => vec['audit@example.test'],
-            'reply_to' => vec['reply@example.test'],
-            'headers' => dict[
-                'List-Unsubscribe' => '<https://example.test/unsubscribe>',
-            ],
-            'tags' => dict['category' => 'delivery_notice'],
-            'attachments' => vec[shape(
-                'name' => 'embedded.bin',
-                'type' => 'application/octet-stream',
-                'bytes' => $binary,
-            )],
-        );
-        $stored = vec[shape(
-            'disk' => 'private',
-            'key' => 'notices/report.txt',
-            'name' => 'Report.txt',
-            'type' => 'text/plain',
-            'cid' => 'report',
-        )];
-        $template = shape(
-            'to' => vec['recipient@example.test'],
-            'subject' => '',
-            'text' => '',
-            'resend_template' => shape(
-                'id' => 'shipping',
-                'variables' => dict['ORDER_ID' => 73, 'COURIER' => 'Acme'],
-            ),
-        );
+        $transport = new ArrayTransport();
         $client = await Hacklar\Testing\Client::create(
             \App\migrations(),
             $db ==> {
@@ -78,16 +91,31 @@ async function mail_delivery_test(): Awaitable<void> {
                     $services->instance<
                         \Illuminate\Filesystem\FilesystemManager,
                     >($storage);
+                    $manager = new MailManager(
+                        $services,
+                        shape(
+                            'default' => 'array',
+                            'mailers' => dict[
+                                'array' => shape('transport' => 'memory'),
+                            ],
+                        ),
+                    );
+                    $manager->extend('memory', ($_, $_) ==> $transport);
+                    $services->instance<\Illuminate\Contracts\Mail\Factory>(
+                        $manager,
+                    );
                 });
                 $app->withRouting(($router, $services) ==> {
                     $queue = $services->get<Hacklar\JobQueue>();
                     $worker->queue = $queue;
-                    $delivery = $services->get<Hacklar\MailDelivery>();
                     $router->addRoute(
                         Hacklar\Method::POST,
                         '/_test/mail/send',
                         async $_ ==> {
-                            await $delivery->send($message, $stored);
+                            await $services
+                                ->get<\Illuminate\Contracts\Mail\Factory>()
+                                ->mailer()
+                                ->send(new DeliveryNotice());
                             return \Illuminate\Http\Response::json(
                                 dict['sent' => true],
                             );
@@ -99,13 +127,11 @@ async function mail_delivery_test(): Awaitable<void> {
                             '/_test/mail/'.$action,
                             async $_ ==> {
                                 $id = await $db->transaction(async $tx ==> {
-                                    $id = await $delivery->enqueue(
-                                        $queue,
-                                        $tx,
-                                        $message,
-                                        \time(),
-                                        $stored,
-                                    );
+                                    $id = await (
+                                        new SendQueuedMailable(
+                                            new DeliveryNotice(),
+                                        )
+                                    )->enqueue($queue, $tx);
                                     if ($action === 'rollback')
                                         throw new Hacklar\HttpError(
                                             409,
@@ -119,42 +145,25 @@ async function mail_delivery_test(): Awaitable<void> {
                             },
                         );
                     }
-                    $router->addRoute(
-                        Hacklar\Method::POST,
-                        '/_test/mail/template',
-                        async $_ ==> {
-                            $id = await $db->transaction(
-                                $tx ==> $delivery->enqueue(
-                                    $queue,
-                                    $tx,
-                                    $template,
-                                    \time(),
-                                ),
-                            );
-                            return \Illuminate\Http\Response::json(
-                                dict['id' => $id],
-                            );
-                        },
-                    );
                 });
                 return $app;
             },
         );
         try {
-            $fake = $client->fakeMailer();
             await $disk->disk->write('notices/report.txt', 'initial on disk');
             $response = await $client->request('POST', '/_test/mail/send');
-            $sent = $fake->deliveries()[0] ?? null;
-            $sentFiles = $sent['attachments'] ?? vec[];
+            $sent = $transport->messages()->first()?->getOriginalMessage();
+            $sentFiles = $sent?->getAttachments() ?? vec[];
             invariant(
                 $response->status === 200 &&
-                    ($sentFiles[1]['bytes'] ?? null) === 'initial on disk',
+                    ($sentFiles[1] ?? null)?->getBody() === 'initial on disk',
                 'Rich mail resolves storage attachments on the HTTP send path',
             );
             await $disk->disk->delete('notices/report.txt');
             $missing = await $client->request('POST', '/_test/mail/send');
             invariant(
-                $missing->status === 500 && C\count($fake->deliveries()) === 1,
+                $missing->status === 500 &&
+                    $transport->messages()->count() === 1,
                 'A missing attachment prevents delivery',
             );
             $rolledBack =
@@ -172,10 +181,10 @@ async function mail_delivery_test(): Awaitable<void> {
                 $rolledBack->status === 409 &&
                     $queued->status === 200 &&
                     C\count($rows['rows']) === 1 &&
-                    C\count($fake->deliveries()) === 1 &&
+                    $transport->messages()->count() === 1 &&
                     $queuedId is string &&
                     $queuedId === ($pending['id'] ?? null) &&
-                    ($pending['name'] ?? null) === Hacklar\MailDelivery::JOB &&
+                    ($pending['name'] ?? null) === SendQueuedMailable::JOB &&
                     Str\starts_with($payload, Hacklar\QueuedDelivery::PREFIX) &&
                     !Str\contains($payload, 'report.txt') &&
                     !Str\contains($payload, 'recipient@example.test') &&
@@ -192,56 +201,41 @@ async function mail_delivery_test(): Awaitable<void> {
                 await $queue->workOne(),
                 'The rotated worker reads the previous-key mail job',
             );
-            $actual = $fake->deliveries()[1] ?? null;
-            $files = $actual['attachments'] ?? vec[];
+            $actual = $transport->messages()->last()?->getOriginalMessage();
+            invariant($actual is nonnull, 'The worker sent the queued mail');
+            $files = $actual->getAttachments();
+            $addresses = (vec<\HackCompat\Mime\Address> $list) ==>
+                Vec\map($list, $address ==> $address->getAddress());
+            $headers = $actual->getHeaders();
             invariant(
-                ($actual['html'] ?? null) === $message['html'] &&
-                    ($actual['from'] ?? null) === $message['from'] &&
-                    ($actual['headers'] ?? null) === $message['headers'] &&
-                    ($actual['tags'] ?? null) === $message['tags'] &&
-                    ($actual['reply_to'] ?? null) === $message['reply_to'] &&
-                    ($actual['cc'] ?? null) === $message['cc'] &&
-                    ($actual['bcc'] ?? null) === $message['bcc'] &&
-                    ($files[0]['bytes'] ?? null) === $binary &&
-                    ($files[1] ?? null) ===
-                        shape(
-                            'name' => 'Report.txt',
-                            'bytes' => 'created before delivery',
-                            'type' => 'text/plain',
-                            'cid' => 'report',
-                        ),
+                $actual->getHtmlBody() === '<p>Details</p>' &&
+                    $actual->getTextBody() === 'Details' &&
+                    $actual->getSubject() === 'Delivery notice' &&
+                    $addresses($actual->getFrom()) ===
+                        vec['notices@example.test'] &&
+                    $addresses($actual->getCc()) === vec['copy@example.test'] &&
+                    $addresses($actual->getBcc()) ===
+                        vec['audit@example.test'] &&
+                    $addresses($actual->getReplyTo()) ===
+                        vec['reply@example.test'] &&
+                    $headers->getHeaderBody('List-Unsubscribe') ===
+                        '<https://example.test/unsubscribe>' &&
+                    $headers->getHeaderBody('X-Tag') === 'delivery_notice' &&
+                    $headers->getHeaderBody('X-Metadata-category') ===
+                        'delivery_notice' &&
+                    C\count($files) === 2 &&
+                    $files[0]->getBody() === "\x00\xff".'embedded' &&
+                    $files[1]->getBody() === 'created before delivery' &&
+                    $files[1]->getFilename() === 'Report.txt' &&
+                    $files[1]->getContentType() === 'text/plain',
                 'Worker reads the current file and preserves the rich envelope',
             );
-            await $disk->disk->write(
-                'notices/report.txt',
-                Str\repeat('x', Hacklar\MailDelivery::MAX_ATTACHMENT_BYTES),
-            );
-            $oversized = await $client->request('POST', '/_test/mail/send');
-            invariant(
-                $oversized->status === 500 &&
-                    C\count($fake->deliveries()) === 2,
-                'Stored and inline files share the attachment byte limit',
-            );
-            $templateQueued =
-                await $client->request('POST', '/_test/mail/template');
-            invariant(
-                $templateQueued->status === 200,
-                'Template mail was queued',
-            );
-            invariant(
-                await $queue->workOne(),
-                'Worker processed the template mail',
-            );
-            invariant(
-                ($fake->deliveries()[2] ?? null) === $template,
-                'Queued mail preserves hosted template metadata',
-            );
-            await mail_queue_rollout_test($queue, $rotated, $fake, $template);
-            await mail_metadata_transport_test(
-                $underlying,
-                $message,
-                $template,
-            );
+            await mail_queue_payload_test($queue, $rotated, $transport);
+            // The client's mail fake replaces the factory binding.
+            $fake = $client->fakeMailer();
+            $faked = await $client->request('POST', '/_test/mail/send');
+            invariant($faked->status === 200, 'The faked send succeeds');
+            $fake->assertSentOnce(DeliveryNotice::class);
         } finally {
             await $client->db->close();
         }
@@ -249,59 +243,195 @@ async function mail_delivery_test(): Awaitable<void> {
 }
 
 async function mail_fake_assertions_test(): Awaitable<void> {
-    $fake = new \Illuminate\Support\Testing\Fakes\MailFake();
+    $fake = new MailFake();
     $fake->assertNothingSent();
     $fake->assertNothingOutgoing();
-    invariant(!$fake->hasSent(), 'Nothing sent yet');
-    await $fake->send('a@example.test', 'Welcome', 'Hi');
-    await $fake->send('b@example.test', 'Welcome', 'Hi');
-    await $fake->send('a@example.test', 'Receipt', 'Paid');
-    $welcome = (Hacklar\MailMessage $m) ==> $m['subject'] === 'Welcome';
-    $receipt = (Hacklar\MailMessage $m) ==> $m['subject'] === 'Receipt';
-    $refund = (Hacklar\MailMessage $m) ==> $m['subject'] === 'Refund';
-    $fake->assertSent();
-    $fake->assertSent($welcome);
-    $fake->assertSentTimes($welcome, 2);
-    $fake->assertSentOnce($receipt);
-    $fake->assertNotSent($refund);
-    $fake->assertNotOutgoing($refund);
+    invariant(!$fake->hasSent(Mailable::class), 'Nothing sent yet');
+    await $fake->to('a@example.test')->send(new WelcomeMail());
+    await $fake->to('b@example.test')->send(new WelcomeMail());
+    await $fake->to('a@example.test')->send(new ReceiptMail());
+    await $fake->send(new QueuedWelcomeMail());
+    $fake->assertSent(WelcomeMail::class);
+    $fake->assertSent(WelcomeMail::class, 2);
+    $fake->assertSent(WelcomeMail::class, 'b@example.test');
+    $fake->assertSent(
+        ReceiptMail::class,
+        $mail ==> $mail->hasTo('a@example.test'),
+    );
+    $fake->assertSentTimes(WelcomeMail::class, 2);
+    $fake->assertSentOnce(ReceiptMail::class);
+    $fake->assertNotSent(RefundMail::class);
+    $fake->assertNotSent(ReceiptMail::class, 'b@example.test');
+    $fake->assertNotOutgoing(RefundMail::class);
+    $fake->assertQueued(QueuedWelcomeMail::class);
+    $fake->assertNotSent(QueuedWelcomeMail::class);
+    $fake->assertQueuedOnce(QueuedWelcomeMail::class);
+    $fake->assertQueued(
+        QueuedWelcomeMail::class,
+        $mail ==> $mail->usesMailer(null),
+    );
+    $fake->assertNotOutgoing(
+        WelcomeMail::class,
+        $mail ==> $mail->hasTo('c@example.test'),
+    );
     $fake->assertSentCount(3);
-    $fake->assertOutgoingCount(3);
+    $fake->assertQueuedCount(1);
+    $fake->assertOutgoingCount(4);
+    // PendingMail and the queueing forms record queued mail on the fake.
+    await $fake->driver('array')->cc('c@example.test')->queue(new RefundMail());
+    await $fake->bcc('d@example.test')->later(60, new RefundMail());
+    await $fake->queueOn('mail', new RefundMail());
+    await $fake->laterOn('mail', 60, new RefundMail());
+    await $fake->forgetMailers()
+        ->to('e@example.test')
+        ->sendNow(new RefundMail());
+    $fake->assertQueued(RefundMail::class, 4);
+    $fake->assertSent(RefundMail::class, 'e@example.test');
+    invariant(
+        $fake->queued(RefundMail::class, $mail ==> $mail->usesMailer('array'))
+            ->count() ===
+            1,
+        'The fake records the mailer a queued mailable uses',
+    );
     $failed = false;
     try {
-        $fake->assertSentOnce($welcome);
-    } catch (\HH\InvariantException $_) {
-        $failed = true;
+        $fake->assertSentOnce(WelcomeMail::class);
+    } catch (\HH\InvariantException $error) {
+        $failed = $error->getMessage() ===
+            'The expected ['.
+            nameof WelcomeMail.
+            '] mailable was sent 2 times instead of 1 time.';
     }
     invariant(
-        $fake->hasSent() &&
-            C\count($fake->sent($welcome)) === 2 &&
-            C\count($fake->sent()) === 3 &&
+        $fake->hasSent(WelcomeMail::class) &&
+            $fake->sent(WelcomeMail::class)->count() === 2 &&
+            $fake->sent(Mailable::class)->count() === 4 &&
+            $fake->hasQueued(QueuedWelcomeMail::class) &&
             $failed,
-        'Mail fake assertions select messages with a callback',
+        'Mail fake assertions select mailables by class and callback',
     );
 }
 
-async function mail_queue_rollout_test(
+// The manager resolves, rebuilds and forgets mailers by name, and sends
+// events through its dispatcher.
+async function mail_manager_test(): Awaitable<void> {
+    $events = new \Illuminate\Events\Dispatcher<\Illuminate\Mail\MailEvent>();
+    $seen = new \HH\Lib\Ref(vec[]);
+    $events->listen(async $event ==> {
+        $seen->value[] = $event is \Illuminate\Mail\Events\MessageSending
+            ? 'sending:'.
+            ($event->message->getSubject() ?? '').
+            \HH\Lib\C\count($event->data)
+            : 'sent';
+        return null;
+    });
+    $container = new \Illuminate\Container\Container();
+    $manager = new MailManager(
+        $container,
+        shape(
+            'default' => 'one',
+            'mailers' => dict[
+                'one' => shape('transport' => 'array'),
+                'two' => shape('transport' => 'array'),
+            ],
+        ),
+        $events,
+    );
+    $one = $manager->mailer();
+    $manager->setDefaultDriver('two');
+    $two = $manager->driver();
+    $manager->purge('two');
+    $rebuilt = $manager->mailer('two');
+    $manager->forgetMailers();
+    $onDemand = $manager->build(shape('transport' => 'array'));
+    $transport = $onDemand->getSymfonyTransport();
+    $onDemand->setSymfonyTransport($transport);
+    await $onDemand->plain(
+        async $_ ==> 'Plain body',
+        dict[],
+        $message ==> {
+            $message->from('a@example.test')
+                ->to('b@example.test')
+                ->subject('Ping');
+        },
+    );
+    invariant(
+        $one !== $two &&
+            $rebuilt !== $two &&
+            $manager->mailer('one') !== $one &&
+            $manager->getApplication() === $container &&
+            $manager->setApplication($container) === $manager &&
+            $transport is ArrayTransport &&
+            $transport->messages()->count() === 1 &&
+            $transport->flush()->count() === 0 &&
+            $transport->messages()->count() === 0 &&
+            $seen->value === vec['sending:Ping2', 'sent'],
+        'Mailers resolve by name and send events',
+    );
+}
+
+// The comma-separated MAIL_MAILER list becomes a failover mailer: a
+// failing API falls through to the next transport.
+async function mail_failover_transport_test(): Awaitable<void> {
+    $resend = new Hacklar\Testing\FakeHttpClient(
+        $_ ==> shape('status' => 503, 'body' => '{"message":"down"}'),
+    );
+    $ses = new Hacklar\Testing\FakeHttpClient(
+        $_ ==> shape('status' => 200, 'body' => '{"MessageId":"ses-1"}'),
+    );
+    $manager = new MailManager(
+        new \Illuminate\Container\Container(),
+        shape(
+            'default' => 'failover',
+            'from' => shape('address' => 'notices@example.test'),
+            'mailers' => dict[
+                'failover' => shape(
+                    'transport' => 'failover',
+                    'mailers' => vec['resend', 'ses'],
+                ),
+                'resend' => shape(
+                    'transport' => 'resend',
+                    'key' => 'local-test',
+                    'client' => $resend,
+                ),
+                'ses' => shape(
+                    'transport' => 'ses-v2',
+                    'region' => 'us-east-1',
+                    'endpoint' => 'https://ses.example.test',
+                    'client' => $ses,
+                ),
+            ],
+        ),
+    );
+    $sent = await $manager->mailer()->raw('Hello', $message ==> {
+        $message->to('taylor@example.test')->subject('Greeting');
+    });
+    $request = C\onlyx($ses->sent());
+    $body = mail_json_body($request['body'] ?? '');
+    invariant(
+        C\count($resend->sent()) === 1 &&
+            $request['url'] ===
+                'https://ses.example.test/v2/email/outbound-emails' &&
+            ($body['FromEmailAddress'] ?? null) === 'notices@example.test' &&
+            $sent?->getOriginalMessage()
+                ?->getHeaders()
+                ?->getHeaderBody('X-SES-Message-ID') ===
+                'ses-1',
+        'A failing transport falls over to the next mailer',
+    );
+}
+
+async function mail_queue_payload_test(
     Hacklar\JobQueue $jobs,
     \Illuminate\Encryption\Encrypter $crypt,
-    \Illuminate\Support\Testing\Fakes\MailFake $fake,
-    Hacklar\MailMessage $template,
+    ArrayTransport $transport,
 ): Awaitable<void> {
-    $legacy = \json_encode(shape('message' => $template, 'stored' => vec[]))
-        as string;
-    await $jobs->push(Hacklar\MailDelivery::JOB, $legacy);
-    invariant(
-        await $jobs->workOne(),
-        'A pending legacy JSON job remains readable',
-    );
-    invariant(
-        ($fake->deliveries()[3] ?? null) === $template,
-        'Legacy mail delivers unchanged',
-    );
-
+    $before = $transport->messages()->count();
+    $legacy = \json_encode(dict['subject' => 'Plain']) as string;
+    await $jobs->push(SendQueuedMailable::JOB, $legacy);
+    await expect_job_failure<Hacklar\InvalidJobPayload>($jobs);
     await $jobs->push(
-        Hacklar\MailDelivery::JOB,
+        SendQueuedMailable::JOB,
         Hacklar\QueuedDelivery::PREFIX.$legacy,
     );
     await expect_job_failure<Hacklar\InvalidJobPayload>($jobs);
@@ -309,110 +439,18 @@ async function mail_queue_rollout_test(
         \Illuminate\Notifications\ChannelManager::JOB,
         () ==> $crypt,
     );
-    await $jobs->push(Hacklar\MailDelivery::JOB, $other->seal($legacy));
+    await $jobs->push(SendQueuedMailable::JOB, $other->seal($legacy));
+    await expect_job_failure<Hacklar\InvalidJobPayload>($jobs);
+    $mine = new Hacklar\QueuedDelivery(SendQueuedMailable::JOB, () ==> $crypt);
+    await $jobs->push(SendQueuedMailable::JOB, $mine->seal($legacy));
     await expect_job_failure<Hacklar\InvalidJobPayload>($jobs);
     $failed = await $jobs->failed();
     invariant(
-        C\count($fake->deliveries()) === 4 && C\count($failed) === 2,
-        'Malformed ciphertext and a wrong-purpose envelope fail without sending mail',
+        $transport->messages()->count() === $before && C\count($failed) === 4,
+        'Plain JSON, malformed ciphertext, a wrong-purpose envelope and a malformed mailable fail without sending mail',
     );
 }
 
-async function mail_metadata_transport_test(
-    \Illuminate\Filesystem\LocalFilesystemAdapter $disk,
-    Hacklar\MailMessage $message,
-    Hacklar\MailMessage $template,
-): Awaitable<void> {
-    $http = new Hacklar\Testing\FakeHttpClient(
-        $_ ==> shape('status' => 200, 'body' => '{}'),
-    );
-    $resend =
-        new Hacklar\ResendMailer($http, 'local-test', 'default@example.test');
-    $ses = new Hacklar\SesMailer(
-        $http,
-        'https://ses.example.test',
-        'default@example.test',
-    );
-    await $resend->deliver($message);
-    await $ses->deliver($message);
-    await (new Hacklar\FailoverMailer(vec[$ses, $resend]))->deliver($template);
-
-    $calls = $http->sent();
-    $resendBody = mail_transport_body($calls[0]['body'] ?? '');
-    $sesBody = mail_transport_body($calls[1]['body'] ?? '');
-    $sesContent = ($sesBody['Content'] ?? null) as dict<_, _>;
-    $sesSimple = ($sesContent['Simple'] ?? null) as dict<_, _>;
-    $templateBody = mail_transport_body($calls[2]['body'] ?? '');
-
-    invariant(
-        C\count($calls) === 3 &&
-            ($resendBody['from'] ?? null) === 'notices@example.test' &&
-            ($resendBody['headers'] ?? null) ===
-                ($message['headers'] ?? dict[]) &&
-            ($resendBody['tags'] ?? null) ===
-                vec[dict['name' => 'category', 'value' => 'delivery_notice']],
-        'Resend sends the message sender, header map and provider tags',
-    );
-    invariant(
-        ($sesBody['FromEmailAddress'] ?? null) === 'notices@example.test' &&
-            ($sesSimple['Headers'] ?? null) ===
-                vec[dict[
-                    'Name' => 'List-Unsubscribe',
-                    'Value' => '<https://example.test/unsubscribe>',
-                ]] &&
-            ($sesBody['EmailTags'] ?? null) ===
-                vec[dict['Name' => 'category', 'Value' => 'delivery_notice']],
-        'SES sends custom headers on the simple content and tags on the envelope',
-    );
-    invariant(
-        ($calls[2]['url'] ?? null) === 'https://api.resend.com/emails' &&
-            ($templateBody['template'] ?? null) ===
-                dict[
-                    'id' => 'shipping',
-                    'variables' => dict['ORDER_ID' => 73, 'COURIER' => 'Acme'],
-                ] &&
-            !C\contains_key($templateBody, 'text') &&
-            !C\contains_key($templateBody, 'html') &&
-            !C\contains_key($templateBody, 'subject'),
-        'The hosted template remains Resend-only and supplies its body and subject',
-    );
-
-    await (new Hacklar\FileMailer($disk))->deliver($message);
-    $name = C\onlyx(await $disk->files('', false));
-    $local = mail_transport_body((await $disk->read($name)) as nonnull);
-    invariant(
-        ($local['from'] ?? null) === 'notices@example.test' &&
-            ($local['headers'] ?? null) === ($message['headers'] ?? dict[]) &&
-            ($local['tags'] ?? null) === ($message['tags'] ?? dict[]),
-        'The file transport records message metadata',
-    );
-
-    $invalid = $message;
-    foreach (
-        vec[
-            dict['Bcc' => 'unsafe@example.test'],
-            dict['X-Trace' => "safe\r\nBcc: unsafe@example.test"],
-            dict['X-Trace' => 'one', 'x-trace' => 'two'],
-        ] as $headers
-    ) {
-        $invalid['headers'] = $headers;
-        $rejected = false;
-        try {
-            await $resend->deliver($invalid);
-        } catch (\HH\InvariantException $_) {
-            $rejected = true;
-        }
-        invariant(
-            $rejected,
-            'Reserved, duplicate and multiline headers are rejected',
-        );
-    }
-    invariant(
-        C\count($http->sent()) === 3,
-        'Invalid headers never reach Resend',
-    );
-}
-
-function mail_transport_body(string $body): dict<arraykey, mixed> {
+function mail_json_body(string $body): dict<arraykey, mixed> {
     return \json_decode($body, true, 512, \JSON_FB_HACK_ARRAYS) as dict<_, _>;
 }

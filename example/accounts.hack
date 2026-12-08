@@ -1,7 +1,7 @@
 namespace App;
 
 use namespace Hacklar;
-use type App\Views\{account_mail, account_settings, confirm_email, recovery};
+use type App\Views\{account_settings, confirm_email, recovery};
 
 final class BrowserUser {
     public function __construct(public string $id, public ?string $email) {}
@@ -23,47 +23,82 @@ final class BrowserUser {
     }
 }
 
-function mailer(): Hacklar\Mailer {
-    $drivers = \HH\Lib\Str\split(setting('MAIL_MAILER', 'file'), ',');
-    $mailers = \HH\Lib\Vec\map(
-        $drivers,
-        $driver ==> mailTransport(\HH\Lib\Str\trim($driver)),
-    );
-    return \HH\Lib\C\count($mailers) === 1
-        ? $mailers[0]
-        : new Hacklar\FailoverMailer($mailers);
+// The mail factory: the container's binding (which a test's mail fake
+// replaces), or a manager built from the environment.
+function mailFactory(): \Illuminate\Contracts\Mail\Factory {
+    $services = \Illuminate\Container\Container::getInstance();
+    return $services->bound<\Illuminate\Contracts\Mail\Factory>()
+        ? $services->get<\Illuminate\Contracts\Mail\Factory>()
+        : mailManager($services);
 }
 
-function mailTransport(string $driver): Hacklar\MessageMailer {
+/**
+ * Laravel's mail config from the environment. MAIL_MAILER names one
+ * mailer (file, ses, resend, log or array) or a comma-separated failover
+ * list; the file mailer writes JSON messages to MAIL_DIRECTORY. The
+ * sender defaults to Laravel's hello@example.com.
+ */
+function mailManager(
+    \Illuminate\Container\Container $services,
+): \Illuminate\Mail\MailManager {
+    $drivers = \HH\Lib\Vec\map(
+        \HH\Lib\Str\split(setting('MAIL_MAILER', 'file'), ','),
+        $driver ==> \HH\Lib\Str\trim($driver),
+    );
+    $mailers = dict[];
+    foreach ($drivers as $driver)
+        $mailers[$driver] = mailerConfig($driver);
+    $default = $drivers[0];
+    if (\HH\Lib\C\count($drivers) > 1) {
+        $default = 'failover';
+        $mailers['failover'] =
+            shape('transport' => 'failover', 'mailers' => $drivers);
+    }
+    $config = shape('default' => $default, 'mailers' => $mailers);
+    // Laravel's config/mail.php defaults for the global sender.
+    $config['from'] = shape(
+        'address' => setting('MAIL_FROM_ADDRESS', 'hello@example.com'),
+        'name' => setting('MAIL_FROM_NAME', setting('APP_NAME', 'Laravel')),
+    );
+    return (new \Illuminate\Mail\MailManager($services, $config))
+        ->extend('file', ($_, $_) ==> {
+            $root = setting('MAIL_DIRECTORY', '');
+            invariant($root !== '', 'Configure a private MAIL_DIRECTORY');
+            return new FileTransport(
+                new \Illuminate\Filesystem\LocalFilesystemAdapter($root),
+            );
+        });
+}
+
+function mailerConfig(string $driver): \Illuminate\Mail\MailerConfig {
     if ($driver === 'ses') {
         $region = awsRegion();
-        $endpoint =
-            setting('SES_ENDPOINT', 'https://email.'.$region.'.amazonaws.com');
-        $from = setting('MAIL_FROM_ADDRESS', '');
-        invariant($from !== '', 'Configure the SES sender');
-        return new Hacklar\SesMailer(
-            awsClient($endpoint, $region, 'ses', 15),
-            $endpoint,
-            $from,
+        invariant(
+            setting('MAIL_FROM_ADDRESS', '') !== '',
+            'Configure the SES sender',
+        );
+        return shape(
+            'transport' => 'ses-v2',
+            'region' => $region,
+            'endpoint' => setting(
+                'SES_ENDPOINT',
+                'https://email.'.$region.'.amazonaws.com',
+            ),
         );
     }
     if ($driver === 'resend') {
         $key = setting('RESEND_API_KEY', '');
-        $from = setting('MAIL_FROM_ADDRESS', '');
         invariant(
-            $from !== '' && $key !== '',
+            setting('MAIL_FROM_ADDRESS', '') !== '' && $key !== '',
             'Configure Resend credentials and sender',
         );
-        return new Hacklar\ResendMailer(new Hacklar\CurlClient(), $key, $from);
+        return shape('transport' => 'resend', 'key' => $key);
     }
-    $root = setting('MAIL_DIRECTORY', '');
     invariant(
-        $driver === 'file' && $root !== '',
-        'Configure a private MAIL_DIRECTORY or the Resend mailer',
+        $driver === 'file' || $driver === 'log' || $driver === 'array',
+        'Configure a supported MAIL_MAILER',
     );
-    return new Hacklar\FileMailer(
-        new \Illuminate\Filesystem\LocalFilesystemAdapter($root),
-    );
+    return shape('transport' => $driver);
 }
 
 function accountRoutes(
@@ -72,7 +107,6 @@ function accountRoutes(
     \Illuminate\Auth\SessionGuard<BrowserUser> $browser,
     \Illuminate\Session\Middleware\StartSession $sessions,
     (function(): Hacklar\JobQueue) $resolveQueue,
-    (function(): Hacklar\MailDelivery) $resolveMail,
     \Illuminate\Cache\RateLimiter $limiter,
 ): void {
     $accounts = new Hacklar\Accounts($db);
@@ -125,13 +159,14 @@ function accountRoutes(
             $tx,
             $token,
         ) ==> {
-            $message = await accountMail(
+            $message = accountMail(
                 $email,
                 'Confirm your email change',
                 '/account/email/confirm',
                 $token,
             );
-            await $resolveMail()->enqueue($queue, $tx, $message, \time());
+            await (new \Illuminate\Mail\SendQueuedMailable($message))
+                ->enqueue($queue, $tx);
         });
         if ($r->isForm())
             return new \Illuminate\Http\Response(
@@ -380,15 +415,16 @@ async function sendAccountMail(
     string $path,
     string $token,
 ): Awaitable<void> {
-    await mailer()->deliver(await accountMail($email, $subject, $path, $token));
+    await mailFactory()->mailer()
+        ->send(accountMail($email, $subject, $path, $token));
 }
 
-async function accountMail(
+function accountMail(
     string $email,
     string $subject,
     string $path,
     string $token,
-): Awaitable<Hacklar\MailMessage> {
+): AccountMail {
     $url = \HH\Lib\Str\trim_right(
         setting('APP_URL', 'http://localhost:8080'),
         '/',
@@ -401,20 +437,11 @@ async function accountMail(
             '&',
             \PHP_QUERY_RFC3986,
         );
-    $message = account_mail::document($subject, $url, $token);
-    return shape(
-        'to' => vec[$email],
-        'subject' => $subject,
-        'text' => 'Open '.
-            $url.
-            " within 30 minutes. If asked, enter this code:\n\n".
-            $token,
-        'html' => await Hacklar\View::document($message),
-    );
+    return new AccountMail($email, $subject, $url, $token);
 }
 
 function notifications(
-    ?(function(): Hacklar\MailDelivery) $resolveMail = null,
+    ?(function(): \Illuminate\Contracts\Mail\Factory) $resolveMail = null,
     ?(function(): \Illuminate\Encryption\Encrypter) $queueEncryption = null,
 ): \Illuminate\Notifications\ChannelManager {
     $dispatcher = new \Illuminate\Notifications\ChannelManager(
@@ -427,7 +454,7 @@ function notifications(
 }
 
 function notificationChannel(string $name): Hacklar\NotificationChannel {
-    if ($name === 'mail') return mailer();
+    if ($name === 'mail') return new MailNotificationChannel(mailFactory<>);
     $http = new Hacklar\CurlClient();
     if ($name === 'slack') {
         invariant(

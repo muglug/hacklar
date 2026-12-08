@@ -64,10 +64,13 @@ final class Client {
     }
 
     public function fakeMailer(): \Illuminate\Support\Testing\Fakes\MailFake {
+        // Laravel's Mail::fake() swaps the mail manager for the fake; here
+        // the fake replaces the mail factory binding.
         $mailer = new \Illuminate\Support\Testing\Fakes\MailFake();
         $this->app
             ->withServices(
-                $services ==> $services->instance<\Hacklar\Mailer>($mailer),
+                $services ==> $services
+                    ->instance<\Illuminate\Contracts\Mail\Factory>($mailer),
             );
         return $mailer;
     }

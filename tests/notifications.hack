@@ -11,6 +11,7 @@ type TestNotificationRecipient = shape(
 );
 
 final class NotificationProviderUnavailable extends \RuntimeException {}
+final class OrderUpdateMail extends \Illuminate\Mail\Mailable {}
 final class TestNotificationRollback extends \RuntimeException {}
 
 final class TestMobileNotifications implements Hacklar\NotificationChannel {
@@ -49,10 +50,9 @@ async function notification_fanout_test(): Awaitable<void> {
             Hacklar\Cipher::AES256GCM,
         );
         $app->withServices($s ==> {
-            $s->instance<Hacklar\Mailer>($mailbox);
+            $s->instance<\Illuminate\Contracts\Mail\Factory>($mailbox);
             $s->instance<\Illuminate\Encryption\Encrypter>($crypt);
         });
-        $mail = $app->service<Hacklar\MailDelivery>();
         $notifications =
             $app->service<\Illuminate\Notifications\ChannelManager>();
         $mobile = new TestMobileNotifications();
@@ -60,7 +60,10 @@ async function notification_fanout_test(): Awaitable<void> {
         $mailQueue = new Hacklar\JobQueue($db, null, null, null, 'notify-mail');
         $mobileQueue =
             new Hacklar\JobQueue($db, null, null, null, 'notify-mobile');
-        $mail->register($mailQueue);
+        \Illuminate\Mail\SendQueuedMailable::register(
+            $mailQueue,
+            () ==> $app->service<\Illuminate\Contracts\Mail\Factory>(),
+        );
         $notifications->register($mobileQueue);
         $select = (string $channel) ==>
             $channel === 'mail' ? $mailQueue : $mobileQueue;
@@ -79,30 +82,25 @@ async function notification_fanout_test(): Awaitable<void> {
                 'mail' => $recipient['email'],
                 'mobile' => $recipient['mobile'] ?? '',
             ],
-            'messages' => async (
-                TestNotificationRecipient $recipient,
-            ) ==> shape(
-                'mail' => shape(
-                    'message' => shape(
-                        'to' => vec[],
-                        'subject' => 'Delivery update for '.$recipient['name'],
-                        'text' => 'An order update',
-                        'html' => '<p>An order update</p>',
-                        'tags' => dict['category' => 'order_update'],
-                    ),
+            'messages' => async (TestNotificationRecipient $recipient) ==>
+                shape(
+                    'mail' => (new OrderUpdateMail())
+                        ->subject('Delivery update for '.$recipient['name'])
+                        ->html('<p>An order update</p>')
+                        ->tag('order_update'),
+                    'channels' => dict[
+                        'mobile' => shape(
+                            'subject' => 'Delivery update',
+                            'text' => 'Delivery update for '.$recipient['name'],
+                        ),
+                    ],
                 ),
-                'channels' => dict[
-                    'mobile' => shape(
-                        'subject' => 'Delivery update',
-                        'text' => 'Delivery update for '.$recipient['name'],
-                    ),
-                ],
-            ),
         );
 
         await $notifications->sendTo($plan);
         invariant(
-            C\count($mailbox->deliveries()) === 2 &&
+            $mailbox->sent(OrderUpdateMail::class)->count() === 2 &&
+                $mailbox->hasSent(OrderUpdateMail::class) &&
                 $mobile->delivered ===
                     vec['+12025550111 Delivery update for Ava'],
             'Direct notifications build per recipient and skip absent routes',
@@ -122,7 +120,8 @@ async function notification_fanout_test(): Awaitable<void> {
         } catch (TestNotificationRollback $_) {
         }
         invariant(
-            C\count($mailbox->deliveries()) === 2 && $mobile->attempts === 1,
+            $mailbox->sent(OrderUpdateMail::class)->count() === 2 &&
+                $mobile->attempts === 1,
             'All messages are built before any are sent',
         );
         try {
@@ -180,7 +179,8 @@ async function notification_fanout_test(): Awaitable<void> {
                 ($rows[0]['queue_name'] ?? null) === 'notify-mail' &&
                 ($rows[1]['queue_name'] ?? null) === 'notify-mail' &&
                 ($rows[2]['queue_name'] ?? null) === 'notify-mobile' &&
-                ($rows[0]['name'] ?? null) === Hacklar\MailDelivery::JOB &&
+                ($rows[0]['name'] ?? null) ===
+                    \Illuminate\Mail\SendQueuedMailable::JOB &&
                 ($rows[2]['name'] ?? null) ===
                     \Illuminate\Notifications\ChannelManager::JOB &&
                 C\every(
@@ -217,20 +217,27 @@ async function notification_fanout_test(): Awaitable<void> {
             await $mailQueue->workOne(),
             'Second recipient mail progresses',
         );
-        $queuedMail = Vec\drop($mailbox->deliveries(), 2);
+        // The worker sends a Mailable rebuilt from the queued snapshot.
+        $queuedMail = Vec\drop(
+            $mailbox->sent(\Illuminate\Mail\Mailable::class)->values()->all(),
+            2,
+        );
+        $rendered = await Vec\map_async($queuedMail, $mail ==> $mail->render());
         invariant(
             C\count($queuedMail) === 2 &&
-                Vec\sort(
-                    Vec\map($queuedMail, $message ==> $message['to'][0]),
-                ) ===
-                    vec['ava@example.test', 'noah@example.test'] &&
-                C\every(
+                C\any(
                     $queuedMail,
-                    $message ==> ($message['html'] ?? null) ===
-                        '<p>An order update</p>' &&
-                        ($message['tags'] ?? null) ===
-                            dict['category' => 'order_update'],
-                ),
+                    $mail ==> $mail->hasTo('ava@example.test') &&
+                        $mail->hasSubject('Delivery update for Ava'),
+                ) &&
+                C\any(
+                    $queuedMail,
+                    $mail ==> $mail->hasTo('noah@example.test') &&
+                        $mail->hasSubject('Delivery update for Noah'),
+                ) &&
+                $rendered ===
+                    vec['<p>An order update</p>', '<p>An order update</p>'] &&
+                C\every($queuedMail, $mail ==> $mail->hasTag('order_update')),
             'Mail jobs retain the rich message and per-recipient route',
         );
         await $db->execute(
@@ -246,7 +253,8 @@ async function notification_fanout_test(): Awaitable<void> {
         invariant(
             $mobile->attempts === 3 &&
                 C\count($mobile->delivered) === 2 &&
-                C\count($mailbox->deliveries()) === 4 &&
+                $mailbox->sent(\Illuminate\Mail\Mailable::class)->count() ===
+                    4 &&
                 $remaining['rows'] === vec[],
             'Retry does not resend other recipient-channel deliveries',
         );

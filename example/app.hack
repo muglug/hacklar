@@ -585,17 +585,13 @@ function application(
         );
         $services->singleton<\Illuminate\Filesystem\FilesystemManager>($_ ==> storageDisks());
         $services->singleton<Hacklar\StorageDisk>($s ==> storageDisk($s->get<\Illuminate\Filesystem\FilesystemManager>()));
-        $services->singleton<Hacklar\Mailer>($_ ==> mailer());
-        $services->singleton<Hacklar\MailDelivery>(
-            $s ==> new Hacklar\MailDelivery(
-                () ==> $s->get<Hacklar\Mailer>(),
-                () ==> $s->get<\Illuminate\Filesystem\FilesystemManager>(),
-                () ==> $s->get<\Illuminate\Encryption\Encrypter>(),
-            ),
+        $services->singleton<\Illuminate\Mail\MailManager>($s ==> mailManager($s));
+        $services->singleton<\Illuminate\Contracts\Mail\Factory>(
+            $s ==> $s->get<\Illuminate\Mail\MailManager>(),
         );
         $services->singleton<\Illuminate\Notifications\ChannelManager>(
             $s ==> notifications(
-                () ==> $s->get<Hacklar\MailDelivery>(),
+                () ==> $s->get<\Illuminate\Contracts\Mail\Factory>(),
                 () ==> $s->get<\Illuminate\Encryption\Encrypter>(),
             ),
         );
@@ -631,7 +627,7 @@ function application(
             false,
             $s->get<\Hacklar\QueueConnections>(),
             $s->get<\Laravel\Workflow\WorkflowEvents>(),
-            $s->get<\Hacklar\MailDelivery>(),
+            () ==> $s->get<\Illuminate\Contracts\Mail\Factory>(),
             $workflow,
             $s->get<\Illuminate\Notifications\ChannelManager>(),
         )->withDeliveryEvents($s->get<Hacklar\WorkerEvents>()->dispatcher);

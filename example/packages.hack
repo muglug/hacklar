@@ -24,7 +24,6 @@ function packages(): Hacklar\Packages {
             $services->get<\Illuminate\Auth\SessionGuard<BrowserUser>>(),
             $services->get<\Illuminate\Session\Middleware\StartSession>(),
             () ==> $services->get<Hacklar\JobQueue>(),
-            () ==> $services->get<Hacklar\MailDelivery>(),
             $services->get<\Illuminate\Cache\RateLimiter>(),
         ),
         'jobs' => registerAccountMail<>,

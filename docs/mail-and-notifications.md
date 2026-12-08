@@ -2,15 +2,24 @@
 
 ## Mail
 
-To enable email registration or password recovery, run the SQL migrations and a queue worker. For local development, set `MAIL_MAILER=file` and `MAIL_DIRECTORY` to an existing private directory outside the web root. To deliver through Resend, set `MAIL_MAILER=resend`, `RESEND_API_KEY`, and `MAIL_FROM_ADDRESS`. Set `APP_URL` to the public HTTPS origin so email links reach the correct application.
+Mail is Laravel's `Illuminate\Mail`. To enable email registration or password recovery, run the SQL migrations and a queue worker. Set `APP_URL` to the public HTTPS origin so email links reach the correct application.
 
-Mail supports HTML and plain text alternatives, multiple To, Cc, Bcc and Reply-To addresses, and binary attachments with optional inline content IDs. Pass a typed `MailMessage` to `MessageMailer::deliver`. Select `MAIL_MAILER=ses` for AWS SES v2 with `AWS_DEFAULT_REGION`, AWS credentials and `MAIL_FROM_ADDRESS`. Use a comma-separated list such as `resend,ses` for ordered failover. A transport timeout after the provider accepted a message can result in duplicate delivery. Tests can inject `FakeMailer` to inspect notifications without delivering mail.
+The example app builds a `MailManager` from the environment (`mailManager()` in `example/accounts.hack`) and binds it as `Illuminate\Contracts\Mail\Factory`. `MAIL_MAILER` names one mailer or a comma-separated failover list such as `resend,ses`:
 
-Use `MailDelivery::send` to send a message with attachments from named disks. Use `enqueue` with a queue and an executor to schedule the same message. A transactional enqueue rolls back with the caller, and workers open stored attachments when they deliver the job. Constructor records for stored attachments take a key and optional disk, name, type, and content ID. For the application mail service, use `Testing\Client::fakeMailer` to capture deliveries.
+- `file`: development only; writes each message as JSON to `MAIL_DIRECTORY`, an existing private directory outside the web root.
+- `resend`: needs `RESEND_API_KEY` and `MAIL_FROM_ADDRESS`.
+- `ses`: AWS SES v2 with `AWS_DEFAULT_REGION`, AWS credentials and `MAIL_FROM_ADDRESS` (`SES_ENDPOINT` overrides the endpoint).
+- `log` and `array`: Laravel's log and in-memory transports.
+
+`MAIL_FROM_ADDRESS` and `MAIL_FROM_NAME` set the global sender (Laravel's defaults: `hello@example.com` and `APP_NAME`). A transport timeout after the provider accepted a message can result in duplicate delivery.
+
+Mail is a `Mailable` subclass. Override `envelope()`, `content()`, `attachments()` and `headers()`, or `build()`, as in Laravel. There is no Blade: a view is a `MailView`, an async callback that renders the body from the view data, for example with `Hacklar\View::document` over XHP. `Content` takes `view`/`html`/`text` callbacks or `htmlString`. Markdown mail is not supported. Send with `$mail->mailer()->send($mailable)`, `$mail->mailer()->to($address)->send($mailable)`, or `raw()`/`plain()`/`html()` with a message callback. Attachments come from paths, data, `Attachment::fromStorageDisk` (read when the mail is sent) or `Attachable` objects; `embed()` and `embedData()` inline images. Tags and metadata become `X-Tag` and `X-Metadata-*` headers, which the SES and Resend transports map to provider tags.
+
+Queued mail is a `SendQueuedMailable` job named `mail.send`. Mailables implementing `ShouldQueue`, or sent with `queue()`/`later()`, go through the bus dispatcher; `(new SendQueuedMailable($mailable))->enqueue($jobs, $tx)` stages the job inside the caller's transaction. Register the worker handler with `SendQueuedMailable::register($jobs, $factory)`. Hack cannot rebuild an object from its class name, so the job carries the rendered mail and the worker sends an equivalent base `Mailable`.
 
 Configure `APP_KEY` on producers and workers for queued mail and notifications. Their payloads, including email-change confirmation links, are authenticated and encrypted. A queued SMS carries a stable Telnyx idempotency key across attempts. [Telnyx messaging API](https://developers.telnyx.com/api-reference/messages/send-a-message)
 
-`MailMessage` can specify a sender, custom headers, and tags. Queued messages retain those fields. Resend accepts a `resend_template` with a hosted template ID and typed variables. Select the Resend transport for those messages.
+In tests, `Testing\Client::fakeMailer()` binds a `MailFake` as the mail factory. Its assertions take the mailable class and an optional callback, count or addresses: `$fake->assertSent(WelcomeMail::class, $mail ==> $mail->hasTo('a@example.test'))`, `assertQueued`, `assertNothingOutgoing` and the rest of Laravel's API. A `MailManager` mailer config takes a `client` key, so transports can be tested with `Testing\FakeHttpClient`.
 
 ## Notifications
 
@@ -18,7 +27,7 @@ The CLI command `notify CHANNEL RECIPIENT SUBJECT TEXT` supports `mail`, `slack`
 
 Use `notify:queue CHANNEL RECIPIENT SUBJECT TEXT` to deliver a mail, Slack or SMS message through the worker. Applications can register their own channel factories on `Notifications` and enqueue messages inside a transaction.
 
-Use `Notifications::sendTo` with a `NotificationPlan<T>` to select routes and render messages for each recipient. Missing routes are skipped. Mail can include HTML and stored attachments. `enqueueTo` stages each recipient and channel as a separate job inside the caller's transaction. Its queue selector can send channels to different lanes, so a retry on one channel leaves other deliveries independent.
+Use `Notifications::sendTo` with a `NotificationPlan<T>` to select routes and render messages for each recipient. Missing routes are skipped. A plan's `mail` is a `Mailable`, sent to the recipient's mail route. The plain `mail` channel sends the subject and text through `raw()`. `enqueueTo` stages each recipient and channel as a separate job inside the caller's transaction. Its queue selector can send channels to different lanes, so a retry on one channel leaves other deliveries independent.
 
 ## Slack
 

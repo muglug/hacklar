@@ -2046,6 +2046,114 @@
     "Illuminate\\Support\\ProcessUtils": {
       "hack": "src/Illuminate/Support/ProcessUtils.hack",
       "php": "src/Illuminate/Support/ProcessUtils.php"
+    },
+    "Illuminate\\Contracts\\Mail\\Attachable": {
+      "hack": "src/Illuminate/Contracts/Mail/Attachable.hack",
+      "php": "src/Illuminate/Contracts/Mail/Attachable.php"
+    },
+    "Illuminate\\Contracts\\Mail\\Factory": {
+      "hack": "src/Illuminate/Contracts/Mail/Factory.hack",
+      "php": "src/Illuminate/Contracts/Mail/Factory.php"
+    },
+    "Illuminate\\Contracts\\Mail\\MailQueue": {
+      "hack": "src/Illuminate/Contracts/Mail/MailQueue.hack",
+      "php": "src/Illuminate/Contracts/Mail/MailQueue.php"
+    },
+    "Illuminate\\Contracts\\Mail\\Mailable": {
+      "hack": "src/Illuminate/Contracts/Mail/Mailable.hack",
+      "php": "src/Illuminate/Contracts/Mail/Mailable.php"
+    },
+    "Illuminate\\Contracts\\Mail\\Mailer": {
+      "hack": "src/Illuminate/Contracts/Mail/Mailer.hack",
+      "php": "src/Illuminate/Contracts/Mail/Mailer.php"
+    },
+    "Illuminate\\Contracts\\Queue\\ShouldQueue": {
+      "hack": "src/Illuminate/Contracts/Queue/ShouldQueue.hack",
+      "php": "src/Illuminate/Contracts/Queue/ShouldQueue.php"
+    },
+    "Illuminate\\Mail\\Attachment": {
+      "hack": "src/Illuminate/Mail/Attachment.hack",
+      "php": "src/Illuminate/Mail/Attachment.php"
+    },
+    "Illuminate\\Mail\\Events\\MessageSending": {
+      "hack": "src/Illuminate/Mail/Events/MessageSending.hack",
+      "php": "src/Illuminate/Mail/Events/MessageSending.php"
+    },
+    "Illuminate\\Mail\\Events\\MessageSent": {
+      "hack": "src/Illuminate/Mail/Events/MessageSent.hack",
+      "php": "src/Illuminate/Mail/Events/MessageSent.php"
+    },
+    "Illuminate\\Mail\\MailManager": {
+      "hack": "src/Illuminate/Mail/MailManager.hack",
+      "php": "src/Illuminate/Mail/MailManager.php"
+    },
+    "Illuminate\\Mail\\Mailable": {
+      "hack": "src/Illuminate/Mail/Mailable.hack",
+      "php": "src/Illuminate/Mail/Mailable.php"
+    },
+    "Illuminate\\Mail\\Mailables\\Address": {
+      "hack": "src/Illuminate/Mail/Mailables/Address.hack",
+      "php": "src/Illuminate/Mail/Mailables/Address.php"
+    },
+    "Illuminate\\Mail\\Mailables\\Attachment": {
+      "hack": "src/Illuminate/Mail/Mailables/Attachment.hack",
+      "php": "src/Illuminate/Mail/Mailables/Attachment.php"
+    },
+    "Illuminate\\Mail\\Mailables\\Content": {
+      "hack": "src/Illuminate/Mail/Mailables/Content.hack",
+      "php": "src/Illuminate/Mail/Mailables/Content.php"
+    },
+    "Illuminate\\Mail\\Mailables\\Envelope": {
+      "hack": "src/Illuminate/Mail/Mailables/Envelope.hack",
+      "php": "src/Illuminate/Mail/Mailables/Envelope.php"
+    },
+    "Illuminate\\Mail\\Mailables\\Headers": {
+      "hack": "src/Illuminate/Mail/Mailables/Headers.hack",
+      "php": "src/Illuminate/Mail/Mailables/Headers.php"
+    },
+    "Illuminate\\Mail\\Mailer": {
+      "hack": "src/Illuminate/Mail/Mailer.hack",
+      "php": "src/Illuminate/Mail/Mailer.php"
+    },
+    "Illuminate\\Mail\\Message": {
+      "hack": "src/Illuminate/Mail/Message.hack",
+      "php": "src/Illuminate/Mail/Message.php"
+    },
+    "Illuminate\\Mail\\PendingMail": {
+      "hack": "src/Illuminate/Mail/PendingMail.hack",
+      "php": "src/Illuminate/Mail/PendingMail.php"
+    },
+    "Illuminate\\Mail\\SendQueuedMailable": {
+      "hack": "src/Illuminate/Mail/SendQueuedMailable.hack",
+      "php": "src/Illuminate/Mail/SendQueuedMailable.php"
+    },
+    "Illuminate\\Mail\\SentMessage": {
+      "hack": "src/Illuminate/Mail/SentMessage.hack",
+      "php": "src/Illuminate/Mail/SentMessage.php"
+    },
+    "Illuminate\\Mail\\Transport\\ArrayTransport": {
+      "hack": "src/Illuminate/Mail/Transport/ArrayTransport.hack",
+      "php": "src/Illuminate/Mail/Transport/ArrayTransport.php"
+    },
+    "Illuminate\\Mail\\Transport\\CloudflareTransport": {
+      "hack": "src/Illuminate/Mail/Transport/CloudflareTransport.hack",
+      "php": "src/Illuminate/Mail/Transport/CloudflareTransport.php"
+    },
+    "Illuminate\\Mail\\Transport\\LogTransport": {
+      "hack": "src/Illuminate/Mail/Transport/LogTransport.hack",
+      "php": "src/Illuminate/Mail/Transport/LogTransport.php"
+    },
+    "Illuminate\\Mail\\Transport\\ResendTransport": {
+      "hack": "src/Illuminate/Mail/Transport/ResendTransport.hack",
+      "php": "src/Illuminate/Mail/Transport/ResendTransport.php"
+    },
+    "Illuminate\\Mail\\Transport\\SesTransport": {
+      "hack": "src/Illuminate/Mail/Transport/SesTransport.hack",
+      "php": "src/Illuminate/Mail/Transport/SesTransport.php"
+    },
+    "Illuminate\\Mail\\Transport\\SesV2Transport": {
+      "hack": "src/Illuminate/Mail/Transport/SesV2Transport.hack",
+      "php": "src/Illuminate/Mail/Transport/SesV2Transport.php"
     }
   },
   "php_dependency_paths": {
@@ -2072,6 +2180,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "0a4c42952a5a11b3f2161d5dbbd739b8cf292d7d6a58bd7280b3452cd21d7230",
+  "upstream_snapshot_sha256": "1592d9e601ef7e5c1c417a8bebce1612a16b09c38fc145cb6ff2c856d988a51b",
   "baseline": "laravel-parity-baseline.json"
 }

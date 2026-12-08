@@ -711,7 +711,7 @@ function jobs(
     bool $shortPoll = false,
     ?\Hacklar\QueueConnections $connections = null,
     ?\Laravel\Workflow\WorkflowEvents $workflowEvents = null,
-    ?Hacklar\MailDelivery $mailDelivery = null,
+    ?(function(): \Illuminate\Contracts\Mail\Factory) $mail = null,
     ?WorkflowStoreSelection $workflow = null,
     ?\Illuminate\Notifications\ChannelManager $notificationDelivery = null,
 ): Hacklar\JobQueue {
@@ -764,8 +764,10 @@ function jobs(
     }
     $packages->jobs($queue, $db);
     ($notificationDelivery ?? notifications())->register($queue);
-    ($mailDelivery ?? new Hacklar\MailDelivery(mailer<>, storageDisks<>))
-        ->register($queue);
+    \Illuminate\Mail\SendQueuedMailable::register(
+        $queue,
+        $mail ?? mailFactory<>,
+    );
     $queue->register('announce', async $message ==> {
         await cache($db)->put('last-announcement', $message, 3600);
         await $events->dispatch($message);

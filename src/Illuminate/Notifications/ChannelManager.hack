@@ -1,6 +1,6 @@
 namespace Illuminate\Notifications;
 
-use namespace HH\Lib\{C, Regex, Vec};
+use namespace HH\Lib\{C, Regex};
 final class ChannelManager {
     use \Illuminate\Support\Traits\Conditionable;
 
@@ -10,7 +10,7 @@ final class ChannelManager {
     private \Hacklar\QueuedDelivery $queued;
 
     public function __construct(
-        private ?(function(): \Hacklar\MailDelivery) $mail = null,
+        private ?(function(): \Illuminate\Contracts\Mail\Factory) $mail = null,
         ?(function(): \Illuminate\Encryption\Encrypter) $queueEncryption = null,
     ) {
         $this->queued =
@@ -62,8 +62,7 @@ final class ChannelManager {
         foreach ($outgoing as $recipient) {
             $mail = $recipient['mail'];
             if ($mail is nonnull)
-                await $this->mailDelivery()
-                    ->send($mail['message'], $mail['stored'] ?? vec[]);
+                await $this->mailFactory()->mailer()->send($mail);
             foreach ($recipient['channels'] as $message)
                 await $this->send($message);
         }
@@ -84,13 +83,9 @@ final class ChannelManager {
                 $mail = $recipient['mail'];
                 if ($mail is nonnull) {
                     $queues['mail'] ??= $selectQueue('mail');
-                    $ids[] = await $this->mailDelivery()->enqueue(
-                        $queues['mail'],
-                        $scope,
-                        $mail['message'],
-                        $at,
-                        $mail['stored'] ?? vec[],
-                    );
+                    $ids[] = await (
+                        new \Illuminate\Mail\SendQueuedMailable($mail)
+                    )->enqueue($queues['mail'], $scope, $at);
                 }
                 foreach ($recipient['channels'] as $message) {
                     $channel = $message['channel'];
@@ -107,7 +102,7 @@ final class ChannelManager {
         });
     }
 
-    private function mailDelivery(): \Hacklar\MailDelivery {
+    private function mailFactory(): \Illuminate\Contracts\Mail\Factory {
         $resolve = $this->mail;
         invariant(
             $resolve is nonnull,
@@ -132,11 +127,8 @@ final class ChannelManager {
                     $this->mail is nonnull,
                     'Configure rich notification mail delivery',
                 );
-                $message = $mail['message'];
-                $message['to'] =
-                    Vec\unique(Vec\concat(vec[$address], $message['to']));
-                \Hacklar\MessageMailer::validateMetadata($message);
-                $mail['message'] = $message;
+                // Laravel's MailChannel sends to the notifiable's route.
+                if (!$mail->hasTo($address)) $mail->to($address);
             }
             $channels = vec[];
             foreach ($contents['channels'] ?? dict[] as $name => $body) {

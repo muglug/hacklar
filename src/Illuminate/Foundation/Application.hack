@@ -116,6 +116,9 @@ final class Application
         $this->services->resolveEnvironmentUsing(
             $patterns ==> $this->environmentMatches($patterns),
         );
+        // As Laravel's registerBaseBindings does: the newest application's
+        // container is the global one.
+        \Illuminate\Container\Container::setInstance($this->services);
         // As Laravel's FoundationServiceProvider does: Uri::route() and its
         // siblings resolve the URL generator, and this router, when called.
         \Illuminate\Support\Uri::setUrlGeneratorResolver(

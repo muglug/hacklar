@@ -828,11 +828,25 @@ async function feature_client_tests(): Awaitable<void> {
         await $cache->forget('answer');
         invariant(await $cache->get('answer') is null, 'Forget cached value');
         $fake = new Hacklar\Testing\FakeHttpClient(
-            $_ ==> shape('status' => 200, 'body' => '{}'),
+            $_ ==> shape('status' => 200, 'body' => '{"id":"resend-1"}'),
         );
-        await (
-            new Hacklar\ResendMailer($fake, 'test-key', 'sender@example.org')
-        )->send('dest@example.org', 'Testing', 'Hello');
+        $resend = new \Illuminate\Mail\MailManager(
+            new \Illuminate\Container\Container(),
+            shape(
+                'default' => 'resend',
+                'from' => shape('address' => 'sender@example.org'),
+                'mailers' => dict[
+                    'resend' => shape(
+                        'transport' => 'resend',
+                        'key' => 'test-key',
+                        'client' => $fake,
+                    ),
+                ],
+            ),
+        );
+        await $resend->mailer()->raw('Hello', $message ==> {
+            $message->to('dest@example.org')->subject('Testing');
+        });
         $sent = $fake->sent()[0];
         invariant(
             $sent['method'] === 'POST' &&
@@ -841,29 +855,34 @@ async function feature_client_tests(): Awaitable<void> {
                     'Bearer test-key',
             'Mail transport',
         );
-        $mailbox = new \Illuminate\Support\Testing\Fakes\MailFake();
+        $memory = new \Illuminate\Mail\Transport\ArrayTransport();
+        $local = new \Illuminate\Mail\MailManager(
+            new \Illuminate\Container\Container(),
+            shape(
+                'default' => 'memory',
+                'from' => shape('address' => 'app@example.test'),
+                'mailers' => dict['memory' => shape('transport' => 'memory')],
+            ),
+        );
+        $local->extend('memory', ($_, $_) ==> $memory);
         $notifications = new \Illuminate\Notifications\ChannelManager();
-        $notifications->channel('custom', () ==> $mailbox);
+        $notifications->channel(
+            'custom',
+            () ==> new \App\MailNotificationChannel(() ==> $local),
+        );
         await $notifications->send(shape(
             'channel' => 'custom',
-            'to' => 'reader',
+            'to' => 'reader@example.test',
             'subject' => 'Test',
             'text' => 'Hi',
         ));
+        $captured = $memory->messages()->first()?->getOriginalMessage();
         invariant(
-            $mailbox->messages()[0]['to'] === 'reader',
+            ($captured?->getTo() ?? vec[])[0]->getAddress() ===
+                'reader@example.test' &&
+                $captured?->getTextBody() === 'Hi' &&
+                $captured?->getSubject() === 'Test',
             'Custom notification channel captured',
-        );
-        await $mailbox->deliver(shape(
-            'to' => vec['first', 'second'],
-            'subject' => 'Rich',
-            'text' => 'Message',
-            'html' => '<p>Message</p>',
-        ));
-        invariant(
-            ($mailbox->deliveries()[1]['html'] ?? '') === '<p>Message</p>' &&
-                $mailbox->messages()[2]['to'] === 'second',
-            'Captures rich and multi-recipient mail',
         );
         $broken = new Hacklar\Testing\FakeHttpClient(
             $_ ==> shape('status' => 503, 'body' => '{}'),
@@ -871,32 +890,59 @@ async function feature_client_tests(): Awaitable<void> {
         $sesHttp = new Hacklar\Testing\FakeHttpClient(
             $_ ==> shape('status' => 200, 'body' => '{}'),
         );
-        $fallback = new Hacklar\FailoverMailer(vec[
-            new Hacklar\ResendMailer($broken, 'key', 'from@example.test'),
-            new Hacklar\SesMailer(
-                $sesHttp,
-                'https://ses.example.test',
-                'from@example.test',
+        $fallback = new \Illuminate\Mail\MailManager(
+            new \Illuminate\Container\Container(),
+            shape(
+                'default' => 'failover',
+                'from' => shape('address' => 'from@example.test'),
+                'mailers' => dict[
+                    'failover' => shape(
+                        'transport' => 'failover',
+                        'mailers' => vec['resend', 'ses'],
+                    ),
+                    'resend' => shape(
+                        'transport' => 'resend',
+                        'key' => 'key',
+                        'client' => $broken,
+                    ),
+                    'ses' => shape(
+                        'transport' => 'ses-v2',
+                        'endpoint' => 'https://ses.example.test',
+                        'client' => $sesHttp,
+                    ),
+                ],
             ),
-        ]);
-        await $fallback->deliver(shape(
-            'to' => vec['reader@example.test'],
-            'subject' => 'A test',
-            'html' => '<p>HTML</p>',
-            'text' => 'Text',
-            'attachments' => vec[shape(
-                'name' => 'sample.bin',
-                'type' => 'application/octet-stream',
-                'cid' => 'sample',
-                'bytes' => "\0\xff",
-            )],
-        ));
+        );
+        await $fallback->mailer()->send(
+            shape(
+                'html' => async (dict<string, mixed> $data) ==> {
+                    $message = $data['message'] ?? null;
+                    invariant(
+                        $message is \Illuminate\Mail\Message,
+                        'The view data carries the message',
+                    );
+                    return '<p>HTML <img src="'.
+                        $message->embedData("\0\xff", 'sample.bin').
+                        '"></p>';
+                },
+                'text' => async $_ ==> 'Text',
+            ),
+            dict[],
+            $message ==> {
+                $message->to('reader@example.test')->subject('A test');
+            },
+        );
         $sentMail = $sesHttp->sent()[0];
+        $sesBody = mail_json_body($sentMail['body'] ?? '');
+        $content = $sesBody['Content'] ?? null;
+        $rawContent = $content is dict<_, _> ? ($content['Raw'] ?? null) : null;
+        $data = $rawContent is dict<_, _> ? ($rawContent['Data'] ?? '') : '';
+        $raw = \base64_decode($data as string) as string;
         invariant(
             $sentMail['url'] ===
                 'https://ses.example.test/v2/email/outbound-emails' &&
-                \HH\Lib\Str\contains($sentMail['body'] ?? '', 'AP8=') &&
-                \HH\Lib\Str\contains($sentMail['body'] ?? '', 'INLINE'),
+                \HH\Lib\Str\contains($raw, 'AP8=') &&
+                \HH\Lib\Str\contains($raw, 'Content-Disposition: inline'),
             'SES failover preserves binary inline attachment',
         );
         $attempt = new \HH\Lib\Ref(0);

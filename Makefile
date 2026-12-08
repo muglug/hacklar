@@ -275,6 +275,20 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Console/Scheduling/ScheduleWorkCommandTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Console/ConsoleEventSchedulerTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Console/ConsoleScheduledEventTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Mail/MailMessageTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Mail/MailMailerTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Mail/MailMailableTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Mail/MailMailableAssertionsTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Mail/MailMailableDataTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Mail/MailMailableHeadersTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Mail/MailableAlternativeSyntaxTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Mail/MailableQueuedTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Mail/AttachmentTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Mail/AttachableTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Mail/MailResendTransportTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Mail/MailSesTransportTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Mail/MailSesV2TransportTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Mail/MailCloudflareTransportTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/process.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/inline_queue.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/workflow_events.hack
