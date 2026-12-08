@@ -89,6 +89,28 @@ final class RoutingRouteTest extends TestCase {
         self::assertSame('/', $routes[0]->uri());
     }
 
+    // Laravel's Router forwards the where* helpers to a RouteRegistrar,
+    // whose group applies them to its routes.
+    public async function testWhereHelpersApplyToGroupedRoutes(
+    ): Awaitable<void> {
+        $router = new Router();
+        $router->whereNumber('bar')
+            ->group($router ==> {
+                $router->get('foo/{bar}', self::echoParameter());
+            });
+        self::assertSame(
+            '5',
+            (await $router->dispatch(self::request('foo/5')))->body,
+        );
+        $failure = null;
+        try {
+            await $router->dispatch(self::request('foo/taylor'));
+        } catch (\Hacklar\HttpError $e) {
+            $failure = $e->status;
+        }
+        self::assertSame(404, $failure);
+    }
+
     public function testRouteDomainSetter(): void {
         $route =
             new Route(vec[\Hacklar\Method::GET], 'foo/bar', self::handler());

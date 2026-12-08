@@ -141,6 +141,45 @@ final class Router
         return (new RouteRegistrar($this))->controller($actions);
     }
 
+    // The where* constraint helpers, which Laravel's Router forwards to a
+    // new RouteRegistrar through __call.
+    public function whereAlpha(
+        RouteConstraintParameters $parameters,
+    ): RouteRegistrar {
+        return (new RouteRegistrar($this))->whereAlpha($parameters);
+    }
+
+    public function whereAlphaNumeric(
+        RouteConstraintParameters $parameters,
+    ): RouteRegistrar {
+        return (new RouteRegistrar($this))->whereAlphaNumeric($parameters);
+    }
+
+    public function whereNumber(
+        RouteConstraintParameters $parameters,
+    ): RouteRegistrar {
+        return (new RouteRegistrar($this))->whereNumber($parameters);
+    }
+
+    public function whereUlid(
+        RouteConstraintParameters $parameters,
+    ): RouteRegistrar {
+        return (new RouteRegistrar($this))->whereUlid($parameters);
+    }
+
+    public function whereUuid(
+        RouteConstraintParameters $parameters,
+    ): RouteRegistrar {
+        return (new RouteRegistrar($this))->whereUuid($parameters);
+    }
+
+    public function whereIn(
+        RouteConstraintParameters $parameters,
+        vec<arraykey> $values,
+    ): RouteRegistrar {
+        return (new RouteRegistrar($this))->whereIn($parameters, $values);
+    }
+
     public function prefix(string $prefix): RouteRegistrar {
         return (new RouteRegistrar($this))->prefix($prefix);
     }

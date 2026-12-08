@@ -744,6 +744,43 @@ final class Route extends Facade {
         static::getFacadeRoot()->where($route, $parameter, $allows);
     }
 
+    public static function whereAlpha(
+        \Illuminate\Routing\RouteConstraintParameters $parameters,
+    ): \Illuminate\Routing\RouteRegistrar {
+        return static::getFacadeRoot()->whereAlpha($parameters);
+    }
+
+    public static function whereAlphaNumeric(
+        \Illuminate\Routing\RouteConstraintParameters $parameters,
+    ): \Illuminate\Routing\RouteRegistrar {
+        return static::getFacadeRoot()->whereAlphaNumeric($parameters);
+    }
+
+    public static function whereIn(
+        \Illuminate\Routing\RouteConstraintParameters $parameters,
+        vec<arraykey> $values,
+    ): \Illuminate\Routing\RouteRegistrar {
+        return static::getFacadeRoot()->whereIn($parameters, $values);
+    }
+
+    public static function whereNumber(
+        \Illuminate\Routing\RouteConstraintParameters $parameters,
+    ): \Illuminate\Routing\RouteRegistrar {
+        return static::getFacadeRoot()->whereNumber($parameters);
+    }
+
+    public static function whereUlid(
+        \Illuminate\Routing\RouteConstraintParameters $parameters,
+    ): \Illuminate\Routing\RouteRegistrar {
+        return static::getFacadeRoot()->whereUlid($parameters);
+    }
+
+    public static function whereUuid(
+        \Illuminate\Routing\RouteConstraintParameters $parameters,
+    ): \Illuminate\Routing\RouteRegistrar {
+        return static::getFacadeRoot()->whereUuid($parameters);
+    }
+
     public static function withoutMiddleware(
         \Illuminate\Routing\RouteMiddlewareList $middleware,
     ): \Illuminate\Routing\RouteRegistrar {
