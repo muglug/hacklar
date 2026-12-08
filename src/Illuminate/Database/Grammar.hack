@@ -86,7 +86,7 @@ abstract class Grammar {
         return $value === '*' ? Sql::raw('*') : Sql::identifier($value);
     }
 
-    protected function wrapJsonSelector(string $_value): Sql {
+    protected function wrapJsonSelector(string $value): Sql {
         throw new \RuntimeException(
             'This database engine does not support JSON operations.',
         );

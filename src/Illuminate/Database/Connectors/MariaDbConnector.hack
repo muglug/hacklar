@@ -6,7 +6,7 @@ use type Illuminate\Database\ConnectionConfig;
 final class MariaDbConnector extends MySqlConnector {
     <<__Override>>
     protected async function getSqlMode(
-        \Hacklar\Driver $_connection,
+        \Hacklar\Driver $connection,
         ConnectionConfig $config,
     ): Awaitable<?string> {
         $modes = $config['modes'] ?? null;

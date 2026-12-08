@@ -151,10 +151,10 @@ trait BuildsQueries<TFields, TModel> {
 
     // The id of the last model of a chunk, read from the $alias attribute.
     protected function getLastIdFromChunk(
-        vec<TModel> $results,
+        vec<TModel> $result,
         string $alias,
     ): arraykey {
-        $last = C\lastx($results);
+        $last = C\lastx($result);
         $id = $this->getModelAttributes($last)[$alias] ?? null;
         invariant($id is arraykey, 'Chunked models need an id in %s', $alias);
         return $id;
@@ -228,9 +228,9 @@ trait BuildsQueries<TFields, TModel> {
     }
 
     protected async function orderedLazyById<T as arraykey>(
-        int $chunkSize,
-        ?Label<TFields, \Hacklar\Column<T>> $column,
-        ?string $alias,
+        int $chunkSize = 1000,
+        ?Label<TFields, \Hacklar\Column<T>> $column = null,
+        ?string $alias = null,
         bool $descending = false,
     ): AsyncGenerator<int, TModel, void> {
         invariant($chunkSize > 0, 'Chunk size must be positive');

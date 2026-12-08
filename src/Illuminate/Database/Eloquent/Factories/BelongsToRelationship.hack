@@ -29,7 +29,8 @@ final class BelongsToRelationship<
     ) {}
 
     public async function attributesFor(
-        TModel $_model,
+        /* HAKANA_IGNORE[UnusedParameter] Laravel signature. */
+        TModel $model,
     ): Awaitable<dict<string, mixed>> {
         return dict[
             $this->relationship->getParentKeyName() =>

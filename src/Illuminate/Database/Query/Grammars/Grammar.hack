@@ -257,8 +257,8 @@ abstract class Grammar extends \Illuminate\Database\Grammar {
     }
 
     public function compileJoinLateral<TParent, TJoined>(
-        JoinLateralClause<TParent, TJoined> $_join,
-        Sql $_expression,
+        JoinLateralClause<TParent, TJoined> $join,
+        Sql $expression,
     ): Sql {
         throw new \RuntimeException(
             'This database engine does not support lateral joins.',
@@ -399,7 +399,7 @@ abstract class Grammar extends \Illuminate\Database\Grammar {
     public function compileInsertGetId(
         string $table,
         dict<string, \HackCompat\Scalar> $values,
-        ?string $_sequence = null,
+        ?string $sequence,
     ): Sql {
         return $this->compileInsert($table, vec[$values]);
     }
@@ -509,7 +509,7 @@ abstract class Grammar extends \Illuminate\Database\Grammar {
     }
 
     protected function compileUpdateWithoutJoins(
-        UpdateComponents $_query,
+        UpdateComponents $query,
         Sql $table,
         Sql $columns,
         Sql $where,
@@ -579,7 +579,7 @@ abstract class Grammar extends \Illuminate\Database\Grammar {
     }
 
     protected function compileDeleteWithoutJoins(
-        DeleteComponents $_query,
+        DeleteComponents $query,
         Sql $table,
         Sql $where,
     ): Sql {
@@ -956,7 +956,7 @@ abstract class Grammar extends \Illuminate\Database\Grammar {
 
     // The cosine distance between the column and the bound vector.
     public function compileVectorDistanceExpression(
-        Sql $_column,
+        Sql $column,
         Sql $_vector,
     ): Sql {
         throw new \RuntimeException(
@@ -1165,7 +1165,10 @@ abstract class Grammar extends \Illuminate\Database\Grammar {
 
     // One part of a stored date or time, formatted so both engines compare
     // it with a text value.
-    abstract public function compileDatePart(DatePart $part, Sql $column): Sql;
+    abstract protected function compileDatePart(
+        DatePart $part,
+        Sql $column,
+    ): Sql;
 
     public function compileJsonEquals(
         Sql $document,

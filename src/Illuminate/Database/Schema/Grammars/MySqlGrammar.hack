@@ -194,7 +194,7 @@ class MySqlGrammar extends Grammar {
 
     protected function compileCreateTable(
         Blueprint $blueprint,
-        SchemaCommand $_command,
+        SchemaCommand $command,
     ): Sql {
         $structure = $this->getColumns($blueprint);
         $primary = $this->getCommandByName($blueprint, 'primary');
@@ -406,7 +406,7 @@ class MySqlGrammar extends Grammar {
     <<__Override>>
     public function compileDrop(
         Blueprint $blueprint,
-        SchemaCommand $_command,
+        SchemaCommand $command,
     ): Sql {
         return Sql::raw('drop table ')->then($this->wrapTable($blueprint));
     }
@@ -414,7 +414,7 @@ class MySqlGrammar extends Grammar {
     <<__Override>>
     public function compileDropIfExists(
         Blueprint $blueprint,
-        SchemaCommand $_command,
+        SchemaCommand $command,
     ): Sql {
         return Sql::raw('drop table if exists ')->then(
             $this->wrapTable($blueprint),
@@ -442,7 +442,7 @@ class MySqlGrammar extends Grammar {
     <<__Override>>
     public function compileDropPrimary(
         Blueprint $blueprint,
-        SchemaCommand $_command,
+        SchemaCommand $command,
     ): ?Sql {
         return Sql::raw('alter table ')
             ->then($this->wrapTable($blueprint))
@@ -588,47 +588,47 @@ class MySqlGrammar extends Grammar {
     }
 
     <<__Override>>
-    protected function typeTinyText(ColumnDefinition $_column): Sql {
+    protected function typeTinyText(ColumnDefinition $column): Sql {
         return Sql::raw('tinytext');
     }
 
     <<__Override>>
-    protected function typeText(ColumnDefinition $_column): Sql {
+    protected function typeText(ColumnDefinition $column): Sql {
         return Sql::raw('text');
     }
 
     <<__Override>>
-    protected function typeMediumText(ColumnDefinition $_column): Sql {
+    protected function typeMediumText(ColumnDefinition $column): Sql {
         return Sql::raw('mediumtext');
     }
 
     <<__Override>>
-    protected function typeLongText(ColumnDefinition $_column): Sql {
+    protected function typeLongText(ColumnDefinition $column): Sql {
         return Sql::raw('longtext');
     }
 
     <<__Override>>
-    protected function typeBigInteger(ColumnDefinition $_column): Sql {
+    protected function typeBigInteger(ColumnDefinition $column): Sql {
         return Sql::raw('bigint');
     }
 
     <<__Override>>
-    protected function typeInteger(ColumnDefinition $_column): Sql {
+    protected function typeInteger(ColumnDefinition $column): Sql {
         return Sql::raw('int');
     }
 
     <<__Override>>
-    protected function typeMediumInteger(ColumnDefinition $_column): Sql {
+    protected function typeMediumInteger(ColumnDefinition $column): Sql {
         return Sql::raw('mediumint');
     }
 
     <<__Override>>
-    protected function typeTinyInteger(ColumnDefinition $_column): Sql {
+    protected function typeTinyInteger(ColumnDefinition $column): Sql {
         return Sql::raw('tinyint');
     }
 
     <<__Override>>
-    protected function typeSmallInteger(ColumnDefinition $_column): Sql {
+    protected function typeSmallInteger(ColumnDefinition $column): Sql {
         return Sql::raw('smallint');
     }
 
@@ -642,7 +642,7 @@ class MySqlGrammar extends Grammar {
     }
 
     <<__Override>>
-    protected function typeDouble(ColumnDefinition $_column): Sql {
+    protected function typeDouble(ColumnDefinition $column): Sql {
         return Sql::raw('double');
     }
 
@@ -656,7 +656,7 @@ class MySqlGrammar extends Grammar {
     }
 
     <<__Override>>
-    protected function typeBoolean(ColumnDefinition $_column): Sql {
+    protected function typeBoolean(ColumnDefinition $column): Sql {
         return Sql::raw('tinyint(1)');
     }
 
@@ -673,12 +673,12 @@ class MySqlGrammar extends Grammar {
     }
 
     <<__Override>>
-    protected function typeJson(ColumnDefinition $_column): Sql {
+    protected function typeJson(ColumnDefinition $column): Sql {
         return Sql::raw('json');
     }
 
     <<__Override>>
-    protected function typeJsonb(ColumnDefinition $_column): Sql {
+    protected function typeJsonb(ColumnDefinition $column): Sql {
         return Sql::raw('json');
     }
 
@@ -761,17 +761,17 @@ class MySqlGrammar extends Grammar {
     }
 
     <<__Override>>
-    protected function typeUuid(ColumnDefinition $_column): Sql {
+    protected function typeUuid(ColumnDefinition $column): Sql {
         return Sql::raw('char(36)');
     }
 
     <<__Override>>
-    protected function typeIpAddress(ColumnDefinition $_column): Sql {
+    protected function typeIpAddress(ColumnDefinition $column): Sql {
         return Sql::raw('varchar(45)');
     }
 
     <<__Override>>
-    protected function typeMacAddress(ColumnDefinition $_column): Sql {
+    protected function typeMacAddress(ColumnDefinition $column): Sql {
         return Sql::raw('varchar(17)');
     }
 
@@ -811,7 +811,7 @@ class MySqlGrammar extends Grammar {
     }
 
     <<__Override>>
-    protected function typeComputed(ColumnDefinition $_column): Sql {
+    protected function typeComputed(ColumnDefinition $column): Sql {
         throw new \RuntimeException(
             'This database driver requires a type, see the virtualAs / storedAs modifiers.',
         );
@@ -866,7 +866,7 @@ class MySqlGrammar extends Grammar {
     }
 
     protected function modifyVirtualAs(
-        Blueprint $_blueprint,
+        Blueprint $blueprint,
         ColumnDefinition $column,
     ): ?Sql {
         $virtualAs = $column->virtualAs;
@@ -877,7 +877,7 @@ class MySqlGrammar extends Grammar {
     }
 
     protected function modifyStoredAs(
-        Blueprint $_blueprint,
+        Blueprint $blueprint,
         ColumnDefinition $column,
     ): ?Sql {
         $storedAs = $column->storedAs;
@@ -888,14 +888,14 @@ class MySqlGrammar extends Grammar {
     }
 
     protected function modifyUnsigned(
-        Blueprint $_blueprint,
+        Blueprint $blueprint,
         ColumnDefinition $column,
     ): ?Sql {
         return $column->unsigned ? Sql::raw(' unsigned') : null;
     }
 
     protected function modifyCharset(
-        Blueprint $_blueprint,
+        Blueprint $blueprint,
         ColumnDefinition $column,
     ): ?Sql {
         $charset = $column->charset;
@@ -905,7 +905,7 @@ class MySqlGrammar extends Grammar {
     }
 
     protected function modifyCollate(
-        Blueprint $_blueprint,
+        Blueprint $blueprint,
         ColumnDefinition $column,
     ): ?Sql {
         $collation = $column->collation;
@@ -915,7 +915,7 @@ class MySqlGrammar extends Grammar {
     }
 
     protected function modifyNullable(
-        Blueprint $_blueprint,
+        Blueprint $blueprint,
         ColumnDefinition $column,
     ): ?Sql {
         if ($column->virtualAs is null && $column->storedAs is null)
@@ -926,14 +926,14 @@ class MySqlGrammar extends Grammar {
     }
 
     protected function modifyInvisible(
-        Blueprint $_blueprint,
+        Blueprint $blueprint,
         ColumnDefinition $column,
     ): ?Sql {
         return $column->invisible ? Sql::raw(' invisible') : null;
     }
 
     protected function modifyDefault(
-        Blueprint $_blueprint,
+        Blueprint $blueprint,
         ColumnDefinition $column,
     ): ?Sql {
         $default = $column->default;
@@ -943,7 +943,7 @@ class MySqlGrammar extends Grammar {
     }
 
     protected function modifyOnUpdate(
-        Blueprint $_blueprint,
+        Blueprint $blueprint,
         ColumnDefinition $column,
     ): ?Sql {
         $onUpdate = $column->onUpdate;
@@ -967,14 +967,14 @@ class MySqlGrammar extends Grammar {
     }
 
     protected function modifyFirst(
-        Blueprint $_blueprint,
+        Blueprint $blueprint,
         ColumnDefinition $column,
     ): ?Sql {
         return $column->first ? Sql::raw(' first') : null;
     }
 
     protected function modifyAfter(
-        Blueprint $_blueprint,
+        Blueprint $blueprint,
         ColumnDefinition $column,
     ): ?Sql {
         $after = $column->after;
@@ -984,7 +984,7 @@ class MySqlGrammar extends Grammar {
     }
 
     protected function modifyComment(
-        Blueprint $_blueprint,
+        Blueprint $blueprint,
         ColumnDefinition $column,
     ): ?Sql {
         $comment = $column->comment;

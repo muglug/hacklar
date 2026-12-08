@@ -18,17 +18,17 @@ trait ForwardsModelQueries<TFields, TModel, TInsert, TUpdate> {
     <<__NeedsConcrete>>
     public static function addNestedHavingQuery(
         \Illuminate\Database\Query\Builder<TFields> $query,
-        bool $or = false,
+        string $boolean = 'and',
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->addNestedHavingQuery($query, $or);
+        return static::forwardedQuery()->addNestedHavingQuery($query, $boolean);
     }
 
     <<__NeedsConcrete>>
     public static function addNestedWhereQuery(
         \Illuminate\Database\Query\Builder<TFields> $query,
-        bool $or = false,
+        string $boolean = 'and',
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->addNestedWhereQuery($query, $or);
+        return static::forwardedQuery()->addNestedWhereQuery($query, $boolean);
     }
 
     <<__NeedsConcrete>>
@@ -41,12 +41,12 @@ trait ForwardsModelQueries<TFields, TModel, TInsert, TUpdate> {
     <<__NeedsConcrete>>
     public static function addWhereExistsQuery<TOther>(
         \Illuminate\Database\Query\Builder<TOther> $query,
-        bool $or = false,
+        string $boolean = 'and',
         bool $not = false,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
         return static::forwardedQuery()->addWhereExistsQuery<TOther>(
             $query,
-            $or,
+            $boolean,
             $not,
         );
     }
@@ -319,8 +319,9 @@ trait ForwardsModelQueries<TFields, TModel, TInsert, TUpdate> {
 
     <<__NeedsConcrete>>
     public static function dump(
+        mixed ...$args
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->dump();
+        return static::forwardedQuery()->dump(...$args);
     }
 
     <<__NeedsConcrete>>
@@ -691,30 +692,40 @@ trait ForwardsModelQueries<TFields, TModel, TInsert, TUpdate> {
 
     <<__NeedsConcrete>>
     public static function havingBetween<T as ?num>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
-        T $low,
-        T $high,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        (T, T) $values,
+        string $boolean = 'and',
+        bool $not = false,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->havingBetween<T>($key, $low, $high);
+        return static::forwardedQuery()->havingBetween<T>(
+            $column,
+            $values,
+            $boolean,
+            $not,
+        );
     }
 
     <<__NeedsConcrete>>
     public static function havingNested(
         (function(
             \Illuminate\Database\Eloquent\Builder<TFields, TModel>,
-        ): \Illuminate\Database\Query\Builder<TFields>) $group,
-        bool $or = false,
+        ): \Illuminate\Database\Query\Builder<TFields>) $callback,
+        string $boolean = 'and',
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->havingNested($group, $or);
+        return static::forwardedQuery()->havingNested($callback, $boolean);
     }
 
     <<__NeedsConcrete>>
     public static function havingNotBetween<T as ?num>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
-        T $low,
-        T $high,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        (T, T) $values,
+        string $boolean = 'and',
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->havingNotBetween<T>($key, $low, $high);
+        return static::forwardedQuery()->havingNotBetween<T>(
+            $column,
+            $values,
+            $boolean,
+        );
     }
 
     <<__NeedsConcrete>>
@@ -1156,21 +1167,19 @@ trait ForwardsModelQueries<TFields, TModel, TInsert, TUpdate> {
 
     <<__NeedsConcrete>>
     public static function orHavingBetween<T as ?num>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
-        T $low,
-        T $high,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        (T, T) $values,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->orHavingBetween<T>($key, $low, $high);
+        return static::forwardedQuery()->orHavingBetween<T>($column, $values);
     }
 
     <<__NeedsConcrete>>
     public static function orHavingNotBetween<T as ?num>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
-        T $low,
-        T $high,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        (T, T) $values,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
         return
-            static::forwardedQuery()->orHavingNotBetween<T>($key, $low, $high);
+            static::forwardedQuery()->orHavingNotBetween<T>($column, $values);
     }
 
     <<__NeedsConcrete>>
@@ -1281,23 +1290,23 @@ trait ForwardsModelQueries<TFields, TModel, TInsert, TUpdate> {
 
     <<__NeedsConcrete>>
     public static function orWhereBetween<T as ?num>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
-        T $low,
-        T $high,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        (T, T) $values,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->orWhereBetween<T>($key, $low, $high);
+        return static::forwardedQuery()->orWhereBetween<T>($column, $values);
     }
 
     <<__NeedsConcrete>>
     public static function orWhereBetweenColumns<T>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $low,
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $high,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        (
+            \HH\EnumClass\Label<TFields, \Hacklar\Column<T>>,
+            \HH\EnumClass\Label<TFields, \Hacklar\Column<T>>,
+        ) $values,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
         return static::forwardedQuery()->orWhereBetweenColumns<T>(
-            $key,
-            $low,
-            $high,
+            $column,
+            $values,
         );
     }
 
@@ -1591,13 +1600,13 @@ trait ForwardsModelQueries<TFields, TModel, TInsert, TUpdate> {
 
     <<__NeedsConcrete>>
     public static function orWhereLike<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
-        string $pattern,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        string $value,
         bool $caseSensitive = false,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
         return static::forwardedQuery()->orWhereLike<T>(
-            $key,
-            $pattern,
+            $column,
+            $value,
             $caseSensitive,
         );
     }
@@ -1671,31 +1680,30 @@ trait ForwardsModelQueries<TFields, TModel, TInsert, TUpdate> {
     public static function orWhereNot(
         (function(
             \Illuminate\Database\Eloquent\Builder<TFields, TModel>,
-        ): \Illuminate\Database\Query\Builder<TFields>) $group,
+        ): \Illuminate\Database\Query\Builder<TFields>) $column,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->orWhereNot($group);
+        return static::forwardedQuery()->orWhereNot($column);
     }
 
     <<__NeedsConcrete>>
     public static function orWhereNotBetween<T as ?num>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
-        T $low,
-        T $high,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        (T, T) $values,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return
-            static::forwardedQuery()->orWhereNotBetween<T>($key, $low, $high);
+        return static::forwardedQuery()->orWhereNotBetween<T>($column, $values);
     }
 
     <<__NeedsConcrete>>
     public static function orWhereNotBetweenColumns<T>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $low,
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $high,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        (
+            \HH\EnumClass\Label<TFields, \Hacklar\Column<T>>,
+            \HH\EnumClass\Label<TFields, \Hacklar\Column<T>>,
+        ) $values,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
         return static::forwardedQuery()->orWhereNotBetweenColumns<T>(
-            $key,
-            $low,
-            $high,
+            $column,
+            $values,
         );
     }
 
@@ -1724,13 +1732,13 @@ trait ForwardsModelQueries<TFields, TModel, TInsert, TUpdate> {
 
     <<__NeedsConcrete>>
     public static function orWhereNotLike<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
-        string $pattern,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        string $value,
         bool $caseSensitive = false,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
         return static::forwardedQuery()->orWhereNotLike<T>(
-            $key,
-            $pattern,
+            $column,
+            $value,
             $caseSensitive,
         );
     }
@@ -1868,26 +1876,26 @@ trait ForwardsModelQueries<TFields, TModel, TInsert, TUpdate> {
     <<__NeedsConcrete>>
     public static function orWhereValueBetween<T as \HackCompat\Scalar>(
         T $value,
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $low,
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $high,
+        (
+            \HH\EnumClass\Label<TFields, \Hacklar\Column<T>>,
+            \HH\EnumClass\Label<TFields, \Hacklar\Column<T>>,
+        ) $columns,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->orWhereValueBetween<T>(
-            $value,
-            $low,
-            $high,
-        );
+        return
+            static::forwardedQuery()->orWhereValueBetween<T>($value, $columns);
     }
 
     <<__NeedsConcrete>>
     public static function orWhereValueNotBetween<T as \HackCompat\Scalar>(
         T $value,
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $low,
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $high,
+        (
+            \HH\EnumClass\Label<TFields, \Hacklar\Column<T>>,
+            \HH\EnumClass\Label<TFields, \Hacklar\Column<T>>,
+        ) $columns,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
         return static::forwardedQuery()->orWhereValueNotBetween<T>(
             $value,
-            $low,
-            $high,
+            $columns,
         );
     }
 
@@ -2490,21 +2498,35 @@ trait ForwardsModelQueries<TFields, TModel, TInsert, TUpdate> {
 
     <<__NeedsConcrete>>
     public static function whereBetween<T as ?num>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
-        T $low,
-        T $high,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        (T, T) $values,
+        string $boolean = 'and',
+        bool $not = false,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->whereBetween<T>($key, $low, $high);
+        return static::forwardedQuery()->whereBetween<T>(
+            $column,
+            $values,
+            $boolean,
+            $not,
+        );
     }
 
     <<__NeedsConcrete>>
     public static function whereBetweenColumns<T>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $low,
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $high,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        (
+            \HH\EnumClass\Label<TFields, \Hacklar\Column<T>>,
+            \HH\EnumClass\Label<TFields, \Hacklar\Column<T>>,
+        ) $values,
+        string $boolean = 'and',
+        bool $not = false,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return
-            static::forwardedQuery()->whereBetweenColumns<T>($key, $low, $high);
+        return static::forwardedQuery()->whereBetweenColumns<T>(
+            $column,
+            $values,
+            $boolean,
+            $not,
+        );
     }
 
     <<__NeedsConcrete>>
@@ -2716,10 +2738,15 @@ trait ForwardsModelQueries<TFields, TModel, TInsert, TUpdate> {
 
     <<__NeedsConcrete>>
     public static function whereJsonContainsKey<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         vec<arraykey> $path,
+        bool $not = false,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->whereJsonContainsKey<T>($key, $path);
+        return static::forwardedQuery()->whereJsonContainsKey<T>(
+            $column,
+            $path,
+            $not,
+        );
     }
 
     <<__NeedsConcrete>>
@@ -2737,11 +2764,13 @@ trait ForwardsModelQueries<TFields, TModel, TInsert, TUpdate> {
 
     <<__NeedsConcrete>>
     public static function whereJsonDoesntContainKey<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         vec<arraykey> $path,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return
-            static::forwardedQuery()->whereJsonDoesntContainKey<T>($key, $path);
+        return static::forwardedQuery()->whereJsonDoesntContainKey<T>(
+            $column,
+            $path,
+        );
     }
 
     <<__NeedsConcrete>>
@@ -2764,16 +2793,6 @@ trait ForwardsModelQueries<TFields, TModel, TInsert, TUpdate> {
         \Hacklar\JsonScalar $expected,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
         return static::forwardedQuery()->whereJsonEq<T>($key, $path, $expected);
-    }
-
-    <<__NeedsConcrete>>
-    public static function whereJsonHasKey<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
-        vec<arraykey> $path,
-        bool $present = true,
-    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return
-            static::forwardedQuery()->whereJsonHasKey<T>($key, $path, $present);
     }
 
     <<__NeedsConcrete>>
@@ -2831,13 +2850,13 @@ trait ForwardsModelQueries<TFields, TModel, TInsert, TUpdate> {
 
     <<__NeedsConcrete>>
     public static function whereLike<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
-        string $pattern,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        string $value,
         bool $caseSensitive = false,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
         return static::forwardedQuery()->whereLike<T>(
-            $key,
-            $pattern,
+            $column,
+            $value,
             $caseSensitive,
         );
     }
@@ -2918,30 +2937,37 @@ trait ForwardsModelQueries<TFields, TModel, TInsert, TUpdate> {
     public static function whereNot(
         (function(
             \Illuminate\Database\Eloquent\Builder<TFields, TModel>,
-        ): \Illuminate\Database\Query\Builder<TFields>) $group,
+        ): \Illuminate\Database\Query\Builder<TFields>) $column,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->whereNot($group);
+        return static::forwardedQuery()->whereNot($column);
     }
 
     <<__NeedsConcrete>>
     public static function whereNotBetween<T as ?num>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
-        T $low,
-        T $high,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        (T, T) $values,
+        string $boolean = 'and',
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->whereNotBetween<T>($key, $low, $high);
+        return static::forwardedQuery()->whereNotBetween<T>(
+            $column,
+            $values,
+            $boolean,
+        );
     }
 
     <<__NeedsConcrete>>
     public static function whereNotBetweenColumns<T>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $low,
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $high,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        (
+            \HH\EnumClass\Label<TFields, \Hacklar\Column<T>>,
+            \HH\EnumClass\Label<TFields, \Hacklar\Column<T>>,
+        ) $values,
+        string $boolean = 'and',
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
         return static::forwardedQuery()->whereNotBetweenColumns<T>(
-            $key,
-            $low,
-            $high,
+            $column,
+            $values,
+            $boolean,
         );
     }
 
@@ -2970,13 +2996,13 @@ trait ForwardsModelQueries<TFields, TModel, TInsert, TUpdate> {
 
     <<__NeedsConcrete>>
     public static function whereNotLike<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
-        string $pattern,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        string $value,
         bool $caseSensitive = false,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
         return static::forwardedQuery()->whereNotLike<T>(
-            $key,
-            $pattern,
+            $column,
+            $value,
             $caseSensitive,
         );
     }
@@ -3144,13 +3170,13 @@ trait ForwardsModelQueries<TFields, TModel, TInsert, TUpdate> {
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         \Hacklar\Comparison $operator,
         \Illuminate\Database\Query\Builder<TOther> $query,
-        bool $or = false,
+        string $boolean,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
         return static::forwardedQuery()->whereSub<T, TOther>(
             $column,
             $operator,
             $query,
-            $or,
+            $boolean,
         );
     }
 
@@ -3187,23 +3213,34 @@ trait ForwardsModelQueries<TFields, TModel, TInsert, TUpdate> {
     <<__NeedsConcrete>>
     public static function whereValueBetween<T as \HackCompat\Scalar>(
         T $value,
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $low,
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $high,
+        (
+            \HH\EnumClass\Label<TFields, \Hacklar\Column<T>>,
+            \HH\EnumClass\Label<TFields, \Hacklar\Column<T>>,
+        ) $columns,
+        string $boolean = 'and',
+        bool $not = false,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return
-            static::forwardedQuery()->whereValueBetween<T>($value, $low, $high);
+        return static::forwardedQuery()->whereValueBetween<T>(
+            $value,
+            $columns,
+            $boolean,
+            $not,
+        );
     }
 
     <<__NeedsConcrete>>
     public static function whereValueNotBetween<T as \HackCompat\Scalar>(
         T $value,
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $low,
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $high,
+        (
+            \HH\EnumClass\Label<TFields, \Hacklar\Column<T>>,
+            \HH\EnumClass\Label<TFields, \Hacklar\Column<T>>,
+        ) $columns,
+        string $boolean = 'and',
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
         return static::forwardedQuery()->whereValueNotBetween<T>(
             $value,
-            $low,
-            $high,
+            $columns,
+            $boolean,
         );
     }
 
@@ -3212,13 +3249,13 @@ trait ForwardsModelQueries<TFields, TModel, TInsert, TUpdate> {
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         vec<float> $vector,
         float $maxDistance,
-        bool $or = false,
+        string $boolean = 'and',
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
         return static::forwardedQuery()->whereVectorDistanceLessThan<T>(
             $column,
             $vector,
             $maxDistance,
-            $or,
+            $boolean,
         );
     }
 
@@ -3255,19 +3292,19 @@ trait ForwardsModelQueries<TFields, TModel, TInsert, TUpdate> {
 
     <<__NeedsConcrete>>
     public static function withAggregate(
-        \Hacklar\RelationAggregate<TModel, mixed> ...$projections
+        \Hacklar\RelationAggregate<TModel, mixed> ...$relations
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->withAggregate(...$projections);
+        return static::forwardedQuery()->withAggregate(...$relations);
     }
 
     <<__NeedsConcrete>>
     public static function withAttributes<T as \HackCompat\Scalar>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $attributes,
         T $value,
         bool $asConditions = true,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
         return static::forwardedQuery()->withAttributes<T>(
-            $column,
+            $attributes,
             $value,
             $asConditions,
         );
@@ -3380,9 +3417,9 @@ trait ForwardsModelQueries<TFields, TModel, TInsert, TUpdate> {
 
     <<__NeedsConcrete>>
     public static function withSavepointIfNeeded<T>(
-        (function(): Awaitable<T>) $work,
+        (function(): Awaitable<T>) $scope,
     ): Awaitable<T> {
-        return static::forwardedQuery()->withSavepointIfNeeded<T>($work);
+        return static::forwardedQuery()->withSavepointIfNeeded<T>($scope);
     }
 
     <<__NeedsConcrete>>

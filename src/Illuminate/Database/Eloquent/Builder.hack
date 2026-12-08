@@ -109,12 +109,12 @@ abstract class Builder<TFields, TModel>
     // without the model's attribute mutators, and attributes given to the
     // maker take precedence.
     public function withAttributes<T as \HackCompat\Scalar>(
-        Label<TFields, \Hacklar\Column<T>> $column,
+        Label<TFields, \Hacklar\Column<T>> $attributes,
         T $value,
         bool $asConditions = true,
     ): this {
-        if ($asConditions) $this->where($column, $value);
-        $definition = $this->column($column);
+        if ($asConditions) $this->where($attributes, $value);
+        $definition = $this->column($attributes);
         $this->pendingAttributes[$definition->name()] =
             $definition->write($value);
         return $this;
@@ -174,10 +174,10 @@ abstract class Builder<TFields, TModel>
     // model, built without its single-parent constraints, as eager loading
     // builds it. Laravel takes the relation's method name.
     public function getRelation<TRelation>(
-        (function(TModel): TRelation) $relation,
+        (function(TModel): TRelation) $name,
     ): TRelation {
         return Relations\Relation::noConstraintsForRelation(
-            () ==> $relation($this->newModelInstance()),
+            () ==> $name($this->newModelInstance()),
         );
     }
 
@@ -800,7 +800,7 @@ abstract class Builder<TFields, TModel>
      * own shapes, and a model without insertable or updatable rows has
      * uninhabited row types, so these defaults cannot be reached for it.
      */
-    public function make(this::TInsert $_attributes): TModel {
+    public function make(this::TInsert $attributes): TModel {
         throw new \LogicException(
             \get_class($this).' has no typed rows for this method',
         );
@@ -851,8 +851,8 @@ abstract class Builder<TFields, TModel>
     }
 
     public function firstOrNew(
-        this::TInsert $_attributes,
-        ?this::TUpdate $_values = null,
+        this::TInsert $attributes,
+        ?this::TUpdate $values = null,
     ): Awaitable<TModel> {
         throw new \LogicException(
             \get_class($this).' has no typed rows for this method',
@@ -860,8 +860,8 @@ abstract class Builder<TFields, TModel>
     }
 
     public function firstOrCreate(
-        this::TInsert $_attributes,
-        ?this::TUpdate $_values = null,
+        this::TInsert $attributes,
+        ?this::TUpdate $values = null,
     ): Awaitable<TModel> {
         throw new \LogicException(
             \get_class($this).' has no typed rows for this method',
@@ -869,8 +869,8 @@ abstract class Builder<TFields, TModel>
     }
 
     public function updateOrCreate(
-        this::TInsert $_attributes,
-        this::TUpdate $_values,
+        this::TInsert $attributes,
+        this::TUpdate $values,
     ): Awaitable<TModel> {
         throw new \LogicException(
             \get_class($this).' has no typed rows for this method',
@@ -897,7 +897,7 @@ abstract class Builder<TFields, TModel>
         return $instance;
     }
 
-    public function update(this::TUpdate $_values): Awaitable<int> {
+    public function update(this::TUpdate $values): Awaitable<int> {
         throw new \LogicException(
             \get_class($this).' has no typed rows for this method',
         );
@@ -905,8 +905,8 @@ abstract class Builder<TFields, TModel>
 
     public function upsert(
         vec<this::TInsert> $values,
-        vec<\Hacklar\UpsertColumn<TFields>> $_uniqueBy,
-        ?vec<\Hacklar\UpsertColumn<TFields>> $_update = null,
+        vec<\Hacklar\UpsertColumn<TFields>> $uniqueBy,
+        ?vec<\Hacklar\UpsertColumn<TFields>> $update = null,
     ): Awaitable<int> {
         if (C\is_empty($values))
             return async {

@@ -12,9 +12,9 @@ use type Illuminate\Contracts\Database\Eloquent\CastsAttributes;
  */
 final abstract class AsEnumArrayObject {
     public static function of<TEnum as arraykey>(
-        \HH\enumname<TEnum> $enumName,
+        \HH\enumname<TEnum> $class,
     ): CastsAttributes<?string, ArrayObject<arraykey, TEnum>> {
-        $enum = \HH\classname_to_class($enumName);
+        $enum = \HH\classname_to_class($class);
         /* HAKANA_IGNORE[MixedAnyReturnStatement] assert() returns the enum's TEnum. */
         $member = (mixed $item): TEnum ==> $enum::assert($item);
         return new ValueCast(

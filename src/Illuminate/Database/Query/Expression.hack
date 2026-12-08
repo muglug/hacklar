@@ -10,7 +10,7 @@ final class Expression
     public function __construct(protected \Hacklar\Sql $value) {}
 
     public function getValue(
-        \Illuminate\Database\Grammar $_grammar,
+        \Illuminate\Database\Grammar $grammar,
     ): \Hacklar\Sql {
         return $this->value;
     }

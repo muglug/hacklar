@@ -71,14 +71,22 @@ final class ModelInfo
         return $values[$offset];
     }
 
-    public function offsetSet(string $_offset, mixed $_value): void {
+    public function offsetSet(
+        /* HAKANA_IGNORE[UnusedParameter] Laravel signature. */
+        string $offset,
+        /* HAKANA_IGNORE[UnusedParameter] Laravel signature. */
+        mixed $value,
+    ): void {
         throw new \LogicException(
             nameof self.' may not be mutated using array access.',
         );
     }
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function offsetUnset(string $_offset): void {
+    public function offsetUnset(
+        /* HAKANA_IGNORE[UnusedParameter] Laravel signature. */
+        string $offset,
+    ): void {
         throw new \LogicException(
             nameof self.' may not be mutated using array access.',
         );

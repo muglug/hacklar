@@ -50,14 +50,14 @@ final class DatabaseQueryBuilderClausesTest extends TestCase {
     }
 
     public function testWhereBetweens(): void {
-        $builder = self::users()->whereBetween(#id, 1, 2);
+        $builder = self::users()->whereBetween(#id, tuple(1, 2));
         self::assertSame(
             self::USERS.' WHERE `id` BETWEEN ? AND ?',
             self::sql($builder),
         );
         self::assertSame(vec[1, 2], $builder->getBindings());
 
-        $builder = self::users()->whereNotBetween(#id, 1, 2);
+        $builder = self::users()->whereNotBetween(#id, tuple(1, 2));
         self::assertSame(
             self::USERS.' WHERE `id` NOT BETWEEN ? AND ?',
             self::sql($builder),
@@ -65,13 +65,15 @@ final class DatabaseQueryBuilderClausesTest extends TestCase {
     }
 
     public function testWhereBetweenColumns(): void {
-        $builder = self::users()->whereBetweenColumns(#id, #score, #score);
+        $builder =
+            self::users()->whereBetweenColumns(#id, tuple(#score, #score));
         self::assertSame(
             self::USERS.' WHERE `id` BETWEEN `score` AND `score`',
             self::sql($builder),
         );
 
-        $builder = self::users()->whereNotBetweenColumns(#id, #score, #score);
+        $builder =
+            self::users()->whereNotBetweenColumns(#id, tuple(#score, #score));
         self::assertSame(
             self::USERS.' WHERE `id` NOT BETWEEN `score` AND `score`',
             self::sql($builder),
@@ -79,14 +81,14 @@ final class DatabaseQueryBuilderClausesTest extends TestCase {
     }
 
     public function testWhereValueBetween(): void {
-        $builder = self::users()->whereValueBetween(5, #id, #score);
+        $builder = self::users()->whereValueBetween(5, tuple(#id, #score));
         self::assertSame(
             self::USERS.' WHERE ? BETWEEN `id` AND `score`',
             self::sql($builder),
         );
         self::assertSame(vec[5], $builder->getBindings());
 
-        $builder = self::users()->whereValueNotBetween(5, #id, #score);
+        $builder = self::users()->whereValueNotBetween(5, tuple(#id, #score));
         self::assertSame(
             self::USERS.' WHERE ? NOT BETWEEN `id` AND `score`',
             self::sql($builder),
@@ -361,6 +363,7 @@ final class DatabaseQueryBuilderClausesTest extends TestCase {
             #score,
             Comparison::GT,
             self::posts()->select(#id)->where(#title, 'foo'),
+            'and',
         );
         self::assertSame(
             self::USERS.
@@ -415,7 +418,8 @@ final class DatabaseQueryBuilderClausesTest extends TestCase {
     }
 
     public function testHavingBetweens(): void {
-        $builder = self::users()->groupBy(#id)->havingBetween(#score, 1, 2);
+        $builder =
+            self::users()->groupBy(#id)->havingBetween(#score, tuple(1, 2));
         self::assertSame(
             self::USERS.
             ' WHERE 1 = 1 GROUP BY `id` HAVING `score` BETWEEN ? AND ?',
@@ -423,7 +427,8 @@ final class DatabaseQueryBuilderClausesTest extends TestCase {
         );
         self::assertSame(vec[1, 2], $builder->getBindings());
 
-        $builder = self::users()->groupBy(#id)->havingNotBetween(#score, 1, 2);
+        $builder =
+            self::users()->groupBy(#id)->havingNotBetween(#score, tuple(1, 2));
         self::assertSame(
             self::USERS.
             ' WHERE 1 = 1 GROUP BY `id` HAVING `score` NOT BETWEEN ? AND ?',
@@ -471,7 +476,7 @@ final class DatabaseQueryBuilderClausesTest extends TestCase {
             ->havingNested(
                 $q ==> $q->having(#score, 1, Comparison::GT)
                     ->orHaving(#score, 5, Comparison::LT),
-                true,
+                'or',
             );
         self::assertSame(
             self::USERS.
@@ -551,7 +556,7 @@ final class DatabaseQueryBuilderClausesTest extends TestCase {
             ->leftJoin(
                 self::posts(),
                 $j ==> $j->on(#id, #user_id)
-                    ->whereBetween(#rating, 1.0, 5.0)
+                    ->whereBetween(#rating, tuple(1.0, 5.0))
                     ->whereIn(#title, vec['a', 'b'])
                     ->whereColumn(#id, #user_id, Comparison::NE)
                     ->orOn(#score, #id),
@@ -823,7 +828,7 @@ final class DatabaseQueryBuilderClausesTest extends TestCase {
         $builder = self::users()->where(#email, 'foo')
             ->addNestedWhereQuery(
                 self::users()->where(#name, 'bar')->where(#score, 25),
-                true,
+                'or',
             );
         self::assertSame(
             self::USERS.
@@ -846,7 +851,7 @@ final class DatabaseQueryBuilderClausesTest extends TestCase {
     public function testAddWhereExistsQuery(): void {
         $builder = self::users()->addWhereExistsQuery(
             self::posts()->select(#id),
-            false,
+            'and',
             true,
         );
         self::assertSame(

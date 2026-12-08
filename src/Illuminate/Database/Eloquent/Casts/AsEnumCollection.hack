@@ -9,9 +9,9 @@ use type Illuminate\Support\Collection;
  */
 final abstract class AsEnumCollection {
     public static function of<TEnum as arraykey>(
-        \HH\enumname<TEnum> $enumName,
+        \HH\enumname<TEnum> $class,
     ): CastsAttributes<?string, Collection<arraykey, TEnum>> {
-        $enum = \HH\classname_to_class($enumName);
+        $enum = \HH\classname_to_class($class);
         return AsCollection::map(
             /* HAKANA_IGNORE[LessSpecificNestedAnyArgumentType] assert() returns the enum's TEnum. */
             (mixed $item) ==> $enum::assert($item),

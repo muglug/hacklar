@@ -34,9 +34,9 @@ trait QueriesRelationships<TFields, TModel> {
         $aggregateProjections = dict[];
 
     public function withAggregate(
-        RelationAggregate<TModel, mixed> ...$projections
+        RelationAggregate<TModel, mixed> ...$relations
     ): this {
-        foreach ($projections as $projection) {
+        foreach ($relations as $projection) {
             $alias = $projection->alias();
             $folded = Str\lowercase($alias);
             invariant(

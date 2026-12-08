@@ -165,7 +165,7 @@ abstract class HasOneOrManyThrough<
     <<__Override>>
     public function getRelationExistenceQuery<TParentFields>(
         TQuery $query,
-        \Illuminate\Database\Query\Builder<TParentFields> $_parentQuery,
+        \Illuminate\Database\Query\Builder<TParentFields> $parentQuery,
         ?Sql $columns = null,
     ): TQuery {
         if ($columns is nonnull) $query->selectRaw($columns);

@@ -37,7 +37,7 @@ final class PendingHasThroughRelationship<
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function has<TFields, TRelated, TValue>(
         AggregateRelationLabel<TIntermediate, TFields, TRelated, TValue>
-            $distantRelation,
+            $callback,
     ): Relations\HasManyThrough<
         TFields,
         TRelated,
@@ -50,7 +50,7 @@ final class PendingHasThroughRelationship<
             $this->localRelationship->newRelatedQuery($db)->getModel();
         $localKey = $this->localRelationship->getParentKeyName();
         $root = $this->rootModel;
-        $secondKey = $distantRelation->getRelatedKeyName();
+        $secondKey = $callback->getRelatedKeyName();
         return new Relations\HasManyThrough<
             TFields,
             TRelated,
@@ -58,13 +58,13 @@ final class PendingHasThroughRelationship<
             Builder<TFields, TRelated>,
             arraykey,
         >(
-            $distantRelation->newRelatedQuery($db),
+            $callback->newRelatedQuery($db),
             $this->root,
             $intermediate->getTable(),
             $this->localRelationship->getRelatedKeyName(),
             new Column<arraykey>($secondKey, $value ==> $value as arraykey),
             $localKey,
-            $distantRelation->getParentKeyName(),
+            $callback->getParentKeyName(),
             () ==> {
                 $value = $root->getAttributes()[$localKey] ?? null;
                 return $value is arraykey ? $value : null;

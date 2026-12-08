@@ -103,7 +103,7 @@ trait GuardsAttributes {
         );
     }
 
-    protected function isGuardableColumn(string $_key): bool {
+    protected function isGuardableColumn(string $key): bool {
         return false;
     }
 

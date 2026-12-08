@@ -100,18 +100,18 @@ trait HasEvents<TModel> {
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     <<__NeedsConcrete>>
     protected static function registerObserver(
-        ModelObserverDefinition<TModel> $observer,
+        ModelObserverDefinition<TModel> $class,
     ): void {
-        self::registerObservers(vec[$observer]);
+        self::registerObservers(vec[$class]);
     }
 
     // Laravel's filterModelEventResults: the listener responses without the
     // listeners that returned nothing.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     protected function filterModelEventResults(
-        vec<?EventDecision> $results,
+        vec<?EventDecision> $result,
     ): vec<EventDecision> {
-        return Vec\filter_nulls($results);
+        return Vec\filter_nulls($result);
     }
 
     <<__NeedsConcrete>>

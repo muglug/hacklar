@@ -148,22 +148,22 @@ final class ShowCommand extends DatabaseInspectionCommand {
     }
 
     protected async function displayForCli(
-        ShownPlatform $platform,
+        ShownPlatform $data,
         vec<ShownTable> $tables,
         ?vec<ShownView> $views,
     ): Awaitable<void> {
         $output = $this->getOutput();
-        $config = $platform['config'];
+        $config = $data['config'];
         await $this->newLine();
         await Components::twoColumnDetail(
             $output,
-            $platform['name'],
-            $platform['version'],
+            $data['name'],
+            $data['version'],
         );
         await Components::twoColumnDetail(
             $output,
             'Connection',
-            $platform['connection'],
+            $data['connection'],
         );
         foreach (
             dict[
@@ -182,9 +182,9 @@ final class ShowCommand extends DatabaseInspectionCommand {
         await Components::twoColumnDetail(
             $output,
             'Open Connections',
-            $platform['open_connections'] is null
+            $data['open_connections'] is null
                 ? null
-                : (string)$platform['open_connections'],
+                : (string)$data['open_connections'],
         );
         await Components::twoColumnDetail(
             $output,

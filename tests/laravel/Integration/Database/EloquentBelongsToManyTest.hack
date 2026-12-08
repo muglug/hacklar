@@ -385,8 +385,8 @@ final class EloquentBelongsToManyTest extends TestCase {
         await self::pivot($db, $post->id, $tag->id, '3');
 
         $relationTag = await $post->tags()
-            ->wherePivotNotBetween('flag', 1, 2)
-            ->orWherePivotNotBetween('flag', 3, 4)
+            ->wherePivotNotBetween('flag', tuple(1, 2))
+            ->orWherePivotNotBetween('flag', tuple(3, 4))
             ->first();
         self::assertSame($tag->getAttributes(), $relationTag?->getAttributes());
     }
@@ -402,7 +402,7 @@ final class EloquentBelongsToManyTest extends TestCase {
         await self::pivot($db, $post->id, 3, '2026');
 
         await $post->tags()
-            ->wherePivotBetween('flag', 2026, 2026)
+            ->wherePivotBetween('flag', tuple(2026, 2026))
             ->syncWithPivotValues($db, keyset[4], dict['flag' => '2026']);
         self::assertSame(
             vec[1, 2, 4],
@@ -410,7 +410,7 @@ final class EloquentBelongsToManyTest extends TestCase {
         );
 
         await $post->tags()
-            ->wherePivotNotBetween('flag', 2024, 2025)
+            ->wherePivotNotBetween('flag', tuple(2024, 2025))
             ->detach($db);
         self::assertSame(
             vec[1, 2],
@@ -418,7 +418,7 @@ final class EloquentBelongsToManyTest extends TestCase {
         );
 
         await $post->tags()
-            ->wherePivotBetween('flag', 2025, 2025)
+            ->wherePivotBetween('flag', tuple(2025, 2025))
             ->updateExistingPivot($db, 1, dict['flag' => 'updated']);
         self::assertSame(
             '2024',

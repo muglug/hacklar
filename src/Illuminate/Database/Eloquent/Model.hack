@@ -231,7 +231,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
         return $this->refreshes;
     }
 
-    public function fill(TUpdate $_attributes): this {
+    public function fill(TUpdate $attributes): this {
         throw new \LogicException('Model does not support mass assignment');
     }
 
@@ -1078,17 +1078,17 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
     // Laravel does; only a stored model can be incremented here, because
     // Laravel's unsaved case updates every row in the table.
     protected async function incrementOrDecrement<T as ?num>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
-        num $delta,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        num $amount,
     ): Awaitable<int> {
         invariant($this->exists, 'Only a stored model can be incremented');
         if (!await $this->dispatchModelEvent('updating')) return 0;
         $affected = await $this->newQueryWithoutScopes()
             ->whereRaw($this->setKeysForSaveQuery())
-            ->increment($key, $delta);
-        $name = $this->column($key)->name();
+            ->increment($column, $amount);
+        $name = $this->column($column)->name();
         $current = $this->getAttributes()[$name] ?? null;
-        $next = $current is num ? $current + $delta : $delta;
+        $next = $current is num ? $current + $amount : $amount;
         $this->setRawAttribute($name, $next is int ? $next : (float)$next);
         $this->syncOriginalAttribute($name);
         await $this->dispatchModelEvent('updated', false);
@@ -1557,18 +1557,18 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
     // and column as strings; here each projection is the typed
     // RelationAggregate a relation label builds, read with getAggregate().
     public async function loadAggregate(
-        \Hacklar\RelationAggregate<TModel, mixed> ...$projections
+        \Hacklar\RelationAggregate<TModel, mixed> ...$relations
     ): Awaitable<this> {
         $key = $this->getKey();
         if (
             !$this->exists ||
-            C\is_empty($projections) ||
+            C\is_empty($relations) ||
             !($key is int || $key is float || $key is string)
         )
             return $this;
         $loaded = await $this->newModelQuery()
             ->whereKey($key)
-            ->withAggregate(...$projections)
+            ->withAggregate(...$relations)
             ->first();
         if ($loaded is Model<_, _, _, _>)
             $this->relationAggregateValues = Dict\merge(

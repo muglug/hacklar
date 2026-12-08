@@ -28,7 +28,7 @@ final class MorphOne<
     use Concerns\SupportsDefaultModels<TModel, TParent>;
 
     // A new related model pointing at the parent, as the default result.
-    protected function newRelatedInstanceFor(TParent $_parent): TModel {
+    protected function newRelatedInstanceFor(TParent $parent): TModel {
         $instance = $this->query->newModelInstance();
         if ($this->getParentKey() is nonnull) ($this->associate)($instance);
         return $instance;

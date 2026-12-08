@@ -7,8 +7,8 @@ use type Illuminate\Support\Stringable;
 // Laravel's AsStringable: a text column as a Stringable.
 final abstract class AsStringable {
     public static function castUsing(
-        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
-        vec<string> $_arguments = vec[],
+        /* HAKANA_IGNORE[UnusedParameter] Laravel signature. */
+        vec<string> $arguments,
     ): CastsAttributes<?string, Stringable> {
         return new ValueCast(
             (?string $value) ==> new Stringable($value ?? ''),

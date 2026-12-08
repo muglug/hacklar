@@ -35,7 +35,7 @@ trait HasUniqueStringIds {
 
     protected function handleInvalidUniqueId(
         mixed $value,
-        ?string $_field,
+        ?string $field,
     ): noreturn {
         throw (new ModelNotFoundException())->setModel(
             \get_class($this),

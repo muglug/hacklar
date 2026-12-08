@@ -188,35 +188,35 @@ final class TableCommand extends DatabaseInspectionCommand {
             'comment' => ?string,
             'collation' => ?string,
             'engine' => ?string,
-        ) $table,
+        ) $data,
         vec<InspectedColumn> $columns,
         vec<InspectedIndex> $indexes,
         vec<InspectedForeignKey> $foreignKeys,
     ): Awaitable<void> {
         $output = $this->getOutput();
         await $this->newLine();
-        $comment = $table['comment'];
+        $comment = $data['comment'];
         await Components::twoColumnDetail(
             $output,
-            $table['schema_qualified_name'],
+            $data['schema_qualified_name'],
             $comment is nonnull && $comment !== '' ? $comment : null,
         );
         await Components::twoColumnDetail(
             $output,
             'Columns',
-            (string)$table['columns'],
+            (string)$data['columns'],
         );
-        $size = $table['size'];
+        $size = $data['size'];
         if ($size is nonnull)
             await Components::twoColumnDetail(
                 $output,
                 'Size',
                 Number::fileSize($size, 2),
             );
-        $engine = $table['engine'];
+        $engine = $data['engine'];
         if ($engine is nonnull && $engine !== '')
             await Components::twoColumnDetail($output, 'Engine', $engine);
-        $collation = $table['collation'];
+        $collation = $data['collation'];
         if ($collation is nonnull && $collation !== '')
             await Components::twoColumnDetail($output, 'Collation', $collation);
         await $this->newLine();

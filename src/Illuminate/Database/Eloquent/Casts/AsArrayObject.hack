@@ -11,8 +11,8 @@ use type Illuminate\Contracts\Database\Eloquent\CastsAttributes;
  */
 final abstract class AsArrayObject {
     public static function castUsing(
-        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
-        vec<string> $_arguments = vec[],
+        /* HAKANA_IGNORE[UnusedParameter] Laravel signature. */
+        vec<string> $arguments,
     ): CastsAttributes<?string, ArrayObject<arraykey, mixed>> {
         return new ValueCast(
             (?string $value) ==> {

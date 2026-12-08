@@ -410,18 +410,18 @@ async function integration(
     $notTwo = await $member->following()
         ->wherePivotNotIn('followed_id', vec[2])
         ->wherePivotNotNull('followed_id')
-        ->wherePivotBetween('followed_id', 1, 5)
+        ->wherePivotBetween('followed_id', tuple(1, 5))
         ->pluck(#id);
     $none = await $member->following()
         ->wherePivotNull('followed_id')
         ->pluck(#id);
     $excluded = await $member->following()
-        ->wherePivotNotBetween('followed_id', 1, 5)
+        ->wherePivotNotBetween('followed_id', tuple(1, 5))
         ->orWherePivotIn('followed_id', vec[99])
         ->orWherePivotNotIn('followed_id', vec[2, 3])
         ->orWherePivotNull('followed_id')
-        ->orWherePivotBetween('followed_id', 50, 60)
-        ->orWherePivotNotBetween('followed_id', 0, 2)
+        ->orWherePivotBetween('followed_id', tuple(50, 60))
+        ->orWherePivotNotBetween('followed_id', tuple(0, 2))
         ->pluck(#id);
     $any = await $member->following()
         ->wherePivotNull('followed_id')
@@ -479,7 +479,7 @@ async function integration(
     );
     $byRating = Models\Posts::query($db)->where(#rating, 1.25)
         ->where(#rating, null, \Hacklar\Comparison::NE)
-        ->whereBetween(#rating, 1.0, 2.0)
+        ->whereBetween(#rating, tuple(1.0, 2.0))
         ->whereIn(#rating, vec[null, 1.25]);
     $ratingSql = (clone $byRating)->toSql();
     check(
@@ -744,7 +744,7 @@ async function integration(
         'Keyset iteration takes precedence over prior order',
     );
     $branch = (clone $users)->whereIn(#id, vec[2, 3])
-        ->whereBetween(#score, 0, 5)
+        ->whereBetween(#score, tuple(0, 5))
         ->anyOf(
             $q ==> (clone $q)->whereLike(#name, 'Tw%')->where(#name, 'Three'),
         )
@@ -1467,13 +1467,14 @@ async function json_query_contract(
         'JSON null differs from a missing key and dots in names remain literal',
     );
     check(
-        await (clone $ordered)->whereJsonHasKey(#metadata, vec['other'])
+        await (clone $ordered)->whereJsonContainsKey(#metadata, vec['other'])
             ->pluck(#id) ===
             vec[21],
         'Present JSON null counts as a present key',
     );
     check(
-        await (clone $ordered)->whereJsonHasKey(#metadata, vec['other'], false)
+        await (clone $ordered)
+            ->whereJsonDoesntContainKey(#metadata, vec['other'])
             ->pluck(#id) ===
             vec[2, 22],
         'Detect missing keys in values and SQL NULL columns',

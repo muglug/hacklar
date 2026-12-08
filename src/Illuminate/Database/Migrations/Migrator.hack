@@ -544,14 +544,14 @@ final class Migrator {
 
     // The named connection (the migrator's own when null), through the
     // resolveConnectionsUsing() callback or the bound DatabaseManager.
-    public function resolveConnection(?string $name = null): Connection {
+    public function resolveConnection(?string $connection = null): Connection {
         $resolver = static::$connectionResolverCallback;
         if ($resolver is nonnull)
-            return $resolver($name ?? $this->connectionName);
-        if ($name is null) return $this->connection;
+            return $resolver($connection ?? $this->connectionName);
+        if ($connection is null) return $this->connection;
         return \Illuminate\Container\Container::getInstance()
             ->get<\Illuminate\Database\DatabaseManager>()
-            ->connection($name)
+            ->connection($connection)
             ->writer();
     }
 

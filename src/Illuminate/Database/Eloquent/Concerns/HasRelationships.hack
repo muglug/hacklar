@@ -30,7 +30,7 @@ trait HasRelationships<TModel> {
         TRelatedQuery as Builder<TRelatedFields, TRelated>,
         TKey as arraykey,
     >(
-        TRelatedQuery $query,
+        TRelatedQuery $related,
         string $through,
         string $firstKey,
         Hacklar\Column<TKey> $secondKey,
@@ -45,7 +45,7 @@ trait HasRelationships<TModel> {
     > {
         $localKey ??= $this->getKeyName();
         return $this->newHasOneThrough(
-            $query,
+            $related,
             $this->modelForRelations(),
             $through,
             $firstKey,
@@ -62,7 +62,7 @@ trait HasRelationships<TModel> {
         TRelatedQuery as Builder<TRelatedFields, TRelated>,
         TKey as arraykey,
     >(
-        TRelatedQuery $query,
+        TRelatedQuery $related,
         string $through,
         string $firstKey,
         Hacklar\Column<TKey> $secondKey,
@@ -77,7 +77,7 @@ trait HasRelationships<TModel> {
     > {
         $localKey ??= $this->getKeyName();
         return $this->newHasManyThrough(
-            $query,
+            $related,
             $this->modelForRelations(),
             $through,
             $firstKey,
@@ -238,7 +238,7 @@ trait HasRelationships<TModel> {
         TKey as ?arraykey,
         TCreate,
     >(
-        TRelatedQuery $query,
+        TRelatedQuery $related,
         Hacklar\Column<TKey> $foreignKey,
         string $localKey,
         (function(): ?TKey) $parentKey,
@@ -254,7 +254,7 @@ trait HasRelationships<TModel> {
         TCreate,
     > {
         return $this->newHasOne(
-            $query,
+            $related,
             $this->modelForRelations(),
             $foreignKey,
             $localKey,
@@ -315,7 +315,7 @@ trait HasRelationships<TModel> {
         TKey as ?arraykey,
         TCreate,
     >(
-        TRelatedQuery $query,
+        TRelatedQuery $related,
         Hacklar\Column<TKey> $foreignKey,
         string $localKey,
         (function(): ?TKey) $parentKey,
@@ -331,7 +331,7 @@ trait HasRelationships<TModel> {
         TCreate,
     > {
         return $this->newHasMany(
-            $query,
+            $related,
             $this->modelForRelations(),
             $foreignKey,
             $localKey,
@@ -561,7 +561,7 @@ trait HasRelationships<TModel> {
         TRelatedQuery as Builder<TRelatedFields, TRelated>,
         TKey as arraykey,
     >(
-        TRelatedQuery $query,
+        TRelatedQuery $related,
         string $foreignKey,
         Hacklar\Column<TKey> $ownerKey,
         string $relation,
@@ -575,7 +575,7 @@ trait HasRelationships<TModel> {
         TKey,
     > {
         return $this->newBelongsTo(
-            $query,
+            $related,
             $this->modelForRelations(),
             $foreignKey,
             $ownerKey,
@@ -785,7 +785,7 @@ trait HasRelationships<TModel> {
     >(
         TRelatedQuery $query,
         TParent $farParent,
-        string $through,
+        string $throughParent,
         string $firstKey,
         Hacklar\Column<TKey> $secondKey,
         string $localKey,
@@ -807,7 +807,7 @@ trait HasRelationships<TModel> {
         >(
             $query,
             $farParent,
-            $through,
+            $throughParent,
             $firstKey,
             $secondKey,
             $localKey,
@@ -825,7 +825,7 @@ trait HasRelationships<TModel> {
     >(
         TRelatedQuery $query,
         TParent $farParent,
-        string $through,
+        string $throughParent,
         string $firstKey,
         Hacklar\Column<TKey> $secondKey,
         string $localKey,
@@ -847,7 +847,7 @@ trait HasRelationships<TModel> {
         >(
             $query,
             $farParent,
-            $through,
+            $throughParent,
             $firstKey,
             $secondKey,
             $localKey,
@@ -1116,7 +1116,7 @@ trait HasRelationships<TModel> {
     // Laravel's propagateRelationAutoloadCallbackToRelation: the related
     // models loaded for the relation autoload their own relations, together.
     protected function propagateRelationAutoloadCallbackToRelation(
-        string $_key,
+        string $key,
         mixed $models,
     ): void {
         if (!$this->hasRelationAutoloadCallback()) return;
@@ -1296,10 +1296,8 @@ trait HasRelationships<TModel> {
         return $relation->read($this->relations[$relation->name()]['value']);
     }
 
-    public function relationLoaded(
-        Hacklar\NamedRelation<TModel> $relation,
-    ): bool {
-        return C\contains_key($this->relations, $relation->name());
+    public function relationLoaded(Hacklar\NamedRelation<TModel> $key): bool {
+        return C\contains_key($this->relations, $key->name());
     }
 
     /* HAKANA_IGNORE[UnusedReturnValue] Fluent model API. */
@@ -1378,16 +1376,14 @@ trait HasRelationships<TModel> {
         self::$lazyLoadingViolationCallback = $callback;
     }
 
-    protected function handleLazyLoadingViolation(string $relation): void {
+    protected function handleLazyLoadingViolation(string $key): void {
         $callback = self::$lazyLoadingViolationCallback;
         if ($callback is nonnull) {
-            $callback($this, $relation);
+            $callback($this, $key);
             return;
         }
-        throw new \Illuminate\Database\LazyLoadingViolationException(
-            $this,
-            $relation,
-        );
+        throw
+            new \Illuminate\Database\LazyLoadingViolationException($this, $key);
     }
 
     public function isRelation(string $key): bool {
@@ -1400,20 +1396,20 @@ trait HasRelationships<TModel> {
     }
 
     public async function getRelationValue<TValue>(
-        Hacklar\RelationLabel<TModel, TValue> $relation,
+        Hacklar\RelationLabel<TModel, TValue> $key,
     ): Awaitable<TValue> {
-        if ($this->relationLoaded($relation))
-            return $this->getRelation($relation);
-        if (await $this->attemptToAutoloadRelation($relation->name()))
-            return $this->getRelation($relation);
+        if ($this->relationLoaded($key))
+            return $this->getRelation($key);
+        if (await $this->attemptToAutoloadRelation($key->name()))
+            return $this->getRelation($key);
         if ($this->preventsLazyLoading)
-            $this->handleLazyLoadingViolation($relation->name());
+            $this->handleLazyLoadingViolation($key->name());
 
-        $value = await $relation->loadLazily($this->modelForRelations());
-        if ($this->relationLoaded($relation))
-            return $this->getRelation($relation);
+        $value = await $key->loadLazily($this->modelForRelations());
+        if ($this->relationLoaded($key))
+            return $this->getRelation($key);
 
-        $this->setRelation($relation, $value);
+        $this->setRelation($key, $value);
         return $value;
     }
 

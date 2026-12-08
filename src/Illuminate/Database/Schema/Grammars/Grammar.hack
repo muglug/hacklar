@@ -153,50 +153,50 @@ abstract class Grammar extends \Illuminate\Database\Grammar {
         );
     }
 
-    public function compileTableExists(?string $_schema, string $_table): ?Sql {
+    public function compileTableExists(?string $schema, string $table): ?Sql {
         return null;
     }
 
-    public function compileTables(?string $_schema): Sql {
+    public function compileTables(?string $schema): Sql {
         throw new \RuntimeException(
             'This database driver does not support retrieving tables.',
         );
     }
 
-    public function compileViews(?string $_schema): Sql {
+    public function compileViews(?string $schema): Sql {
         throw new \RuntimeException(
             'This database driver does not support retrieving views.',
         );
     }
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function compileTypes(?string $_schema): Sql {
+    public function compileTypes(?string $schema): Sql {
         throw new \RuntimeException(
             'This database driver does not support retrieving user-defined types.',
         );
     }
 
-    public function compileColumns(?string $_schema, string $_table): Sql {
+    public function compileColumns(?string $schema, string $table): Sql {
         throw new \RuntimeException(
             'This database driver does not support retrieving columns.',
         );
     }
 
-    public function compileIndexes(?string $_schema, string $_table): Sql {
+    public function compileIndexes(?string $schema, string $table): Sql {
         throw new \RuntimeException(
             'This database driver does not support retrieving indexes.',
         );
     }
 
-    public function compileForeignKeys(?string $_schema, string $_table): Sql {
+    public function compileForeignKeys(?string $schema, string $table): Sql {
         throw new \RuntimeException(
             'This database driver does not support retrieving foreign keys.',
         );
     }
 
     public function compileVectorIndex(
-        Blueprint $_blueprint,
-        SchemaCommand $_command,
+        Blueprint $blueprint,
+        SchemaCommand $command,
     ): Sql {
         throw new \RuntimeException(
             'The database driver in use does not support vector indexes.',
@@ -204,8 +204,8 @@ abstract class Grammar extends \Illuminate\Database\Grammar {
     }
 
     public function compileDropVectorIndex(
-        Blueprint $_blueprint,
-        SchemaCommand $_command,
+        Blueprint $blueprint,
+        SchemaCommand $command,
     ): Sql {
         throw new \RuntimeException(
             'The database driver in use does not support vector indexes.',
@@ -225,8 +225,8 @@ abstract class Grammar extends \Illuminate\Database\Grammar {
     }
 
     public function compileChange(
-        Blueprint $_blueprint,
-        SchemaCommand $_command,
+        Blueprint $blueprint,
+        SchemaCommand $command,
     ): vec<Sql> {
         throw new \RuntimeException(
             'This database driver does not support modifying columns.',
@@ -234,8 +234,8 @@ abstract class Grammar extends \Illuminate\Database\Grammar {
     }
 
     public function compileFulltext(
-        Blueprint $_blueprint,
-        SchemaCommand $_command,
+        Blueprint $blueprint,
+        SchemaCommand $command,
     ): Sql {
         throw new \RuntimeException(
             'This database driver does not support fulltext index creation.',
@@ -243,8 +243,8 @@ abstract class Grammar extends \Illuminate\Database\Grammar {
     }
 
     public function compileDropFullText(
-        Blueprint $_blueprint,
-        SchemaCommand $_command,
+        Blueprint $blueprint,
+        SchemaCommand $command,
     ): Sql {
         throw new \RuntimeException(
             'This database driver does not support fulltext index removal.',
@@ -309,8 +309,8 @@ abstract class Grammar extends \Illuminate\Database\Grammar {
     }
 
     public function compileDropForeign(
-        Blueprint $_blueprint,
-        SchemaCommand $_command,
+        Blueprint $blueprint,
+        SchemaCommand $command,
     ): ?Sql {
         throw new \RuntimeException(
             'This database driver does not support dropping foreign keys.',
@@ -552,19 +552,19 @@ abstract class Grammar extends \Illuminate\Database\Grammar {
         );
     }
 
-    protected function typeComputed(ColumnDefinition $_column): Sql {
+    protected function typeComputed(ColumnDefinition $column): Sql {
         throw new \RuntimeException(
             'This database driver does not support the computed type.',
         );
     }
 
-    protected function typeVector(ColumnDefinition $_column): Sql {
+    protected function typeVector(ColumnDefinition $column): Sql {
         throw new \RuntimeException(
             'This database driver does not support the vector type.',
         );
     }
 
-    protected function typeTsvector(ColumnDefinition $_column): Sql {
+    protected function typeTsvector(ColumnDefinition $column): Sql {
         throw new \RuntimeException(
             'This database driver does not support the tsvector type.',
         );

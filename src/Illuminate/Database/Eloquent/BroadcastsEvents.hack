@@ -171,7 +171,7 @@ trait BroadcastsEvents<TFields, TInsert, TUpdate, TModel as BroadcastableModel>
         return new BroadcastableModelEventOccurred($this, $event);
     }
 
-    public function broadcastOn(string $_event): vec<Channel> {
+    public function broadcastOn(string $event): vec<Channel> {
         return vec[new PrivateChannel($this)];
     }
 

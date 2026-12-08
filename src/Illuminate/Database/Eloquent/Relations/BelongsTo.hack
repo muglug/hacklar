@@ -131,7 +131,8 @@ final class BelongsTo<
     // table.
     public function getRelationExistenceQueryForSelfRelation<TParentFields>(
         TQuery $query,
-        \Illuminate\Database\Query\Builder<TParentFields> $_parentQuery,
+        /* HAKANA_IGNORE[UnusedParameter] Laravel signature. */
+        \Illuminate\Database\Query\Builder<TParentFields> $parentQuery,
         ?Sql $columns = null,
     ): TQuery {
         if ($columns is nonnull) $query->selectRaw($columns);
@@ -168,7 +169,7 @@ final class BelongsTo<
         return await $this->first() ?? $this->getDefaultFor($this->parent);
     }
 
-    protected function newRelatedInstanceFor(TParent $_parent): TModel {
+    protected function newRelatedInstanceFor(TParent $parent): TModel {
         return $this->query->newModelInstance();
     }
 

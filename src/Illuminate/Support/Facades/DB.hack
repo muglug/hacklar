@@ -334,12 +334,12 @@ final class DB extends Facade {
     }
 
     public static function hasCommitId(
-        string $_value,
-        int $_wait = 0,
+        string $value,
+        int $wait = 0,
     ): Awaitable<bool> {
         return static::getFacadeRoot()->connection()
             ->writer()
-            ->hasCommitId($_value, $_wait);
+            ->hasCommitId($value, $wait);
     }
 
     public static function hasDirectConnection(): bool {
@@ -387,11 +387,11 @@ final class DB extends Facade {
     }
 
     public static function mergeCommitIds(
-        vec<string> $_values,
+        vec<string> $values,
     ): Awaitable<string> {
         return static::getFacadeRoot()->connection()
             ->writer()
-            ->mergeCommitIds($_values);
+            ->mergeCommitIds($values);
     }
 
     public static function owns(\Hacklar\Transaction $tx): bool {
@@ -563,9 +563,9 @@ final class DB extends Facade {
     }
 
     public static function setPdo(
-        \Hacklar\Driver $driver,
+        \Hacklar\Driver $pdo,
     ): \Illuminate\Database\Connection {
-        return static::getFacadeRoot()->connection()->writer()->setPdo($driver);
+        return static::getFacadeRoot()->connection()->writer()->setPdo($pdo);
     }
 
     public static function setPostProcessor(
@@ -585,11 +585,10 @@ final class DB extends Facade {
     }
 
     public static function setReadPdo(
-        ?\Illuminate\Database\Connection $reader,
+        ?\Illuminate\Database\Connection $pdo,
     ): \Illuminate\Database\Connection {
-        return static::getFacadeRoot()->connection()
-            ->writer()
-            ->setReadPdo($reader);
+        return
+            static::getFacadeRoot()->connection()->writer()->setReadPdo($pdo);
     }
 
     public static function setReadPdoConfig(

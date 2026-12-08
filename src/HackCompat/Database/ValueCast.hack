@@ -2,7 +2,7 @@ namespace HackCompat\Database;
 
 /**
  * A value cast built from two callbacks, for the casts Laravel returns as
- * anonymous CastsAttributes classes from castUsing(). The stored form is
+ * anonymous CastsAttributes classes from castUsing(vec[]). The stored form is
  * returned from a pure callback, as CastsAttributes::set() requires.
  */
 final class ValueCast<TStored, TValue as nonnull>

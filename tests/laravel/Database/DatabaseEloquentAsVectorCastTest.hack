@@ -20,18 +20,18 @@ final class DatabaseEloquentAsVectorCastTest extends TestCase {
     public function testGetDecodesTextVector(): void {
         self::assertSame(
             vec[0.5, -1.25, 3.0],
-            AsVector::castUsing()->get('[0.5,-1.25,3]'),
+            AsVector::castUsing(vec[])->get('[0.5,-1.25,3]'),
         );
     }
 
     public function testGetReturnsNullForNullValue(): void {
-        self::assertSame(vec[], AsVector::castUsing()->get(null));
+        self::assertSame(vec[], AsVector::castUsing(vec[])->get(null));
     }
 
     public function testSetOnPostgresStoresJson(): void {
         self::assertSame(
             '[0.5,-1.25,3.75]',
-            AsVector::castUsing()->set(vec[0.5, -1.25, 3.75]),
+            AsVector::castUsing(vec[])->set(vec[0.5, -1.25, 3.75]),
         );
     }
 
@@ -39,12 +39,12 @@ final class DatabaseEloquentAsVectorCastTest extends TestCase {
         $values = new Collection(vec[1.0, 2.5]);
         self::assertSame(
             '[1.0,2.5]',
-            AsVector::castUsing()->set(vec($values->all())),
+            AsVector::castUsing(vec[])->set(vec($values->all())),
         );
     }
 
     public function testVectorCanBeReadBackBeforeSavingOnPostgres(): void {
-        $cast = AsVector::castUsing();
+        $cast = AsVector::castUsing(vec[]);
         self::assertSame(
             vec[0.5, -1.25, 3.75],
             $cast->get($cast->set(vec[0.5, -1.25, 3.75])),

@@ -11,8 +11,8 @@ use type Illuminate\Support\Collection;
  */
 final abstract class AsCollection {
     public static function castUsing(
-        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
-        vec<string> $_arguments = vec[],
+        /* HAKANA_IGNORE[UnusedParameter] Laravel signature. */
+        vec<string> $arguments,
     ): CastsAttributes<?string, Collection<arraykey, mixed>> {
         return self::map(($item) ==> $item, ($item)[] ==> $item);
     }

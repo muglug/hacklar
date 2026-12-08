@@ -70,23 +70,29 @@ final class ShowModelCommand extends DatabaseInspectionCommand {
         );
     }
 
-    protected async function displayJson(ModelInfo $info): Awaitable<void> {
+    protected async function displayJson(
+        ModelInfo $modelData,
+    ): Awaitable<void> {
         await $this->getOutput()
-            ->writeln((string)\json_encode($info->toArray()));
+            ->writeln((string)\json_encode($modelData->toArray()));
     }
 
-    protected async function displayCli(ModelInfo $info): Awaitable<void> {
+    protected async function displayCli(ModelInfo $modelData): Awaitable<void> {
         $output = $this->getOutput();
         await $this->newLine();
-        await Components::twoColumnDetail($output, $info->class);
-        await Components::twoColumnDetail($output, 'Database', $info->database);
-        await Components::twoColumnDetail($output, 'Table', $info->table);
-        $policy = $info->policy;
+        await Components::twoColumnDetail($output, $modelData->class);
+        await Components::twoColumnDetail(
+            $output,
+            'Database',
+            $modelData->database,
+        );
+        await Components::twoColumnDetail($output, 'Table', $modelData->table);
+        $policy = $modelData->policy;
         if ($policy is nonnull)
             await Components::twoColumnDetail($output, 'Policy', $policy);
         await $this->newLine();
         await Components::twoColumnDetail($output, 'Attributes', 'type / cast');
-        foreach ($info->attributes as $attribute) {
+        foreach ($modelData->attributes as $attribute) {
             $flags = vec[];
             if ($attribute['increments']) $flags[] = 'increments';
             if ($attribute['unique'] ?? false) $flags[] = 'unique';
@@ -109,7 +115,7 @@ final class ShowModelCommand extends DatabaseInspectionCommand {
         }
         await $this->newLine();
         await Components::twoColumnDetail($output, 'Relations');
-        foreach ($info->relations as $relation)
+        foreach ($modelData->relations as $relation)
             await Components::twoColumnDetail(
                 $output,
                 $relation['name'].' '.$relation['type'],
@@ -117,7 +123,7 @@ final class ShowModelCommand extends DatabaseInspectionCommand {
             );
         await $this->newLine();
         await Components::twoColumnDetail($output, 'Events');
-        foreach ($info->events as $event)
+        foreach ($modelData->events as $event)
             await Components::twoColumnDetail(
                 $output,
                 $event['event'],
@@ -125,7 +131,7 @@ final class ShowModelCommand extends DatabaseInspectionCommand {
             );
         await $this->newLine();
         await Components::twoColumnDetail($output, 'Observers');
-        foreach ($info->observers as $observer)
+        foreach ($modelData->observers as $observer)
             await Components::twoColumnDetail(
                 $output,
                 $observer['event'],

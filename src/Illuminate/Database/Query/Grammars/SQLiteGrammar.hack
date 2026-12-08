@@ -58,7 +58,7 @@ final class SQLiteGrammar extends Grammar {
     }
 
     <<__Override>>
-    public function compileDatePart(DatePart $part, Sql $column): Sql {
+    protected function compileDatePart(DatePart $part, Sql $column): Sql {
         switch ($part) {
             case DatePart::Date:
                 $format = Sql::raw("strftime('%%Y-%%m-%%d', ");

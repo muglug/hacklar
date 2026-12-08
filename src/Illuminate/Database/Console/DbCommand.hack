@@ -165,11 +165,11 @@ final class DbCommand extends \Illuminate\Console\Command {
 
     // The arguments whose settings are present and not empty.
     protected function getOptionalArguments(
-        dict<string, string> $arguments,
+        dict<string, string> $args,
         dict<string, string> $connection,
     ): vec<string> {
         return vec(Dict\filter_with_key(
-            $arguments,
+            $args,
             ($key, $_) ==> ($connection[$key] ?? '') !== '',
         ));
     }

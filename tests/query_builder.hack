@@ -137,57 +137,58 @@ async function query_builder_tests(): Awaitable<void> {
         'orWhereNotIn',
     );
     await expect_ids(
-        $q()->where(#id, 2)->orWhereBetween(#score, 4, 6),
+        $q()->where(#id, 2)->orWhereBetween(#score, tuple(4, 6)),
         vec[2, 4],
         'orWhereBetween',
     );
     await expect_ids(
-        $q()->whereNotBetween(#score, 1, 10),
+        $q()->whereNotBetween(#score, tuple(1, 10)),
         vec[1, 2, 3],
         'whereNotBetween',
     );
     await expect_ids(
-        $q()->where(#id, 4)->orWhereNotBetween(#score, 0, 10),
+        $q()->where(#id, 4)->orWhereNotBetween(#score, tuple(0, 10)),
         vec[1, 4],
         'orWhereNotBetween',
     );
     await expect_ids(
-        $q()->whereBetweenColumns(#id, #score, #score),
+        $q()->whereBetweenColumns(#id, tuple(#score, #score)),
         vec[],
         'whereBetweenColumns',
     );
     await expect_ids(
-        $q()->where(#id, 1)->orWhereBetweenColumns(#score, #id, #id),
+        $q()->where(#id, 1)->orWhereBetweenColumns(#score, tuple(#id, #id)),
         vec[1],
         'orWhereBetweenColumns',
     );
     await expect_ids(
-        $q()->whereNotBetweenColumns(#score, #id, #id),
+        $q()->whereNotBetweenColumns(#score, tuple(#id, #id)),
         vec[1, 2, 3, 4],
         'whereNotBetweenColumns',
     );
     await expect_ids(
-        $q()->where(#id, 2)->orWhereNotBetweenColumns(#id, #score, #score),
+        $q()->where(#id, 2)
+            ->orWhereNotBetweenColumns(#id, tuple(#score, #score)),
         vec[1, 2, 3, 4],
         'orWhereNotBetweenColumns',
     );
     await expect_ids(
-        $q()->whereValueBetween(3, #id, #score),
+        $q()->whereValueBetween(3, tuple(#id, #score)),
         vec[1],
         'whereValueBetween',
     );
     await expect_ids(
-        $q()->where(#id, 2)->orWhereValueBetween(3, #id, #score),
+        $q()->where(#id, 2)->orWhereValueBetween(3, tuple(#id, #score)),
         vec[1, 2],
         'orWhereValueBetween',
     );
     await expect_ids(
-        $q()->whereValueNotBetween(3, #id, #score),
+        $q()->whereValueNotBetween(3, tuple(#id, #score)),
         vec[2, 3, 4],
         'whereValueNotBetween',
     );
     await expect_ids(
-        $q()->where(#id, 1)->orWhereValueNotBetween(3, #id, #score),
+        $q()->where(#id, 1)->orWhereValueNotBetween(3, tuple(#id, #score)),
         vec[1, 2, 3, 4],
         'orWhereValueNotBetween',
     );
@@ -833,16 +834,19 @@ async function query_builder_round_two(Hacklar\Executor $db): Awaitable<void> {
         'orHaving',
     );
     invariant(
-        await $authors($grouped()->havingBetween(#user_id, 2, 5)) === vec[2],
+        await $authors($grouped()->havingBetween(#user_id, tuple(2, 5))) ===
+            vec[2],
         'havingBetween',
     );
     invariant(
-        await $authors($grouped()->havingNotBetween(#user_id, 2, 5)) === vec[1],
+        await $authors($grouped()->havingNotBetween(#user_id, tuple(2, 5))) ===
+            vec[1],
         'havingNotBetween',
     );
     invariant(
         await $authors(
-            $grouped()->having(#user_id, 9)->orHavingBetween(#user_id, 1, 1),
+            $grouped()->having(#user_id, 9)
+                ->orHavingBetween(#user_id, tuple(1, 1)),
         ) ===
             vec[1],
         'orHavingBetween',
@@ -850,7 +854,7 @@ async function query_builder_round_two(Hacklar\Executor $db): Awaitable<void> {
     invariant(
         await $authors(
             $grouped()->having(#user_id, 9)
-                ->orHavingNotBetween(#user_id, 1, 1),
+                ->orHavingNotBetween(#user_id, tuple(1, 1)),
         ) ===
             vec[2],
         'orHavingNotBetween',
@@ -882,7 +886,7 @@ async function query_builder_round_two(Hacklar\Executor $db): Awaitable<void> {
             $grouped()->having(#user_id, 9)
                 ->havingNested(
                     $n ==> $n->having(#user_id, 1)->orHaving(#user_id, 2),
-                    true,
+                    'or',
                 ),
         ) ===
             vec[1, 2],
