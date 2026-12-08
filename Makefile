@@ -365,6 +365,13 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseEloquentAsBinaryCastTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseEloquentAsVectorCastTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/ModelInspectorTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseEloquentModelTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseEloquentIntegrationTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/EloquentModelLoadCountTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/EloquentModelLoadSumTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/EloquentModelLoadMaxTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/EloquentModelLoadMinTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/EloquentPushTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/View/ViewEngineResolverTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/View/ViewFileViewFinderTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/View/ViewFactoryTest.hack

@@ -122,6 +122,68 @@ trait QueriesRelationships<TFields, TModel> {
         );
     }
 
+    // Laravel's whereBelongsTo: rows the related model owns through the
+    // relation. Laravel guesses the relation from the model's class and also
+    // takes a collection; here the relation label is required and the
+    // related model is one model. The match is a related-row existence
+    // check, so it also works through pivot and through tables.
+    public function whereBelongsTo<TRelatedFields, TRelated, TResult>(
+        TRelated $related,
+        AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
+            $relationshipName,
+        string $boolean = 'and',
+    ): this {
+        $scope = self::relatedKeyScope<TRelatedFields, TRelated>($related);
+        return $boolean === 'or'
+            ? $this->orWhereHas($relationshipName, $scope)
+            : $this->whereHas($relationshipName, $scope);
+    }
+
+    public function orWhereBelongsTo<TRelatedFields, TRelated, TResult>(
+        TRelated $related,
+        AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
+            $relationshipName,
+    ): this {
+        return $this->whereBelongsTo($related, $relationshipName, 'or');
+    }
+
+    // Laravel's whereAttachedTo: rows attached to the related model through
+    // a many-to-many relation; the same check as whereBelongsTo().
+    public function whereAttachedTo<TRelatedFields, TRelated, TResult>(
+        TRelated $related,
+        AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
+            $relationshipName,
+        string $boolean = 'and',
+    ): this {
+        return $this->whereBelongsTo($related, $relationshipName, $boolean);
+    }
+
+    public function orWhereAttachedTo<TRelatedFields, TRelated, TResult>(
+        TRelated $related,
+        AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
+            $relationshipName,
+    ): this {
+        return $this->whereBelongsTo($related, $relationshipName, 'or');
+    }
+
+    private static function relatedKeyScope<TRelatedFields, TRelated>(
+        TRelated $related,
+    ): (function(
+        \Illuminate\Database\Eloquent\Builder<TRelatedFields, TRelated>,
+    ): mixed) {
+        $key = $related is \HackCompat\Database\EloquentModel
+            ? $related->getKey()
+            : null;
+        if (!($key is int || $key is float || $key is string))
+            throw new \InvalidArgumentException(
+                'The related model must have a primary key value',
+            );
+        return (
+            \Illuminate\Database\Eloquent\Builder<TRelatedFields, TRelated>
+                $query,
+        ) ==> $query->whereKey($key);
+    }
+
     public function whereDoesntHave<TRelatedFields, TRelated, TResult>(
         AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
             $relation,

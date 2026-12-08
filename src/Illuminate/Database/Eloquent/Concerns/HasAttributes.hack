@@ -48,6 +48,24 @@ trait HasAttributes<TFields> {
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[];
     public static bool $snakeAttributes = true;
+    private static ?\Illuminate\Encryption\Encrypter $encrypter = null;
+
+    // Laravel's encryptUsing: the encrypter for encrypted columns, or null
+    // for the configured one. Generated encrypted columns also rotate keys,
+    // which needs the concrete Encrypter rather than the contract.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public static function encryptUsing(
+        ?\Illuminate\Encryption\Encrypter $encrypter,
+    ): void {
+        self::$encrypter = $encrypter;
+    }
+
+    // The encrypter set with encryptUsing(), or one from APP_KEY, where
+    // Laravel falls back to the Crypt facade.
+    public static function currentEncrypter(
+    ): \Illuminate\Encryption\Encrypter {
+        return self::$encrypter ?? \Hacklar\EncryptionConfig::configured();
+    }
 
     abstract protected function column<T>(
         Label<TFields, \Hacklar\Column<T>> $key,
@@ -976,9 +994,7 @@ trait HasAttributes<TFields> {
         if (
             $cast is nonnull &&
             Str\starts_with($cast, 'encrypted') &&
-            !C\is_empty(
-                \Hacklar\EncryptionConfig::configured()->getPreviousKeys(),
-            )
+            !C\is_empty(static::currentEncrypter()->getPreviousKeys())
         ) return false;
         if ($cast is nonnull) {
             $current = $this->castAttribute($key, $attribute);

@@ -553,7 +553,7 @@ def render(path):
     def encode(value, allowed):
         args = f"Shapes::toDict(${value}), {allowed}"
         if encrypted:
-            return rf"Hacklar\EncryptedColumns::fields({args}, {cls}Query::ENCRYPTED, \Hacklar\EncryptionConfig::configured())"
+            return rf"Hacklar\EncryptedColumns::fields({args}, {cls}Query::ENCRYPTED, \Illuminate\Database\Eloquent\Model::currentEncrypter())"
         return rf"Hacklar\Writes::fields({args})"
     units = {}
     def unit(name, imports=""):
@@ -642,7 +642,7 @@ def render(path):
     for name, typ, nullable, _ in fields:
         decode = scalar_decode(typ)
         if name in encrypted:
-            decode = "\\Hacklar\\EncryptionConfig::configured()->decryptString($v as string)"
+            decode = "\\Illuminate\\Database\\Eloquent\\Model::currentEncrypter()->decryptString($v as string)"
             if encrypted[name] != "string":
                 decode = f"Hacklar\\EncryptedColumns::json({decode}) as {formats[encrypted[name]].replace('mixed', '_').replace('arraykey', '_')}"
         if nullable:
@@ -651,7 +651,7 @@ def render(path):
         encoder = ""
         if name in encrypted:
             plain = "$v" if encrypted[name] == "string" else "(\\json_encode($v) as string)"
-            write = f"\\Hacklar\\EncryptionConfig::configured()->encryptString({plain})"
+            write = f"\\Illuminate\\Database\\Eloquent\\Model::currentEncrypter()->encryptString({plain})"
             if nullable:
                 write = "$v is null ? null : " + write
             encoder = f", ($v)[defaults] ==> {write}"
@@ -924,7 +924,7 @@ def render(path):
         if encrypted and update:
             key_values = ", ".join(f"'{key}' => ${key}" for key in pk)
             emit("", rf"  public static function rotateEncryption(\Illuminate\Database\Connection $db, {args}): Awaitable<bool> {{",
-                 rf"    return Hacklar\EncryptedColumns::rotate($db, \Hacklar\EncryptionConfig::configured(), {cls}Query::TABLE, dict[{key_values}], \HH\Lib\Vec\keys({cls}Query::ENCRYPTED));", "  }")
+                 rf"    return Hacklar\EncryptedColumns::rotate($db, \Illuminate\Database\Eloquent\Model::currentEncrypter(), {cls}Query::TABLE, dict[{key_values}], \HH\Lib\Vec\keys({cls}Query::ENCRYPTED));", "  }")
     if insert:
         emit("", f"  private static function fields({cls}Insert $row): dict<string, \\HackCompat\\Scalar> {{",
              *([f"    $row['{pk[0]}'] ??= {KEY_GENERATORS[generated_key]};"] if generated_key else []),
