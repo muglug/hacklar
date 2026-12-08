@@ -63,6 +63,20 @@ final class Storage extends Facade {
         return $fake;
     }
 
+    // The default disk as a FilesystemAdapter, whose methods Laravel's
+    // facade documents. Every disk the manager builds extends it; a disk
+    // registered with set() or extend() that only implements the contract
+    // fails here.
+    private static function adapter(
+    ): \Illuminate\Filesystem\FilesystemAdapter {
+        $disk = static::getFacadeRoot()->disk();
+        invariant(
+            $disk is \Illuminate\Filesystem\FilesystemAdapter,
+            'The default disk is not a FilesystemAdapter',
+        );
+        return $disk;
+    }
+
     private static function testingDiskRoot(string $disk): string {
         $app = static::getFacadeApplication();
         $base =
@@ -81,14 +95,98 @@ final class Storage extends Facade {
         static::getFacadeRoot()->add($name, $open, $publicMount);
     }
 
+    public static function allDirectories(
+        ?string $directory = null,
+    ): Awaitable<vec<string>> {
+        return static::adapter()->allDirectories($directory);
+    }
+
+    public static function allFiles(
+        ?string $directory = null,
+    ): Awaitable<vec<string>> {
+        return static::adapter()->allFiles($directory);
+    }
+
+    public static function append(
+        string $path,
+        string $data,
+        string $separator = "\n",
+    ): Awaitable<bool> {
+        return static::adapter()->append($path, $data, $separator);
+    }
+
+    public static function assertCount(
+        string $path,
+        int $count,
+        bool $recursive = false,
+    ): Awaitable<\Illuminate\Filesystem\FilesystemAdapter> {
+        return static::adapter()->assertCount($path, $count, $recursive);
+    }
+
+    public static function assertDirectoryEmpty(
+        string $path,
+    ): Awaitable<\Illuminate\Filesystem\FilesystemAdapter> {
+        return static::adapter()->assertDirectoryEmpty($path);
+    }
+
+    public static function assertEmpty(
+    ): Awaitable<\Illuminate\Filesystem\FilesystemAdapter> {
+        return static::adapter()->assertEmpty();
+    }
+
+    public static function assertExists(
+        \HackCompat\Filesystem\StoragePaths $path,
+        ?string $content = null,
+    ): Awaitable<\Illuminate\Filesystem\FilesystemAdapter> {
+        return static::adapter()->assertExists($path, $content);
+    }
+
+    public static function assertMissing(
+        \HackCompat\Filesystem\StoragePaths $path,
+    ): Awaitable<\Illuminate\Filesystem\FilesystemAdapter> {
+        return static::adapter()->assertMissing($path);
+    }
+
     public static function build(
         \Illuminate\Filesystem\DiskConfig $config,
     ): \Illuminate\Contracts\Filesystem\Filesystem {
         return static::getFacadeRoot()->build($config);
     }
 
+    public static function buildTemporaryUploadUrlsUsing(
+        \Illuminate\Filesystem\TemporaryUploadUrlBuilder $callback,
+    ): void {
+        static::adapter()->buildTemporaryUploadUrlsUsing($callback);
+    }
+
+    public static function buildTemporaryUrlsUsing(
+        \Illuminate\Filesystem\TemporaryUrlBuilder $callback,
+    ): void {
+        static::adapter()->buildTemporaryUrlsUsing($callback);
+    }
+
+    public static function checksum(
+        string $path,
+        dict<string, string> $options = dict[],
+    ): Awaitable<?string> {
+        return static::adapter()->checksum($path, $options);
+    }
+
     public static function cloud(): \Illuminate\Contracts\Filesystem\Cloud {
         return static::getFacadeRoot()->cloud();
+    }
+
+    public static function copy(string $from, string $to): Awaitable<bool> {
+        return static::adapter()->copy($from, $to);
+    }
+
+    public static function copyToDisk(
+        \HackCompat\Filesystem\DiskReference $disk,
+        string $from,
+        ?string $to = null,
+        \HackCompat\Filesystem\StorageOptions $options = dict[],
+    ): Awaitable<bool> {
+        return static::adapter()->copyToDisk($disk, $from, $to, $options);
     }
 
     public static function createLocalDriver(
@@ -123,10 +221,22 @@ final class Storage extends Facade {
         return static::getFacadeRoot()->disk()->directoryExists($key);
     }
 
+    public static function directoryMissing(string $path): Awaitable<bool> {
+        return static::adapter()->directoryMissing($path);
+    }
+
     public static function disk(
         ?string $name = null,
     ): \Illuminate\Contracts\Filesystem\Filesystem {
         return static::getFacadeRoot()->disk($name);
+    }
+
+    public static function download(
+        string $path,
+        ?string $name = null,
+        dict<string, string> $headers = dict[],
+    ): Awaitable<\Illuminate\Http\Response> {
+        return static::adapter()->download($path, $name, $headers);
     }
 
     public static function drive(
@@ -135,11 +245,23 @@ final class Storage extends Facade {
         return static::getFacadeRoot()->drive($name);
     }
 
+    public static function exists(string $path): Awaitable<bool> {
+        return static::adapter()->exists($path);
+    }
+
     public static function extend(
         string $driver,
         \Illuminate\Filesystem\DiskDriverCreator $callback,
     ): \Illuminate\Filesystem\FilesystemManager {
         return static::getFacadeRoot()->extend($driver, $callback);
+    }
+
+    public static function fileExists(string $path): Awaitable<bool> {
+        return static::adapter()->fileExists($path);
+    }
+
+    public static function fileMissing(string $path): Awaitable<bool> {
+        return static::adapter()->fileMissing($path);
     }
 
     public static function files(
@@ -155,10 +277,12 @@ final class Storage extends Facade {
         return static::getFacadeRoot()->forgetDisk($disk);
     }
 
-    public static function get(
-        ?string $name = null,
-    ): \Illuminate\Contracts\Filesystem\Filesystem {
-        return static::getFacadeRoot()->get($name);
+    public static function get(string $path): Awaitable<?string> {
+        return static::adapter()->get($path);
+    }
+
+    public static function getConfig(): dict<string, mixed> {
+        return static::adapter()->getConfig();
     }
 
     public static function getDefaultCloudDriver(): string {
@@ -169,8 +293,68 @@ final class Storage extends Facade {
         return static::getFacadeRoot()->getDefaultDriver();
     }
 
+    public static function getVisibility(string $_path): string {
+        return static::adapter()->getVisibility($_path);
+    }
+
+    public static function image(string $path): \Illuminate\Image\Image {
+        return static::adapter()->image($path);
+    }
+
+    public static function json(
+        string $path,
+        int $flags = 0,
+    ): Awaitable<?dict<arraykey, mixed>> {
+        return static::adapter()->json($path, $flags);
+    }
+
+    public static function lastModified(string $path): Awaitable<int> {
+        return static::adapter()->lastModified($path);
+    }
+
     public static function makeDirectory(string $key): Awaitable<void> {
         return static::getFacadeRoot()->disk()->makeDirectory($key);
+    }
+
+    public static function mimeType(string $path): Awaitable<?string> {
+        return static::adapter()->mimeType($path);
+    }
+
+    public static function missing(string $path): Awaitable<bool> {
+        return static::adapter()->missing($path);
+    }
+
+    public static function move(string $from, string $to): Awaitable<bool> {
+        return static::adapter()->move($from, $to);
+    }
+
+    public static function moveToDisk(
+        \HackCompat\Filesystem\DiskReference $disk,
+        string $from,
+        ?string $to = null,
+        \HackCompat\Filesystem\StorageOptions $options = dict[],
+    ): Awaitable<bool> {
+        return static::adapter()->moveToDisk($disk, $from, $to, $options);
+    }
+
+    public static function path(string $path): string {
+        return static::adapter()->path($path);
+    }
+
+    public static function prepend(
+        string $path,
+        string $data,
+        string $separator = "\n",
+    ): Awaitable<bool> {
+        return static::adapter()->prepend($path, $data, $separator);
+    }
+
+    public static function providesTemporaryUploadUrls(): bool {
+        return static::adapter()->providesTemporaryUploadUrls();
+    }
+
+    public static function providesTemporaryUrls(): bool {
+        return static::adapter()->providesTemporaryUrls();
     }
 
     public static function publicResponse(
@@ -190,6 +374,31 @@ final class Storage extends Facade {
         static::getFacadeRoot()->purge($name);
     }
 
+    public static function put(
+        string $path,
+        \HackCompat\Filesystem\FileSource $contents,
+        \HackCompat\Filesystem\StorageOptions $options = dict[],
+    ): Awaitable<bool> {
+        return static::adapter()->put($path, $contents, $options);
+    }
+
+    public static function putFile(
+        string $path,
+        \HackCompat\Filesystem\FileSource $file,
+        \HackCompat\Filesystem\StorageOptions $options = dict[],
+    ): Awaitable<?string> {
+        return static::adapter()->putFile($path, $file, $options);
+    }
+
+    public static function putFileAs(
+        string $path,
+        \HackCompat\Filesystem\FileSource $file,
+        string $name,
+        \HackCompat\Filesystem\StorageOptions $options = dict[],
+    ): Awaitable<?string> {
+        return static::adapter()->putFileAs($path, $file, $name, $options);
+    }
+
     public static function read(string $key): Awaitable<?string> {
         return static::getFacadeRoot()->disk()->read($key);
     }
@@ -200,6 +409,31 @@ final class Storage extends Facade {
         return static::getFacadeRoot()->disk()->readStream($key);
     }
 
+    public static function response(
+        string $path,
+        ?string $name = null,
+        dict<string, string> $headers = dict[],
+        string $disposition = 'inline',
+    ): Awaitable<\Illuminate\Http\Response> {
+        return
+            static::adapter()->response($path, $name, $headers, $disposition);
+    }
+
+    public static function serve(
+        \Illuminate\Http\Request $request,
+        string $path,
+        ?string $name = null,
+        dict<string, string> $headers = dict[],
+    ): Awaitable<\Illuminate\Http\Response> {
+        return static::adapter()->serve($request, $path, $name, $headers);
+    }
+
+    public static function serveUsing(
+        \Illuminate\Filesystem\FileServer $callback,
+    ): void {
+        static::adapter()->serveUsing($callback);
+    }
+
     public static function set(
         string $name,
         \Illuminate\Contracts\Filesystem\Filesystem $disk,
@@ -207,10 +441,70 @@ final class Storage extends Facade {
         return static::getFacadeRoot()->set($name, $disk);
     }
 
+    public static function setVisibility(
+        string $path,
+        string $visibility,
+    ): bool {
+        return static::adapter()->setVisibility($path, $visibility);
+    }
+
+    public static function size(string $path): Awaitable<int> {
+        return static::adapter()->size($path);
+    }
+
     public static function stat(
         string $key,
     ): Awaitable<?\Hacklar\FileMetadata> {
         return static::getFacadeRoot()->disk()->stat($key);
+    }
+
+    public static function temporaryUploadUrl(
+        string $path,
+        \DateTimeInterface $expiration,
+        dict<string, mixed> $options = dict[],
+    ): Awaitable<\HackCompat\Filesystem\TemporaryUploadUrl> {
+        return
+            static::adapter()->temporaryUploadUrl($path, $expiration, $options);
+    }
+
+    public static function temporaryUrl(
+        string $path,
+        \DateTimeInterface $expiration,
+        dict<string, mixed> $options = dict[],
+    ): Awaitable<string> {
+        return static::adapter()->temporaryUrl($path, $expiration, $options);
+    }
+
+    public static function unless(
+        mixed $value = null,
+        ?(function(
+            \Illuminate\Filesystem\FilesystemAdapter,
+            mixed,
+        ): mixed) $callback = null,
+        ?(function(
+            \Illuminate\Filesystem\FilesystemAdapter,
+            mixed,
+        ): mixed) $default = null,
+    ): \Illuminate\Filesystem\FilesystemAdapter {
+        return static::adapter()->unless($value, $callback, $default);
+    }
+
+    public static function url(string $path): string {
+        return static::adapter()->url($path);
+    }
+
+    public static function when(
+        mixed $value = null,
+        ?(function(
+            \Illuminate\Filesystem\FilesystemAdapter,
+            mixed,
+        ): mixed) $callback = null,
+        ?(function(
+            \Illuminate\Filesystem\FilesystemAdapter,
+            mixed,
+        ): mixed) $default = null,
+    ): \Illuminate\Filesystem\FilesystemAdapter {
+        return static::adapter()->when($value, $callback, $default);
     }
 
     public static function withCloud(string $description): void {

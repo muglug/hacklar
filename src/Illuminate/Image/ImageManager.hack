@@ -85,7 +85,7 @@ final class ImageManager {
             $contents = \HH\Asio\join(
                 $this->container
                     ->get<FilesystemManager>()
-                    ->get($disk)
+                    ->disk($disk)
                     ->read($path),
             );
 

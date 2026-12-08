@@ -72,7 +72,7 @@ final class FilesystemManager implements Factory {
         $this->factories[$name] = $open;
     }
 
-    public function get(
+    protected function get(
         ?string $name = null,
     ): \Illuminate\Contracts\Filesystem\Filesystem {
         $name ??= $this->default;

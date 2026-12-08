@@ -3,6 +3,7 @@ namespace Illuminate\Support;
 use namespace HH\Lib\{C, Dict, Vec};
 use type Illuminate\Contracts\Support\DeferrableProvider;
 use type Illuminate\Foundation\Application;
+use type Illuminate\Routing\RouteFileLoader;
 
 <<__ConsistentConstruct>>
 abstract class ServiceProvider {
@@ -10,8 +11,8 @@ abstract class ServiceProvider {
     private vec<(function(): void)> $bootedCallbacks = vec[];
     // Laravel's publish registry: source path => destination, per provider
     // class and per tag.
-    private static dict<string, dict<string, string>> $publishes = dict[];
-    private static dict<string, dict<string, string>> $publishGroups = dict[];
+    public static dict<string, dict<string, string>> $publishes = dict[];
+    public static dict<string, dict<string, string>> $publishGroups = dict[];
     private static keyset<string> $publishableMigrationPaths = keyset[];
 
     public function __construct(protected Application $app) {}
@@ -64,11 +65,134 @@ abstract class ServiceProvider {
             $callback($this->app->make<T>(), $this->app->container());
     }
 
+    // Merge the given configuration under $key, keeping the items already
+    // set there, unless the configuration is cached. Laravel requires a
+    // config file that returns the array; config here is code, so the
+    // items are passed in.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function mergeConfigFrom(
+        dict<arraykey, mixed> $items,
+        string $key,
+    ): void {
+        if ($this->app->configurationIsCached()) return;
+        $config = $this->app->make<\Illuminate\Config\Repository>();
+        $current = $config->get($key, dict[]);
+        $config->set(
+            $key,
+            Dict\merge(
+                $items,
+                $current is KeyedContainer<_, _>
+                    ? self::keyed($current)
+                    : dict[],
+            ),
+        );
+    }
+
+    // Like mergeConfigFrom(), but nested items are merged recursively, as
+    // array_replace_recursive does.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function replaceConfigRecursivelyFrom(
+        dict<arraykey, mixed> $items,
+        string $key,
+    ): void {
+        if ($this->app->configurationIsCached()) return;
+        $config = $this->app->make<\Illuminate\Config\Repository>();
+        $current = $config->get($key, dict[]);
+        $config->set(
+            $key,
+            self::replaceRecursive(
+                $items,
+                $current is KeyedContainer<_, _>
+                    ? self::keyed($current)
+                    : dict[],
+            ),
+        );
+    }
+
+    private static function keyed(
+        KeyedContainer<arraykey, mixed> $items,
+    ): dict<arraykey, mixed> {
+        return dict($items);
+    }
+
+    private static function replaceRecursive(
+        dict<arraykey, mixed> $base,
+        dict<arraykey, mixed> $replacements,
+    ): dict<arraykey, mixed> {
+        foreach ($replacements as $key => $value) {
+            $existing = $base[$key] ?? null;
+            $base[$key] = $existing is KeyedContainer<_, _> &&
+                $value is KeyedContainer<_, _>
+                ? self::replaceRecursive(
+                    self::keyed($existing),
+                    self::keyed($value),
+                )
+                : $value;
+        }
+        return $base;
+    }
+
+    // Load the given routes unless routes are cached. Laravel requires a
+    // routes file; route files are functions here, so the application runs
+    // the loader with the router once it boots (at once if it has).
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function loadRoutesFrom(RouteFileLoader $routes): void {
+        if (!$this->app->routesAreCached())
+            $this->app->withRouteFiles(vec[$routes]);
+    }
+
+    // Register a translation file namespace, or a path without one.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function loadTranslationsFrom(
+        string $path,
+        ?string $namespace = null,
+    ): void {
+        $this->callAfterResolving<\Illuminate\Translation\Translator>(
+            ($translator, $_) ==> {
+                if ($namespace is null) $translator->addPath($path);
+                else $translator->addNamespace($namespace, $path);
+            },
+        );
+    }
+
+    // Register a JSON translation file path.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function loadJsonTranslationsFrom(string $path): void {
+        $this->callAfterResolving<\Illuminate\Translation\Translator>(
+            ($translator, $_) ==> {
+                $translator->addJsonPath($path);
+            },
+        );
+    }
+
+    // Register the package's custom Artisan commands when Artisan starts.
+    // Laravel also takes class names (or one per argument); commands are
+    // instances here, as Console\Application::resolveCommands() takes them.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function commands(vec<\Illuminate\Console\Command> $commands): void {
+        \Illuminate\Console\Application::starting($artisan ==> {
+            $artisan->resolveCommands($commands);
+        });
+    }
+
+    // Get the default providers for a Laravel application.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public static function defaultProviders(): DefaultProviders {
+        return new DefaultProviders();
+    }
+
+    // Start the provider's entry in the publish registry.
+    protected function ensurePublishArrayInitialized(string $class): void {
+        if (!C\contains_key(self::$publishes, $class))
+            self::$publishes[$class] = dict[];
+    }
+
     protected function publishes(
         dict<string, string> $paths,
         ?vec<string> $groups = null,
     ): void {
         $class = static::class;
+        $this->ensurePublishArrayInitialized($class);
         self::$publishes[$class] =
             Dict\merge(self::$publishes[$class] ?? dict[], $paths);
         foreach ($groups ?? vec[] as $group)

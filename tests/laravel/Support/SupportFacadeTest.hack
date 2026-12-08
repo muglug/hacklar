@@ -2,7 +2,7 @@ namespace Hacklar\Test\Laravel\Support;
 
 use type Hacklar\Test\Laravel\TestCase;
 use type Illuminate\Container\Container;
-use type Illuminate\Support\Facades\Facade;
+use type Illuminate\Support\Facades\{Facade, Session, Storage};
 
 /**
  * Port of laravel/framework tests/Support/SupportFacadeTest.php.
@@ -15,6 +15,10 @@ use type Illuminate\Support\Facades\Facade;
  * testCanBeMockedWithoutUnderlyingInstance,
  * testExpectsReturnsAMockeryMockWithExpectationRequired), since there is no
  * Mockery and no shouldReceive/spy/expects.
+ *
+ * Added for this port: the generated Storage facade forwards the
+ * FilesystemAdapter methods to the default disk, and the Session facade
+ * forwards the Store methods to the current request's session.
  */
 final class SupportFacadeTest extends TestCase {
     <<__Override>>
@@ -86,6 +90,58 @@ final class SupportFacadeTest extends TestCase {
             \RuntimeException::class,
             () ==> FacadeStub::bar(),
             'A facade root has not been set.',
+        );
+    }
+
+    public async function testStorageForwardsAdapterMethodsToTheDefaultDisk(
+    ): Awaitable<void> {
+        $root =
+            \sys_get_temp_dir().'/facade-storage-'.\bin2hex(\random_bytes(4));
+        \mkdir($root);
+        $manager = new \Illuminate\Filesystem\FilesystemManager(
+            'local',
+            'http://localhost',
+        );
+        $manager->set(
+            'local',
+            new \Illuminate\Filesystem\LocalFilesystemAdapter($root),
+        );
+        $app = new Container();
+        $app->instance<\Illuminate\Filesystem\FilesystemManager>($manager);
+        Facade::setFacadeApplication($app);
+        try {
+            self::assertTrue(await Storage::put('file.txt', 'Hello World'));
+            self::assertTrue(await Storage::exists('file.txt'));
+            self::assertSame('Hello World', await Storage::get('file.txt'));
+            self::assertSame($root.'/file.txt', Storage::path('file.txt'));
+            await Storage::delete('file.txt');
+            self::assertTrue(await Storage::missing('file.txt'));
+        } finally {
+            (new \Illuminate\Filesystem\Filesystem())->deleteDirectory($root);
+        }
+    }
+
+    public async function testSessionForwardsStoreMethodsToTheCurrentRequest(
+    ): Awaitable<void> {
+        $session = new \Illuminate\Session\Store(
+            'session',
+            new \Illuminate\Session\ArraySessionHandler(120),
+        );
+        $request = new \Illuminate\Http\Request('GET', '/');
+        $request->setLaravelSession($session);
+        await \Illuminate\Pagination\PaginationState::resolveUsing(
+            $request,
+            async () ==> {
+                Session::put('name', 'Taylor');
+                self::assertSame('Taylor', Session::get('name'));
+                self::assertTrue(Session::has('name'));
+            },
+        );
+        self::assertSame('Taylor', $session->get('name'));
+        self::assertThrows(
+            \HH\InvariantException::class,
+            () ==> Session::get('name'),
+            'Session store not set on request.',
         );
     }
 }

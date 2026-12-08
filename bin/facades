@@ -24,6 +24,12 @@ Each facade names:
   Laravel's manager hands out, when the Hack manager wraps it
   (ReadWriteConnection::writer()). Its methods that neither the service
   nor the via type have are forwarded through it.
+- narrow: optionally, (type, target) pairs for the methods Laravel's
+  facade documents on a narrower type than the service hands out
+  (FilesystemManager::disk() returns the Filesystem contract, while the
+  Storage facade documents FilesystemAdapter). The methods of the type
+  that nothing above forwards call the target, a hand-written helper in
+  extra that checks the narrower type.
 - extra: hand-written methods, such as fake(), that Laravel's facade
   declares itself.
 """
@@ -292,12 +298,38 @@ STORAGE_FAKE = """
         return $fake;
     }
 
+    // The default disk as a FilesystemAdapter, whose methods Laravel's
+    // facade documents. Every disk the manager builds extends it; a disk
+    // registered with set() or extend() that only implements the contract
+    // fails here.
+    private static function adapter(): \\Illuminate\\Filesystem\\FilesystemAdapter {
+        $disk = static::getFacadeRoot()->disk();
+        invariant(
+            $disk is \\Illuminate\\Filesystem\\FilesystemAdapter,
+            'The default disk is not a FilesystemAdapter',
+        );
+        return $disk;
+    }
+
     private static function testingDiskRoot(string $disk): string {
         $app = static::getFacadeApplication();
         $base = $app is nonnull && $app->bound<\\Illuminate\\Foundation\\Application>()
             ? $app->make<\\Illuminate\\Foundation\\Application>()->storagePath('framework/testing/disks')
             : \\sys_get_temp_dir().'/framework/testing/disks';
         return $base.'/'.$disk;
+    }
+"""
+
+SESSION_EXTRA = """
+    // The current request's session store: the request the application is
+    // handling (see Application::runWithRequest()).
+    private static function store(): \\Illuminate\\Session\\Store {
+        $request = \\Illuminate\\Pagination\\PaginationState::request();
+        invariant(
+            $request is nonnull && $request->hasSession(),
+            'Session store not set on request.',
+        );
+        return $request->session();
     }
 """
 
@@ -439,9 +471,11 @@ FACADES = {
     "Schema": {"service": "\\Illuminate\\Database\\Schema\\Builder", "uncached": True, "extra": SCHEMA_EXTRA,
                "root": "static::connection()",
                "comment": "Laravel's 'db.schema' accessor: the schema builder of the container's database connection, resolved fresh each time."},
-    "Session": {"service": "\\Illuminate\\Session\\SessionManager", "via": "driver",
-                "comment": "Laravel's 'session' accessor; the store methods go through driver()."},
+    "Session": {"service": "\\Illuminate\\Session\\SessionManager", "via": "driver", "extra": SESSION_EXTRA,
+                "narrow": [("\\Illuminate\\Session\\Store", "static::store()")],
+                "comment": "Laravel's 'session' accessor; the handler methods go through driver(). Laravel's driver() returns the shared session Store; requests are served concurrently here, so each request has its own Store, and the Store methods go to the current request's session."},
     "Storage": {"service": "\\Illuminate\\Filesystem\\FilesystemManager", "via": "disk", "extra": STORAGE_FAKE,
+                "narrow": [("\\Illuminate\\Filesystem\\FilesystemAdapter", "static::adapter()")],
                 "comment": "Laravel's 'filesystem' accessor; the disk methods go through disk()."},
     "URL": {"service": "\\Illuminate\\Routing\\UrlGenerator",
             "comment": "Laravel's 'url' accessor."},
@@ -821,6 +855,10 @@ def generate_facade(source, name, config):
             for method_name, method in collect(source, via_methods[then].return_type).items():
                 if method_name not in declared and method_name not in entries:
                     entries[method_name] = (method, f"static::getFacadeRoot()->{via}()->{then}()")
+    for narrow_type, target in config.get("narrow", []):
+        for method_name, method in collect(source, narrow_type).items():
+            if method_name not in declared and method_name not in entries:
+                entries[method_name] = (method, target)
     fake = config.get("fake")
     fake_type, fake_methods, detached = None, {}, False
     if fake:

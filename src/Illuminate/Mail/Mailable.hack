@@ -334,7 +334,7 @@ class Mailable implements MailableContract {
             ->get<\Illuminate\Filesystem\FilesystemManager>();
         $read = vec[];
         foreach ($this->diskAttachments as $attachment) {
-            $disk = $storage->get($attachment['disk']);
+            $disk = $storage->disk($attachment['disk']);
             $path = $attachment['path'];
             $data = await $disk->read($path);
             if ($data is null) {

@@ -328,7 +328,7 @@ class UploadedFile {
         $path = Str\trim($path.'/'.$name, '/');
         $disk = \Illuminate\Container\Container::getInstance()
             ->get<\Illuminate\Filesystem\FilesystemManager>()
-            ->get($options['disk'] ?? null);
+            ->disk($options['disk'] ?? null);
         $source = File\open_read_only($this->path);
         using ($source->closeWhenDisposed()) {
             await $disk->writeStream($path, $source);

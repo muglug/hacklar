@@ -336,7 +336,7 @@ final class Image
 
         await Container::getInstance()
             ->get<FilesystemManager>()
-            ->get($disk)
+            ->disk($disk)
             ->write($path, $this->toBytes());
 
         return $path;

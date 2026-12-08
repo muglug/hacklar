@@ -55,7 +55,7 @@ async function s3_tests(): Awaitable<void> {
         'Cloud replacement removes local mount',
     );
     $cloudName = 'cloud-test-'.\Illuminate\Support\Str::uuid();
-    $default = $cloud->get();
+    $default = $cloud->disk();
     try {
         await $default->write($cloudName, 'Cloud disk works');
         invariant(

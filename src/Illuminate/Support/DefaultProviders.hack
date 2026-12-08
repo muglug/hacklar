@@ -10,7 +10,6 @@ use namespace HH\Lib\{C, Vec};
  * Queue, Session and Validation providers. merge(), replace() and except()
  * return new lists, as in Laravel.
  */
-/* HAKANA_IGNORE[UnusedClass] Laravel API. */
 final class DefaultProviders {
     protected vec<class<ServiceProvider>> $providers;
 
@@ -33,6 +32,7 @@ final class DefaultProviders {
             : $providers;
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function merge(vec<class<ServiceProvider>> $providers): this {
         $this->providers = Vec\concat($this->providers, $providers);
         return new static($this->providers);
@@ -40,6 +40,7 @@ final class DefaultProviders {
 
     // Replace providers, given as (replaced, replacement) pairs; Laravel
     // takes an array keyed by the replaced class.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function replace(
         vec<(class<ServiceProvider>, class<ServiceProvider>)> $replacements,
     ): this {
@@ -51,6 +52,7 @@ final class DefaultProviders {
         return new static($current);
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function except(vec<class<ServiceProvider>> $providers): this {
         return new static(Vec\filter(
             $this->providers,

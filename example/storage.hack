@@ -24,8 +24,8 @@ function storageDisks(): \Illuminate\Filesystem\FilesystemManager {
     );
     $disks->add('s3', $_ ==> storageS3());
     $disks->add('read-through', $registry ==> {
-        $primary = $registry->get(setting('FILESYSTEM_PRIMARY', 's3'));
-        $fallback = $registry->get(setting('FILESYSTEM_FALLBACK', 'local'));
+        $primary = $registry->disk(setting('FILESYSTEM_PRIMARY', 's3'));
+        $fallback = $registry->disk(setting('FILESYSTEM_FALLBACK', 'local'));
         invariant(
             $primary is Hacklar\ConditionalDisk,
             'Primary disk must support conditional promotion',
@@ -90,7 +90,7 @@ function storageDisk(
     \Illuminate\Filesystem\FilesystemManager $disks,
     ?string $name = null,
 ): \Illuminate\Contracts\Filesystem\Filesystem {
-    $disk = $disks->get($name);
+    $disk = $disks->disk($name);
     return setting('FILESYSTEM_ENCRYPT', '0') === '1'
         ? new Hacklar\EncryptedDisk(
             $disk,

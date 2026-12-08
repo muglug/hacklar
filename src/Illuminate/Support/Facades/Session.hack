@@ -2,7 +2,10 @@
 namespace Illuminate\Support\Facades;
 
 // Laravel's Session facade: typed forwarders to \Illuminate\Session\SessionManager.
-// Laravel's 'session' accessor; the store methods go through driver().
+// Laravel's 'session' accessor; the handler methods go through driver().
+// Laravel's driver() returns the shared session Store; requests are served
+// concurrently here, so each request has its own Store, and the Store
+// methods go to the current request's session.
 final class Session extends Facade {
     <<__Override>>
     protected static function getFacadeAccessor(): string {
@@ -30,6 +33,29 @@ final class Session extends Facade {
         static::whenResolved<\Illuminate\Session\SessionManager>($callback);
     }
 
+    // The current request's session store: the request the application is
+    // handling (see Application::runWithRequest()).
+    private static function store(): \Illuminate\Session\Store {
+        $request = \Illuminate\Pagination\PaginationState::request();
+        invariant(
+            $request is nonnull && $request->hasSession(),
+            'Session store not set on request.',
+        );
+        return $request->session();
+    }
+
+    public static function acceptsCookieId(?string $id): bool {
+        return \Illuminate\Session\Store::acceptsCookieId($id);
+    }
+
+    public static function ageFlashData(): void {
+        static::store()->ageFlashData();
+    }
+
+    public static function all(): \Hacklar\SessionValues {
+        return static::store()->all();
+    }
+
     public static function blockDriver(): ?string {
         return static::getFacadeRoot()->blockDriver();
     }
@@ -42,6 +68,10 @@ final class Session extends Facade {
 
     public static function close(): bool {
         return static::getFacadeRoot()->driver()->close();
+    }
+
+    public static function decrement(string $key, int $amount = 1): num {
+        return static::store()->decrement($key, $amount);
     }
 
     public static function defaultRouteBlockLockSeconds(): int {
@@ -62,6 +92,17 @@ final class Session extends Facade {
         return static::getFacadeRoot()->driver($driver);
     }
 
+    public static function except(vec<string> $keys): \Hacklar\SessionValues {
+        return static::store()->except($keys);
+    }
+
+    public static function exists(
+        \Illuminate\Session\SessionKeys $key,
+        string ...$more
+    ): bool {
+        return static::store()->exists($key, ...$more);
+    }
+
     public static function extend(
         string $driver,
         (function(
@@ -71,12 +112,34 @@ final class Session extends Facade {
         return static::getFacadeRoot()->extend($driver, $callback);
     }
 
+    public static function flash(string $key, mixed $value = true): void {
+        static::store()->flash($key, $value);
+    }
+
+    public static function flashInput(
+        \Illuminate\Session\SessionInput $value,
+    ): void {
+        static::store()->flashInput($value);
+    }
+
+    public static function flush(): void {
+        static::store()->flush();
+    }
+
+    public static function forget(\Illuminate\Session\SessionKeys $keys): void {
+        static::store()->forget($keys);
+    }
+
     public static function forgetDrivers(): \Illuminate\Session\SessionManager {
         return static::getFacadeRoot()->forgetDrivers();
     }
 
     public static function gc(int $lifetime): Awaitable<int> {
         return static::getFacadeRoot()->driver()->gc($lifetime);
+    }
+
+    public static function get(string $key, mixed $default = null): mixed {
+        return static::store()->get($key, $default);
     }
 
     public static function getContainer(): \Illuminate\Container\Container {
@@ -92,16 +155,167 @@ final class Session extends Facade {
         return static::getFacadeRoot()->getDrivers();
     }
 
+    public static function getHandler(
+    ): \HackCompat\Session\SessionHandlerInterface {
+        return static::store()->getHandler();
+    }
+
+    public static function getId(): string {
+        return static::store()->getId();
+    }
+
+    public static function getName(): string {
+        return static::store()->getName();
+    }
+
+    public static function getOldInput(
+        ?string $key = null,
+        mixed $default = null,
+    ): mixed {
+        return static::store()->getOldInput($key, $default);
+    }
+
     public static function getSessionConfig(): \Hacklar\SessionConfig {
         return static::getFacadeRoot()->getSessionConfig();
+    }
+
+    public static function handlerNeedsRequest(): bool {
+        return static::store()->handlerNeedsRequest();
+    }
+
+    public static function has(
+        \Illuminate\Session\SessionKeys $key,
+        string ...$more
+    ): bool {
+        return static::store()->has($key, ...$more);
+    }
+
+    public static function hasAny(
+        \Illuminate\Session\SessionKeys $key,
+        string ...$more
+    ): bool {
+        return static::store()->hasAny($key, ...$more);
+    }
+
+    public static function hasOldInput(?string $key = null): bool {
+        return static::store()->hasOldInput($key);
+    }
+
+    public static function hasPreviousUri(): bool {
+        return static::store()->hasPreviousUri();
+    }
+
+    public static function id(): string {
+        return static::store()->id();
+    }
+
+    public static function increment(string $key, int $amount = 1): num {
+        return static::store()->increment($key, $amount);
+    }
+
+    public static function invalidate(): Awaitable<bool> {
+        return static::store()->invalidate();
+    }
+
+    public static function isStarted(): bool {
+        return static::store()->isStarted();
+    }
+
+    public static function isValidId(?string $id): bool {
+        return static::store()->isValidId($id);
+    }
+
+    public static function keep(
+        ?\Illuminate\Session\SessionKeys $keys = null,
+        string ...$more
+    ): void {
+        static::store()->keep($keys, ...$more);
+    }
+
+    public static function migrate(bool $destroy = false): Awaitable<bool> {
+        return static::store()->migrate($destroy);
+    }
+
+    public static function missing(\Illuminate\Session\SessionKeys $key): bool {
+        return static::store()->missing($key);
+    }
+
+    public static function now(string $key, mixed $value): void {
+        static::store()->now($key, $value);
+    }
+
+    public static function only(vec<string> $keys): \Hacklar\SessionValues {
+        return static::store()->only($keys);
     }
 
     public static function open(string $savePath, string $sessionName): bool {
         return static::getFacadeRoot()->driver()->open($savePath, $sessionName);
     }
 
+    public static function passwordConfirmed(): void {
+        static::store()->passwordConfirmed();
+    }
+
+    public static function previousRoute(): ?string {
+        return static::store()->previousRoute();
+    }
+
+    public static function previousUri(): \Illuminate\Support\Uri {
+        return static::store()->previousUri();
+    }
+
+    public static function previousUrl(): ?string {
+        return static::store()->previousUrl();
+    }
+
+    public static function pull(string $key, mixed $default = null): mixed {
+        return static::store()->pull($key, $default);
+    }
+
+    public static function push(string $key, mixed $value): void {
+        static::store()->push($key, $value);
+    }
+
+    public static function put(
+        \Illuminate\Session\SessionEntries $key,
+        mixed $value = null,
+    ): void {
+        static::store()->put($key, $value);
+    }
+
     public static function read(string $sessionId): Awaitable<string> {
         return static::getFacadeRoot()->driver()->read($sessionId);
+    }
+
+    public static function reflash(): void {
+        static::store()->reflash();
+    }
+
+    public static function regenerate(bool $destroy = false): Awaitable<bool> {
+        return static::store()->regenerate($destroy);
+    }
+
+    public static function regenerateToken(): void {
+        static::store()->regenerateToken();
+    }
+
+    public static function remember(
+        string $key,
+        (function(): mixed) $callback,
+    ): mixed {
+        return static::store()->remember($key, $callback);
+    }
+
+    public static function remove(string $key): mixed {
+        return static::store()->remove($key);
+    }
+
+    public static function replace(\Hacklar\SessionValues $attributes): void {
+        static::store()->replace($attributes);
+    }
+
+    public static function save(): Awaitable<void> {
+        return static::store()->save();
     }
 
     public static function setContainer(
@@ -114,8 +328,54 @@ final class Session extends Facade {
         static::getFacadeRoot()->setDefaultDriver($name);
     }
 
+    public static function setExists(bool $value): void {
+        static::store()->setExists($value);
+    }
+
+    public static function setHandler(
+        \HackCompat\Session\SessionHandlerInterface $handler,
+    ): \HackCompat\Session\SessionHandlerInterface {
+        return static::store()->setHandler($handler);
+    }
+
+    public static function setId(?string $id): void {
+        static::store()->setId($id);
+    }
+
+    public static function setName(string $name): void {
+        static::store()->setName($name);
+    }
+
+    public static function setPreviousRoute(?string $route): void {
+        static::store()->setPreviousRoute($route);
+    }
+
+    public static function setPreviousUrl(string $url): void {
+        static::store()->setPreviousUrl($url);
+    }
+
+    public static function setRequestOnHandler(
+        \Illuminate\Http\Request $request,
+    ): void {
+        static::store()->setRequestOnHandler($request);
+    }
+
     public static function shouldBlock(): bool {
         return static::getFacadeRoot()->shouldBlock();
+    }
+
+    public static function start(): Awaitable<bool> {
+        return static::store()->start();
+    }
+
+    public static function startForRequest(
+        \Illuminate\Http\Request $request,
+    ): Awaitable<void> {
+        return static::store()->startForRequest($request);
+    }
+
+    public static function token(): ?string {
+        return static::store()->token();
     }
 
     public static function write(
