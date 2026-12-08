@@ -32,14 +32,30 @@ type QueuedBroadcast = shape(
  *   Laravel uses reflection.
  * - broadcastOn() returns a vec of channels, so channels cannot be keyed by
  *   connection; a payload keyed by connection still is.
- * - The tries, timeout, backoff and max-exceptions attributes, middleware()
- *   and failed() are not ported: they need the event on the worker.
+ * - The tries, timeout, backoff and max-exceptions attributes are read from the event class when the job is created, as
+ *   Laravel's constructor does; the worker's registration of the job
+ *   decides its retries, as for every Hack job. middleware(), failed() and
+ *   getConnectionChannels() are not ported: they need the event on the
+ *   worker, and broadcastOn() channels are not keyed by connection.
  * - Queue it with toQueuedCommand() through the bus, and register the worker
  *   handler with BroadcastEvent::register().
  */
 /* HAKANA_IGNORE[MissingFinalOrAbstract] UniqueBroadcastEvent extends it. */
 class BroadcastEvent implements \Illuminate\Contracts\Queue\ShouldQueue {
     use \Illuminate\Bus\Queueable;
+    use \Illuminate\Queue\Attributes\ReadsQueueAttributes;
+
+    // The number of times the job may be attempted.
+    public ?int $tries = null;
+
+    // The number of seconds the job can run before timing out.
+    public ?int $timeout = null;
+
+    // The number of seconds to wait before retrying the job.
+    public ?vec<int> $backoff = null;
+
+    // The maximum number of unhandled exceptions to allow before failing.
+    public ?int $maxExceptions = null;
 
     // The job name; it addresses queued broadcasts already in the queue store.
     const string JOB = 'broadcast.event';
@@ -64,6 +80,23 @@ class BroadcastEvent implements \Illuminate\Contracts\Queue\ShouldQueue {
     public function __construct(?ShouldBroadcast $event = null) {
         if ($event is null) return;
         $this->event = $event;
+        $class = \HH\classname_to_class(\get_class($event));
+        $this->tries = static::getAttributeValue(
+            $class,
+            \Illuminate\Queue\Attributes\Tries::class,
+        )?->tries;
+        $this->timeout = static::getAttributeValue(
+            $class,
+            \Illuminate\Queue\Attributes\Timeout::class,
+        )?->timeout;
+        $this->backoff = static::getAttributeValue(
+            $class,
+            \Illuminate\Queue\Attributes\Backoff::class,
+        )?->backoff;
+        $this->maxExceptions = static::getAttributeValue(
+            $class,
+            \Illuminate\Queue\Attributes\MaxExceptions::class,
+        )?->maxExceptions;
         $this->broadcast = shape(
             'event' => \get_class($event),
             'name' => $event is \HackCompat\Broadcasting\HasBroadcastName
@@ -78,6 +111,12 @@ class BroadcastEvent implements \Illuminate\Contracts\Queue\ShouldQueue {
         );
         if ($event is \Illuminate\Contracts\Events\ShouldDispatchAfterCommit)
             $this->afterCommit = true;
+    }
+
+    // Prepare the instance for cloning.
+    public function __clone(): void {
+        $event = $this->event;
+        if ($event is nonnull) $this->event = clone $event;
     }
 
     // Handle the queued job.

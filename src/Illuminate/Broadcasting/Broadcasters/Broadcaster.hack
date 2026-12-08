@@ -9,13 +9,15 @@ use type Illuminate\Http\Request;
 
 /**
  * A channel authorizer: it receives the request's user (null for a guest)
- * and the channel name's {parameters}, by name. It returns false to deny,
- * null to let the next matching channel decide, or a truthy value (true, or
- * a presence channel's user info) to allow.
+ * and the channel name's {parameters}, by name: each the string from the
+ * channel name, or what the router's explicit binding for that name
+ * resolved it to. It returns false to deny, null to let the next matching
+ * channel decide, or a truthy value (true, or a presence channel's user
+ * info) to allow.
  */
 type ChannelAuthorizer = (function(
     ?nonnull,
-    dict<string, string>,
+    dict<string, mixed>,
 ): Awaitable<mixed>);
 
 // Laravel's channel options: the guards that authenticate the channel.
@@ -27,10 +29,13 @@ type AuthenticatedUserResolver = (function(Request): Awaitable<mixed>);
 /**
  * Laravel's base broadcaster: channel authorization. Hack differences:
  * - Channel callbacks receive the user and a dict of the channel name's
- *   parameters, where Laravel passes them positionally and reflects on the
- *   callback's parameter types to bind route models; neither implicit nor
- *   explicit model binding is ported. Class-based channels (a class name
- *   with a join() method) are not ported.
+ *   parameters, where Laravel passes them positionally. Explicit bindings
+ *   registered on the router (BindingRegistrar) resolve parameters, as in
+ *   Laravel; implicit model binding reflects on the callback's parameter
+ *   types and is not ported (extractParameters(),
+ *   isImplicitlyBindable() and resolveImplicitBindingIfPossible() have no
+ *   Hack counterpart). Class-based channels (a class name with a join()
+ *   method) are constructed by name and are not ported.
  * - The guards option is kept but each channel reads the request's user
  *   (Laravel's $request->user($guard) has no Hack equivalent).
  * - Authorization failures throw Hacklar\HttpError(403), the counterpart of
@@ -45,6 +50,10 @@ abstract class Broadcaster implements BroadcasterContract {
 
     // The registered channel options.
     protected dict<string, ChannelOptions> $channelOptions = dict[];
+
+    // The binding registrar instance.
+    protected ?\Illuminate\Contracts\Routing\BindingRegistrar
+        $bindingRegistrar = null;
 
     // Resolve the authenticated user payload for the incoming connection request.
     public async function resolveAuthenticatedUser(
@@ -84,8 +93,12 @@ abstract class Broadcaster implements BroadcasterContract {
         foreach ($this->channels as $pattern => $callback) {
             if (!$this->channelNameMatchesPattern($channel, (string)$pattern))
                 continue;
-            $parameters =
-                $this->extractAuthParameters((string)$pattern, $channel);
+            $parameters = dict[];
+            foreach (
+                $this->extractAuthParameters((string)$pattern, $channel) as
+                    $key => $value
+            )
+                $parameters[$key] = await $this->resolveBinding($key, $value);
             $result = await $callback(
                 $this->retrieveUser($request, $channel),
                 $parameters,
@@ -108,6 +121,46 @@ abstract class Broadcaster implements BroadcasterContract {
             $key ==> !\is_numeric($key),
         )
             |> Dict\map_keys($$, $key ==> (string)$key);
+    }
+
+    // Resolve the given parameter binding. Laravel then tries implicit
+    // model binding, which reflects on the channel callback's parameters.
+    protected function resolveBinding(
+        string $key,
+        string $value,
+    ): Awaitable<mixed> {
+        return $this->resolveExplicitBindingIfPossible($key, $value);
+    }
+
+    // Resolve an explicit parameter binding if applicable.
+    protected async function resolveExplicitBindingIfPossible(
+        string $key,
+        string $value,
+    ): Awaitable<mixed> {
+        $callback = $this->binder()?->getBindingCallback($key);
+        if ($callback is null) return $value;
+        return await $callback($value, null);
+    }
+
+    // Get the model binding registrar instance: the container's
+    // BindingRegistrar, else its router.
+    protected function binder(
+    ): ?\Illuminate\Contracts\Routing\BindingRegistrar {
+        if ($this->bindingRegistrar is null) {
+            $container = \Illuminate\Container\Container::getInstance();
+            if (
+                $container->bound<
+                    \Illuminate\Contracts\Routing\BindingRegistrar,
+                >()
+            )
+                $this->bindingRegistrar = $container->get<
+                    \Illuminate\Contracts\Routing\BindingRegistrar,
+                >();
+            else if ($container->bound<\Illuminate\Routing\Router>())
+                $this->bindingRegistrar =
+                    $container->get<\Illuminate\Routing\Router>();
+        }
+        return $this->bindingRegistrar;
     }
 
     // Extract the channel keys from the incoming channel name.

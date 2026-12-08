@@ -5,9 +5,10 @@ use type Illuminate\Http\{Request, Response};
 /**
  * Laravel's broadcast controller. It authorizes through the given manager
  * (Laravel's Broadcast facade) and turns the broadcaster's answer into a
- * response: a string body as is, anything else as JSON.
+ * response: a string body as is, anything else as JSON. It extends the
+ * base Controller, as Laravel's does, for its middleware.
  */
-final class BroadcastController {
+final class BroadcastController extends \Illuminate\Routing\Controller {
     public function __construct(private BroadcastManager $broadcast) {}
 
     // Authenticate the request for channel access.
