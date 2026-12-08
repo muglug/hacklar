@@ -220,7 +220,7 @@ final class ChannelManager {
         );
         $payload = \json_encode(shape(
             'message' => $message,
-            'delivery' => \Hacklar\Identifiers::uuid4(),
+            'delivery' => \Illuminate\Support\Str::uuid(),
         ));
         invariant($payload is string, 'Cannot encode queued notification');
         return await $jobs->enqueue(

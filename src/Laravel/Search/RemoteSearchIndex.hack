@@ -355,7 +355,13 @@ final class RemoteSearchIndex implements \Laravel\Search\SearchIndex {
         \Laravel\Search\SearchConstraints $constraints = shape(),
     ): Awaitable<shape('data' => vec<T>, 'has_more' => bool)> {
         invariant($perPage < 250, 'Search pages can contain up to 249 entries');
-        $offset = \Hacklar\Pagination::offset($page, $perPage);
+        invariant(
+            $page > 0 &&
+                $perPage > 0 &&
+                $page - 1 <= \HH\Lib\Math\int_div(\PHP_INT_MAX, $perPage),
+            'Invalid pagination bounds',
+        );
+        $offset = ($page - 1) * $perPage;
         $paging = keyset[
             'page',
             'per_page',

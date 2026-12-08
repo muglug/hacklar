@@ -769,23 +769,17 @@ async function cache_test(): Awaitable<void> {
                 $gone is null,
             'Flushing empties the store and the memo',
         );
-        $flexible = new Hacklar\FlexibleCache(
-            $cache,
-            new \Illuminate\Cache\DatabaseStore($db, 'cache'),
-        );
         $pending = new \Illuminate\Support\Defer\DeferredCallbackCollection();
         $loads = new \HH\Lib\Ref(0);
         $load = async () ==> {
             $loads->value++;
             return "test:\0".(string)$loads->value;
         };
-        invariant(
-            (await $flexible->remember('report', 0, 10, $pending, $load)) ===
-                "test:\0001",
-            'Cold read',
-        );
-        await $flexible->remember('report', 0, 10, $pending, $load);
-        await $flexible->remember('report', 0, 10, $pending, $load);
+        $flexible = () ==>
+            $cache->flexible('report', tuple(0, 10), $load, null, $pending);
+        invariant((await $flexible()) === "test:\0001", 'Cold read');
+        await $flexible();
+        await $flexible();
         invariant($loads->value === 1, 'Stale read defers refresh');
         await $pending->run();
         invariant($loads->value === 2, 'Single refresh for duplicate reads');

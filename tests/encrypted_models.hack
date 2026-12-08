@@ -121,21 +121,24 @@ async function encrypted_models_test(): Awaitable<void> {
         );
         invariant(
             \HH\Lib\Regex\matches(
-                Hacklar\Identifiers::uuid4(),
+                \Illuminate\Support\Str::uuid(),
                 re'/^[0-9a-f-]{14}4[0-9a-f-]{4}[89ab][0-9a-f-]{16}$/D',
             ),
             'UUID4 format',
         );
         invariant(
             \HH\Lib\Str\starts_with(
-                Hacklar\Identifiers::uuid7(0),
+                \Illuminate\Support\Str::uuid7(new \DateTimeImmutable('@0')),
                 '00000000-0000-7',
             ) &&
                 \HH\Lib\Str\starts_with(
-                    Hacklar\Identifiers::ulid(1),
+                    \Illuminate\Support\Str::ulid(
+                        \DateTimeImmutable::createFromFormat('U.u', '0.001000')
+                            as \DateTimeImmutable,
+                    ),
                     '0000000001',
                 ) &&
-                \HH\Lib\Str\length(Hacklar\Identifiers::ulid()) === 26,
+                \HH\Lib\Str\length(\Illuminate\Support\Str::ulid()) === 26,
             'Time-ordered identifiers',
         );
         $attached = await Models\Secrets::create($db, shape(

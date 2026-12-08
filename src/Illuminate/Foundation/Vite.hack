@@ -247,7 +247,7 @@ final class Vite {
 
     // Sets the nonce added to every tag, generating one when none is given.
     public function useCspNonce(?string $nonce = null): string {
-        $nonce ??= \Hacklar\Identifiers::uuid4();
+        $nonce ??= \Illuminate\Support\Str::uuid();
         $this->nonce = $nonce;
         return $nonce;
     }

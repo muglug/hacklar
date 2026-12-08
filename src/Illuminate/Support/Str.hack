@@ -35,9 +35,10 @@ case type MatchReplacement = string
  * Laravel's Illuminate\Support\Str. Methods that need CommonMark
  * (markdown, inlineMarkdown), voku's transliteration (ascii,
  * transliterate),
- * ramsey/uuid (uuid, uuid7, orderedUuid and their factories), Symfony's
- * Ulid (ulid and its factories) or a translator (trans) are not ported,
- * nor is Macroable. The pluralizing methods (plural, singular, counted,
+ * or a translator (trans) are not ported, nor is Macroable. UUIDs and
+ * ULIDs are strings here, as there is no ramsey/uuid UuidInterface or
+ * Symfony Ulid object; orderedUuid() keeps ramsey's timestamp-first
+ * COMB layout. The pluralizing methods (plural, singular, counted,
  * pluralStudly, pluralPascal) use Pluralizer, and plural()'s prepended
  * count is formatted with Number::format. Without ascii(),
  * slug() keeps letters outside
@@ -58,6 +59,8 @@ final class Str {
     private static dict<string, string> $camelCache = dict[];
     private static dict<string, string> $studlyCache = dict[];
     private static ?(function(int): string) $randomStringFactory = null;
+    private static ?(function(): string) $uuidFactory = null;
+    private static ?(function(): string) $ulidFactory = null;
 
     // Get a new stringable object from the given string.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
@@ -891,6 +894,196 @@ final class Str {
         self::$randomStringFactory = null;
     }
 
+    // Generate a UUID (version 4).
+    public static function uuid(): string {
+        $factory = self::$uuidFactory;
+        if ($factory is nonnull) return $factory();
+        return
+            self::formatUuid(\bin2hex(SecureRandom\string(16)) as string, '4');
+    }
+
+    // Generate a UUID (version 7), timestamped with $time or now.
+    public static function uuid7(?\DateTimeInterface $time = null): string {
+        $factory = self::$uuidFactory;
+        if ($factory is nonnull) return $factory();
+        $prefix = Str\format('%012x', self::milliseconds($time));
+        return self::formatUuid($prefix.\bin2hex(SecureRandom\string(10)), '7');
+    }
+
+    // Generate a time-ordered UUID: ramsey's COMB generator with the
+    // timestamp-first codec, so the first 48 bits are the time in units of
+    // ten microseconds.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public static function orderedUuid(): string {
+        $factory = self::$uuidFactory;
+        if ($factory is nonnull) return $factory();
+        $timestamp = (int)((float)\microtime(true) * 100000.0);
+        return self::formatUuid(
+            Str\format('%012x', $timestamp).\bin2hex(SecureRandom\string(10)),
+            '4',
+        );
+    }
+
+    // Set the callable that will be used to generate UUIDs.
+    public static function createUuidsUsing(
+        ?(function(): string) $factory = null,
+    ): void {
+        self::$uuidFactory = $factory;
+    }
+
+    // Set the sequence that will be used to generate UUIDs: the UUID at
+    // each call's position, or else $whenMissing's (by default a new one).
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public static function createUuidsUsingSequence(
+        KeyedContainer<int, string> $sequence,
+        ?(function(): string) $whenMissing = null,
+    ): void {
+        $next = new Ref(0);
+        $fallback = $whenMissing ??
+            (): string ==> {
+                $factoryCache = self::$uuidFactory;
+                self::$uuidFactory = null;
+                $uuid = self::uuid();
+                self::$uuidFactory = $factoryCache;
+                $next->value++;
+                return $uuid;
+            };
+        self::createUuidsUsing((): string ==> {
+            if (C\contains_key($sequence, $next->value)) {
+                $uuid = $sequence[$next->value];
+                $next->value++;
+                return $uuid;
+            }
+            return $fallback();
+        });
+    }
+
+    // Always return the same UUID when generating new UUIDs; with a
+    // callback, only while it runs.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public static function freezeUuids(
+        ?(function(string): mixed) $callback = null,
+    ): string {
+        $uuid = self::uuid();
+        self::createUuidsUsing(() ==> $uuid);
+        if ($callback is nonnull) {
+            try {
+                $callback($uuid);
+            } finally {
+                self::createUuidsNormally();
+            }
+        }
+        return $uuid;
+    }
+
+    // Indicate that UUIDs should be created normally and not using a
+    // custom factory.
+    public static function createUuidsNormally(): void {
+        self::$uuidFactory = null;
+    }
+
+    // Generate a ULID, timestamped with $time or now.
+    public static function ulid(?\DateTimeInterface $time = null): string {
+        $factory = self::$ulidFactory;
+        if ($factory is nonnull) return $factory();
+        $alphabet = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+        $milliseconds = self::milliseconds($time);
+        $prefix = '';
+        for ($i = 0; $i < 10; $i++) {
+            $prefix = $alphabet[$milliseconds & 31].$prefix;
+            $milliseconds >>= 5;
+        }
+        return $prefix.SecureRandom\string(16, $alphabet);
+    }
+
+    // Indicate that ULIDs should be created normally and not using a
+    // custom factory.
+    public static function createUlidsNormally(): void {
+        self::$ulidFactory = null;
+    }
+
+    // Set the callable that will be used to generate ULIDs.
+    public static function createUlidsUsing(
+        ?(function(): string) $factory = null,
+    ): void {
+        self::$ulidFactory = $factory;
+    }
+
+    // Set the sequence that will be used to generate ULIDs: the ULID at
+    // each call's position, or else $whenMissing's (by default a new one).
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public static function createUlidsUsingSequence(
+        KeyedContainer<int, string> $sequence,
+        ?(function(): string) $whenMissing = null,
+    ): void {
+        $next = new Ref(0);
+        $fallback = $whenMissing ??
+            (): string ==> {
+                $factoryCache = self::$ulidFactory;
+                self::$ulidFactory = null;
+                $ulid = self::ulid();
+                self::$ulidFactory = $factoryCache;
+                $next->value++;
+                return $ulid;
+            };
+        self::createUlidsUsing((): string ==> {
+            if (C\contains_key($sequence, $next->value)) {
+                $ulid = $sequence[$next->value];
+                $next->value++;
+                return $ulid;
+            }
+            return $fallback();
+        });
+    }
+
+    // Always return the same ULID when generating new ULIDs; with a
+    // callback, only while it runs.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public static function freezeUlids(
+        ?(function(string): mixed) $callback = null,
+    ): string {
+        $ulid = self::ulid();
+        self::createUlidsUsing(() ==> $ulid);
+        if ($callback is nonnull) {
+            try {
+                $callback($ulid);
+            } finally {
+                self::createUlidsNormally();
+            }
+        }
+        return $ulid;
+    }
+
+    // Milliseconds since the epoch for $time or now, within the 48 bits
+    // that UUIDv7 and ULID timestamps hold.
+    private static function milliseconds(?\DateTimeInterface $time): int {
+        $value = $time is null
+            ? (int)((float)\microtime(true) * 1000.0)
+            : (int)$time->format('Uv');
+        invariant(
+            $value >= 0 && $value <= 281474976710655,
+            'Timestamp exceeds 48 bits',
+        );
+        return $value;
+    }
+
+    // Formats 32 hex digits as a UUID with the given version and the RFC
+    // 4122 variant.
+    private static function formatUuid(string $hex, string $version): string {
+        $variant = Str\slice('89ab', ((int)\hexdec($hex[16])) & 3, 1);
+        return Str\slice($hex, 0, 8).
+            '-'.
+            Str\slice($hex, 8, 4).
+            '-'.
+            $version.
+            Str\slice($hex, 13, 3).
+            '-'.
+            $variant.
+            Str\slice($hex, 17, 3).
+            '-'.
+            Str\slice($hex, 20);
+    }
+
     // Repeat the given string. A negative count throws, as PHP's ValueError.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public static function repeat(string $string, int $times): string {
@@ -1691,11 +1884,12 @@ final class Str {
         self::$studlyCache = dict[];
     }
 
-    // Return all factory functions to their default state. Only random
-    // strings have one here: UUIDs and ULIDs are not ported.
+    // Return all factory functions to their default state.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public static function resetFactoryState(): void {
         self::createRandomStringsNormally();
+        self::createUuidsNormally();
+        self::createUlidsNormally();
     }
 
     // A needle or pattern argument as the strings to try.

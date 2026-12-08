@@ -1068,7 +1068,7 @@ abstract class Builder<TFields, TModel>
     ): Awaitable<LengthAwarePaginator<TModel>> {
         $page = $this->paginationPage($pageName, $page);
         $perPage = $this->paginationSize($perPage);
-        $offset = \Hacklar\Pagination::offset($page, $perPage);
+        $offset = self::paginationOffset($page, $perPage);
         $builder = $this->applyScopes();
         if ($total is null) $total = await $builder->count();
         $models = vec[];
@@ -1094,7 +1094,7 @@ abstract class Builder<TFields, TModel>
         $models = await $this->getModelsWithRelations(
             $builder->limit(
                 $perPage + 1,
-                \Hacklar\Pagination::offset($page, $perPage),
+                self::paginationOffset($page, $perPage),
             ),
         );
         return new Paginator($models, $perPage, $page, shape(
@@ -1107,6 +1107,17 @@ abstract class Builder<TFields, TModel>
         return $page is null || $page === 0
             ? Paginator::resolveCurrentPage($pageName)
             : ($page < 1 ? 1 : $page);
+    }
+
+    // forPage's offset, (page - 1) * perPage, refusing one that overflows.
+    private static function paginationOffset(int $page, int $perPage): int {
+        invariant(
+            $page > 0 &&
+                $perPage > 0 &&
+                $page - 1 <= \HH\Lib\Math\int_div(\PHP_INT_MAX, $perPage),
+            'Invalid pagination bounds',
+        );
+        return ($page - 1) * $perPage;
     }
 
     private function paginationSize(?int $perPage): int {
@@ -1136,8 +1147,7 @@ abstract class Builder<TFields, TModel>
         );
         $page = (clone $builder)->limit($perPage + 1);
         if ($cursor is string) {
-            $cursor = Cursor::fromEncoded($cursor) ??
-                \Hacklar\Pagination::legacyCursor($cursor, $builder->orders);
+            $cursor = Cursor::fromEncoded($cursor);
         } else if ($cursor is null) {
             $cursor = CursorPaginator::resolveCurrentCursor($cursorName);
         }

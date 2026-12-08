@@ -64,7 +64,7 @@ final class CursorPaginator<TItem> extends AbstractCursorPaginator<TItem> {
     }
 
     public function toJson(int $options = 0): string {
-        return \Hacklar\Pagination::encode($this->toArray(), $options);
+        return \json_encode($this->toArray(), $options) as string;
     }
 
     /* HAKANA_IGNORE[UnusedOptionalParameter] Callers can combine JSON options with pretty formatting. */

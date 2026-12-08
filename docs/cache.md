@@ -12,7 +12,7 @@ Use `rediss://` for verified Redis TLS. Install OpenSSL 3 on the application hos
 
 SQL and Redis caches support read-through with `remember`, add-if-absent with `add`, atomic retrieval and deletion with `pull`, and signed counter updates with `increment`. A counter keeps its original expiration across increments. A separate worker can restore a lease using its owner token and renew it with `refresh`.
 
-Set `CACHE_STORE=failover` to try Redis first and SQL when an operation raises an exception. A healthy store's miss is returned directly. Use one shared backend when all clients must agree on a counter or lock during outages. `$cache->memo()` shares in-flight reads, including misses, for the lifetime of the memoized instance. Writes through that instance invalidate its local result. `FlexibleCache::remember` serves a fresh value, returns stale data while scheduling a refresh on `$request->deferred`, or rebuilds synchronously after expiry.
+Set `CACHE_STORE=failover` to try Redis first and SQL when an operation raises an exception. A healthy store's miss is returned directly. Use one shared backend when all clients must agree on a counter or lock during outages. `$cache->memo()` shares in-flight reads, including misses, for the lifetime of the memoized instance. Writes through that instance invalidate its local result. `Repository::flexible` serves a fresh value, returns stale data while scheduling a refresh on the deferred-callback collection it is given (such as `$request->deferred`), or rebuilds synchronously after expiry.
 
 ## Database locks
 

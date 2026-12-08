@@ -304,7 +304,7 @@ class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, Secrets
     protected async function performInsert(): Awaitable<void> {
         $attributes = $this->getAttributes();
         if (!\HH\Lib\C\contains_key($attributes, 'secret_key')) {
-            $this->setAttribute(#secret_key, Hacklar\Identifiers::uuid7());
+            $this->setAttribute(#secret_key, \Illuminate\Support\Str::uuid7());
             $attributes = $this->getAttributes();
         }
         await Hacklar\Writes::insert(
@@ -418,7 +418,7 @@ class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, Secrets
     private static function fields(
         SecretsInsert $row,
     ): dict<string, \HackCompat\Scalar> {
-        $row['secret_key'] ??= Hacklar\Identifiers::uuid7();
+        $row['secret_key'] ??= \Illuminate\Support\Str::uuid7();
         return Hacklar\EncryptedColumns::fields(
             Shapes::toDict($row),
             SecretsQuery::FIELDS,

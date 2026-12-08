@@ -1,6 +1,6 @@
 namespace Illuminate\Auth;
 
-use type Hacklar\{BrowserAuth, BrowserSessionIdentity, HttpError, Identifiers};
+use type Hacklar\{BrowserAuth, BrowserSessionIdentity, HttpError};
 use type HackCompat\{Handler};
 use type Illuminate\Auth\Events\{
     Attempting,
@@ -45,7 +45,7 @@ final class SessionGuard<<<__Enforceable>> reify TUser as nonnull>
         /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel's guard takes the timebox duration. */
         private int $timeboxDuration = 200000,
     ) {
-        $this->memo = 'auth.session.'.Identifiers::uuid4();
+        $this->memo = 'auth.session.'.\Illuminate\Support\Str::uuid();
         $this->timebox = $timebox ?? new \Illuminate\Support\Timebox();
     }
 

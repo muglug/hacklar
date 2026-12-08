@@ -19,7 +19,7 @@ final class ScheduleRunner {
 
     public async function interrupt(): Awaitable<void> {
         await $this->signals
-            ->put(self::INTERRUPT_KEY, \Hacklar\Identifiers::uuid4(), 86400);
+            ->put(self::INTERRUPT_KEY, \Illuminate\Support\Str::uuid(), 86400);
     }
 
     // The first tick reports whether a sub-minute task is eligible to repeat.

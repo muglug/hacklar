@@ -149,7 +149,7 @@ final class LengthAwarePaginator<TItem> extends AbstractPaginator<TItem> {
     }
 
     public function toJson(int $options = 0): string {
-        return \Hacklar\Pagination::encode($this->toArray(), $options);
+        return \json_encode($this->toArray(), $options) as string;
     }
 
     /* HAKANA_IGNORE[UnusedOptionalParameter] Callers can combine JSON options with pretty formatting. */

@@ -164,7 +164,9 @@ abstract class AbstractPaginator<TItem>
     public function url(int $page): string {
         $query = $this->query;
         $query[$this->pageName] = $page < 1 ? 1 : $page;
-        return \Hacklar\Pagination::buildUrl($this->path, $query, null).
+        return $this->path.
+            (Str\contains($this->path, '?') ? '&' : '?').
+            \Illuminate\Support\Arr::query($query).
             $this->buildFragment();
     }
 

@@ -1,7 +1,7 @@
 namespace Illuminate\Auth;
 
 use namespace HH\Lib\Dict;
-use type Hacklar\{BrowserAuth, Executor, Identifiers, RequestUserGuard};
+use type Hacklar\{BrowserAuth, Executor, RequestUserGuard};
 use type Illuminate\Contracts\Auth\{Factory, Guard, UserProvider};
 use type Illuminate\Contracts\Hashing\Hasher;
 use type Illuminate\Events\Dispatcher;
@@ -32,7 +32,7 @@ final class AuthManager<<<__Enforceable>> reify TUser as nonnull>
         private ?string $defaultProvider = null,
     ) {
         $this->configuredGuard($default);
-        $this->selectionKey = 'auth.guard.'.Identifiers::uuid4();
+        $this->selectionKey = 'auth.guard.'.\Illuminate\Support\Str::uuid();
     }
 
     public static function database(

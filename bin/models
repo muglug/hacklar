@@ -25,6 +25,9 @@ KINDS = {
 }
 
 
+# Str methods that generate each configured primary-key kind.
+KEY_GENERATORS = {"uuid4": "uuid", "uuid7": "uuid7", "ulid": "ulid"}
+
 def indentation():
     config = ROOT / ".hhconfig"
     source = config.read_text() if config.is_file() else ""
@@ -368,7 +371,7 @@ def instance_api(cls, table, fields, columns, casts, pk, automatic, generated_ke
              "    $attributes = $this->getAttributes();")
         if generated_key:
             emit(f"    if (!\\HH\\Lib\\C\\contains_key($attributes, '{pk[0]}')) {{",
-                 f"      $this->setAttribute(#{pk[0]}, Hacklar\\Identifiers::{generated_key}());",
+                 f"      $this->setAttribute(#{pk[0]}, \\Illuminate\\Support\\Str::{KEY_GENERATORS[generated_key]}());",
                  "      $attributes = $this->getAttributes();", "    }")
         emit(f"    await Hacklar\\Writes::insert($this->connection, '{table}', vec[$attributes]);")
         for key in pk:
@@ -798,7 +801,7 @@ def render(path):
                  rf"    return Hacklar\EncryptedColumns::rotate($db, \Hacklar\EncryptionConfig::configured(), {cls}Query::TABLE, dict[{key_values}], \HH\Lib\Vec\keys({cls}Query::ENCRYPTED));", "  }")
     if insert:
         emit("", f"  private static function fields({cls}Insert $row): dict<string, \\HackCompat\\Scalar> {{",
-             *([f"    $row['{pk[0]}'] ??= Hacklar\\Identifiers::{generated_key}();"] if generated_key else []),
+             *([f"    $row['{pk[0]}'] ??= \\Illuminate\\Support\\Str::{KEY_GENERATORS[generated_key]}();"] if generated_key else []),
              f"    return {encode('row', cls+'Query::FIELDS')};", "  }",
              "", f"  public static function insert(Hacklar\\Executor $db, {cls}Insert $row): Awaitable<int> {{",
              f"    return Hacklar\\Writes::insert($db, {cls}Query::TABLE, vec[self::fields($row)]);", "  }", "",
@@ -1278,7 +1281,7 @@ def render(path):
         lines = unit(cls + "Records", "use namespace Hacklar;")
         emit(f"final class {cls}Records extends Hacklar\\RecordRepository<{key_type}, {cls}Row, {cls}Insert, {cls}Update> {{",
              f"  protected async function insertRecord(Hacklar\\Transaction $tx, {cls}Insert $values): Awaitable<{key_type}> {{",
-             *([f"    $values['{pk[0]}'] ??= Hacklar\\Identifiers::{generated_key}();"] if generated_key else []),
+             *([f"    $values['{pk[0]}'] ??= \\Illuminate\\Support\\Str::{KEY_GENERATORS[generated_key]}();"] if generated_key else []),
              f"    await {cls}::insert($tx, $values);")
         inserted = []
         defaults = {n for n, _, _, default in fields if default}

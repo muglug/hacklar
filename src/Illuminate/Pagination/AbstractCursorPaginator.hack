@@ -152,7 +152,9 @@ abstract class AbstractCursorPaginator<TItem>
     public function url(?Cursor $cursor): string {
         $query = $this->query;
         if ($cursor is nonnull) $query[$this->cursorName] = $cursor->encode();
-        return \Hacklar\Pagination::buildUrl($this->path, $query, null).
+        return $this->path.
+            (Str\contains($this->path, '?') ? '&' : '?').
+            \Illuminate\Support\Arr::query($query).
             $this->buildFragment();
     }
 

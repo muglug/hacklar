@@ -418,7 +418,7 @@ async function workflow_retry_contract(
 ): Awaitable<void> {
     $run = await \Laravel\Workflow\WorkflowRuns::create(
         $db,
-        Hacklar\Identifiers::uuid4(),
+        \Illuminate\Support\Str::uuid(),
         'refund',
         null,
         false,
@@ -624,7 +624,7 @@ async function workflow_retry_contract(
 
     $legacy = await \Laravel\Workflow\WorkflowRuns::create(
         $db,
-        Hacklar\Identifiers::uuid4(),
+        \Illuminate\Support\Str::uuid(),
         'legacy',
         null,
         false,
@@ -694,7 +694,7 @@ async function workflow_retry_contract(
 
     $purged = await \Laravel\Workflow\WorkflowRuns::create(
         $db,
-        Hacklar\Identifiers::uuid4(),
+        \Illuminate\Support\Str::uuid(),
         'purged',
         null,
         false,
@@ -740,7 +740,7 @@ async function workflow_wake_contract(
     $route = 'signal-queue';
     $id = await \Laravel\Workflow\WorkflowRuns::create(
         $db,
-        Hacklar\Identifiers::uuid4(),
+        \Illuminate\Support\Str::uuid(),
         'review',
         null,
         false,

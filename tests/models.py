@@ -133,11 +133,11 @@ class GeneratorTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "single string primary key"):
             models["render"](self.snapshot)
         self.snapshot.write_text("CREATE TABLE notes (id VARCHAR(40) NOT NULL PRIMARY KEY, body TEXT NOT NULL);")
-        for kind in ["uuid4", "uuid7", "ulid"]:
+        for kind, method in [("uuid4", "uuid"), ("uuid7", "uuid7"), ("ulid", "ulid")]:
             config.write_text(json.dumps({"generated_key": kind, "record_events": True}))
             files = models["render"](self.snapshot)
-            self.assertIn(f"Identifiers::{kind}()", files["Notes.hack"])
-            self.assertIn(f"Identifiers::{kind}()", files["NotesRecords.hack"])
+            self.assertIn(f"Str::{method}()", files["Notes.hack"])
+            self.assertIn(f"Str::{method}()", files["NotesRecords.hack"])
             self.assertIn("Hacklar\\JobModel<Notes, string>", files["Notes.hack"])
             self.assertIn("$value ==> $value as string", files["Notes.hack"])
         config.write_text(json.dumps({"generated_key": "unknown"}))

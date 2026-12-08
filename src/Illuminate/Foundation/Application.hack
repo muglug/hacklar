@@ -32,8 +32,6 @@ use type Hacklar\{
     MaintenanceModeView,
     ModelEventDispatcherContext,
     ModelEvents,
-    ProviderClassName,
-    ProviderManifestCache,
 };
 
 case type Provider = ServiceProvider | class<ServiceProvider>;
@@ -650,7 +648,7 @@ final class Application {
         foreach ($services as $service) {
             $this->addDeferredServiceName(
                 $provider,
-                ProviderManifestCache::className($service),
+                ProviderRepository::className($service),
             );
         }
     }
@@ -668,10 +666,7 @@ final class Application {
     ): void {
         $this->addDeferredProviderEventNames(
             $provider,
-            Vec\map(
-                $events,
-                $event ==> ProviderManifestCache::className($event),
-            ),
+            Vec\map($events, $event ==> ProviderRepository::className($event)),
         );
     }
 
@@ -889,8 +884,11 @@ final class Application {
             $configured,
             $provider ==> $provider === EncryptionServiceProvider::class,
         );
-        $this->providerRepository ??=
-            new ProviderRepository($this, $this->getCachedServicesPath());
+        $this->providerRepository ??= new ProviderRepository(
+            $this,
+            new \Illuminate\Filesystem\Filesystem(),
+            $this->getCachedServicesPath(),
+        );
         $repository = $this->providerRepository;
         $repository->load(
             Vec\concat($framework, $packages, $application),

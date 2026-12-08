@@ -19,7 +19,7 @@ final class RequestUserGuard<<<__Enforceable>> reify TUser as nonnull>
         private (function(Request): Awaitable<?TUser>) $findUser,
         private (function(TUser): string) $principal,
     ) {
-        $this->key = 'auth.request.'.Identifiers::uuid4();
+        $this->key = 'auth.request.'.\Illuminate\Support\Str::uuid();
     }
 
     private function state(Request $request): Awaitable<RequestGuardState> {

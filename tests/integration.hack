@@ -602,33 +602,7 @@ async function integration(
             $none->toSql()->bindings() === vec[99],
         'Empty length-aware pagination stops after the count',
     );
-    $legacyPage = await Hacklar\EloquentRows::paginate(
-        Models\Users::query($db)->orderBy(#id),
-        $user ==> $user->toRow(),
-        2,
-        2,
-    );
-    check(
-        $legacyPage['data'] === vec[$items[0]->toRow()] &&
-            $legacyPage['page'] === 2 &&
-            $legacyPage['last_page'] === 2,
-        'The extension still exposes explicit row pages',
-    );
-    $nav = new Hacklar\Pagination(
-        new \Illuminate\Http\Request(
-            'GET',
-            '/users',
-            '',
-            dict[],
-            dict[],
-            dict['sort' => 'id', 'p' => '2'],
-        ),
-        'p',
-        true,
-    );
-    Paginator::currentPageResolver(
-        (string $name) ==> $name === 'p' ? $nav->number() : 1,
-    );
+    Paginator::currentPageResolver((string $name) ==> $name === 'p' ? 2 : 1);
     Paginator::currentPathResolver(() ==> '/users/');
     try {
         $simple = await (clone $users)->orderBy(#id)->simplePaginate(2, 'p');
@@ -646,20 +620,9 @@ async function integration(
             $simple->getPageName() === 'p' &&
             $simpleItems[0]->getAttribute(#id) === 3 &&
             $simpleItems[0]->exists &&
-            $simplePrevious === $nav->url(1) &&
+            $simplePrevious === '/users?sort=id&p=1' &&
             $simple->nextPageUrl() is null,
         'Simple pagination resolves the named page and builds links with appends',
-    );
-    $legacySimple = await Hacklar\EloquentRows::simplePaginate(
-        Models\Users::query($db)->orderBy(#id),
-        $user ==> $user->toRow(),
-        2,
-        2,
-    );
-    check(
-        !$legacySimple['has_more'] &&
-            $legacySimple['data'] === vec[$simpleItems[0]->toRow()],
-        'The extension projects simple pages with a continuation flag',
     );
     $prototype = new Models\Users($db);
     $simpleFirst = await $prototype->setPerPage(1)
@@ -692,23 +655,6 @@ async function integration(
             $next is nonnull &&
             $next->pointsToNextItems(),
         'Cursor pagination defaults to primary-key ordering',
-    );
-    $legacyOrder = dict['id' => Hacklar\Direction::ASC];
-    $legacyToken =
-        Hacklar\Pagination::token(dict['id' => 2], $legacyOrder, false);
-    $legacyCursor = await Hacklar\EloquentRows::cursorPaginate(
-        Models\Users::query($db),
-        $user ==> $user->toRow(),
-        2,
-        $legacyToken,
-    );
-    check(
-        Hacklar\Pagination::decode($legacyToken, $legacyOrder) ===
-            tuple(false, vec[2]) &&
-            $legacyCursor['data'][0]['id'] === 3 &&
-            $legacyCursor['previous_cursor'] is nonnull &&
-            $legacyCursor['next_cursor'] is null,
-        'Previously issued tokens remain valid for explicit row cursor pages',
     );
     $ordered =
         (clone $users)->orderBy(#name)->orderBy(#id, Hacklar\Direction::DESC);
