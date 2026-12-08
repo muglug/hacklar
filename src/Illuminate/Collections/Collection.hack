@@ -15,10 +15,9 @@ class Collection<Tk as arraykey, Tv>
         \Countable,
         \JsonSerializable,
         \Illuminate\Contracts\Support\CanBeEscapedWhenCastToString {
-    use \Illuminate\Support\Traits\EnumeratesValues;
+    use \Illuminate\Support\Traits\EnumeratesValues<Tk, Tv>;
 
     protected dict<Tk, Tv> $items;
-    protected bool $escapeWhenCastingToString = false;
 
     public function __construct(KeyedTraversable<Tk, Tv> $items = dict[]) {
         $this->items = dict($items);
@@ -40,12 +39,6 @@ class Collection<Tk as arraykey, Tv>
         if ($value is KeyedContainer<_, _>)
             return new \Illuminate\Support\Collection(dict($value));
         return new \Illuminate\Support\Collection(vec[$value]);
-    }
-
-    public static function unwrap(mixed $value): mixed {
-        return $value is \Illuminate\Support\Collection<_, _>
-            ? $value->all()
-            : $value;
     }
 
     public static function empty<Tk2 as arraykey, Tv2>(
@@ -85,15 +78,20 @@ class Collection<Tk as arraykey, Tv>
         return self::wrap($decoded);
     }
 
+    // Laravel's newInstance. Operations return a base Collection rather
+    // than static, so subclasses keep their own constructors.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function newInstance(
+        KeyedTraversable<Tk, Tv> $items = dict[],
+    ): \Illuminate\Support\Collection<Tk, Tv> {
+        return new \Illuminate\Support\Collection($items);
+    }
+
     public function all()[]: dict<Tk, Tv> {
         return $this->items;
     }
 
     public function toBase(): \Illuminate\Support\Collection<Tk, Tv> {
-        return new \Illuminate\Support\Collection($this->items);
-    }
-
-    public function collect(): \Illuminate\Support\Collection<Tk, Tv> {
         return new \Illuminate\Support\Collection($this->items);
     }
 
@@ -110,10 +108,6 @@ class Collection<Tk as arraykey, Tv>
         return C\is_empty($this->items);
     }
 
-    public function isNotEmpty(): bool {
-        return !$this->isEmpty();
-    }
-
     public function keys(): \Illuminate\Support\Collection<int, Tk> {
         return new \Illuminate\Support\Collection(Vec\keys($this->items));
     }
@@ -122,44 +116,15 @@ class Collection<Tk as arraykey, Tv>
         return new \Illuminate\Support\Collection(vec($this->items));
     }
 
-    public function getIterator(): \HH\Iterator<Tv> {
-        return new \ArrayIterator($this->items);
+    public function getIterator(): \HH\KeyedIterator<Tk, Tv> {
+        foreach ($this->items as $key => $value)
+            yield $key => $value;
     }
 
     // Aggregates
 
-    public function sum(?(function(Tv): ?num) $callback = null): num {
-        $total = 0;
-        foreach ($this->items as $value) {
-            $number =
-                $callback is null ? self::number($value) : $callback($value);
-            if ($number is nonnull) $total += $number;
-        }
-        return $total;
-    }
-
-    public function avg(?(function(Tv): ?num) $callback = null): ?num {
-        $numbers = $this->numbers($callback);
-        return C\is_empty($numbers)
-            ? null
-            : Math\sum_float(Vec\map($numbers, $n ==> (float)$n)) /
-            C\count($numbers);
-    }
-
-    public function average(?(function(Tv): ?num) $callback = null): ?num {
-        return $this->avg($callback);
-    }
-
-    public function min(?(function(Tv): ?num) $callback = null): ?num {
-        return Math\min($this->numbers($callback));
-    }
-
-    public function max(?(function(Tv): ?num) $callback = null): ?num {
-        return Math\max($this->numbers($callback));
-    }
-
-    public function median(?(function(Tv): ?num) $callback = null): ?num {
-        $values = Vec\sort($this->numbers($callback));
+    public function median(?(function(Tv): ?num) $key = null): ?num {
+        $values = Vec\sort($this->numbers($key));
         $count = C\count($values);
         if ($count === 0) return null;
         $middle = Math\int_div($count, 2);
@@ -169,29 +134,18 @@ class Collection<Tk as arraykey, Tv>
 
     // The most frequent values, in order of first appearance.
     public function mode(
-        ?(function(Tv): ?arraykey) $callback = null,
+        ?(function(Tv): ?arraykey) $key = null,
     ): ?vec<arraykey> {
         $counts = dict[];
         foreach ($this->items as $item) {
-            $value = $callback is null ? $item : $callback($item);
+            $value = $key is null ? $item : $key($item);
             if ($value is null) continue;
-            $key = $value is arraykey ? $value : (string)($value as num);
-            $counts[$key] = ($counts[$key] ?? 0) + 1;
+            $entryKey = $value is arraykey ? $value : (string)($value as num);
+            $counts[$entryKey] = ($counts[$entryKey] ?? 0) + 1;
         }
         if (C\is_empty($counts)) return null;
         $highest = Math\max(vec($counts)) as nonnull;
         return Vec\keys(Dict\filter($counts, $count ==> $count === $highest));
-    }
-
-    public function percentage(
-        (function(Tv, Tk): bool) $callback,
-        int $precision = 2,
-    ): ?float {
-        if ($this->isEmpty()) return null;
-        return Math\round(
-            $this->filter($callback)->count() / $this->count() * 100,
-            $precision,
-        );
     }
 
     public function countBy(
@@ -245,59 +199,35 @@ class Collection<Tk as arraykey, Tv>
         return $this->reverse()->first($callback, $default);
     }
 
-    public function firstWhere(
-        (function(Tv): mixed) $key,
-        mixed $value = true,
-        string $operator = '=',
-    ): ?Tv {
-        return $this->first($this->operatorForWhere($key, $operator, $value));
-    }
-
-    public function firstOrFail(
-        ?(function(Tv, Tk): bool) $callback = null,
-    ): Tv {
-        foreach ($this->items as $key => $value) {
-            if ($callback is null || $callback($value, $key)) return $value;
+    public function firstOrFail(?(function(Tv, Tk): bool) $key = null): Tv {
+        foreach ($this->items as $entryKey => $value) {
+            if ($key is null || $key($value, $entryKey)) return $value;
         }
         throw new ItemNotFoundException();
     }
 
-    public function sole(?(function(Tv, Tk): bool) $callback = null): Tv {
-        $items = $callback is null ? $this : $this->filter($callback);
+    public function sole(?(function(Tv, Tk): bool) $key = null): Tv {
+        $items = $key is null ? $this : $this->filter($key);
         $count = $items->count();
         if ($count === 0) throw new ItemNotFoundException();
         if ($count > 1) throw new MultipleItemsFoundException($count);
         return C\firstx($items->items);
     }
 
-    public function hasSole(?(function(Tv, Tk): bool) $callback = null): bool {
-        return
-            ($callback is null ? $this : $this->filter($callback))->count() ===
-                1;
-    }
-
-    public function hasMany(?(function(Tv, Tk): bool) $callback = null): bool {
-        return
-            ($callback is null ? $this : $this->filter($callback))->count() > 1;
+    public function hasSole(?(function(Tv, Tk): bool) $key = null): bool {
+        return ($key is null ? $this : $this->filter($key))->count() === 1;
     }
 
     public function containsOneItem(
-        ?(function(Tv, Tk): bool) $callback = null,
+        ?(function(Tv, Tk): bool) $key = null,
     ): bool {
-        return $this->hasSole($callback);
+        return $this->hasSole($key);
     }
 
     public function containsManyItems(
-        ?(function(Tv, Tk): bool) $callback = null,
+        ?(function(Tv, Tk): bool) $key = null,
     ): bool {
-        return $this->hasMany($callback);
-    }
-
-    // The value at $key of the first item.
-    public function value<T>((function(Tv): T) $key, ?T $default = null): ?T {
-        foreach ($this->items as $item)
-            return $key($item);
-        return $default;
+        return $this->hasMany($key);
     }
 
     public function search(mixed $value, bool $strict = false): ?Tk {
@@ -335,34 +265,20 @@ class Collection<Tk as arraykey, Tv>
 
     // Membership; contains() compares loosely as in_array does.
 
-    public function contains(mixed $value): bool {
-        return C\any($this->items, $item ==> self::loose($item, $value));
+    public function contains(mixed $key): bool {
+        return C\any($this->items, $item ==> self::loose($item, $key));
     }
 
-    public function containsStrict(mixed $value): bool {
-        return C\any($this->items, $this->equality($value));
+    public function containsStrict(mixed $key): bool {
+        return C\any($this->items, $this->equality($key));
     }
 
-    public function doesntContain(mixed $value): bool {
-        return !$this->contains($value);
+    public function doesntContain(mixed $key): bool {
+        return !$this->contains($key);
     }
 
-    public function doesntContainStrict(mixed $value): bool {
-        return !$this->containsStrict($value);
-    }
-
-    public function some((function(Tv, Tk): bool) $callback): bool {
-        foreach ($this->items as $key => $value) {
-            if ($callback($value, $key)) return true;
-        }
-        return false;
-    }
-
-    public function every((function(Tv, Tk): bool) $callback): bool {
-        foreach ($this->items as $key => $value) {
-            if (!$callback($value, $key)) return false;
-        }
-        return true;
+    public function doesntContainStrict(mixed $key): bool {
+        return !$this->containsStrict($key);
     }
 
     // Filtering
@@ -380,10 +296,15 @@ class Collection<Tk as arraykey, Tv>
         );
     }
 
+    // Without a callback, rejects the truthy items.
     public function reject(
-        (function(Tv, Tk): bool) $callback,
+        ?(function(Tv, Tk): bool) $callback = null,
     ): \Illuminate\Support\Collection<Tk, Tv> {
-        return $this->filter($this->negate($callback));
+        return $this->filter(
+            $callback is null
+                ? ($value, $_) ==> !self::truthy($value)
+                : $this->negate($callback),
+        );
     }
 
     public function where(
@@ -404,17 +325,15 @@ class Collection<Tk as arraykey, Tv>
     public function whereNull(
         ?(function(Tv): mixed) $key = null,
     ): \Illuminate\Support\Collection<Tk, Tv> {
-        return $this->filter(
-            ($item, $_) ==> ($key is null ? $item : $key($item)) is null,
-        );
+        $retrieve = $this->valueRetriever($key);
+        return $this->filter(($item, $_) ==> $retrieve($item) is null);
     }
 
     public function whereNotNull(
         ?(function(Tv): mixed) $key = null,
     ): \Illuminate\Support\Collection<Tk, Tv> {
-        return $this->filter(
-            ($item, $_) ==> ($key is null ? $item : $key($item)) is nonnull,
-        );
+        $retrieve = $this->valueRetriever($key);
+        return $this->filter(($item, $_) ==> $retrieve($item) is nonnull);
     }
 
     public function whereIn(
@@ -453,19 +372,23 @@ class Collection<Tk as arraykey, Tv>
         return $this->whereNotIn($key, $values, true);
     }
 
+    // The first and last of $values are the bounds, as in Laravel.
     public function whereBetween(
         (function(Tv): mixed) $key,
-        mixed $low,
-        mixed $high,
+        Traversable<mixed> $values,
     ): \Illuminate\Support\Collection<Tk, Tv> {
-        return $this->where($key, $low, '>=')->where($key, $high, '<=');
+        $values = vec($values);
+        return $this->where($key, C\first($values), '>=')
+            ->where($key, C\last($values), '<=');
     }
 
     public function whereNotBetween(
         (function(Tv): mixed) $key,
-        mixed $low,
-        mixed $high,
+        Traversable<mixed> $values,
     ): \Illuminate\Support\Collection<Tk, Tv> {
+        $values = vec($values);
+        $low = C\first($values);
+        $high = C\last($values);
         return $this->filter(($item, $_) ==> {
             $value = $key($item);
             return self::spaceship($value, $low) < 0 ||
@@ -474,9 +397,9 @@ class Collection<Tk as arraykey, Tv>
     }
 
     public function whereInstanceOf(
-        string $class,
+        string $type,
     ): \Illuminate\Support\Collection<Tk, Tv> {
-        return $this->filter(($item, $_) ==> \is_a($item, $class));
+        return $this->filter(($item, $_) ==> \is_a($item, $type));
     }
 
     public function except(
@@ -519,38 +442,39 @@ class Collection<Tk as arraykey, Tv>
     }
 
     public function unique(
-        ?(function(Tv, Tk): mixed) $callback = null,
+        ?(function(Tv, Tk): mixed) $key = null,
         bool $strict = false,
     ): \Illuminate\Support\Collection<Tk, Tv> {
         $seen = vec[];
         $unique = dict[];
-        foreach ($this->items as $key => $value) {
-            $id = $callback is null ? $value : $callback($value, $key);
+        foreach ($this->items as $entryKey => $value) {
+            $id = $key is null ? $value : $key($value, $entryKey);
             if (self::inValues($id, $seen, $strict)) continue;
             $seen[] = $id;
-            $unique[$key] = $value;
+            $unique[$entryKey] = $value;
         }
         return new \Illuminate\Support\Collection($unique);
     }
 
     public function uniqueStrict(
-        ?(function(Tv, Tk): mixed) $callback = null,
+        ?(function(Tv, Tk): mixed) $key = null,
     ): \Illuminate\Support\Collection<Tk, Tv> {
-        return $this->unique($callback, true);
+        return $this->unique($key, true);
     }
 
+    // The retrieved values that repeat an earlier one, as in Laravel.
     public function duplicates(
         ?(function(Tv): mixed) $callback = null,
         bool $strict = false,
-    ): \Illuminate\Support\Collection<Tk, Tv> {
-        $callback ??= $this->identity<Tv>();
+    ): \Illuminate\Support\Collection<Tk, mixed> {
+        $retrieve = $this->valueRetriever($callback);
         $same = $this->duplicateComparator($strict);
         $seen = vec[];
         $duplicates = dict[];
         foreach ($this->items as $key => $value) {
-            $id = $callback($value);
+            $id = $retrieve($value);
             if (C\any($seen, $other ==> $same($other, $id))) {
-                $duplicates[$key] = $value;
+                $duplicates[$key] = $id;
             } else {
                 $seen[] = $id;
             }
@@ -560,7 +484,7 @@ class Collection<Tk as arraykey, Tv>
 
     public function duplicatesStrict(
         ?(function(Tv): mixed) $callback = null,
-    ): \Illuminate\Support\Collection<Tk, Tv> {
+    ): \Illuminate\Support\Collection<Tk, mixed> {
         return $this->duplicates($callback, true);
     }
 
@@ -748,13 +672,13 @@ class Collection<Tk as arraykey, Tv>
     }
 
     public function crossJoin(
-        Traversable<Tv> ...$lists
+        Traversable<Tv> ...$arrays
     ): \Illuminate\Support\Collection<int, vec<Tv>> {
         $results = vec[vec[]];
         foreach (
             Vec\concat(
                 vec[vec($this->items)],
-                Vec\map($lists, $l ==> vec($l)),
+                Vec\map($arrays, $l ==> vec($l)),
             ) as $list
         ) {
             $next = vec[];
@@ -804,6 +728,7 @@ class Collection<Tk as arraykey, Tv>
         foreach ($this->items as $item) {
             if ($item is \Illuminate\Support\Collection<_, _>)
                 $item = $item->all();
+            if ($item is LazyCollection<_, _>) $item = $item->all();
             if (!($item is KeyedContainer<_, _>)) continue;
             foreach ($item as $key => $value) {
                 /* HAKANA_IGNORE[MixedAnyArrayOffset] Container keys are array keys. */
@@ -824,7 +749,7 @@ class Collection<Tk as arraykey, Tv>
     public function flip(): \Illuminate\Support\Collection<arraykey, Tk> {
         $result = dict[];
         foreach ($this->items as $key => $value)
-            $result[$value as arraykey] = $key;
+            if ($value is arraykey) $result[$value] = $key;
         return new \Illuminate\Support\Collection($result);
     }
 
@@ -912,21 +837,23 @@ class Collection<Tk as arraykey, Tv>
     }
 
     public function skipUntil(
-        (function(Tv, Tk): bool) $callback,
+        (function(Tv, Tk): bool) $value,
     ): \Illuminate\Support\Collection<Tk, Tv> {
         $result = dict[];
         $skipping = true;
-        foreach ($this->items as $key => $value) {
-            if ($skipping && $callback($value, $key)) $skipping = false;
-            if (!$skipping) $result[$key] = $value;
+        foreach ($this->items as $key => $entryValue) {
+            if ($skipping && $value($entryValue, $key)) $skipping = false;
+            if (!$skipping) $result[$key] = $entryValue;
         }
         return new \Illuminate\Support\Collection($result);
     }
 
     public function skipWhile(
-        (function(Tv, Tk): bool) $callback,
+        (function(Tv, Tk): bool) $value,
     ): \Illuminate\Support\Collection<Tk, Tv> {
-        return $this->skipUntil(($value, $key) ==> !$callback($value, $key));
+        return $this->skipUntil(
+            ($entryValue, $key) ==> !$value($entryValue, $key),
+        );
     }
 
     public function take(int $limit): \Illuminate\Support\Collection<Tk, Tv> {
@@ -934,20 +861,22 @@ class Collection<Tk as arraykey, Tv>
     }
 
     public function takeUntil(
-        (function(Tv, Tk): bool) $callback,
+        (function(Tv, Tk): bool) $value,
     ): \Illuminate\Support\Collection<Tk, Tv> {
         $result = dict[];
-        foreach ($this->items as $key => $value) {
-            if ($callback($value, $key)) break;
-            $result[$key] = $value;
+        foreach ($this->items as $key => $entryValue) {
+            if ($value($entryValue, $key)) break;
+            $result[$key] = $entryValue;
         }
         return new \Illuminate\Support\Collection($result);
     }
 
     public function takeWhile(
-        (function(Tv, Tk): bool) $callback,
+        (function(Tv, Tk): bool) $value,
     ): \Illuminate\Support\Collection<Tk, Tv> {
-        return $this->takeUntil(($value, $key) ==> !$callback($value, $key));
+        return $this->takeUntil(
+            ($entryValue, $key) ==> !$value($entryValue, $key),
+        );
     }
 
     public function nth(
@@ -1026,16 +955,16 @@ class Collection<Tk as arraykey, Tv>
     }
 
     public function chunkBy(
-        (function(Tv, Tk): mixed) $callback,
+        (function(Tv, Tk): mixed) $key,
     ): \Illuminate\Support\Collection<
         int,
         \Illuminate\Support\Collection<Tk, Tv>,
     > {
-        return $this->chunkWhile(($value, $key, $chunk) ==> {
+        return $this->chunkWhile(($value, $entryKey, $chunk) ==> {
             $lastKey = C\last_keyx($chunk->items);
             return self::loose(
-                $callback($value, $key),
-                $callback($chunk->items[$lastKey], $lastKey),
+                $key($value, $entryKey),
+                $key($chunk->items[$lastKey], $lastKey),
             );
         });
     }
@@ -1099,18 +1028,18 @@ class Collection<Tk as arraykey, Tv>
     }
 
     public function partition(
-        (function(Tv, Tk): bool) $callback,
+        (function(Tv, Tk): bool) $key,
     ): \Illuminate\Support\Collection<
         int,
         \Illuminate\Support\Collection<Tk, Tv>,
     > {
         $passed = dict[];
         $failed = dict[];
-        foreach ($this->items as $key => $value) {
-            if ($callback($value, $key)) {
-                $passed[$key] = $value;
+        foreach ($this->items as $entryKey => $value) {
+            if ($key($value, $entryKey)) {
+                $passed[$entryKey] = $value;
             } else {
-                $failed[$key] = $value;
+                $failed[$entryKey] = $value;
             }
         }
         return new \Illuminate\Support\Collection(
@@ -1169,6 +1098,14 @@ class Collection<Tk as arraykey, Tv>
         return new \Illuminate\Support\Collection($groups);
     }
 
+    // Laravel's mapInto(class): a factory, such as a constructor call,
+    // builds each item from the value and key.
+    public function mapInto<T>(
+        (function(Tv, Tk): T) $class,
+    ): \Illuminate\Support\Collection<Tk, T> {
+        return $this->map($class);
+    }
+
     public function mapSpread<T>(
         (function(mixed...): T) $callback,
     ): \Illuminate\Support\Collection<Tk, T> {
@@ -1206,11 +1143,11 @@ class Collection<Tk as arraykey, Tv>
     }
 
     public function keyBy(
-        (function(Tv, Tk): arraykey) $callback,
+        (function(Tv, Tk): arraykey) $keyBy,
     ): \Illuminate\Support\Collection<arraykey, Tv> {
         $result = dict[];
         foreach ($this->items as $key => $value)
-            $result[$callback($value, $key)] = $value;
+            $result[$keyBy($value, $key)] = $value;
         return new \Illuminate\Support\Collection($result);
     }
 
@@ -1248,142 +1185,6 @@ class Collection<Tk as arraykey, Tv>
     }
 
     // Iteration
-
-    // Stops when the callback returns false.
-    public function each((function(Tv, Tk): mixed) $callback): this {
-        foreach ($this->items as $key => $value) {
-            if ($callback($value, $key) === false) break;
-        }
-        return $this;
-    }
-
-    public function eachSpread((function(mixed...): mixed) $callback): this {
-        foreach ($this->items as $key => $item) {
-            $arguments = $item is Traversable<_> ? vec($item) : vec[$item];
-            $arguments[] = $key;
-            if ($callback(...$arguments) === false) break;
-        }
-        return $this;
-    }
-
-    // Throws unless every item has one of the types: a get_debug_type name
-    // or a class name.
-    public function ensure(Traversable<string> $types): this {
-        $types = vec($types);
-        $position = 0;
-        foreach ($this->items as $item) {
-            $type = self::debugType($item);
-            if (
-                !C\any(
-                    $types,
-                    $allowed ==> $allowed === $type || \is_a($item, $allowed),
-                )
-            )
-                throw new \UnexpectedValueException(Str\format(
-                    "Collection should only include [%s] items, but '%s' found at position %d.",
-                    Str\join($types, ', '),
-                    $type,
-                    $position,
-                ));
-            $position++;
-        }
-        return $this;
-    }
-
-    public function reduce<T>(
-        (function(T, Tv, Tk): T) $callback,
-        T $initial,
-    ): T {
-        $carry = $initial;
-        foreach ($this->items as $key => $value)
-            $carry = $callback($carry, $value, $key);
-        return $carry;
-    }
-
-    public function reduceWithKeys<T>(
-        (function(T, Tv, Tk): T) $callback,
-        T $initial,
-    ): T {
-        return $this->reduce($callback, $initial);
-    }
-
-    // Hands the same carry to each call, for mutable carries such as Ref.
-    public function reduceInto<T>(
-        T $initial,
-        (function(T, Tv, Tk): mixed) $callback,
-    ): T {
-        foreach ($this->items as $key => $value)
-            $callback($initial, $value, $key);
-        return $initial;
-    }
-
-    public function reduceSpread(
-        (function(mixed...): vec<mixed>) $callback,
-        mixed ...$initial
-    ): vec<mixed> {
-        $carry = vec($initial);
-        foreach ($this->items as $key => $value) {
-            $arguments = $carry;
-            $arguments[] = $value;
-            $arguments[] = $key;
-            $carry = $callback(...$arguments);
-        }
-        return $carry;
-    }
-
-    public function pipe<T>((function(this): T) $callback): T {
-        return $callback($this);
-    }
-
-    public function pipeThrough(
-        vec<(function(mixed): mixed)> $callbacks,
-    ): mixed {
-        $carry = $this;
-        foreach ($callbacks as $callback)
-            $carry = $callback($carry);
-        return $carry;
-    }
-
-    public function tap((function(this): mixed) $callback): this {
-        $callback($this);
-        return $this;
-    }
-
-    public function whenEmpty(
-        (function(this): mixed) $callback,
-        ?(function(this): mixed) $default = null,
-    ): this {
-        return $this->when(
-            $this->isEmpty(),
-            ($_, $_) ==> $callback($this),
-            $default is null ? null : ($_, $_) ==> $default($this),
-        );
-    }
-
-    public function whenNotEmpty(
-        (function(this): mixed) $callback,
-        ?(function(this): mixed) $default = null,
-    ): this {
-        return $this->when(
-            $this->isNotEmpty(),
-            ($_, $_) ==> $callback($this),
-            $default is null ? null : ($_, $_) ==> $default($this),
-        );
-    }
-
-    public function unlessEmpty(
-        (function(this): mixed) $callback,
-        ?(function(this): mixed) $default = null,
-    ): this {
-        return $this->whenNotEmpty($callback, $default);
-    }
-
-    public function unlessNotEmpty(
-        (function(this): mixed) $callback,
-        ?(function(this): mixed) $default = null,
-    ): this {
-        return $this->whenEmpty($callback, $default);
-    }
 
     // Ordering
 
@@ -1586,8 +1387,9 @@ class Collection<Tk as arraykey, Tv>
 
     // Array-style access, without ArrayAccess.
 
+    // As isset(): a null item does not exist.
     public function offsetExists(Tk $offset): bool {
-        return C\contains_key($this->items, $offset);
+        return ($this->items[$offset] ?? null) is nonnull;
     }
 
     public function offsetGet(Tk $offset): Tv {
@@ -1631,68 +1433,7 @@ class Collection<Tk as arraykey, Tv>
             C\lastx($values);
     }
 
-    public function toArray(): dict<Tk, mixed> {
-        return Dict\map($this->items, $value ==> self::arrayable($value));
-    }
-
-    // A JSON list when the keys run 0..n-1, as PHP encodes a list array.
-    public function jsonSerialize(): mixed {
-        $values = Dict\map(
-            $this->items,
-            $value ==> {
-                if ($value is \JsonSerializable) return $value->jsonSerialize();
-                return self::arrayable($value);
-            },
-        );
-        return Vec\keys($values) === Vec\range(0, C\count($values) - 1) ||
-            C\is_empty($values)
-            ? vec($values)
-            : $values;
-    }
-
-    public function toJson(int $options = 0): string {
-        $error = null;
-        $json = \json_encode_with_error(
-            $this->jsonSerialize(),
-            inout $error,
-            $options,
-        );
-        if ($error is nonnull) throw new \UnexpectedValueException($error[1]);
-        return (string)$json;
-    }
-
-    public function toPrettyJson(int $options = 0): string {
-        return $this->toJson(\JSON_PRETTY_PRINT | $options);
-    }
-
-    public function __toString(): string {
-        $json = $this->toJson();
-        return $this->escapeWhenCastingToString
-            ? \htmlspecialchars($json, \ENT_QUOTES, 'UTF-8')
-            : $json;
-    }
-
-    public function escapeWhenCastingToString(bool $escape = true): this {
-        $this->escapeWhenCastingToString = $escape;
-        return $this;
-    }
-
-    public function dump(): this {
-        \var_dump($this->all());
-        return $this;
-    }
-
     // Helpers
-
-    private function numbers(?(function(Tv): ?num) $callback): vec<num> {
-        $numbers = vec[];
-        foreach ($this->items as $value) {
-            $number =
-                $callback is null ? self::number($value) : $callback($value);
-            if ($number is nonnull) $numbers[] = $number;
-        }
-        return $numbers;
-    }
 
     // Strict (===) or loose (PHP ==) comparison for duplicate detection.
     protected function duplicateComparator(bool $strict): (function(
@@ -1703,26 +1444,14 @@ class Collection<Tk as arraykey, Tv>
             $strict ? ($a, $b) ==> $a === $b : ($a, $b) ==> self::loose($a, $b);
     }
 
-    private static function debugType(mixed $value): string {
-        if ($value is null) return 'null';
-        if ($value is bool) return 'bool';
-        if ($value is int) return 'int';
-        if ($value is float) return 'float';
-        if ($value is string) return 'string';
-        if ($value is vec<_>) return 'vec';
-        if ($value is dict<_, _>) return 'dict';
-        if ($value is keyset<_>) return 'keyset';
-        if (\is_object($value)) return \get_class($value);
-        return (string)\gettype($value);
-    }
-
     private static function flattenValues(
         KeyedTraversable<arraykey, mixed> $items,
         ?int $depth,
     ): vec<mixed> {
         $result = vec[];
         foreach ($items as $item) {
-            $container = $item is \Illuminate\Support\Collection<_, _>
+            $container = $item is \Illuminate\Support\Collection<_, _> ||
+                $item is LazyCollection<_, _>
                 ? $item->all()
                 : $item;
             if (!($container is KeyedContainer<_, _>)) {

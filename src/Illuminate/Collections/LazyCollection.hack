@@ -22,12 +22,11 @@ final class LazyCollection<Tk as arraykey, Tv>
         \Countable,
         \JsonSerializable,
         \Illuminate\Contracts\Support\CanBeEscapedWhenCastToString {
-    use \Illuminate\Support\Traits\EnumeratesValues;
+    use \Illuminate\Support\Traits\EnumeratesValues<Tk, Tv>;
 
     // The items of an array-backed collection, so count() and all() need
     // not enumerate, as Laravel keeps array sources.
     private ?dict<Tk, Tv> $array = null;
-    private bool $escapeWhenCastingToString = false;
 
     // A generator function, or any function returning a traversable.
     public function __construct(
@@ -61,11 +60,6 @@ final class LazyCollection<Tk as arraykey, Tv>
             return LazyCollection::make($value->all());
         if ($value is KeyedContainer<_, _>) return LazyCollection::make($value);
         return LazyCollection::make(vec[$value]);
-    }
-
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public static function unwrap(mixed $value): mixed {
-        return $value is LazyCollection<_, _> ? $value->all() : $value;
     }
 
     public static function empty<Tk2 as arraykey, Tv2>(
@@ -122,8 +116,24 @@ final class LazyCollection<Tk as arraykey, Tv>
     // Enumeration
 
     public function getIterator(): \Generator<Tk, Tv, void> {
-        foreach (($this->source)() as $key => $value)
+        return $this->makeIterator($this->source);
+    }
+
+    // Laravel's makeIterator: a fresh generator over the source function's
+    // items.
+    protected function makeIterator(
+        (function(): KeyedTraversable<Tk, Tv>) $source,
+    ): \Generator<Tk, Tv, void> {
+        foreach ($source() as $key => $value)
             yield $key => $value;
+    }
+
+    // Laravel's newInstance, over a generator function.
+    /* HAKANA_IGNORE[UnusedPrivateMethod] Laravel API. */
+    protected function newInstance(
+        (function(): KeyedTraversable<Tk, Tv>) $source,
+    ): LazyCollection<Tk, Tv> {
+        return new LazyCollection($source);
     }
 
     // Later items replace earlier ones with the same key, as with
@@ -168,10 +178,6 @@ final class LazyCollection<Tk as arraykey, Tv>
         });
     }
 
-    public function collect(): \Illuminate\Support\Collection<Tk, Tv> {
-        return new \Illuminate\Support\Collection($this->all());
-    }
-
     public function count(): int {
         $array = $this->array;
         if ($array is nonnull) return C\count($array);
@@ -183,10 +189,6 @@ final class LazyCollection<Tk as arraykey, Tv>
 
     public function isEmpty(): bool {
         return !$this->startedIterator()->valid();
-    }
-
-    public function isNotEmpty(): bool {
-        return !$this->isEmpty();
     }
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
@@ -207,60 +209,19 @@ final class LazyCollection<Tk as arraykey, Tv>
     // Aggregates, which enumerate the whole collection.
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function sum(
-        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
-        ?(function(Tv): ?num) $callback = null,
-    ): num {
-        return $this->collect()->sum($callback);
-    }
-
-    public function avg(?(function(Tv): ?num) $callback = null): ?num {
-        return $this->collect()->avg($callback);
-    }
-
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function average(?(function(Tv): ?num) $callback = null): ?num {
-        return $this->avg($callback);
-    }
-
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function min(
-        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
-        ?(function(Tv): ?num) $callback = null,
-    ): ?num {
-        return $this->collect()->min($callback);
-    }
-
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function max(
-        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
-        ?(function(Tv): ?num) $callback = null,
-    ): ?num {
-        return $this->collect()->max($callback);
-    }
-
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function median(
         /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
-        ?(function(Tv): ?num) $callback = null,
+        ?(function(Tv): ?num) $key = null,
     ): ?num {
-        return $this->collect()->median($callback);
+        return $this->collect()->median($key);
     }
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function mode(
         /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
-        ?(function(Tv): ?arraykey) $callback = null,
+        ?(function(Tv): ?arraykey) $key = null,
     ): ?vec<arraykey> {
-        return $this->collect()->mode($callback);
-    }
-
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function percentage(
-        (function(Tv, Tk): bool) $callback,
-        int $precision = 2,
-    ): ?float {
-        return $this->collect()->percentage($callback, $precision);
+        return $this->collect()->mode($key);
     }
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
@@ -349,69 +310,45 @@ final class LazyCollection<Tk as arraykey, Tv>
     }
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function firstWhere(
-        (function(Tv): mixed) $key,
-        mixed $value = true,
-        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
-        string $operator = '=',
-    ): ?Tv {
-        return $this->first($this->operatorForWhere($key, $operator, $value));
-    }
-
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function firstOrFail(
-        ?(function(Tv, Tk): bool) $callback = null,
+        ?(function(Tv, Tk): bool) $key = null,
     ): Tv {
-        return ($callback is null ? $this : $this->filter($callback))
+        return ($key is null ? $this : $this->filter($key))
             ->take(1)
             ->collect()
             ->firstOrFail();
     }
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function sole(?(function(Tv, Tk): bool) $callback = null): Tv {
-        return ($callback is null ? $this : $this->filter($callback))
+    public function sole(?(function(Tv, Tk): bool) $key = null): Tv {
+        return ($key is null ? $this : $this->filter($key))
             ->take(2)
             ->values()
             ->collect()
             ->sole();
     }
 
-    public function hasSole(?(function(Tv, Tk): bool) $callback = null): bool {
-        return ($callback is null ? $this : $this->filter($callback))
+    public function hasSole(?(function(Tv, Tk): bool) $key = null): bool {
+        return ($key is null ? $this : $this->filter($key))
             ->take(2)
             ->count() ===
             1;
     }
 
-    public function hasMany(?(function(Tv, Tk): bool) $callback = null): bool {
-        return ($callback is null ? $this : $this->filter($callback))
-            ->take(2)
-            ->count() ===
-            2;
-    }
-
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function containsOneItem(
         /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
-        ?(function(Tv, Tk): bool) $callback = null,
+        ?(function(Tv, Tk): bool) $key = null,
     ): bool {
-        return $this->hasSole($callback);
+        return $this->hasSole($key);
     }
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function containsManyItems(
         /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
-        ?(function(Tv, Tk): bool) $callback = null,
+        ?(function(Tv, Tk): bool) $key = null,
     ): bool {
-        return $this->hasMany($callback);
-    }
-
-    // The value at $key of the first item.
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function value<T>((function(Tv): T) $key, ?T $default = null): ?T {
-        $iterator = $this->startedIterator();
-        return $iterator->valid() ? $key($iterator->current()) : $default;
+        return $this->hasMany($key);
     }
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
@@ -459,44 +396,28 @@ final class LazyCollection<Tk as arraykey, Tv>
 
     // Membership; contains() compares loosely as in_array does.
 
-    public function contains(mixed $value): bool {
+    public function contains(mixed $key): bool {
         foreach ($this->getIterator() as $item) {
-            if (self::loose($item, $value)) return true;
+            if (self::loose($item, $key)) return true;
         }
         return false;
     }
 
-    public function containsStrict(mixed $value): bool {
+    public function containsStrict(mixed $key): bool {
         foreach ($this->getIterator() as $item) {
-            if ($item === $value) return true;
+            if ($item === $key) return true;
         }
         return false;
     }
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function doesntContain(mixed $value): bool {
-        return !$this->contains($value);
+    public function doesntContain(mixed $key): bool {
+        return !$this->contains($key);
     }
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function doesntContainStrict(mixed $value): bool {
-        return !$this->containsStrict($value);
-    }
-
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function some((function(Tv, Tk): bool) $callback): bool {
-        foreach ($this->getIterator() as $key => $value) {
-            if ($callback($value, $key)) return true;
-        }
-        return false;
-    }
-
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function every((function(Tv, Tk): bool) $callback): bool {
-        foreach ($this->getIterator() as $key => $value) {
-            if (!$callback($value, $key)) return false;
-        }
-        return true;
+    public function doesntContainStrict(mixed $key): bool {
+        return !$this->containsStrict($key);
     }
 
     // Filtering
@@ -516,10 +437,15 @@ final class LazyCollection<Tk as arraykey, Tv>
         });
     }
 
+    // Without a callback, rejects the truthy items.
     public function reject(
-        (function(Tv, Tk): bool) $callback,
+        ?(function(Tv, Tk): bool) $callback = null,
     ): LazyCollection<Tk, Tv> {
-        return $this->filter($this->negate($callback));
+        return $this->filter(
+            $callback is null
+                ? ($value, $_) ==> !self::truthy($value)
+                : $this->negate($callback),
+        );
     }
 
     public function where(
@@ -542,18 +468,16 @@ final class LazyCollection<Tk as arraykey, Tv>
     public function whereNull(
         ?(function(Tv): mixed) $key = null,
     ): LazyCollection<Tk, Tv> {
-        return $this->filter(
-            ($item, $_) ==> ($key is null ? $item : $key($item)) is null,
-        );
+        $retrieve = $this->valueRetriever($key);
+        return $this->filter(($item, $_) ==> $retrieve($item) is null);
     }
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function whereNotNull(
         ?(function(Tv): mixed) $key = null,
     ): LazyCollection<Tk, Tv> {
-        return $this->filter(
-            ($item, $_) ==> ($key is null ? $item : $key($item)) is nonnull,
-        );
+        $retrieve = $this->valueRetriever($key);
+        return $this->filter(($item, $_) ==> $retrieve($item) is nonnull);
     }
 
     public function whereIn(
@@ -595,20 +519,24 @@ final class LazyCollection<Tk as arraykey, Tv>
     }
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    // The first and last of $values are the bounds, as in Laravel.
     public function whereBetween(
         (function(Tv): mixed) $key,
-        mixed $low,
-        mixed $high,
+        Traversable<mixed> $values,
     ): LazyCollection<Tk, Tv> {
-        return $this->where($key, $low, '>=')->where($key, $high, '<=');
+        $values = vec($values);
+        return $this->where($key, C\first($values), '>=')
+            ->where($key, C\last($values), '<=');
     }
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function whereNotBetween(
         (function(Tv): mixed) $key,
-        mixed $low,
-        mixed $high,
+        Traversable<mixed> $values,
     ): LazyCollection<Tk, Tv> {
+        $values = vec($values);
+        $low = C\first($values);
+        $high = C\last($values);
         return $this->filter(($item, $_) ==> {
             $value = $key($item);
             return self::spaceship($value, $low) < 0 ||
@@ -619,9 +547,9 @@ final class LazyCollection<Tk as arraykey, Tv>
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function whereInstanceOf(
         /* HAKANA_IGNORE[UnusedParameter] Hakana misses the is_a() use in the callback. */
-        string $class,
+        string $type,
     ): LazyCollection<Tk, Tv> {
-        return $this->filter(($item, $_) ==> \is_a($item, $class));
+        return $this->filter(($item, $_) ==> \is_a($item, $type));
     }
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
@@ -662,16 +590,16 @@ final class LazyCollection<Tk as arraykey, Tv>
     }
 
     public function unique(
-        ?(function(Tv, Tk): mixed) $callback = null,
+        ?(function(Tv, Tk): mixed) $key = null,
         bool $strict = false,
     ): LazyCollection<Tk, Tv> {
         return new LazyCollection(() ==> {
             $exists = vec[];
-            foreach ($this->getIterator() as $key => $value) {
-                $id = $callback is null ? $value : $callback($value, $key);
+            foreach ($this->getIterator() as $entryKey => $value) {
+                $id = $key is null ? $value : $key($value, $entryKey);
                 if (self::inValues($id, $exists, $strict)) continue;
                 $exists[] = $id;
-                yield $key => $value;
+                yield $entryKey => $value;
             }
         });
     }
@@ -679,15 +607,15 @@ final class LazyCollection<Tk as arraykey, Tv>
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function uniqueStrict(
         /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
-        ?(function(Tv, Tk): mixed) $callback = null,
+        ?(function(Tv, Tk): mixed) $key = null,
     ): LazyCollection<Tk, Tv> {
-        return $this->unique($callback, true);
+        return $this->unique($key, true);
     }
 
     public function duplicates(
         ?(function(Tv): mixed) $callback = null,
         bool $strict = false,
-    ): LazyCollection<Tk, Tv> {
+    ): LazyCollection<Tk, mixed> {
         return self::passthru(
             () ==> $this->collect()->duplicates($callback, $strict),
         );
@@ -697,7 +625,7 @@ final class LazyCollection<Tk as arraykey, Tv>
     public function duplicatesStrict(
         /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         ?(function(Tv): mixed) $callback = null,
-    ): LazyCollection<Tk, Tv> {
+    ): LazyCollection<Tk, mixed> {
         return $this->duplicates($callback, true);
     }
 
@@ -865,9 +793,9 @@ final class LazyCollection<Tk as arraykey, Tv>
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function crossJoin(
-        Traversable<Tv> ...$lists
+        Traversable<Tv> ...$arrays
     ): LazyCollection<int, vec<Tv>> {
-        return self::passthru(() ==> $this->collect()->crossJoin(...$lists));
+        return self::passthru(() ==> $this->collect()->crossJoin(...$arrays));
     }
 
     // Rows of the items at each position, until every list runs out;
@@ -1036,19 +964,19 @@ final class LazyCollection<Tk as arraykey, Tv>
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function skipUntil(
-        (function(Tv, Tk): bool) $callback,
+        (function(Tv, Tk): bool) $value,
     ): LazyCollection<Tk, Tv> {
-        return $this->skipWhile($this->negate($callback));
+        return $this->skipWhile($this->negate($value));
     }
 
     public function skipWhile(
-        (function(Tv, Tk): bool) $callback,
+        (function(Tv, Tk): bool) $value,
     ): LazyCollection<Tk, Tv> {
         return new LazyCollection(() ==> {
             $iterator = $this->startedIterator();
             while (
                 $iterator->valid() &&
-                $callback($iterator->current(), $iterator->key())
+                $value($iterator->current(), $iterator->key())
             )
                 $iterator->next();
             while ($iterator->valid()) {
@@ -1090,21 +1018,21 @@ final class LazyCollection<Tk as arraykey, Tv>
     }
 
     public function takeUntil(
-        (function(Tv, Tk): bool) $callback,
+        (function(Tv, Tk): bool) $value,
     ): LazyCollection<Tk, Tv> {
         return new LazyCollection(() ==> {
-            foreach ($this->getIterator() as $key => $value) {
-                if ($callback($value, $key)) break;
-                yield $key => $value;
+            foreach ($this->getIterator() as $key => $entryValue) {
+                if ($value($entryValue, $key)) break;
+                yield $key => $entryValue;
             }
         });
     }
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function takeWhile(
-        (function(Tv, Tk): bool) $callback,
+        (function(Tv, Tk): bool) $value,
     ): LazyCollection<Tk, Tv> {
-        return $this->takeUntil($this->negate($callback));
+        return $this->takeUntil($this->negate($value));
     }
 
     // Items until the timeout passes, checked after each item by the
@@ -1218,14 +1146,14 @@ final class LazyCollection<Tk as arraykey, Tv>
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function chunkBy(
-        (function(Tv, Tk): mixed) $callback,
+        (function(Tv, Tk): mixed) $key,
     ): LazyCollection<int, LazyCollection<Tk, Tv>> {
-        return $this->chunkWhile(($value, $key, $chunk) ==> {
+        return $this->chunkWhile(($value, $entryKey, $chunk) ==> {
             $items = $chunk->all();
             $lastKey = C\last_keyx($items);
             return self::loose(
-                $callback($value, $key),
-                $callback($items[$lastKey], $lastKey),
+                $key($value, $entryKey),
+                $key($items[$lastKey], $lastKey),
             );
         });
     }
@@ -1289,15 +1217,15 @@ final class LazyCollection<Tk as arraykey, Tv>
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function partition(
-        (function(Tv, Tk): bool) $callback,
+        (function(Tv, Tk): bool) $key,
     ): LazyCollection<int, LazyCollection<Tk, Tv>> {
         $passed = dict[];
         $failed = dict[];
-        foreach ($this->getIterator() as $key => $value) {
-            if ($callback($value, $key)) {
-                $passed[$key] = $value;
+        foreach ($this->getIterator() as $entryKey => $value) {
+            if ($key($value, $entryKey)) {
+                $passed[$entryKey] = $value;
             } else {
-                $failed[$key] = $value;
+                $failed[$entryKey] = $value;
             }
         }
         return LazyCollection::make(
@@ -1349,6 +1277,14 @@ final class LazyCollection<Tk as arraykey, Tv>
     }
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    // Laravel's mapInto(class): a factory, such as a constructor call,
+    // builds each item from the value and key.
+    public function mapInto<T>(
+        (function(Tv, Tk): T) $class,
+    ): LazyCollection<Tk, T> {
+        return $this->map($class);
+    }
+
     public function mapSpread<T>(
         (function(mixed...): T) $callback,
     ): LazyCollection<Tk, T> {
@@ -1392,11 +1328,11 @@ final class LazyCollection<Tk as arraykey, Tv>
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function keyBy(
-        (function(Tv, Tk): arraykey) $callback,
+        (function(Tv, Tk): arraykey) $keyBy,
     ): LazyCollection<arraykey, Tv> {
         return new LazyCollection(() ==> {
             foreach ($this->getIterator() as $key => $value)
-                yield $callback($value, $key) => $value;
+                yield $keyBy($value, $key) => $value;
         });
     }
 
@@ -1413,25 +1349,6 @@ final class LazyCollection<Tk as arraykey, Tv>
     }
 
     // Iteration
-
-    // Stops when the callback returns false.
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function each((function(Tv, Tk): mixed) $callback): this {
-        foreach ($this->getIterator() as $key => $value) {
-            if ($callback($value, $key) === false) break;
-        }
-        return $this;
-    }
-
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function eachSpread((function(mixed...): mixed) $callback): this {
-        foreach ($this->getIterator() as $key => $item) {
-            $arguments = $item is Traversable<_> ? vec($item) : vec[$item];
-            $arguments[] = $key;
-            if ($callback(...$arguments) === false) break;
-        }
-        return $this;
-    }
 
     // Calls the callback for each item as it is enumerated.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
@@ -1478,119 +1395,6 @@ final class LazyCollection<Tk as arraykey, Tv>
                 yield $key => $value;
             }
         });
-    }
-
-    // Throws unless every item has one of the types: a get_debug_type name
-    // or a class name.
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function ensure(Traversable<string> $types): this {
-        $this->collect()->ensure($types);
-        return $this;
-    }
-
-    public function reduce<T>(
-        (function(T, Tv, Tk): T) $callback,
-        T $initial,
-    ): T {
-        $carry = $initial;
-        foreach ($this->getIterator() as $key => $value)
-            $carry = $callback($carry, $value, $key);
-        return $carry;
-    }
-
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function reduceWithKeys<T>(
-        (function(T, Tv, Tk): T) $callback,
-        T $initial,
-    ): T {
-        return $this->reduce($callback, $initial);
-    }
-
-    // Hands the same carry to each call, for mutable carries such as Ref.
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function reduceInto<T>(
-        T $initial,
-        (function(T, Tv, Tk): mixed) $callback,
-    ): T {
-        foreach ($this->getIterator() as $key => $value)
-            $callback($initial, $value, $key);
-        return $initial;
-    }
-
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function reduceSpread(
-        (function(mixed...): vec<mixed>) $callback,
-        mixed ...$initial
-    ): vec<mixed> {
-        $carry = vec($initial);
-        foreach ($this->getIterator() as $key => $value) {
-            $arguments = $carry;
-            $arguments[] = $value;
-            $arguments[] = $key;
-            $carry = $callback(...$arguments);
-        }
-        return $carry;
-    }
-
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function pipe<T>((function(this): T) $callback): T {
-        return $callback($this);
-    }
-
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function pipeThrough(
-        vec<(function(mixed): mixed)> $callbacks,
-    ): mixed {
-        $carry = $this;
-        foreach ($callbacks as $callback)
-            $carry = $callback($carry);
-        return $carry;
-    }
-
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function tap((function(this): mixed) $callback): this {
-        $callback($this);
-        return $this;
-    }
-
-    public function whenEmpty(
-        (function(this): mixed) $callback,
-        ?(function(this): mixed) $default = null,
-    ): this {
-        return $this->when(
-            $this->isEmpty(),
-            ($_, $_) ==> $callback($this),
-            $default is null ? null : ($_, $_) ==> $default($this),
-        );
-    }
-
-    public function whenNotEmpty(
-        (function(this): mixed) $callback,
-        ?(function(this): mixed) $default = null,
-    ): this {
-        return $this->when(
-            $this->isNotEmpty(),
-            ($_, $_) ==> $callback($this),
-            $default is null ? null : ($_, $_) ==> $default($this),
-        );
-    }
-
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function unlessEmpty(
-        (function(this): mixed) $callback,
-        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
-        ?(function(this): mixed) $default = null,
-    ): this {
-        return $this->whenNotEmpty($callback, $default);
-    }
-
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function unlessNotEmpty(
-        (function(this): mixed) $callback,
-        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
-        ?(function(this): mixed) $default = null,
-    ): this {
-        return $this->whenEmpty($callback, $default);
     }
 
     // Ordering, through an eager Collection as in Laravel.
@@ -1657,36 +1461,14 @@ final class LazyCollection<Tk as arraykey, Tv>
         return $this->collect()->join($glue, $finalGlue);
     }
 
-    public function toArray(): dict<Tk, mixed> {
-        return Dict\map($this->all(), $value ==> self::arrayable($value));
-    }
-
-    public function jsonSerialize(): mixed {
-        return $this->collect()->jsonSerialize();
-    }
-
-    public function toJson(int $options = 0): string {
-        return $this->collect()->toJson($options);
-    }
-
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function toPrettyJson(int $options = 0): string {
-        return $this->toJson(\JSON_PRETTY_PRINT | $options);
-    }
-
-    public function __toString(): string {
-        $json = $this->toJson();
-        return $this->escapeWhenCastingToString
-            ? \htmlspecialchars($json, \ENT_QUOTES, 'UTF-8')
-            : $json;
-    }
-
-    public function escapeWhenCastingToString(bool $escape = true): this {
-        $this->escapeWhenCastingToString = $escape;
-        return $this;
-    }
-
     // Helpers
+
+    // The length of the interval in whole seconds, from now.
+    /* HAKANA_IGNORE[UnusedPrivateMethod] Laravel API. */
+    protected function intervalSeconds(\DateInterval $interval): int {
+        $start = new \DateTimeImmutable();
+        return $start->add($interval)->getTimestamp() - $start->getTimestamp();
+    }
 
     // The current Unix time in seconds.
     protected function now(): int {

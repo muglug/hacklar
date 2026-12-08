@@ -1445,14 +1445,14 @@ final class SupportLazyCollectionIsLazyTest extends TestCase {
         $this->assertDoesNotEnumerateCollection(
             $data,
             $collection ==>
-                $collection->whereBetween($item ==> $item['a'], 2, 4),
+                $collection->whereBetween($item ==> $item['a'], vec[2, 4]),
         );
 
         $this->assertEnumeratesCollection(
             $data,
             2,
             $collection ==> $collection
-                ->whereBetween($item ==> $item['a'], 2, 4)
+                ->whereBetween($item ==> $item['a'], vec[2, 4])
                 ->take(1)
                 ->all(),
         );
@@ -1527,14 +1527,14 @@ final class SupportLazyCollectionIsLazyTest extends TestCase {
         $this->assertDoesNotEnumerateCollection(
             $data,
             $collection ==>
-                $collection->whereNotBetween($item ==> $item['a'], 1, 2),
+                $collection->whereNotBetween($item ==> $item['a'], vec[1, 2]),
         );
 
         $this->assertEnumeratesCollection(
             $data,
             3,
             $collection ==> $collection
-                ->whereNotBetween($item ==> $item['a'], 1, 2)
+                ->whereNotBetween($item ==> $item['a'], vec[1, 2])
                 ->take(1)
                 ->all(),
         );

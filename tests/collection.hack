@@ -305,9 +305,11 @@ function collection_filtering(): void {
         'whereIn and whereNotIn',
     );
     invariant(
-        $names($rows->whereBetween($row ==> $row['score'], 2, 3)) ===
+        $names($rows->whereBetween($row ==> $row['score'], vec[2, 3])) ===
             vec['ada', 'cy'] &&
-            $names($rows->whereNotBetween($row ==> $row['score'], 2, 3)) ===
+            $names(
+                $rows->whereNotBetween($row ==> $row['score'], vec[2, 3]),
+            ) ===
                 vec['bob'],
         'whereBetween and whereNotBetween',
     );
@@ -346,7 +348,8 @@ function collection_filtering(): void {
             Collection::make(vec[1, '1', 1])->duplicatesStrict($v ==> $v)
                 ->all() ===
                 dict[2 => 1] &&
-            $names($rows->duplicates($row ==> $row['team'])) === vec['cy'],
+            $rows->duplicates($row ==> $row['team'])->values()->all() ===
+                dict[0 => 'red'],
         'duplicates and duplicatesStrict',
     );
 }
