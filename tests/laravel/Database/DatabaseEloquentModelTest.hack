@@ -23,7 +23,8 @@ use type Illuminate\Database\Eloquent\Relations\Relation;
  *   where Laravel binds it as $this and calls them through __call.
  *
  * Left out:
- * - The mock-based query, attribute, cast, event and serialization cases,
+ * - The mock-based query, attribute, cast, event and serialization cases
+ *   (getDates and fromEncryptedString are checked directly),
  *   and the rest of the file not touched by these APIs.
  * - testModelIsBootedOnUnserialize: models are not PHP-serialized.
  */
@@ -251,6 +252,32 @@ final class DatabaseEloquentModelTest extends TestCase {
         );
         self::assertNull(await $model->resolveRouteBinding('2'));
         self::assertNull(await $model->resolveRouteBinding(vec[1]));
+    }
+
+    public async function testGetDates(): Awaitable<void> {
+        $db = await relation_database();
+        // The fixtures disable timestamps, so no column is a date.
+        self::assertSame(vec[], (await self::user($db))->getDates());
+    }
+
+    public async function testFromEncryptedString(): Awaitable<void> {
+        $db = await relation_database();
+        $user = await self::user($db);
+        $encrypter = new \Illuminate\Encryption\Encrypter(
+            '0123456789abcdef0123456789abcdef',
+            \Hacklar\Cipher::AES256CBC,
+        );
+        Model::encryptUsing($encrypter);
+        try {
+            self::assertSame(
+                'secret',
+                $user->fromEncryptedString(
+                    $encrypter->encrypt('secret', false),
+                ),
+            );
+        } finally {
+            Model::encryptUsing(null);
+        }
     }
 
     private static async function user(

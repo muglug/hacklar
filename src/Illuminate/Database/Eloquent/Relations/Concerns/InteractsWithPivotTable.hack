@@ -26,6 +26,8 @@ trait InteractsWithPivotTable<T as arraykey, TPivot> {
     abstract protected function parentTable(): string;
     abstract protected function pivotOwner(): arraykey;
     abstract protected function decodeRelatedKey(mixed $value): T;
+    abstract public function getRelatedKeyName(): string;
+    abstract protected function pivotConnection(): Connection;
     // The pivot rows that belong to the parent, as a WHERE predicate.
     abstract protected function pivotScope(): Sql;
     // The column values every new pivot row of the parent carries.
@@ -231,6 +233,129 @@ trait InteractsWithPivotTable<T as arraykey, TPivot> {
         return $this->newPivotStatement()->where($this->pivotScope());
     }
 
+    // Inserts pivot rows for the ids not already attached, and returns them.
+    protected async function attachNew(
+        Transaction $tx,
+        keyset<T> $ids,
+        keyset<T> $current,
+        dict<string, \HackCompat\Scalar> $attributes = dict[],
+    ): Awaitable<vec<T>> {
+        $attached = Vec\filter($ids, $id ==> !C\contains($current, $id));
+        foreach (
+            Vec\chunk(
+                $this->formatAttachRecords($attached, $attributes),
+                250,
+            ) as $group
+        )
+            await Writes::insert($tx, $this->getTable(), $group);
+        return $attached;
+    }
+
+    // The pivot rows to insert for the ids, each carrying the attributes.
+    protected function formatAttachRecords(
+        vec<T> $ids,
+        dict<string, \HackCompat\Scalar> $attributes,
+    ): vec<dict<string, \HackCompat\Scalar>> {
+        return
+            Vec\map($ids, $id ==> $this->formatAttachRecord($id, $attributes));
+    }
+
+    // The attributes, then the parent and related keys and timestamps.
+    /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+    protected function formatAttachRecord(
+        T $id,
+        dict<string, \HackCompat\Scalar> $attributes,
+        bool $hasTimestamps = true,
+    ): dict<string, \HackCompat\Scalar> {
+        return Dict\merge(
+            $attributes,
+            $this->baseAttachRecord($id, $hasTimestamps),
+        );
+    }
+
+    protected function baseAttachRecord(
+        T $id,
+        bool $timed,
+    ): dict<string, \HackCompat\Scalar> {
+        return Dict\merge(
+            $timed ? $this->addTimestampsToAttachment(dict[]) : dict[],
+            $this->basePivotRow(),
+            dict[$this->getRelatedPivotKeyName() => $id],
+        );
+    }
+
+    // The record with the pivot's updated timestamp, and its created
+    // timestamp unless the row already exists.
+    /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+    protected function addTimestampsToAttachment(
+        dict<string, \HackCompat\Scalar> $record,
+        bool $exists = false,
+    ): dict<string, \HackCompat\Scalar> {
+        return Dict\merge($record, $this->pivotTimestamps(!$exists));
+    }
+
+    // Sync records keyed by id, each with the shared attributes.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function formatRecordsList(
+        keyset<T> $ids,
+        dict<string, \HackCompat\Scalar> $attributes = dict[],
+    ): dict<T, dict<string, \HackCompat\Scalar>> {
+        return Dict\fill_keys($ids, $attributes);
+    }
+
+    // Related ids from a traversable of ids or models, a model or one id.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function parseIds(mixed $value): keyset<T> {
+        if (!($value is Traversable<_>)) return keyset[$this->parseId($value)];
+        $ids = keyset[];
+        foreach ($value as $item)
+            $ids[] = $this->parseId($item);
+        return $ids;
+    }
+
+    protected function parseId(mixed $value): T {
+        return $value is \Illuminate\Database\Eloquent\Model<_, _, _, _>
+            ? $this->castKey(
+                $value->getAttributes()[$this->getRelatedKeyName()] ?? null,
+            )
+            : $this->castKey($value);
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function castKeys(Traversable<mixed> $keys): vec<T> {
+        $cast = vec[];
+        foreach ($keys as $key)
+            $cast[] = $this->castKey($key);
+        return $cast;
+    }
+
+    protected function castKey(mixed $key): T {
+        return $this->decodeRelatedKey($key);
+    }
+
+    // The parent's pivot rows as pivot models.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function getCurrentlyAttachedPivots(): Awaitable<vec<TPivot>> {
+        return $this->getCurrentlyAttachedPivotsForIds();
+    }
+
+    /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+    protected async function getCurrentlyAttachedPivotsForIds(
+        ?keyset<T> $ids = null,
+    ): Awaitable<vec<TPivot>> {
+        $query = $this->newPivotQuery();
+        if ($ids is nonnull)
+            $query = $query->where(
+                C\is_empty($ids)
+                    ? Sql::raw('0 = 1')
+                    : Sql::inList($this->getRelatedPivotKeyName(), vec($ids)),
+            );
+        return Vec\map(
+            await $query->get($this->pivotConnection()),
+            $row ==> $this->newExistingPivot($row),
+        );
+    }
+
     private function pivotDelete(): Sql {
         return
             Sql::raw('DELETE FROM ')->then(Sql::identifier($this->getTable()));
@@ -325,8 +450,7 @@ trait InteractsWithPivotTable<T as arraykey, TPivot> {
                     $select = $select->then(Sql::raw(' FOR UPDATE'));
                 $existing = keyset[];
                 foreach ((await $tx->execute($select))['rows'] as $row)
-                    $existing[] =
-                        $this->decodeRelatedKey($row[$related] ?? null);
+                    $existing[] = $this->castKey($row[$related] ?? null);
                 $remove = vec[];
                 foreach ($existing as $key) {
                     $wanted = C\contains($ids, $key);
@@ -345,19 +469,8 @@ trait InteractsWithPivotTable<T as arraykey, TPivot> {
                             $changes['updated'][] = $key;
                     }
                 }
-                $rows = vec[];
-                foreach ($ids as $key) {
-                    if (C\contains($existing, $key)) continue;
-                    $rows[] = Dict\merge(
-                        $attributes,
-                        $this->pivotTimestamps(true),
-                        $this->basePivotRow(),
-                        dict[$related => $key],
-                    );
-                    $changes['attached'][] = $key;
-                }
-                foreach (Vec\chunk($rows, 250) as $group)
-                    await Writes::insert($tx, $this->getTable(), $group);
+                $changes['attached'] =
+                    await $this->attachNew($tx, $ids, $existing, $attributes);
                 return $changes;
             },
             1,
