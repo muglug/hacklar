@@ -34,15 +34,17 @@ type ScheduledEventRunner = (function(Event): Awaitable<int>);
  * Laravel always starts an Artisan subprocess. Background events still
  * run in a subprocess and report back through schedule:finish. Output
  * captured by storeOutput() goes to the system temporary directory
- * (Laravel: storage/logs). Not ported: the e-mail output methods (no
- * mailer), releasing the mutex from SIGTERM/SIGINT handlers (HHVM cannot
- * await in a signal handler), Laravel Cloud output streaming, macros and
+ * (Laravel: storage/logs). The e-mail output methods send through the
+ * container's Mailer. Not ported: releasing the mutex from SIGTERM/SIGINT
+ * handlers (ensureMutexIsReleasedOnSignal; HHVM cannot await in a signal
+ * handler), Laravel Cloud output streaming, macros and
  * the Stringable parameter sniffing in then(), onSuccess() and
  * onFailure(); use the *WithOutput methods.
  */
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Laravel's base event; CallbackEvent and tests extend it. */
 class Event {
     use ManagesFrequencies;
+    use \Illuminate\Support\Traits\Tappable;
 
     public ?string $command;
 
@@ -245,6 +247,74 @@ class Event {
                 \sha1($this->mutexName()).
                 '.log',
             );
+    }
+
+    // E-mail the results of the scheduled operation, through the
+    // container's Mailer once the event finishes.
+    public function emailOutputTo(
+        \Illuminate\Mail\MailAddresses $addresses,
+        bool $onlyIfOutputExists = true,
+    ): this {
+        $this->ensureOutputIsBeingCaptured();
+        $this->afterCallbacks[] = async (Container $container) ==> {
+            await $this->emailOutput(
+                $container->make<\Illuminate\Contracts\Mail\Mailer>(),
+                $addresses,
+                $onlyIfOutputExists,
+            );
+        };
+        return $this;
+    }
+
+    // E-mail the results of the scheduled operation if it produces output.
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent Laravel API. */
+    public function emailWrittenOutputTo(
+        \Illuminate\Mail\MailAddresses $addresses,
+    ): this {
+        return $this->emailOutputTo($addresses, true);
+    }
+
+    // E-mail the results of the scheduled operation if it fails.
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent Laravel API. */
+    public function emailOutputOnFailure(
+        \Illuminate\Mail\MailAddresses $addresses,
+    ): this {
+        $this->ensureOutputIsBeingCaptured();
+        $this->afterCallbacks[] = async (Container $container) ==> {
+            if ($this->exitCode === 0) return;
+            await $this->emailOutput(
+                $container->make<\Illuminate\Contracts\Mail\Mailer>(),
+                $addresses,
+                false,
+            );
+        };
+        return $this;
+    }
+
+    // E-mail the output of the event to the recipients.
+    protected async function emailOutput(
+        \Illuminate\Contracts\Mail\Mailer $mailer,
+        \Illuminate\Mail\MailAddresses $addresses,
+        bool $onlyIfOutputExists = true,
+    ): Awaitable<void> {
+        $text = '';
+        if ($this->output !== '' && \is_file($this->output)) {
+            $file = File\open_read_only($this->output);
+            using ($file->closeWhenDisposed()) {
+                $text = await $file->readAllAsync();
+            }
+        }
+        if ($onlyIfOutputExists && $text === '') return;
+        await $mailer->raw($text, $message ==> {
+            $message->to($addresses)->subject($this->getEmailSubject());
+        });
+    }
+
+    // Get the e-mail subject line for output results.
+    protected function getEmailSubject(): string {
+        $description = $this->description;
+        if ($description is nonnull && $description !== '') return $description;
+        return 'Scheduled Job Output For ['.($this->command ?? '').']';
     }
 
     public function pingBefore(string $url): this {

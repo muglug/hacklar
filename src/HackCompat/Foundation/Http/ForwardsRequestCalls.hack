@@ -348,6 +348,106 @@ trait ForwardsRequestCalls {
         return $this->request()->getDefaultLocale();
     }
 
+    public function setLocale(string $locale): void {
+        $this->request()->setLocale($locale);
+    }
+
+    public function setDefaultLocale(string $locale): void {
+        $this->request()->setDefaultLocale($locale);
+    }
+
+    public function setMethod(string $method): void {
+        $this->request()->setMethod($method);
+    }
+
+    public function getRealMethod(): string {
+        return $this->request()->getRealMethod();
+    }
+
+    public function isMethodIdempotent(): bool {
+        return $this->request()->isMethodIdempotent();
+    }
+
+    public function isMethodCacheable(): bool {
+        return $this->request()->isMethodCacheable();
+    }
+
+    public function getUserInfo(): ?string {
+        return $this->request()->getUserInfo();
+    }
+
+    public function getBaseUrl(): string {
+        return $this->request()->getBaseUrl();
+    }
+
+    public function getBasePath(): string {
+        return $this->request()->getBasePath();
+    }
+
+    public function getScriptName(): string {
+        return $this->request()->getScriptName();
+    }
+
+    public function getUriForPath(string $path): string {
+        return $this->request()->getUriForPath($path);
+    }
+
+    public static function normalizeQueryString(?string $qs): string {
+        return \Illuminate\Http\Request::normalizeQueryString($qs);
+    }
+
+    public function getETags(): vec<string> {
+        return $this->request()->getETags();
+    }
+
+    public function isNoCache(): bool {
+        return $this->request()->isNoCache();
+    }
+
+    public function preferSafeContent(): bool {
+        return $this->request()->preferSafeContent();
+    }
+
+    public function getCharsets(): vec<string> {
+        return $this->request()->getCharsets();
+    }
+
+    public function getEncodings(): vec<string> {
+        return $this->request()->getEncodings();
+    }
+
+    public static function getMimeTypes(string $format): vec<string> {
+        return \Illuminate\Http\Request::getMimeTypes($format);
+    }
+
+    public function getFormat(?string $mimeType): ?string {
+        return $this->request()->getFormat($mimeType);
+    }
+
+    public function setFormat(string $format, vec<string> $mimeTypes): void {
+        $this->request()->setFormat($format, $mimeTypes);
+    }
+
+    public function getRequestFormat(?string $default = 'html'): ?string {
+        return $this->request()->getRequestFormat($default);
+    }
+
+    public function setRequestFormat(?string $format): void {
+        $this->request()->setRequestFormat($format);
+    }
+
+    public function getPreferredFormat(?string $default = 'html'): ?string {
+        return $this->request()->getPreferredFormat($default);
+    }
+
+    public function setSession(\Illuminate\Session\Store $session): void {
+        $this->request()->setSession($session);
+    }
+
+    public function hasPreviousSession(): bool {
+        return $this->request()->hasPreviousSession();
+    }
+
     public function getContentTypeFormat(): ?string {
         return $this->request()->getContentTypeFormat();
     }

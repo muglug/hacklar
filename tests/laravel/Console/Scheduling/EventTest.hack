@@ -21,6 +21,10 @@ use type Illuminate\Support\{ProcessUtils, Str};
  * are not resolved through the container) and
  * testFilterCallbacksMayBeInvokableObjects (Hack has no invokable objects
  * or anonymous classes).
+ *
+ * Added for this port: testEmailOutputTo and testEmailOutputOnFailure
+ * send the captured output through an array-transport Mailer, and
+ * testTap.
  */
 final class EventTest extends TestCase {
     public function testBuildCommandUsingUnix(): void {
@@ -168,6 +172,76 @@ final class EventTest extends TestCase {
 
         self::assertSame($event, $beforeEvent->value);
         self::assertSame($event, $afterEvent->value);
+    }
+
+    public async function testEmailOutputTo(): Awaitable<void> {
+        list($container, $transport) = self::mailContainer();
+        $event = new Event(new FakeEventMutex(), 'php -i');
+        $event->description('Nightly report');
+        $output =
+            \sys_get_temp_dir().'/schedule-email-'.\bin2hex(\random_bytes(4));
+        $event->sendOutputTo($output);
+        $event->emailOutputTo('taylor@laravel.com');
+        $event->emailWrittenOutputTo('dayle@laravel.com');
+
+        \file_put_contents($output, '');
+        await $event->callAfterCallbacks($container);
+        self::assertSame(0, $transport->messages()->count());
+
+        \file_put_contents($output, 'report body');
+        try {
+            await $event->callAfterCallbacks($container);
+        } finally {
+            \unlink($output);
+        }
+        self::assertSame(2, $transport->messages()->count());
+        $sent = ($transport->messages()->first() as nonnull)->toString();
+        self::assertStringContainsString('Subject: Nightly report', $sent);
+        self::assertStringContainsString('taylor@laravel.com', $sent);
+        self::assertStringContainsString('report body', $sent);
+    }
+
+    public async function testEmailOutputOnFailure(): Awaitable<void> {
+        list($container, $transport) = self::mailContainer();
+        $event = new Event(new FakeEventMutex(), 'php -i');
+        $output =
+            \sys_get_temp_dir().'/schedule-email-'.\bin2hex(\random_bytes(4));
+        $event->sendOutputTo($output);
+        $event->emailOutputOnFailure('taylor@laravel.com');
+
+        $event->exitCode = 0;
+        await $event->callAfterCallbacks($container);
+        self::assertSame(0, $transport->messages()->count());
+
+        $event->exitCode = 1;
+        await $event->callAfterCallbacks($container);
+        self::assertSame(1, $transport->messages()->count());
+        self::assertStringContainsString(
+            'Subject: Scheduled Job Output For [php -i]',
+            ($transport->messages()->first() as nonnull)->toString(),
+        );
+    }
+
+    public function testTap(): void {
+        $event = new Event(new FakeEventMutex(), 'php -i');
+        $seen = new Ref(null);
+        self::assertSame(
+            $event,
+            $event->tap($e ==> {
+                $seen->value = $e;
+            }),
+        );
+        self::assertSame($event, $seen->value);
+    }
+
+    private static function mailContainer(
+    ): (Container, \Illuminate\Mail\Transport\ArrayTransport) {
+        $transport = new \Illuminate\Mail\Transport\ArrayTransport();
+        $mailer = new \Illuminate\Mail\Mailer('array', $transport);
+        $mailer->alwaysFrom('scheduler@laravel.com');
+        $container = new Container();
+        $container->instance<\Illuminate\Contracts\Mail\Mailer>($mailer);
+        return tuple($container, $transport);
     }
 
     public async function testFilterCallbacksCanReceiveEvent(
