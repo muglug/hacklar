@@ -5,8 +5,9 @@ use namespace HH\Lib\{C, Math, Regex, Str};
 /**
  * The value Laravel's cookie APIs return in place of Symfony's
  * HttpFoundation Cookie, with Symfony's constructor and accessors.
- * __toString renders the Set-Cookie header line and validates the name,
- * scope and HTTPS rules for it. A null secure flag renders as Secure,
+ * __toString renders the Set-Cookie header line, encoding the name's
+ * reserved characters as Symfony does, and validates the scope and HTTPS
+ * rules for it. A null secure flag renders as Secure,
  * where Symfony falls back to the request's scheme.
  */
 final class Cookie {
@@ -141,8 +142,29 @@ final class Cookie {
         $secure = $this->isSecure();
         $partitioned = $this->isPartitioned();
         $site = $this->sameSite;
+        // Symfony encodes the reserved characters of a name that is not
+        // raw (and rejects them in a raw one), so names such as
+        // "encrypted[array_cookie]" are kept as given.
+        if ($this->isRaw()) {
+            invariant(
+                !Regex\matches($name, re'/[=,; \t\r\n\x0B\x0C]/'),
+                'Invalid cookie name',
+            );
+        } else {
+            $name = Str\replace_every($name, dict[
+                '=' => '%3D',
+                ',' => '%2C',
+                ';' => '%3B',
+                ' ' => '%20',
+                "\t" => '%09',
+                "\r" => '%0D',
+                "\n" => '%0A',
+                "\x0B" => '%0B',
+                "\x0C" => '%0C',
+            ]);
+        }
         invariant(
-            Regex\matches($name, re'/^[A-Za-z0-9!#$%&\x27*+.^_\x60|~-]+$/D'),
+            !Regex\matches($name, re'/[\x00-\x1f\x7f]/'),
             'Invalid cookie name',
         );
         invariant(

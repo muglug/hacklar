@@ -235,10 +235,16 @@ final class Password
         $this->messages = vec[];
         $data = $this->data ?? dict[];
 
+        // An attribute whose data keys hold dots arrives with them escaped
+        // (Laravel's placeholders), which the validator resolves.
         if (
             !$this->required &&
             !$this->sometimes &&
-            !Arr::has($data, $attribute)
+            !Arr::has($data, $attribute) &&
+            !(
+                Str\contains($attribute, '\\.') &&
+                $this->validator?->getValue($attribute) is nonnull
+            )
         )
             return true;
 

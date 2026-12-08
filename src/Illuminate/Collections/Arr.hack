@@ -207,8 +207,8 @@ final class Arr {
     // Determine if the given key exists in the provided array.
     public static function exists(mixed $array, ?arraykey $key): bool {
         $items = self::container($array);
-        return $items is nonnull &&
-            C\contains_key($items, self::normalizeKey($key ?? ''));
+        return
+            $items is nonnull && self::heldKey($items, $key ?? '') is nonnull;
     }
 
     // Return the first element in an iterable passing a given truth test.
@@ -361,15 +361,15 @@ final class Arr {
         $items = self::container($array);
         if ($items is null) return $default;
         if ($key is null) return $array;
-        $direct = self::normalizeKey($key);
-        if (C\contains_key($items, $direct)) return $items[$direct];
+        $direct = self::heldKey($items, $key);
+        if ($direct is nonnull) return $items[$direct];
         if (!($key is string) || !Str\contains($key, '.')) return $default;
         $value = $array;
         foreach (self::segments($key) as $segment) {
             $items = self::container($value);
-            if ($items is null || !C\contains_key($items, $segment))
-                return $default;
-            $value = $items[$segment];
+            $held = $items is null ? null : self::heldKey($items, $segment);
+            if ($items is null || $held is null) return $default;
+            $value = $items[$held];
         }
         return $value;
     }
@@ -385,9 +385,9 @@ final class Arr {
             $value = $items;
             foreach (self::segments($key) as $segment) {
                 $level = self::container($value);
-                if ($level is null || !C\contains_key($level, $segment))
-                    return false;
-                $value = $level[$segment];
+                $held = $level is null ? null : self::heldKey($level, $segment);
+                if ($level is null || $held is null) return false;
+                $value = $level[$held];
             }
         }
         return true;
@@ -952,6 +952,19 @@ final class Arr {
         if ($value is \Illuminate\Support\Collection<_, _>)
             return $value->all();
         return null;
+    }
+
+    // The key a container holds for $key. PHP stores decimal integer
+    // strings as integer keys, but a Hack dict may hold either form, so
+    // the integer form is tried first and then the string.
+    private static function heldKey(
+        KeyedContainer<arraykey, mixed> $items,
+        arraykey $key,
+    ): ?arraykey {
+        $normalized = self::normalizeKey($key);
+        if (C\contains_key($items, $normalized)) return $normalized;
+        $text = (string)$key;
+        return C\contains_key($items, $text) ? $text : null;
     }
 
     // PHP stores decimal integer strings as integer keys.

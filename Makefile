@@ -620,6 +620,13 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Queue/QueueFakeTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Events/ListenerTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Http/Middleware/TrimStringsTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Encryption/EncryptionTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cookie/Middleware/AddQueuedCookiesToResponseTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cookie/Middleware/EncryptCookiesTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Bus/QueueableTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Validation/Rules/EmailValidationTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Validation/Rules/PasswordValidationTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Validation/Rules/DateFormatValidationTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Broadcasting/AblyBroadcasterTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Broadcasting/Ably2BroadcasterTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Broadcasting/MercureChannelEncrypterTest.hack
