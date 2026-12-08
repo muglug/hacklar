@@ -34,6 +34,14 @@ final class UsersQuery
         return $this->model;
     }
 
+    public function setModel(Users $model): this {
+        /* HAKANA_IGNORE[StrictObjectEquality] Hydrated models must retain this query's executor instance. */
+        $matches = $model->getConnection() === $this->db;
+        invariant($matches, 'Model and query connections must match');
+        $this->model = $model;
+        return $this;
+    }
+
     protected function getDefaultPerPage(): int {
         return $this->model->getPerPage();
     }
@@ -128,7 +136,11 @@ final class UsersQuery
     }
 
     public function newModelInstance(?UsersInsert $attributes = null): Users {
-        return new Users($this->db, $attributes);
+        $model = new Users($this->db, $attributes);
+        $given = $attributes is null
+            ? keyset[]
+            : \HH\Lib\Keyset\keys(Shapes::toDict($attributes));
+        return $this->applyPendingAttributes($model, $given);
     }
 
     public function make(UsersInsert $attributes): Users {

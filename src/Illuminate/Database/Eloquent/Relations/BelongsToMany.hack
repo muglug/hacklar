@@ -15,8 +15,8 @@ use type Hacklar\{Column, Comparison, Direction, Sql};
  * related models are not hydrated with a pivot attribute, so withPivot()
  * and as() record the selection for getPivotColumns() and
  * getPivotAccessor() only. The pivot model is the generated model of the
- * pivot table, built by a factory from bin/models, so using() is not
- * ported: Laravel instantiates the class it names. Pivot writes take the
+ * pivot table, built by a factory from bin/models; using() replaces that
+ * factory, where Laravel names a class to instantiate. Pivot writes take the
  * connection and run in a transaction that locks the parent row.
  */
 /* HAKANA_IGNORE[MissingFinalOrAbstract] MorphToMany extends this relation. */
@@ -357,6 +357,114 @@ class BelongsToMany<
         return await $this->saveAndAttach($instance, $joining);
     }
 
+    // Laravel's createQuietly: create() without model events.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function createQuietly<TInsert, TUpdate>(
+        TInsert $attributes,
+        dict<string, \HackCompat\Scalar> $joining = dict[],
+    ): Awaitable<TModel>
+    where
+        TQuery as \HackCompat\Database\RowWrites<
+            TFields,
+            TModel,
+            TInsert,
+            TUpdate,
+        > {
+        return \Hacklar\ModelEventContext::without(
+            () ==> $this->create<TInsert, TUpdate>($attributes, $joining),
+        );
+    }
+
+    // The insert rows are typed, so there is no mass-assignment guard to
+    // bypass: the force variants create exactly like create().
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function forceCreate<TInsert, TUpdate>(
+        TInsert $attributes,
+        dict<string, \HackCompat\Scalar> $joining = dict[],
+    ): Awaitable<TModel>
+    where
+        TQuery as \HackCompat\Database\RowWrites<
+            TFields,
+            TModel,
+            TInsert,
+            TUpdate,
+        > {
+        return $this->create<TInsert, TUpdate>($attributes, $joining);
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function forceCreateQuietly<TInsert, TUpdate>(
+        TInsert $attributes,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        dict<string, \HackCompat\Scalar> $joining = dict[],
+    ): Awaitable<TModel>
+    where
+        TQuery as \HackCompat\Database\RowWrites<
+            TFields,
+            TModel,
+            TInsert,
+            TUpdate,
+        > {
+        return $this->createQuietly<TInsert, TUpdate>($attributes, $joining);
+    }
+
+    // Laravel's restoreOrCreate: the matching related model, trashed or not,
+    // or a new one created and attached, restored. The related query must
+    // soft delete.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public async function restoreOrCreate<TInsert, TUpdate>(
+        TInsert $attributes,
+        ?TUpdate $values = null,
+        dict<string, \HackCompat\Scalar> $joining = dict[],
+    ): Awaitable<TModel>
+    where
+        TQuery as \HackCompat\Database\RowWrites<
+            TFields,
+            TModel,
+            TInsert,
+            TUpdate,
+        >,
+        TQuery as \HackCompat\Database\SoftDeletingQuery,
+        TModel as \HackCompat\Database\Restorable {
+        self::includeTrashed($this->query);
+        $instance = await $this->firstOrCreate<TInsert, TUpdate>(
+            $attributes,
+            $values,
+            $joining,
+        );
+        await $instance->restore();
+        return $instance;
+    }
+
+    // Laravel's createOrRestore: createOrFirst() including trashed models,
+    // then restore.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public async function createOrRestore<TInsert, TUpdate>(
+        TInsert $attributes,
+        dict<string, \HackCompat\Scalar> $joining = dict[],
+    ): Awaitable<TModel>
+    where
+        TQuery as \HackCompat\Database\RowWrites<
+            TFields,
+            TModel,
+            TInsert,
+            TUpdate,
+        >,
+        TQuery as \HackCompat\Database\SoftDeletingQuery,
+        TModel as \HackCompat\Database\Restorable {
+        self::includeTrashed($this->query);
+        $instance =
+            await $this->createOrFirst<TInsert, TUpdate>($attributes, $joining);
+        await $instance->restore();
+        return $instance;
+    }
+
+    private static function includeTrashed(
+        \HackCompat\Database\SoftDeletingQuery $query,
+    ): void {
+        $query->withTrashed();
+    }
+
     private async function saveAndAttach(
         TModel $instance,
         dict<string, \HackCompat\Scalar> $joining,
@@ -618,6 +726,17 @@ class BelongsToMany<
     }
 
     // The pivot model's class.
+    // Laravel's using: the pivot model the relation builds for its pivot
+    // rows. Laravel names a class to instantiate; here the factory builds
+    // the relation's typed pivot from the row and whether it exists.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function using(
+        (function(\HackCompat\RawRow, bool): TPivot) $factory,
+    ): this {
+        $this->pivotFactory = $factory;
+        return $this;
+    }
+
     public function getPivotClass(): string {
         $pivot = $this->newPivot();
         invariant($pivot is Pivot<_, _, _, _>, 'Expected a pivot model');

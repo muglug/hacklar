@@ -40,6 +40,14 @@ final class SecretsQuery
         return $this->model;
     }
 
+    public function setModel(Secrets $model): this {
+        /* HAKANA_IGNORE[StrictObjectEquality] Hydrated models must retain this query's executor instance. */
+        $matches = $model->getConnection() === $this->db;
+        invariant($matches, 'Model and query connections must match');
+        $this->model = $model;
+        return $this;
+    }
+
     protected function getDefaultPerPage(): int {
         return $this->model->getPerPage();
     }
@@ -136,7 +144,11 @@ final class SecretsQuery
     public function newModelInstance(
         ?SecretsInsert $attributes = null,
     ): Secrets {
-        return new Secrets($this->db, $attributes);
+        $model = new Secrets($this->db, $attributes);
+        $given = $attributes is null
+            ? keyset[]
+            : \HH\Lib\Keyset\keys(Shapes::toDict($attributes));
+        return $this->applyPendingAttributes($model, $given);
     }
 
     public function make(SecretsInsert $attributes): Secrets {

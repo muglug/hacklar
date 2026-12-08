@@ -2302,11 +2302,113 @@ abstract class Builder<TFields>
         );
     }
 
+    // Laravel's prepareValueAndOperator: the value and operator of a where
+    // clause, rejecting a null value with an operator other than = and <>.
+    // Laravel also resolves its two-argument where(column, value) form;
+    // typed where() calls take the operator as an argument with = as its
+    // default, so there is nothing to resolve.
+    public function prepareValueAndOperator<T>(
+        T $value,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): (T, \Hacklar\Comparison) {
+        if ($this->invalidOperatorAndValue($operator, $value))
+            throw new \InvalidArgumentException(
+                'Illegal operator and value combination.',
+            );
+        return tuple($value, $operator);
+    }
+
+    // Laravel's invalidOperatorAndValue: a null value only compares with =
+    // (IS NULL) and <> (IS NOT NULL).
+    protected function invalidOperatorAndValue(
+        \Hacklar\Comparison $operator,
+        mixed $value,
+    ): bool {
+        return $value is null &&
+            $operator !== \Hacklar\Comparison::EQ &&
+            $operator !== \Hacklar\Comparison::NE;
+    }
+
+    // Laravel's clause and bitwise operator lists. Typed where() calls take
+    // a \Hacklar\Comparison; these name the operators Laravel accepts as
+    // strings, for invalidOperator() and isBitwiseOperator().
+    const vec<string> OPERATORS = vec[
+        '=',
+        '<',
+        '>',
+        '<=',
+        '>=',
+        '<>',
+        '!=',
+        '<=>',
+        'like',
+        'like binary',
+        'not like',
+        'ilike',
+        '&',
+        '|',
+        '^',
+        '<<',
+        '>>',
+        '&~',
+        'is',
+        'is not',
+        'rlike',
+        'not rlike',
+        'regexp',
+        'not regexp',
+        '~',
+        '~*',
+        '!~',
+        '!~*',
+        'similar to',
+        'not similar to',
+        'not ilike',
+        '~~*',
+        '!~~*',
+    ];
+    const vec<string> BITWISE_OPERATORS = vec['&', '|', '^', '<<', '>>', '&~'];
+
+    // Laravel's invalidOperator: whether neither the builder nor the grammar
+    // supports the operator.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function invalidOperator(string $operator): bool {
+        $operator = Str\lowercase($operator);
+        return !C\contains(static::OPERATORS, $operator) &&
+            !C\contains($this->getGrammar()->getOperators(), $operator);
+    }
+
+    // Laravel's isBitwiseOperator.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function isBitwiseOperator(string $operator): bool {
+        $operator = Str\lowercase($operator);
+        return C\contains(static::BITWISE_OPERATORS, $operator) ||
+            C\contains($this->getGrammar()->getBitwiseOperators(), $operator);
+    }
+
+    // Laravel's isQueryable: whether the value is a query, such as a
+    // subquery argument. Laravel also accepts relations and closures, which
+    // the typed subquery parameters take as queries.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function isQueryable(mixed $value): bool {
+        return $value is Builder<_>;
+    }
+
+    // Laravel's forSubQuery: a new query for a subquery; a join clause's is
+    // a new query of its parent.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function forSubQuery(
+    ): \Illuminate\Contracts\Database\Query\Builder {
+        return $this->newQuery();
+    }
+
     private function compareColumn(
         string $name,
         \Hacklar\Comparison $operator,
         \HackCompat\Scalar $value,
     ): \Hacklar\Sql {
+        list($value, $operator) =
+            $this->prepareValueAndOperator($value, $operator);
         $grammar = $this->getGrammar();
         $field = $this->columnSql($name);
         if ($value is null && $operator === \Hacklar\Comparison::EQ)

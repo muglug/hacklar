@@ -17,8 +17,8 @@ enum class RelPostRelations: Hacklar\NamedRelation<RelPost> {
     >(
         'user',
         ($model)[defaults] ==> $model->user()->getResults(),
-        async ($db, $models)[defaults] ==> {
-            $loaded = await RelPost::loadUser($db, $models);
+        async ($db, $models, $constraint)[defaults] ==> {
+            $loaded = await RelPost::loadUser($db, $models, $constraint);
             return \HH\Lib\Vec\map($models, ($model)[defaults] ==> {
                 if (($model->getAttributes()['user_id'] ?? null) is null)
                     return null;
@@ -50,8 +50,8 @@ enum class RelPostRelations: Hacklar\NamedRelation<RelPost> {
     >(
         'tags',
         ($model)[defaults] ==> $model->tags()->getResults(),
-        async ($db, $models)[defaults] ==> {
-            $loaded = await RelPost::loadTags($db, $models);
+        async ($db, $models, $constraint)[defaults] ==> {
+            $loaded = await RelPost::loadTags($db, $models, $constraint);
             return \HH\Lib\Vec\map($models, ($model)[defaults] ==> {
                 if (($model->getAttributes()['id'] ?? null) is null)
                     return vec[];
@@ -85,8 +85,8 @@ enum class RelPostRelations: Hacklar\NamedRelation<RelPost> {
     >(
         'morphTags',
         ($model)[defaults] ==> $model->morphTags()->getResults(),
-        async ($db, $models)[defaults] ==> {
-            $loaded = await RelPost::loadMorphTags($db, $models);
+        async ($db, $models, $constraint)[defaults] ==> {
+            $loaded = await RelPost::loadMorphTags($db, $models, $constraint);
             return \HH\Lib\Vec\map($models, ($model)[defaults] ==> {
                 if (($model->getAttributes()['id'] ?? null) is null)
                     return vec[];

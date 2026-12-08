@@ -527,7 +527,10 @@ class RelCountry extends \Illuminate\Database\Eloquent\Model<RelCountryFields, R
     public static async function loadPosts(
         Hacklar\Executor $db,
         vec<RelCountry> $parents,
+        ?Hacklar\EagerConstraint<RelPostFields, RelPost> $constraint = null,
     ): Awaitable<dict<int, vec<RelPost>>> {
+        $query = RelPost::query($db);
+        if ($constraint is nonnull) $query = $query->callScope($constraint);
         $groups = dict[];
         foreach ($parents as $parent)
             $groups[$parent->getAttribute(#id)] = vec[];
@@ -546,8 +549,7 @@ class RelCountry extends \Illuminate\Database\Eloquent\Model<RelCountryFields, R
         $related = dict[];
         foreach (\HH\Lib\Vec\chunk(vec($keys), 250) as $batch)
             foreach (
-                await RelPost::query($db)->whereIn(#user_id, $batch)->get() as
-                    $item
+                await (clone $query)->whereIn(#user_id, $batch)->get() as $item
             ) {
                 $key = $item->getAttribute(#user_id);
                 $related[$key] ??= vec[];

@@ -38,6 +38,14 @@ final class RelContractQuery
         return $this->model;
     }
 
+    public function setModel(RelContract $model): this {
+        /* HAKANA_IGNORE[StrictObjectEquality] Hydrated models must retain this query's executor instance. */
+        $matches = $model->getConnection() === $this->db;
+        invariant($matches, 'Model and query connections must match');
+        $this->model = $model;
+        return $this;
+    }
+
     protected function getDefaultPerPage(): int {
         return $this->model->getPerPage();
     }
@@ -121,7 +129,11 @@ final class RelContractQuery
     public function newModelInstance(
         ?RelContractInsert $attributes = null,
     ): RelContract {
-        return new RelContract($this->db, $attributes);
+        $model = new RelContract($this->db, $attributes);
+        $given = $attributes is null
+            ? keyset[]
+            : \HH\Lib\Keyset\keys(Shapes::toDict($attributes));
+        return $this->applyPendingAttributes($model, $given);
     }
 
     public function make(RelContractInsert $attributes): RelContract {

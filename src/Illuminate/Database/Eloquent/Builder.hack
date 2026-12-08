@@ -1,6 +1,6 @@
 namespace Illuminate\Database\Eloquent;
 
-use namespace HH\Lib\{C, Str, Vec};
+use namespace HH\Lib\{C, Dict, Str, Vec};
 
 use type HH\EnumClass\Label;
 use type HH\MemberOf;
@@ -76,6 +76,8 @@ abstract class Builder<TFields, TModel>
     private ?(function(Builder<TFields, TModel>): Awaitable<int>) $onDelete =
         null;
     private ?OneOfManyConstraint $oneOfMany = null;
+    private dict<string, \HackCompat\Scalar> $pendingAttributes = dict[];
+    private dict<string, string> $pendingCasts = dict[];
 
     public function with(\Hacklar\EagerLoad<TModel> ...$relations): this {
         foreach ($relations as $relation) {
@@ -97,6 +99,86 @@ abstract class Builder<TFields, TModel>
     public function withOnly(\Hacklar\EagerLoad<TModel> ...$relations): this {
         $this->eagerLoad = dict[];
         return $this->with(...$relations);
+    }
+
+    // Laravel's withAttributes: a column value for the models this query
+    // makes (newModelInstance(), make(), create() and the firstOr*
+    // helpers), and with $asConditions a where clause on it. Laravel takes
+    // an array or a name and value; here each call takes one column label
+    // and its typed value. The value is stored as the column writes it,
+    // without the model's attribute mutators, and attributes given to the
+    // maker take precedence.
+    public function withAttributes<T as \HackCompat\Scalar>(
+        Label<TFields, \Hacklar\Column<T>> $column,
+        T $value,
+        bool $asConditions = true,
+    ): this {
+        if ($asConditions) $this->where($column, $value);
+        $definition = $this->column($column);
+        $this->pendingAttributes[$definition->name()] =
+            $definition->write($value);
+        return $this;
+    }
+
+    // The column values withAttributes() gives the models this query makes.
+    public function getPendingAttributes(): dict<string, \HackCompat\Scalar> {
+        return $this->pendingAttributes;
+    }
+
+    // Laravel's withCasts: casts merged into the models this query
+    // retrieves or makes, as Model::mergeCasts() takes them.
+    public function withCasts(dict<string, string> $casts): this {
+        $this->pendingCasts = Dict\merge($this->pendingCasts, $casts);
+        return $this;
+    }
+
+    // Applies withAttributes() and withCasts() to a new model; generated
+    // queries' newModelInstance() calls it with the attribute names given.
+    protected function applyPendingAttributes(
+        TModel $model,
+        keyset<string> $given,
+    ): TModel {
+        if (!$model is \Illuminate\Database\Eloquent\Model<_, _, _, _>)
+            return $model;
+        if (!C\is_empty($this->pendingCasts))
+            $model->mergeCasts($this->pendingCasts);
+        $pending = Dict\filter_keys(
+            $this->pendingAttributes,
+            $name ==> !C\contains($given, $name),
+        );
+        if (!C\is_empty($pending))
+            $model->setRawAttributes(
+                Dict\merge($pending, $model->getAttributes()),
+            );
+        return $model;
+    }
+
+    // Moves the query's limit to a per-group limit on the column, as
+    // Laravel's to-many relations turn limit() into groupLimit() while
+    // eager loading; generated eager loaders call it on a constrained query.
+    public function limitPerGroup<T>(
+        Label<TFields, \Hacklar\Column<T>> $partition,
+    ): this {
+        $limit = $this->take;
+        if ($limit is null) return $this;
+        $this->take = null;
+        return $this->groupLimit($limit, $partition);
+    }
+
+    // Laravel's setModel: the model this query hydrates from and makes.
+    // The table is the generated query's, so unlike Laravel it does not
+    // change the FROM clause.
+    abstract public function setModel(TModel $model): this;
+
+    // Laravel's getRelation: the relation the callback returns for a new
+    // model, built without its single-parent constraints, as eager loading
+    // builds it. Laravel takes the relation's method name.
+    public function getRelation<TRelation>(
+        (function(TModel): TRelation) $relation,
+    ): TRelation {
+        return Relations\Relation::noConstraintsForRelation(
+            () ==> $relation($this->newModelInstance()),
+        );
     }
 
     public function withGlobalScope(
@@ -667,7 +749,7 @@ abstract class Builder<TFields, TModel>
                     shape('raw' => $raw, 'value' => $projection->read($raw));
                 unset($item[$alias]);
             }
-            $models[] = await (
+            $model = await (
                 C\is_empty($aggregates)
                     ? $this->newModelFromBuilder($item)
                     : $this->newModelFromBuilderWithAggregates(
@@ -675,6 +757,12 @@ abstract class Builder<TFields, TModel>
                         $aggregates,
                     )
             );
+            if (
+                !C\is_empty($this->pendingCasts) &&
+                $model is \Illuminate\Database\Eloquent\Model<_, _, _, _>
+            )
+                $model->mergeCasts($this->pendingCasts);
+            $models[] = $model;
         }
         if (
             C\count($models) > 1 &&

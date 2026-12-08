@@ -7,7 +7,8 @@ use type Illuminate\Database\Eloquent\Model;
 
 /**
  * Port of parts of laravel/framework tests/Database/DatabaseEloquentIntegrationTest.php:
- * destroy(), whereAttachedTo() and the static query forwarding.
+ * destroy(), whereAttachedTo(), withWhereHas() and the static query
+ * forwarding.
  *
  * Hack-forced differences:
  * - The users and achievements become the relation fixtures RelUser,
@@ -18,6 +19,16 @@ use type Illuminate\Database\Eloquent\Model;
  * - whereAttachedTo() takes one related model and the relation label;
  *   Laravel guesses the relation and also takes a collection, which is
  *   orWhereAttachedTo() per model here.
+ * - withWhereHas() takes the relation label and a typed callback on the
+ *   related query; the self-referencing friends and parentPost relations
+ *   become RelPost's tags and user. The "friends:id,email" column
+ *   selection and dot-separated nested relations are left out: the eager
+ *   load selects whole models, and nesting is RelatedRelationLabel::with().
+ * - testWithWhereHasWithoutCallbackLoadsTheRelation,
+ *   testWithWhereRelationFiltersAndConstrainsTheLoad and
+ *   testConstrainedEagerLoadsNarrowTheRelatedQuery are additions covering
+ *   withWhereRelation() and AggregateRelationLabel::constrain(), Laravel's
+ *   with(['relation' => fn($query) => ...]).
  * - testWhereBelongsTo and testStaticQueryForwarding are additions: Laravel
  *   checks whereBelongsTo() against builder mocks in
  *   DatabaseEloquentBuilderTest and forwards statics through __callStatic.
@@ -185,6 +196,203 @@ final class DatabaseEloquentIntegrationTest extends TestCase {
             self::assertStringContainsString(
                 'rel_users',
                 Models\RelUser::toBase()->toRawSql(),
+            );
+        } finally {
+            Model::unsetConnectionResolver();
+        }
+    }
+
+    public async function testWithWhereHasOnBelongsToManyRelationship(
+    ): Awaitable<void> {
+        $db = await self::database();
+        try {
+            await self::user($db, 1);
+            $post = await Models\RelPost::create(
+                $db,
+                shape('id' => 1, 'user_id' => 1, 'title' => 'taylor'),
+            );
+            await Models\RelPost::create(
+                $db,
+                shape('id' => 2, 'user_id' => 1, 'title' => 'untagged'),
+            );
+            await Models\RelTag::create(
+                $db,
+                shape('id' => 1, 'name' => 'abigail'),
+            );
+            await Models\RelTag::create($db, shape('id' => 2, 'name' => 'foo'));
+            await $post->tags()->attach($db, keyset[1, 2]);
+
+            $results = await Models\RelPost::withWhereHas(
+                Models\RelPostRelations::tags,
+                $query ==> $query->where(#name, 'abigail'),
+            )->get();
+
+            self::assertCount(1, $results);
+            self::assertSame('taylor', $results[0]->title);
+            self::assertTrue(
+                $results[0]->relationLoaded(Models\RelPostRelations::tags),
+            );
+            self::assertSame(
+                vec['abigail'],
+                \HH\Lib\Vec\map(
+                    $results[0]->getRelation(Models\RelPostRelations::tags),
+                    $tag ==> $tag->name,
+                ),
+            );
+        } finally {
+            Model::unsetConnectionResolver();
+        }
+    }
+
+    public async function testWithWhereHasOnBelongsToRelationship(
+    ): Awaitable<void> {
+        $db = await self::database();
+        try {
+            await self::user($db, 1);
+            await self::user($db, 2);
+            await Models\RelPost::create(
+                $db,
+                shape('id' => 1, 'user_id' => 1, 'title' => 'Parent Post'),
+            );
+            await Models\RelPost::create(
+                $db,
+                shape('id' => 2, 'user_id' => 2, 'title' => 'Child Post'),
+            );
+
+            $results = await Models\RelPost::withWhereHas(
+                Models\RelPostRelations::user,
+                $query ==> $query->where(#email, 'user2@example.com'),
+            )->get();
+
+            self::assertCount(1, $results);
+            self::assertSame('Child Post', $results[0]->title);
+            self::assertTrue(
+                $results[0]->relationLoaded(Models\RelPostRelations::user),
+            );
+            self::assertSame(
+                2,
+                $results[0]->getRelation(Models\RelPostRelations::user)?->id,
+            );
+        } finally {
+            Model::unsetConnectionResolver();
+        }
+    }
+
+    public async function testWithWhereHasWithoutCallbackLoadsTheRelation(
+    ): Awaitable<void> {
+        $db = await self::database();
+        try {
+            await self::user($db, 1);
+            await self::user($db, 2);
+            foreach (vec[1, 2] as $id)
+                await Models\RelPost::create(
+                    $db,
+                    shape('id' => $id, 'user_id' => 1, 'title' => 'Post'),
+                );
+
+            $results = await Models\RelUser::withWhereHas(
+                Models\RelUserRelations::posts,
+            )->get();
+
+            self::assertCount(1, $results);
+            self::assertSame(1, $results[0]->id);
+            self::assertCount(
+                2,
+                $results[0]->getRelation(Models\RelUserRelations::posts),
+            );
+        } finally {
+            Model::unsetConnectionResolver();
+        }
+    }
+
+    public async function testWithWhereRelationFiltersAndConstrainsTheLoad(
+    ): Awaitable<void> {
+        $db = await self::database();
+        try {
+            await self::user($db, 1);
+            await self::user($db, 2);
+            await Models\RelPost::create(
+                $db,
+                shape('id' => 1, 'user_id' => 1, 'title' => 'public'),
+            );
+            await Models\RelPost::create(
+                $db,
+                shape('id' => 2, 'user_id' => 1, 'title' => 'private'),
+            );
+            await Models\RelPost::create(
+                $db,
+                shape('id' => 3, 'user_id' => 2, 'title' => 'private'),
+            );
+
+            $results = await Models\RelUser::query($db)
+                ->withWhereRelation(
+                    Models\RelUserRelations::posts,
+                    #title,
+                    'public',
+                )
+                ->get();
+
+            self::assertSame(vec[1], \HH\Lib\Vec\map($results, $u ==> $u->id));
+            self::assertSame(
+                vec[1],
+                \HH\Lib\Vec\map(
+                    $results[0]->getRelation(Models\RelUserRelations::posts),
+                    $post ==> $post->id,
+                ),
+            );
+        } finally {
+            Model::unsetConnectionResolver();
+        }
+    }
+
+    public async function testConstrainedEagerLoadsNarrowTheRelatedQuery(
+    ): Awaitable<void> {
+        $db = await self::database();
+        try {
+            await self::user($db, 1);
+            await self::user($db, 2);
+            foreach (vec[1, 2, 3] as $id)
+                await Models\RelPost::create(
+                    $db,
+                    shape('id' => $id, 'user_id' => 1, 'title' => 'Post '.$id),
+                );
+            $posts = Models\RelUserRelations::posts;
+
+            $users = await Models\RelUser::query($db)
+                ->with(
+                    $posts->constrain(
+                        $query ==>
+                            $query->where(#id, 1, \Hacklar\Comparison::GT),
+                    )
+                        ->constrain($query ==> $query->orderByDesc(#id)),
+                )
+                ->orderBy(#id)
+                ->get();
+
+            self::assertSame(
+                vec[3, 2],
+                \HH\Lib\Vec\map($users[0]->getRelation($posts), $p ==> $p->id),
+            );
+            self::assertSame(vec[], $users[1]->getRelation($posts));
+
+            $user = await Models\RelPost::query($db)
+                ->with(
+                    Models\RelPostRelations::user->constrain(
+                        $query ==> $query->where(#email, 'nobody'),
+                    ),
+                )
+                ->firstOrFail();
+            self::assertTrue(
+                $user->relationLoaded(Models\RelPostRelations::user),
+            );
+            self::assertNull($user->getRelation(Models\RelPostRelations::user));
+
+            await $users[0]->load(
+                $posts->constrain($query ==> $query->where(#id, 2)),
+            );
+            self::assertSame(
+                vec[2],
+                \HH\Lib\Vec\map($users[0]->getRelation($posts), $p ==> $p->id),
             );
         } finally {
             Model::unsetConnectionResolver();

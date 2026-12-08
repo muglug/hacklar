@@ -589,6 +589,11 @@ trait ForwardsModelQueries<TFields, TModel, TInsert, TUpdate> {
     }
 
     <<__NeedsConcrete>>
+    public static function getModel(): TModel {
+        return static::forwardedQuery()->getModel();
+    }
+
+    <<__NeedsConcrete>>
     public static function getModels(): Awaitable<vec<TModel>> {
         return static::forwardedQuery()->getModels();
     }
@@ -596,6 +601,12 @@ trait ForwardsModelQueries<TFields, TModel, TInsert, TUpdate> {
     <<__NeedsConcrete>>
     public static function getOffset(): ?int {
         return static::forwardedQuery()->getOffset();
+    }
+
+    <<__NeedsConcrete>>
+    public static function getPendingAttributes(
+    ): dict<string, \HackCompat\Scalar> {
+        return static::forwardedQuery()->getPendingAttributes();
     }
 
     <<__NeedsConcrete>>
@@ -972,6 +983,13 @@ trait ForwardsModelQueries<TFields, TModel, TInsert, TUpdate> {
     }
 
     <<__NeedsConcrete>>
+    public static function limitPerGroup<T>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $partition,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->limitPerGroup<T>($partition);
+    }
+
+    <<__NeedsConcrete>>
     public static function lock(
         bool $value = true,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
@@ -1029,6 +1047,11 @@ trait ForwardsModelQueries<TFields, TModel, TInsert, TUpdate> {
     <<__NeedsConcrete>>
     public static function modelKeys(): Awaitable<vec<arraykey>> {
         return static::forwardedQuery()->modelKeys();
+    }
+
+    <<__NeedsConcrete>>
+    public static function newModelInstance(): TModel {
+        return static::forwardedQuery()->newModelInstance();
     }
 
     <<__NeedsConcrete>>
@@ -1990,6 +2013,17 @@ trait ForwardsModelQueries<TFields, TModel, TInsert, TUpdate> {
     }
 
     <<__NeedsConcrete>>
+    public static function prepareValueAndOperator<T>(
+        T $value,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): (T, \Hacklar\Comparison) {
+        return static::forwardedQuery()->prepareValueAndOperator<T>(
+            $value,
+            $operator,
+        );
+    }
+
+    <<__NeedsConcrete>>
     public static function qualifiedColumn<T>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         ?string $table = null,
@@ -2168,6 +2202,13 @@ trait ForwardsModelQueries<TFields, TModel, TInsert, TUpdate> {
         dict<string, vec<\Hacklar\EagerLoad<TModel>>> $eagerLoad,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
         return static::forwardedQuery()->setEagerLoads($eagerLoad);
+    }
+
+    <<__NeedsConcrete>>
+    public static function setModel(
+        TModel $model,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->setModel($model);
     }
 
     <<__NeedsConcrete>>
@@ -3220,6 +3261,19 @@ trait ForwardsModelQueries<TFields, TModel, TInsert, TUpdate> {
     }
 
     <<__NeedsConcrete>>
+    public static function withAttributes<T as \HackCompat\Scalar>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        T $value,
+        bool $asConditions = true,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->withAttributes<T>(
+            $column,
+            $value,
+            $asConditions,
+        );
+    }
+
+    <<__NeedsConcrete>>
     public static function withAvg<
         TRelatedFields,
         TRelated,
@@ -3240,6 +3294,13 @@ trait ForwardsModelQueries<TFields, TModel, TInsert, TUpdate> {
             TMethodResult,
             T,
         >($relation, $column);
+    }
+
+    <<__NeedsConcrete>>
+    public static function withCasts(
+        dict<string, string> $casts,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->withCasts($casts);
     }
 
     <<__NeedsConcrete>>
@@ -3345,6 +3406,56 @@ trait ForwardsModelQueries<TFields, TModel, TInsert, TUpdate> {
             TMethodResult,
             T,
         >($relation, $column);
+    }
+
+    <<__NeedsConcrete>>
+    public static function withWhereHas<
+        TRelatedFields,
+        TRelated,
+        TMethodResult,
+    >(
+        \Hacklar\AggregateRelationLabel<
+            TModel,
+            TRelatedFields,
+            TRelated,
+            TMethodResult,
+        > $relation,
+        ?(function(
+            \Illuminate\Database\Eloquent\Builder<TRelatedFields, TRelated>,
+        ): mixed) $callback = null,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::GTE,
+        int $count = 1,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->withWhereHas<
+            TRelatedFields,
+            TRelated,
+            TMethodResult,
+        >($relation, $callback, $operator, $count);
+    }
+
+    <<__NeedsConcrete>>
+    public static function withWhereRelation<
+        TRelatedFields,
+        TRelated,
+        TMethodResult,
+        T as \HackCompat\Scalar,
+    >(
+        \Hacklar\AggregateRelationLabel<
+            TModel,
+            TRelatedFields,
+            TRelated,
+            TMethodResult,
+        > $relation,
+        \HH\EnumClass\Label<TRelatedFields, \Hacklar\Column<T>> $column,
+        T $value,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->withWhereRelation<
+            TRelatedFields,
+            TRelated,
+            TMethodResult,
+            T,
+        >($relation, $column, $value, $operator);
     }
 
     <<__NeedsConcrete>>

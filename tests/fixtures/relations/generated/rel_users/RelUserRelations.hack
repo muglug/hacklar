@@ -17,8 +17,8 @@ enum class RelUserRelations: Hacklar\NamedRelation<RelUser> {
     >(
         'posts',
         ($model)[defaults] ==> $model->posts()->getResults(),
-        async ($db, $models)[defaults] ==> {
-            $loaded = await RelUser::loadPosts($db, $models);
+        async ($db, $models, $constraint)[defaults] ==> {
+            $loaded = await RelUser::loadPosts($db, $models, $constraint);
             return \HH\Lib\Vec\map($models, ($model)[defaults] ==> {
                 if (($model->getAttributes()['id'] ?? null) is null)
                     return vec[];
@@ -48,8 +48,8 @@ enum class RelUserRelations: Hacklar\NamedRelation<RelUser> {
     >(
         'contract',
         ($model)[defaults] ==> $model->contract()->getResults(),
-        async ($db, $models)[defaults] ==> {
-            $loaded = await RelUser::loadContract($db, $models);
+        async ($db, $models, $constraint)[defaults] ==> {
+            $loaded = await RelUser::loadContract($db, $models, $constraint);
             return \HH\Lib\Vec\map($models, ($model)[defaults] ==> {
                 if (($model->getAttributes()['id'] ?? null) is null)
                     return null;

@@ -241,6 +241,79 @@ final class MorphTo<
         return $key;
     }
 
+    // Laravel's gatherKeysByType: the foreign keys of the eager models of
+    // one morph type.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function gatherKeysByType(string $type): vec<arraykey> {
+        return Vec\keys(
+            $this->dictionary[$this->getDictionaryKey($type)] ?? dict[],
+        );
+    }
+
+    // Laravel's getEagerModelKeys: the distinct foreign keys of the models,
+    // sorted.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function getEagerModelKeys(vec<TModel> $models): vec<TKey> {
+        $keys = vec[];
+        foreach ($models as $model) {
+            $key = $this->getForeignKeyFrom($model);
+            if ($key is nonnull) $keys[] = $key;
+        }
+        return Vec\sort(Vec\unique($keys));
+    }
+
+    // Laravel's getResultsByType: the targets of the eager models of one
+    // morph type, through the generated per-type lookup.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public async function getResultsByType(
+        string $type,
+    ): Awaitable<vec<TTarget>> {
+        $models = vec[];
+        foreach (
+            $this->dictionary[$this->getDictionaryKey($type)] ?? dict[] as
+                $group
+        )
+            foreach ($group as $model)
+                $models[] = $model;
+        $targets = vec[];
+        foreach (await ($this->load)($this, $models) as $target)
+            if ($target is nonnull) $targets[] = $target;
+        return $targets;
+    }
+
+    // The model's foreign key value.
+    protected function getForeignKeyFrom(TModel $model): ?TKey {
+        list($_type, $key) = ($this->referenceOf)($model);
+        return $key;
+    }
+
+    // The target's owner key value.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function getRelatedKeyFrom(?TTarget $model): ?TKey {
+        list($_type, $key) = ($this->keysOf)($model);
+        return $key;
+    }
+
+    // Laravel's compareKeys: empty keys never match; integer keys compare
+    // as integers.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function compareKeys(mixed $parentKey, mixed $relatedKey): bool {
+        if (
+            $parentKey is null ||
+            $relatedKey is null ||
+            $parentKey === '' ||
+            $relatedKey === '' ||
+            $parentKey === 0 ||
+            $relatedKey === 0
+        )
+            return false;
+        if ($parentKey is int || $relatedKey is int) {
+            return \HH\Lib\Str\to_int((string)$parentKey) ===
+                \HH\Lib\Str\to_int((string)$relatedKey);
+        }
+        return $parentKey === $relatedKey;
+    }
+
     public function getDictionary(
     ): dict<arraykey, dict<arraykey, vec<TModel>>> {
         return $this->dictionary;

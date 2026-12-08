@@ -49,6 +49,21 @@ def camel(name):
     return "".join(word[:1].upper() + word[1:] for word in name.split("_"))
 
 
+def constraint_param(target_cls):
+    """An eager loader's related query constraint, from a constrained with()."""
+    return f"?Hacklar\\EagerConstraint<{target_cls}Fields, {target_cls}> $constraint = null"
+
+
+def constrained_query(target_cls, partition=None):
+    """The related query each batch of an eager load clones, narrowed by the
+    with() constraint as a grouped scope. A to-many relation's constraint
+    limit applies per parent, as Laravel's relation limit() does when eager
+    loading."""
+    per_group = f"->limitPerGroup(#{partition})" if partition else ""
+    return [f"    $query = {target_cls}::query($db);",
+            f"    if ($constraint is nonnull) $query = $query->callScope($constraint){per_group};"]
+
+
 def table_definition(path):
     tokens = [t for t in TOKEN.findall(path.read_text()) if not t.isspace() and not t.startswith(("--", "/*"))]
     if len(tokens) < 6 or [x.upper() for x in tokens[:2]] != ["CREATE", "TABLE"] or tokens[3] != "(":
@@ -685,6 +700,11 @@ def render(path):
          "    }",
          f"    $this->model = $model ?? new {cls}($db);", "  }", "",
          f"  public function getModel(): {cls} {{ return $this->model; }}", "",
+         f"  public function setModel({cls} $model): this {{",
+         "    /* HAKANA_IGNORE[StrictObjectEquality] Hydrated models must retain this query's executor instance. */",
+         "    $matches = $model->getConnection() === $this->db;",
+         "    invariant($matches, 'Model and query connections must match');",
+         "    $this->model = $model;", "    return $this;", "  }", "",
          "  protected function getDefaultPerPage(): int { return $this->model->getPerPage(); }", "",
          f"  protected function getModelAttributes({cls} $model): \\HackCompat\\RawRow {{ return $model->getAttributes(); }}", "",
          f"  protected function column<T>(\\HH\\EnumClass\\Label<{cls}Fields, Hacklar\\Column<T>> $key): Hacklar\\Column<T> {{",
@@ -788,10 +808,12 @@ def render(path):
                  f"    return $this->whereIn(#{pk[0]}, $ids)->get();", "  }")
     if not insert:
         emit("", f"  public function newModelInstance(): {cls} {{",
-             f"    return new {cls}($this->db);", "  }")
+             f"    return $this->applyPendingAttributes(new {cls}($this->db), keyset[]);", "  }")
     if insert:
         emit("", f"  public function newModelInstance(?{cls}Insert $attributes = null): {cls} {{",
-             f"    return new {cls}($this->db, $attributes);", "  }",
+             f"    $model = new {cls}($this->db, $attributes);",
+             "    $given = $attributes is null ? keyset[] : \\HH\\Lib\\Keyset\\keys(Shapes::toDict($attributes));",
+             "    return $this->applyPendingAttributes($model, $given);", "  }",
              "", f"  public function make({cls}Insert $attributes): {cls} {{",
              "    return $this->newModelInstance($attributes);", "  }",
              "", f"  public async function create({cls}Insert $attributes): Awaitable<{cls}> {{",
@@ -1221,8 +1243,9 @@ def render(path):
                          f"    return $this->{builder}({args});", "  }")
                 eager_type = f"?{target_cls}" if one else f"vec<{target_cls}>"
                 empty = "null" if one else "vec[]"
-                emit("", f"  public static async function load{camel(method)}(Hacklar\\Executor $db, vec<{cls}> $parents):",
+                emit("", f"  public static async function load{camel(method)}(Hacklar\\Executor $db, vec<{cls}> $parents, {constraint_param(target_cls)}):",
                      f"    Awaitable<dict<{columns[local]}, {eager_type}>> {{",
+                     *constrained_query(target_cls),
                      "    $groups = dict[];",
                      *([
                          "    foreach ($parents as $parent) {",
@@ -1236,7 +1259,7 @@ def render(path):
                      f"        $links[] = tuple($link->getAttribute(#{pivot_local}), $key); $keys[] = $key;",
                      "      }", "    }", "    $related = dict[];",
                      "    foreach (\\HH\\Lib\\Vec\\chunk(vec($keys), 250) as $batch)",
-                     f"      foreach (await {target_cls}::query($db)->whereIn(#{foreign}, $batch)->get() as $item) {{ $key = $item->getAttribute(#{foreign}); $related[$key] ??= vec[]; $related[$key][] = $item; }}",
+                     f"      foreach (await (clone $query)->whereIn(#{foreign}, $batch)->get() as $item) {{ $key = $item->getAttribute(#{foreign}); $related[$key] ??= vec[]; $related[$key][] = $item; }}",
                      "    foreach ($links as list($owner, $key)) {",
                      ("      if ($groups[$owner] is null) $groups[$owner] = $related[$key][0] ?? null;" if one else
                       "      foreach ($related[$key] ?? vec[] as $item) $groups[$owner][] = $item;"),
@@ -1293,7 +1316,7 @@ def render(path):
                                     else f"{target_cls}Fields::{foreign}, '{local}'")
                 builder = relation_class[0].lower() + relation_class[1:]
                 builder_generics = f"{target_cls}Fields, {target_cls}, {target_cls}Query, {related_type}" + ("" if belongs_to else f", {create_type}")
-                end = f")->ofMany(#{order_key}, Hacklar\\Direction::{direction.upper()});" if one_of_many else ");"
+                end = f")->ofMany(#{order_key}, Hacklar\\Direction::{direction.upper()}, '{method}');" if one_of_many else ");"
                 owner_writes = [
                     "      $owner ==> {",
                     *([f"        $this->setAttribute(#{local}, $owner is null ? null : $owner->getAttribute(#{foreign}));"] if nullable_local else [
@@ -1323,28 +1346,30 @@ def render(path):
                     eager = f"->whereOneOfMany({target_cls}Fields::{foreign}, #{order_key}, Hacklar\\Direction::{direction.upper()}, $batch)->get();"
                 else:
                     eager = f"{filter_query}->whereIn(#{foreign}, $batch){order}" + (f"->firstPerGroup(#{foreign});" if order else "->get();")
-                emit("", f"  public static async function load{camel(method)}(Hacklar\\Executor $db, vec<{cls}> $parents):",
+                emit("", f"  public static async function load{camel(method)}(Hacklar\\Executor $db, vec<{cls}> $parents, {constraint_param(target_cls)}):",
                      f"    Awaitable<dict<{key_type}, ?{target_cls}>> {{",
+                     *constrained_query(target_cls),
                      "    $byKey = dict[];",
                      "    foreach ($parents as $parent) {",
                      f"      $key = ($parent->getAttributes()['{local}'] ?? null) is null ? null : $parent->getAttribute(#{local});",
                      "      if ($key is nonnull) $byKey[$key] = null;",
                      "    }",
                      "    foreach (\\HH\\Lib\\Vec\\chunk(\\HH\\Lib\\Vec\\keys($byKey), 250) as $batch) {",
-                     f"      $related = await {target_cls}::query($db){eager}",
+                     f"      $related = await (clone $query){eager}",
                      f"      foreach ($related as $item) $byKey[{related_key}] ??= $item;",
                      "    }",
                      "    return $byKey;", "  }")
             else:
                 emit("",
-                     f"  public static async function load{camel(method)}(Hacklar\\Executor $db, vec<{cls}> $parents):",
+                     f"  public static async function load{camel(method)}(Hacklar\\Executor $db, vec<{cls}> $parents, {constraint_param(target_cls)}):",
                      f"    Awaitable<dict<{columns[local]}, vec<{target_cls}>>> {{",
+                     *constrained_query(target_cls, foreign),
                      "    $groups = dict[];",
                      "    foreach ($parents as $parent) {",
                      f"      if (($parent->getAttributes()['{local}'] ?? null) is nonnull) $groups[$parent->getAttribute(#{local})] = vec[];",
                      "    }",
                      "    foreach (\\HH\\Lib\\Vec\\chunk(\\HH\\Lib\\Vec\\keys($groups), 250) as $batch) {",
-                     f"      $children = await {target_cls}::query($db){filter_query}->whereIn(#{foreign}, $batch)->get();",
+                     f"      $children = await (clone $query){filter_query}->whereIn(#{foreign}, $batch)->get();",
                      f"      foreach ($children as $item) $groups[{related_key}][] = $item;",
                      "    }",
                      "    return $groups;", "  }")
@@ -1448,8 +1473,8 @@ def render(path):
             emit(f"  {label} {method} = new {label}(",
                  f"    '{method}',",
                  *lazy,
-                 "    async ($db, $models)[defaults] ==> {",
-                 f"      $loaded = await {cls}::load{camel(method)}($db, $models);",
+                 "    async ($db, $models, $constraint)[defaults] ==> {",
+                 f"      $loaded = await {cls}::load{camel(method)}($db, $models, $constraint);",
                  "      return \\HH\\Lib\\Vec\\map($models, ($model)[defaults] ==> {",
                  f"        if (($model->getAttributes()['{local}'] ?? null) is null) return {empty};",
                  f"        return $loaded[$model->getAttribute(#{local})] ?? {empty};",

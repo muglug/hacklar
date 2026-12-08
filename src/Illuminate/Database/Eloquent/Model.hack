@@ -1609,7 +1609,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
         return $this->loadAggregate($relations->sum($column));
     }
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function loadAvg<TRelatedFields, TRelated, TResult, T as ?num>(
         \Hacklar\AggregateRelationLabel<
             TModel,
@@ -1656,6 +1656,237 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
         \HH\MemberOf<TRelatedFields, \Hacklar\Column<T>> $column,
     ): Awaitable<this> {
         return $this->loadAggregate($relations->max($column));
+    }
+
+    // Laravel's loadMorph: loads relations on the morph-to relation's
+    // related model when the target picks it, loading the relation first if
+    // it is missing. Laravel maps each morph class to its relations in one
+    // call; here the target picks one morph type, one call per type.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public async function loadMorph<TValue, TRelated>(
+        \Hacklar\MorphToRelationLabel<TModel, TValue> $relation,
+        (function(TValue): ?TRelated) $target,
+        \Hacklar\EagerLoad<TRelated> ...$relations
+    ): Awaitable<this> {
+        $related = await $this->morphTargets($relation, $target);
+        if (!C\is_empty($related))
+            await (new \Hacklar\EagerLoadState())
+                ->loadSelections(
+                    $this->getConnection(),
+                    $related,
+                    vec($relations),
+                );
+        return $this;
+    }
+
+    private function morphTargets<TValue, TRelated>(
+        \Hacklar\MorphToRelationLabel<TModel, TValue> $relation,
+        (function(TValue): ?TRelated) $target,
+    ): Awaitable<vec<TRelated>> {
+        return $relation->morphTargets(
+            $this->getConnection(),
+            vec[$this->modelForRelations()],
+            $target,
+        );
+    }
+
+    // Laravel's loadMorphAggregate: relation aggregates on the related model
+    // of the morph type the target picks.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public async function loadMorphAggregate<
+        TValue,
+        TRelatedFields,
+        TRelatedInsert,
+        TRelatedUpdate,
+        TRelated as Model<
+            TRelatedFields,
+            TRelatedInsert,
+            TRelatedUpdate,
+            TRelated,
+        >,
+    >(
+        \Hacklar\MorphToRelationLabel<TModel, TValue> $relation,
+        (function(TValue): ?TRelated) $target,
+        \Hacklar\RelationAggregate<TRelated, mixed> ...$projections
+    ): Awaitable<this> {
+        foreach (await $this->morphTargets($relation, $target) as $model)
+            await $model->loadAggregate(...$projections);
+        return $this;
+    }
+
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public async function loadMorphCount<
+        TValue,
+        TRelatedFields,
+        TRelatedInsert,
+        TRelatedUpdate,
+        TRelated as Model<
+            TRelatedFields,
+            TRelatedInsert,
+            TRelatedUpdate,
+            TRelated,
+        >,
+    >(
+        \Hacklar\MorphToRelationLabel<TModel, TValue> $relation,
+        (function(TValue): ?TRelated) $target,
+        \Hacklar\AggregateRelation<TRelated> ...$relations
+    ): Awaitable<this> {
+        foreach (await $this->morphTargets($relation, $target) as $model)
+            await $model->loadCount(...$relations);
+        return $this;
+    }
+
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public async function loadMorphSum<
+        TValue,
+        TRelatedFields,
+        TRelatedInsert,
+        TRelatedUpdate,
+        TRelated as Model<
+            TRelatedFields,
+            TRelatedInsert,
+            TRelatedUpdate,
+            TRelated,
+        >,
+        TOtherFields,
+        TOther,
+        TResult,
+        T as ?num,
+    >(
+        \Hacklar\MorphToRelationLabel<TModel, TValue> $relation,
+        (function(TValue): ?TRelated) $target,
+        \Hacklar\AggregateRelationLabel<TRelated, TOtherFields, TOther, TResult>
+            $relations,
+        \HH\MemberOf<TOtherFields, \Hacklar\Column<T>> $column,
+    ): Awaitable<this> {
+        foreach (await $this->morphTargets($relation, $target) as $model)
+            await $model->loadSum($relations, $column);
+        return $this;
+    }
+
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public async function loadMorphAvg<
+        TValue,
+        TRelatedFields,
+        TRelatedInsert,
+        TRelatedUpdate,
+        TRelated as Model<
+            TRelatedFields,
+            TRelatedInsert,
+            TRelatedUpdate,
+            TRelated,
+        >,
+        TOtherFields,
+        TOther,
+        TResult,
+        T as ?num,
+    >(
+        \Hacklar\MorphToRelationLabel<TModel, TValue> $relation,
+        (function(TValue): ?TRelated) $target,
+        \Hacklar\AggregateRelationLabel<TRelated, TOtherFields, TOther, TResult>
+            $relations,
+        \HH\MemberOf<TOtherFields, \Hacklar\Column<T>> $column,
+    ): Awaitable<this> {
+        foreach (await $this->morphTargets($relation, $target) as $model)
+            await $model->loadAvg($relations, $column);
+        return $this;
+    }
+
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public async function loadMorphMin<
+        TValue,
+        TRelatedFields,
+        TRelatedInsert,
+        TRelatedUpdate,
+        TRelated as Model<
+            TRelatedFields,
+            TRelatedInsert,
+            TRelatedUpdate,
+            TRelated,
+        >,
+        TOtherFields,
+        TOther,
+        TResult,
+        T as \HackCompat\Scalar,
+    >(
+        \Hacklar\MorphToRelationLabel<TModel, TValue> $relation,
+        (function(TValue): ?TRelated) $target,
+        \Hacklar\AggregateRelationLabel<TRelated, TOtherFields, TOther, TResult>
+            $relations,
+        \HH\MemberOf<TOtherFields, \Hacklar\Column<T>> $column,
+    ): Awaitable<this> {
+        foreach (await $this->morphTargets($relation, $target) as $model)
+            await $model->loadMin($relations, $column);
+        return $this;
+    }
+
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public async function loadMorphMax<
+        TValue,
+        TRelatedFields,
+        TRelatedInsert,
+        TRelatedUpdate,
+        TRelated as Model<
+            TRelatedFields,
+            TRelatedInsert,
+            TRelatedUpdate,
+            TRelated,
+        >,
+        TOtherFields,
+        TOther,
+        TResult,
+        T as \HackCompat\Scalar,
+    >(
+        \Hacklar\MorphToRelationLabel<TModel, TValue> $relation,
+        (function(TValue): ?TRelated) $target,
+        \Hacklar\AggregateRelationLabel<TRelated, TOtherFields, TOther, TResult>
+            $relations,
+        \HH\MemberOf<TOtherFields, \Hacklar\Column<T>> $column,
+    ): Awaitable<this> {
+        foreach (await $this->morphTargets($relation, $target) as $model)
+            await $model->loadMax($relations, $column);
+        return $this;
+    }
+
+    // Laravel's ArrayAccess methods, by attribute name: the stored attribute
+    // (decoded for public attributes), else a loaded relation's value. Hack
+    // checks index syntax on objects, so these are plain methods, and
+    // offsetSet() stores the value as given, without mutators or casts.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function offsetExists(string $offset): bool {
+        return $this->offsetGet($offset) is nonnull;
+    }
+
+    public function offsetGet(string $offset): mixed {
+        if (C\contains_key($this->getAttributes(), $offset))
+            return $this->getAttributeByName($offset);
+        return $this->getRelations()[$offset] ?? null;
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function offsetSet(string $offset, mixed $value): void {
+        $this->setRawAttribute(
+            $offset,
+            \Hacklar\Value::scalar($value is bool ? (int)$value : $value),
+        );
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function offsetUnset(string $offset): void {
+        $attributes = $this->getAttributes();
+        if (C\contains_key($attributes, $offset)) {
+            unset($attributes[$offset]);
+            $this->setRawAttributes($attributes);
+        }
+        if (C\contains_key($this->relations, $offset))
+            unset($this->relations[$offset]);
     }
 
     // Runs the callback without touching the owners of this class's models.

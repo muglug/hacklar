@@ -21,8 +21,10 @@ use function Hacklar\Test\Laravel\Database\relation_database;
  * newPivotQuery(). Relation lookups take one key.
  *
  * Left out:
- * - testCustomPivotClass*, testDetachMethodWithCustomPivot: using() is not
- *   ported; the pivot model is the pivot table's generated model.
+ * - testCustomPivotClass*, testDetachMethodWithCustomPivot: using() takes
+ *   a factory for the relation's typed pivot model instead of a class, and
+ *   pivot writes run as SQL, without pivot model events;
+ *   testCustomPivotFactoryWithUsing covers the factory instead.
  * - testRefreshOnOtherModelWorks, testSyncMethodWithModels,
  *   testCanUpdateExistingPivotUsing*: writes take ids, not models.
  * - testFindMethodStringyKey, testCustomRelatedKey, testGlobalScopeColumns,
@@ -31,9 +33,11 @@ use function Hacklar\Test\Laravel\Database\relation_database;
  *   insert shape names every required column, so lookups match on the id
  *   and name together instead of the name alone. Pivot writes run on the
  *   relation query's connection.
- * - testForceCreate*, testIncrementOrCreate*: the fixture tags have no
- *   guarded or counter columns; incrementOrCreate is covered on the
- *   builder.
+ * - testForceCreate* create through the typed insert rows, so there is no
+ *   guarded column to force; the quiet variant cancels creation with a
+ *   creating listener as Laravel's does. testIncrementOrCreate*: the
+ *   fixture tags have no counter columns; incrementOrCreate is covered on
+ *   the builder.
  * - testCreateOrFirstWithinTransaction, *QueryBuilderIsolation: the
  *   fixtures have no unique tag names.
  * - testTouching*, testCanTouchRelatedModels, testNoTouchingHappensIfNotConfigured:
@@ -937,6 +941,65 @@ final class EloquentBelongsToManyTest extends TestCase {
         self::assertTrue(
             \HH\Lib\Str\contains($count->toSql()->text(), 'count(*)'),
         );
+    }
+
+    public async function testForceCreateMethod(): Awaitable<void> {
+        $db = await relation_database();
+        $post = await self::post($db, 1);
+
+        $tag = await $post->tags()->forceCreate(
+            shape('id' => 1, 'name' => 'wavez'),
+            dict['flag' => 'taylor'],
+        );
+
+        self::assertTrue($tag->exists);
+        self::assertTrue($tag->is(await $post->tags()->first()));
+        self::assertSame(
+            'taylor',
+            (await self::pivotFlags($db, $post))[1] ?? null,
+        );
+    }
+
+    public async function testForceCreateQuietlyMethod(): Awaitable<void> {
+        $db = await relation_database();
+        $post = await self::post($db, 1);
+        Models\RelTag::creating($_tag ==> \Hacklar\EventDecision::veto());
+        try {
+            $tag = await $post->tags()
+                ->forceCreateQuietly(shape('id' => 1, 'name' => 'wavez'));
+            self::assertTrue($tag->exists);
+            $quiet = await $post->tags()
+                ->createQuietly(shape('id' => 2, 'name' => 'quiet'));
+            self::assertTrue($quiet->exists);
+            self::assertSame(
+                vec[1, 2],
+                await $post->tags()->orderBy(#id)->pluck(#id),
+            );
+        } finally {
+            Models\RelTag::flushEventListeners();
+        }
+    }
+
+    public async function testCustomPivotFactoryWithUsing(): Awaitable<void> {
+        $db = await relation_database();
+        $post = await self::post($db, 1);
+        $built = new \HH\Lib\Ref(0);
+        $relation = $post->tags()->using(
+            ($attributes, $exists) ==> {
+                $built->value++;
+                return Models\RelPostTag::fromAttributes(
+                    $post,
+                    $attributes,
+                    'rel_post_tag',
+                    $exists,
+                );
+            },
+        );
+
+        $pivot = $relation->newPivot(dict['post_id' => 1, 'tag_id' => 2]);
+
+        self::assertSame(1, $built->value);
+        self::assertSame(2, $pivot->tag_id);
     }
 
     private static async function post(

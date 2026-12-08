@@ -22,6 +22,10 @@ use type Hacklar\{
 trait QueriesRelationships<TFields, TModel> {
     require extends \Illuminate\Database\Query\Builder<TFields>;
 
+    abstract public function with(
+        \Hacklar\EagerLoad<TModel> ...$relations
+    ): this;
+
     abstract public function withoutGlobalScope(
         \Illuminate\Database\Eloquent\GlobalScopeKey<TFields, TModel> $scope,
     ): this;
@@ -127,6 +131,24 @@ trait QueriesRelationships<TFields, TModel> {
         );
     }
 
+    // Laravel's withWhereHas: whereHas() and an eager load of the same
+    // relation narrowed by the same callback, so only the matching related
+    // models load.
+    public function withWhereHas<TRelatedFields, TRelated, TResult>(
+        AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
+            $relation,
+        ?(function(
+            \Illuminate\Database\Eloquent\Builder<TRelatedFields, TRelated>,
+        ): mixed) $callback = null,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::GTE,
+        int $count = 1,
+    ): this {
+        $this->whereHas($relation, $callback, $operator, $count);
+        return $this->with(
+            $callback is null ? $relation : $relation->constrain($callback),
+        );
+    }
+
     // Laravel's whereBelongsTo: rows the related model owns through the
     // relation. Laravel guesses the relation from the model's class and also
     // takes a collection; here the relation label is required and the
@@ -227,6 +249,28 @@ trait QueriesRelationships<TFields, TModel> {
         return $this->whereHas(
             $relation,
             $query ==> $query->where($column, $value, $operator),
+        );
+    }
+
+    // Laravel's withWhereRelation: whereRelation() and an eager load of the
+    // relation narrowed to the related rows whose column matches.
+    public function withWhereRelation<
+        TRelatedFields,
+        TRelated,
+        TResult,
+        T as \HackCompat\Scalar,
+    >(
+        AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
+            $relation,
+        \HH\EnumClass\Label<TRelatedFields, \Hacklar\Column<T>> $column,
+        T $value,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): this {
+        $this->whereRelation($relation, $column, $value, $operator);
+        return $this->with(
+            $relation->constrain(
+                $query ==> $query->where($column, $value, $operator),
+            ),
         );
     }
 

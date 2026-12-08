@@ -148,6 +148,27 @@ final class DatabaseEloquentModelTest extends TestCase {
         }
     }
 
+    // Laravel's testArrayAccessToAttributes. Hack has no ArrayAccess, so
+    // the offset methods are called directly.
+    public async function testArrayAccessToAttributes(): Awaitable<void> {
+        $db = await relation_database();
+        $tag = new Models\RelTag($db, shape('id' => 1, 'name' => 'Tag'));
+        $tag->setRelation(Models\RelTagRelations::posts, vec[]);
+
+        self::assertSame('Tag', $tag->offsetGet('name'));
+        self::assertSame(vec[], $tag->offsetGet('posts'));
+        self::assertTrue($tag->offsetExists('name'));
+        self::assertFalse($tag->offsetExists('missing'));
+
+        $tag->offsetSet('name', 'Renamed');
+        self::assertSame('Renamed', $tag->name);
+
+        $tag->offsetUnset('name');
+        self::assertFalse($tag->offsetExists('name'));
+        $tag->offsetUnset('posts');
+        self::assertFalse($tag->relationLoaded(Models\RelTagRelations::posts));
+    }
+
     public async function testCorrectMorphClassIsReturned(): Awaitable<void> {
         $db = await relation_database();
         Relation::morphMap(dict['alias' => Models\RelImage::class]);

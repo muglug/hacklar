@@ -8,8 +8,8 @@ enum class PostsRelations: Hacklar\NamedRelation<Posts> {
         new Hacklar\AggregateRelationLabel<Posts, UsersFields, Users, ?Users>(
             'author',
             ($model)[defaults] ==> $model->author()->getResults(),
-            async ($db, $models)[defaults] ==> {
-                $loaded = await Posts::loadAuthor($db, $models);
+            async ($db, $models, $constraint)[defaults] ==> {
+                $loaded = await Posts::loadAuthor($db, $models, $constraint);
                 return \HH\Lib\Vec\map($models, ($model)[defaults] ==> {
                     if (($model->getAttributes()['user_id'] ?? null) is null)
                         return null;
@@ -37,8 +37,9 @@ enum class PostsRelations: Hacklar\NamedRelation<Posts> {
         new Hacklar\AggregateRelationLabel<Posts, UsersFields, Users, ?Users>(
             'authorFollower',
             ($model)[defaults] ==> $model->authorFollower()->getResults(),
-            async ($db, $models)[defaults] ==> {
-                $loaded = await Posts::loadAuthorFollower($db, $models);
+            async ($db, $models, $constraint)[defaults] ==> {
+                $loaded =
+                    await Posts::loadAuthorFollower($db, $models, $constraint);
                 return \HH\Lib\Vec\map($models, ($model)[defaults] ==> {
                     if (($model->getAttributes()['user_id'] ?? null) is null)
                         return null;
@@ -75,8 +76,8 @@ enum class PostsRelations: Hacklar\NamedRelation<Posts> {
     >(
         'notes',
         ($model)[defaults] ==> $model->notesRelation()->getResults(),
-        async ($db, $models)[defaults] ==> {
-            $loaded = await Posts::loadNotes($db, $models);
+        async ($db, $models, $constraint)[defaults] ==> {
+            $loaded = await Posts::loadNotes($db, $models, $constraint);
             return \HH\Lib\Vec\map($models, ($model)[defaults] ==> {
                 if (($model->getAttributes()['id'] ?? null) is null)
                     return vec[];
@@ -105,8 +106,8 @@ enum class PostsRelations: Hacklar\NamedRelation<Posts> {
     >(
         'linkedNotes',
         ($model)[defaults] ==> $model->linkedNotes()->getResults(),
-        async ($db, $models)[defaults] ==> {
-            $loaded = await Posts::loadLinkedNotes($db, $models);
+        async ($db, $models, $constraint)[defaults] ==> {
+            $loaded = await Posts::loadLinkedNotes($db, $models, $constraint);
             return \HH\Lib\Vec\map($models, ($model)[defaults] ==> {
                 if (($model->getAttributes()['id'] ?? null) is null)
                     return vec[];
