@@ -5,9 +5,11 @@ use type HackCompat\{Handler};
 use type Illuminate\Auth\Events\{
     Attempting,
     Authenticated,
+    CurrentDeviceLogout,
     Failed,
     Login,
     Logout,
+    OtherDeviceLogout,
     Validated,
 };
 use type Illuminate\Events\Dispatcher;
@@ -19,6 +21,8 @@ case type SessionGuardEvent<TUser as nonnull> = Attempting
     | Failed<TUser>
     | Login<TUser>
     | Logout<TUser>
+    | CurrentDeviceLogout<TUser>
+    | OtherDeviceLogout<TUser>
     | Validated<TUser>;
 
 type SessionGuardIdentity = shape(
@@ -28,6 +32,17 @@ type SessionGuardIdentity = shape(
     'observed' => bool,
 );
 
+/**
+ * Laravel's Illuminate\Auth\SessionGuard. One guard serves concurrent
+ * requests, so the request is a parameter rather than state
+ * (setRequest/getRequest are not ported) and the user is cached on the
+ * request. Hacklar\BrowserAuth keeps the session and remember tokens in the
+ * database and sets their cookies on the login response, so Laravel's
+ * session and cookie-jar plumbing (getSession, getCookieJar, recaller,
+ * queueRecallerCookie, cycleRememberToken, updateSession and their kin) is
+ * not ported. logoutOtherDevices deletes the principal's other sessions
+ * rather than rehashing the password to invalidate them.
+ */
 final class SessionGuard<<<__Enforceable>> reify TUser as nonnull>
     implements
         StatefulGuard<TUser>,
@@ -36,6 +51,9 @@ final class SessionGuard<<<__Enforceable>> reify TUser as nonnull>
     private ?UserProvider<TUser> $provider = null;
     private ?(function(TUser): string) $principal = null;
     private ?Dispatcher<SessionGuardEvent<TUser>> $events = null;
+    // The number of minutes a "remember me" login lasts; null keeps
+    // BrowserAuth's default.
+    private ?int $rememberDuration = null;
 
     public function __construct(
         private BrowserAuth $auth,
@@ -201,6 +219,145 @@ final class SessionGuard<<<__Enforceable>> reify TUser as nonnull>
         );
     }
 
+    // Get a unique identifier for the auth session value.
+    public function getName(): string {
+        return 'login_'.$this->name.'_'.\sha1(nameof static);
+    }
+
+    // Get the name of the cookie used to store the "recaller".
+    public function getRecallerName(): string {
+        return \Hacklar\RememberLogin::COOKIE;
+    }
+
+    // Get the number of minutes the remember me cookie should be valid for.
+    public function getRememberDuration(): int {
+        return $this->rememberDuration ??
+            (int)(\Hacklar\RememberLogin::LIFETIME / 60);
+    }
+
+    // Set the number of minutes the remember me cookie should be valid for.
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent, as in Laravel. */
+    public function setRememberDuration(int $minutes): this {
+        $this->rememberDuration = $minutes;
+        return $this;
+    }
+
+    // Return the currently cached user of the request, without loading
+    // one.
+    public function getUser(Request $request): ?TUser {
+        return $request->user<TUser>();
+    }
+
+    // Get the last user the request attempted to authenticate.
+    // The request context holds scalars, so the principal is kept and
+    // the user found again.
+    public async function getLastAttempted(
+        Request $request,
+    ): Awaitable<?TUser> {
+        $principal = $request->context->getHidden($this->lastAttemptedKey());
+        if (!($principal is string)) return null;
+        return await ($this->findUser)($principal);
+    }
+
+    private function lastAttemptedKey(): string {
+        return $this->memo.':last-attempted';
+    }
+
+    // Forget the request's current user.
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent, as in Laravel. */
+    public function forgetUser(Request $request): this {
+        $request->clearSessionUser();
+        return $this;
+    }
+
+    // Register an authentication attempt event listener.
+    public function attempting(
+        (function(Attempting): Awaitable<void>) $callback,
+    ): void {
+        $events = $this->events;
+        if ($events is null) return;
+        $events->listen(async $event ==> {
+            if ($event is Attempting) await $callback($event);
+        });
+    }
+
+    // Determine if the user matches the credentials.
+    protected async function hasValidCredentials(
+        ?TUser $user,
+        dict<string, string> $credentials,
+    ): Awaitable<bool> {
+        if ($user is null) return false;
+        $valid = await $this->credentialsProvider()
+            ->validateCredentials($user, $credentials);
+        if ($valid) await $this->fireValidatedEvent($user);
+        return $valid;
+    }
+
+    // Determine if the user should login by executing the given callbacks.
+    protected async function shouldLogin(
+        vec<(function(TUser): Awaitable<bool>)> $callbacks,
+        TUser $user,
+    ): Awaitable<bool> {
+        foreach ($callbacks as $callback) {
+            if (!await $callback($user)) return false;
+        }
+        return true;
+    }
+
+    // Log the user out of the application on their current device only:
+    // the remembered login of other devices stays.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public async function logoutCurrentDevice(
+        Request $request,
+    ): Awaitable<Response> {
+        $user = await $this->user($request);
+        $published = new \HH\Lib\Ref(false);
+        $response = await $this->auth->logout($request, false, async () ==> {
+            $published->value = true;
+        });
+        await $this->auth->afterCommit(async () ==> {
+            if ($published->value && $user is nonnull)
+                await $this->emit(new CurrentDeviceLogout($this->name, $user));
+        });
+        return $response;
+    }
+
+    // Invalidate other sessions for the current user after checking the
+    // password.
+    public async function logoutOtherDevices(
+        Request $request,
+        string $password,
+    ): Awaitable<?TUser> {
+        $user = await $this->user($request);
+        if ($user is null) return null;
+        await $this->rehashUserPasswordForDeviceLogout($user, $password);
+        await $this->auth
+            ->logoutOtherSessions($request, $this->identifier($user));
+        await $this->fireOtherDeviceLogoutEvent($user);
+        return $user;
+    }
+
+    // Laravel rehashes the password so other sessions fail; the sessions
+    // are deleted here, so this only checks the password.
+    protected async function rehashUserPasswordForDeviceLogout(
+        TUser $user,
+        string $password,
+    ): Awaitable<void> {
+        $valid = await $this->credentialsProvider()
+            ->validateCredentials($user, dict['password' => $password]);
+        if (!$valid)
+            throw new \InvalidArgumentException(
+                'The given password does not match the current password.',
+            );
+    }
+
+    // Fire the other device logout event if the dispatcher is set.
+    protected function fireOtherDeviceLogoutEvent(
+        TUser $user,
+    ): Awaitable<void> {
+        return $this->emit(new OtherDeviceLogout($this->name, $user));
+    }
+
     public function getProvider(): ?UserProvider<TUser> {
         return $this->provider;
     }
@@ -272,23 +429,26 @@ final class SessionGuard<<<__Enforceable>> reify TUser as nonnull>
         dict<string, string> $credentials,
         ?(function(TUser): Awaitable<bool>) $allow = null,
         bool $reportFailure = false,
+        ?Request $request = null,
     ): Awaitable<?TUser> {
         return await $this->timebox->call(
             async $timebox ==> {
                 $user = await $provider->retrieveByCredentials($credentials);
-                if ($user is nonnull) {
-                    $valid = await $provider->validateCredentials(
-                        $user,
-                        $credentials,
+                if ($request is nonnull)
+                    $request->context->set(
+                        $this->lastAttemptedKey(),
+                        $user is null ? null : $this->identifier($user),
+                        true,
                     );
-                    if ($valid) {
-                        await $this->fireValidatedEvent($user);
-                        $allowed = true;
-                        if ($allow is nonnull) $allowed = await $allow($user);
-                        if ($allowed) {
-                            $timebox->returnEarly();
-                            return $user;
-                        }
+                if ($user is nonnull) {
+                    $valid =
+                        await $this->hasValidCredentials($user, $credentials);
+                    $allowed = $valid;
+                    if ($valid && $allow is nonnull)
+                        $allowed = await $this->shouldLogin(vec[$allow], $user);
+                    if ($allowed) {
+                        $timebox->returnEarly();
+                        return $user;
                     }
                 }
 
@@ -354,8 +514,13 @@ final class SessionGuard<<<__Enforceable>> reify TUser as nonnull>
     ): Awaitable<bool> {
         $provider = $this->credentialsProvider();
         await $this->fireAttemptEvent($credentials, false);
-        $user =
-            await $this->verifyCredentials($provider, $credentials, null, true);
+        $user = await $this->verifyCredentials(
+            $provider,
+            $credentials,
+            null,
+            true,
+            $request,
+        );
         if ($user is null) return false;
         await $this->rehashPasswordIfRequired($user, $credentials);
         await $this->setUser($request, $user);
@@ -460,6 +625,7 @@ final class SessionGuard<<<__Enforceable>> reify TUser as nonnull>
             $credentials,
             $allow,
             true,
+            $request,
         );
         if ($user is null) return null;
         await $this->rehashPasswordIfRequired($user, $credentials);
@@ -486,6 +652,9 @@ final class SessionGuard<<<__Enforceable>> reify TUser as nonnull>
                 );
                 $published->value = true;
             },
+            $this->rememberDuration is null
+                ? null
+                : $this->rememberDuration * 60,
         );
         // Dispatch outside the browser operation queue so listeners can start
         // a new authentication operation on the same request.

@@ -34,12 +34,22 @@ final class Artisan extends Facade {
         static::whenResolved<\Illuminate\Foundation\Console\Kernel>($callback);
     }
 
+    public static function addCommands(
+        vec<\Illuminate\Console\Command> $commands,
+    ): \Illuminate\Foundation\Console\Kernel {
+        return static::getFacadeRoot()->addCommands($commands);
+    }
+
     public static function all(): dict<string, string> {
         return static::getFacadeRoot()->all();
     }
 
     public static function bootstrap(): void {
         static::getFacadeRoot()->bootstrap();
+    }
+
+    public static function bootstrapWithoutBootingProviders(): void {
+        static::getFacadeRoot()->bootstrapWithoutBootingProviders();
     }
 
     public static function call(
@@ -82,6 +92,17 @@ final class Artisan extends Facade {
         vec<string> $parameters = vec[],
     ): Awaitable<string> {
         return static::getFacadeRoot()->queue($command, $parameters);
+    }
+
+    public static function registerCommand(
+        \Illuminate\Console\Command $command,
+    ): void {
+        static::getFacadeRoot()->registerCommand($command);
+    }
+
+    public static function resolveConsoleSchedule(
+    ): \Illuminate\Console\Scheduling\Schedule {
+        return static::getFacadeRoot()->resolveConsoleSchedule();
     }
 
     public static function setArtisan(

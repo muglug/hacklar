@@ -1,7 +1,7 @@
 namespace Hacklar\Test;
 
 use namespace Hacklar;
-use namespace HH\Lib\{Str, Vec};
+use namespace HH\Lib\{C, Str, Vec};
 use type Hacklar\{Clock, Method, Sql};
 use type HackCompat\Session\SessionHandlerInterface;
 use type HackCompat\{Handler};
@@ -1147,7 +1147,7 @@ final class SessionTestUserProvider
         SessionTestUser $user,
         dict<string, string> $credentials,
     ): Awaitable<bool> {
-        return ($credentials['id'] ?? '') === $user->id &&
+        return ($credentials['id'] ?? $user->id) === $user->id &&
             ($credentials['password'] ?? '') === 'test-password';
     }
 
@@ -3564,6 +3564,109 @@ function session_handler_lifecycle(): void {
     );
 }
 
+// The SessionGuard methods named after Laravel's AuthGuardTest cases:
+// testForgetUserSetsUserToNull, testLogoutCurrentDeviceFiresLogoutEvent,
+// the attempting listener, remember durations and logoutOtherDevices.
+async function session_guard_parity_contract(Connection $db): Awaitable<void> {
+    $guard = \Illuminate\Auth\SessionGuard::withProvider<SessionTestUser>(
+        new Hacklar\BrowserAuth($db),
+        new SessionTestUserProvider(),
+        $user ==> $user->id,
+        '/sign-in',
+        'members',
+    );
+    $events = new \Illuminate\Events\Dispatcher<
+        \Illuminate\Auth\SessionGuardEvent<SessionTestUser>,
+    >();
+    $guard->setDispatcher($events);
+    $seen = new \HH\Lib\Ref(vec[]);
+    $guard->attempting(async $event ==> {
+        $seen->value[] = 'attempting:'.($event->credentials['id'] ?? '');
+    });
+    $events->listen(async $event ==> {
+        if ($event is \Illuminate\Auth\Events\CurrentDeviceLogout<_>)
+            $seen->value[] = 'current:'.$event->user->id;
+        else if ($event is \Illuminate\Auth\Events\OtherDeviceLogout<_>)
+            $seen->value[] = 'other:'.$event->user->id;
+    });
+    invariant(
+        $guard->getName() ===
+            'login_members_'.\sha1(nameof \Illuminate\Auth\SessionGuard) &&
+            $guard->getRecallerName() === Hacklar\RememberLogin::COOKIE &&
+            $guard->getRememberDuration() ===
+                Hacklar\RememberLogin::LIFETIME / 60 &&
+            $guard->setRememberDuration(5)->getRememberDuration() === 5,
+        'The guard names its session value, recaller cookie and remember duration',
+    );
+
+    $valid = dict['id' => 'guard-customer', 'password' => 'test-password'];
+    $first = new Request('POST', '/sign-in');
+    $missing = await $guard->getLastAttempted($first);
+    $response = await $guard->attempt($first, $valid, true);
+    $lastAttempted = await $guard->getLastAttempted($first);
+    invariant(
+        $missing is null &&
+            $lastAttempted?->id === 'guard-customer' &&
+            $guard->getUser($first)?->id === 'guard-customer' &&
+            $seen->value === vec['attempting:guard-customer'],
+        'Attempts record the last attempted user and run attempting listeners',
+    );
+    invariant(
+        Str\contains($response?->headers['Set-Cookie'] ?? '', 'Max-Age=300') ||
+            C\any(
+                $response?->additionalCookies ?? vec[],
+                $cookie ==>
+                    Str\contains($cookie, Hacklar\RememberLogin::COOKIE) &&
+                    Str\contains($cookie, 'Max-Age=300'),
+            ),
+        'The remember cookie lasts the configured duration',
+    );
+    $firstCookies = session_response_cookies($response as nonnull);
+    $second = new Request('POST', '/sign-in');
+    $secondResponse = await $guard->attempt($second, $valid);
+    $secondCookies = session_response_cookies($secondResponse as nonnull);
+    $csrf = dict['x-csrf-token' => $second->csrfToken as nonnull];
+
+    $current = new Request('POST', '/', '', $csrf, $secondCookies);
+    $rejected = null;
+    try {
+        await $guard->logoutOtherDevices($current, 'wrong');
+    } catch (\InvalidArgumentException $error) {
+        $rejected = $error->getMessage();
+    }
+    $user = await $guard->logoutOtherDevices($current, 'test-password');
+    $otherGone =
+        await $guard->guest(new Request('GET', '/', '', dict[], $firstCookies));
+    $stillIn = await $guard->check(
+        new Request('GET', '/', '', dict[], $secondCookies),
+    );
+    invariant(
+        $rejected ===
+            'The given password does not match the current password.' &&
+            $user?->id === 'guard-customer' &&
+            $otherGone &&
+            $stillIn &&
+            C\contains($seen->value, 'other:guard-customer'),
+        'Logging out other devices keeps only the current session',
+    );
+
+    $guard->forgetUser($current);
+    invariant(
+        $guard->getUser($current) is null && !$guard->hasUser($current),
+        'forgetUser clears the request user',
+    );
+
+    $device = new Request('POST', '/', '', $csrf, $secondCookies);
+    await $guard->logoutCurrentDevice($device);
+    $deviceGone = await $guard->guest(
+        new Request('GET', '/', '', dict[], $secondCookies),
+    );
+    invariant(
+        C\contains($seen->value, 'current:guard-customer') && $deviceGone,
+        'Logging out the current device ends its session and fires the event',
+    );
+}
+
 <<__EntryPoint>>
 async function session_tests(): Awaitable<void> {
     session_handler_lifecycle();
@@ -3616,6 +3719,7 @@ async function session_tests(): Awaitable<void> {
         await stateful_guard_transaction_contract($db);
         await auth_manager_contract($db);
         await auth_lifecycle_events_contract($db);
+        await session_guard_parity_contract($db);
         await database_auth_provider_contract($db);
         await eloquent_auth_provider_contract($db);
         $store = new \Illuminate\Session\DatabaseSessionHandler($db);

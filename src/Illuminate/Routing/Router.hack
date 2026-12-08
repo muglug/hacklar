@@ -15,6 +15,14 @@ use type Hacklar\{
 };
 
 case type RouteMethods = \Hacklar\Method | vec<\Hacklar\Method>;
+
+// Laravel's substituteImplicitBindingsUsing callback: the container, the
+// route and the default substitution.
+type ImplicitBindingCallback = (function(
+    ?\Illuminate\Container\Container,
+    Route,
+    (function(): Awaitable<void>),
+): Awaitable<void>);
 case type RouteHandlerInput = RouteHandler | string;
 
 type ValidationRedirectRenderer = (function(
@@ -65,6 +73,7 @@ final class Router
     private ?Route $current = null;
     private ?\Illuminate\Http\Request $currentRequest = null;
     private ?vec<(function(): void)> $pendingResourceRollbacks = null;
+    private ?ImplicitBindingCallback $implicitBindingCallback = null;
     private dict<string, RouteBinder> $binders = dict[];
 
     public function loadRoutes((function(Router): void) $routes): void {
@@ -100,7 +109,7 @@ final class Router
         (function(Router): void) $routes,
     ): void {
         $previous = $this->group;
-        $this->group = RouteGroup::merge($attributes, $previous);
+        $this->updateGroupStack($attributes);
         try {
             $routes($this);
         } finally {
@@ -108,10 +117,67 @@ final class Router
         }
     }
 
+    // Update the group stack with the given attributes.
+    protected function updateGroupStack(
+        RouteGroupAttributes $attributes,
+    ): void {
+        $this->group = $this->hasGroupStack()
+            ? $this->mergeWithLastGroup($attributes)
+            : RouteGroup::merge($attributes, shape());
+    }
+
+    // Merge the given array with the last group stack.
+    public function mergeWithLastGroup(
+        RouteGroupAttributes $new,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        bool $prependExistingPrefix = true,
+    ): RouteGroupAttributes {
+        return RouteGroup::merge($new, $this->group, $prependExistingPrefix);
+    }
+
     // The fluent group attributes Laravel's Router forwards to a
     // RouteRegistrar through __call.
     public function controller(ControllerActions $actions): RouteRegistrar {
         return (new RouteRegistrar($this))->controller($actions);
+    }
+
+    // The where* constraint helpers, which Laravel's Router forwards to a
+    // new RouteRegistrar through __call.
+    public function whereAlpha(
+        RouteConstraintParameters $parameters,
+    ): RouteRegistrar {
+        return (new RouteRegistrar($this))->whereAlpha($parameters);
+    }
+
+    public function whereAlphaNumeric(
+        RouteConstraintParameters $parameters,
+    ): RouteRegistrar {
+        return (new RouteRegistrar($this))->whereAlphaNumeric($parameters);
+    }
+
+    public function whereNumber(
+        RouteConstraintParameters $parameters,
+    ): RouteRegistrar {
+        return (new RouteRegistrar($this))->whereNumber($parameters);
+    }
+
+    public function whereUlid(
+        RouteConstraintParameters $parameters,
+    ): RouteRegistrar {
+        return (new RouteRegistrar($this))->whereUlid($parameters);
+    }
+
+    public function whereUuid(
+        RouteConstraintParameters $parameters,
+    ): RouteRegistrar {
+        return (new RouteRegistrar($this))->whereUuid($parameters);
+    }
+
+    public function whereIn(
+        RouteConstraintParameters $parameters,
+        vec<arraykey> $values,
+    ): RouteRegistrar {
+        return (new RouteRegistrar($this))->whereIn($parameters, $values);
     }
 
     public function prefix(string $prefix): RouteRegistrar {
@@ -579,10 +645,13 @@ final class Router
             vec[\Hacklar\Method::GET, \Hacklar\Method::HEAD],
             $uri,
             $action,
-            vec[],
+            $this->group['middleware'] ?? vec[],
             null,
             $domain,
         );
+        if ($this->hasGroupStack())
+            $this->mergeGroupAttributesIntoRoute($route);
+        $this->addWhereClausesToRoute($route);
         $this->routes->add($route->fallback());
         return $route;
     }
@@ -599,63 +668,116 @@ final class Router
         vec<RouteMiddleware> $middleware = vec[],
         ?string $name = null,
     ): Route {
-        $action =
-            RouteAction::parse($handler, $this->group['controller'] ?? null);
-        $uri = RouteUri::parse($path);
-        RoutePath::validate($uri->uri);
-        $expanded = $method is vec<_> ? keyset($method) : keyset[$method];
+        return $this->routes->add(
+            $this->createRoute($method, $path, $handler, $middleware, $name),
+        );
+    }
+
+    // Create a new route instance: the action is resolved against the
+    // group controller, then the group attributes and the router's
+    // patterns are merged in. The URI is already prefixed. A route
+    // replacing one at the same address keeps its name.
+    protected function createRoute(
+        RouteMethods $methods,
+        string $uri,
+        RouteHandlerInput $action,
+        vec<RouteMiddleware> $middleware = vec[],
+        ?string $name = null,
+    ): Route {
+        $handler = $this->convertToControllerAction($action);
+        $parsed = RouteUri::parse($uri);
+        RoutePath::validate($parsed->uri);
+        $expanded = $methods is vec<_> ? keyset($methods) : keyset[$methods];
         invariant(!C\is_empty($expanded), 'A route needs at least one verb');
         if (C\contains($expanded, \Hacklar\Method::GET))
             $expanded[] = \Hacklar\Method::HEAD;
-        $methods = vec($expanded);
+        $verbs = vec($expanded);
         $domain = $this->groupDomain();
-        $address = ($domain?->pattern() ?? '').$uri->uri;
-        $previous = $this->routes->getRoute((string)$methods[0], $address);
+        $address = ($domain?->pattern() ?? '').$parsed->uri;
+        $previous = $this->routes->getRoute((string)$verbs[0], $address);
         $route = $this->newRoute(
-            $methods,
-            $uri,
-            $action,
-            $middleware,
+            $verbs,
+            $parsed,
+            $handler,
+            Vec\concat($this->group['middleware'] ?? vec[], $middleware),
             $name is null ? $previous?->getName() : null,
             $domain,
         );
+        if ($this->hasGroupStack())
+            $this->mergeGroupAttributesIntoRoute($route);
+        $this->addWhereClausesToRoute($route);
         if ($name is nonnull) $route = $route->name($name);
-        return $this->routes->add($route);
+        return $route;
     }
 
-    private function newRoute(
+    // Determine if the action is routing to a controller: a method name
+    // of the group controller, or a controller action.
+    /* HAKANA_IGNORE[UnusedPrivateMethod] Laravel API. */
+    protected function actionReferencesController(
+        RouteHandlerInput $action,
+    ): bool {
+        return $action is string || $action is \Hacklar\ControllerAction;
+    }
+
+    // Resolve a method name against the group controller.
+    protected function convertToControllerAction(
+        RouteHandlerInput $action,
+    ): RouteHandler {
+        return $action is string
+            ? $this->prependGroupController($action)
+            : $action;
+    }
+
+    // The group controller's action for a method name. Laravel prefixes
+    // "Controller@"; the group controller here holds typed actions.
+    protected function prependGroupController(string $method): RouteHandler {
+        return RouteAction::parse($method, $this->group['controller'] ?? null);
+    }
+
+    // Create a new Route object.
+    public function newRoute(
         vec<\Hacklar\Method> $methods,
         RouteUri $uri,
         RouteHandler $action,
-        vec<RouteMiddleware> $middleware,
-        ?string $name,
-        ?RouteDomain $domain,
+        vec<RouteMiddleware> $middleware = vec[],
+        ?string $name = null,
+        ?RouteDomain $domain = null,
     ): Route {
         $route = (
             new Route(
                 $methods,
                 $uri,
                 $action,
-                Vec\concat($this->group['middleware'] ?? vec[], $middleware),
+                $middleware,
                 $this->group['as'] ?? '',
                 $name,
                 $domain,
             )
         )
-            // As Laravel's addWhereClausesToRoute: the router's patterns,
-            // then the group's constraints.
-            ->where(
-                Dict\merge($this->patterns, $this->group['where'] ?? dict[]),
-            )
-            ->withGroupPrefix($this->group['prefix'] ?? '')
-            ->setMetadata($this->group['metadata'] ?? dict[])
             ->setRouter($this);
+        $container = $this->container;
+        if ($container is nonnull) $route->setContainer($container);
+        return $route;
+    }
+
+    // Merge the group stack with the route's attributes.
+    protected function mergeGroupAttributesIntoRoute(Route $route): void {
+        $route->withGroupPrefix($this->group['prefix'] ?? '')
+            ->setMetadata($this->group['metadata'] ?? dict[]);
         $excluded = $this->group['excluded_middleware'] ?? vec[];
         if (!C\is_empty($excluded)) $route->withoutMiddleware($excluded);
         $scopeBindings = $this->group['scope_bindings'] ?? null;
         if ($scopeBindings === true) $route->scopeBindings();
         else if ($scopeBindings === false) $route->withoutScopedBindings();
-        return $route;
+    }
+
+    // Add the necessary where clauses to the route based on its initial
+    // registration: the router's patterns, then the group's constraints.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel returns the route. */
+    protected function addWhereClausesToRoute(Route $route): Route {
+        return $route->where(
+            Dict\merge($this->patterns, $this->group['where'] ?? dict[]),
+        );
     }
 
     public function addRoute(
@@ -690,6 +812,12 @@ final class Router
         return $this->addRoute(\Hacklar\Method::PATCH, $uri, $action);
     }
 
+    // Register a new QUERY route with the router.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public function query(string $uri, RouteHandlerInput $action): Route {
+        return $this->addRoute(\Hacklar\Method::QUERY, $uri, $action);
+    }
+
     public function delete(string $uri, RouteHandlerInput $action): Route {
         return $this->addRoute(\Hacklar\Method::DELETE, $uri, $action);
     }
@@ -708,6 +836,7 @@ final class Router
                 \Hacklar\Method::PATCH,
                 \Hacklar\Method::DELETE,
                 \Hacklar\Method::OPTIONS,
+                \Hacklar\Method::QUERY,
             ],
             $uri,
             $action,
@@ -799,6 +928,92 @@ final class Router
 
     public function currentRouteUses(string $action): bool {
         return $this->currentRouteAction() === $action;
+    }
+
+    // Alias for the currentRouteUses method, with patterns.
+    public function uses(string ...$patterns): bool {
+        $action = $this->currentRouteAction();
+        return $action is nonnull &&
+            C\any(
+                $patterns,
+                $pattern ==> \Illuminate\Support\Str::is($pattern, $action),
+            );
+    }
+
+    // Get a route parameter for the current route.
+    public function input(string $key, mixed $default = null): mixed {
+        return $this->current?->parameter($key, $default) ?? $default;
+    }
+
+    // Set the unmapped global resource parameters to singular.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function singularResourceParameters(bool $singular = true): void {
+        ResourceRegistrar::singularParameters($singular);
+    }
+
+    // Register an array of resource controllers that can be soft deleted.
+    public function softDeletableResources(
+        dict<string, ResourceRegistrationActions> $resources,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        ResourceOptions $options = shape(),
+    ): void {
+        foreach ($resources as $name => $actions) {
+            foreach ($this->resource($name, null, $actions, $options) as $route)
+                $route->withTrashed();
+        }
+    }
+
+    // Register a callback to run after implicit bindings are substituted.
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent, as in Laravel. */
+    public function substituteImplicitBindingsUsing(
+        ImplicitBindingCallback $callback,
+    ): this {
+        $this->implicitBindingCallback = $callback;
+        return $this;
+    }
+
+    // Dispatch the request to a route and return the response.
+    public async function dispatchToRoute(
+        \Illuminate\Http\Request $request,
+    ): Awaitable<\Illuminate\Http\Response> {
+        return await $this->runRoute(
+            $request,
+            await $this->findRoute($request),
+            null,
+        );
+    }
+
+    // Return the response returned by the named route, run against the
+    // current request.
+    public async function respondWithRoute(
+        string $name,
+    ): Awaitable<\Illuminate\Http\Response> {
+        $request = $this->currentRequest;
+        invariant($request is nonnull, 'There is no current request.');
+        $route = $this->getRouteByName($name)->bind($request);
+        return await $this->runRoute($request, $route, null);
+    }
+
+    // Laravel's static toResponse: a Responsable becomes its response,
+    // a response is kept, a string becomes an HTML response and any other
+    // value a JSON response. A 304 drops its body.
+    public static function toResponse(
+        \Illuminate\Http\Request $request,
+        mixed $response,
+    ): \Illuminate\Http\Response {
+        if ($response is \Illuminate\Contracts\Support\Responsable)
+            $response = $response->toResponse($request);
+        if (!($response is \Illuminate\Http\Response)) {
+            $response = $response is string || $response is null
+                ? new \Illuminate\Http\Response(
+                    $response ?? '',
+                    200,
+                    dict['Content-Type' => 'text/html'],
+                )
+                : \Illuminate\Http\Response::json($response);
+        }
+        if ($response->getStatusCode() === 304) $response->setContent('');
+        return $response;
     }
 
     /* HAKANA_IGNORE[UnusedReturnValue] Route registration returns its configurable definition. */
@@ -915,8 +1130,16 @@ final class Router
     public async function substituteImplicitBindings(
         Route $route,
     ): Awaitable<void> {
-        if (!C\is_empty($route->modelBindings()))
-            await ImplicitRouteBinding::resolveForRoute($route);
+        $default = async () ==> {
+            if (!C\is_empty($route->modelBindings()))
+                await ImplicitRouteBinding::resolveForRoute($route);
+        };
+        $callback = $this->implicitBindingCallback;
+        if ($callback is null) {
+            await $default();
+        } else {
+            await $callback($this->container, $route, $default);
+        }
     }
 
     public function bind(string $key, RouteBinder $binder): void {

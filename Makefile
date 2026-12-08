@@ -168,6 +168,8 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/SupportInteractsWithDataTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/FoundationArrayMaintenanceModeTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/FoundationViteFontsTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/FoundationViteTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/FoundationExceptionsHandlerTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/FoundationDevCommandTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/FoundationDevCommandsTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/FoundationAuthorizesRequestsTraitTest.hack
@@ -526,6 +528,7 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/Testing/DatabaseTruncationTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/Testing/InteractsWithTestCaseLifecycleTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/Testing/RefreshDatabaseTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/FoundationInteractsWithDatabaseTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/Testing/Traits/CanConfigureMigrationCommandsTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/Testing/WormholeTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Testing/ArtisanCommandTest.hack
@@ -544,6 +547,7 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Routing/FallbackRouteTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Routing/FluentRoutingTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Console/ConsoleParserTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Console/ConsoleApplicationTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Console/SignalsTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Console/PromptsForMissingInputTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Console/CacheCommandMutexTest.hack

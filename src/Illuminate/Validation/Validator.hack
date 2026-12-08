@@ -53,6 +53,8 @@ final class Validator implements \Illuminate\Contracts\Validation\Validator {
     // typed rules after conditional, nested and string rules are expanded
     // against the current data. The prepared rules are checked on each run.
     private vec<(string, RuleSet)> $declaredRules = vec[];
+    // The paths given to field(), as written ("items.*", "profile\.name").
+    private keyset<string> $fieldPatterns = keyset[];
     private vec<(string, vec<\Hacklar\Rule>)> $preparedRules = vec[];
     private dict<string, dict<string, vec<string>>> $failedRules = dict[];
     private dict<string, dict<string, vec<string>>> $fieldFailedRules = dict[];
@@ -410,6 +412,7 @@ final class Validator implements \Illuminate\Contracts\Validation\Validator {
     // errors across later runs.
     public function field(string $path, RuleSet $rules): void {
         $this->checkedErrors = null;
+        $this->fieldPatterns[] = $path;
         foreach ($this->prepareRules($path, $rules) as list($path, $prepared)) {
             $segments = self::validationSegments($path);
             $this->walk(
@@ -774,6 +777,139 @@ final class Validator implements \Illuminate\Contracts\Validation\Validator {
                 );
         $result = await $db->execute($query);
         return (int)($result['rows'][0]['aggregate'] ?? 0) === 0;
+    }
+
+    // Remove the given attribute from the data and the rules.
+    /* HAKANA_IGNORE[UnusedPrivateMethod] Laravel API. */
+    protected function removeAttribute(string $attribute): void {
+        $this->input = self::withoutPath(
+            $this->input,
+            self::validationSegments($attribute),
+        );
+        unset($this->rules[$attribute]);
+        $this->checkedErrors = null;
+    }
+
+    private static function withoutPath(
+        dict<arraykey, mixed> $data,
+        vec<string> $segments,
+    ): dict<arraykey, mixed> {
+        if (C\is_empty($segments)) return $data;
+        $key = DataPath::key($data, $segments[0]);
+        if (!C\contains_key($data, $key)) return $data;
+        if (C\count($segments) === 1) {
+            unset($data[$key]);
+            return $data;
+        }
+        $child = $data[$key];
+        if ($child is KeyedContainer<_, _>)
+            $data[$key] =
+                self::withoutPath(dict($child), Vec\drop($segments, 1));
+        return $data;
+    }
+
+    // The keys of the parents of each rule's attribute.
+    /* HAKANA_IGNORE[UnusedPrivateMethod] Laravel API. */
+    protected function parentRuleKeys(): keyset<string> {
+        $parents = keyset[];
+        foreach (Vec\keys($this->getRules()) as $key) {
+            $segments = Str\split($key, '.');
+            for ($i = C\count($segments) - 1; $i > 0; $i--)
+                $parents[] = Str\join(Vec\take($segments, $i), '.');
+        }
+        return $parents;
+    }
+
+    // A unique or exists rule runs only when the attribute has no error
+    // yet.
+    /* HAKANA_IGNORE[UnusedPrivateMethod] Laravel API. */
+    protected function hasNotFailedPreviousRuleIfPresenceRule(
+        string $rule,
+        string $attribute,
+    ): bool {
+        return !C\contains(vec['Unique', 'Exists'], $rule) ||
+            !$this->errors()->has($attribute);
+    }
+
+    // Get the column name for an exists or unique query: the rule's
+    // column parameter, or one guessed from the attribute.
+    public function getQueryColumn(
+        vec<string> $parameters,
+        string $attribute,
+    ): string {
+        $column = $parameters[1] ?? null;
+        return $column is nonnull && $column !== 'NULL'
+            ? $column
+            : $this->guessColumnForQuery($attribute);
+    }
+
+    // Guess the database column from the attribute name: the last segment
+    // of an attribute expanded from a wildcard.
+    public function guessColumnForQuery(string $attribute): string {
+        $last = C\lastx(Str\split($attribute, '.'));
+        foreach ($this->implicitAttributes as $expanded) {
+            if (C\contains_key($expanded, $attribute) && !\is_numeric($last))
+                return $last;
+        }
+        return $attribute;
+    }
+
+    // Parse "connection.table" into the connection, the table and the id
+    // column. Laravel also takes a model class name; tables are named
+    // here, so the id column is null.
+    public function parseTable(string $table): (?string, string, ?string) {
+        if (!Str\contains($table, '.')) return tuple(null, $table, null);
+        list($connection, $name) = Str\split($table, '.', 2);
+        return tuple($connection, $name, null);
+    }
+
+    // The extra where conditions of a unique or exists rule, as column and
+    // value pairs. Laravel turns a repeated column into a query closure;
+    // the first value of a column is kept here.
+    protected function getExtraConditions(
+        vec<string> $segments,
+    ): dict<string, string> {
+        $extra = dict[];
+        for ($i = 0; $i + 1 < C\count($segments); $i += 2) {
+            $column = $segments[$i];
+            if (!C\contains_key($extra, $column))
+                $extra[$column] = $segments[$i + 1];
+        }
+        return $extra;
+    }
+
+    // Get the excluded ID column and value for the unique rule.
+    /* HAKANA_IGNORE[UnusedPrivateMethod] Laravel API. */
+    protected function getUniqueIds(
+        ?string $idColumn,
+        vec<string> $parameters,
+    ): (string, ?arraykey) {
+        return tuple(
+            $idColumn ?? $parameters[3] ?? 'id',
+            $this->prepareUniqueId($parameters[2] ?? 'null'),
+        );
+    }
+
+    // Prepare the given ID for querying: "[field]" reads the field's
+    // value, "null" is null and an integer string an int.
+    protected function prepareUniqueId(string $id): ?arraykey {
+        $field = Regex\first_match($id, re'/\[(.*)\]/');
+        $value = $field is null ? $id : $this->getValue($field[1]);
+        if (!($value is arraykey)) return null;
+        $value = (string)$value;
+        if (Str\lowercase($value) === 'null') return null;
+        $int = \filter_var($value, \FILTER_VALIDATE_INT);
+        return $int is int ? $int : $value;
+    }
+
+    // Get the extra conditions for a unique rule.
+    /* HAKANA_IGNORE[UnusedPrivateMethod] Laravel API. */
+    protected function getUniqueExtra(
+        vec<string> $parameters,
+    ): dict<string, string> {
+        return C\count($parameters) > 4
+            ? $this->getExtraConditions(Vec\drop($parameters, 4))
+            : dict[];
     }
 
     // Pass application-defined table and column names. Values are parameterized.
@@ -1329,6 +1465,16 @@ final class Validator implements \Illuminate\Contracts\Validation\Validator {
         $this->implicitAttributes = dict[];
         $this->addRules($rules);
         return $this;
+    }
+
+    // The rule paths as written, before wildcards expand: the keys of
+    // Laravel's rules array, which a form request's FailOnUnknownFields
+    // compares the input with.
+    public function rulePatterns(): keyset<string> {
+        return Keyset\union(
+            $this->fieldPatterns,
+            Keyset\map($this->declaredRules, $declared ==> $declared[0]),
+        );
     }
 
     public function appendRules(dict<string, RuleSet> $rules): this {

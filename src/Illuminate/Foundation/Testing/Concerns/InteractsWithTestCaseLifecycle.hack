@@ -9,7 +9,8 @@ use type Illuminate\Testing\LoggedExceptionCollection;
  * Laravel's test case lifecycle: creating and destroying the application
  * and setting up the testing traits. See Foundation\Testing\TestCase for
  * the Hack differences. Laravel's flushState() resets framework statics;
- * here the clock's test time is reset and the rest is per application.
+ * here most state is per application, and flushState() resets the
+ * statics this port keeps (form request and console bootstrapper state).
  */
 trait InteractsWithTestCaseLifecycle {
     require extends \HackCompat\Testing\TestCase;
@@ -57,9 +58,16 @@ trait InteractsWithTestCaseLifecycle {
         $this->beforeApplicationDestroyedCallbacks = vec[];
         $this->testScopes = vec[];
         $this->flushExceptionHandlingState();
+        $this->flushState();
         $exception = $this->callbackException;
         $this->callbackException = null;
         if ($exception is nonnull) throw $exception;
+    }
+
+    // Reset the framework statics a test may have changed.
+    protected function flushState(): void {
+        \Illuminate\Foundation\Http\FormRequest::flushState();
+        \Illuminate\Console\Application::forgetBootstrappers();
     }
 
     // Refresh the application instance.

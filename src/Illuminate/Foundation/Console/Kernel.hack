@@ -25,6 +25,9 @@ final class Kernel implements KernelContract {
         'threshold' => num,
         'handler' => CommandLifecycleHandler,
     )> $commandLifecycleDurationHandlers = vec[];
+    // Commands added with addCommands(), registered when Artisan is built.
+    private vec<\Illuminate\Console\Command> $commands = vec[];
+    private bool $commandsLoaded = false;
 
     public function __construct(
         private (function(): Artisan) $createArtisan,
@@ -42,13 +45,17 @@ final class Kernel implements KernelContract {
                 $app is nonnull &&
                 (!$app->hasBeenBootstrapped() || !$app->isBooted())
             ) {
-                $app->bootstrapWith(
-                    vec[RegisterProviders::class, BootProviders::class],
-                );
+                $app->bootstrapWith($this->bootstrappers());
             }
 
             $this->artisan ??= ($this->createArtisan)();
             $artisan = $this->artisan;
+            if (!$this->commandsLoaded) {
+                $this->commandsLoaded = true;
+                $this->commands();
+                foreach ($this->commands as $command)
+                    $artisan->addCommand($command);
+            }
             if ($app is nonnull) {
                 while (
                     $app->loadNextCommandRoute(
@@ -188,5 +195,87 @@ final class Kernel implements KernelContract {
                 (new QueuedCommand(Vec\concat(vec[$command], $parameters)))
                     ->toQueuedCommand(),
             );
+    }
+
+    // Register the application's commands; Laravel's applications override
+    // it to load() command directories.
+    protected function commands(): void {}
+
+    // Define the application's command schedule.
+    protected function schedule(
+        \Illuminate\Console\Scheduling\Schedule $_schedule,
+    ): void {}
+
+    // A schedule in the schedule timezone, using the schedule cache store,
+    // with the kernel's schedule() events.
+    public function resolveConsoleSchedule(
+    ): \Illuminate\Console\Scheduling\Schedule {
+        $schedule = new \Illuminate\Console\Scheduling\Schedule(
+            $this->scheduleTimezone(),
+        );
+        $this->schedule($schedule->useCache($this->scheduleCache()));
+        return $schedule;
+    }
+
+    protected function scheduleTimezone(): ?string {
+        $timezone = $this->config('app.schedule_timezone') ??
+            $this->config('app.timezone');
+        return $timezone is string ? $timezone : null;
+    }
+
+    protected function scheduleCache(): ?string {
+        $store = $this->config('cache.schedule_store');
+        if ($store is string) return $store;
+        $driver = \getenv('SCHEDULE_CACHE_DRIVER');
+        if ($driver is string) return $driver;
+        $store = \getenv('SCHEDULE_CACHE_STORE');
+        return $store is string ? $store : null;
+    }
+
+    private function config(string $key): mixed {
+        $app = $this->app;
+        if ($app is null || !$app->bound<\Illuminate\Config\Repository>())
+            return null;
+        return $app->get<\Illuminate\Config\Repository>()->get($key);
+    }
+
+    // Add a command to the console application.
+    public function registerCommand(
+        \Illuminate\Console\Command $command,
+    ): void {
+        $this->getArtisan()->addCommand($command);
+    }
+
+    // Commands to register when the console application is built.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public function addCommands(vec<\Illuminate\Console\Command> $commands): this {
+        foreach ($commands as $command)
+            if (!\HH\Lib\C\contains($this->commands, $command))
+                $this->commands[] = $command;
+        return $this;
+    }
+
+    // The bootstrappers bootstrap() runs.
+    protected function bootstrappers(): vec<class<\Hacklar\Bootstrapper>> {
+        return vec[RegisterProviders::class, BootProviders::class];
+    }
+
+    // Bootstrap the application without booting its service providers.
+    public function bootstrapWithoutBootingProviders(): void {
+        $this->app?->bootstrapWith(Vec\filter(
+            $this->bootstrappers(),
+            $bootstrapper ==> $bootstrapper !== BootProviders::class,
+        ));
+    }
+
+    // Write an error to the console through the exception handler.
+    /* HAKANA_IGNORE[UnusedPrivateMethod] Laravel API. */
+    protected function renderException(
+        OutputStyle $output,
+        \Throwable $e,
+    ): Awaitable<void> {
+        $handler = $this->app?->errors ??
+            new \Illuminate\Foundation\Exceptions\Handler();
+        return $handler->renderForConsole($output, $e);
     }
 }

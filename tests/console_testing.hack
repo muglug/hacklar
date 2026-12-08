@@ -528,7 +528,10 @@ async function console_command_event_statuses(): Awaitable<void> {
     );
 }
 
-final class HelperCommand extends \Illuminate\Console\Command {}
+final class HelperCommand extends \Illuminate\Console\Command {
+    <<__Override>>
+    public function register(\Illuminate\Console\Application $_artisan): void {}
+}
 
 async function console_command_helpers(): Awaitable<void> {
     $in = new \HH\Lib\IO\MemoryHandle("Ada\nhunter2\nblue\nyes\n");

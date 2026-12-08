@@ -9,6 +9,7 @@ type ViteChunk = shape(
     'file' => string,
     'css' => vec<string>,
     'imports' => vec<string>,
+    ?'dynamicImports' => vec<string>,
 );
 
 type ViteBuild = shape(

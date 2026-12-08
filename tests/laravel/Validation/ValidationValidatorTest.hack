@@ -25,6 +25,11 @@ use type Illuminate\Validation\{ValidationRuleParser, Validator};
  * closures, custom rule objects or extensions, class-based replacers and
  * validators, sometimes(), Carbon or DateTime values, data providers, or
  * mocks.
+ *
+ * testParsingTablesFromModels keeps its table and connection cases;
+ * tables are named here, so the model class cases are left out.
+ * testGuessingQueryColumns checks getQueryColumn and guessColumnForQuery
+ * as the unique and exists rules call them.
  */
 final class ValidationValidatorTest extends TestCase {
     public function testValidateEmptyStringsAlwaysPasses(): void {
@@ -8162,6 +8167,44 @@ final class ValidationValidatorTest extends TestCase {
             $flat[(string)$key] = $line as string;
         }
         return $flat;
+    }
+
+    public function testParsingTablesFromModels(): void {
+        $v =
+            new Validator(self::getIlluminateArrayTranslator(), dict[], dict[]);
+
+        $explicit_table_with_connection_prefix =
+            $v->parseTable('connection.table');
+        self::assertSame(
+            'connection',
+            $explicit_table_with_connection_prefix[0],
+        );
+        self::assertSame('table', $explicit_table_with_connection_prefix[1]);
+
+        $raw_no_connection = $v->parseTable('table');
+        self::assertNull($raw_no_connection[0]);
+        self::assertSame('table', $raw_no_connection[1]);
+    }
+
+    public function testGuessingQueryColumns(): void {
+        $v = self::validator(
+            dict['users' => vec[dict['email' => 'a@b.c']]],
+            dict['users.*.email' => 'required'],
+        );
+        self::assertTrue($v->passes());
+        self::assertSame(
+            'email',
+            $v->getQueryColumn(vec['users'], 'users.0.email'),
+        );
+        self::assertSame(
+            'mail',
+            $v->getQueryColumn(vec['users', 'mail'], 'users.0.email'),
+        );
+        self::assertSame(
+            'email',
+            $v->getQueryColumn(vec['users', 'NULL'], 'users.0.email'),
+        );
+        self::assertSame('other.email', $v->guessColumnForQuery('other.email'));
     }
 
     private static function getIlluminateArrayTranslator(): Translator {

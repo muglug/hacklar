@@ -3051,6 +3051,10 @@
       "git_blob": "a800e68b68b4ddc8c19f7385fc1159e0bbf5ce0f",
       "sha256": "f5798d7d92d3e78585f14e3c0327161e6bc736a5a48a454a996cdc163eb4dd1f"
     },
+    "src/Illuminate/Foundation/Http/Attributes/FailOnUnknownFields.php": {
+      "git_blob": "2f85d0660b05d07d0e995734a9de6ef190b4d4d7",
+      "sha256": "58db4b3bff5f6db1d69cd4b872ce80ad918064f37f8cb9e7bb62a29f79038282"
+    },
     "src/Illuminate/Foundation/Http/Attributes/RedirectTo.php": {
       "git_blob": "e61fab6ef9050a76d0a8df7f94fdf35b53cad340",
       "sha256": "6d71c0fad0777d11ffc27d99be75e3a6afc2524a2c1920fe1eca42ceca42f897"
@@ -175364,6 +175368,39 @@
           "return_type": "",
           "doc_return": null,
           "signature": "function __construct(public string $name)"
+        }
+      }
+    },
+    "Illuminate\\Foundation\\Http\\Attributes\\FailOnUnknownFields": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Http/Attributes/FailOnUnknownFields.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Foundation\\Http\\Attributes\\FailOnUnknownFields",
+          "path": "src/Illuminate/Foundation/Http/Attributes/FailOnUnknownFields.php",
+          "line": 10,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "bool",
+              "optional": true,
+              "default": "true",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(public bool $value = true)"
         }
       }
     },

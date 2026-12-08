@@ -112,6 +112,9 @@ class CacheCommandMutexTestCommand extends Command {
     public function __construct() {
         $this->signature = 'command-name';
     }
+
+    <<__Override>>
+    public function register(\Illuminate\Console\Application $_artisan): void {}
 }
 
 final class IsolatedCacheCommandMutexTestCommand

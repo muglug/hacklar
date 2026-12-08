@@ -5730,6 +5730,10 @@
     "Illuminate\\Database\\UniqueConstraintViolationException": {
       "hack": "src/Illuminate/Database/UniqueConstraintViolationException.hack",
       "php": "src/Illuminate/Database/UniqueConstraintViolationException.php"
+    },
+    "Illuminate\\Foundation\\Http\\Attributes\\FailOnUnknownFields": {
+      "hack": "src/Illuminate/Foundation/Http/Attributes/FailOnUnknownFields.hack",
+      "php": "src/Illuminate/Foundation/Http/Attributes/FailOnUnknownFields.php"
     }
   },
   "php_dependency_paths": {
@@ -5756,6 +5760,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "94817049aae1ae1208c8e5c6720eb07304a20c8bd13a0439947a26c59d53c310",
+  "upstream_snapshot_sha256": "4dacff7c670140758947286d41a1e9e6fc32cde304c7366768327a4cb98ce85c",
   "baseline": "laravel-parity-baseline.json"
 }

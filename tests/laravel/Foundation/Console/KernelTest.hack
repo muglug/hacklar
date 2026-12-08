@@ -49,8 +49,32 @@ final class KernelTest extends TestCase {
         self::assertSame(vec['Taylor'], $received->value);
     }
 
+    // Added: addCommands() commands are registered when Artisan is built,
+    // and registerCommand() adds one to the running application.
+    public function testAddedCommandsAreRegisteredWithArtisan(): void {
+        $kernel = self::makeKernel()
+            ->addCommands(vec[new KernelTestCommand('kernel-test-added')]);
+        $kernel->registerCommand(
+            new KernelTestCommand('kernel-test-registered'),
+        );
+
+        self::assertTrue($kernel->getArtisan()->has('kernel-test-added'));
+        self::assertTrue($kernel->getArtisan()->has('kernel-test-registered'));
+    }
+
     private static function makeKernel(): Kernel {
         return new Kernel(() ==> new Artisan());
+    }
+}
+
+final class KernelTestCommand extends \Illuminate\Console\Command {
+    public function __construct(string $name) {
+        $this->signature = $name;
+    }
+
+    <<__Override>>
+    public function register(Artisan $artisan): void {
+        $this->registerSignature($artisan, async $_ ==> {});
     }
 }
 

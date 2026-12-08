@@ -1,5 +1,7 @@
 namespace Hacklar\Test\Laravel\Foundation;
 
+use namespace HH\Lib\Vec;
+
 use type Hacklar\Test\Laravel\TestCase;
 use type Illuminate\Auth\Access\{
     AuthorizationDecision,
@@ -7,7 +9,11 @@ use type Illuminate\Auth\Access\{
     Response as AccessResponse,
 };
 use type Illuminate\Foundation\Http\FormRequest;
-use type Illuminate\Foundation\Http\Attributes\ErrorBag;
+use type Illuminate\Foundation\Http\Attributes\{
+    ErrorBag,
+    FailOnUnknownFields,
+    StopOnFirstFailure,
+};
 use type Illuminate\Http\Request;
 use type Illuminate\Validation\{ValidationException, Validator};
 
@@ -24,12 +30,12 @@ use type Illuminate\Validation\{ValidationException, Validator};
  *   $this->replace(), $this->all() and $this->input() read and write the
  *   wrapped request, as Laravel's inherited methods do.
  * - Authorization takes the request and is awaited.
+ * - The FailOnUnknownFields stubs declare their rules with field() calls;
+ *   the fields the validator has rules for are the known fields.
  *
  * Left out:
- * - validated('key') and safe(): validated() is the typed value validate()
- *   returns, not a dict to read keys from.
- * - The FailOnUnknownFields tests: the attribute is not ported, as rules
- *   are code rather than a dict naming the known fields.
+ * - validated('key'): validated() is the typed value validate() returns,
+ *   not a dict to read keys from.
  * - The redirector and route attribute tests (testAttributesAreInherited*,
  *   testChild*Override*): they need Laravel's Redirector and URL generator
  *   mocks; the attributes are covered by tests/validation_exception.hack.
@@ -180,6 +186,330 @@ final class FoundationFormRequestTest extends TestCase {
         );
     }
 
+    <<__Override>>
+    protected function tearDown(): void {
+        FormRequest::flushState();
+    }
+
+    private static function postRequest(
+        dict<arraykey, mixed> $payload,
+    ): Request {
+        return Request::create('/', 'POST', $payload);
+    }
+
+    // The error keys a failed validation reports, or null when it passes.
+    private static async function errorKeys(
+        FormRequest<dict<arraykey, mixed>> $form,
+        Request $request,
+    ): Awaitable<?vec<string>> {
+        try {
+            await $form->validateResolved($request);
+            return null;
+        } catch (ValidationException $exception) {
+            return Vec\map(
+                $exception->validator->errors()->keys(),
+                $key ==> (string)$key,
+            );
+        }
+    }
+
+    public async function testFailOnUnknownFieldsRejectsExtraInputWhenEnabledOnRequest(
+    ): Awaitable<void> {
+        $keys = await self::errorKeys(
+            new FoundationTestFormRequestFailOnUnknownFieldsStub(),
+            self::postRequest(
+                dict['name' => 'Taylor', 'unexpected' => 'value'],
+            ),
+        );
+
+        self::assertSame(vec['unexpected'], $keys);
+    }
+
+    public async function testFailOnUnknownFieldsAllowsExtraInputWhenExplicitlyDisabledOnRequest(
+    ): Awaitable<void> {
+        self::assertEquals(
+            dict['name' => 'Taylor'],
+            await (new FoundationTestFormRequestSkipUnknownFieldsFailureStub())
+                ->validated(
+                    self::postRequest(
+                        dict['name' => 'Taylor', 'with' => 'extras'],
+                    ),
+                ),
+        );
+    }
+
+    public async function testFailOnUnknownFieldsEnabledViaFailOnUnknownFieldsStaticMethod(
+    ): Awaitable<void> {
+        FormRequest::failOnUnknownFields();
+
+        $keys = await self::errorKeys(
+            new FoundationTestFormRequestStub(),
+            self::postRequest(
+                dict['name' => 'Taylor', 'unexpected' => 'value'],
+            ),
+        );
+
+        self::assertSame(vec['unexpected'], $keys);
+    }
+
+    public async function testFailOnUnknownFieldsWorksWhenRequestDoesNotDefineRulesMethod(
+    ): Awaitable<void> {
+        FormRequest::failOnUnknownFields();
+
+        $keys = await self::errorKeys(
+            new FoundationTestFormRequestPassesWithResponseStub(),
+            self::postRequest(dict['unexpected' => 'value']),
+        );
+
+        self::assertSame(vec['unexpected'], $keys);
+    }
+
+    public async function testFailOnUnknownFieldsAttributeOverridesGlobalStatic(
+    ): Awaitable<void> {
+        FormRequest::failOnUnknownFields();
+
+        self::assertEquals(
+            dict['name' => 'Taylor'],
+            await (new FoundationTestFormRequestSkipUnknownFieldsFailureStub())
+                ->validated(
+                    self::postRequest(
+                        dict['name' => 'Taylor', 'with' => 'extras'],
+                    ),
+                ),
+        );
+    }
+
+    public async function testFailOnUnknownFieldsAllowsKeysMatchingWildcardRules(
+    ): Awaitable<void> {
+        $keys = await self::errorKeys(
+            new FoundationTestFormRequestFailOnUnknownFieldsRulesStub(
+                dict['items.*.id' => vec['required']],
+            ),
+            self::postRequest(dict[
+                'items' => vec[
+                    dict['id' => 1, 'name' => 'a'],
+                    dict['id' => 2, 'name' => 'b'],
+                ],
+            ]),
+        );
+
+        self::assertContains('items.0.name', $keys ?? vec[]);
+    }
+
+    public async function testFailOnUnknownFieldsPassesForInputMatchingWildcardRulesOnly(
+    ): Awaitable<void> {
+        $payload = dict['items' => vec[dict['id' => 1], dict['id' => 2]]];
+
+        self::assertEquals(
+            $payload,
+            await (
+                new FoundationTestFormRequestFailOnUnknownFieldsRulesStub(
+                    dict['items.*.id' => vec['required']],
+                )
+            )->validated(self::postRequest($payload)),
+        );
+    }
+
+    public async function testFailOnUnknownFieldsWildcardMatchesSingleSegmentOnly(
+    ): Awaitable<void> {
+        $keys = await self::errorKeys(
+            new FoundationTestFormRequestFailOnUnknownFieldsRulesStub(
+                dict['items.*' => vec['array']],
+            ),
+            self::postRequest(dict['items' => vec[dict['name' => 'a']]]),
+        );
+
+        self::assertSame(vec['items.0.name'], $keys);
+    }
+
+    public async function testFailOnUnknownFieldsRejectsLiteralDottedKeysOnlyMatchingNestedRules(
+    ): Awaitable<void> {
+        $keys = await self::errorKeys(
+            new FoundationTestFormRequestFailOnUnknownFieldsRulesStub(
+                dict['profile.name' => vec['sometimes', 'integer']],
+            ),
+            self::postRequest(dict['profile.name' => 'not-an-integer']),
+        );
+
+        self::assertContains('profile.name', $keys ?? vec[]);
+    }
+
+    public async function testFailOnUnknownFieldsRejectsLiteralDottedKeysOnlyMatchingWildcardRules(
+    ): Awaitable<void> {
+        $keys = await self::errorKeys(
+            new FoundationTestFormRequestFailOnUnknownFieldsRulesStub(
+                dict['items.*.id' => vec['sometimes', 'integer']],
+            ),
+            self::postRequest(dict['items.0.id' => 'not-an-integer']),
+        );
+
+        self::assertContains('items.0.id', $keys ?? vec[]);
+    }
+
+    public async function testFailOnUnknownFieldsAllowsLiteralDottedKeysMatchingEscapedDotRules(
+    ): Awaitable<void> {
+        self::assertEquals(
+            dict['profile.name' => 'Taylor'],
+            await (
+                new FoundationTestFormRequestFailOnUnknownFieldsRulesStub(
+                    dict['profile\.name' => vec['sometimes', 'string']],
+                )
+            )->validated(self::postRequest(dict['profile.name' => 'Taylor'])),
+        );
+    }
+
+    public async function testFailOnUnknownFieldsAllowsNestedKeysContainingLiteralDotsMatchingWildcardRules(
+    ): Awaitable<void> {
+        self::assertEquals(
+            dict['items' => dict['a.b' => 5]],
+            await (
+                new FoundationTestFormRequestFailOnUnknownFieldsRulesStub(
+                    dict['items.*' => vec['sometimes', 'integer']],
+                )
+            )->validated(self::postRequest(dict['items' => dict['a.b' => 5]])),
+        );
+    }
+
+    public async function testFailOnUnknownFieldsChecksRequestPayloadWhenValidationDataIsOverridden(
+    ): Awaitable<void> {
+        $keys = await self::errorKeys(
+            new FoundationTestFormRequestFailOnUnknownFieldsValidationDataOverrideStub(),
+            self::postRequest(
+                dict['name' => 'Taylor', 'unexpected' => 'value'],
+            ),
+        );
+
+        self::assertSame(vec['unexpected'], $keys);
+    }
+
+    public async function testFailOnUnknownFieldsRejectsMultipleUnknownKeys(
+    ): Awaitable<void> {
+        $keys = await self::errorKeys(
+            new FoundationTestFormRequestFailOnUnknownFieldsStub(),
+            self::postRequest(dict[
+                'name' => 'Taylor',
+                'role' => 'admin',
+                'profile' => dict['is_admin' => true],
+            ]),
+        );
+
+        self::assertSame(vec['role', 'profile.is_admin'], $keys);
+    }
+
+    public async function testFailOnUnknownFieldsRejectsUnknownNestedSibling(
+    ): Awaitable<void> {
+        $keys = await self::errorKeys(
+            new FoundationTestFormRequestFailOnUnknownFieldsRulesStub(
+                dict['user.name' => vec['required']],
+            ),
+            self::postRequest(
+                dict['user' => dict['name' => 'Taylor', 'role' => 'admin']],
+            ),
+        );
+
+        self::assertSame(vec['user.role'], $keys);
+    }
+
+    public async function testFailOnUnknownFieldsUsesPreparedInput(
+    ): Awaitable<void> {
+        self::assertEquals(
+            dict['name' => 'Taylor'],
+            await (
+                new FoundationTestFormRequestFailOnUnknownFieldsPrepareForValidationStub()
+            )->validated(self::postRequest(dict['full_name' => 'Taylor'])),
+        );
+    }
+
+    public async function testFailOnUnknownFieldsStillRunsWithStopOnFirstFailureAttribute(
+    ): Awaitable<void> {
+        $keys = await self::errorKeys(
+            new FoundationTestFormRequestFailOnUnknownFieldsStopOnFirstFailureStub(),
+            self::postRequest(dict['unexpected' => 'value']),
+        );
+
+        self::assertContains('unexpected', $keys ?? vec[]);
+    }
+
+    public async function testFailOnUnknownFieldsIgnoresQueryParametersOnGetRequests(
+    ): Awaitable<void> {
+        FormRequest::failOnUnknownFields();
+
+        self::assertEquals(
+            dict[],
+            await (new FoundationTestFormRequestPassesWithResponseStub())
+                ->validated(
+                    Request::create('/?page=1&signature=abc123', 'GET'),
+                ),
+        );
+    }
+
+    public async function testFailOnUnknownFieldsIgnoresCsrfTokenAndMethodFields(
+    ): Awaitable<void> {
+        FormRequest::failOnUnknownFields();
+
+        self::assertEquals(
+            dict['name' => 'Taylor'],
+            await (new FoundationTestFormRequestStub())->validated(
+                self::postRequest(
+                    dict[
+                        '_token' => 'token',
+                        '_method' => 'PUT',
+                        'name' => 'Taylor',
+                    ],
+                ),
+            ),
+        );
+    }
+
+    public async function testFailOnUnknownFieldsStillRejectsUnknownFieldsAlongsideCsrfTokenAndMethodFields(
+    ): Awaitable<void> {
+        FormRequest::failOnUnknownFields();
+
+        $keys = await self::errorKeys(
+            new FoundationTestFormRequestStub(),
+            self::postRequest(dict[
+                '_token' => 'token',
+                '_method' => 'PUT',
+                'name' => 'Taylor',
+                'unexpected' => 'value',
+            ]),
+        );
+
+        self::assertSame(vec['unexpected'], $keys);
+    }
+
+    public async function testFailOnUnknownFieldsAllowsConfirmationFieldsWhenBaseFieldIsConfirmed(
+    ): Awaitable<void> {
+        FormRequest::failOnUnknownFields();
+
+        self::assertEquals(
+            dict['password' => 'secret123'],
+            await (
+                new FoundationTestFormRequestFailOnUnknownFieldsRulesStub(
+                    dict['password' => vec['required', 'confirmed']],
+                )
+            )->validated(self::postRequest(dict[
+                'password' => 'secret123',
+                'password_confirmation' => 'secret123',
+            ])),
+        );
+    }
+
+    public async function testSafeReturnsTheValidatedInput(): Awaitable<void> {
+        $form = new FoundationTestFormRequestStub();
+        await $form->validated(
+            self::createRequest(
+                dict['name' => 'specified', 'with' => 'extras'],
+            ),
+        );
+
+        self::assertEquals(dict['name' => 'specified'], $form->safe()->all());
+        self::assertEquals(
+            dict['name' => 'specified'],
+            $form->safe(vec['name', 'with'])->all(),
+        );
+    }
+
     // Not upstream: messages() and attributes() reach the validator.
     public async function testCustomMessagesAndAttributes(): Awaitable<void> {
         try {
@@ -317,6 +647,54 @@ final class FoundationTestFormRequestMessagesStub
         $validator = $this->getValidatorInstance($request);
         $validator->field('name', 'required');
         return $validator->validated();
+    }
+}
+
+<<FailOnUnknownFields>>
+final class FoundationTestFormRequestFailOnUnknownFieldsStub
+    extends FoundationTestFormRequestBase {}
+
+<<FailOnUnknownFields(false)>>
+final class FoundationTestFormRequestSkipUnknownFieldsFailureStub
+    extends FoundationTestFormRequestBase {}
+
+// Laravel's wildcard, literal-dot, nested and confirmed stubs, with their
+// rules given to the constructor.
+<<FailOnUnknownFields>>
+final class FoundationTestFormRequestFailOnUnknownFieldsRulesStub
+    extends FormRequest<dict<arraykey, mixed>> {
+    public function __construct(
+        private dict<string, vec<\Hacklar\Rule>> $rules,
+    ) {}
+
+    <<__Override>>
+    public function validate(Request $request): dict<arraykey, mixed> {
+        $validator = $this->getValidatorInstance($request);
+        foreach ($this->rules as $field => $rules)
+            $validator->field($field, $rules);
+        return $validator->validated();
+    }
+}
+
+<<FailOnUnknownFields>>
+final class FoundationTestFormRequestFailOnUnknownFieldsPrepareForValidationStub
+    extends FoundationTestFormRequestBase {
+    <<__Override>>
+    protected function prepareForValidation(Request $_request): void {
+        $this->replace(dict['name' => $this->input('full_name')]);
+    }
+}
+
+<<StopOnFirstFailure, FailOnUnknownFields>>
+final class FoundationTestFormRequestFailOnUnknownFieldsStopOnFirstFailureStub
+    extends FoundationTestFormRequestBase {}
+
+<<FailOnUnknownFields>>
+final class FoundationTestFormRequestFailOnUnknownFieldsValidationDataOverrideStub
+    extends FoundationTestFormRequestBase {
+    <<__Override>>
+    public function validationData(Request $request): dict<arraykey, mixed> {
+        return dict['name' => $request->input('name')];
     }
 }
 

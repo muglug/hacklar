@@ -15,12 +15,13 @@ use type Illuminate\Testing\Constraints\{
  * - The assertions query the database, so they are async and must be
  *   awaited.
  * - Tables are named by string, and data values are scalars; the model
- *   forms (a model as the table, assertModelExists/Missing) are not
- *   ported, since a model's table and key come from its typed records.
- *   Several tables or rows are checked with a loop.
+ *   forms (a model as the table, assertModelExists/Missing, newModelFor)
+ *   are not ported, since a model's table and key come from its typed
+ *   records. getTable(), getTableConnection() and getDeletedAtColumn()
+ *   take the table name. Several tables or rows are checked with a loop.
  * - The connection is resolved from the container's DatabaseManager by
  *   name, or is the bound Connection.
- * - expectsDatabaseQueryCount() and castAsJson() are not ported.
+ * - castAsJson() is not ported: the query builder takes typed values.
  */
 trait InteractsWithDatabase {
     require extends \HackCompat\Testing\TestCase;
@@ -144,5 +145,61 @@ trait InteractsWithDatabase {
                 ->connection($connection)
                 ->writer();
         return $this->app()->get<Connection>();
+    }
+
+    // Assert, when the application is destroyed, that the given number of
+    // queries ran on the connection.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public function expectsDatabaseQueryCount(
+        int $expected,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        ?string $connection = null,
+    ): this {
+        $connectionInstance = $this->getConnection($connection);
+        $actual = new \HH\Lib\Ref(0);
+        $connectionInstance->listen($_ ==> {
+            $actual->value++;
+        });
+        $this->beforeApplicationDestroyed(async () ==> {
+            static::assertSame(
+                $expected,
+                $actual->value,
+                'Expected '.
+                (string)$expected.
+                ' database queries on the ['.
+                $connectionInstance->getName().
+                '] connection. '.
+                (string)$actual->value.
+                ' occurred.',
+            );
+        });
+        return $this;
+    }
+
+    // Provided by InteractsWithTestCaseLifecycle.
+    abstract protected function beforeApplicationDestroyed(
+        (function(): Awaitable<mixed>) $callback,
+    ): void;
+
+    protected function isSoftDeletableModel(mixed $model): bool {
+        return $model is \Illuminate\Database\Eloquent\Model<_, _, _, _> &&
+            $model->isSoftDeletable();
+    }
+
+    // The table name; Laravel also reads it from a model.
+    protected function getTable(string $table): string {
+        return $table;
+    }
+
+    // The table's connection; Laravel reads it from a model.
+    protected function getTableConnection(string $_table): ?string {
+        return null;
+    }
+
+    protected function getDeletedAtColumn(
+        string $_table,
+        string $defaultColumnName = 'deleted_at',
+    ): string {
+        return $defaultColumnName;
     }
 }

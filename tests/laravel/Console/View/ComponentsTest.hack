@@ -260,6 +260,9 @@ final class ComponentsTest extends TestCase {
 }
 
 final class ComponentsTestCommand extends Command {
+    <<__Override>>
+    public function register(\Illuminate\Console\Application $_artisan): void {}
+
     public function report(): Awaitable<void> {
         return $this->components->warn('Careful');
     }

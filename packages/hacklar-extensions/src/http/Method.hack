@@ -7,4 +7,5 @@ enum Method: string as string {
     PUT = 'PUT';
     PATCH = 'PATCH';
     DELETE = 'DELETE';
+    QUERY = 'QUERY';
 }

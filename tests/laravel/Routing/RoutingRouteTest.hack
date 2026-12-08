@@ -7,7 +7,13 @@ use type Illuminate\Database\Eloquent\ModelNotFoundException;
 use type HH\Lib\Ref;
 use type Hacklar\{ControllerActions, Method};
 use type Illuminate\Container\Container;
-use type Illuminate\Routing\{Controller, Route, Router};
+use type Illuminate\Routing\{
+    Controller,
+    ResourceActions,
+    ResourceRegistrar,
+    Route,
+    Router,
+};
 use type Illuminate\Routing\Middleware\SubstituteBindings;
 use namespace HH\Lib\Str;
 
@@ -33,6 +39,16 @@ use namespace HH\Lib\Str;
  * testDispatchingOfControllers with a typed ControllerActions action and
  * constructor middleware; the SubstituteBindings case lists the middleware
  * as Laravel's binding cases do.
+ *
+ * The resource cases (testShallowResourceRouting, testResourceRouting,
+ * testResourceRoutingParameters) pass typed actions rather than a
+ * controller name; URIs carry a leading slash, and wildcards are the
+ * singular name only after singularParameters(), which Laravel turns on by
+ * default (the default wildcard here is 'id'). The PendingResource
+ * parameter()/parameters('singular') forms are left out. The QUERY,
+ * uses(), input(), toResponse(), withTrashed and
+ * substituteImplicitBindingsUsing cases follow testQueryRoutesAreDispatched,
+ * testCurrentRouteUses and the router methods they name.
  */
 final class RoutingRouteTest extends TestCase {
     public function testRoutePrefixParameterParsing(): void {
@@ -71,6 +87,28 @@ final class RoutingRouteTest extends TestCase {
         $routes = $router->getRoutes()->getRoutes();
         $routes[0]->prefix('/');
         self::assertSame('/', $routes[0]->uri());
+    }
+
+    // Laravel's Router forwards the where* helpers to a RouteRegistrar,
+    // whose group applies them to its routes.
+    public async function testWhereHelpersApplyToGroupedRoutes(
+    ): Awaitable<void> {
+        $router = new Router();
+        $router->whereNumber('bar')
+            ->group($router ==> {
+                $router->get('foo/{bar}', self::echoParameter());
+            });
+        self::assertSame(
+            '5',
+            (await $router->dispatch(self::request('foo/5')))->body,
+        );
+        $failure = null;
+        try {
+            await $router->dispatch(self::request('foo/taylor'));
+        } catch (\Hacklar\HttpError $e) {
+            $failure = $e->status;
+        }
+        self::assertSame(404, $failure);
     }
 
     public function testRouteDomainSetter(): void {
@@ -304,6 +342,335 @@ final class RoutingRouteTest extends TestCase {
             (await $router->dispatch(self::request('foo/taylor')))->body,
         );
         self::assertSame(1, $calls->value);
+    }
+
+    public function testShallowResourceRouting(): void {
+        ResourceRegistrar::singularParameters();
+        try {
+            $router = new Router();
+            $router->resource(
+                'foo.bar',
+                null,
+                self::resourceActions(),
+                shape('shallow' => true),
+            );
+            $routes = $router->getRoutes()->getRoutes();
+
+            self::assertSame('/foo/{foo}/bar', $routes[0]->uri());
+            self::assertSame('/foo/{foo}/bar/create', $routes[1]->uri());
+            self::assertSame('/foo/{foo}/bar', $routes[2]->uri());
+            self::assertSame('/bar/{bar}', $routes[3]->uri());
+            self::assertSame('/bar/{bar}/edit', $routes[4]->uri());
+            self::assertSame('/bar/{bar}', $routes[5]->uri());
+            self::assertSame('/bar/{bar}', $routes[6]->uri());
+
+            $router = new Router();
+            $router->resource('foo', null, self::resourceActions());
+            $router->resource(
+                'foo.bar.baz',
+                null,
+                self::resourceActions(),
+                shape('shallow' => true),
+            );
+            $routes = $router->getRoutes()->getRoutes();
+            self::assertSame('/foo', $routes[0]->uri());
+            self::assertSame('/foo/{foo}', $routes[3]->uri());
+            self::assertSame('/foo/{foo}/bar/{bar}/baz', $routes[7]->uri());
+            self::assertSame(
+                '/foo/{foo}/bar/{bar}/baz/create',
+                $routes[8]->uri(),
+            );
+            self::assertSame('/baz/{baz}', $routes[10]->uri());
+        } finally {
+            ResourceRegistrar::singularParameters(false);
+        }
+    }
+
+    public function testResourceRouting(): void {
+        $router = new Router();
+        $router->resource('foo', null, self::resourceActions());
+        self::assertCount(7, $router->getRoutes()->getRoutes());
+
+        $router = new Router();
+        $router->resource(
+            'foo',
+            null,
+            self::resourceActions(),
+            shape('only' => vec['update']),
+        );
+        self::assertCount(1, $router->getRoutes()->getRoutes());
+
+        $router = new Router();
+        $router->resource(
+            'foo',
+            null,
+            self::resourceActions(),
+            shape('only' => vec['show', 'destroy']),
+        );
+        self::assertCount(2, $router->getRoutes()->getRoutes());
+
+        $router = new Router();
+        $router->resource(
+            'foo',
+            null,
+            self::resourceActions(),
+            shape('except' => vec['show', 'destroy']),
+        );
+        self::assertCount(5, $router->getRoutes()->getRoutes());
+
+        ResourceRegistrar::singularParameters();
+        try {
+            $router = new Router();
+            $router->resource(
+                'foo-bars',
+                null,
+                self::resourceActions(),
+                shape('only' => vec['show']),
+            );
+            self::assertSame(
+                '/foo-bars/{foo_bar}',
+                $router->getRoutes()->getRoutes()[0]->uri(),
+            );
+
+            $router = new Router();
+            $router->resource(
+                'foo-bar.foo-baz',
+                null,
+                self::resourceActions(),
+                shape('only' => vec['show']),
+            );
+            self::assertSame(
+                '/foo-bar/{foo_bar}/foo-baz/{foo_baz}',
+                $router->getRoutes()->getRoutes()[0]->uri(),
+            );
+
+            $router = new Router();
+            $router->resource(
+                'foo-bars',
+                null,
+                self::resourceActions(),
+                shape('only' => vec['show'], 'as' => 'prefix'),
+            );
+            $routes = $router->getRoutes()->getRoutes();
+            self::assertSame('/foo-bars/{foo_bar}', $routes[0]->uri());
+            self::assertSame('prefix.foo-bars.show', $routes[0]->getName());
+        } finally {
+            ResourceRegistrar::singularParameters(false);
+        }
+
+        $verbs = ResourceRegistrar::verbs();
+        ResourceRegistrar::verbs(
+            dict['create' => 'ajouter', 'edit' => 'modifier'],
+        );
+        try {
+            $router = new Router();
+            $router->resource('foo', null, self::resourceActions());
+            $routes = $router->getRoutes();
+            self::assertSame(
+                '/foo/ajouter',
+                $routes->getByName('foo.create')?->uri(),
+            );
+            self::assertSame(
+                '/foo/{id}/modifier',
+                $routes->getByName('foo.edit')?->uri(),
+            );
+        } finally {
+            ResourceRegistrar::verbs($verbs);
+        }
+    }
+
+    public function testResourceRoutingParameters(): void {
+        ResourceRegistrar::singularParameters();
+        try {
+            $router = new Router();
+            $router->resource('foos', null, self::resourceActions());
+            $router->resource('foos.bars', null, self::resourceActions());
+            $routes = $router->getRoutes()->getRoutes();
+            self::assertSame('/foos/{foo}', $routes[3]->uri());
+            self::assertSame('/foos/{foo}/bars/{bar}', $routes[10]->uri());
+
+            ResourceRegistrar::setParameters(
+                dict['foos' => 'oof', 'bazs' => 'b'],
+            );
+            $router = new Router();
+            $router->resource('bars.foos.bazs', null, self::resourceActions());
+            self::assertSame(
+                '/bars/{bar}/foos/{oof}/bazs/{b}',
+                $router->getRoutes()->getRoutes()[3]->uri(),
+            );
+        } finally {
+            ResourceRegistrar::setParameters();
+            ResourceRegistrar::singularParameters(false);
+        }
+
+        $router = new Router();
+        $router->resource(
+            'foos.bars',
+            null,
+            self::resourceActions(),
+            shape('parameters' => dict['foos' => 'foo', 'bars' => 'bar']),
+        );
+        self::assertSame(
+            '/foos/{foo}/bars/{bar}',
+            $router->getRoutes()->getRoutes()[3]->uri(),
+        );
+    }
+
+    public function testSoftDeletableResourcesAllowTrashedBindings(): void {
+        $router = new Router();
+        $router->softDeletableResources(dict['foo' => self::resourceActions()]);
+        foreach ($router->getRoutes()->getRoutes() as $route)
+            self::assertTrue($route->allowsTrashedBindings());
+        $route = $router->get('bar', self::handler());
+        self::assertFalse($route->allowsTrashedBindings());
+        self::assertTrue($route->withTrashed()->allowsTrashedBindings());
+        self::assertFalse($route->withTrashed(false)->allowsTrashedBindings());
+    }
+
+    public async function testQueryRoutesAreDispatched(): Awaitable<void> {
+        $router = new Router();
+        $router->query(
+            'products/search',
+            async $_request ==> new Response(
+                $router->getCurrentRequest()?->query('name') as string,
+                200,
+            ),
+        );
+
+        $request = new Request(
+            'QUERY',
+            '/products/search',
+            '',
+            dict[],
+            dict[],
+            dict['name' => 'taylor'],
+        );
+        self::assertSame('taylor', (await $router->dispatch($request))->body);
+        self::assertEquals(
+            vec[Method::QUERY],
+            $router->getRoutes()->getRoutes()[0]->methods(),
+        );
+    }
+
+    public async function testAnyRoutesRespondToQueryRequests(
+    ): Awaitable<void> {
+        $router = new Router();
+        $router->any('foo', self::handler());
+        self::assertSame(
+            'hello',
+            (await $router->dispatch(new Request('QUERY', '/foo')))->body,
+        );
+    }
+
+    public async function testCurrentRouteUses(): Awaitable<void> {
+        $container = new Container();
+        $container->bind<RouteTestControllerStub>(
+            $_ ==> new RouteTestControllerStub(),
+        );
+        $actions = ControllerActions::forType<RouteTestControllerStub>(
+            $container,
+            dict[
+                'index' => (RouteTestControllerStub $c, Request $r) ==>
+                    $c->index($r),
+            ],
+        );
+        $router = new Router();
+        $router->get('foo/bar', $actions->action('index'))->name('foo.bar');
+        self::assertNull($router->currentRouteAction());
+
+        await $router->dispatch(self::request('foo/bar'));
+        self::assertTrue($router->uses('*RouteTestControllerStub*'));
+        self::assertTrue($router->uses('*RouteTestControllerStub@index'));
+        self::assertTrue(
+            $router->uses('*RouteTestControllerStub*', '*FooController*'),
+        );
+        self::assertFalse($router->uses('*BarController*', '*FooController*'));
+        self::assertTrue(
+            $router->currentRouteUses(nameof RouteTestControllerStub.'@index'),
+        );
+    }
+
+    public async function testInputReadsTheCurrentRouteParameter(
+    ): Awaitable<void> {
+        $router = new Router();
+        $router->get(
+            'foo/{bar}',
+            async $_ ==> new Response(
+                ($router->input('bar') as string).
+                ':'.
+                ($router->input('baz', 'none') as string),
+                200,
+            ),
+        );
+        self::assertSame(
+            'taylor:none',
+            (await $router->dispatch(self::request('foo/taylor')))->body,
+        );
+    }
+
+    public async function testRespondWithRouteRunsTheNamedRoute(
+    ): Awaitable<void> {
+        $router = new Router();
+        $router->get('target', async $_ ==> new Response('target', 200))
+            ->name('target');
+        $router->get(
+            'source',
+            async $_ ==> await $router->respondWithRoute('target'),
+        );
+        self::assertSame(
+            'target',
+            (await $router->dispatch(self::request('source')))->body,
+        );
+        self::assertSame(
+            'target',
+            (await $router->dispatchToRoute(self::request('target')))->body,
+        );
+    }
+
+    public function testToResponse(): void {
+        $request = self::request('foo');
+        $response = Router::toResponse($request, 'hello');
+        self::assertSame('hello', $response->body);
+        self::assertSame(
+            'text/html',
+            $response->headers['Content-Type'] ?? null,
+        );
+        $json = Router::toResponse($request, dict['a' => 1]);
+        self::assertSame('{"a":1}', $json->body);
+        $kept = new Response('kept', 201);
+        self::assertSame($kept, Router::toResponse($request, $kept));
+    }
+
+    public async function testSubstituteImplicitBindingsUsing(
+    ): Awaitable<void> {
+        $router = new Router();
+        $calls = new Ref(0);
+        $router->substituteImplicitBindingsUsing(
+            async ($_container, $route, $default) ==> {
+                $calls->value++;
+                await $default();
+                $route->setParameter('bar', 'replaced');
+            },
+        );
+        $router->get('foo/{bar}', self::echoParameter())
+            ->middleware((new SubstituteBindings($router))->middleware());
+        self::assertSame(
+            'replaced',
+            (await $router->dispatch(self::request('foo/taylor')))->body,
+        );
+        self::assertSame(1, $calls->value);
+    }
+
+    private static function resourceActions(): ResourceActions {
+        return shape(
+            'index' => self::handler(),
+            'create' => self::handler(),
+            'store' => self::handler(),
+            'show' => self::handler(),
+            'edit' => self::handler(),
+            'update' => self::handler(),
+            'destroy' => self::handler(),
+        );
     }
 
     private static function request(string $path): Request {
