@@ -14,6 +14,29 @@ use namespace Illuminate\{
     Validation,
 };
 
+final class ParityBroadcastEvent
+    implements \Illuminate\Contracts\Broadcasting\ShouldBroadcast {
+    public function broadcastOn(): vec<\Illuminate\Broadcasting\Channel> {
+        return vec[new \Illuminate\Broadcasting\Channel('parity')];
+    }
+}
+
+final class ParityFailingBroadcasts
+    implements \Illuminate\Contracts\Broadcasting\Factory {
+    public function connection(
+        ?string $_name = null,
+    ): \Illuminate\Contracts\Broadcasting\Broadcaster {
+        return new \Illuminate\Broadcasting\Broadcasters\NullBroadcaster();
+    }
+
+    public async function queue(
+        \Illuminate\Contracts\Broadcasting\ShouldBroadcast $_event,
+        ?\Hacklar\Transaction $_transaction = null,
+    ): Awaitable<void> {
+        throw new \RuntimeException('Broadcast failed');
+    }
+}
+
 final class ParityFormRequest extends Foundation\Http\FormRequest<string> {
     <<__Override>>
     protected function prepareForValidation(Http\Request $request): void {
@@ -519,16 +542,17 @@ async function laravel_parity_tests(): Awaitable<void> {
     $validation->field('date', vec[Validation\Validator::date()]);
     $validation->check();
 
-    $events = new Events\Dispatcher<string>();
+    $broadcasting = new \Illuminate\Container\Container();
+    $broadcasting->instance<\Illuminate\Contracts\Broadcasting\Factory>(
+        new ParityFailingBroadcasts(),
+    );
+    $events = new Events\Dispatcher<ParityBroadcastEvent>($broadcasting);
     $ordinary = new \HH\Lib\Ref(false);
-    $events->onBroadcast(async ($_event, $_tx) ==> {
-        throw new \RuntimeException('Broadcast failed');
-    });
     $events->listen(async $_ ==> {
         $ordinary->value = true;
     });
     try {
-        await $events->dispatch('event');
+        await $events->dispatch(new ParityBroadcastEvent());
     } catch (\RuntimeException $_) {
     }
     invariant(!$ordinary->value, 'Broadcast failures stop listener dispatch');

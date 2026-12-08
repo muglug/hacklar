@@ -16,12 +16,11 @@ async function event_dispatcher_test(): Awaitable<void> {
     $events->listen(async $event ==> {
         $seen->value[] = $event;
     });
-    $events->onBroadcast(async ($_event, $_tx) ==> {});
     invariant(
         $events->hasListeners() &&
-            \HH\Lib\C\count($events->getListeners()) === 2 &&
+            \HH\Lib\C\count($events->getListeners()) === 1 &&
             \HH\Lib\C\count($events->getRawListeners()) === 1,
-        'Listeners and broadcasts are reported',
+        'Listeners are reported',
     );
 
     $events->push('first');

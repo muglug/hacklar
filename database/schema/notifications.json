@@ -1,0 +1,12 @@
+{
+  "class_name": "Notifications",
+  "update_skip_fields": ["id", "type", "notifiable_type", "notifiable_id"],
+  "database_notification": true,
+  "morph_to": {
+    "notifiable": {
+      "type": "notifiable_type",
+      "key": "notifiable_id",
+      "targets": {"user": "users"}
+    }
+  }
+}

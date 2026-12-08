@@ -8,7 +8,9 @@ namespace Illuminate\Events;
  */
 /* HAKANA_IGNORE[UnusedClass] Laravel API. */
 final class NullDispatcher<T> extends Dispatcher<T> {
-    public function __construct(private Dispatcher<T> $dispatcher) {}
+    public function __construct(private Dispatcher<T> $dispatcher) {
+        parent::__construct();
+    }
 
     <<__Override>>
     public async function dispatch(
@@ -65,13 +67,6 @@ final class NullDispatcher<T> extends Dispatcher<T> {
     <<__Override>>
     public function forgetPushed(): void {
         $this->dispatcher->forgetPushed();
-    }
-
-    <<__Override>>
-    public function onBroadcast(
-        (function(T, ?\Hacklar\Transaction): Awaitable<void>) $broadcast,
-    ): void {
-        $this->dispatcher->onBroadcast($broadcast);
     }
 
     <<__Override>>

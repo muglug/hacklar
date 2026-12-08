@@ -3,54 +3,93 @@ namespace App;
 use namespace Hacklar;
 use type App\Views\{home, login};
 
-function broadcaster(
-): \Illuminate\Broadcasting\Broadcasters\PusherBroadcaster {
+/**
+ * Laravel's broadcasting config from the environment. BROADCAST_CONNECTION
+ * picks database (the default: lara_broadcasts, read by /broadcast/{channel}
+ * and /events), reverb (REVERB_URL, or REVERB_SCHEME, REVERB_HOST and
+ * REVERB_PORT, with REVERB_APP_ID, REVERB_APP_KEY and REVERB_APP_SECRET),
+ * log, or null (also named discard).
+ */
+function broadcastManager(
+    \Illuminate\Container\Container $services,
+    \Illuminate\Database\Connection $db,
+): \Illuminate\Broadcasting\BroadcastManager {
     $scheme = setting('REVERB_SCHEME', 'http');
     $host = setting('REVERB_HOST', '127.0.0.1');
     $port = setting('REVERB_PORT', '6001');
-    return new \Illuminate\Broadcasting\Broadcasters\PusherBroadcaster(
-        new Hacklar\CurlClient(),
-        setting('REVERB_URL', $scheme.'://'.$host.':'.$port),
-        setting('REVERB_APP_ID', ''),
-        setting('REVERB_APP_KEY', ''),
-        setting('REVERB_APP_SECRET', ''),
+    $url = setting('REVERB_URL', '');
+    if ($url !== '') {
+        $parts = \parse_url($url);
+        if ($parts is KeyedContainer<_, _>) {
+            $scheme = (string)($parts['scheme'] ?? $scheme);
+            $host = (string)($parts['host'] ?? $host);
+            $port = (string)($parts['port'] ?? ($scheme === 'https' ? 443 : 80));
+        }
+    }
+    $manager = new \Illuminate\Broadcasting\BroadcastManager(
+        $services,
+        shape(
+            'default' => setting('BROADCAST_CONNECTION', 'database'),
+            'connections' => dict[
+                'reverb' => shape(
+                    'driver' => 'reverb',
+                    'key' => setting('REVERB_APP_KEY', ''),
+                    'secret' => setting('REVERB_APP_SECRET', ''),
+                    'app_id' => setting('REVERB_APP_ID', ''),
+                    'options' => shape(
+                        'host' => $host,
+                        'port' => (int)$port,
+                        'scheme' => $scheme,
+                        'useTLS' => $scheme === 'https',
+                    ),
+                ),
+                'database' => shape('driver' => 'database'),
+                'log' => shape('driver' => 'log'),
+                'discard' => shape('driver' => 'null'),
+            ],
+        ),
+    );
+    $manager->extend('database', ($_, $_) ==> new DatabaseBroadcaster($db));
+    $manager->extend(
+        'log',
+        ($_, $_) ==> new \Illuminate\Broadcasting\Broadcasters\LogBroadcaster(
+            logger(),
+        ),
+    );
+    broadcastChannels($manager);
+    return $manager;
+}
+
+/**
+ * The channels a signed-in browser may join: the private and presence
+ * announcements channels, and its own user-<hash> channel. Presence
+ * members are identified by an opaque hash of the principal.
+ */
+function broadcastChannels(
+    \Illuminate\Broadcasting\BroadcastManager $manager,
+): void {
+    $manager->channel(
+        'announcements',
+        async ($user, $_) ==> $user is BrowserUser
+            ? dict['id' => $user->getAuthIdentifierForBroadcasting()]
+            : false,
+    );
+    $manager->channel(
+        'user-{member}',
+        async ($user, $parameters) ==> $user is BrowserUser &&
+            ($parameters['member'] ?? '') ===
+                $user->getAuthIdentifierForBroadcasting(),
     );
 }
 
-async function publishEventBroadcast(
+// The container's broadcasting factory, or one built from the environment.
+function broadcasting(
     \Illuminate\Database\Connection $db,
-    \Illuminate\Log\Logger $log,
-    Hacklar\BroadcastMessage $message,
-): Awaitable<void> {
-    switch (setting('BROADCAST_CONNECTION', 'database')) {
-        case 'reverb':
-            await broadcaster()->broadcast(
-                $message['channels'],
-                $message['event'],
-                $message['payload'],
-                $message['except_socket'] ?? null,
-            );
-            break;
-        case 'database':
-            $broadcast = new Hacklar\Broadcast($db);
-            $payload = \json_encode(shape(
-                'event' => $message['event'],
-                'data' => $message['payload'],
-            )) as string;
-            foreach ($message['channels'] as $channel)
-                await $broadcast->publish($channel, $payload);
-            break;
-        case 'log':
-            $log->log(Hacklar\LogLevel::INFO, 'Broadcast published', dict[
-                'event' => $message['event'],
-                'channels' => $message['channels'],
-            ]);
-            break;
-        case 'discard':
-            break;
-        default:
-            throw new \InvalidArgumentException('Unknown broadcast connection');
-    }
+): \Illuminate\Contracts\Broadcasting\Factory {
+    $services = \Illuminate\Container\Container::getInstance();
+    return $services->bound<\Illuminate\Contracts\Broadcasting\Factory>()
+        ? $services->get<\Illuminate\Contracts\Broadcasting\Factory>()
+        : broadcastManager($services, $db);
 }
 
 function runtimeRoutes(
@@ -355,33 +394,18 @@ function runtimeRoutes(
             )->interactions($r);
         },
     );
-    $routes->addRoute(Hacklar\Method::POST, '/broadcasting/auth', async $r ==> {
-        $user = await $browser->requireUser($r);
-        $input = $r->array();
-        $socket = $input['socket_id'] ?? null;
-        $channel = $input['channel_name'] ?? null;
-        if (!($channel is string) || !($socket is string))
-            throw new Hacklar\HttpError(
-                422,
-                'A channel and socket id are required',
-            );
-        $member = \hash('sha256', $user->id) as string;
-        if (
-            $channel !== 'private-announcements' &&
-            $channel !== 'private-user-'.$member &&
-            $channel !== 'presence-announcements'
-        ) throw new Hacklar\HttpError(403, 'Forbidden');
-        $reply = \Illuminate\Http\Response::json(
-            broadcaster()->authorize(
-                $socket,
-                $channel,
-                $member,
-                dict['id' => $member],
-            ),
-        );
-        $reply->headers['Cache-Control'] = 'no-store';
-        return $reply;
-    });
+    $services->get<\Illuminate\Broadcasting\BroadcastManager>()->routes(
+        shape(
+            'middleware' => vec[
+                async ($r, $next) ==> {
+                    $user = await $browser->requireUser($r);
+                    $r->setUserResolver(() ==> $user);
+                    return await $next($r);
+                },
+            ],
+        ),
+        $routes,
+    );
     $routes->addRoute(
         Hacklar\Method::GET,
         '/broadcast/{channel}',
@@ -402,7 +426,7 @@ function runtimeRoutes(
             if ((string)(int)$after !== $after || (int)$after < 0)
                 throw new Hacklar\HttpError(422, 'Invalid event cursor');
             $events = await (
-                new Hacklar\Broadcast(
+                new DatabaseBroadcaster(
                     $services->get<\Illuminate\Database\Connection>(),
                 )
             )->records($channel, (int)$after);
@@ -413,7 +437,7 @@ function runtimeRoutes(
     );
     $routes->get('/events', async $r ==> {
         await $browser->requireUser($r);
-        $broadcast = new Hacklar\Broadcast(
+        $broadcast = new DatabaseBroadcaster(
             $services->get<\Illuminate\Database\Connection>(),
         );
         return await $broadcast->stream(
@@ -715,9 +739,11 @@ function jobs(
     ?WorkflowStoreSelection $workflow = null,
     ?\Illuminate\Notifications\ChannelManager $notificationDelivery = null,
 ): Hacklar\JobQueue {
-    $events = new \Illuminate\Events\Dispatcher<string>();
-    $storeBroadcast =
-        setting('BROADCAST_CONNECTION', 'database') === 'database';
+    $broadcastServices = new \Illuminate\Container\Container();
+    $broadcastServices->instance<\Illuminate\Contracts\Broadcasting\Factory>(
+        broadcasting($db),
+    );
+    $events = new \Illuminate\Events\Dispatcher<Announcement>($broadcastServices);
     $log = logger();
     $packages = packages();
     $registry = $connections ?? $workflow['connections'] ?? queueConnections();
@@ -726,31 +752,10 @@ function jobs(
         ->withWorkflowEvents(
             $workflowEvents ?? workflowEvents($packages, $log),
         );
-    $broadcasts = new Hacklar\EventBroadcasts(
+    \Illuminate\Broadcasting\BroadcastEvent::register(
         $queue,
-        $message ==> publishEventBroadcast($db, $log, $message),
+        () ==> broadcasting($db),
     );
-    $broadcasts->register();
-    if ($storeBroadcast) {
-        $publisher = new Hacklar\Broadcast($db);
-        $events->listen(
-            $message ==> $publisher->publish('announcements', $message),
-        );
-    } else
-        $broadcasts->listen(
-            $events,
-            $message ==> shape(
-                'channels' =>
-                    vec['private-announcements', 'presence-announcements'],
-                'event' => 'Announcement',
-                'payload' => dict[
-                    'message' => $message,
-                    '__inertia' =>
-                        shape('props' => dict['announcement' => $message]),
-                ],
-            ),
-            true,
-        );
     if ($workflow is nonnull) {
         $driver = $workflow['driver'] ?? null;
         $stateDb = $workflow['database'] ?? null;
@@ -763,14 +768,23 @@ function jobs(
         else $queue->withWorkflowStore($stateDb as nonnull, $workflow['name']);
     }
     $packages->jobs($queue, $db);
-    ($notificationDelivery ?? notifications())->register($queue);
+    $channels = new \HH\Lib\Ref($notificationDelivery);
+    \Illuminate\Notifications\SendQueuedNotifications::register(
+        $queue,
+        () ==> {
+            $manager = $channels->value ??
+                notifications(\Illuminate\Container\Container::getInstance());
+            $channels->value = $manager;
+            return $manager;
+        },
+    );
     \Illuminate\Mail\SendQueuedMailable::register(
         $queue,
         $mail ?? mailFactory<>,
     );
     $queue->register('announce', async $message ==> {
         await cache($db)->put('last-announcement', $message, 3600);
-        await $events->dispatch($message);
+        await $events->dispatch(new Announcement($message));
     });
     $queue->workflowResult(
         'approval',

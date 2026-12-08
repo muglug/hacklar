@@ -3,8 +3,14 @@ namespace App;
 use namespace Hacklar;
 use type App\Views\{account_settings, confirm_email, recovery};
 
-final class BrowserUser {
+final class BrowserUser
+    implements \HackCompat\Broadcasting\BroadcastIdentifiable {
     public function __construct(public string $id, public ?string $email) {}
+
+    // Presence channels report an opaque hash of the principal.
+    public function getAuthIdentifierForBroadcasting(): string {
+        return \hash('sha256', $this->id) as string;
+    }
 
     public static async function find(
         Hacklar\Accounts $accounts,
@@ -440,38 +446,41 @@ function accountMail(
     return new AccountMail($email, $subject, $url, $token);
 }
 
+/**
+ * The notification channels: Laravel's mail channel over the container's
+ * mailer (or one built from the environment), and the example's sms
+ * (Telnyx) and slack channels. Queued text notifications are registered
+ * for the worker.
+ */
 function notifications(
-    ?(function(): \Illuminate\Contracts\Mail\Factory) $resolveMail = null,
-    ?(function(): \Illuminate\Encryption\Encrypter) $queueEncryption = null,
+    \Illuminate\Container\Container $services,
 ): \Illuminate\Notifications\ChannelManager {
-    $dispatcher = new \Illuminate\Notifications\ChannelManager(
-        $resolveMail,
-        $queueEncryption,
+    $manager = new \Illuminate\Notifications\ChannelManager($services);
+    $manager->extend(
+        'mail',
+        $s ==> new \Illuminate\Notifications\Channels\MailChannel(
+            $s->bound<\Illuminate\Contracts\Mail\Factory>()
+                ? $s->get<\Illuminate\Contracts\Mail\Factory>()
+                : mailManager($s),
+        ),
     );
-    foreach (vec['mail', 'sms', 'slack'] as $channel)
-        $dispatcher->channel($channel, () ==> notificationChannel($channel));
-    return $dispatcher;
-}
-
-function notificationChannel(string $name): Hacklar\NotificationChannel {
-    if ($name === 'mail') return new MailNotificationChannel(mailFactory<>);
-    $http = new Hacklar\CurlClient();
-    if ($name === 'slack') {
+    $manager->extend('sms', $_ ==> {
+        $key = setting('TELNYX_KEY', '');
+        $from = setting('SMS_FROM', '');
+        invariant($key !== '' && $from !== '', 'Configure TELNYX_KEY and SMS_FROM');
+        return new SmsChannel(new Hacklar\CurlClient(), $key, $from);
+    });
+    $manager->extend('slack', $_ ==> {
         invariant(
             setting('SLACK_BOT_TOKEN', '') !== '',
             'Configure SLACK_BOT_TOKEN',
         );
         return new \Laravel\Slack\SlackChannel(
-            slackBot($http, new Hacklar\Clock()),
+            slackBot(new Hacklar\CurlClient(), new Hacklar\Clock()),
         );
-    }
-    $key = setting('TELNYX_KEY', '');
-    $from = setting('SMS_FROM', '');
-    invariant(
-        $name === 'sms' && $key !== '' && $from !== '',
-        'Configure a supported notification channel',
-    );
-    return new Hacklar\SmsChannel($http, $key, $from);
+    });
+    QueuedTextNotification::register($manager->queuedNotifications());
+    return $manager;
 }
 
 function socialLogin(

@@ -868,6 +868,120 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
         return $byKey;
     }
 
+    public function createNotifications(
+        NotificationsNotifiableInsert $child,
+    ): Awaitable<int> {
+        return Notifications::insert(
+            $this->getConnection(),
+            Notifications::withNotifiable(
+                $child,
+                new NotificationsNotifiableUser($this),
+            ),
+        );
+    }
+
+    public function notifications(): NotificationsQuery {
+        return $this->notificationsRelation()->getQuery();
+    }
+
+    public function notificationsRelation(
+    ): \Illuminate\Database\Eloquent\Relations\MorphMany<
+        NotificationsFields,
+        Notifications,
+        Users,
+        NotificationsQuery,
+        int,
+        NotificationsNotifiableCreateAttributes,
+    > {
+        return new \Illuminate\Database\Eloquent\Relations\MorphMany<
+            NotificationsFields,
+            Notifications,
+            Users,
+            NotificationsQuery,
+            int,
+            NotificationsNotifiableCreateAttributes,
+        >(
+            Notifications::query($this->getConnection()),
+            $this,
+            NotificationsFields::notifiable_id,
+            'id',
+            () ==> ($this->getAttributes()['id'] ?? null) is null
+                ? null
+                : $this->getAttribute(#id),
+            'notifiable_type',
+            'user',
+            $attributes ==> Notifications::makeWithNotifiable(
+                $this->getConnection(),
+                $attributes,
+                new NotificationsNotifiableUser($this),
+            ),
+            $child ==> {
+                /* HAKANA_IGNORE[StrictObjectEquality] A related write must use the same attached executor. */
+                $same = $this->getConnection() === $child->getConnection();
+                invariant(
+                    $same,
+                    'A related model must use the same connection',
+                );
+                $child->notifiableRelation()
+                    ->associate(new NotificationsNotifiableUser($this));
+            },
+            $child ==> $child->save(),
+        );
+    }
+
+    public static async function loadNotifications(
+        Hacklar\Executor $db,
+        vec<Users> $parents,
+    ): Awaitable<dict<int, vec<Notifications>>> {
+        $groups = dict[];
+        foreach ($parents as $parent) {
+            if (($parent->getAttributes()['id'] ?? null) is nonnull)
+                $groups[$parent->getAttribute(#id)] = vec[];
+        }
+        foreach (\HH\Lib\Vec\chunk(\HH\Lib\Vec\keys($groups), 250) as $batch) {
+            $children = await Notifications::query($db)
+                ->where(#notifiable_type, 'user')
+                ->whereIn(#notifiable_id, $batch)
+                ->get();
+            foreach ($children as $item)
+                $groups[$item->getAttribute(#notifiable_id)][] = $item;
+        }
+        return $groups;
+    }
+
+    public static async function countNotifications(
+        Hacklar\Executor $db,
+        vec<Users> $parents,
+    ): Awaitable<dict<int, int>> {
+        $counts = dict[];
+        foreach ($parents as $parent) {
+            if (($parent->getAttributes()['id'] ?? null) is nonnull)
+                $counts[$parent->getAttribute(#id)] = 0;
+        }
+        if (\HH\Lib\C\is_empty($counts)) return $counts;
+        $foreign = Hacklar\Sql::identifier('notifiable_id');
+        $query = (
+            new \HackCompat\Database\ReportQuery('notifications', vec[
+                $foreign->then(Hacklar\Sql::raw(' AS relation_key')),
+                Hacklar\Sql::raw('COUNT(*) AS total'),
+            ])
+        )
+            ->where(
+                Hacklar\Sql::inList('notifiable_id', \HH\Lib\Vec\keys($counts)),
+            )
+            ->where(Hacklar\Sql::compare(
+                'notifiable_type',
+                Hacklar\Comparison::EQ,
+                'user',
+            ))
+            ->groupBy($foreign);
+        foreach (await $query->get($db) as $item) {
+            $counts[Hacklar\Value::integer($item['relation_key'] ?? null)] =
+                Hacklar\Value::integer($item['total'] ?? null);
+        }
+        return $counts;
+    }
+
     public function linkedNotes(
     ): \Illuminate\Database\Eloquent\Relations\MorphToMany<
         NotesFields,
@@ -950,6 +1064,8 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
                 return UsersRelations::following;
             case 'profileNote':
                 return UsersRelations::profileNote;
+            case 'notifications':
+                return UsersRelations::notifications;
             case 'linkedNotes':
                 return UsersRelations::linkedNotes;
             default:

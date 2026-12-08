@@ -57,5 +57,8 @@
       "foreign": "user_id",
       "table": "posts"
     }
+  },
+  "morph_many": {
+    "notifications": {"table": "notifications", "relation": "notifiable", "alias": "user"}
   }
 }

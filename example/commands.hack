@@ -744,11 +744,15 @@ function commands(
                 \JSON_FB_HACK_ARRAYS,
             );
             invariant($error is null, 'Expected JSON event data');
-            await broadcaster()->broadcast(
+            invariant($data is dict<_, _>, 'Expected a JSON object');
+            $payload = dict[];
+            foreach ($data as $key => $value) $payload[(string)$key] = $value;
+            $socket = $args[3] ?? null;
+            if ($socket is nonnull) $payload['socket'] = $socket;
+            await broadcasting($db)->connection()->broadcast(
                 vec[$args[0]],
                 $args[1],
-                $data,
-                $args[3] ?? null,
+                $payload,
             );
         },
     );
@@ -1208,12 +1212,12 @@ function commands(
         4,
         4,
         async $args ==> {
-            await notifications()->send(shape(
-                'channel' => $args[0],
-                'to' => $args[1],
-                'subject' => $args[2],
-                'text' => $args[3],
-            ));
+            await notifications(\Illuminate\Container\Container::getInstance())
+                ->sendNow(
+                    (new \Illuminate\Notifications\AnonymousNotifiable())
+                        ->route($args[0], $args[1]),
+                    new TextNotification(vec[$args[0]], $args[2], $args[3]),
+                );
         },
     );
     $console->command('slack:post CHANNEL REVIEW', 2, 2, async $args ==> {
@@ -1229,16 +1233,12 @@ function commands(
         async ($args, $io) ==> {
             await $io->out(
                 (
-                    await notifications()->enqueue(
+                    await notificationJob($args)->enqueue(
                         $defaultJobs(),
                         $db,
-                        shape(
-                            'channel' => $args[0],
-                            'to' => $args[1],
-                            'subject' => $args[2],
-                            'text' => $args[3],
-                        ),
-                        \time(),
+                        notifications(
+                            \Illuminate\Container\Container::getInstance(),
+                        )->queuedNotifications(),
                     )
                 ).
                 "\n",
@@ -1371,4 +1371,19 @@ function commands(
         }
     });
     return $console;
+}
+
+// The queued job of notify:queue CHANNEL RECIPIENT SUBJECT TEXT.
+function notificationJob(
+    vec<string> $args,
+): \Illuminate\Notifications\SendQueuedNotifications {
+    $notification =
+        new QueuedTextNotification(vec[$args[0]], $args[2], $args[3]);
+    $notification->id = \Illuminate\Support\Str::uuid();
+    return new \Illuminate\Notifications\SendQueuedNotifications(
+        (new \Illuminate\Notifications\AnonymousNotifiable())
+            ->route($args[0], $args[1]),
+        $notification,
+        vec[$args[0]],
+    );
 }

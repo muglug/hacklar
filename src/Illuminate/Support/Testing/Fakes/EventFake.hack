@@ -6,7 +6,9 @@ final class EventFake<T> extends \Illuminate\Events\Dispatcher<T> {
     private vec<T> $recorded = vec[];
     public function __construct(
         private ?(function(T): bool) $intercept = null,
-    ) {}
+    ) {
+        parent::__construct();
+    }
     <<__Override>>
     public async function dispatch(
         T $event,

@@ -1,114 +1,140 @@
 namespace Illuminate\Broadcasting\Broadcasters;
 
-use namespace HH\Lib\{C, Regex, Str};
-final class PusherBroadcaster {
+use namespace HH\Lib\{Str, Vec};
+use type HackCompat\Broadcasting\{Pusher, PusherApiErrorException};
+
+/**
+ * Laravel's Pusher broadcaster, also used for Reverb. The Pusher SDK is
+ * HackCompat\Broadcasting\Pusher, a client for the same HTTP API.
+ * Subscriptions are authorized for the request's channel_name and
+ * socket_id; a presence member's ID is the user's broadcast identifier.
+ */
+final class PusherBroadcaster extends Broadcaster {
+    use UsePusherChannelConventions;
+
+    // Create a new broadcaster instance.
     public function __construct(
-        private \Hacklar\HttpClient $http,
-        private string $endpoint,
-        private string $appId,
-        private string $key,
-        private string $secret,
-    ) {
-        invariant(
-            Regex\matches($appId, re'/^[A-Za-z0-9_-]+$/D') &&
-                Regex\matches($key, re'/^[A-Za-z0-9_-]+$/D') &&
-                $secret !== '',
-            'Configure broadcast application credentials',
+        protected Pusher $pusher,
+        protected bool $allowJsonp = false,
+    ) {}
+
+    // Resolve the authenticated user payload for an incoming connection request.
+    <<__Override>>
+    public async function resolveAuthenticatedUser(
+        \Illuminate\Http\Request $request,
+    ): Awaitable<mixed> {
+        $user = await parent::resolveAuthenticatedUser($request);
+        if ($user is null || $user === false) return null;
+        return $this->pusher->authenticateUser(self::socketId($request), $user);
+    }
+
+    // Authenticate the incoming request for a given channel.
+    public async function auth(
+        \Illuminate\Http\Request $request,
+    ): Awaitable<mixed> {
+        $name = self::channelName($request);
+        if ($name is null) throw self::accessDenied();
+        $channelName = $this->normalizeChannelName($name);
+        if (
+            $name === '' ||
+            (
+                $this->isGuardedChannel($name) &&
+                $this->retrieveUser($request, $channelName) is null
+            )
+        )
+            throw self::accessDenied();
+        return await $this->verifyUserCanAccessChannel($request, $channelName);
+    }
+
+    // Return the valid authentication response.
+    public async function validAuthenticationResponse(
+        \Illuminate\Http\Request $request,
+        mixed $result,
+    ): Awaitable<mixed> {
+        $name = self::channelName($request) ?? '';
+        if (Str\starts_with($name, 'private')) {
+            return $this->decodePusherResponse(
+                $request,
+                $this->pusher->authorizeChannel($name, self::socketId($request)),
+            );
+        }
+        $channelName = $this->normalizeChannelName($name);
+        $user = $this->retrieveUser($request, $channelName);
+        return $this->decodePusherResponse(
+            $request,
+            $this->pusher->authorizePresenceChannel(
+                $name,
+                self::socketId($request),
+                self::broadcastIdentifier($user),
+                $result,
+            ),
         );
     }
-    private function signature(string $text): string {
-        return \hash_hmac('sha256', $text, $this->secret) as string;
+
+    // Decode the given Pusher response.
+    protected function decodePusherResponse(
+        \Illuminate\Http\Request $request,
+        string $response,
+    ): mixed {
+        $decoded = \json_decode($response, true, 512, \JSON_FB_HACK_ARRAYS);
+        $callback = $request->input('callback');
+        if (!($callback is string) || $callback === '' || !$this->allowJsonp)
+            return $decoded;
+        return \Illuminate\Http\Response::json($decoded)
+            ->withCallback($callback);
     }
-    public static function validChannel(string $name): bool {
-        return Regex\matches($name, re'/^[A-Za-z0-9_=@,.;-]{1,164}$/D');
-    }
-    private static function channel(string $channel): void {
-        if (!self::validChannel($channel))
-            throw new \Hacklar\HttpError(422, 'Invalid channel name');
-    }
-    public static function validSocket(string $id): bool {
-        return Regex\matches($id, re'/^[0-9]+\.[0-9]+$/D');
-    }
-    private static function socket(string $id): void {
-        if (!self::validSocket($id))
-            throw new \Hacklar\HttpError(422, 'Invalid socket id');
-    }
-    // Call after checking the subscription policy. Presence identity is supplied
-    // by the application from the authenticated session.
-    public function authorize(
-        string $socket,
-        string $channel,
-        ?string $member = null,
-        dict<string, string> $info = dict[],
-    ): dict<string, string> {
-        self::socket($socket);
-        self::channel($channel);
-        $text = $socket.':'.$channel;
-        $data = dict[];
-        if (Str\starts_with($channel, 'presence-')) {
-            invariant(
-                $member is nonnull && $member !== '',
-                'Presence requires a member id',
-            );
-            $json = \json_encode(
-                dict['user_id' => $member, 'user_info' => $info],
-            ) as string;
-            $text .= ':'.$json;
-            $data['channel_data'] = $json;
-        } else if (!Str\starts_with($channel, 'private-'))
-            throw new \Hacklar\HttpError(
-                422,
-                'Expected a private or presence channel',
-            );
-        $data['auth'] = $this->key.':'.$this->signature($text);
-        return $data;
-    }
+
+    // Broadcast the given event.
     public async function broadcast(
         vec<string> $channels,
         string $event,
-        mixed $payload,
-        ?string $except = null,
+        dict<string, mixed> $payload = dict[],
     ): Awaitable<void> {
-        invariant(
-            !C\is_empty($channels) && C\count($channels) <= 100,
-            'Invalid channel count',
+        $socket = $payload['socket'] ?? null;
+        unset($payload['socket']);
+        $parameters = $socket is string ? dict['socket_id' => $socket] : dict[];
+        list($encrypted, $plain) = Vec\partition(
+            $this->formatChannels($channels),
+            $channel ==> Str\starts_with($channel, 'private-encrypted-'),
         );
-        foreach ($channels as $channel)
-            self::channel($channel);
-        invariant(
-            $event !== '' && Str\length($event) <= 200,
-            'Invalid event name',
-        );
-        $message = dict[
-            'name' => $event,
-            'channels' => $channels,
-            'data' => \json_encode($payload) as string,
-        ];
-        if ($except is nonnull) {
-            self::socket($except);
-            $message['socket_id'] = $except;
+        try {
+            foreach (Vec\chunk($plain, 100) as $chunk)
+                await $this->pusher->trigger(
+                    $chunk,
+                    $event,
+                    $payload,
+                    $parameters,
+                );
+            foreach ($encrypted as $channel)
+                await $this->pusher->trigger(
+                    vec[$channel],
+                    $event,
+                    $payload,
+                    $parameters,
+                );
+        } catch (PusherApiErrorException $e) {
+            throw new \Illuminate\Broadcasting\BroadcastException(
+                'Pusher error: '.$e->getMessage().'.',
+                (int)$e->getCode(),
+                $e,
+            );
         }
-        $body = \json_encode($message) as string;
-        $path = '/apps/'.$this->appId.'/events';
-        $query = 'auth_key='.
-            $this->key.
-            '&auth_timestamp='.
-            (string)\time().
-            '&auth_version=1.0&body_md5='.
-            \md5($body);
-        $url = Str\trim_right($this->endpoint, '/').
-            $path.
-            '?'.
-            $query.
-            '&auth_signature='.
-            $this->signature("POST\n".$path."\n".$query);
-        $reply = await $this->http->request(
-            'POST',
-            $url,
-            dict['Content-Type' => 'application/json'],
-            $body,
-        );
-        if ($reply['status'] < 200 || $reply['status'] >= 300)
-            throw new \Hacklar\BroadcastRejected($reply['status']);
+    }
+
+    // Get the Pusher SDK instance.
+    public function getPusher(): Pusher {
+        return $this->pusher;
+    }
+
+    // Set the Pusher SDK instance.
+    public function setPusher(Pusher $pusher): void {
+        $this->pusher = $pusher;
+    }
+
+    private static function socketId(\Illuminate\Http\Request $request): string {
+        $socket = $request->input('socket_id');
+        if (!($socket is string))
+            throw new \Hacklar\HttpError(422, 'Invalid socket id');
+        return $socket;
     }
 }
