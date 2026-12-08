@@ -12,6 +12,8 @@ final class EleAttributedItemQuery
     const vec<string> FIELDS = vec['id', 'name', 'secret', 'slug'];
     const vec<string> UPDATE_FIELDS = vec['id', 'name', 'secret', 'slug'];
     const vec<string> PRIMARY_KEY = vec['id'];
+    const type TInsert = EleAttributedItemInsert;
+    const type TUpdate = EleAttributedItemUpdate;
 
     private EleAttributedItem $model;
 
@@ -45,6 +47,12 @@ final class EleAttributedItemQuery
     protected function column<T>(
         \HH\EnumClass\Label<EleAttributedItemFields, Hacklar\Column<T>> $key,
     ): Hacklar\Column<T> {
+        return EleAttributedItemFields::valueOf($key);
+    }
+
+    protected function namedColumn(
+        \HH\EnumClass\Label<EleAttributedItemFields, Hacklar\NamedColumn> $key,
+    ): Hacklar\NamedColumn {
         return EleAttributedItemFields::valueOf($key);
     }
 

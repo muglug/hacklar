@@ -10,6 +10,8 @@ final class PostsQuery
         vec['id', 'user_id', 'title', 'rating', 'metadata'];
     const vec<string> UPDATE_FIELDS = vec['title', 'rating', 'metadata'];
     const vec<string> PRIMARY_KEY = vec['id'];
+    const type TInsert = PostsInsert;
+    const type TUpdate = PostsUpdate;
 
     private Posts $model;
 
@@ -38,6 +40,12 @@ final class PostsQuery
     protected function column<T>(
         \HH\EnumClass\Label<PostsFields, Hacklar\Column<T>> $key,
     ): Hacklar\Column<T> {
+        return PostsFields::valueOf($key);
+    }
+
+    protected function namedColumn(
+        \HH\EnumClass\Label<PostsFields, Hacklar\NamedColumn> $key,
+    ): Hacklar\NamedColumn {
         return PostsFields::valueOf($key);
     }
 

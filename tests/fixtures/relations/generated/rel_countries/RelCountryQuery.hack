@@ -10,6 +10,8 @@ final class RelCountryQuery
     const vec<string> FIELDS = vec['id', 'name', 'shortname'];
     const vec<string> UPDATE_FIELDS = vec['id', 'name', 'shortname'];
     const vec<string> PRIMARY_KEY = vec['id'];
+    const type TInsert = RelCountryInsert;
+    const type TUpdate = RelCountryUpdate;
 
     private RelCountry $model;
 
@@ -43,6 +45,12 @@ final class RelCountryQuery
     protected function column<T>(
         \HH\EnumClass\Label<RelCountryFields, Hacklar\Column<T>> $key,
     ): Hacklar\Column<T> {
+        return RelCountryFields::valueOf($key);
+    }
+
+    protected function namedColumn(
+        \HH\EnumClass\Label<RelCountryFields, Hacklar\NamedColumn> $key,
+    ): Hacklar\NamedColumn {
         return RelCountryFields::valueOf($key);
     }
 

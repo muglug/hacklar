@@ -10,6 +10,8 @@ final class RelUserQuery
     const vec<string> UPDATE_FIELDS =
         vec['id', 'email', 'country_id', 'position_id'];
     const vec<string> PRIMARY_KEY = vec['id'];
+    const type TInsert = RelUserInsert;
+    const type TUpdate = RelUserUpdate;
 
     private RelUser $model;
 
@@ -38,6 +40,12 @@ final class RelUserQuery
     protected function column<T>(
         \HH\EnumClass\Label<RelUserFields, Hacklar\Column<T>> $key,
     ): Hacklar\Column<T> {
+        return RelUserFields::valueOf($key);
+    }
+
+    protected function namedColumn(
+        \HH\EnumClass\Label<RelUserFields, Hacklar\NamedColumn> $key,
+    ): Hacklar\NamedColumn {
         return RelUserFields::valueOf($key);
     }
 

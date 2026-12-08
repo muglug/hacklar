@@ -9,6 +9,8 @@ final class FollowsQuery
     const vec<string> FIELDS = vec['follower_id', 'followed_id'];
     const vec<string> UPDATE_FIELDS = vec[];
     const vec<string> PRIMARY_KEY = vec['follower_id', 'followed_id'];
+    const type TInsert = FollowsInsert;
+    const type TUpdate = nothing;
 
     private Follows $model;
 
@@ -37,6 +39,12 @@ final class FollowsQuery
     protected function column<T>(
         \HH\EnumClass\Label<FollowsFields, Hacklar\Column<T>> $key,
     ): Hacklar\Column<T> {
+        return FollowsFields::valueOf($key);
+    }
+
+    protected function namedColumn(
+        \HH\EnumClass\Label<FollowsFields, Hacklar\NamedColumn> $key,
+    ): Hacklar\NamedColumn {
         return FollowsFields::valueOf($key);
     }
 

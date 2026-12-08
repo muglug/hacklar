@@ -2495,6 +2495,10 @@
       "git_blob": "d5733f35504bbc57df27e8fb09fc834c0600cc71",
       "sha256": "5ac5d2d0bf15c22652cee9cbd757022757efbaebc7a193115c8a7f5dcd502886"
     },
+    "src/Illuminate/Database/Query/JoinLateralClause.php": {
+      "git_blob": "1be31d29626a42f5bae58c1d990ba3911846abfb",
+      "sha256": "84dc349054e351b33365a2dacc431255ea07c83ed466dbd9c55d4b62acee2e4a"
+    },
     "src/Illuminate/Database/Query/Processors/MariaDbProcessor.php": {
       "git_blob": "7a549d57fc1de9256ac4b7bc235daa01a15199d1",
       "sha256": "c7e71526e3e64bb32c03e8b91a042f5c034147421bff90a0587101ec69ed087b"
@@ -136369,6 +136373,18 @@
           "signature": "function newParentQuery()"
         }
       }
+    },
+    "Illuminate\\Database\\Query\\JoinLateralClause": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Query/JoinLateralClause.php",
+      "line": 5,
+      "parents": [
+        "Illuminate\\Database\\Query\\JoinClause"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {}
     },
     "Illuminate\\Database\\Query\\Processors\\MariaDbProcessor": {
       "kind": "class",

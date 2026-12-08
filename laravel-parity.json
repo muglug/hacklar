@@ -5695,6 +5695,10 @@
       "hack": "src/Illuminate/Database/Query/JoinClause.hack",
       "php": "src/Illuminate/Database/Query/JoinClause.php"
     },
+    "Illuminate\\Database\\Query\\JoinLateralClause": {
+      "hack": "src/Illuminate/Database/Query/JoinLateralClause.hack",
+      "php": "src/Illuminate/Database/Query/JoinLateralClause.php"
+    },
     "Illuminate\\Database\\QueryException": {
       "hack": "src/Illuminate/Database/QueryException.hack",
       "php": "src/Illuminate/Database/QueryException.php"
@@ -5744,6 +5748,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "81d7b0f8021b93deed3078c9e1a60c77153a00a25034fc12922d33191cc60035",
+  "upstream_snapshot_sha256": "c64f534b4f20d9a7e77d24d16eac36ae046d9a623193f329ea0892661d123a75",
   "baseline": "laravel-parity-baseline.json"
 }

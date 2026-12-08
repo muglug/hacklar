@@ -14,10 +14,11 @@ type SchemaListing =
 
 /**
  * Laravel's query post-processor, reduced to what this port uses: the
- * schema builder's introspection rows become typed shapes. The typed query
- * builder hydrates its own results, so processInsertGetId and
- * processColumnListing, which serve Laravel's string-column builder, are
- * not ported; processSelect returns the rows unchanged, as Laravel's does.
+ * schema builder's introspection rows become typed shapes, and
+ * processInsertGetId() runs an insert and reads its id. The typed query
+ * builder hydrates its own results, so processColumnListing, which serves
+ * Laravel's string-column builder, is not ported; processSelect returns the
+ * rows unchanged, as Laravel's does.
  */
 <<__Sealed(MySqlProcessor::class, SQLiteProcessor::class)>>
 class Processor {
@@ -27,6 +28,27 @@ class Processor {
         vec<TRow> $results,
     ): vec<TRow> {
         return $results;
+    }
+
+    // Runs the insert and returns the auto-increment id, read on the
+    // connection that ran it. The sequence names a PostgreSQL sequence in
+    // Laravel and is unused here.
+    public async function processInsertGetId(
+        \Hacklar\Executor $db,
+        \Hacklar\Sql $sql,
+        ?string $_sequence = null,
+    ): Awaitable<int> {
+        $lastId = $db->dialect() === \Hacklar\Dialect::MYSQL
+            ? \Hacklar\Sql::raw('SELECT LAST_INSERT_ID() AS id')
+            : \Hacklar\Sql::raw('SELECT last_insert_rowid() AS id');
+        $insert = async (\Hacklar\Executor $executor) ==> {
+            await $executor->execute($sql);
+            $row = (await $executor->execute($lastId))['rows'][0] ?? dict[];
+            return \Hacklar\Value::integer($row['id'] ?? null);
+        };
+        if ($db is \Illuminate\Database\Connection)
+            return await $db->transaction($tx ==> $insert($tx));
+        return await $insert($db);
     }
 
     public function processSchemas(

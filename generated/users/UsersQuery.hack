@@ -9,6 +9,8 @@ final class UsersQuery
     const vec<string> FIELDS = vec['id', 'name', 'email', 'bio', 'score'];
     const vec<string> UPDATE_FIELDS = vec['name', 'email', 'bio', 'score'];
     const vec<string> PRIMARY_KEY = vec['id'];
+    const type TInsert = UsersInsert;
+    const type TUpdate = UsersUpdate;
 
     private Users $model;
 
@@ -37,6 +39,12 @@ final class UsersQuery
     protected function column<T>(
         \HH\EnumClass\Label<UsersFields, Hacklar\Column<T>> $key,
     ): Hacklar\Column<T> {
+        return UsersFields::valueOf($key);
+    }
+
+    protected function namedColumn(
+        \HH\EnumClass\Label<UsersFields, Hacklar\NamedColumn> $key,
+    ): Hacklar\NamedColumn {
         return UsersFields::valueOf($key);
     }
 

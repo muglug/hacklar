@@ -10,6 +10,8 @@ final class SecretsQuery
         vec['secret_key', 'contents', 'labels', 'metadata'];
     const vec<string> UPDATE_FIELDS = vec['contents', 'labels', 'metadata'];
     const vec<string> PRIMARY_KEY = vec['secret_key'];
+    const type TInsert = SecretsInsert;
+    const type TUpdate = SecretsUpdate;
     const dict<string, string> ENCRYPTED = dict[
         'contents' => 'string',
         'labels' => 'list',
@@ -43,6 +45,12 @@ final class SecretsQuery
     protected function column<T>(
         \HH\EnumClass\Label<SecretsFields, Hacklar\Column<T>> $key,
     ): Hacklar\Column<T> {
+        return SecretsFields::valueOf($key);
+    }
+
+    protected function namedColumn(
+        \HH\EnumClass\Label<SecretsFields, Hacklar\NamedColumn> $key,
+    ): Hacklar\NamedColumn {
         return SecretsFields::valueOf($key);
     }
 

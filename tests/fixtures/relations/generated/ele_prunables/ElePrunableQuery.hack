@@ -10,6 +10,8 @@ final class ElePrunableQuery
     const vec<string> FIELDS = vec['id', 'name', 'pruned'];
     const vec<string> UPDATE_FIELDS = vec['id', 'name', 'pruned'];
     const vec<string> PRIMARY_KEY = vec['id'];
+    const type TInsert = ElePrunableInsert;
+    const type TUpdate = ElePrunableUpdate;
 
     private ElePrunable $model;
 
@@ -43,6 +45,12 @@ final class ElePrunableQuery
     protected function column<T>(
         \HH\EnumClass\Label<ElePrunableFields, Hacklar\Column<T>> $key,
     ): Hacklar\Column<T> {
+        return ElePrunableFields::valueOf($key);
+    }
+
+    protected function namedColumn(
+        \HH\EnumClass\Label<ElePrunableFields, Hacklar\NamedColumn> $key,
+    ): Hacklar\NamedColumn {
         return ElePrunableFields::valueOf($key);
     }
 

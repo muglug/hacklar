@@ -1,11 +1,37 @@
 namespace Illuminate\Database\Query;
 
-use namespace HH\Lib\{C, Str, Vec};
+use namespace HH\Lib\{C, Dict, Str, Vec};
 use type HH\EnumClass\Label;
 
-// Builds queries against one table. Columns are enum class labels on the
-// table's generated fields class, so the typechecker rejects unknown columns
-// and mismatched values; raw fragments go through \Hacklar\Sql.
+// One projected column: a column of this query's table, compiled qualified
+// when the query joins other tables, or a checked expression.
+type SelectColumn = shape(?'column' => string, ?'expression' => \Hacklar\Sql);
+
+/**
+ * Builds queries against one table. Columns are enum class labels on the
+ * table's generated fields class, so the typechecker rejects unknown columns
+ * and mismatched values; raw fragments go through \Hacklar\Sql.
+ *
+ * Where Laravel takes a string column or table, this builder takes the
+ * typed form:
+ * - select() and addSelect() take this table's labels; selectRaw(),
+ *   selectExpression() and selectSub() add checked expressions with an alias.
+ * - Joins take the joined table's query (Users::query($db), aliased with
+ *   from()) and a callback that receives a typed JoinClause comparing this
+ *   table's labels with the joined table's; the *Where variants compare a
+ *   joined column with a value. *Sub and *Lateral take a query and alias.
+ * - from() aliases this table; fromSub() and fromRaw() replace it.
+ * - union() and unionAll() take another query. Orders, limits and offsets
+ *   set after a union apply to the whole union, as in Laravel.
+ * - Inserts and updateOrInsert() take the generated row shapes (TInsert and
+ *   TUpdate); insertUsing() takes column members and a query.
+ * - Bindings travel inside each \Hacklar\Sql fragment, so getRawBindings()
+ *   reports them by clause, but Laravel's setBindings(), addBinding() and
+ *   mergeBindings(), which pair "?" placeholders in string SQL with values,
+ *   have no counterpart.
+ * This table's labels compile unqualified in where clauses added before a
+ * join; add joins first when a filtered column name is ambiguous.
+ */
 abstract class Builder<TFields>
     implements \Illuminate\Contracts\Database\Query\Builder {
     use \Illuminate\Support\Traits\Conditionable;
@@ -14,9 +40,16 @@ abstract class Builder<TFields>
 
     abstract const string TABLE;
     abstract const vec<string> FIELDS;
+    // The generated shapes of an inserted row and of an update.
+    abstract const type TInsert as shape(...);
+    abstract const type TUpdate as shape(...);
     abstract protected function column<T>(
         Label<TFields, \Hacklar\Column<T>> $key,
     ): \Hacklar\Column<T>;
+    // A column of any type, for lists of mixed columns such as select().
+    abstract protected function namedColumn(
+        Label<TFields, \Hacklar\NamedColumn> $key,
+    ): \Hacklar\NamedColumn;
 
     protected vec<\Hacklar\Sql> $clauses = vec[];
     protected dict<string, \Hacklar\Direction> $orders = dict[];
@@ -37,6 +70,22 @@ abstract class Builder<TFields>
     // compiles them: no precedence grouping beyond havingNested.
     protected vec<(bool, \Hacklar\Sql)> $havings = vec[];
     private vec<(function(this): mixed)> $beforeQueryCallbacks = vec[];
+    // The projection; null selects every column of the table.
+    protected ?vec<SelectColumn> $columns = null;
+    // This table's alias, set by from().
+    protected ?string $alias = null;
+    // A subquery or raw expression that replaces the table, set by
+    // fromSub() and fromRaw().
+    protected ?\Hacklar\Sql $fromExpression = null;
+    // Each compiled join, in order.
+    protected vec<\Hacklar\Sql> $joins = vec[];
+    // Each union's query, with whether it is UNION ALL.
+    protected vec<(bool, \Hacklar\Sql)> $unions = vec[];
+    protected vec<\Hacklar\Sql> $unionOrders = vec[];
+    protected ?int $unionLimit = null;
+    protected ?int $unionOffset = null;
+    // The per-group row limit and its partition column, set by groupLimit().
+    protected ?(int, string) $groupLimit = null;
 
     public function __construct(protected \Hacklar\Executor $db) {}
 
@@ -110,11 +159,7 @@ abstract class Builder<TFields>
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): this {
         return $this->condition(
-            \Hacklar\Sql::compare(
-                $this->column($key)->name(),
-                $operator,
-                $value,
-            ),
+            $this->compareColumn($this->name($key), $operator, $value),
         );
     }
 
@@ -131,6 +176,14 @@ abstract class Builder<TFields>
             $low is nonnull && $high is nonnull,
             'BETWEEN needs two bounds',
         );
+        if ($this->isJoined())
+            return $this->condition(
+                $this->field($key)
+                    ->then(\Hacklar\Sql::raw(' BETWEEN '))
+                    ->then(\Hacklar\Sql::value(\Hacklar\Value::scalar($low)))
+                    ->then(\Hacklar\Sql::raw(' AND '))
+                    ->then(\Hacklar\Sql::value(\Hacklar\Value::scalar($high))),
+            );
         return $this->condition(
             \Hacklar\Sql::between($this->column($key)->name(), $low, $high),
         );
@@ -140,6 +193,12 @@ abstract class Builder<TFields>
         Label<TFields, \Hacklar\Column<T>> $key,
         string $pattern,
     ): this {
+        if ($this->isJoined())
+            return $this->condition(
+                $this->field($key)
+                    ->then(\Hacklar\Sql::raw(' LIKE '))
+                    ->then(\Hacklar\Sql::value($pattern)),
+            );
         return $this->condition(
             \Hacklar\Sql::like($this->column($key)->name(), $pattern),
         );
@@ -407,9 +466,7 @@ abstract class Builder<TFields>
         Label<TFields, \Hacklar\Column<T>> $column,
         vec<T> $values,
     ): this {
-        return $this->condition(
-            \Hacklar\Sql::inList($this->column($column)->name(), $values),
-        );
+        return $this->condition($this->inValues($this->name($column), $values));
     }
 
     protected function whereInSubquery<T as \HackCompat\Scalar>(
@@ -476,8 +533,21 @@ abstract class Builder<TFields>
     ): this {
         $next = $this;
         $name = $this->column($column)->name();
+        if (!C\is_empty($this->unions)) {
+            $next->unionOrders[] = \Hacklar\Sql::identifier($name)
+                ->then(self::directionSql($direction));
+            return $next;
+        }
         $next->orders[$name] = $direction;
         return $next;
+    }
+
+    private static function directionSql(
+        \Hacklar\Direction $direction,
+    ): \Hacklar\Sql {
+        return $direction === \Hacklar\Direction::ASC
+            ? \Hacklar\Sql::raw(' ASC')
+            : \Hacklar\Sql::raw(' DESC');
     }
 
     public function orderByJson<T as ?string>(
@@ -512,6 +582,11 @@ abstract class Builder<TFields>
     public function limit(int $value, int $offset = 0): this {
         invariant($value >= 0 && $offset >= 0, 'Negative limit or offset');
         $next = $this;
+        if (!C\is_empty($this->unions)) {
+            $next->unionLimit = $value;
+            $next->unionOffset = $offset;
+            return $next;
+        }
         $next->take = $value;
         $next->skip = $offset;
         return $next;
@@ -528,8 +603,11 @@ abstract class Builder<TFields>
         return $next;
     }
 
-    protected function select(\Hacklar\Sql $columns): \Hacklar\Sql {
-        return $this->getGrammar()->compileSelect(shape(
+    // The full SELECT of the given columns with this query's clauses, any
+    // group limit and any unions.
+    protected function selectSql(\Hacklar\Sql $columns): \Hacklar\Sql {
+        $grammar = $this->getGrammar();
+        $components = shape(
             'columns' => $columns,
             'distinct' => $this->distinct,
             'from' => $this->fromWhere(),
@@ -541,7 +619,23 @@ abstract class Builder<TFields>
             'lock' =>
                 $this->locking ? true : ($this->sharedLocking ? false : null),
             'timeout' => $this->timeout,
-        ));
+        );
+        $groupLimit = $this->groupLimit;
+        $sql = $groupLimit is null
+            ? $grammar->compileSelect($components)
+            : $grammar->compileGroupLimit(
+                $components,
+                $this->columnSql($groupLimit[1]),
+                $groupLimit[0],
+            );
+        if (C\is_empty($this->unions)) return $sql;
+        return $grammar->compileUnions(
+            $sql,
+            $this->unions,
+            $this->unionOrders,
+            $this->unionLimit,
+            $this->unionOffset,
+        );
     }
 
     protected function orderSql(): \Hacklar\Sql {
@@ -553,13 +647,8 @@ abstract class Builder<TFields>
         $orders = vec[];
         foreach ($this->orders as $column => $direction)
             $orders[] = (
-                $this->orderExpressions[$column] ??
-                \Hacklar\Sql::identifier($column)
-            )->then(
-                $direction === \Hacklar\Direction::ASC
-                    ? \Hacklar\Sql::raw(' ASC')
-                    : \Hacklar\Sql::raw(' DESC'),
-            );
+                $this->orderExpressions[$column] ?? $this->columnSql($column)
+            )->then(self::directionSql($direction));
         foreach ($this->rawOrders as $order)
             $orders[] = $order;
         return $orders;
@@ -567,13 +656,30 @@ abstract class Builder<TFields>
 
     protected function fromPredicate(\Hacklar\Sql $predicate): \Hacklar\Sql {
         $grammar = $this->getGrammar();
-        return $grammar->compileFrom(static::TABLE)
-            ->then($grammar->compileIndexHint($this->indexHint))
+        $expression = $this->fromExpression;
+        $alias = $this->alias;
+        if ($expression is nonnull) {
+            $from = $grammar->compileFromExpression($expression);
+        } else if ($alias is nonnull) {
+            $from = $grammar->compileFromExpression(
+                $grammar->compileTableAlias(static::TABLE, $alias),
+            );
+        } else {
+            $from = $grammar->compileFrom(static::TABLE);
+        }
+        return $from->then($grammar->compileIndexHint($this->indexHint))
+            ->then($grammar->compileJoins($this->joins))
             ->then($grammar->compileWheres($predicate));
     }
 
     public async function count(): Awaitable<int> {
         $builder = $this->applyBeforeQueryCallbacks();
+        if (!C\is_empty($builder->unions))
+            return \Hacklar\Value::integer(
+                await $builder->aggregateExpression(
+                    \Hacklar\Sql::raw('COUNT(*)'),
+                ),
+            );
         $r = await $builder->read(
             \Hacklar\Sql::raw('SELECT COUNT(*) AS n')
                 ->then($builder->fromWhere())
@@ -586,7 +692,7 @@ abstract class Builder<TFields>
         Label<TFields, \Hacklar\Column<T>> $key,
     ): Awaitable<int> {
         $field = \Hacklar\Sql::identifier($this->column($key)->name());
-        $value = await $this->aggregate(
+        $value = await $this->aggregateExpression(
             \Hacklar\Sql::raw('COUNT(DISTINCT ')->then($field)
                 ->then(\Hacklar\Sql::raw(')')),
         );
@@ -598,7 +704,7 @@ abstract class Builder<TFields>
         if ($builder->take === 0) return false;
         $result = await $builder->read(
             $builder->limit(1, $builder->skip ?? 0)
-                ->select(\Hacklar\Sql::raw('1')),
+                ->selectSql(\Hacklar\Sql::raw('1')),
         );
         return !C\is_empty($result['rows']);
     }
@@ -606,7 +712,7 @@ abstract class Builder<TFields>
     public async function sum<T as ?num>(
         Label<TFields, \Hacklar\Column<T>> $column,
     ): Awaitable<num> {
-        $value = await $this->aggregate(
+        $value = await $this->aggregateExpression(
             $this->aggregateField($column, \Hacklar\Sql::raw('SUM')),
         );
         return $value is null ? 0 : \Hacklar\Value::number($value);
@@ -615,7 +721,7 @@ abstract class Builder<TFields>
     public async function average<T as ?num>(
         Label<TFields, \Hacklar\Column<T>> $column,
     ): Awaitable<?float> {
-        $value = await $this->aggregate(
+        $value = await $this->aggregateExpression(
             $this->aggregateField($column, \Hacklar\Sql::raw('AVG')),
         );
         return $value is null ? null : \Hacklar\Value::decimalFloat($value);
@@ -637,7 +743,9 @@ abstract class Builder<TFields>
         Label<TFields, \Hacklar\Column<T>> $key,
         \Hacklar\Sql $function,
     ): Awaitable<?T> {
-        $value = await $this->aggregate($this->aggregateField($key, $function));
+        $value = await $this->aggregateExpression(
+            $this->aggregateField($key, $function),
+        );
         if ($value is null) return null;
         $column = $this->column($key);
         return $column->read(dict[$column->name() => $value]);
@@ -647,15 +755,22 @@ abstract class Builder<TFields>
         Label<TFields, \Hacklar\Column<T>> $key,
         \Hacklar\Sql $function,
     ): \Hacklar\Sql {
-        return $function->then(
-            \Hacklar\Sql::identifier($this->column($key)->name())->parens(),
-        );
+        return $function->then($this->field($key)->parens());
     }
 
-    protected async function aggregate(
+    // The first row's value of an aggregate expression; over the whole
+    // union when the query has unions.
+    protected async function aggregateExpression(
         \Hacklar\Sql $expression,
     ): Awaitable<mixed> {
         $builder = $this->applyBeforeQueryCallbacks();
+        if (!C\is_empty($builder->unions)) {
+            $union = await $builder->read(
+                $builder->getGrammar()
+                    ->compileUnionAggregate($expression, $builder->toSql()),
+            );
+            return $union['rows'][0]['stat_value'] ?? null;
+        }
         $result = await $builder->read(
             \Hacklar\Sql::raw('SELECT ')->then($expression)
                 ->then(\Hacklar\Sql::raw(' AS stat_value'))
@@ -739,7 +854,7 @@ abstract class Builder<TFields>
         $definition = $this->column($column);
         $builder = $this->applyBeforeQueryCallbacks();
         $result = await $builder->read(
-            $builder->select(\Hacklar\Sql::identifier($definition->name())),
+            $builder->selectSql($builder->columnSql($definition->name())),
         );
         $values = vec[];
         foreach ($result['rows'] as $row)
@@ -769,11 +884,8 @@ abstract class Builder<TFields>
     }
 
     public function toSql(): \Hacklar\Sql {
-        $fields = vec[];
-        foreach (static::FIELDS as $name)
-            $fields[] = \Hacklar\Sql::identifier($name);
-        return $this->applyBeforeQueryCallbacks()
-            ->select(\Hacklar\Sql::join($fields, \Hacklar\Sql::raw(', ')));
+        $builder = $this->applyBeforeQueryCallbacks();
+        return $builder->selectSql($builder->projection());
     }
 
     public function getBindings(): vec<\HackCompat\Scalar> {
@@ -985,7 +1097,7 @@ abstract class Builder<TFields>
         T $value,
         \Hacklar\Comparison $operator,
     ): \Hacklar\Sql {
-        return \Hacklar\Sql::compare($this->name($key), $operator, $value);
+        return $this->compareColumn($this->name($key), $operator, $value);
     }
 
     private function havingRange<T as ?num>(
@@ -1038,7 +1150,7 @@ abstract class Builder<TFields>
     private function field<T>(
         Label<TFields, \Hacklar\Column<T>> $key,
     ): \Hacklar\Sql {
-        return \Hacklar\Sql::identifier($this->name($key));
+        return $this->columnSql($this->name($key));
     }
 
     private static function operator(
@@ -1136,8 +1248,7 @@ abstract class Builder<TFields>
             C\is_empty($values)
                 ? \Hacklar\Sql::raw('1 = 1')
                 : \Hacklar\Sql::raw('NOT ')->then(
-                    \Hacklar\Sql::inList($this->name($column), $values)
-                        ->parens(),
+                    $this->inValues($this->name($column), $values)->parens(),
                 ),
         );
     }
@@ -1363,7 +1474,7 @@ abstract class Builder<TFields>
         $clauses = vec[];
         foreach ($keys as $key)
             $clauses[] =
-                \Hacklar\Sql::compare($this->name($key), $operator, $value);
+                $this->compareColumn($this->name($key), $operator, $value);
         return $clauses;
     }
 
@@ -1604,6 +1715,10 @@ abstract class Builder<TFields>
     }
 
     public function orderByRaw(\Hacklar\Sql $sql): this {
+        if (!C\is_empty($this->unions)) {
+            $this->unionOrders[] = $sql;
+            return $this;
+        }
         $this->rawOrders[] = $sql;
         return $this;
     }
@@ -1632,6 +1747,7 @@ abstract class Builder<TFields>
         $this->orders = dict[];
         $this->orderExpressions = dict[];
         $this->rawOrders = vec[];
+        $this->unionOrders = vec[];
         return $column is null ? $this : $this->orderBy($column, $direction);
     }
 
@@ -1643,12 +1759,20 @@ abstract class Builder<TFields>
 
     public function take(int $value): this {
         invariant($value >= 0, 'Negative limit');
+        if (!C\is_empty($this->unions)) {
+            $this->unionLimit = $value;
+            return $this;
+        }
         $this->take = $value;
         return $this;
     }
 
     public function skip(int $value): this {
         invariant($value >= 0, 'Negative offset');
+        if (!C\is_empty($this->unions)) {
+            $this->unionOffset = $value;
+            return $this;
+        }
         $this->skip = $value;
         return $this;
     }
@@ -1720,7 +1844,7 @@ abstract class Builder<TFields>
         $builder = $this->applyBeforeQueryCallbacks();
         $result = await $builder->read(
             (clone $builder)->take(1)
-                ->select(\Hacklar\Sql::identifier($definition->name())),
+                ->selectSql($builder->columnSql($definition->name())),
         );
         $row = C\first($result['rows']);
         return $row is null ? null : $definition->read($row);
@@ -1812,9 +1936,7 @@ abstract class Builder<TFields>
         Label<TFields, \Hacklar\Column<T>> $column,
         vec<int> $values,
     ): this {
-        return $this->condition(
-            \Hacklar\Sql::inList($this->name($column), $values),
-        );
+        return $this->condition($this->inValues($this->name($column), $values));
     }
 
     public function orWhereIntegerInRaw<T as ?int>(
@@ -1832,8 +1954,7 @@ abstract class Builder<TFields>
             C\is_empty($values)
                 ? \Hacklar\Sql::raw('1 = 1')
                 : \Hacklar\Sql::raw('NOT ')->then(
-                    \Hacklar\Sql::inList($this->name($column), $values)
-                        ->parens(),
+                    $this->inValues($this->name($column), $values)->parens(),
                 ),
         );
     }
@@ -1865,7 +1986,7 @@ abstract class Builder<TFields>
         $builder = $this->applyBeforeQueryCallbacks();
         $result = await $builder->read(
             (clone $builder)->take(2)
-                ->select(\Hacklar\Sql::identifier($definition->name())),
+                ->selectSql($builder->columnSql($definition->name())),
         );
         $count = C\count($result['rows']);
         if ($count === 0)
@@ -1881,7 +2002,9 @@ abstract class Builder<TFields>
         $builder = $this->applyBeforeQueryCallbacks();
         $result = await $builder->read(
             (clone $builder)->take(1)
-                ->select($expression->then(\Hacklar\Sql::raw(' AS lara_raw'))),
+                ->selectSql(
+                    $expression->then(\Hacklar\Sql::raw(' AS lara_raw')),
+                ),
         );
         $row = C\first($result['rows']);
         return $row is null ? null : ($row['lara_raw'] ?? null);
@@ -1917,6 +2040,738 @@ abstract class Builder<TFields>
         $sql = $this->toSql();
         return $this->getGrammar()
             ->substituteBindingsIntoRawSql($sql->text(), $sql->bindings());
+    }
+
+    protected function isJoined(): bool {
+        return !C\is_empty($this->joins);
+    }
+
+    // This query's table alias, or its table, which qualifies its columns.
+    protected function tableName(): string {
+        return $this->alias ?? static::TABLE;
+    }
+
+    // A column of this table, qualified once the query joins other tables.
+    protected function columnSql(string $name): \Hacklar\Sql {
+        return $this->isJoined()
+            ? \Hacklar\Sql::column($this->tableName(), $name)
+            : \Hacklar\Sql::identifier($name);
+    }
+
+    // The column qualified with this query's table or alias, or with $table
+    // when given, for typed clauses that span tables such as joins.
+    public function qualifiedColumn<T>(
+        Label<TFields, \Hacklar\Column<T>> $column,
+        ?string $table = null,
+    ): \Hacklar\Sql {
+        return \Hacklar\Sql::column(
+            $table ?? $this->tableName(),
+            $this->column($column)->name(),
+        );
+    }
+
+    private function compareColumn(
+        string $name,
+        \Hacklar\Comparison $operator,
+        \HackCompat\Scalar $value,
+    ): \Hacklar\Sql {
+        if (!$this->isJoined())
+            return \Hacklar\Sql::compare($name, $operator, $value);
+        $field = $this->columnSql($name);
+        if ($value is null && $operator === \Hacklar\Comparison::EQ)
+            return $field->then(\Hacklar\Sql::raw(' IS NULL'));
+        if ($value is null && $operator === \Hacklar\Comparison::NE)
+            return $field->then(\Hacklar\Sql::raw(' IS NOT NULL'));
+        return $field->then(self::operator($operator))
+            ->then(\Hacklar\Sql::value($value));
+    }
+
+    private function inValues(
+        string $name,
+        vec<\HackCompat\Scalar> $values,
+    ): \Hacklar\Sql {
+        if (!$this->isJoined()) return \Hacklar\Sql::inList($name, $values);
+        $list = C\is_empty($values)
+            ? \Hacklar\Sql::raw('NULL')
+            : \Hacklar\Sql::join(
+                Vec\map($values, $value ==> \Hacklar\Sql::value($value)),
+                \Hacklar\Sql::raw(', '),
+            );
+        return $this->columnSql($name)
+            ->then(\Hacklar\Sql::raw(' IN '))
+            ->then($list->parens());
+    }
+
+    // The SELECT list: the selected columns, or every column of the table.
+    protected function projection(): \Hacklar\Sql {
+        $columns = $this->columns;
+        if ($columns is null) return $this->allColumns();
+        return \Hacklar\Sql::join(
+            Vec\map(
+                $columns,
+                $column ==> $column['expression'] ??
+                    $this->columnSql($column['column'] ?? ''),
+            ),
+            \Hacklar\Sql::raw(', '),
+        );
+    }
+
+    protected function allColumns(): \Hacklar\Sql {
+        return \Hacklar\Sql::join(
+            Vec\map(static::FIELDS, $name ==> $this->columnSql($name)),
+            \Hacklar\Sql::raw(', '),
+        );
+    }
+
+    // Selects these columns of the table; no columns selects them all.
+    public function select(
+        Label<TFields, \Hacklar\NamedColumn> ...$columns
+    ): this {
+        $this->columns = null;
+        foreach ($columns as $column)
+            $this->addColumn(
+                shape('column' => $this->namedColumn($column)->name()),
+            );
+        return $this;
+    }
+
+    // Adds columns to the selection, skipping ones already selected.
+    public function addSelect(
+        Label<TFields, \Hacklar\NamedColumn> ...$columns
+    ): this {
+        foreach ($columns as $column)
+            $this->addColumn(
+                shape('column' => $this->namedColumn($column)->name()),
+            );
+        return $this;
+    }
+
+    // Adds a raw expression to the selection; its bindings travel with it.
+    public function selectRaw(\Hacklar\Sql $expression): this {
+        return $this->addColumn(shape('expression' => $expression));
+    }
+
+    // Adds "(subquery) AS alias" to the selection.
+    public function selectSub<TOther>(
+        Builder<TOther> $query,
+        string $as,
+    ): this {
+        return $this->selectRaw(
+            $this->getGrammar()->compileSubquery($query->toSql(), $as),
+        );
+    }
+
+    // Adds "(expression) AS alias" to the selection.
+    public function selectExpression(
+        \Illuminate\Contracts\Database\Query\Expression $expression,
+        string $as,
+    ): this {
+        $grammar = $this->getGrammar();
+        return $this->selectRaw(
+            $grammar->compileSubquery($expression->getValue($grammar), $as),
+        );
+    }
+
+    private function addColumn(SelectColumn $column): this {
+        $columns = $this->columns ?? vec[];
+        if (!C\contains($columns, $column)) $columns[] = $column;
+        $this->columns = $columns;
+        return $this;
+    }
+
+    // Laravel's from($table, $as): the table is the query's own, so this
+    // only sets its alias, or removes it with null. A query given as the
+    // table goes to fromSub().
+    public function from(?string $as = null): this {
+        $this->alias = $as;
+        $this->fromExpression = null;
+        return $this;
+    }
+
+    // Selects from "(subquery) AS alias"; this query's labels then name the
+    // subquery's columns.
+    public function fromSub<TOther>(Builder<TOther> $query, string $as): this {
+        $this->fromExpression =
+            $this->getGrammar()->compileSubquery($query->toSql(), $as);
+        $this->alias = $as;
+        return $this;
+    }
+
+    public function fromRaw(\Hacklar\Sql $expression): this {
+        $this->fromExpression = $expression;
+        $this->alias = null;
+        return $this;
+    }
+
+    // A raw expression for selectExpression() and other typed APIs.
+    public function raw(\Hacklar\Sql $value): Expression {
+        return new Expression($value);
+    }
+
+    // Joins the table of $table's query, under its from() alias if any; the
+    // callback adds the ON conditions. Laravel also takes the table name
+    // and one condition as strings. The joined query's own clauses are not
+    // used: join a filtered query with joinSub().
+    public function join<TJoined>(
+        Builder<TJoined> $table,
+        (function(JoinClause<TFields, TJoined>): mixed) $first,
+        string $type = 'inner',
+    ): this {
+        $join = $this->newJoinClause(
+            $this,
+            $type,
+            $table->joinedTable(),
+            $table,
+            $table->tableName(),
+        );
+        $first($join);
+        $this->joins[] = $this->getGrammar()->compileJoin($join);
+        return $this;
+    }
+
+    // Joins where a column of the joined table compares with a value.
+    public function joinWhere<TJoined, T as \HackCompat\Scalar>(
+        Builder<TJoined> $table,
+        Label<TJoined, \Hacklar\Column<T>> $first,
+        T $value,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+        string $type = 'inner',
+    ): this {
+        return $this->join(
+            $table,
+            $join ==> $join->where($first, $value, $operator),
+            $type,
+        );
+    }
+
+    // Joins "(subquery) AS alias"; the callback's joined labels name the
+    // subquery's columns.
+    public function joinSub<TJoined>(
+        Builder<TJoined> $query,
+        string $as,
+        (function(JoinClause<TFields, TJoined>): mixed) $first,
+        string $type = 'inner',
+    ): this {
+        $join = $this->newJoinClause(
+            $this,
+            $type,
+            $this->getGrammar()->compileSubquery($query->toSql(), $as),
+            $query,
+            $as,
+        );
+        $first($join);
+        $this->joins[] = $this->getGrammar()->compileJoin($join);
+        return $this;
+    }
+
+    // Joins a correlated "(subquery) AS alias" with LATERAL, on MySQL.
+    public function joinLateral<TJoined>(
+        Builder<TJoined> $query,
+        string $as,
+        string $type = 'inner',
+    ): this {
+        $join = $this->newJoinLateralClause(
+            $this,
+            $type,
+            $this->getGrammar()->compileSubquery($query->toSql(), $as),
+            $query,
+            $as,
+        );
+        $this->joins[] = $this->getGrammar()->compileJoin($join);
+        return $this;
+    }
+
+    public function leftJoinLateral<TJoined>(
+        Builder<TJoined> $query,
+        string $as,
+    ): this {
+        return $this->joinLateral($query, $as, 'left');
+    }
+
+    public function leftJoin<TJoined>(
+        Builder<TJoined> $table,
+        (function(JoinClause<TFields, TJoined>): mixed) $first,
+    ): this {
+        return $this->join($table, $first, 'left');
+    }
+
+    public function leftJoinWhere<TJoined, T as \HackCompat\Scalar>(
+        Builder<TJoined> $table,
+        Label<TJoined, \Hacklar\Column<T>> $first,
+        T $value,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): this {
+        return $this->joinWhere($table, $first, $value, $operator, 'left');
+    }
+
+    public function leftJoinSub<TJoined>(
+        Builder<TJoined> $query,
+        string $as,
+        (function(JoinClause<TFields, TJoined>): mixed) $first,
+    ): this {
+        return $this->joinSub($query, $as, $first, 'left');
+    }
+
+    public function rightJoin<TJoined>(
+        Builder<TJoined> $table,
+        (function(JoinClause<TFields, TJoined>): mixed) $first,
+    ): this {
+        return $this->join($table, $first, 'right');
+    }
+
+    public function rightJoinWhere<TJoined, T as \HackCompat\Scalar>(
+        Builder<TJoined> $table,
+        Label<TJoined, \Hacklar\Column<T>> $first,
+        T $value,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): this {
+        return $this->joinWhere($table, $first, $value, $operator, 'right');
+    }
+
+    public function rightJoinSub<TJoined>(
+        Builder<TJoined> $query,
+        string $as,
+        (function(JoinClause<TFields, TJoined>): mixed) $first,
+    ): this {
+        return $this->joinSub($query, $as, $first, 'right');
+    }
+
+    // A cross join, or an inner join with conditions when given a callback,
+    // as Laravel's crossJoin() with a first column does.
+    public function crossJoin<TJoined>(
+        Builder<TJoined> $table,
+        ?(function(JoinClause<TFields, TJoined>): mixed) $first = null,
+    ): this {
+        if ($first is nonnull) return $this->join($table, $first, 'cross');
+        $this->joins[] = $this->getGrammar()->compileJoin(
+            $this->newJoinClause(
+                $this,
+                'cross',
+                $table->joinedTable(),
+                $table,
+                $table->tableName(),
+            ),
+        );
+        return $this;
+    }
+
+    public function crossJoinSub<TJoined>(
+        Builder<TJoined> $query,
+        string $as,
+    ): this {
+        $grammar = $this->getGrammar();
+        $this->joins[] = $grammar->compileJoin(
+            $this->newJoinClause(
+                $this,
+                'cross',
+                $grammar->compileSubquery($query->toSql(), $as),
+                $query,
+                $as,
+            ),
+        );
+        return $this;
+    }
+
+    // MySQL's STRAIGHT_JOIN, which joins the tables in the written order.
+    public function straightJoin<TJoined>(
+        Builder<TJoined> $table,
+        (function(JoinClause<TFields, TJoined>): mixed) $first,
+    ): this {
+        return $this->join($table, $first, 'straight_join');
+    }
+
+    public function straightJoinWhere<TJoined, T as \HackCompat\Scalar>(
+        Builder<TJoined> $table,
+        Label<TJoined, \Hacklar\Column<T>> $first,
+        T $value,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): this {
+        return $this->joinWhere(
+            $table,
+            $first,
+            $value,
+            $operator,
+            'straight_join',
+        );
+    }
+
+    public function straightJoinSub<TJoined>(
+        Builder<TJoined> $query,
+        string $as,
+        (function(JoinClause<TFields, TJoined>): mixed) $first,
+    ): this {
+        return $this->joinSub($query, $as, $first, 'straight_join');
+    }
+
+    protected function newJoinClause<TJoined>(
+        Builder<TFields> $parentQuery,
+        string $type,
+        \Hacklar\Sql $table,
+        Builder<TJoined> $joined,
+        string $joinedName,
+    ): JoinClause<TFields, TJoined> {
+        return
+            new JoinClause($parentQuery, $type, $table, $joined, $joinedName);
+    }
+
+    protected function newJoinLateralClause<TJoined>(
+        Builder<TFields> $parentQuery,
+        string $type,
+        \Hacklar\Sql $expression,
+        Builder<TJoined> $joined,
+        string $joinedName,
+    ): JoinLateralClause<TFields, TJoined> {
+        return new JoinLateralClause(
+            $parentQuery,
+            $type,
+            $expression,
+            $joined,
+            $joinedName,
+        );
+    }
+
+    // This query's table reference for another query's join.
+    protected function joinedTable(): \Hacklar\Sql {
+        return
+            $this->getGrammar()->compileTableAlias(static::TABLE, $this->alias);
+    }
+
+    // Appends the query's rows with UNION, or UNION ALL when $all is true.
+    public function union<TOther>(
+        Builder<TOther> $query,
+        bool $all = false,
+    ): this {
+        $this->unions[] = tuple($all, $query->toSql());
+        return $this;
+    }
+
+    public function unionAll<TOther>(Builder<TOther> $query): this {
+        return $this->union($query, true);
+    }
+
+    // The first row's value of an aggregate over the columns, or over every
+    // row when none are given.
+    public function aggregate(
+        \HackCompat\Database\Aggregate $function,
+        Label<TFields, \Hacklar\NamedColumn> ...$columns
+    ): Awaitable<mixed> {
+        switch ($function) {
+            case \HackCompat\Database\Aggregate::Count:
+                $sql = \Hacklar\Sql::raw('COUNT(');
+                break;
+            case \HackCompat\Database\Aggregate::Sum:
+                $sql = \Hacklar\Sql::raw('SUM(');
+                break;
+            case \HackCompat\Database\Aggregate::Avg:
+                $sql = \Hacklar\Sql::raw('AVG(');
+                break;
+            case \HackCompat\Database\Aggregate::Min:
+                $sql = \Hacklar\Sql::raw('MIN(');
+                break;
+            case \HackCompat\Database\Aggregate::Max:
+                $sql = \Hacklar\Sql::raw('MAX(');
+                break;
+        }
+        if (C\is_empty($columns)) {
+            $sql = $sql->then(\Hacklar\Sql::raw('*'));
+        } else {
+            if ($this->distinct)
+                $sql = $sql->then(\Hacklar\Sql::raw('DISTINCT '));
+            $sql = $sql->then(\Hacklar\Sql::join(
+                Vec\map(
+                    $columns,
+                    $column ==>
+                        $this->columnSql($this->namedColumn($column)->name()),
+                ),
+                \Hacklar\Sql::raw(', '),
+            ));
+        }
+        return $this->aggregateExpression($sql->then(\Hacklar\Sql::raw(')')));
+    }
+
+    // The aggregate as a number: 0 for no result, and text read as an
+    // integer, or as a float when it has a decimal point.
+    public async function numericAggregate(
+        \HackCompat\Database\Aggregate $function,
+        Label<TFields, \Hacklar\NamedColumn> ...$columns
+    ): Awaitable<num> {
+        $result = await $this->aggregate($function, ...$columns);
+        if ($result is int || $result is float) return $result;
+        if (
+            $result is null ||
+            $result === false ||
+            $result === '' ||
+            $result === '0'
+        )
+            return 0;
+        $text = (string)\Hacklar\Value::scalar($result);
+        return Str\contains($text, '.') ? (float)$text : (int)$text;
+    }
+
+    // Laravel's base grammar compiles this as FOR UPDATE; only PostgreSQL
+    // has FOR NO KEY UPDATE.
+    public function lockForNoKeyUpdate(): this {
+        return $this->lockForUpdate();
+    }
+
+    // The connection's post-processor, or the dialect's when the builder
+    // runs on a transaction or scope.
+    public function getProcessor(
+    ): \Illuminate\Database\Query\Processors\Processor {
+        $db = $this->db;
+        if ($db is \Illuminate\Database\Connection)
+            return $db->getPostProcessor();
+        if ($db is \Hacklar\ReadWriteConnection)
+            return $db->writer()->getPostProcessor();
+        return $db->dialect() === \Hacklar\Dialect::MYSQL
+            ? new Processors\MySqlProcessor()
+            : new Processors\SQLiteProcessor();
+    }
+
+    // The bindings of each clause, keyed as Laravel's $bindings property.
+    public function getRawBindings(): dict<string, vec<\HackCompat\Scalar>> {
+        $bindings = (vec<\Hacklar\Sql> $parts) ==>
+            Vec\flatten(Vec\map($parts, $part ==> $part->bindings()));
+        $having = $this->havingClause();
+        $from = $this->fromExpression;
+        return dict[
+            'select' => $this->projection()->bindings(),
+            'from' => $from is null ? vec[] : $from->bindings(),
+            'join' => $bindings($this->joins),
+            'where' => $this->predicate()->bindings(),
+            'groupBy' => $bindings($this->groups),
+            'having' => $having is null ? vec[] : $having->bindings(),
+            'order' => $bindings($this->orderTerms()),
+            'union' => $bindings(Vec\map($this->unions, $union ==> $union[1])),
+            'unionOrder' => $bindings($this->unionOrders),
+        ];
+    }
+
+    // The bindings without expressions, which carry their own.
+    public function cleanBindings(
+        vec<mixed> $bindings,
+    ): vec<\HackCompat\Scalar> {
+        $clean = vec[];
+        foreach ($bindings as $binding) {
+            if ($binding is \Illuminate\Contracts\Database\Query\Expression)
+                continue;
+            $clean[] = $this->castBinding($binding);
+        }
+        return $clean;
+    }
+
+    // A binding as the driver takes it; Hack enums are already scalars.
+    protected function castBinding(mixed $value): \HackCompat\Scalar {
+        return \Hacklar\Value::scalar($value);
+    }
+
+    // Adds where clauses, such as another query's conditions, joined with
+    // AND. Laravel takes its where arrays and their bindings separately;
+    // each fragment here carries its bindings.
+    public function mergeWheres(vec<\Hacklar\Sql> $wheres): this {
+        foreach ($wheres as $where)
+            $this->condition($where);
+        return $this;
+    }
+
+    // Keeps the first $value rows of each $column group, in the query's
+    // order, as Laravel does for eager-load limits.
+    public function groupLimit<T>(
+        int $value,
+        Label<TFields, \Hacklar\Column<T>> $column,
+    ): this {
+        if ($value >= 0)
+            $this->groupLimit = tuple($value, $this->name($column));
+        return $this;
+    }
+
+    // Removes the row number that a group limit adds to each row.
+    protected function withoutGroupLimitKeys(
+        vec<\HackCompat\RawRow> $items,
+    ): vec<\HackCompat\RawRow> {
+        if ($this->groupLimit is null) return $items;
+        return Vec\map($items, $item ==> {
+            unset($item['laravel_row']);
+            return $item;
+        });
+    }
+
+    private function insertRow(
+        this::TInsert $row,
+    ): dict<string, \HackCompat\Scalar> {
+        return \Hacklar\Writes::fields(Shapes::toDict($row), static::FIELDS);
+    }
+
+    // Inserts the rows; Laravel also takes a single row.
+    public async function insert(vec<this::TInsert> $values): Awaitable<bool> {
+        if (C\is_empty($values)) return true;
+        $builder = $this->applyBeforeQueryCallbacks();
+        await $builder->db->execute(
+            $builder->getGrammar()->compileInsert(
+                static::TABLE,
+                Vec\map($values, $row ==> $builder->insertRow($row)),
+            ),
+        );
+        return true;
+    }
+
+    // Inserts the row and returns its auto-increment id.
+    public async function insertGetId(
+        this::TInsert $values,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        ?string $sequence = null,
+    ): Awaitable<int> {
+        $builder = $this->applyBeforeQueryCallbacks();
+        $sql = $builder->getGrammar()->compileInsertGetId(
+            static::TABLE,
+            $builder->insertRow($values),
+            $sequence,
+        );
+        return await $builder->getProcessor()
+            ->processInsertGetId($builder->db, $sql, $sequence);
+    }
+
+    // Inserts the rows, skipping ones that violate a unique key; returns
+    // the number inserted.
+    public async function insertOrIgnore(
+        vec<this::TInsert> $values,
+    ): Awaitable<int> {
+        if (C\is_empty($values)) return 0;
+        $builder = $this->applyBeforeQueryCallbacks();
+        $result = await $builder->db->execute(
+            $builder->getGrammar()->compileInsertOrIgnore(
+                static::TABLE,
+                Vec\map($values, $row ==> $builder->insertRow($row)),
+            ),
+        );
+        return $result['affected'];
+    }
+
+    // Inserts the rows, skipping conflicts on $uniqueBy (or any unique
+    // key), and returns the inserted rows' $returning columns, or every
+    // column when null. SQLite only, as in Laravel.
+    public async function insertOrIgnoreReturning(
+        vec<this::TInsert> $values,
+        ?vec<\HH\MemberOf<TFields, \Hacklar\NamedColumn>> $returning = null,
+        ?vec<\HH\MemberOf<TFields, \Hacklar\NamedColumn>> $uniqueBy = null,
+    ): Awaitable<vec<\HackCompat\RawRow>> {
+        if (C\is_empty($values)) return vec[];
+        if ($uniqueBy is nonnull && C\is_empty($uniqueBy))
+            throw new \InvalidArgumentException(
+                'The unique columns must not be empty.',
+            );
+        if ($returning is nonnull && C\is_empty($returning))
+            throw new \InvalidArgumentException(
+                'The returning columns must not be empty.',
+            );
+        $names = (vec<\HH\MemberOf<TFields, \Hacklar\NamedColumn>> $columns) ==>
+            Vec\map($columns, $column ==> $column->name());
+        $builder = $this->applyBeforeQueryCallbacks();
+        $result = await $builder->db->execute(
+            $builder->getGrammar()->compileInsertOrIgnoreReturning(
+                static::TABLE,
+                Vec\map($values, $row ==> $builder->insertRow($row)),
+                $returning is null ? static::FIELDS : $names($returning),
+                $uniqueBy is null ? null : $names($uniqueBy),
+            ),
+        );
+        return $result['rows'];
+    }
+
+    // Inserts the query's rows into the columns, or into every column when
+    // none are given; returns the number inserted.
+    public function insertUsing<TOther>(
+        vec<\HH\MemberOf<TFields, \Hacklar\NamedColumn>> $columns,
+        Builder<TOther> $query,
+    ): Awaitable<int> {
+        return $this->insertSelect($columns, $query, false);
+    }
+
+    public function insertOrIgnoreUsing<TOther>(
+        vec<\HH\MemberOf<TFields, \Hacklar\NamedColumn>> $columns,
+        Builder<TOther> $query,
+    ): Awaitable<int> {
+        return $this->insertSelect($columns, $query, true);
+    }
+
+    private async function insertSelect<TOther>(
+        vec<\HH\MemberOf<TFields, \Hacklar\NamedColumn>> $columns,
+        Builder<TOther> $query,
+        bool $ignore,
+    ): Awaitable<int> {
+        $builder = $this->applyBeforeQueryCallbacks();
+        $grammar = $builder->getGrammar();
+        $names = Vec\map($columns, $column ==> $column->name());
+        $select = $query->toSql();
+        $result = await $builder->db->execute(
+            $ignore
+                ? $grammar->compileInsertOrIgnoreUsing(
+                    static::TABLE,
+                    $names,
+                    $select,
+                )
+                : $grammar->compileInsertUsing(static::TABLE, $names, $select),
+        );
+        return $result['affected'];
+    }
+
+    // Updates the first row matching $attributes with $values, or inserts
+    // both when none matches. Laravel adds the attributes as where clauses
+    // to this query and also takes a callback for the values; this filters
+    // a copy.
+    public async function updateOrInsert(
+        this::TInsert $attributes,
+        ?this::TUpdate $values = null,
+    ): Awaitable<bool> {
+        $match = $this->insertRow($attributes);
+        $changes = $values is null
+            ? dict[]
+            : \Hacklar\Writes::fields(Shapes::toDict($values), static::FIELDS);
+        $query = clone $this;
+        foreach ($match as $name => $value)
+            $query->condition(
+                $query->compareColumn($name, \Hacklar\Comparison::EQ, $value),
+            );
+        if (!(await (clone $query)->exists())) {
+            $builder = $this->applyBeforeQueryCallbacks();
+            await $builder->db->execute(
+                $builder->getGrammar()->compileInsert(
+                    static::TABLE,
+                    vec[Dict\merge($match, $changes)],
+                ),
+            );
+            return true;
+        }
+        if (C\is_empty($changes)) return true;
+        return (await $query->limit(1)->updateRows($changes)) > 0;
+    }
+
+    // Updates the matching rows, without Eloquent's timestamps or scopes'
+    // write rules; returns the number changed.
+    protected async function updateRows(
+        dict<string, \HackCompat\Scalar> $values,
+    ): Awaitable<int> {
+        $builder = $this->applyBeforeQueryCallbacks();
+        $result = await $builder->db->execute(
+            $builder->getGrammar()->compileUpdate(shape(
+                'table' => static::TABLE,
+                'assignments' => \Hacklar\Writes::assignments($values),
+                'joins' => $builder->joins,
+                'where' => $builder->predicate(),
+                'limit' => $builder->take,
+                'rowids' => $builder->selectSql(
+                    \Hacklar\Sql::column($builder->tableName(), 'rowid'),
+                ),
+            )),
+        );
+        return $result['affected'];
+    }
+
+    // PostgreSQL's UPDATE ... FROM; MySQL and SQLite throw, as in Laravel.
+    public function updateFrom(this::TUpdate $_values): Awaitable<int> {
+        throw new \LogicException(
+            'This database engine does not support the updateFrom method.',
+        );
     }
 
     // Removes every row of the table, ignoring where clauses.

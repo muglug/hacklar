@@ -12,6 +12,8 @@ final class EleOrderedUuidItemQuery
     const vec<string> FIELDS = vec['id', 'name'];
     const vec<string> UPDATE_FIELDS = vec['name'];
     const vec<string> PRIMARY_KEY = vec['id'];
+    const type TInsert = EleOrderedUuidItemInsert;
+    const type TUpdate = EleOrderedUuidItemUpdate;
 
     private EleOrderedUuidItem $model;
 
@@ -45,6 +47,12 @@ final class EleOrderedUuidItemQuery
     protected function column<T>(
         \HH\EnumClass\Label<EleOrderedUuidItemFields, Hacklar\Column<T>> $key,
     ): Hacklar\Column<T> {
+        return EleOrderedUuidItemFields::valueOf($key);
+    }
+
+    protected function namedColumn(
+        \HH\EnumClass\Label<EleOrderedUuidItemFields, Hacklar\NamedColumn> $key,
+    ): Hacklar\NamedColumn {
         return EleOrderedUuidItemFields::valueOf($key);
     }
 

@@ -9,6 +9,8 @@ final class RelPostQuery
     const vec<string> FIELDS = vec['id', 'user_id', 'title'];
     const vec<string> UPDATE_FIELDS = vec['id', 'user_id', 'title'];
     const vec<string> PRIMARY_KEY = vec['id'];
+    const type TInsert = RelPostInsert;
+    const type TUpdate = RelPostUpdate;
 
     private RelPost $model;
 
@@ -37,6 +39,12 @@ final class RelPostQuery
     protected function column<T>(
         \HH\EnumClass\Label<RelPostFields, Hacklar\Column<T>> $key,
     ): Hacklar\Column<T> {
+        return RelPostFields::valueOf($key);
+    }
+
+    protected function namedColumn(
+        \HH\EnumClass\Label<RelPostFields, Hacklar\NamedColumn> $key,
+    ): Hacklar\NamedColumn {
         return RelPostFields::valueOf($key);
     }
 

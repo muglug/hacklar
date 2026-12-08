@@ -75,4 +75,66 @@ final class SQLiteGrammar extends Grammar {
                 return Sql::raw('BEGIN');
         }
     }
+
+    <<__Override>>
+    protected function wrapUnion(Sql $sql): Sql {
+        return Sql::raw('SELECT * FROM ')->then($sql->parens());
+    }
+
+    <<__Override>>
+    public function compileInsertOrIgnore(
+        string $table,
+        vec<dict<string, \HackCompat\Scalar>> $values,
+    ): Sql {
+        return $this->compileInsertWith(
+            Sql::raw('INSERT OR IGNORE INTO '),
+            $table,
+            $values,
+        );
+    }
+
+    <<__Override>>
+    public function compileInsertOrIgnoreReturning(
+        string $table,
+        vec<dict<string, \HackCompat\Scalar>> $values,
+        vec<string> $returning,
+        ?vec<string> $uniqueBy,
+    ): Sql {
+        $sql = $this->compileInsert($table, $values)
+            ->then(Sql::raw(' ON CONFLICT '));
+        if ($uniqueBy is nonnull)
+            $sql = $sql->then($this->columnize($uniqueBy)->parens())
+                ->then(Sql::raw(' '));
+        return $sql->then(Sql::raw('DO NOTHING RETURNING '))
+            ->then($this->columnize($returning));
+    }
+
+    <<__Override>>
+    public function compileInsertOrIgnoreUsing(
+        string $table,
+        vec<string> $columns,
+        Sql $query,
+    ): Sql {
+        return $this->compileInsertUsingWith(
+            Sql::raw('INSERT OR IGNORE INTO '),
+            $table,
+            $columns,
+            $query,
+        );
+    }
+
+    // SQLite has no UPDATE ... JOIN or UPDATE ... LIMIT, so joined or
+    // limited updates select the target rows by rowid.
+    <<__Override>>
+    public function compileUpdate(UpdateComponents $query): Sql {
+        if (C\is_empty($query['joins']) && ($query['limit'] ?? null) is null)
+            return parent::compileUpdate($query);
+        return Sql::raw('UPDATE ')->then(Sql::identifier($query['table']))
+            ->then(Sql::raw(' SET '))
+            ->then($query['assignments'])
+            ->then(Sql::raw(' WHERE '))
+            ->then(Sql::identifier('rowid'))
+            ->then(Sql::raw(' IN '))
+            ->then($query['rowids']->parens());
+    }
 }

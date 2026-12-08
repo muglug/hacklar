@@ -22,6 +22,8 @@ final class NotificationsQuery
     const vec<string> UPDATE_FIELDS =
         vec['data', 'read_at', 'created_at', 'updated_at'];
     const vec<string> PRIMARY_KEY = vec['id'];
+    const type TInsert = NotificationsInsert;
+    const type TUpdate = NotificationsUpdate;
 
     private Notifications $model;
 
@@ -55,6 +57,12 @@ final class NotificationsQuery
     protected function column<T>(
         \HH\EnumClass\Label<NotificationsFields, Hacklar\Column<T>> $key,
     ): Hacklar\Column<T> {
+        return NotificationsFields::valueOf($key);
+    }
+
+    protected function namedColumn(
+        \HH\EnumClass\Label<NotificationsFields, Hacklar\NamedColumn> $key,
+    ): Hacklar\NamedColumn {
         return NotificationsFields::valueOf($key);
     }
 
