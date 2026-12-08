@@ -1,8 +1,10 @@
 namespace Illuminate\Foundation\Http\Middleware;
 
 use namespace HH\Lib\{C, Str, Vec};
-final class PreventRequestForgery {
+/* HAKANA_IGNORE[MissingFinalOrAbstract] VerifyCsrfToken and ValidateCsrfToken extend it, as in Laravel. */
+class PreventRequestForgery {
     use \Illuminate\Support\InteractsWithTime;
+    use Concerns\ExcludesPaths;
     const string COOKIE = 'XSRF-TOKEN';
     // Paths and same-site trust applied to every instance, as configured
     // through the application's middleware settings.
@@ -10,16 +12,15 @@ final class PreventRequestForgery {
     private static bool $sameSiteAllowed = false;
 
     public function __construct(
-        private vec<string> $except = vec[],
-        private bool $allowSameSite = false,
+        protected vec<string> $except = vec[],
+        protected bool $allowSameSite = false,
     ) {}
 
     public async function handle(
         \Illuminate\Http\Request $request,
         \HackCompat\Handler $next,
     ): Awaitable<\Illuminate\Http\Response> {
-        foreach ($this->getExcludedPaths() as $path)
-            if (\fnmatch($path, $request->path)) return await $next($request);
+        if ($this->inExceptArray($request)) return await $next($request);
 
         $site = $request->headers['sec-fetch-site'] ?? '';
         $trusted = $site === 'same-origin' ||

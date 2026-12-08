@@ -23,6 +23,14 @@
       "git_blob": "b95710d51e0318dbd21ff985e1c3b5f1c97a6cb1",
       "sha256": "66f504b016664634717e02bb2d8622161e141cecf10aa9aeabe2fa921d03c7d0"
     },
+    "src/Illuminate/Auth/AuthenticationException.php": {
+      "git_blob": "e3da045bc9a0457498967e2ac0230786979a1375",
+      "sha256": "8a81c838a2473bc442daaba9797f8bb13fc93c4f867d3b08dc74951450914dcb"
+    },
+    "src/Illuminate/Auth/Console/ClearResetsCommand.php": {
+      "git_blob": "44432c229dc9e2377261cfbf9e10d75b09effa3d",
+      "sha256": "3a31f33955e9186ab924f56b9fb2b367828220b46352cb3597d37e2875cca0c5"
+    },
     "src/Illuminate/Auth/CreatesUserProviders.php": {
       "git_blob": "0c95d71441b9ba679079ba85bff5e843c43271ac",
       "sha256": "1b7f7a1bf26126093d55d26f385663fd567c9292f8c25a80de78dc84c0a22ff0"
@@ -43,9 +51,17 @@
       "git_blob": "33c537a6128ce0568a0d2d78a9349e9142b908f2",
       "sha256": "915e8e97e8d2d324c9311d2155b7bf5c5770a0df22d5973496be06ea2b9b95e8"
     },
+    "src/Illuminate/Auth/Events/CurrentDeviceLogout.php": {
+      "git_blob": "d7614a1e5afe63f5f97da62fcd60c356ef12e937",
+      "sha256": "cfda5df6ac169825113b24fb62cf69eb7a140909817e3973876038228a2af573"
+    },
     "src/Illuminate/Auth/Events/Failed.php": {
       "git_blob": "4b8800762f5049ab52dae6feed2c724d985d14e5",
       "sha256": "2a7dd6d6ea1b9da88297fe6757a1aad1d501b14e9ae738241cf093a0deff02ad"
+    },
+    "src/Illuminate/Auth/Events/Lockout.php": {
+      "git_blob": "d01c274d4de2039eef5de48f1a1da95449ac0d74",
+      "sha256": "9276a4cf3283876d70ebee7b230ab0c54098f0da11a77eed62ccb27c39ea7562"
     },
     "src/Illuminate/Auth/Events/Login.php": {
       "git_blob": "a403e1efad320d4765e1ab41f29a14a7792d6aa7",
@@ -55,9 +71,29 @@
       "git_blob": "3b7787ed38d5dac49eb51d292b467cb6d86445e4",
       "sha256": "69295e27b61fe8549fbe7f11f522ade41c4ea6b8b601e01af6cd20fc671a49db"
     },
+    "src/Illuminate/Auth/Events/OtherDeviceLogout.php": {
+      "git_blob": "fe3bd31f50a32351ba70ad1aa793ce01de7517be",
+      "sha256": "360deb0d124ee0a48c7abc30dab27f5be650b81d88116375c1a7887ce82ca2f8"
+    },
+    "src/Illuminate/Auth/Events/PasswordReset.php": {
+      "git_blob": "813a6e95f4a1c079ac4036973694b8a68d03b61e",
+      "sha256": "4f9133a9b61d5af540f1d7bfac0dbc6790ee015d0a368534df215fb4e93ba247"
+    },
+    "src/Illuminate/Auth/Events/PasswordResetLinkSent.php": {
+      "git_blob": "4153ba654b91516013e83e8de7b350b20611c2a5",
+      "sha256": "dd4816da8d1d42695c23a2e399dff9ce8537ef57e1a5612b0faa7f9bd3396bc3"
+    },
+    "src/Illuminate/Auth/Events/Registered.php": {
+      "git_blob": "7bd312088f4c4fefb1cdc60fc0ab271e01f5f5f3",
+      "sha256": "c024989d096f415230081bbdd77820dbeb1be72f9e310ea4aa50aecb996fc5b5"
+    },
     "src/Illuminate/Auth/Events/Validated.php": {
       "git_blob": "034016161182d915b82bae25e7c0e7f5cd30d83f",
       "sha256": "73924347fa7abbf265233ee7d2c04ae71da10d253d192ff113c308cfd7d9f7dc"
+    },
+    "src/Illuminate/Auth/Events/Verified.php": {
+      "git_blob": "609fc73cc5ce6a2928bb7f66f2205c9ef0532109",
+      "sha256": "0f01bc16d96a4c787e63dee96f81097d13e6809ee5154dcdb45782a37ffd8df3"
     },
     "src/Illuminate/Auth/GenericUser.php": {
       "git_blob": "da38c8a88c2211deeb050bd37e7ef83b446f2ae7",
@@ -67,9 +103,21 @@
       "git_blob": "41d98c2984efe3567c2f11dcbf8caa7fb3bf8602",
       "sha256": "449dc7fdef866e571d65ce9847c69a6686b059865ae763ef9970e0e7b128a063"
     },
+    "src/Illuminate/Auth/Listeners/SendEmailVerificationNotification.php": {
+      "git_blob": "12dfa6979396f0b6a12f54e05d715d7f35ddb369",
+      "sha256": "476267aee7165ee6f440a17cbd78c518ad450407a12975055641cd36216b90e8"
+    },
     "src/Illuminate/Auth/Middleware/Authenticate.php": {
       "git_blob": "30cf903610bcec40a7c2b13d1a6b73f0226c32a8",
       "sha256": "8880d6b7bcfa1ff93f93c86fd514cbc4243c7218b74f1cec662e0ccfc9d71e87"
+    },
+    "src/Illuminate/Auth/Middleware/AuthenticateWithBasicAuth.php": {
+      "git_blob": "00230191fc49cb65618b5e7db99333df4faaf50a",
+      "sha256": "c887b01d37c05720b3f046e63b73ac4225b4b7b2bdb196f64edbcc5ec734698e"
+    },
+    "src/Illuminate/Auth/Middleware/Authorize.php": {
+      "git_blob": "4a677bee29c61a23c0856eee67cab6673631259d",
+      "sha256": "36be2919c2da9c203f9e08561918726a10eb7730b59e67bb6fbab64e1ca986d0"
     },
     "src/Illuminate/Auth/Middleware/EnsureEmailIsVerified.php": {
       "git_blob": "227174df21483db3851b875d990ebbcf57c638d0",
@@ -78,6 +126,50 @@
     "src/Illuminate/Auth/Middleware/RedirectIfAuthenticated.php": {
       "git_blob": "212dd453f6ba80ce69705e4dce4661482bcc0190",
       "sha256": "7ec327dc78cd067f86a0bdb3ee4c5af1c00d7ab14aeb2a2fabdef41169f2b4df"
+    },
+    "src/Illuminate/Auth/Middleware/RequirePassword.php": {
+      "git_blob": "06fa9698efb12799de22c6c23e865433cc18fa8c",
+      "sha256": "ac1e629eb2fd19cd2ad7df140074621b0001c9d4a5e497ad2a6e34c2c60bae63"
+    },
+    "src/Illuminate/Auth/MustVerifyEmail.php": {
+      "git_blob": "3d79d38d170e071d540e97fc54b29bbb21d22170",
+      "sha256": "4a80ac1802a6f8da8d3ef13318caa9aece348cbc5f15519edb815751c00d5a6b"
+    },
+    "src/Illuminate/Auth/Notifications/ResetPassword.php": {
+      "git_blob": "f9b8c8d16886b06a96b68d1bcc71c24e98c0e0e8",
+      "sha256": "a17fa3645035bb2b01e8caf9e396b4b6e41e58f04b1580d0d376208c7b2f9292"
+    },
+    "src/Illuminate/Auth/Notifications/VerifyEmail.php": {
+      "git_blob": "0335ce006fe5b9de147f92a2d10b8ca75d05a5ae",
+      "sha256": "f2e981cdf93f437eb86ee987a954c0930e9ad02f788bbbdfdcba06daf7cebb1a"
+    },
+    "src/Illuminate/Auth/Passwords/CacheTokenRepository.php": {
+      "git_blob": "fab186ef55746fb09061bcabf994bf45df6291d5",
+      "sha256": "a0fe78dc0b8b6752028549c1e410619cbae40fc907b3b667a78060a53b34c03c"
+    },
+    "src/Illuminate/Auth/Passwords/CanResetPassword.php": {
+      "git_blob": "aff9c5bca940429f80fd357a2d0aa61651814d78",
+      "sha256": "b13e21923f19afa3f7d27913996b8c49da8d2e4790c8a4dbb5632b0d23b9bfea"
+    },
+    "src/Illuminate/Auth/Passwords/DatabaseTokenRepository.php": {
+      "git_blob": "7290152e2d6490fdb78eff43e6cc4bf6f0ea8dfa",
+      "sha256": "7807588b17de852f9e6c5c1731a0e45ab8fd96996c3c76074b9c05113d04782f"
+    },
+    "src/Illuminate/Auth/Passwords/PasswordBroker.php": {
+      "git_blob": "d955f3e42e1d88ac87f5777cd4c1321a37003c0a",
+      "sha256": "b491c7ab4e4bf5860d231f84792bf7472059f476a4ff2d40ef7fda68645c41d4"
+    },
+    "src/Illuminate/Auth/Passwords/PasswordBrokerManager.php": {
+      "git_blob": "6275933db4a0f3d3ed6a5aa68622d0b1c8145fb9",
+      "sha256": "a8e7ea4f45eab8d58d4ec29288f72bc064ff65d3db4caeb7bbfec51d01d62188"
+    },
+    "src/Illuminate/Auth/Passwords/TokenRepositoryInterface.php": {
+      "git_blob": "db8d63da64fae6556f325fe6cd06c54c836aa959",
+      "sha256": "36e94e063f07ad84e19555bb9796a25acdfc1c9359ef5b4bdee2156615166a1a"
+    },
+    "src/Illuminate/Auth/Recaller.php": {
+      "git_blob": "222a98d655db9f66259feba141b7363a32df5fcc",
+      "sha256": "dba53f8d72d180343fc0e2d74c41065dc31e525c46a21952f5595afd88c2c871"
     },
     "src/Illuminate/Auth/RequestGuard.php": {
       "git_blob": "e9f4bc74a3c8ede3c4ea4724f2763b5617d64757",
@@ -799,6 +891,10 @@
       "git_blob": "7c7bdde905ce8c607053bd1f704f73390ee31e1e",
       "sha256": "14ae39b1417952cf28a70699aa73514464e88ffa607f0deeb947fb402e903cf7"
     },
+    "src/Illuminate/Contracts/Auth/CanResetPassword.php": {
+      "git_blob": "3a67707ce61c067b6d8d6adf1c9fe5b03a770064",
+      "sha256": "af4aaebb8a63d982ca46d09b4045b9fc48b6eaff6e7acf0c6bf8481a3e4672ee"
+    },
     "src/Illuminate/Contracts/Auth/Factory.php": {
       "git_blob": "d5b04b5e639c13df18925a24040d10bbd0567ede",
       "sha256": "3c36cd877ee48f9b26d5fe500385627a7f2a6d86f4b78da29ef1f9813f5426b1"
@@ -810,6 +906,18 @@
     "src/Illuminate/Contracts/Auth/Middleware/AuthenticatesRequests.php": {
       "git_blob": "b782761f9c3a5f22f5155aa659998d8d50fbc319",
       "sha256": "319c442073906366258fe0cf0ac3073a788564246869c1e70f02f9bade0340a8"
+    },
+    "src/Illuminate/Contracts/Auth/MustVerifyEmail.php": {
+      "git_blob": "b716ecb4f7271b7b1007ca8e47d942be36358ff7",
+      "sha256": "ed65fdc0b44cfd0decd1c719a43583ddf1f0e6e921862a7011efc88c289cba5f"
+    },
+    "src/Illuminate/Contracts/Auth/PasswordBroker.php": {
+      "git_blob": "c6b202329e39f6e6abf2b1be30a2d06daa951f21",
+      "sha256": "05d8bf33cf040c5fde007b1ec4e4bf864c02b306fd9feda1d51a083c3cb0abf2"
+    },
+    "src/Illuminate/Contracts/Auth/PasswordBrokerFactory.php": {
+      "git_blob": "683a90308b842aaf33aa8aebfdec75151d21505b",
+      "sha256": "1ad7ecca77fc4bea66f2a0fcfe8517516681c7b33e12dcd49155dc038103e28d"
     },
     "src/Illuminate/Contracts/Auth/StatefulGuard.php": {
       "git_blob": "2448cf9b08b85092724c375c5daa988c17128be1",
@@ -2283,6 +2391,10 @@
       "git_blob": "5527b1c80b89ae5db5702e6cc6b899049ad57608",
       "sha256": "78408079c1d3cd57b2f793ee9715b816872233aa4ddb6501b4ecbad1de4c76fe"
     },
+    "src/Illuminate/Foundation/Http/Middleware/CheckForMaintenanceMode.php": {
+      "git_blob": "01a14b44bec0cd52b78d93d7e3f3b4ade1bc5320",
+      "sha256": "978de61092ddb5c3b51a677c5e90619b9ef29a1d198b66c5beaf760d71c131f9"
+    },
     "src/Illuminate/Foundation/Http/Middleware/Concerns/ExcludesPaths.php": {
       "git_blob": "941b2fec5cf9cf2c86415e1155e2086bd21e7826",
       "sha256": "5010dc15093c30bd6dad596838324e0cfdc48f90ff62f629102fd1d0c72785f6"
@@ -2310,6 +2422,18 @@
     "src/Illuminate/Foundation/Http/Middleware/TrimStrings.php": {
       "git_blob": "f329984cc0cdf5fbcca6182574abe49a0b2ca15f",
       "sha256": "50ae44c3fa8ff5ff06eb98ea696c7e10e94fd214112b33c5a1bc9957b59239eb"
+    },
+    "src/Illuminate/Foundation/Http/Middleware/ValidateCsrfToken.php": {
+      "git_blob": "544fa77d9a525195e066f30888f4416ed023b9fe",
+      "sha256": "15a057201bc7ad38759ae8215ba8e647d7561dc2f9489beac10bbe2ac9784714"
+    },
+    "src/Illuminate/Foundation/Http/Middleware/ValidatePostSize.php": {
+      "git_blob": "b1fe59b328d76caed9ea843807b87e1241dced4c",
+      "sha256": "48467f30cae885dffc2262434f47b0a2c3406137916b7c7b9b849ccbf2a044ba"
+    },
+    "src/Illuminate/Foundation/Http/Middleware/VerifyCsrfToken.php": {
+      "git_blob": "8c267c6b772975f7390fd911775fba9805d260f1",
+      "sha256": "7229905352d37203c36265502bcc5b161830b3a653c0b80440c9a47d7513553c"
     },
     "src/Illuminate/Foundation/PackageManifest.php": {
       "git_blob": "c899e9a2f15cf5ec9c782ef58ef422629f890110",
@@ -2451,6 +2575,18 @@
       "git_blob": "eac85dc71d27499a48e0f9a7c9fbfd6c7e4207a2",
       "sha256": "b39375cf10a990ae9c30403db0e47e44e82c95457e60cac1d3e88f4a0e977dac"
     },
+    "src/Illuminate/Http/Client/Events/ConnectionFailed.php": {
+      "git_blob": "94c829e56452e54bd0dde3dea573f6a569654a8c",
+      "sha256": "1febe34989fce8b08cb021f30877a9789d37506eee9ede0f7204ae9c48379ec8"
+    },
+    "src/Illuminate/Http/Client/Events/RequestSending.php": {
+      "git_blob": "f92c5c1438c068e7654b11e4aa0ecc443b2e23bb",
+      "sha256": "5ac260c3bb48c424e7e51030820c3adad695e7a94ad811a6db6d5784be7c6fd2"
+    },
+    "src/Illuminate/Http/Client/Events/ResponseReceived.php": {
+      "git_blob": "82db448371ff91f3ff407a83a2a296281fe695c8",
+      "sha256": "5dde582f967bad5fce4d46c0e39a1bf282ff4bdee93fd854e09e2ca847d0ca49"
+    },
     "src/Illuminate/Http/Client/Factory.php": {
       "git_blob": "322d857e6968ff2c141a7846e90529d8e00d906b",
       "sha256": "40a36797457a530e451dc577c5d5e559980dc0011239a850bdec98ebaf5d6273"
@@ -2507,6 +2643,14 @@
       "git_blob": "ffa6d795b4f5c4a04f26fb73aa1495c7be52e99d",
       "sha256": "473e663a1dca5a936357eebfd739cf136c8f1bc0d82757141310382d2e3e8f95"
     },
+    "src/Illuminate/Http/Exceptions/MalformedUrlException.php": {
+      "git_blob": "c720997d18b028006fc87f2aed50518be2ac78ae",
+      "sha256": "884de1db2af569dfeca1ab405b3c43a8e9f6ab9d2558c83e3bd9ceaa096809d6"
+    },
+    "src/Illuminate/Http/Exceptions/OriginMismatchException.php": {
+      "git_blob": "49c5a17e6b73f926447b973ef555df50eca99b33",
+      "sha256": "75cda8e45b0483f8720a8bb350b29e50e793d49c68120459e1720c48faa1d76f"
+    },
     "src/Illuminate/Http/Exceptions/PostTooLargeException.php": {
       "git_blob": "e317448f02bb731d247864273ca04552e9ce842f",
       "sha256": "fd1e6d2ad8549ca5c8ae1ce0d6f7273fc7ad05c9fd2cc8f9aebd82b839e32bf1"
@@ -2523,9 +2667,29 @@
       "git_blob": "686c006421409d9219fbf995041de20e9c5ed8fb",
       "sha256": "7ef6a6e4103e03015bc002f7297f2d5b5a707780377758741f169a32e25ac6c2"
     },
+    "src/Illuminate/Http/Middleware/AddLinkHeadersForPreloadedAssets.php": {
+      "git_blob": "b16b3c1bff255f7fe7029d387d4d8bcef4c8091b",
+      "sha256": "2d342bede2f6d5379a1987704ac577863af0ec66cdee8fed2f1be605511b84bd"
+    },
+    "src/Illuminate/Http/Middleware/CheckResponseForModifications.php": {
+      "git_blob": "2a93e21d9beeaabf470786e12ccc8ef6d9ef1494",
+      "sha256": "a1015560c669625591bdf5dc6e9f55285bc834a049b9f4fb15414ad96f1b5096"
+    },
+    "src/Illuminate/Http/Middleware/FrameGuard.php": {
+      "git_blob": "66edce445b87dee49aeed47d53087684b71c564e",
+      "sha256": "59f7e4eae86613ba276d66dc3b5b0109a06efd8dfe137c5d4ec8189407d74619"
+    },
     "src/Illuminate/Http/Middleware/HandleCors.php": {
       "git_blob": "efabddeb6f5d114621aa0164326d404627a601b5",
       "sha256": "f1502dada73c1ccd26c4c8bcb2703d2320c9a000de052b26a704fa9ed59e58e4"
+    },
+    "src/Illuminate/Http/Middleware/PrefersJsonResponses.php": {
+      "git_blob": "2a930d7fa890d19a886dae346b76450c459aa5cb",
+      "sha256": "b78c5701b4c7536f96395fc7d891b5347aa2d18f32ad82e760ddb48b3ee1b9e4"
+    },
+    "src/Illuminate/Http/Middleware/SetCacheHeaders.php": {
+      "git_blob": "51239551315a0c7fd2978d169f02271aba2405d1",
+      "sha256": "ebf7ad2a66d46524a250837f7c7c8d30c49204fa1e792ce8f0efdec3879b8ec1"
     },
     "src/Illuminate/Http/Middleware/TrustHosts.php": {
       "git_blob": "7cf7c7b6e8e929f860159d14d9ee997f1c820efd",
@@ -2534,6 +2698,14 @@
     "src/Illuminate/Http/Middleware/TrustProxies.php": {
       "git_blob": "c4f334d21e21b1d605ea7a744a526db0d2b9d641",
       "sha256": "1af66e72a59841e7e4061da19ac06a090b5862b5a7cca284ab51820eaf52e350"
+    },
+    "src/Illuminate/Http/Middleware/ValidatePathEncoding.php": {
+      "git_blob": "3c4567bea0246808e1abf9f94de24c50ae7ddd2d",
+      "sha256": "abbdf94fcce217b62d0d3105611ef1e5d951635fd34a119c77a786fe03cc8993"
+    },
+    "src/Illuminate/Http/Middleware/ValidatePostSize.php": {
+      "git_blob": "8b3519c9284250c4f00d20230cf22357bad65bc2",
+      "sha256": "19a9236f8f1cc49fc30b21a43002e1cb3324065e3dda382b275337cbaab06677"
     },
     "src/Illuminate/Http/RedirectResponse.php": {
       "git_blob": "ee1e64a26472b0a2270a10f0810f9407d52efa75",
@@ -3579,9 +3751,25 @@
       "git_blob": "c17374cef7c6fc0029d54a301a51660826ca6208",
       "sha256": "e21d382380275a09a156c7dbf3dc9359289816ab56b1d85679ef1bcfe05b347f"
     },
+    "src/Illuminate/Routing/Events/PreparingResponse.php": {
+      "git_blob": "f99367ba9a41ea44998f1ac2c528ddd07d49794a",
+      "sha256": "a2ec219715068fc54d3156bbe0d7ffcd822b27935f450b771d3dd8099e379a46"
+    },
+    "src/Illuminate/Routing/Events/ResponsePrepared.php": {
+      "git_blob": "940d2cc4c5204799de2ea5e79fbc99c0f2ee29f3",
+      "sha256": "69b1e420b0179df1fe4c1923cafd23219243ecd6551a948476126d9463fe47a3"
+    },
     "src/Illuminate/Routing/Events/RouteMatched.php": {
       "git_blob": "503ddb438ae1f37d0cb2d8e91d64df73faa77102",
       "sha256": "56eeebdc923d3c694f90a44add4d43171715da86f4e86659cce1b4cd00d3f266"
+    },
+    "src/Illuminate/Routing/Events/Routing.php": {
+      "git_blob": "a97a817cfb319058f5d04c04b4b13ffbb3363846",
+      "sha256": "9a9a31d4d94583ad8162a90fae57b56f89fd5354918281471c59aaa106640c16"
+    },
+    "src/Illuminate/Routing/Exceptions/BackedEnumCaseNotFoundException.php": {
+      "git_blob": "d637551f401b1bdbe20c6c4c9413026382137259",
+      "sha256": "9dc5eadd53b0f78256e92629512713e2b8c7bfcc55c29e1c7bb8bb0c9b05d038"
     },
     "src/Illuminate/Routing/Exceptions/InvalidSignatureException.php": {
       "git_blob": "e7c9c899d60e3ed33dd0a30a8c42960ba5e4cae0",
@@ -3590,6 +3778,14 @@
     "src/Illuminate/Routing/Exceptions/MissingRateLimiterException.php": {
       "git_blob": "3b71c444b837817deffd8bf40befe6bf2496315a",
       "sha256": "8b8561ae9eeb2aee3ab411df98ae3349a63b7de07813aa12eed9ff414e65dfa6"
+    },
+    "src/Illuminate/Routing/Exceptions/StreamedResponseException.php": {
+      "git_blob": "6173aed01421f3686663b91b825671e69a1c7eaa",
+      "sha256": "961c39fd57cfa6539bc843f81b3df9527cad8a660be4b8112989073c9fc71e45"
+    },
+    "src/Illuminate/Routing/Exceptions/UrlGenerationException.php": {
+      "git_blob": "c83a94a53d4b1ddf6aba8c670e5a522ee5fded09",
+      "sha256": "e1b79369d4f6e6903a1a81d8653eb6a1333df9a701e7f91a286b2741cff06171"
     },
     "src/Illuminate/Routing/FiltersControllerMiddleware.php": {
       "git_blob": "ba14d653e60ffeca40cc74f13538c949778180b0",
@@ -3622,6 +3818,10 @@
     "src/Illuminate/Routing/PendingSingletonResourceRegistration.php": {
       "git_blob": "c9ff6c7539e8c54a8b233311e42184bd81508add",
       "sha256": "9748679c28a57d520579fdbb8c3755c2e03da5a2360f6c17cf1f9f71e2dab8de"
+    },
+    "src/Illuminate/Routing/RedirectController.php": {
+      "git_blob": "1073658fc977d9b29a1ba5b2bd47f4bc98077ce5",
+      "sha256": "1b59037dca6b526664f05e6bae03d26ba49235ad36665d183c2f9b6d4387100e"
     },
     "src/Illuminate/Routing/Redirector.php": {
       "git_blob": "1b9a62a57aa9b46e7af00144e90d9d69ccc72211",
@@ -6960,6 +7160,145 @@
         "Illuminate\\Contracts\\Auth\\StatefulGuard"
       ]
     },
+    "Illuminate\\Auth\\AuthenticationException": {
+      "kind": "class",
+      "path": "src/Illuminate/Auth/AuthenticationException.php",
+      "line": 8,
+      "parents": [
+        "Exception"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Auth\\AuthenticationException",
+          "path": "src/Illuminate/Auth/AuthenticationException.php",
+          "line": 38,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "message",
+              "type": "",
+              "optional": true,
+              "default": "'Unauthenticated.'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "guards",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "redirectTo",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct($message = 'Unauthenticated.', array $guards = [], $redirectTo = null)"
+        },
+        "guards": {
+          "origin": "Illuminate\\Auth\\AuthenticationException",
+          "path": "src/Illuminate/Auth/AuthenticationException.php",
+          "line": 51,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function guards()"
+        },
+        "redirectTo": {
+          "origin": "Illuminate\\Auth\\AuthenticationException",
+          "path": "src/Illuminate/Auth/AuthenticationException.php",
+          "line": 62,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "Illuminate\\Http\\Request",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|null",
+          "signature": "function redirectTo(Request $request)"
+        },
+        "redirectUsing": {
+          "origin": "Illuminate\\Auth\\AuthenticationException",
+          "path": "src/Illuminate/Auth/AuthenticationException.php",
+          "line": 79,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "redirectToCallback",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function redirectUsing(callable $redirectToCallback)"
+        }
+      }
+    },
+    "Illuminate\\Auth\\Console\\ClearResetsCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Auth/Console/ClearResetsCommand.php",
+      "line": 9,
+      "parents": [
+        "Illuminate\\Console\\Command"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "handle": {
+          "origin": "Illuminate\\Auth\\Console\\ClearResetsCommand",
+          "path": "src/Illuminate/Auth/Console/ClearResetsCommand.php",
+          "line": 30,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function handle()"
+        }
+      }
+    },
     "Illuminate\\Auth\\CreatesUserProviders": {
       "kind": "trait",
       "path": "src/Illuminate/Auth/CreatesUserProviders.php",
@@ -7805,6 +8144,51 @@
         }
       }
     },
+    "Illuminate\\Auth\\Events\\CurrentDeviceLogout": {
+      "kind": "class",
+      "path": "src/Illuminate/Auth/Events/CurrentDeviceLogout.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Queue\\SerializesModels"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Auth\\Events\\CurrentDeviceLogout",
+          "path": "src/Illuminate/Auth/Events/CurrentDeviceLogout.php",
+          "line": 17,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "guard",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "user",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Auth\\Authenticatable"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public $guard,\n        public $user,\n    )"
+        }
+      }
+    },
     "Illuminate\\Auth\\Events\\Failed": {
       "kind": "class",
       "path": "src/Illuminate/Auth/Events/Failed.php",
@@ -7854,6 +8238,40 @@
           "return_type": "",
           "doc_return": null,
           "signature": "function __construct(\n        public $guard,\n        public $user,\n        #[\\SensitiveParameter] public $credentials,\n    )"
+        }
+      }
+    },
+    "Illuminate\\Auth\\Events\\Lockout": {
+      "kind": "class",
+      "path": "src/Illuminate/Auth/Events/Lockout.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Auth\\Events\\Lockout",
+          "path": "src/Illuminate/Auth/Events/Lockout.php",
+          "line": 21,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "Illuminate\\Http\\Request",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(Request $request)"
         }
       }
     },
@@ -7956,6 +8374,159 @@
         }
       }
     },
+    "Illuminate\\Auth\\Events\\OtherDeviceLogout": {
+      "kind": "class",
+      "path": "src/Illuminate/Auth/Events/OtherDeviceLogout.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Queue\\SerializesModels"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Auth\\Events\\OtherDeviceLogout",
+          "path": "src/Illuminate/Auth/Events/OtherDeviceLogout.php",
+          "line": 17,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "guard",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "user",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Auth\\Authenticatable"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public $guard,\n        public $user,\n    )"
+        }
+      }
+    },
+    "Illuminate\\Auth\\Events\\PasswordReset": {
+      "kind": "class",
+      "path": "src/Illuminate/Auth/Events/PasswordReset.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Queue\\SerializesModels"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Auth\\Events\\PasswordReset",
+          "path": "src/Illuminate/Auth/Events/PasswordReset.php",
+          "line": 16,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "user",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Auth\\Authenticatable"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public $user,\n    )"
+        }
+      }
+    },
+    "Illuminate\\Auth\\Events\\PasswordResetLinkSent": {
+      "kind": "class",
+      "path": "src/Illuminate/Auth/Events/PasswordResetLinkSent.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Queue\\SerializesModels"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Auth\\Events\\PasswordResetLinkSent",
+          "path": "src/Illuminate/Auth/Events/PasswordResetLinkSent.php",
+          "line": 16,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "user",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Auth\\CanResetPassword"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public $user,\n    )"
+        }
+      }
+    },
+    "Illuminate\\Auth\\Events\\Registered": {
+      "kind": "class",
+      "path": "src/Illuminate/Auth/Events/Registered.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Queue\\SerializesModels"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Auth\\Events\\Registered",
+          "path": "src/Illuminate/Auth/Events/Registered.php",
+          "line": 16,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "user",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Auth\\Authenticatable"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public $user,\n    )"
+        }
+      }
+    },
     "Illuminate\\Auth\\Events\\Validated": {
       "kind": "class",
       "path": "src/Illuminate/Auth/Events/Validated.php",
@@ -7998,6 +8569,42 @@
           "return_type": "",
           "doc_return": null,
           "signature": "function __construct(\n        public $guard,\n        public $user,\n    )"
+        }
+      }
+    },
+    "Illuminate\\Auth\\Events\\Verified": {
+      "kind": "class",
+      "path": "src/Illuminate/Auth/Events/Verified.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Queue\\SerializesModels"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Auth\\Events\\Verified",
+          "path": "src/Illuminate/Auth/Events/Verified.php",
+          "line": 16,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "user",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Auth\\MustVerifyEmail"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public $user,\n    )"
         }
       }
     },
@@ -8389,6 +8996,40 @@
       "documented_methods": {},
       "mixins": []
     },
+    "Illuminate\\Auth\\Listeners\\SendEmailVerificationNotification": {
+      "kind": "class",
+      "path": "src/Illuminate/Auth/Listeners/SendEmailVerificationNotification.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "handle": {
+          "origin": "Illuminate\\Auth\\Listeners\\SendEmailVerificationNotification",
+          "path": "src/Illuminate/Auth/Listeners/SendEmailVerificationNotification.php",
+          "line": 16,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "event",
+              "type": "Illuminate\\Auth\\Events\\Registered",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Auth\\Events\\Registered"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function handle(Registered $event)"
+        }
+      }
+    },
     "Illuminate\\Auth\\Middleware\\Authenticate": {
       "kind": "class",
       "path": "src/Illuminate/Auth/Middleware/Authenticate.php",
@@ -8607,6 +9248,323 @@
         }
       }
     },
+    "Illuminate\\Auth\\Middleware\\AuthenticateWithBasicAuth": {
+      "kind": "class",
+      "path": "src/Illuminate/Auth/Middleware/AuthenticateWithBasicAuth.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Auth\\Middleware\\AuthenticateWithBasicAuth",
+          "path": "src/Illuminate/Auth/Middleware/AuthenticateWithBasicAuth.php",
+          "line": 22,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "auth",
+              "type": "Illuminate\\Contracts\\Auth\\Factory",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Auth\\Factory"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(AuthFactory $auth)"
+        },
+        "using": {
+          "origin": "Illuminate\\Auth\\Middleware\\AuthenticateWithBasicAuth",
+          "path": "src/Illuminate/Auth/Middleware/AuthenticateWithBasicAuth.php",
+          "line": 36,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "guard",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "field",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function using($guard = null, $field = null)"
+        },
+        "handle": {
+          "origin": "Illuminate\\Auth\\Middleware\\AuthenticateWithBasicAuth",
+          "path": "src/Illuminate/Auth/Middleware/AuthenticateWithBasicAuth.php",
+          "line": 52,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            },
+            {
+              "name": "next",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            },
+            {
+              "name": "guard",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "field",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function handle($request, Closure $next, $guard = null, $field = null)"
+        }
+      }
+    },
+    "Illuminate\\Auth\\Middleware\\Authorize": {
+      "kind": "class",
+      "path": "src/Illuminate/Auth/Middleware/Authorize.php",
+      "line": 12,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Auth\\Middleware\\Authorize",
+          "path": "src/Illuminate/Auth/Middleware/Authorize.php",
+          "line": 26,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "gate",
+              "type": "Illuminate\\Contracts\\Auth\\Access\\Gate",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Auth\\Access\\Gate"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(Gate $gate)"
+        },
+        "using": {
+          "origin": "Illuminate\\Auth\\Middleware\\Authorize",
+          "path": "src/Illuminate/Auth/Middleware/Authorize.php",
+          "line": 38,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "ability",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\UnitEnum|string"
+            },
+            {
+              "name": "models",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": true,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": true,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function using($ability, ...$models)"
+        },
+        "handle": {
+          "origin": "Illuminate\\Auth\\Middleware\\Authorize",
+          "path": "src/Illuminate/Auth/Middleware/Authorize.php",
+          "line": 55,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            },
+            {
+              "name": "next",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            },
+            {
+              "name": "ability",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "models",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": true,
+              "by_reference": false
+            }
+          ],
+          "required": 3,
+          "variadic": true,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function handle($request, Closure $next, $ability, ...$models)"
+        },
+        "getGateArguments": {
+          "origin": "Illuminate\\Auth\\Middleware\\Authorize",
+          "path": "src/Illuminate/Auth/Middleware/Authorize.php",
+          "line": 69,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            },
+            {
+              "name": "models",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function getGateArguments($request, $models)"
+        },
+        "getModel": {
+          "origin": "Illuminate\\Auth\\Middleware\\Authorize",
+          "path": "src/Illuminate/Auth/Middleware/Authorize.php",
+          "line": 87,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            },
+            {
+              "name": "model",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Database\\Eloquent\\Model|string|null",
+          "signature": "function getModel($request, $model)"
+        },
+        "isClassName": {
+          "origin": "Illuminate\\Auth\\Middleware\\Authorize",
+          "path": "src/Illuminate/Auth/Middleware/Authorize.php",
+          "line": 103,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isClassName($value)"
+        }
+      }
+    },
     "Illuminate\\Auth\\Middleware\\EnsureEmailIsVerified": {
       "kind": "class",
       "path": "src/Illuminate/Auth/Middleware/EnsureEmailIsVerified.php",
@@ -8819,6 +9777,1950 @@
           "return_type": "",
           "doc_return": "void",
           "signature": "function redirectUsing(callable $redirectToCallback)"
+        }
+      }
+    },
+    "Illuminate\\Auth\\Middleware\\RequirePassword": {
+      "kind": "class",
+      "path": "src/Illuminate/Auth/Middleware/RequirePassword.php",
+      "line": 10,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Auth\\Middleware\\RequirePassword",
+          "path": "src/Illuminate/Auth/Middleware/RequirePassword.php",
+          "line": 40,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "responseFactory",
+              "type": "Illuminate\\Contracts\\Routing\\ResponseFactory",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Routing\\ResponseFactory"
+            },
+            {
+              "name": "urlGenerator",
+              "type": "Illuminate\\Contracts\\Routing\\UrlGenerator",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Routing\\UrlGenerator"
+            },
+            {
+              "name": "passwordTimeout",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(ResponseFactory $responseFactory, UrlGenerator $urlGenerator, $passwordTimeout = null)"
+        },
+        "using": {
+          "origin": "Illuminate\\Auth\\Middleware\\RequirePassword",
+          "path": "src/Illuminate/Auth/Middleware/RequirePassword.php",
+          "line": 56,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "redirectToRoute",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "passwordTimeoutSeconds",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|int|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function using($redirectToRoute = null, $passwordTimeoutSeconds = null)"
+        },
+        "handle": {
+          "origin": "Illuminate\\Auth\\Middleware\\RequirePassword",
+          "path": "src/Illuminate/Auth/Middleware/RequirePassword.php",
+          "line": 70,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            },
+            {
+              "name": "next",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            },
+            {
+              "name": "redirectToRoute",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "passwordTimeoutSeconds",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|int|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function handle($request, Closure $next, $redirectToRoute = null, $passwordTimeoutSeconds = null)"
+        },
+        "shouldConfirmPassword": {
+          "origin": "Illuminate\\Auth\\Middleware\\RequirePassword",
+          "path": "src/Illuminate/Auth/Middleware/RequirePassword.php",
+          "line": 94,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            },
+            {
+              "name": "passwordTimeoutSeconds",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function shouldConfirmPassword($request, $passwordTimeoutSeconds = null)"
+        }
+      }
+    },
+    "Illuminate\\Auth\\MustVerifyEmail": {
+      "kind": "trait",
+      "path": "src/Illuminate/Auth/MustVerifyEmail.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "hasVerifiedEmail": {
+          "origin": "Illuminate\\Auth\\MustVerifyEmail",
+          "path": "src/Illuminate/Auth/MustVerifyEmail.php",
+          "line": 14,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function hasVerifiedEmail()"
+        },
+        "markEmailAsVerified": {
+          "origin": "Illuminate\\Auth\\MustVerifyEmail",
+          "path": "src/Illuminate/Auth/MustVerifyEmail.php",
+          "line": 24,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function markEmailAsVerified()"
+        },
+        "markEmailAsUnverified": {
+          "origin": "Illuminate\\Auth\\MustVerifyEmail",
+          "path": "src/Illuminate/Auth/MustVerifyEmail.php",
+          "line": 36,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function markEmailAsUnverified()"
+        },
+        "sendEmailVerificationNotification": {
+          "origin": "Illuminate\\Auth\\MustVerifyEmail",
+          "path": "src/Illuminate/Auth/MustVerifyEmail.php",
+          "line": 48,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function sendEmailVerificationNotification()"
+        },
+        "getEmailForVerification": {
+          "origin": "Illuminate\\Auth\\MustVerifyEmail",
+          "path": "src/Illuminate/Auth/MustVerifyEmail.php",
+          "line": 58,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getEmailForVerification()"
+        }
+      }
+    },
+    "Illuminate\\Auth\\Notifications\\ResetPassword": {
+      "kind": "class",
+      "path": "src/Illuminate/Auth/Notifications/ResetPassword.php",
+      "line": 9,
+      "parents": [
+        "Illuminate\\Notifications\\Notification"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Auth\\Notifications\\ResetPassword",
+          "path": "src/Illuminate/Auth/Notifications/ResetPassword.php",
+          "line": 37,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "token",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(#[\\SensitiveParameter] $token)"
+        },
+        "via": {
+          "origin": "Illuminate\\Auth\\Notifications\\ResetPassword",
+          "path": "src/Illuminate/Auth/Notifications/ResetPassword.php",
+          "line": 48,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "notifiable",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array|string",
+          "signature": "function via($notifiable)"
+        },
+        "toMail": {
+          "origin": "Illuminate\\Auth\\Notifications\\ResetPassword",
+          "path": "src/Illuminate/Auth/Notifications/ResetPassword.php",
+          "line": 59,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "notifiable",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Notifications\\Messages\\MailMessage|\\Illuminate\\Contracts\\Mail\\Mailable",
+          "signature": "function toMail($notifiable)"
+        },
+        "buildMailMessage": {
+          "origin": "Illuminate\\Auth\\Notifications\\ResetPassword",
+          "path": "src/Illuminate/Auth/Notifications/ResetPassword.php",
+          "line": 74,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "url",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Notifications\\Messages\\MailMessage",
+          "signature": "function buildMailMessage($url)"
+        },
+        "resetUrl": {
+          "origin": "Illuminate\\Auth\\Notifications\\ResetPassword",
+          "path": "src/Illuminate/Auth/Notifications/ResetPassword.php",
+          "line": 90,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "notifiable",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function resetUrl($notifiable)"
+        },
+        "createUrlUsing": {
+          "origin": "Illuminate\\Auth\\Notifications\\ResetPassword",
+          "path": "src/Illuminate/Auth/Notifications/ResetPassword.php",
+          "line": 108,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Closure(mixed, string): string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function createUrlUsing($callback)"
+        },
+        "toMailUsing": {
+          "origin": "Illuminate\\Auth\\Notifications\\ResetPassword",
+          "path": "src/Illuminate/Auth/Notifications/ResetPassword.php",
+          "line": 119,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Closure(mixed, string): (\\Illuminate\\Notifications\\Messages\\MailMessage|\\Illuminate\\Contracts\\Mail\\Mailable)"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function toMailUsing($callback)"
+        }
+      }
+    },
+    "Illuminate\\Auth\\Notifications\\VerifyEmail": {
+      "kind": "class",
+      "path": "src/Illuminate/Auth/Notifications/VerifyEmail.php",
+      "line": 12,
+      "parents": [
+        "Illuminate\\Notifications\\Notification"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "via": {
+          "origin": "Illuminate\\Auth\\Notifications\\VerifyEmail",
+          "path": "src/Illuminate/Auth/Notifications/VerifyEmail.php",
+          "line": 34,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "notifiable",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array|string",
+          "signature": "function via($notifiable)"
+        },
+        "toMail": {
+          "origin": "Illuminate\\Auth\\Notifications\\VerifyEmail",
+          "path": "src/Illuminate/Auth/Notifications/VerifyEmail.php",
+          "line": 45,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "notifiable",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Notifications\\Messages\\MailMessage|\\Illuminate\\Contracts\\Mail\\Mailable",
+          "signature": "function toMail($notifiable)"
+        },
+        "buildMailMessage": {
+          "origin": "Illuminate\\Auth\\Notifications\\VerifyEmail",
+          "path": "src/Illuminate/Auth/Notifications/VerifyEmail.php",
+          "line": 62,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "url",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Notifications\\Messages\\MailMessage",
+          "signature": "function buildMailMessage($url)"
+        },
+        "verificationUrl": {
+          "origin": "Illuminate\\Auth\\Notifications\\VerifyEmail",
+          "path": "src/Illuminate/Auth/Notifications/VerifyEmail.php",
+          "line": 77,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "notifiable",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function verificationUrl($notifiable)"
+        },
+        "createUrlUsing": {
+          "origin": "Illuminate\\Auth\\Notifications\\VerifyEmail",
+          "path": "src/Illuminate/Auth/Notifications/VerifyEmail.php",
+          "line": 99,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Closure"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function createUrlUsing($callback)"
+        },
+        "toMailUsing": {
+          "origin": "Illuminate\\Auth\\Notifications\\VerifyEmail",
+          "path": "src/Illuminate/Auth/Notifications/VerifyEmail.php",
+          "line": 110,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Closure(mixed, string): (\\Illuminate\\Notifications\\Messages\\MailMessage|\\Illuminate\\Contracts\\Mail\\Mailable)"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function toMailUsing($callback)"
+        }
+      }
+    },
+    "Illuminate\\Auth\\Passwords\\CacheTokenRepository": {
+      "kind": "class",
+      "path": "src/Illuminate/Auth/Passwords/CacheTokenRepository.php",
+      "line": 11,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Auth\\Passwords\\TokenRepositoryInterface"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Auth\\Passwords\\CacheTokenRepository",
+          "path": "src/Illuminate/Auth/Passwords/CacheTokenRepository.php",
+          "line": 21,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "cache",
+              "type": "Illuminate\\Cache\\Repository",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "hasher",
+              "type": "Illuminate\\Contracts\\Hashing\\Hasher",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "hashKey",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "expires",
+              "type": "int",
+              "optional": true,
+              "default": "3600",
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "throttle",
+              "type": "int",
+              "optional": true,
+              "default": "60",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        protected Repository $cache,\n        protected HasherContract $hasher,\n        #[\\SensitiveParameter]\n        protected string $hashKey,\n        protected int $expires = 3600,\n        protected int $throttle = 60,\n    )"
+        },
+        "create": {
+          "origin": "Illuminate\\Auth\\Passwords\\CacheTokenRepository",
+          "path": "src/Illuminate/Auth/Passwords/CacheTokenRepository.php",
+          "line": 37,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "user",
+              "type": "Illuminate\\Contracts\\Auth\\CanResetPassword",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Auth\\CanResetPassword"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function create(CanResetPasswordContract $user)"
+        },
+        "exists": {
+          "origin": "Illuminate\\Auth\\Passwords\\CacheTokenRepository",
+          "path": "src/Illuminate/Auth/Passwords/CacheTokenRepository.php",
+          "line": 59,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "user",
+              "type": "Illuminate\\Contracts\\Auth\\CanResetPassword",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Auth\\CanResetPassword"
+            },
+            {
+              "name": "token",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function exists(CanResetPasswordContract $user, #[\\SensitiveParameter] $token)"
+        },
+        "tokenExpired": {
+          "origin": "Illuminate\\Auth\\Passwords\\CacheTokenRepository",
+          "path": "src/Illuminate/Auth/Passwords/CacheTokenRepository.php",
+          "line": 74,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "createdAt",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function tokenExpired($createdAt)"
+        },
+        "recentlyCreatedToken": {
+          "origin": "Illuminate\\Auth\\Passwords\\CacheTokenRepository",
+          "path": "src/Illuminate/Auth/Passwords/CacheTokenRepository.php",
+          "line": 85,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "user",
+              "type": "Illuminate\\Contracts\\Auth\\CanResetPassword",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Auth\\CanResetPassword"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function recentlyCreatedToken(CanResetPasswordContract $user)"
+        },
+        "tokenRecentlyCreated": {
+          "origin": "Illuminate\\Auth\\Passwords\\CacheTokenRepository",
+          "path": "src/Illuminate/Auth/Passwords/CacheTokenRepository.php",
+          "line": 98,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "createdAt",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function tokenRecentlyCreated($createdAt)"
+        },
+        "delete": {
+          "origin": "Illuminate\\Auth\\Passwords\\CacheTokenRepository",
+          "path": "src/Illuminate/Auth/Passwords/CacheTokenRepository.php",
+          "line": 115,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "user",
+              "type": "Illuminate\\Contracts\\Auth\\CanResetPassword",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Auth\\CanResetPassword"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function delete(CanResetPasswordContract $user)"
+        },
+        "deleteExpired": {
+          "origin": "Illuminate\\Auth\\Passwords\\CacheTokenRepository",
+          "path": "src/Illuminate/Auth/Passwords/CacheTokenRepository.php",
+          "line": 125,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function deleteExpired()"
+        },
+        "cacheKey": {
+          "origin": "Illuminate\\Auth\\Passwords\\CacheTokenRepository",
+          "path": "src/Illuminate/Auth/Passwords/CacheTokenRepository.php",
+          "line": 135,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "user",
+              "type": "Illuminate\\Contracts\\Auth\\CanResetPassword",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Auth\\CanResetPassword"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": "string",
+          "signature": "function cacheKey(CanResetPasswordContract $user): string"
+        }
+      }
+    },
+    "Illuminate\\Auth\\Passwords\\CanResetPassword": {
+      "kind": "trait",
+      "path": "src/Illuminate/Auth/Passwords/CanResetPassword.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "getEmailForPasswordReset": {
+          "origin": "Illuminate\\Auth\\Passwords\\CanResetPassword",
+          "path": "src/Illuminate/Auth/Passwords/CanResetPassword.php",
+          "line": 14,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getEmailForPasswordReset()"
+        },
+        "sendPasswordResetNotification": {
+          "origin": "Illuminate\\Auth\\Passwords\\CanResetPassword",
+          "path": "src/Illuminate/Auth/Passwords/CanResetPassword.php",
+          "line": 25,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "token",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function sendPasswordResetNotification(#[\\SensitiveParameter] $token)"
+        }
+      }
+    },
+    "Illuminate\\Auth\\Passwords\\DatabaseTokenRepository": {
+      "kind": "class",
+      "path": "src/Illuminate/Auth/Passwords/DatabaseTokenRepository.php",
+      "line": 11,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Auth\\Passwords\\TokenRepositoryInterface"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Auth\\Passwords\\DatabaseTokenRepository",
+          "path": "src/Illuminate/Auth/Passwords/DatabaseTokenRepository.php",
+          "line": 19,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "connection",
+              "type": "Illuminate\\Database\\ConnectionInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "hasher",
+              "type": "Illuminate\\Contracts\\Hashing\\Hasher",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "table",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "hashKey",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "expires",
+              "type": "int",
+              "optional": true,
+              "default": "3600",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "throttle",
+              "type": "int",
+              "optional": true,
+              "default": "60",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 4,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        protected ConnectionInterface $connection,\n        protected HasherContract $hasher,\n        protected string $table,\n        #[\\SensitiveParameter]\n        protected string $hashKey,\n        protected int $expires = 3600,\n        protected int $throttle = 60,\n    )"
+        },
+        "create": {
+          "origin": "Illuminate\\Auth\\Passwords\\DatabaseTokenRepository",
+          "path": "src/Illuminate/Auth/Passwords/DatabaseTokenRepository.php",
+          "line": 36,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "user",
+              "type": "Illuminate\\Contracts\\Auth\\CanResetPassword",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Auth\\CanResetPassword"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function create(CanResetPasswordContract $user)"
+        },
+        "deleteExisting": {
+          "origin": "Illuminate\\Auth\\Passwords\\DatabaseTokenRepository",
+          "path": "src/Illuminate/Auth/Passwords/DatabaseTokenRepository.php",
+          "line": 58,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "user",
+              "type": "Illuminate\\Contracts\\Auth\\CanResetPassword",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Auth\\CanResetPassword"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function deleteExisting(CanResetPasswordContract $user)"
+        },
+        "getPayload": {
+          "origin": "Illuminate\\Auth\\Passwords\\DatabaseTokenRepository",
+          "path": "src/Illuminate/Auth/Passwords/DatabaseTokenRepository.php",
+          "line": 70,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "email",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "token",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function getPayload($email, #[\\SensitiveParameter] $token)"
+        },
+        "exists": {
+          "origin": "Illuminate\\Auth\\Passwords\\DatabaseTokenRepository",
+          "path": "src/Illuminate/Auth/Passwords/DatabaseTokenRepository.php",
+          "line": 82,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "user",
+              "type": "Illuminate\\Contracts\\Auth\\CanResetPassword",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Auth\\CanResetPassword"
+            },
+            {
+              "name": "token",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function exists(CanResetPasswordContract $user, #[\\SensitiveParameter] $token)"
+        },
+        "tokenExpired": {
+          "origin": "Illuminate\\Auth\\Passwords\\DatabaseTokenRepository",
+          "path": "src/Illuminate/Auth/Passwords/DatabaseTokenRepository.php",
+          "line": 99,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "createdAt",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function tokenExpired($createdAt)"
+        },
+        "recentlyCreatedToken": {
+          "origin": "Illuminate\\Auth\\Passwords\\DatabaseTokenRepository",
+          "path": "src/Illuminate/Auth/Passwords/DatabaseTokenRepository.php",
+          "line": 110,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "user",
+              "type": "Illuminate\\Contracts\\Auth\\CanResetPassword",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Auth\\CanResetPassword"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function recentlyCreatedToken(CanResetPasswordContract $user)"
+        },
+        "tokenRecentlyCreated": {
+          "origin": "Illuminate\\Auth\\Passwords\\DatabaseTokenRepository",
+          "path": "src/Illuminate/Auth/Passwords/DatabaseTokenRepository.php",
+          "line": 125,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "createdAt",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function tokenRecentlyCreated($createdAt)"
+        },
+        "delete": {
+          "origin": "Illuminate\\Auth\\Passwords\\DatabaseTokenRepository",
+          "path": "src/Illuminate/Auth/Passwords/DatabaseTokenRepository.php",
+          "line": 142,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "user",
+              "type": "Illuminate\\Contracts\\Auth\\CanResetPassword",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Auth\\CanResetPassword"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function delete(CanResetPasswordContract $user)"
+        },
+        "deleteExpired": {
+          "origin": "Illuminate\\Auth\\Passwords\\DatabaseTokenRepository",
+          "path": "src/Illuminate/Auth/Passwords/DatabaseTokenRepository.php",
+          "line": 152,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function deleteExpired()"
+        },
+        "createNewToken": {
+          "origin": "Illuminate\\Auth\\Passwords\\DatabaseTokenRepository",
+          "path": "src/Illuminate/Auth/Passwords/DatabaseTokenRepository.php",
+          "line": 164,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function createNewToken()"
+        },
+        "getConnection": {
+          "origin": "Illuminate\\Auth\\Passwords\\DatabaseTokenRepository",
+          "path": "src/Illuminate/Auth/Passwords/DatabaseTokenRepository.php",
+          "line": 174,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Database\\ConnectionInterface",
+          "signature": "function getConnection()"
+        },
+        "getTable": {
+          "origin": "Illuminate\\Auth\\Passwords\\DatabaseTokenRepository",
+          "path": "src/Illuminate/Auth/Passwords/DatabaseTokenRepository.php",
+          "line": 184,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Database\\Query\\Builder",
+          "signature": "function getTable()"
+        },
+        "getHasher": {
+          "origin": "Illuminate\\Auth\\Passwords\\DatabaseTokenRepository",
+          "path": "src/Illuminate/Auth/Passwords/DatabaseTokenRepository.php",
+          "line": 194,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Hashing\\Hasher",
+          "signature": "function getHasher()"
+        }
+      }
+    },
+    "Illuminate\\Auth\\Passwords\\PasswordBroker": {
+      "kind": "class",
+      "path": "src/Illuminate/Auth/Passwords/PasswordBroker.php",
+      "line": 15,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Auth\\PasswordBroker"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Auth\\Passwords\\PasswordBroker",
+          "path": "src/Illuminate/Auth/Passwords/PasswordBroker.php",
+          "line": 61,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "tokens",
+              "type": "TokenRepositoryInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Auth\\Passwords\\TokenRepositoryInterface"
+            },
+            {
+              "name": "users",
+              "type": "Illuminate\\Contracts\\Auth\\UserProvider",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Auth\\UserProvider"
+            },
+            {
+              "name": "dispatcher",
+              "type": "?Illuminate\\Contracts\\Events\\Dispatcher",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Events\\Dispatcher|null"
+            },
+            {
+              "name": "timebox",
+              "type": "?Illuminate\\Support\\Timebox",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Support\\Timebox|null"
+            },
+            {
+              "name": "timeboxDuration",
+              "type": "int",
+              "optional": true,
+              "default": "200000",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        #[\\SensitiveParameter] TokenRepositoryInterface $tokens,\n        UserProvider $users,\n        ?Dispatcher $dispatcher = null,\n        ?Timebox $timebox = null,\n        int $timeboxDuration = 200000,\n    )"
+        },
+        "sendResetLink": {
+          "origin": "Illuminate\\Auth\\Passwords\\PasswordBroker",
+          "path": "src/Illuminate/Auth/Passwords/PasswordBroker.php",
+          "line": 82,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "credentials",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "callback",
+              "type": "?Closure",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function sendResetLink(#[\\SensitiveParameter] array $credentials, ?Closure $callback = null)"
+        },
+        "reset": {
+          "origin": "Illuminate\\Auth\\Passwords\\PasswordBroker",
+          "path": "src/Illuminate/Auth/Passwords/PasswordBroker.php",
+          "line": 122,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "credentials",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "callback",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function reset(#[\\SensitiveParameter] array $credentials, Closure $callback)"
+        },
+        "validateReset": {
+          "origin": "Illuminate\\Auth\\Passwords\\PasswordBroker",
+          "path": "src/Illuminate/Auth/Passwords/PasswordBroker.php",
+          "line": 155,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "credentials",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Auth\\CanResetPassword|string",
+          "signature": "function validateReset(#[\\SensitiveParameter] array $credentials)"
+        },
+        "getUser": {
+          "origin": "Illuminate\\Auth\\Passwords\\PasswordBroker",
+          "path": "src/Illuminate/Auth/Passwords/PasswordBroker.php",
+          "line": 176,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "credentials",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Auth\\CanResetPassword|null",
+          "signature": "function getUser(#[\\SensitiveParameter] array $credentials)"
+        },
+        "createToken": {
+          "origin": "Illuminate\\Auth\\Passwords\\PasswordBroker",
+          "path": "src/Illuminate/Auth/Passwords/PasswordBroker.php",
+          "line": 195,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "user",
+              "type": "Illuminate\\Contracts\\Auth\\CanResetPassword",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Auth\\CanResetPassword"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function createToken(CanResetPasswordContract $user)"
+        },
+        "deleteToken": {
+          "origin": "Illuminate\\Auth\\Passwords\\PasswordBroker",
+          "path": "src/Illuminate/Auth/Passwords/PasswordBroker.php",
+          "line": 206,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "user",
+              "type": "Illuminate\\Contracts\\Auth\\CanResetPassword",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Auth\\CanResetPassword"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function deleteToken(CanResetPasswordContract $user)"
+        },
+        "tokenExists": {
+          "origin": "Illuminate\\Auth\\Passwords\\PasswordBroker",
+          "path": "src/Illuminate/Auth/Passwords/PasswordBroker.php",
+          "line": 218,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "user",
+              "type": "Illuminate\\Contracts\\Auth\\CanResetPassword",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Auth\\CanResetPassword"
+            },
+            {
+              "name": "token",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function tokenExists(CanResetPasswordContract $user, #[\\SensitiveParameter] $token)"
+        },
+        "getRepository": {
+          "origin": "Illuminate\\Auth\\Passwords\\PasswordBroker",
+          "path": "src/Illuminate/Auth/Passwords/PasswordBroker.php",
+          "line": 228,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Auth\\Passwords\\TokenRepositoryInterface",
+          "signature": "function getRepository()"
+        },
+        "getTimebox": {
+          "origin": "Illuminate\\Auth\\Passwords\\PasswordBroker",
+          "path": "src/Illuminate/Auth/Passwords/PasswordBroker.php",
+          "line": 238,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Support\\Timebox",
+          "signature": "function getTimebox()"
+        }
+      }
+    },
+    "Illuminate\\Auth\\Passwords\\PasswordBrokerManager": {
+      "kind": "class",
+      "path": "src/Illuminate/Auth/Passwords/PasswordBrokerManager.php",
+      "line": 13,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Auth\\PasswordBrokerFactory"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Auth\\Passwords\\PasswordBrokerManager",
+          "path": "src/Illuminate/Auth/Passwords/PasswordBrokerManager.php",
+          "line": 34,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "app",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Foundation\\Application"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct($app)"
+        },
+        "broker": {
+          "origin": "Illuminate\\Auth\\Passwords\\PasswordBrokerManager",
+          "path": "src/Illuminate/Auth/Passwords/PasswordBrokerManager.php",
+          "line": 45,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\UnitEnum|string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Auth\\PasswordBroker",
+          "signature": "function broker($name = null)"
+        },
+        "resolve": {
+          "origin": "Illuminate\\Auth\\Passwords\\PasswordBrokerManager",
+          "path": "src/Illuminate/Auth/Passwords/PasswordBrokerManager.php",
+          "line": 60,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Auth\\PasswordBroker",
+          "signature": "function resolve($name)"
+        },
+        "createTokenRepository": {
+          "origin": "Illuminate\\Auth\\Passwords\\PasswordBrokerManager",
+          "path": "src/Illuminate/Auth/Passwords/PasswordBrokerManager.php",
+          "line": 85,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "config",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Auth\\Passwords\\TokenRepositoryInterface",
+          "signature": "function createTokenRepository(array $config)"
+        },
+        "getConfig": {
+          "origin": "Illuminate\\Auth\\Passwords\\PasswordBrokerManager",
+          "path": "src/Illuminate/Auth/Passwords/PasswordBrokerManager.php",
+          "line": 119,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array|null",
+          "signature": "function getConfig($name)"
+        },
+        "getDefaultDriver": {
+          "origin": "Illuminate\\Auth\\Passwords\\PasswordBrokerManager",
+          "path": "src/Illuminate/Auth/Passwords/PasswordBrokerManager.php",
+          "line": 129,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getDefaultDriver()"
+        },
+        "setDefaultDriver": {
+          "origin": "Illuminate\\Auth\\Passwords\\PasswordBrokerManager",
+          "path": "src/Illuminate/Auth/Passwords/PasswordBrokerManager.php",
+          "line": 140,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\UnitEnum|string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function setDefaultDriver($name)"
+        },
+        "__call": {
+          "origin": "Illuminate\\Auth\\Passwords\\PasswordBrokerManager",
+          "path": "src/Illuminate/Auth/Passwords/PasswordBrokerManager.php",
+          "line": 152,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "method",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "parameters",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function __call($method, $parameters)"
+        }
+      },
+      "documented_methods": {},
+      "mixins": [
+        "Illuminate\\Contracts\\Auth\\PasswordBroker"
+      ]
+    },
+    "Illuminate\\Auth\\Passwords\\TokenRepositoryInterface": {
+      "kind": "interface",
+      "path": "src/Illuminate/Auth/Passwords/TokenRepositoryInterface.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "create": {
+          "origin": "Illuminate\\Auth\\Passwords\\TokenRepositoryInterface",
+          "path": "src/Illuminate/Auth/Passwords/TokenRepositoryInterface.php",
+          "line": 15,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "user",
+              "type": "Illuminate\\Contracts\\Auth\\CanResetPassword",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Auth\\CanResetPassword"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function create(CanResetPasswordContract $user)"
+        },
+        "exists": {
+          "origin": "Illuminate\\Auth\\Passwords\\TokenRepositoryInterface",
+          "path": "src/Illuminate/Auth/Passwords/TokenRepositoryInterface.php",
+          "line": 24,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "user",
+              "type": "Illuminate\\Contracts\\Auth\\CanResetPassword",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Auth\\CanResetPassword"
+            },
+            {
+              "name": "token",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function exists(CanResetPasswordContract $user, #[\\SensitiveParameter] $token)"
+        },
+        "recentlyCreatedToken": {
+          "origin": "Illuminate\\Auth\\Passwords\\TokenRepositoryInterface",
+          "path": "src/Illuminate/Auth/Passwords/TokenRepositoryInterface.php",
+          "line": 32,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "user",
+              "type": "Illuminate\\Contracts\\Auth\\CanResetPassword",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Auth\\CanResetPassword"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function recentlyCreatedToken(CanResetPasswordContract $user)"
+        },
+        "delete": {
+          "origin": "Illuminate\\Auth\\Passwords\\TokenRepositoryInterface",
+          "path": "src/Illuminate/Auth/Passwords/TokenRepositoryInterface.php",
+          "line": 40,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "user",
+              "type": "Illuminate\\Contracts\\Auth\\CanResetPassword",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Auth\\CanResetPassword"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function delete(CanResetPasswordContract $user)"
+        },
+        "deleteExpired": {
+          "origin": "Illuminate\\Auth\\Passwords\\TokenRepositoryInterface",
+          "path": "src/Illuminate/Auth/Passwords/TokenRepositoryInterface.php",
+          "line": 47,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function deleteExpired()"
+        }
+      }
+    },
+    "Illuminate\\Auth\\Recaller": {
+      "kind": "class",
+      "path": "src/Illuminate/Auth/Recaller.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Auth\\Recaller",
+          "path": "src/Illuminate/Auth/Recaller.php",
+          "line": 19,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "recaller",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct($recaller)"
+        },
+        "id": {
+          "origin": "Illuminate\\Auth\\Recaller",
+          "path": "src/Illuminate/Auth/Recaller.php",
+          "line": 29,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function id()"
+        },
+        "token": {
+          "origin": "Illuminate\\Auth\\Recaller",
+          "path": "src/Illuminate/Auth/Recaller.php",
+          "line": 39,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function token()"
+        },
+        "hash": {
+          "origin": "Illuminate\\Auth\\Recaller",
+          "path": "src/Illuminate/Auth/Recaller.php",
+          "line": 49,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function hash()"
+        },
+        "valid": {
+          "origin": "Illuminate\\Auth\\Recaller",
+          "path": "src/Illuminate/Auth/Recaller.php",
+          "line": 59,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function valid()"
+        },
+        "properString": {
+          "origin": "Illuminate\\Auth\\Recaller",
+          "path": "src/Illuminate/Auth/Recaller.php",
+          "line": 69,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function properString()"
+        },
+        "hasAllSegments": {
+          "origin": "Illuminate\\Auth\\Recaller",
+          "path": "src/Illuminate/Auth/Recaller.php",
+          "line": 79,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function hasAllSegments()"
+        },
+        "segments": {
+          "origin": "Illuminate\\Auth\\Recaller",
+          "path": "src/Illuminate/Auth/Recaller.php",
+          "line": 91,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function segments()"
         }
       }
     },
@@ -44558,6 +47460,53 @@
         }
       }
     },
+    "Illuminate\\Contracts\\Auth\\CanResetPassword": {
+      "kind": "interface",
+      "path": "src/Illuminate/Contracts/Auth/CanResetPassword.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "getEmailForPasswordReset": {
+          "origin": "Illuminate\\Contracts\\Auth\\CanResetPassword",
+          "path": "src/Illuminate/Contracts/Auth/CanResetPassword.php",
+          "line": 12,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getEmailForPasswordReset()"
+        },
+        "sendPasswordResetNotification": {
+          "origin": "Illuminate\\Contracts\\Auth\\CanResetPassword",
+          "path": "src/Illuminate/Contracts/Auth/CanResetPassword.php",
+          "line": 20,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "token",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function sendPasswordResetNotification($token)"
+        }
+      }
+    },
     "Illuminate\\Contracts\\Auth\\Factory": {
       "kind": "interface",
       "path": "src/Illuminate/Contracts/Auth/Factory.php",
@@ -44746,6 +47695,191 @@
       "traits": [],
       "trait_aliases": [],
       "methods": {}
+    },
+    "Illuminate\\Contracts\\Auth\\MustVerifyEmail": {
+      "kind": "interface",
+      "path": "src/Illuminate/Contracts/Auth/MustVerifyEmail.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "hasVerifiedEmail": {
+          "origin": "Illuminate\\Contracts\\Auth\\MustVerifyEmail",
+          "path": "src/Illuminate/Contracts/Auth/MustVerifyEmail.php",
+          "line": 12,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function hasVerifiedEmail()"
+        },
+        "markEmailAsVerified": {
+          "origin": "Illuminate\\Contracts\\Auth\\MustVerifyEmail",
+          "path": "src/Illuminate/Contracts/Auth/MustVerifyEmail.php",
+          "line": 19,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function markEmailAsVerified()"
+        },
+        "markEmailAsUnverified": {
+          "origin": "Illuminate\\Contracts\\Auth\\MustVerifyEmail",
+          "path": "src/Illuminate/Contracts/Auth/MustVerifyEmail.php",
+          "line": 26,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function markEmailAsUnverified()"
+        },
+        "sendEmailVerificationNotification": {
+          "origin": "Illuminate\\Contracts\\Auth\\MustVerifyEmail",
+          "path": "src/Illuminate/Contracts/Auth/MustVerifyEmail.php",
+          "line": 33,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function sendEmailVerificationNotification()"
+        },
+        "getEmailForVerification": {
+          "origin": "Illuminate\\Contracts\\Auth\\MustVerifyEmail",
+          "path": "src/Illuminate/Contracts/Auth/MustVerifyEmail.php",
+          "line": 40,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getEmailForVerification()"
+        }
+      }
+    },
+    "Illuminate\\Contracts\\Auth\\PasswordBroker": {
+      "kind": "interface",
+      "path": "src/Illuminate/Contracts/Auth/PasswordBroker.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "sendResetLink": {
+          "origin": "Illuminate\\Contracts\\Auth\\PasswordBroker",
+          "path": "src/Illuminate/Contracts/Auth/PasswordBroker.php",
+          "line": 51,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "credentials",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "callback",
+              "type": "?Closure",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function sendResetLink(array $credentials, ?Closure $callback = null)"
+        },
+        "reset": {
+          "origin": "Illuminate\\Contracts\\Auth\\PasswordBroker",
+          "path": "src/Illuminate/Contracts/Auth/PasswordBroker.php",
+          "line": 60,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "credentials",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "callback",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function reset(array $credentials, Closure $callback)"
+        }
+      }
+    },
+    "Illuminate\\Contracts\\Auth\\PasswordBrokerFactory": {
+      "kind": "interface",
+      "path": "src/Illuminate/Contracts/Auth/PasswordBrokerFactory.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "broker": {
+          "origin": "Illuminate\\Contracts\\Auth\\PasswordBrokerFactory",
+          "path": "src/Illuminate/Contracts/Auth/PasswordBrokerFactory.php",
+          "line": 13,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Auth\\PasswordBroker",
+          "signature": "function broker($name = null)"
+        }
+      }
     },
     "Illuminate\\Contracts\\Auth\\StatefulGuard": {
       "kind": "interface",
@@ -149609,6 +152743,18 @@
         }
       }
     },
+    "Illuminate\\Foundation\\Http\\Middleware\\CheckForMaintenanceMode": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Http/Middleware/CheckForMaintenanceMode.php",
+      "line": 5,
+      "parents": [
+        "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestsDuringMaintenance"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {}
+    },
     "Illuminate\\Foundation\\Http\\Middleware\\Concerns\\ExcludesPaths": {
       "kind": "trait",
       "path": "src/Illuminate/Foundation/Http/Middleware/Concerns/ExcludesPaths.php",
@@ -150837,6 +153983,46 @@
           "signature": "function flushState()"
         }
       }
+    },
+    "Illuminate\\Foundation\\Http\\Middleware\\ValidateCsrfToken": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Http/Middleware/ValidateCsrfToken.php",
+      "line": 8,
+      "parents": [
+        "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {},
+      "documented_methods": {},
+      "mixins": []
+    },
+    "Illuminate\\Foundation\\Http\\Middleware\\ValidatePostSize": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Http/Middleware/ValidatePostSize.php",
+      "line": 7,
+      "parents": [
+        "Illuminate\\Http\\Middleware\\ValidatePostSize"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {}
+    },
+    "Illuminate\\Foundation\\Http\\Middleware\\VerifyCsrfToken": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Http/Middleware/VerifyCsrfToken.php",
+      "line": 8,
+      "parents": [
+        "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {},
+      "documented_methods": {},
+      "mixins": []
     },
     "Illuminate\\Foundation\\PackageManifest": {
       "kind": "class",
@@ -159087,6 +162273,126 @@
       "trait_aliases": [],
       "methods": {}
     },
+    "Illuminate\\Http\\Client\\Events\\ConnectionFailed": {
+      "kind": "class",
+      "path": "src/Illuminate/Http/Client/Events/ConnectionFailed.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Http\\Client\\Events\\ConnectionFailed",
+          "path": "src/Illuminate/Http/Client/Events/ConnectionFailed.php",
+          "line": 30,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "Illuminate\\Http\\Client\\Request",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Client\\Request"
+            },
+            {
+              "name": "exception",
+              "type": "Illuminate\\Http\\Client\\ConnectionException",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Client\\ConnectionException"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(Request $request, ConnectionException $exception)"
+        }
+      }
+    },
+    "Illuminate\\Http\\Client\\Events\\RequestSending": {
+      "kind": "class",
+      "path": "src/Illuminate/Http/Client/Events/RequestSending.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Http\\Client\\Events\\RequestSending",
+          "path": "src/Illuminate/Http/Client/Events/RequestSending.php",
+          "line": 21,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "Illuminate\\Http\\Client\\Request",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Client\\Request"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(Request $request)"
+        }
+      }
+    },
+    "Illuminate\\Http\\Client\\Events\\ResponseReceived": {
+      "kind": "class",
+      "path": "src/Illuminate/Http/Client/Events/ResponseReceived.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Http\\Client\\Events\\ResponseReceived",
+          "path": "src/Illuminate/Http/Client/Events/ResponseReceived.php",
+          "line": 30,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "Illuminate\\Http\\Client\\Request",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Client\\Request"
+            },
+            {
+              "name": "response",
+              "type": "Illuminate\\Http\\Client\\Response",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Client\\Response"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(Request $request, Response $response)"
+        }
+      }
+    },
     "Illuminate\\Http\\Client\\Factory": {
       "kind": "class",
       "path": "src/Illuminate/Http/Client/Factory.php",
@@ -165385,6 +168691,44 @@
         }
       }
     },
+    "Illuminate\\Http\\Exceptions\\MalformedUrlException": {
+      "kind": "class",
+      "path": "src/Illuminate/Http/Exceptions/MalformedUrlException.php",
+      "line": 7,
+      "parents": [
+        "Symfony\\Component\\HttpKernel\\Exception\\HttpException"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Http\\Exceptions\\MalformedUrlException",
+          "path": "src/Illuminate/Http/Exceptions/MalformedUrlException.php",
+          "line": 12,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct()"
+        }
+      }
+    },
+    "Illuminate\\Http\\Exceptions\\OriginMismatchException": {
+      "kind": "class",
+      "path": "src/Illuminate/Http/Exceptions/OriginMismatchException.php",
+      "line": 7,
+      "parents": [
+        "Exception"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {}
+    },
     "Illuminate\\Http\\Exceptions\\PostTooLargeException": {
       "kind": "class",
       "path": "src/Illuminate/Http/Exceptions/PostTooLargeException.php",
@@ -165849,6 +169193,167 @@
         }
       }
     },
+    "Illuminate\\Http\\Middleware\\AddLinkHeadersForPreloadedAssets": {
+      "kind": "class",
+      "path": "src/Illuminate/Http/Middleware/AddLinkHeadersForPreloadedAssets.php",
+      "line": 9,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "using": {
+          "origin": "Illuminate\\Http\\Middleware\\AddLinkHeadersForPreloadedAssets",
+          "path": "src/Illuminate/Http/Middleware/AddLinkHeadersForPreloadedAssets.php",
+          "line": 17,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "limit",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function using($limit)"
+        },
+        "handle": {
+          "origin": "Illuminate\\Http\\Middleware\\AddLinkHeadersForPreloadedAssets",
+          "path": "src/Illuminate/Http/Middleware/AddLinkHeadersForPreloadedAssets.php",
+          "line": 30,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            },
+            {
+              "name": "next",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Closure"
+            },
+            {
+              "name": "limit",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\Response",
+          "signature": "function handle($request, $next, $limit = null)"
+        }
+      }
+    },
+    "Illuminate\\Http\\Middleware\\CheckResponseForModifications": {
+      "kind": "class",
+      "path": "src/Illuminate/Http/Middleware/CheckResponseForModifications.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "handle": {
+          "origin": "Illuminate\\Http\\Middleware\\CheckResponseForModifications",
+          "path": "src/Illuminate/Http/Middleware/CheckResponseForModifications.php",
+          "line": 17,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            },
+            {
+              "name": "next",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function handle($request, Closure $next)"
+        }
+      }
+    },
+    "Illuminate\\Http\\Middleware\\FrameGuard": {
+      "kind": "class",
+      "path": "src/Illuminate/Http/Middleware/FrameGuard.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "handle": {
+          "origin": "Illuminate\\Http\\Middleware\\FrameGuard",
+          "path": "src/Illuminate/Http/Middleware/FrameGuard.php",
+          "line": 16,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            },
+            {
+              "name": "next",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Symfony\\Component\\HttpFoundation\\Response",
+          "signature": "function handle($request, Closure $next)"
+        }
+      }
+    },
     "Illuminate\\Http\\Middleware\\HandleCors": {
       "kind": "class",
       "path": "src/Illuminate/Http/Middleware/HandleCors.php",
@@ -166003,6 +169508,170 @@
           "return_type": "",
           "doc_return": "void",
           "signature": "function flushState()"
+        }
+      }
+    },
+    "Illuminate\\Http\\Middleware\\PrefersJsonResponses": {
+      "kind": "class",
+      "path": "src/Illuminate/Http/Middleware/PrefersJsonResponses.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "handle": {
+          "origin": "Illuminate\\Http\\Middleware\\PrefersJsonResponses",
+          "path": "src/Illuminate/Http/Middleware/PrefersJsonResponses.php",
+          "line": 16,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            },
+            {
+              "name": "next",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function handle($request, Closure $next)"
+        },
+        "acceptHeaderIsBroad": {
+          "origin": "Illuminate\\Http\\Middleware\\PrefersJsonResponses",
+          "path": "src/Illuminate/Http/Middleware/PrefersJsonResponses.php",
+          "line": 39,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "accept",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function acceptHeaderIsBroad($accept)"
+        }
+      }
+    },
+    "Illuminate\\Http\\Middleware\\SetCacheHeaders": {
+      "kind": "class",
+      "path": "src/Illuminate/Http/Middleware/SetCacheHeaders.php",
+      "line": 13,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "using": {
+          "origin": "Illuminate\\Http\\Middleware\\SetCacheHeaders",
+          "path": "src/Illuminate/Http/Middleware/SetCacheHeaders.php",
+          "line": 21,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "options",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function using($options)"
+        },
+        "handle": {
+          "origin": "Illuminate\\Http\\Middleware\\SetCacheHeaders",
+          "path": "src/Illuminate/Http/Middleware/SetCacheHeaders.php",
+          "line": 50,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            },
+            {
+              "name": "next",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            },
+            {
+              "name": "options",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Symfony\\Component\\HttpFoundation\\Response",
+          "signature": "function handle($request, Closure $next, $options = [])"
+        },
+        "parseOptions": {
+          "origin": "Illuminate\\Http\\Middleware\\SetCacheHeaders",
+          "path": "src/Illuminate/Http/Middleware/SetCacheHeaders.php",
+          "line": 90,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "options",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function parseOptions($options)"
         }
       }
     },
@@ -166385,6 +170054,105 @@
           "return_type": "",
           "doc_return": "void",
           "signature": "function flushState()"
+        }
+      }
+    },
+    "Illuminate\\Http\\Middleware\\ValidatePathEncoding": {
+      "kind": "class",
+      "path": "src/Illuminate/Http/Middleware/ValidatePathEncoding.php",
+      "line": 9,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "handle": {
+          "origin": "Illuminate\\Http\\Middleware\\ValidatePathEncoding",
+          "path": "src/Illuminate/Http/Middleware/ValidatePathEncoding.php",
+          "line": 20,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "Illuminate\\Http\\Request",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            },
+            {
+              "name": "next",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Symfony\\Component\\HttpFoundation\\Response",
+          "signature": "function handle(Request $request, Closure $next)"
+        }
+      }
+    },
+    "Illuminate\\Http\\Middleware\\ValidatePostSize": {
+      "kind": "class",
+      "path": "src/Illuminate/Http/Middleware/ValidatePostSize.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "handle": {
+          "origin": "Illuminate\\Http\\Middleware\\ValidatePostSize",
+          "path": "src/Illuminate/Http/Middleware/ValidatePostSize.php",
+          "line": 19,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            },
+            {
+              "name": "next",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function handle($request, Closure $next)"
+        },
+        "getPostMaxSize": {
+          "origin": "Illuminate\\Http\\Middleware\\ValidatePostSize",
+          "path": "src/Illuminate/Http/Middleware/ValidatePostSize.php",
+          "line": 35,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function getPostMaxSize()"
         }
       }
     },
@@ -215996,6 +219764,92 @@
         }
       }
     },
+    "Illuminate\\Routing\\Events\\PreparingResponse": {
+      "kind": "class",
+      "path": "src/Illuminate/Routing/Events/PreparingResponse.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Routing\\Events\\PreparingResponse",
+          "path": "src/Illuminate/Routing/Events/PreparingResponse.php",
+          "line": 13,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\HttpFoundation\\Request"
+            },
+            {
+              "name": "response",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public $request,\n        public $response,\n    )"
+        }
+      }
+    },
+    "Illuminate\\Routing\\Events\\ResponsePrepared": {
+      "kind": "class",
+      "path": "src/Illuminate/Routing/Events/ResponsePrepared.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Routing\\Events\\ResponsePrepared",
+          "path": "src/Illuminate/Routing/Events/ResponsePrepared.php",
+          "line": 13,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\HttpFoundation\\Request"
+            },
+            {
+              "name": "response",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\HttpFoundation\\Response"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public $request,\n        public $response,\n    )"
+        }
+      }
+    },
     "Illuminate\\Routing\\Events\\RouteMatched": {
       "kind": "class",
       "path": "src/Illuminate/Routing/Events/RouteMatched.php",
@@ -216036,6 +219890,85 @@
           "return_type": "",
           "doc_return": null,
           "signature": "function __construct(\n        public $route,\n        public $request,\n    )"
+        }
+      }
+    },
+    "Illuminate\\Routing\\Events\\Routing": {
+      "kind": "class",
+      "path": "src/Illuminate/Routing/Events/Routing.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Routing\\Events\\Routing",
+          "path": "src/Illuminate/Routing/Events/Routing.php",
+          "line": 12,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public $request,\n    )"
+        }
+      }
+    },
+    "Illuminate\\Routing\\Exceptions\\BackedEnumCaseNotFoundException": {
+      "kind": "class",
+      "path": "src/Illuminate/Routing/Exceptions/BackedEnumCaseNotFoundException.php",
+      "line": 7,
+      "parents": [
+        "RuntimeException"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Routing\\Exceptions\\BackedEnumCaseNotFoundException",
+          "path": "src/Illuminate/Routing/Exceptions/BackedEnumCaseNotFoundException.php",
+          "line": 15,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "backedEnumClass",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "case",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct($backedEnumClass, $case)"
         }
       }
     },
@@ -216130,6 +220063,113 @@
           "return_type": "",
           "doc_return": "static",
           "signature": "function forLimiterAndUser(string $limiter, string $model)"
+        }
+      }
+    },
+    "Illuminate\\Routing\\Exceptions\\StreamedResponseException": {
+      "kind": "class",
+      "path": "src/Illuminate/Routing/Exceptions/StreamedResponseException.php",
+      "line": 9,
+      "parents": [
+        "RuntimeException"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Routing\\Exceptions\\StreamedResponseException",
+          "path": "src/Illuminate/Routing/Exceptions/StreamedResponseException.php",
+          "line": 23,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "originalException",
+              "type": "Throwable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Throwable"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(Throwable $originalException)"
+        },
+        "render": {
+          "origin": "Illuminate\\Routing\\Exceptions\\StreamedResponseException",
+          "path": "src/Illuminate/Routing/Exceptions/StreamedResponseException.php",
+          "line": 35,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\Response",
+          "signature": "function render()"
+        },
+        "getInnerException": {
+          "origin": "Illuminate\\Routing\\Exceptions\\StreamedResponseException",
+          "path": "src/Illuminate/Routing/Exceptions/StreamedResponseException.php",
+          "line": 45,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "Throwable",
+          "signature": "function getInnerException()"
+        }
+      }
+    },
+    "Illuminate\\Routing\\Exceptions\\UrlGenerationException": {
+      "kind": "class",
+      "path": "src/Illuminate/Routing/Exceptions/UrlGenerationException.php",
+      "line": 9,
+      "parents": [
+        "Exception"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "forMissingParameters": {
+          "origin": "Illuminate\\Routing\\Exceptions\\UrlGenerationException",
+          "path": "src/Illuminate/Routing/Exceptions/UrlGenerationException.php",
+          "line": 18,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "route",
+              "type": "Illuminate\\Routing\\Route",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Routing\\Route"
+            },
+            {
+              "name": "parameters",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function forMissingParameters(Route $route, array $parameters = [])"
         }
       }
     },
@@ -218249,6 +222289,51 @@
           "return_type": "",
           "doc_return": "void",
           "signature": "function __destruct()"
+        }
+      }
+    },
+    "Illuminate\\Routing\\RedirectController": {
+      "kind": "class",
+      "path": "src/Illuminate/Routing/RedirectController.php",
+      "line": 10,
+      "parents": [
+        "Illuminate\\Routing\\Controller"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__invoke": {
+          "origin": "Illuminate\\Routing\\RedirectController",
+          "path": "src/Illuminate/Routing/RedirectController.php",
+          "line": 19,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "Illuminate\\Http\\Request",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            },
+            {
+              "name": "url",
+              "type": "UrlGenerator",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Routing\\UrlGenerator"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\RedirectResponse",
+          "signature": "function __invoke(Request $request, UrlGenerator $url)"
         }
       }
     },

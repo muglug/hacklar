@@ -2,6 +2,11 @@ namespace Hacklar;
 
 use namespace HH\Lib\IO;
 use type Illuminate\Http\Client\{ConnectionException, Request, Response};
+use type Illuminate\Http\Client\Events\{
+    ConnectionFailed,
+    RequestSending,
+    ResponseReceived,
+};
 
 final class FactoryHttpClient
     implements DeadlineHttpClient, StreamingHttpClient {
@@ -9,7 +14,17 @@ final class FactoryHttpClient
         private HttpClient $client,
         private (function(Request): Awaitable<?Response>) $resolve,
         private (function(Request, ?Response): void) $record,
+        private ?\Illuminate\Events\Dispatcher<
+            \Illuminate\Http\Client\HttpClientEvent,
+        > $events = null,
     ) {}
+
+    // Laravel's PendingRequest dispatches these around each transfer.
+    private async function dispatch(
+        \Illuminate\Http\Client\HttpClientEvent $event,
+    ): Awaitable<void> {
+        await $this->events?->dispatch($event);
+    }
 
     public function withDeadline(HttpDeadline $deadline): this {
         $client = $this->client;
@@ -26,6 +41,7 @@ final class FactoryHttpClient
         ?string $body,
     ): Awaitable<ClientResponse> {
         $request = new Request($method, $url, $headers, $body);
+        await $this->dispatch(new RequestSending($request));
         try {
             $fake = await ($this->resolve)($request);
             if ($fake is nonnull) {
@@ -36,9 +52,12 @@ final class FactoryHttpClient
             }
         } catch (ConnectionException $failure) {
             ($this->record)($request, null);
+            await $this->dispatch(new ConnectionFailed($request, $failure));
             throw $failure;
         }
-        ($this->record)($request, new Response($reply, $url));
+        $response = new Response($reply, $url);
+        ($this->record)($request, $response);
+        await $this->dispatch(new ResponseReceived($request, $response));
         return $reply;
     }
 
@@ -49,6 +68,7 @@ final class FactoryHttpClient
         ?string $body,
     ): Awaitable<StreamResponse> {
         $request = new Request($method, $url, $headers, $body);
+        await $this->dispatch(new RequestSending($request));
         try {
             $fake = await ($this->resolve)($request);
             if ($fake is nonnull) {
@@ -75,10 +95,13 @@ final class FactoryHttpClient
             }
         } catch (ConnectionException $failure) {
             ($this->record)($request, null);
+            await $this->dispatch(new ConnectionFailed($request, $failure));
             throw $failure;
         }
         try {
-            ($this->record)($request, new Response($description, $url));
+            $response = new Response($description, $url);
+            ($this->record)($request, $response);
+            await $this->dispatch(new ResponseReceived($request, $response));
             return $reply;
         } catch (\Throwable $error) {
             $reply['body']->close();

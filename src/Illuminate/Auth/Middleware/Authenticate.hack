@@ -15,7 +15,8 @@ type AuthRedirect = (function(Request): ?string);
  * response does not depend on which guards were tried, so
  * unauthenticated() takes only the request.
  */
-final class Authenticate<TUser as nonnull> {
+final class Authenticate<TUser as nonnull>
+    implements \Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests {
     private static ?AuthRedirect $redirectToCallback = null;
 
     public function __construct(

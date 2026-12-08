@@ -27,6 +27,10 @@ type HttpClientOptions = shape(
     ?'headers' => dict<string, string>,
     ?'timeout_ms' => int,
 );
+// The events the client dispatches, as Laravel's PendingRequest does.
+case type HttpClientEvent = Events\RequestSending
+    | Events\ResponseReceived
+    | Events\ConnectionFailed;
 case type GlobalHttpClientOptions = HttpClientOptions
     | (function(): HttpClientOptions);
 
@@ -41,8 +45,22 @@ final class Factory {
     private bool $recording = false;
     private vec<RecordedHttpExchange> $recorded = vec[];
 
-    public function __construct(?HttpClient $client = null) {
+    // Laravel's constructor takes only the event dispatcher; here the
+    // transport comes first.
+    public function __construct(
+        ?HttpClient $client = null,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        protected ?\Illuminate\Events\Dispatcher<HttpClientEvent> $dispatcher =
+            null,
+    ) {
         $this->client = $client ?? new CurlClient();
+    }
+
+    // The current event dispatcher implementation.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function getDispatcher(
+    ): ?\Illuminate\Events\Dispatcher<HttpClientEvent> {
+        return $this->dispatcher;
     }
 
     public function globalOptions(GlobalHttpClientOptions $options): this {
@@ -85,6 +103,7 @@ final class Factory {
                 self::stubResponse($request, $stubs, $prevent, $allowed),
             (Request $request, ?Response $response) ==>
                 $this->recordRequestResponsePair($request, $response),
+            $this->dispatcher,
         );
         $options = $this->options;
         $options = $options is shape(...) ? $options : $options();
