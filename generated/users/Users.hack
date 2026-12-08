@@ -693,7 +693,7 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
             },
             $child ==> $child->save(),
         )
-            ->ofMany(#rating, Hacklar\Direction::DESC);
+            ->ofMany(#rating, Hacklar\Direction::DESC, 'topPost');
     }
 
     public static async function loadTopPost(

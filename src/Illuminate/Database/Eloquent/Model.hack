@@ -1855,6 +1855,40 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
         return $this;
     }
 
+    // Laravel's ArrayAccess methods, by attribute name: the stored attribute
+    // (decoded for public attributes), else a loaded relation's value. Hack
+    // checks index syntax on objects, so these are plain methods, and
+    // offsetSet() stores the value as given, without mutators or casts.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function offsetExists(string $offset): bool {
+        return $this->offsetGet($offset) is nonnull;
+    }
+
+    public function offsetGet(string $offset): mixed {
+        if (C\contains_key($this->getAttributes(), $offset))
+            return $this->getAttributeByName($offset);
+        return $this->getRelations()[$offset] ?? null;
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function offsetSet(string $offset, mixed $value): void {
+        $this->setRawAttribute(
+            $offset,
+            \Hacklar\Value::scalar($value is bool ? (int)$value : $value),
+        );
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function offsetUnset(string $offset): void {
+        $attributes = $this->getAttributes();
+        if (C\contains_key($attributes, $offset)) {
+            unset($attributes[$offset]);
+            $this->setRawAttributes($attributes);
+        }
+        if (C\contains_key($this->relations, $offset))
+            unset($this->relations[$offset]);
+    }
+
     // Runs the callback without touching the owners of this class's models.
     /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public static function withoutTouching<T>(

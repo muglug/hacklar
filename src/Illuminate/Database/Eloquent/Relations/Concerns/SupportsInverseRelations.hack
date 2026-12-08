@@ -1,6 +1,8 @@
 namespace Illuminate\Database\Eloquent\Relations\Concerns;
 
+use namespace HH\Lib\{C, Vec};
 use type Hacklar\RelationLabel;
+use type Illuminate\Support\Str;
 use type Illuminate\Database\Eloquent\Builder;
 use type Illuminate\Database\Eloquent\Relations\Relation;
 
@@ -19,6 +21,8 @@ trait SupportsInverseRelations<
     TResult,
 > {
     require extends Relation<TFields, TModel, TParent, TQuery, TResult>;
+
+    abstract public function getForeignKeyName(): string;
 
     private ?string $inverseRelationship = null;
     private ?(function(TModel, TParent): void) $inverseAssignment = null;
@@ -65,6 +69,42 @@ trait SupportsInverseRelations<
         $assign = $this->inverseAssignment;
         if ($assign is nonnull) $assign($model, $parent ?? $this->getParent());
         return $model;
+    }
+
+    // Laravel's guessInverseRelation: the first possible inverse name that
+    // the related model declares as a relation. inverse() takes the label
+    // itself, so this only reports the guess.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function guessInverseRelation(): ?string {
+        $related = $this->getQuery()->getModel();
+        if (!$related is \Illuminate\Database\Eloquent\Model<_, _, _, _>)
+            return null;
+        return C\find(
+            $this->getPossibleInverseRelations(),
+            $relation ==> $related->isRelation($relation),
+        );
+    }
+
+    // Laravel's getPossibleInverseRelations: names derived from the foreign
+    // key, the parent's foreign key and class, "owner", and "parent" for a
+    // self relation.
+    protected function getPossibleInverseRelations(): vec<string> {
+        $parent = $this->getParent();
+        invariant(
+            $parent is \Illuminate\Database\Eloquent\Model<_, _, _, _>,
+            'Expected a parent Eloquent model',
+        );
+        $key = $parent->getKeyName();
+        $class = \get_class($parent);
+        $candidates = vec[
+            Str::camel(Str::beforeLast($this->getForeignKeyName(), $key)),
+            Str::camel(Str::beforeLast($parent->getForeignKey(), $key)),
+            Str::camel(\HH\Lib\Str\split($class, '\\') |> \HH\Lib\C\lastx($$)),
+            'owner',
+        ];
+        if (\get_class($this->getQuery()->getModel()) === $class)
+            $candidates[] = 'parent';
+        return Vec\unique(Vec\filter($candidates, $name ==> $name !== ''));
     }
 
     public function getInverseRelationship(): ?string {

@@ -1316,7 +1316,7 @@ def render(path):
                                     else f"{target_cls}Fields::{foreign}, '{local}'")
                 builder = relation_class[0].lower() + relation_class[1:]
                 builder_generics = f"{target_cls}Fields, {target_cls}, {target_cls}Query, {related_type}" + ("" if belongs_to else f", {create_type}")
-                end = f")->ofMany(#{order_key}, Hacklar\\Direction::{direction.upper()});" if one_of_many else ");"
+                end = f")->ofMany(#{order_key}, Hacklar\\Direction::{direction.upper()}, '{method}');" if one_of_many else ");"
                 owner_writes = [
                     "      $owner ==> {",
                     *([f"        $this->setAttribute(#{local}, $owner is null ? null : $owner->getAttribute(#{foreign}));"] if nullable_local else [

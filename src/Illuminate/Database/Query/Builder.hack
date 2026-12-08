@@ -2329,6 +2329,79 @@ abstract class Builder<TFields>
             $operator !== \Hacklar\Comparison::NE;
     }
 
+    // Laravel's clause and bitwise operator lists. Typed where() calls take
+    // a \Hacklar\Comparison; these name the operators Laravel accepts as
+    // strings, for invalidOperator() and isBitwiseOperator().
+    const vec<string> OPERATORS = vec[
+        '=',
+        '<',
+        '>',
+        '<=',
+        '>=',
+        '<>',
+        '!=',
+        '<=>',
+        'like',
+        'like binary',
+        'not like',
+        'ilike',
+        '&',
+        '|',
+        '^',
+        '<<',
+        '>>',
+        '&~',
+        'is',
+        'is not',
+        'rlike',
+        'not rlike',
+        'regexp',
+        'not regexp',
+        '~',
+        '~*',
+        '!~',
+        '!~*',
+        'similar to',
+        'not similar to',
+        'not ilike',
+        '~~*',
+        '!~~*',
+    ];
+    const vec<string> BITWISE_OPERATORS = vec['&', '|', '^', '<<', '>>', '&~'];
+
+    // Laravel's invalidOperator: whether neither the builder nor the grammar
+    // supports the operator.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function invalidOperator(string $operator): bool {
+        $operator = Str\lowercase($operator);
+        return !C\contains(static::OPERATORS, $operator) &&
+            !C\contains($this->getGrammar()->getOperators(), $operator);
+    }
+
+    // Laravel's isBitwiseOperator.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function isBitwiseOperator(string $operator): bool {
+        $operator = Str\lowercase($operator);
+        return C\contains(static::BITWISE_OPERATORS, $operator) ||
+            C\contains($this->getGrammar()->getBitwiseOperators(), $operator);
+    }
+
+    // Laravel's isQueryable: whether the value is a query, such as a
+    // subquery argument. Laravel also accepts relations and closures, which
+    // the typed subquery parameters take as queries.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function isQueryable(mixed $value): bool {
+        return $value is Builder<_>;
+    }
+
+    // Laravel's forSubQuery: a new query for a subquery; a join clause's is
+    // a new query of its parent.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function forSubQuery(
+    ): \Illuminate\Contracts\Database\Query\Builder {
+        return $this->newQuery();
+    }
+
     private function compareColumn(
         string $name,
         \Hacklar\Comparison $operator,
