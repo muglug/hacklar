@@ -10,7 +10,7 @@ use type Illuminate\Queue\Failed\{
     CountableFailedJobProvider,
     FailedJobProviderInterface,
 };
-use type Hacklar\Testing\{ConsoleCommand, FakeHttpClient};
+use type Hacklar\Testing\FakeHttpClient;
 use type Hacklar\{FailedJob, JobEnqueueEvents, JobQueue, Sql, WorkerEvents};
 
 <<__EntryPoint>>
@@ -229,26 +229,29 @@ async function failed_job_commands(
         if ($event is JobRetryRequested) $retried->value[] = $event->job;
     });
     $console = \App\commands($db, null, false, $events);
-    $run = (vec<string> $args) ==>
-        ConsoleCommand::run($console, Vec\concat($args, vec['--queue='.$lane]));
+    $run = (vec<string> $args) ==> \Hacklar\Test\Support\artisan(
+        $console,
+        Vec\concat($args, vec['--queue='.$lane]),
+    );
     try {
         $first = await $queue->push('announce', 'first');
         await fail_provider_delivery($queue);
         $second = await $queue->push('announce', 'second');
         await fail_provider_delivery($queue);
-        $listed = await $run(vec['queue:failed']);
-        $listed->assertSuccessful();
-        $list = JobEnqueueEvents::decodePayload($listed->output) as vec<_>;
+        $listed = $run(vec['queue:failed'])->assertSuccessful();
+        await $listed->run();
+        $list = JobEnqueueEvents::decodePayload($listed->output()) as vec<_>;
         $row = $list[0] as dict<_, _>;
         invariant(
             ($row['name'] ?? null) === 'announce',
             'The existing queue:failed JSON projection is preserved',
         );
-        $retry =
-            await $run(vec['queue:retry', 'missing', $first, $first, $second]);
-        $retry->assertSuccessful()->assertErrorContains(
-            'Unable to find failed job with ID [missing].',
-        );
+        await $run(vec['queue:retry', 'missing', $first, $first, $second])
+            ->assertSuccessful()
+            ->expectsOutputToContain(
+                'Unable to find failed job with ID [missing].',
+            )
+            ->run();
         $ids = Vec\map($retried->value, $job ==> $job->id);
         invariant(
             $ids === vec[$first, $second],
@@ -256,8 +259,7 @@ async function failed_job_commands(
         );
         await fail_provider_delivery($queue);
         await fail_provider_delivery($queue);
-        $all = await $run(vec['queue:retry']);
-        $all->assertSuccessful();
+        await $run(vec['queue:retry'])->assertSuccessful()->run();
         $remaining = await $queue->failedJobs()->count();
         invariant(
             $remaining === 0,
@@ -265,16 +267,17 @@ async function failed_job_commands(
         );
         await fail_provider_delivery($queue);
         await fail_provider_delivery($queue);
-        $forget = await $run(vec['queue:forget', $second]);
-        $forget->assertSuccessful();
+        await $run(vec['queue:forget', $second])->assertSuccessful()->run();
         await $db->execute(
             Sql::raw('UPDATE lara_jobs SET failed_at = ')
                 ->then(Sql::value(\time() - 36 * 3600))
                 ->then(Sql::raw(' WHERE id = '))
                 ->then(Sql::value($first)),
         );
-        $pruned = await $run(vec['queue:prune-failed']);
-        $pruned->assertSuccessful()->assertOutputContains('1 entries deleted.');
+        await $run(vec['queue:prune-failed'])
+            ->assertSuccessful()
+            ->expectsOutputToContain('1 entries deleted.')
+            ->run();
         $remaining = await $queue->failedJobs()->ids();
         invariant($remaining === vec[], 'Prune defaults to 24 hours');
     } finally {

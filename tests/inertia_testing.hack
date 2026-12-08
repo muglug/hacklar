@@ -7,12 +7,12 @@ use type HH\Lib\Ref;
 <<__EntryPoint>>
 async function verify_inertia_testing(): Awaitable<void> {
     $visits = new Ref<vec<dict<string, string>>>(vec[]);
-    $client = await Hacklar\Testing\Client::create(
+    $client = await \Hacklar\Test\Support\FeatureTest::create(
         \App\migrations(),
         $db ==> inertia_testing_application($db, $visits),
     );
     try {
-        await $client->actingAs(
+        await $client->loginAs(
             new Hacklar\BrowserAuth($client->db),
             'report reader',
         );
@@ -103,7 +103,7 @@ async function verify_inertia_testing(): Awaitable<void> {
         }
         echo "Inertia page assertions and reload tests passed\n";
     } finally {
-        await $client->db->close();
+        await $client->close();
     }
 }
 

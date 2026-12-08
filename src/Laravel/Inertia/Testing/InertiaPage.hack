@@ -2,6 +2,11 @@ namespace Laravel\Inertia\Testing;
 
 use namespace HH\Lib\{C, Str, Vec};
 use namespace Hacklar;
+/**
+ * An Inertia page from a test response. Reloads and deferred loads are
+ * sent through the test case that sent the first request, with the same
+ * headers.
+ */
 final class InertiaPage {
     private int $status;
     private string $component;
@@ -13,11 +18,12 @@ final class InertiaPage {
     private dict<string, string> $headers = dict[];
 
     public function __construct(
-        private \Hacklar\Testing\Client $client,
+        private \Illuminate\Foundation\Testing\TestCase $test,
         private string $path,
-        \Illuminate\Http\Response $response,
+        \Illuminate\Testing\TestResponse $testResponse,
         dict<string, string> $headers,
     ) {
+        $response = $testResponse->baseResponse;
         foreach ($headers as $name => $value)
             $this->headers[Str\lowercase($name)] = $value;
         $this->status = $response->status;
@@ -197,9 +203,9 @@ final class InertiaPage {
             $headers['x-inertia-partial-component'] = $this->component;
             $headers[$key] = $value;
         }
-        $response = await $this->client
-            ->request('GET', $this->path, dict[], $headers);
-        return new self($this->client, $this->path, $response, $this->headers);
+        $response = await $this->test
+            ->json('GET', $this->path, dict[], $headers);
+        return new self($this->test, $this->path, $response, $this->headers);
     }
 
     private static function lookup(mixed $value, string $path): (bool, mixed) {

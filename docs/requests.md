@@ -52,6 +52,6 @@ The form at `/app` sends people to `POST /users`. Browsers and Inertia visits re
 
 ## Testing HTTP handlers
 
-`Hacklar\Testing\Client::create` builds a fresh application against a migrated, private in-memory SQLite database. Feature tests can call `actingAs`, send JSON requests through the middleware and router, inspect the response, and assert persisted rows with `assertDatabaseHas`. The example in `tests/client.hack` exercises authenticated requests, database writes, and logout. Close the client's database in a finally block.
+`Illuminate\Foundation\Testing\TestCase` sends requests through the HTTP kernel with Laravel's `get`, `postJson` and related methods and returns a `TestResponse`. The feature scripts use `tests/support/FeatureTest.hack`, a test case that builds a fresh application against a migrated, private in-memory SQLite database. It keeps response cookies, logs in with `loginAs`, and asserts persisted rows with `assertDatabaseHas`. The example in `tests/client.hack` exercises authenticated requests, database writes, and logout. Call its `close()` in a finally block.
 
 [Back to the documentation index](README.md)

@@ -46,7 +46,7 @@ Hack differences:
 
 ## Testing commands
 
-`Testing\ConsoleCommand::run` executes the same command registry in process. Pass an argument vector and optional scripted input. The result captures stdout and stderr separately and supports exit-code and output assertions. Scripted secrets use HSL memory handles so tests can supply input without a terminal.
+`Illuminate\Testing\PendingCommand` (from a test case's `artisan()`) executes the same command registry in process through the console kernel, with Laravel's question, output and exit-code expectations. To pass scripted input, give the kernel an `OutputStyle::scripted` style over HSL memory handles; scripted secrets then need no terminal.
 
 ## Scheduling
 

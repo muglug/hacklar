@@ -79,7 +79,7 @@ async function mail_delivery_test(): Awaitable<void> {
             )
         )->previousKeys(vec[$previousKey]);
         $transport = new ArrayTransport();
-        $client = await Hacklar\Testing\Client::create(
+        $client = await \Hacklar\Test\Support\FeatureTest::create(
             \App\migrations(),
             $db ==> {
                 $app = \App\application($db);
@@ -151,35 +151,33 @@ async function mail_delivery_test(): Awaitable<void> {
         );
         try {
             await $disk->disk->write('notices/report.txt', 'initial on disk');
-            $response = await $client->request('POST', '/_test/mail/send');
+            $response = await $client->json('POST', '/_test/mail/send');
             $sent = $transport->messages()->first()?->getOriginalMessage();
             $sentFiles = $sent?->getAttachments() ?? vec[];
             invariant(
-                $response->status === 200 &&
+                $response->status() === 200 &&
                     ($sentFiles[1] ?? null)?->getBody() === 'initial on disk',
                 'Rich mail resolves storage attachments on the HTTP send path',
             );
             await $disk->disk->delete('notices/report.txt');
-            $missing = await $client->request('POST', '/_test/mail/send');
+            $missing = await $client->json('POST', '/_test/mail/send');
             invariant(
-                $missing->status === 500 &&
+                $missing->status() === 500 &&
                     $transport->messages()->count() === 1,
                 'A missing attachment prevents delivery',
             );
-            $rolledBack =
-                await $client->request('POST', '/_test/mail/rollback');
-            $queued = await $client->request('POST', '/_test/mail/queue');
+            $rolledBack = await $client->json('POST', '/_test/mail/rollback');
+            $queued = await $client->json('POST', '/_test/mail/queue');
             $rows = await $client->db
                 ->execute(
                     Hacklar\Sql::raw('SELECT id, name, payload FROM lara_jobs'),
                 );
             $pending = $rows['rows'][0] ?? dict[];
-            $queuedId =
-                Hacklar\Testing\Client::jsonObject($queued)['id'] ?? null;
+            $queuedId = ($queued->json() as dict<_, _>)['id'] ?? null;
             $payload = ($pending['payload'] ?? null) as string;
             invariant(
-                $rolledBack->status === 409 &&
-                    $queued->status === 200 &&
+                $rolledBack->status() === 409 &&
+                    $queued->status() === 200 &&
                     C\count($rows['rows']) === 1 &&
                     $transport->messages()->count() === 1 &&
                     $queuedId is string &&
@@ -233,11 +231,11 @@ async function mail_delivery_test(): Awaitable<void> {
             await mail_queue_payload_test($queue, $rotated, $transport);
             // The client's mail fake replaces the factory binding.
             $fake = $client->fakeMailer();
-            $faked = await $client->request('POST', '/_test/mail/send');
-            invariant($faked->status === 200, 'The faked send succeeds');
+            $faked = await $client->json('POST', '/_test/mail/send');
+            invariant($faked->status() === 200, 'The faked send succeeds');
             $fake->assertSentOnce(DeliveryNotice::class);
         } finally {
-            await $client->db->close();
+            await $client->close();
         }
     }
 }

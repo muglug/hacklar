@@ -18,7 +18,7 @@ With Node 22.12 or later, run `npm ci` and `npm run build`. Start HHVM and open 
 
 An `InertiaProp` resolves an asynchronous value when the visit requests it. It supports deferred groups, optional and always-loaded values, once-only keys, append/prepend/deep merges, scroll metadata, and per-prop error rescue. The directory uses a lazy prop so partial visits can skip the search query.
 
-`Testing\Client::inertia($path)` reads an initial XHP-rendered page or an Inertia JSON reply. Assert the component, status, nested props, flash values, and deferred groups. `prop<T>` also checks a value's Hack type. Use `reloadOnly`, `reloadExcept`, and `loadDeferred` to drive additional visits on the same authenticated client.
+`Laravel\Inertia\Testing\InertiaPage` (from `inertia($path)` in `tests/support/FeatureTest.hack`) reads an initial XHP-rendered page or an Inertia JSON reply. Assert the component, status, nested props, flash values, and deferred groups. `prop<T>` also checks a value's Hack type. Use `reloadOnly`, `reloadExcept`, and `loadDeferred` to drive additional visits through the same test case.
 
 ## Pagination controls
 

@@ -15,7 +15,6 @@ use type Illuminate\Queue\Events\{
 };
 use type Illuminate\Queue\WorkerEvent;
 use type Illuminate\Support\Testing\Fakes\QueueFake;
-use type Hacklar\Testing\ConsoleCommand;
 use type Hacklar\{
     ImmediateQueue,
     JobQueue,
@@ -213,7 +212,7 @@ async function artisan_sync_delivery_contract(Connection $db): Awaitable<void> {
     $events->dispatcher->listen(async $event ==> {
         if ($event is JobAttempted) $observed->value[] = $event;
     });
-    $result = await ConsoleCommand::run(
+    $result = \Hacklar\Test\Support\artisan(
         \App\commands($db, null, false, $events),
         vec[
             'announce',
@@ -221,13 +220,13 @@ async function artisan_sync_delivery_contract(Connection $db): Awaitable<void> {
             '--connection=sync',
             '--queue=cli-sync',
         ],
-    );
-    $result->assertSuccessful();
+    )->assertSuccessful();
+    await $result->run();
     $job = $observed->value[0]->job;
     invariant(
         $job['name'] === 'announce' &&
             $job['queue'] === 'cli-sync' &&
-            Str\contains($result->output, $job['id']),
+            Str\contains($result->output(), $job['id']),
         'An ordinary Artisan command reports the selected sync queue and delivery id',
     );
 }

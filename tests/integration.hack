@@ -97,8 +97,13 @@ async function integration(
         'replacement fixture password',
     );
     $cookie = session_request($current)->cookies;
-    $csrf = (Hacklar\Testing\Client::jsonObject($current)['csrf'] ?? null)
-        as string;
+    $csrf = (
+        (
+            (new \Illuminate\Testing\TestResponse($current))->json()
+                as dict<_, _>
+        )['csrf'] ??
+        null
+    ) as string;
     $request = new \Illuminate\Http\Request(
         'POST',
         '/account/email',
@@ -963,7 +968,10 @@ async function request_pagination(Hacklar\Executor $db): Awaitable<void> {
     check(
         $leftResponse->status === 200 &&
             $rightResponse->status === 200 &&
-            Hacklar\Testing\Client::jsonObject($leftResponse) ===
+            (
+                (new \Illuminate\Testing\TestResponse($leftResponse))->json()
+                    as dict<_, _>
+            ) ===
                 dict[
                     'page' => 2,
                     'offset_id' => 2,
@@ -975,7 +983,10 @@ async function request_pagination(Hacklar\Executor $db): Awaitable<void> {
                     'cursor_url' =>
                         '/request-pages/left?p=2&filter=left%20%26%20blue',
                 ] &&
-            Hacklar\Testing\Client::jsonObject($rightResponse) ===
+            (
+                (new \Illuminate\Testing\TestResponse($rightResponse))->json()
+                    as dict<_, _>
+            ) ===
                 dict[
                     'page' => 3,
                     'offset_id' => 3,
@@ -992,7 +1003,10 @@ async function request_pagination(Hacklar\Executor $db): Awaitable<void> {
     $invalid = new Request('GET', '/request-pages/left');
     $invalid->query = dict['p' => vec['3'], 'position' => 'invalid!'];
     $defaultResponse = await $app->handle($invalid);
-    $default = Hacklar\Testing\Client::jsonObject($defaultResponse);
+    $default = (
+        (new \Illuminate\Testing\TestResponse($defaultResponse))->json()
+            as dict<_, _>
+    );
     check(
         ($default['page'] ?? null) === 1 &&
             ($default['offset_id'] ?? null) === 1 &&
@@ -1005,8 +1019,11 @@ async function request_pagination(Hacklar\Executor $db): Awaitable<void> {
     CursorPaginator::currentCursorResolver($_name ==> null);
     Paginator::queryStringResolver(() ==> dict['sort' => 'custom']);
     try {
-        $override =
-            Hacklar\Testing\Client::jsonObject(await $app->handle($right));
+        $override = (
+            (
+                new \Illuminate\Testing\TestResponse(await $app->handle($right))
+            )->json() as dict<_, _>
+        );
         check(
             $override ===
                 dict[

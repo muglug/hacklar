@@ -100,6 +100,6 @@ Durable job dispatch emits `JobQueueing` before the storage or transport attempt
 
 ## Testing
 
-Use `Testing\Client::fakeQueue` to capture dispatches from an HTTP test, or construct `Testing\FakeQueue` for a job queue directly. Use the optional name filters to leave selected jobs live. Dispatches made in a transaction appear after commit, with their original delay recorded in seconds. The fake unwraps the bus envelope. It records a chained job with its chain's jobs under `chain`, and a batched job with its `batch_id`.
+Use `QueueFake` (as `fakeQueue()` in `tests/support/FeatureTest.hack` does) to capture dispatches from an HTTP test, or construct `Testing\FakeQueue` for a job queue directly. Use the optional name filters to leave selected jobs live. Dispatches made in a transaction appear after commit, with their original delay recorded in seconds. The fake unwraps the bus envelope. It records a chained job with its chain's jobs under `chain`, and a batched job with its `batch_id`.
 
 [Back to the documentation index](README.md)

@@ -10,7 +10,6 @@ use type Illuminate\Http\{Request, Response};
 use type Illuminate\Queue\{Worker, WorkerOptions};
 use type Illuminate\Routing\Exceptions\MissingRateLimiterException;
 use type Illuminate\Routing\Middleware\ThrottleRequests;
-use type Hacklar\Testing\ConsoleCommand;
 
 enum NamedCacheLimiter: string {
     BY_USER = 'by-user';
@@ -251,9 +250,10 @@ async function cache_maintenance_contract(
             $active && $options === shape(),
             'An empty stored configuration still activates maintenance',
         );
-        $result = await ConsoleCommand::run($console, vec['up']);
-        $result->assertSuccessful()
-            ->assertOutputContains('Application is now live.');
+        await \Hacklar\Test\Support\artisan($console, vec['up'])
+            ->assertSuccessful()
+            ->expectsOutputToContain('Application is now live.')
+            ->run();
         $live = await $app->handle(new Request('GET', '/'));
         await $worker->runNextJob('cache', $jobs, new WorkerOptions(0));
         invariant(

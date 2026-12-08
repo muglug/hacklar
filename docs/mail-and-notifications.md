@@ -19,7 +19,7 @@ Queued mail is a `SendQueuedMailable` job named `mail.send`. Mailables implement
 
 Configure `APP_KEY` on producers and workers for queued mail and notifications. Their payloads, including email-change confirmation links, are authenticated and encrypted. A queued SMS carries a stable Telnyx idempotency key across attempts. [Telnyx messaging API](https://developers.telnyx.com/api-reference/messages/send-a-message)
 
-In tests, `Testing\Client::fakeMailer()` binds a `MailFake` as the mail factory. Its assertions take the mailable class and an optional callback, count or addresses: `$fake->assertSent(WelcomeMail::class, $mail ==> $mail->hasTo('a@example.test'))`, `assertQueued`, `assertNothingOutgoing` and the rest of Laravel's API. A `MailManager` mailer config takes a `client` key, so transports can be tested with `Testing\FakeHttpClient`.
+In tests, bind a `MailFake` as the mail factory (`fakeMailer()` in `tests/support/FeatureTest.hack` does this). Its assertions take the mailable class and an optional callback, count or addresses: `$fake->assertSent(WelcomeMail::class, $mail ==> $mail->hasTo('a@example.test'))`, `assertQueued`, `assertNothingOutgoing` and the rest of Laravel's API. A `MailManager` mailer config takes a `client` key, so transports can be tested with `Testing\FakeHttpClient`.
 
 ## Notifications
 

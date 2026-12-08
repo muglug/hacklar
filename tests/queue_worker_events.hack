@@ -360,7 +360,7 @@ async function worker_memory_cli_contract(): Awaitable<void> {
             $db,
             \App\migrations($db->dialect()),
         );
-        $command = await \Hacklar\Testing\ConsoleCommand::run(
+        await \Hacklar\Test\Support\artisan(
             \App\commands($db),
             vec[
                 'queue:work',
@@ -368,9 +368,10 @@ async function worker_memory_cli_contract(): Awaitable<void> {
                 '--stop-when-empty',
                 '--memory=0.5%',
             ],
-        );
-        $command->assertExitCode(Worker::EXIT_MEMORY_LIMIT)
-            ->assertErrorContains('Queue worker exceeded its memory limit');
+        )
+            ->assertExitCode(Worker::EXIT_MEMORY_LIMIT)
+            ->expectsOutputToContain('Queue worker exceeded its memory limit')
+            ->run();
         invariant(
             Str\length($allocation) > 1048576,
             'Keep test memory allocated until command shutdown',
