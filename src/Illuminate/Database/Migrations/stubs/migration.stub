@@ -1,0 +1,13 @@
+namespace {{ namespace }};
+
+use namespace Hacklar;
+
+// Run the migrations.
+function m_{{ id }}(Hacklar\Dialect $_dialect): vec<Hacklar\Sql> {
+    return vec[];
+}
+
+// Reverse the migrations.
+function m_{{ id }}_down(Hacklar\Dialect $_dialect): vec<Hacklar\Sql> {
+    return vec[];
+}

@@ -1,43 +1,370 @@
 namespace Illuminate\Database\Migrations;
 
-use namespace HH\Lib\C;
-abstract final class Migrator {
-    public static async function status(
-        \Illuminate\Database\Connection $db,
-        vec<\HackCompat\Migration> $migrations,
-    ): Awaitable<dict<string, bool>> {
-        $check = $db->dialect() === \Hacklar\Dialect::MYSQL
-            ? \Hacklar\Sql::raw(
-                'SELECT 1 FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name = ',
-            )
-            : \Hacklar\Sql::raw('SELECT 1 FROM sqlite_master WHERE type = ')
-                ->then(\Hacklar\Sql::value('table'))
-                ->then(\Hacklar\Sql::raw(' AND name = '));
-        $exists = await $db->execute(
-            $check->then(\Hacklar\Sql::value('lara_migrations')),
-        );
-        $applied = keyset[];
-        if (!C\is_empty($exists['rows'])) {
-            $result = await $db->execute(
-                \Hacklar\Sql::raw('SELECT id FROM lara_migrations'),
-            );
-            foreach ($result['rows'] as $row)
-                $applied[] = ($row['id'] ?? null) as string;
-        }
-        $statuses = dict[];
-        foreach ($migrations as $migration) {
-            $id = $migration['id'];
-            $statuses[$id] = C\contains($applied, $id);
-        }
-        return $statuses;
-    }
-    public static async function run(
-        \Illuminate\Database\Connection $db,
+use namespace HH\Lib\{C, Dict, Math, Str, Vec};
+use type Illuminate\Contracts\Database\Events\MigrationEvent;
+use type Illuminate\Database\Connection;
+use type Illuminate\Database\Events\{
+    MigrationEnded,
+    MigrationFailed,
+    MigrationSkipped,
+    MigrationStarted,
+    MigrationsEnded,
+    MigrationsStarted,
+    NoPendingMigrations,
+};
+use type Illuminate\Events\Dispatcher;
+
+// Laravel's migrator options: pretend, step (a count for rollbacks; any
+// positive value gives each migrated file its own batch) and batch.
+type MigratorOptions = shape(
+    ?'pretend' => bool,
+    ?'step' => int,
+    ?'batch' => int,
+);
+
+/**
+ * Laravel's migrator over this project's migration manifest. Laravel finds
+ * migration files on paths, requires them and resolves their classes; here
+ * bin/migration generates a manifest of \HackCompat\Migration records at
+ * build time, and callers pass those records where Laravel passes paths.
+ * So runPending(), rollback() and reset() take the manifest, and runPending()
+ * picks the pending records itself, under the migration lock. run() and
+ * status() are static shortcuts over a DatabaseMigrationRepository.
+ *
+ * A record's 'statements' are its up() and its optional 'down' statements
+ * its down(); 'should_run' is Laravel's Migration::shouldRun(). Laravel runs
+ * each migration in its own transaction where the grammar allows; here a
+ * SQLite run holds one BEGIN IMMEDIATE transaction for the whole run, and a
+ * MySQL run holds a database-specific advisory lock, so concurrent migrators
+ * apply each migration once. The output is plain text in the shape of
+ * Laravel's console components, without colour.
+ */
+final class Migrator {
+    protected ?\Illuminate\Console\OutputStyle $output = null;
+    protected static keyset<string> $withoutMigrations = keyset[];
+
+    public function __construct(
+        protected MigrationRepositoryInterface $repository,
+        protected Connection $connection,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        protected ?Dispatcher<MigrationEvent> $events = null,
+    ) {}
+
+    // Runs the pending migrations on $db and returns their IDs.
+    public static function run(
+        Connection $db,
         vec<\HackCompat\Migration> $migrations,
     ): Awaitable<vec<string>> {
+        return (new Migrator(new DatabaseMigrationRepository($db), $db))
+            ->runPending($migrations);
+    }
+
+    // Whether each migration has run, keyed by ID in manifest order.
+    public static async function status(
+        Connection $db,
+        vec<\HackCompat\Migration> $migrations,
+    ): Awaitable<dict<string, bool>> {
+        $migrator = new Migrator(new DatabaseMigrationRepository($db), $db);
+        $ran = keyset(await $migrator->getRan());
+        return Dict\pull(
+            $migrations,
+            $migration ==> C\contains_key($ran, $migration['id']),
+            $migration ==> $migration['id'],
+        );
+    }
+
+    // The IDs that have run, or none before the ledger exists.
+    public async function getRan(): Awaitable<vec<string>> {
+        if (!await $this->repository->repositoryExists()) return vec[];
+        return await $this->repository->getRan();
+    }
+
+    // The records in $migrations that have not run, in manifest order.
+    public async function pendingMigrations(
+        vec<\HackCompat\Migration> $migrations,
+    ): Awaitable<vec<\HackCompat\Migration>> {
+        $ran = keyset(await $this->getRan());
+        return Vec\filter(
+            $migrations,
+            $migration ==> !C\contains_key($ran, $migration['id']) &&
+                !C\contains_key(static::$withoutMigrations, $migration['id']),
+        );
+    }
+
+    // Runs the pending migrations of $migrations and returns their IDs.
+    public function runPending(
+        vec<\HackCompat\Migration> $migrations,
+        MigratorOptions $options = shape(),
+    ): Awaitable<vec<string>> {
+        return $this->locked(
+            $options,
+            async () ==> {
+                $pending = await $this->pendingMigrations($migrations);
+                if (C\is_empty($pending)) {
+                    await $this->fireMigrationEvent(
+                        new NoPendingMigrations('up'),
+                    );
+                    await $this->info('Nothing to migrate');
+                    return vec[];
+                }
+                $batch = 1;
+                if (await $this->repository->repositoryExists())
+                    $batch = await $this->repository->getNextBatchNumber();
+                $pretend = $options['pretend'] ?? false;
+                $step = ($options['step'] ?? 0) > 0;
+                await $this->fireMigrationEvent(
+                    new MigrationsStarted('up', self::optionsDict($options)),
+                );
+                await $this->info('Running migrations.');
+                $ran = vec[];
+                foreach ($pending as $migration) {
+                    await $this->runUp($migration, $batch, $pretend);
+                    $ran[] = $migration['id'];
+                    if ($step) $batch++;
+                }
+                await $this->fireMigrationEvent(
+                    new MigrationsEnded('up', self::optionsDict($options)),
+                );
+                await $this->output?->writeln('');
+                return $ran;
+            },
+        );
+    }
+
+    protected async function runUp(
+        \HackCompat\Migration $migration,
+        int $batch,
+        bool $pretend,
+    ): Awaitable<void> {
+        $name = $migration['id'];
+        if ($pretend) {
+            await $this->pretendToRun($migration, 'up');
+            return;
+        }
+        $shouldRun = $migration['should_run'] ?? null;
+        if ($shouldRun is nonnull && !$shouldRun()) {
+            await $this->fireMigrationEvent(new MigrationSkipped($name));
+            await $this->task($name, async () ==> MigrationResult::Skipped);
+            return;
+        }
+        await $this->task(
+            $name,
+            () ==> $this->runMigration($migration, 'up', $name),
+        );
+        await $this->repository->log($name, $batch);
+    }
+
+    // Rolls back the last batch, or the migrations the step or batch
+    // option selects, and returns the IDs rolled back.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public function rollback(
+        vec<\HackCompat\Migration> $migrations,
+        MigratorOptions $options = shape(),
+    ): Awaitable<vec<string>> {
+        return $this->locked(
+            $options,
+            async () ==> {
+                $records = await $this->getMigrationsForRollback($options);
+                if (C\is_empty($records)) {
+                    await $this->fireMigrationEvent(
+                        new NoPendingMigrations('down'),
+                    );
+                    await $this->info('Nothing to rollback.');
+                    return vec[];
+                }
+                $rolledBack = await $this->rollbackMigrations(
+                    $records,
+                    $migrations,
+                    $options,
+                );
+                await $this->output?->writeln('');
+                return $rolledBack;
+            },
+        );
+    }
+
+    protected async function getMigrationsForRollback(
+        MigratorOptions $options,
+    ): Awaitable<vec<MigrationRecord>> {
+        if (!await $this->repository->repositoryExists()) return vec[];
+        $steps = $options['step'] ?? 0;
+        if ($steps > 0) return await $this->repository->getMigrations($steps);
+        $batch = $options['batch'] ?? 0;
+        if ($batch > 0)
+            return await $this->repository->getMigrationsByBatch($batch);
+        return await $this->repository->getLast();
+    }
+
+    protected async function rollbackMigrations(
+        vec<MigrationRecord> $records,
+        vec<\HackCompat\Migration> $migrations,
+        MigratorOptions $options,
+    ): Awaitable<vec<string>> {
+        $byId = Dict\from_values($migrations, $migration ==> $migration['id']);
+        $rolledBack = vec[];
+        await $this->fireMigrationEvent(
+            new MigrationsStarted('down', self::optionsDict($options)),
+        );
+        await $this->info('Rolling back migrations.');
+        foreach ($records as $record) {
+            $migration = $byId[$record['migration']] ?? null;
+            if ($migration is null) {
+                await $this->twoColumnDetail(
+                    $record['migration'],
+                    'Migration not found',
+                );
+                continue;
+            }
+            $rolledBack[] = $migration['id'];
+            await $this->runDown(
+                $migration,
+                $record,
+                $options['pretend'] ?? false,
+            );
+        }
+        await $this->fireMigrationEvent(
+            new MigrationsEnded('down', self::optionsDict($options)),
+        );
+        return $rolledBack;
+    }
+
+    // Rolls back every migration that has run, newest first.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public function reset(
+        vec<\HackCompat\Migration> $migrations,
+        bool $pretend = false,
+    ): Awaitable<vec<string>> {
+        $options = shape('pretend' => $pretend);
+        return $this->locked(
+            $options,
+            async () ==> {
+                if (!await $this->repository->repositoryExists()) {
+                    await $this->info('Nothing to rollback.');
+                    return vec[];
+                }
+                $batches = await $this->repository->getMigrationBatches();
+                $ran = Vec\reverse(await $this->repository->getRan());
+                if (C\is_empty($ran)) {
+                    await $this->info('Nothing to rollback.');
+                    return vec[];
+                }
+                $records = Vec\map(
+                    $ran,
+                    $id ==> shape('migration' => $id, 'batch' => $batches[$id]),
+                );
+                $rolledBack = await $this->rollbackMigrations(
+                    $records,
+                    $migrations,
+                    $options,
+                );
+                await $this->output?->writeln('');
+                return $rolledBack;
+            },
+        );
+    }
+
+    protected async function runDown(
+        \HackCompat\Migration $migration,
+        MigrationRecord $record,
+        bool $pretend,
+    ): Awaitable<void> {
+        $name = $migration['id'];
+        if ($pretend) {
+            await $this->pretendToRun($migration, 'down');
+            return;
+        }
+        await $this->task(
+            $name,
+            () ==> $this->runMigration($migration, 'down', $name),
+        );
+        await $this->repository->delete($record);
+    }
+
+    // Runs the migration's statements for $method ('up' or 'down').
+    // A migration without down statements rolls back without events.
+    protected async function runMigration(
+        \HackCompat\Migration $migration,
+        string $method,
+        ?string $name = null,
+    ): Awaitable<MigrationResult> {
+        $statements = self::statementsFor($migration, $method);
+        if ($statements is null) return MigrationResult::Success;
+        try {
+            await $this->fireMigrationEvent(
+                new MigrationStarted($migration, $method, $name),
+            );
+            $startedAt = (float)\microtime(true);
+            foreach ($statements as $statement)
+                await $this->connection->statement($statement);
+            $duration =
+                Math\round(((float)\microtime(true) - $startedAt) * 1000.0, 2);
+            await $this->fireMigrationEvent(
+                new MigrationEnded($migration, $method, $name, $duration),
+            );
+        } catch (\Throwable $e) {
+            await $this->fireMigrationEvent(
+                new MigrationFailed($migration, $method, $name, $e),
+            );
+            throw $e;
+        }
+        return MigrationResult::Success;
+    }
+
+    private static function optionsDict(
+        MigratorOptions $options,
+    ): dict<string, mixed> {
+        $dict = dict[];
+        foreach (Shapes::toDict($options) as $key => $value)
+            $dict[(string)$key] = $value;
+        return $dict;
+    }
+
+    private static function statementsFor(
+        \HackCompat\Migration $migration,
+        string $method,
+    ): ?vec<\Hacklar\Sql> {
+        return $method === 'up'
+            ? $migration['statements']
+            : ($migration['down'] ?? null);
+    }
+
+    protected async function pretendToRun(
+        \HackCompat\Migration $migration,
+        string $method,
+    ): Awaitable<void> {
+        await $this->twoColumnDetail($migration['id']);
+        $queries = await $this->getQueries($migration, $method);
+        foreach ($queries as $query)
+            await $this->output?->writeln('  ⇂ '.$query['query']);
+        await $this->output?->writeln('');
+    }
+
+    // The statements the migration's $method would run, without running
+    // them.
+    public function getQueries(
+        \HackCompat\Migration $migration,
+        string $method,
+    ): Awaitable<vec<\Illuminate\Database\QueryLogEntry>> {
+        return $this->connection->pretend(async $db ==> {
+            foreach (self::statementsFor($migration, $method) ?? vec[] as $sql)
+                await $db->statement($sql);
+        });
+    }
+
+    // Runs $work while this migrator holds the migration lock, after the
+    // ledger exists; a pretended run takes no lock and changes nothing.
+    protected async function locked<T>(
+        MigratorOptions $options,
+        (function(): Awaitable<T>) $work,
+    ): Awaitable<T> {
+        if ($options['pretend'] ?? false) return await $work();
+        $db = $this->connection;
         if ($db->dialect() === \Hacklar\Dialect::SQLITE) {
             return await $db->transaction(
-                $tx ==> self::applyAll($tx, $migrations),
+                async $_ ==> {
+                    await $this->repository->createRepository();
+                    return await $work();
+                },
                 1,
                 true,
             );
@@ -58,7 +385,8 @@ abstract final class Migrator {
                 'Migration lock timed out',
             );
             try {
-                return await self::applyAll($conn, $migrations);
+                await $this->repository->createRepository();
+                return await $work();
             } finally {
                 await $conn->execute(
                     \Hacklar\Sql::raw('SELECT RELEASE_LOCK(')->then($lock)
@@ -68,40 +396,86 @@ abstract final class Migrator {
         });
     }
 
-    private static async function applyAll(
-        \Hacklar\Executor $db,
-        vec<\HackCompat\Migration> $migrations,
-    ): Awaitable<vec<string>> {
-        await $db->execute(
-            \Hacklar\Sql::raw(
-                'CREATE TABLE IF NOT EXISTS lara_migrations (id VARCHAR(190) PRIMARY KEY)',
-            ),
-        );
-        $applied = vec[];
-        foreach ($migrations as $migration) {
-            if (await self::apply($db, $migration))
-                $applied[] = $migration['id'];
-        }
-        return $applied;
+    // Migration IDs that runs leave out, as Laravel's withoutMigrations().
+    public static function withoutMigrations(vec<string> $migrations): void {
+        static::$withoutMigrations = keyset($migrations);
     }
 
-    private static async function apply(
-        \Hacklar\Executor $db,
-        \HackCompat\Migration $migration,
-    ): Awaitable<bool> {
-        $id = \Hacklar\Sql::value($migration['id']);
-        $known = await $db->execute(
-            \Hacklar\Sql::raw('SELECT id FROM lara_migrations WHERE id = ')
-                ->then($id),
+    // Laravel returns the connection name the migrator uses.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function getConnection(): string {
+        return $this->connection->getName();
+    }
+
+    /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+    public function resolveConnection(?string $_connection = null): Connection {
+        return $this->connection;
+    }
+
+    public function getRepository(): MigrationRepositoryInterface {
+        return $this->repository;
+    }
+
+    public function repositoryExists(): Awaitable<bool> {
+        return $this->repository->repositoryExists();
+    }
+
+    public async function hasRunAnyMigrations(): Awaitable<bool> {
+        return !C\is_empty(await $this->getRan());
+    }
+
+    public function deleteRepository(): Awaitable<void> {
+        return $this->repository->deleteRepository();
+    }
+
+    public function setOutput(\Illuminate\Console\OutputStyle $output): this {
+        $this->output = $output;
+        return $this;
+    }
+
+    public async function fireMigrationEvent(
+        MigrationEvent $event,
+    ): Awaitable<void> {
+        $events = $this->events;
+        if ($events is nonnull) await $events->dispatch($event);
+    }
+
+    // Laravel's Info component.
+    protected async function info(string $message): Awaitable<void> {
+        $output = $this->output;
+        if ($output is nonnull)
+            await \HackCompat\Console\Components::info($output, $message);
+    }
+
+    protected async function twoColumnDetail(
+        string $first,
+        ?string $second = null,
+    ): Awaitable<void> {
+        $output = $this->output;
+        if ($output is nonnull)
+            await \HackCompat\Console\Components::twoColumnDetail(
+                $output,
+                $first,
+                $second,
+            );
+    }
+
+    // Laravel's Task component: the task's name, its run time and result.
+    protected async function task(
+        string $description,
+        (function(): Awaitable<MigrationResult>) $task,
+    ): Awaitable<void> {
+        $output = $this->output;
+        if ($output is null) {
+            await $task();
+            return;
+        }
+        await \HackCompat\Console\Components::task(
+            $output,
+            $description,
+            $task,
+            $result ==>
+                $result === MigrationResult::Skipped ? 'SKIPPED' : 'DONE',
         );
-        if (!C\is_empty($known['rows'])) return false;
-        foreach ($migration['statements'] as $statement)
-            await $db->execute($statement);
-        await $db->execute(
-            \Hacklar\Sql::raw('INSERT INTO lara_migrations (id) VALUES ')->then(
-                $id->parens(),
-            ),
-        );
-        return true;
     }
 }

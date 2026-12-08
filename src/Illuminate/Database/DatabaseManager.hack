@@ -20,6 +20,8 @@ final class DatabaseManager implements ConnectionResolverInterface {
             $reader is null || $reader->dialect() === $writer->dialect(),
             'Database engines must match',
         );
+        $writer->setName($name);
+        $reader?->setName($name);
         $this->connections[$name] =
             new \Hacklar\ReadWriteConnection($writer, $reader, $sticky);
         $this->handles[$name] =

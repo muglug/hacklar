@@ -7,6 +7,11 @@ type QueryLogEntry = shape(
 );
 type RawQueryLogEntry = shape('raw_query' => string, 'time' => float);
 type TransactionDurationHandler = (function(Connection, bool, float): void);
+// The events a connection dispatches, as Laravel's connection fires them
+// on the application dispatcher.
+case type ConnectionDispatchedEvent = Events\QueryExecuted
+    | Events\StatementPrepared
+    | Events\ConnectionEvent;
 
 final class Connection
     implements \Hacklar\SavepointExecutor, \Hacklar\TransactionAwareExecutor {
@@ -29,8 +34,60 @@ final class Connection
         'handler' => (function(Connection, QueryLogEntry): void),
         'fired' => bool,
     )> $durationHandlers = vec[];
-    public function __construct(private \Hacklar\Driver $driver) {
+    private ?\Illuminate\Events\Dispatcher<ConnectionDispatchedEvent> $events =
+        null;
+    // Laravel reads the name from the connection's configuration; a
+    // connection here is built from a driver, so the name defaults to the
+    // driver's and DatabaseManager::add() sets the registered name.
+    public function __construct(
+        private \Hacklar\Driver $driver,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        private ?string $name = null,
+    ) {
         $this->queue = new \Hacklar\SerialQueue();
+    }
+
+    public function getName(): string {
+        return $this->name ?? $this->getDriverName();
+    }
+
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public function setName(string $name): this {
+        $this->name = $name;
+        return $this;
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function getEventDispatcher(
+    ): ?\Illuminate\Events\Dispatcher<ConnectionDispatchedEvent> {
+        return $this->events;
+    }
+
+    public function setEventDispatcher(
+        \Illuminate\Events\Dispatcher<ConnectionDispatchedEvent> $events,
+    ): void {
+        $this->events = $events;
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function unsetEventDispatcher(): void {
+        $this->events = null;
+    }
+
+    // Dispatches $event when the connection has a dispatcher.
+    protected async function event(
+        ConnectionDispatchedEvent $event,
+    ): Awaitable<void> {
+        $events = $this->events;
+        if ($events is nonnull) await $events->dispatch($event);
+    }
+
+    // Laravel's fireConnectionEvent() takes the event's name; the typed
+    // event is passed here instead.
+    protected function fireConnectionEvent(
+        Events\ConnectionEvent $event,
+    ): Awaitable<void> {
+        return $this->event($event);
     }
     public function dialect(): \Hacklar\Dialect {
         return $this->driver->dialect();
@@ -71,6 +128,8 @@ final class Connection
         }
         foreach ($this->beforeExecuting as $callback)
             $callback($sql, $this);
+        if ($this->events is nonnull)
+            await $this->event(new Events\StatementPrepared($this, $sql));
         $started = (float)\microtime(true);
         $scope = \Hacklar\ConnectionContext::current($this->driver);
         if ($scope is nonnull) {
@@ -79,7 +138,15 @@ final class Connection
             $result =
                 await $this->schedule(() ==> $this->driver->execute($sql));
         }
-        $this->logQuery($sql, $this->getElapsedTime($started));
+        $elapsed = $this->getElapsedTime($started);
+        $this->logQuery($sql, $elapsed);
+        if ($this->events is nonnull)
+            await $this->event(new Events\QueryExecuted(
+                $sql->text(),
+                $sql->bindings(),
+                $elapsed,
+                $this,
+            ));
         return $result;
     }
 
@@ -163,7 +230,7 @@ final class Connection
         return \HH\Lib\Vec\map(
             $this->queryLog,
             $entry ==> shape(
-                'raw_query' => $this->substituteBindings(
+                'raw_query' => $this->substituteBindingsIntoRawSql(
                     $entry['query'],
                     $entry['bindings'],
                 ),
@@ -190,7 +257,9 @@ final class Connection
         }
     }
 
-    private function substituteBindings(
+    // The SQL with each ? placeholder outside quotes replaced by its
+    // binding as a literal.
+    public function substituteBindingsIntoRawSql(
         string $text,
         vec<\HackCompat\Scalar> $bindings,
     ): string {
@@ -470,8 +539,57 @@ final class Connection
             'BEGIN IMMEDIATE needs SQLite',
         );
         $current = $this->currentTransaction();
-        if ($current is nonnull) return await $current->savepoint($callback);
-        $result = await $this->schedule(async () ==> {
+        if ($current is nonnull) {
+            await $this->fireConnectionEvent(
+                new Events\TransactionBeginning($this),
+            );
+            try {
+                $nested = await $current->savepoint($callback);
+            } catch (\Throwable $error) {
+                await $this->fireConnectionEvent(
+                    new Events\TransactionRolledBack($this),
+                );
+                throw $error;
+            }
+            await $this->fireConnectionEvent(
+                new Events\TransactionCommitted($this),
+            );
+            return $nested;
+        }
+        // Rollback events wait until the connection is released, so their
+        // listeners may query it.
+        $rollbacks = new \HH\Lib\Ref(0);
+        try {
+            $result = await $this->runTransaction(
+                $callback,
+                $attempts,
+                $immediate,
+                $rollbacks,
+            );
+        } finally {
+            for ($i = 0; $i < $rollbacks->value; $i++)
+                await $this->fireConnectionEvent(
+                    new Events\TransactionRolledBack($this),
+                );
+        }
+        // Release the connection before callbacks run, so a handler may start a
+        // transaction of its own. A callback failure cannot roll back a commit.
+        list($value, $committed) = $result;
+        foreach ($committed->committedActions() as $action)
+            await $action();
+        await $this->fireConnectionEvent(
+            new Events\TransactionCommitted($this),
+        );
+        return $value;
+    }
+
+    private function runTransaction<T>(
+        (function(\Hacklar\Transaction): Awaitable<T>) $callback,
+        int $attempts,
+        bool $immediate,
+        \HH\Lib\Ref<int> $rollbacks,
+    ): Awaitable<(T, \Hacklar\Transaction)> {
+        return $this->schedule(async () ==> {
             for ($attempt = 1; ; $attempt++) {
                 $tx = new \Hacklar\Transaction($this->driver);
                 $startedAt = (float)\microtime(true);
@@ -481,10 +599,21 @@ final class Connection
                         : \Hacklar\Sql::raw('BEGIN'),
                 );
                 try {
+                    // Listeners on the connection's own transaction events
+                    // run inside the transaction, so their queries join it.
                     $value = await \Hacklar\ConnectionContext::using(
                         $this->driver,
                         $tx,
-                        () ==> self::scoped($tx, $callback),
+                        () ==> self::scoped($tx, async $scope ==> {
+                            await $this->fireConnectionEvent(
+                                new Events\TransactionBeginning($this),
+                            );
+                            $inner = await $callback($scope);
+                            await $this->fireConnectionEvent(
+                                new Events\TransactionCommitting($this),
+                            );
+                            return $inner;
+                        }),
                     );
                     await $this->driver->execute(\Hacklar\Sql::raw('COMMIT'));
                     $this->transactionFinished($startedAt, true);
@@ -497,6 +626,7 @@ final class Connection
                         $this->broken = true;
                         throw $rollback;
                     }
+                    $rollbacks->value++;
                     $this->transactionFinished($startedAt, false);
                     if (
                         $attempt >= $attempts ||
@@ -506,12 +636,6 @@ final class Connection
                 }
             }
         });
-        // Release the connection before callbacks run, so a handler may start a
-        // transaction of its own. A callback failure cannot roll back a commit.
-        list($value, $committed) = $result;
-        foreach ($committed->committedActions() as $action)
-            await $action();
-        return $value;
     }
 
     // Calls $handler when a top-level transaction attempt commits or rolls
@@ -537,6 +661,8 @@ final class Connection
     }
 
     protected function causedByConcurrencyError(\Throwable $e): bool {
+        if ((new ConcurrencyErrorDetector())->causedByConcurrencyError($e))
+            return true;
         $message = \HH\Lib\Str\lowercase($e->getMessage());
         return \HH\Lib\C\any(
             vec[
@@ -551,6 +677,52 @@ final class Connection
 
     public function disconnect(): Awaitable<void> {
         return $this->close();
+    }
+
+    // The number of open connections to the server; SQLite has none.
+    public async function threadCount(): Awaitable<?int> {
+        if ($this->dialect() !== \Hacklar\Dialect::MYSQL) return null;
+        $row = await $this->selectOne(
+            \Hacklar\Sql::raw(
+                'SELECT variable_value AS value FROM performance_schema.session_status WHERE variable_name = ',
+            )->then(\Hacklar\Sql::value('threads_connected')),
+        );
+        $value = $row['value'] ?? null;
+        return $value is null ? null : \Hacklar\Value::integer($value);
+    }
+
+    // The database server's version.
+    public async function getServerVersion(): Awaitable<string> {
+        $version = await $this->scalar(
+            $this->dialect() === \Hacklar\Dialect::MYSQL
+                ? \Hacklar\Sql::raw('SELECT VERSION()')
+                : \Hacklar\Sql::raw('SELECT sqlite_version()'),
+        );
+        return $version is string ? $version : '';
+    }
+
+    // Laravel's schema builder for this connection's driver.
+    public function getSchemaBuilder(): Schema\Builder {
+        return $this->dialect() === \Hacklar\Dialect::MYSQL
+            ? new Schema\MySqlBuilder($this)
+            : new Schema\SQLiteBuilder($this);
+    }
+
+    public function getSchemaGrammar(): Schema\Grammars\Grammar {
+        return Schema\Grammars\Grammar::for($this->dialect());
+    }
+
+    public function getPostProcessor(): Query\Processors\Processor {
+        return $this->dialect() === \Hacklar\Dialect::MYSQL
+            ? new Query\Processors\MySqlProcessor()
+            : new Query\Processors\SQLiteProcessor();
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function getSchemaState(): Schema\SchemaState {
+        return $this->dialect() === \Hacklar\Dialect::MYSQL
+            ? new Schema\MySqlSchemaState($this)
+            : new Schema\SqliteSchemaState($this);
     }
 
     public function close(): Awaitable<void> {

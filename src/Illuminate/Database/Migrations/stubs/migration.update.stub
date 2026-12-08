@@ -1,0 +1,21 @@
+namespace {{ namespace }};
+
+use namespace Hacklar;
+use type Illuminate\Database\Schema\Blueprint;
+use type Illuminate\Database\Schema\Grammars\Grammar;
+
+// Run the migrations.
+function m_{{ id }}(Hacklar\Dialect $dialect): vec<Hacklar\Sql> {
+    $blueprint = new Blueprint(Grammar::for($dialect), '{{ table }}', $_table ==> {
+        //
+    });
+    return $blueprint->toSql();
+}
+
+// Reverse the migrations.
+function m_{{ id }}_down(Hacklar\Dialect $dialect): vec<Hacklar\Sql> {
+    $blueprint = new Blueprint(Grammar::for($dialect), '{{ table }}', $_table ==> {
+        //
+    });
+    return $blueprint->toSql();
+}

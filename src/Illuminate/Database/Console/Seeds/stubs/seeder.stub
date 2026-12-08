@@ -1,0 +1,9 @@
+namespace {{ namespace }};
+
+final class {{ class }} extends \Illuminate\Database\Seeder {
+    // Run the database seeds.
+    <<__Override>>
+    public async function run(\Hacklar\Transaction $tx): Awaitable<void> {
+        //
+    }
+}

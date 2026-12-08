@@ -16,7 +16,7 @@ Row fields are required, including nullable fields. Generated insert fields beco
 
 Keep migration history in `App\migrations()` and update the model snapshots when the schema changes. Migration IDs are recorded once. SQLite migrations acquire a write transaction. MySQL migrations acquire a database-specific advisory lock. MySQL implicitly commits DDL, so write restartable migration statements such as `CREATE TABLE IF NOT EXISTS`.
 
-Run `bin/migration create_widgets` to create a timestamped Hack migration in `example/migrations`. Fill its statement vector with literal `Sql::raw` statements before running `make migrate`. The scaffold receives the SQL dialect for engine-specific statements. Its generated manifest registers each file in order at compile time. After merging migration files from another branch, run `bin/migration --refresh`. `bin/migration --check` detects a stale manifest. The CLI's `migrate:status` prints pending and applied IDs, including before the first migration.
+Run `bin/migration create_widgets` to create a timestamped Hack migration in `example/migrations`. Fill its statement vector with literal `Sql::raw` statements before running `make migrate`. The scaffold receives the SQL dialect for engine-specific statements. Its generated manifest registers each file in order at compile time. After merging migration files from another branch, run `bin/migration --refresh`. `bin/migration --check` detects a stale manifest. The CLI's `migrate:status` prints pending and applied IDs once `migrate:install` or a first `migrate` has created the migrations table; before that it reports "Migration table not found.", as Laravel does.
 
 ## Seeding
 

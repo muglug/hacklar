@@ -158,9 +158,10 @@ with tempfile.TemporaryDirectory() as directory:
 
     env.update(LOG_CHANNEL="stderr,daily", LOG_FORMAT="json", LOG_DAILY_FORMAT="text",
                LOG_DIRECTORY=str(Path(directory) / "logs"))
-    assert b"Pending 012_form_flash" in artisan("migrate:status")
+    artisan("migrate:install")
+    assert re.search(rb"012_form_flash \.+ Pending", artisan("migrate:status"))
     artisan("migrate")
-    assert b"Applied 012_form_flash" in artisan("migrate:status")
+    assert re.search(rb"012_form_flash \.+ \[1\] Ran", artisan("migrate:status"))
     log = next((Path(directory) / "logs").glob("laravel-*.log")).read_text()
     assert 'level=info message="Command completed"' in log and '"command":"migrate"' in log
     del env["LOG_CHANNEL"]

@@ -8,6 +8,10 @@ final class MySqlConnector implements \Hacklar\Driver {
         string $database,
         string $user,
         string $password,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        ?\Illuminate\Events\Dispatcher<
+            \Illuminate\Database\ConnectionDispatchedEvent,
+        > $events = null,
     ): Awaitable<\Illuminate\Database\Connection> {
         $connection = await \AsyncMysqlClient::connect(
             $host,
@@ -16,9 +20,16 @@ final class MySqlConnector implements \Hacklar\Driver {
             $user,
             $password,
         );
-        return new \Illuminate\Database\Connection(
+        $db = new \Illuminate\Database\Connection(
             new \Illuminate\Database\Connectors\MySqlConnector($connection),
         );
+        if ($events is nonnull) {
+            $db->setEventDispatcher($events);
+            await $events->dispatch(
+                new \Illuminate\Database\Events\ConnectionEstablished($db),
+            );
+        }
+        return $db;
     }
 
     public function dialect(): \Hacklar\Dialect {

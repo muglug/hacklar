@@ -1308,67 +1308,143 @@ function commands(
             );
         }
     });
-    $console->command('db:seed [NAME]', 0, 1, async $args ==> {
-        $seeders = \HH\Lib\Dict\merge(
+    databaseCommands($console, $db, $workflow);
+    return $console;
+}
+
+/**
+ * Registers Laravel's database commands over the example's connection and
+ * migration manifest. db:seed runs the registered seeders: DatabaseSeeder
+ * runs them all, or name one. The SQL workflow store's migrations run after
+ * the migrate command and are listed after migrate:status.
+ */
+function databaseCommands(
+    \Illuminate\Console\Application $console,
+    \Illuminate\Database\Connection $db,
+    ?WorkflowStoreSelection $workflow,
+): void {
+    $connections = new \Illuminate\Database\DatabaseManager();
+    $connections->add('default', $db, null);
+    $repository =
+        new \Illuminate\Database\Migrations\DatabaseMigrationRepository($db);
+    $migrator = new \Illuminate\Database\Migrations\Migrator($repository, $db);
+    $manifest = migrations($db->dialect());
+    $seeders = dict[];
+    foreach (
+        \HH\Lib\Dict\merge(
             dict['users' => seedUsers<>],
             packages()->seeders(),
+        ) as $name => $seed
+    )
+        $seeders[$name] = () ==> new \HackCompat\Database\CallbackSeeder($seed);
+    $all = \HH\Lib\Vec\keys($seeders);
+    $seeders['DatabaseSeeder'] = () ==> new \HackCompat\Database\CallbackSeeder(
+        async $tx ==> {
+            foreach ($all as $name)
+                await $seeders[$name]()->invoke($tx);
+        },
+    );
+    $creator = new \Illuminate\Database\Migrations\MigrationCreator(
+        new \Illuminate\Filesystem\Filesystem(),
+    );
+    $creator->afterCreate(($_table, $_path) ==> {
+        $result = \HH\Asio\join(
+            (new \Illuminate\Process\Factory())->run(
+                vec[__DIR__.'/../bin/migration', '--refresh'],
+            ),
         );
-        $name = $args[0] ?? null;
-        if ($name is nonnull && !C\contains_key($seeders, $name))
-            throw new \InvalidArgumentException('Unknown seeder '.$name);
-        await $db->transaction(
-            async $tx ==> {
-                foreach ($seeders as $key => $run) {
-                    if ($name is null || $name === $key) await $run($tx);
-                }
-            },
-            1,
-            $db->dialect() === Hacklar\Dialect::SQLITE,
-        );
+        invariant($result->successful(), '%s', $result->errorOutput());
     });
-    $console->interactive('migrate:status', 0, 0, async ($_, $io) ==> {
-        foreach (
-            await \Illuminate\Database\Migrations\Migrator::status(
-                $db,
-                migrations($db->dialect()),
-            ) as $id => $applied
+    $dumps = __DIR__.'/../database/dumps';
+    (
+        new \Illuminate\Database\Console\Migrations\InstallCommand($repository)
+    )->register($console);
+    (
+        new \Illuminate\Database\Console\Migrations\MigrateCommand(
+            $migrator,
+            $manifest,
+            null,
+            $dumps.'/default-schema.sql',
         )
-            await $io->out(($applied ? 'Applied ' : 'Pending ').$id."\n");
-        $store = $workflow['database'] ?? null;
-        if ($store is nonnull) {
+    )->register($console);
+    (
+        new \Illuminate\Database\Console\Migrations\StatusCommand(
+            $migrator,
+            $manifest,
+        )
+    )->register($console);
+    (
+        new \Illuminate\Database\Console\Migrations\RollbackCommand(
+            $migrator,
+            $manifest,
+        )
+    )->register($console);
+    (
+        new \Illuminate\Database\Console\Migrations\ResetCommand(
+            $migrator,
+            $manifest,
+        )
+    )->register($console);
+    (new \Illuminate\Database\Console\Migrations\RefreshCommand())->register(
+        $console,
+    );
+    (
+        new \Illuminate\Database\Console\Migrations\FreshCommand($migrator)
+    )->register($console);
+    (
+        new \Illuminate\Database\Console\Migrations\MigrateMakeCommand(
+            $creator,
+            __DIR__.'/migrations',
+        )
+    )->register($console);
+    (
+        new \Illuminate\Database\Console\Seeds\SeedCommand($seeders, $db)
+    )->register($console);
+    (new \Illuminate\Database\Console\WipeCommand($connections))->register(
+        $console,
+    );
+    (new \Illuminate\Database\Console\ShowCommand($connections))->register(
+        $console,
+    );
+    (new \Illuminate\Database\Console\TableCommand($connections))->register(
+        $console,
+    );
+    (new \Illuminate\Database\Console\MonitorCommand($connections))->register(
+        $console,
+    );
+    (
+        new \Illuminate\Database\Console\DumpCommand($connections, $dumps)
+    )->register($console);
+    $store = $workflow['database'] ?? null;
+    if ($store is null) return;
+    $console->events()->listen(async $event ==> {
+        if (
+            !($event is \Illuminate\Console\Events\CommandFinished) ||
+            $event->exitCode !== 0
+        )
+            return;
+        if ($event->command === 'migrate') {
+            $ids = await \Illuminate\Database\Migrations\Migrator::run(
+                $store,
+                workflowMigrations($store->dialect()),
+            );
+            if (C\is_empty($ids))
+                await $event->output->line('Workflow store already migrated');
+            else
+                foreach ($ids as $id)
+                    await $event->output->line('Workflow applied '.$id);
+        } else if ($event->command === 'migrate:status') {
             foreach (
                 await \Illuminate\Database\Migrations\Migrator::status(
                     $store,
                     workflowMigrations($store->dialect()),
                 ) as $id => $applied
             )
-                await $io->line(
+                await $event->output->line(
                     ($applied ? 'Workflow applied ' : 'Workflow pending ').$id,
                 );
         }
     });
-    $console->interactive('migrate', 0, 0, async ($_, $io) ==> {
-        $ids = await \Illuminate\Database\Migrations\Migrator::run(
-            $db,
-            migrations($db->dialect()),
-        );
-        await $io->out(
-            C\is_empty($ids) ? "Already migrated\n" : Str\join($ids, "\n")."\n",
-        );
-        $store = $workflow['database'] ?? null;
-        if ($store is nonnull) {
-            $ids = await \Illuminate\Database\Migrations\Migrator::run(
-                $store,
-                workflowMigrations($store->dialect()),
-            );
-            if (C\is_empty($ids))
-                await $io->line('Workflow store already migrated');
-            else
-                foreach ($ids as $id)
-                    await $io->line('Workflow applied '.$id);
-        }
-    });
-    return $console;
 }
 
 // The queued job of notify:queue CHANNEL RECIPIENT SUBJECT TEXT.

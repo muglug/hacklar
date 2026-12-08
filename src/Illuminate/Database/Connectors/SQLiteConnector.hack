@@ -3,9 +3,15 @@ final class SQLiteConnector implements \Hacklar\Driver {
     private function __construct(private ?\PDO $connection) {}
 
     // The optional executable argument is retained for existing callers.
+    // With a dispatcher, the connection uses it and fires Laravel's
+    // ConnectionEstablished once the database is open.
     public static async function connect(
         string $path,
         string $_hhvm = 'hhvm',
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        ?\Illuminate\Events\Dispatcher<
+            \Illuminate\Database\ConnectionDispatchedEvent,
+        > $events = null,
     ): Awaitable<\Illuminate\Database\Connection> {
         $pdo = new \PDO('sqlite:'.$path);
         $pdo->setAttribute(\PDO::ATTR_ERRMODE, \PDO::ERRMODE_EXCEPTION);
@@ -14,6 +20,12 @@ final class SQLiteConnector implements \Hacklar\Driver {
             new \Illuminate\Database\Connectors\SQLiteConnector($pdo),
         );
         await $db->execute(\Hacklar\Sql::raw('PRAGMA foreign_keys = ON'));
+        if ($events is nonnull) {
+            $db->setEventDispatcher($events);
+            await $events->dispatch(
+                new \Illuminate\Database\Events\ConnectionEstablished($db),
+            );
+        }
         return $db;
     }
 
