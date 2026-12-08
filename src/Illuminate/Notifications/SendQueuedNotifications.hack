@@ -16,20 +16,41 @@ use type Illuminate\Contracts\Notifications\Notifiables;
  * QueuedNotifications), and the worker decodes them before sending. The
  * payload is always encrypted and authenticated with the application key
  * (Hacklar\QueuedDelivery), as Laravel's ShouldBeEncrypted does. The
- * notification's tries, timeout, backoff and retry attributes, failed()
- * and middleware are not ported.
+ * notification class's queue attributes (Tries, Timeout, MaxExceptions,
+ * Backoff, RetryFor, DeleteWhenMissingModels, FailOnTimeout,
+ * CountCrashesAsExceptions) are read when the job is made, as Laravel does;
+ * Laravel also lets the notification's backoff() and retryUntil() methods
+ * and properties win, which Hack cannot look up by name. The worker runs
+ * the registered notification.send handler, so its registered options
+ * govern retries. SerializesModels is not used: HHVM's serialize() does
+ * not call __serialize()/__unserialize(), and the registered codecs carry
+ * the notifiables instead. Middleware is not ported.
  */
 final class SendQueuedNotifications
     implements \Illuminate\Contracts\Queue\ShouldQueue {
     use \Illuminate\Bus\Queueable;
+    use \Illuminate\Queue\InteractsWithQueue;
+    use \Illuminate\Queue\Attributes\ReadsQueueAttributes;
 
     // The job name; it addresses queued notifications already in the queue store.
     const string JOB = 'notification.send';
 
     // The notifiable entities that should receive the notification.
-    public vec<NotifiableEntity> $notifiables;
+    public vec<NotifiableEntity> $notifiables = vec[];
 
-    // Indicates if the job should be encrypted.
+    // The number of times the job may be attempted.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedProperty] Laravel API. */
+    public ?int $tries = null;
+
+    // The number of seconds the job can run before timing out.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedProperty] Laravel API. */
+    public ?int $timeout = null;
+
+    // The maximum number of unhandled exceptions to allow before failing.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedProperty] Laravel API. */
+    public ?int $maxExceptions = null;
+
+    // Indicates if the job should be encrypted: queued notifications always are.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedProperty] Laravel API. */
     public bool $shouldBeEncrypted = true;
 
@@ -37,20 +58,59 @@ final class SendQueuedNotifications
     /* HAKANA_IGNORE[UnusedPublicOrProtectedProperty] Laravel API. */
     public bool $deleteWhenMissingModels = false;
 
+    // Indicates if the job should fail if the timeout is exceeded.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedProperty] Laravel API. */
+    public bool $failOnTimeout = false;
+
+    // Indicates if worker crashes should count towards the maximum exceptions.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedProperty] Laravel API. */
+    public bool $countCrashesAsExceptions = false;
+
     // Create a new job instance.
     public function __construct(
         Notifiables $notifiables,
         public Notification $notification,
         public ?vec<string> $channels = null,
     ) {
-        $this->notifiables =
-            $notifiables is vec<_> ? $notifiables : vec[$notifiables];
+        $this->notifiables = $this->wrapNotifiables($notifiables);
+        $class = self::notificationClass($notification);
+        $this->tries = static::getAttributeValue(
+            $class,
+            \Illuminate\Queue\Attributes\Tries::class,
+        )?->tries;
+        $this->timeout = static::getAttributeValue(
+            $class,
+            \Illuminate\Queue\Attributes\Timeout::class,
+        )?->timeout;
+        $this->maxExceptions = static::getAttributeValue(
+            $class,
+            \Illuminate\Queue\Attributes\MaxExceptions::class,
+        )?->maxExceptions;
+        $this->deleteWhenMissingModels = static::getAttributeValue(
+            $class,
+            \Illuminate\Queue\Attributes\DeleteWhenMissingModels::class,
+        ) is nonnull;
+        $this->failOnTimeout = static::getAttributeValue(
+            $class,
+            \Illuminate\Queue\Attributes\FailOnTimeout::class,
+        ) is nonnull;
+        $this->countCrashesAsExceptions = static::getAttributeValue(
+            $class,
+            \Illuminate\Queue\Attributes\CountCrashesAsExceptions::class,
+        ) is nonnull;
         if (
             $notification
                 is \Illuminate\Contracts\Events\ShouldDispatchAfterCommit
         )
             $this->afterCommit = true;
         else $this->afterCommit = $notification->afterCommit;
+    }
+
+    // Wrap the notifiable(s) in a list.
+    protected function wrapNotifiables(
+        Notifiables $notifiables,
+    ): vec<NotifiableEntity> {
+        return $notifiables is vec<_> ? $notifiables : vec[$notifiables];
     }
 
     // Send the notifications.
@@ -66,6 +126,46 @@ final class SendQueuedNotifications
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function displayName(): string {
         return \get_class($this->notification);
+    }
+
+    // Call the failed method on the notification instance.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function failed(\Throwable $e): void {
+        $this->notification->failed($e);
+    }
+
+    // Get the number of seconds before a released notification will be
+    // available: the notification class's Backoff attribute.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function backoff(): ?vec<int> {
+        return static::getAttributeValue(
+            self::notificationClass($this->notification),
+            \Illuminate\Queue\Attributes\Backoff::class,
+        )?->backoff;
+    }
+
+    // Determine the retry until timestamp for the job: now plus the
+    // notification class's RetryFor attribute.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function retryUntil(): ?int {
+        $retryFor = static::getAttributeValue(
+            self::notificationClass($this->notification),
+            \Illuminate\Queue\Attributes\RetryFor::class,
+        )?->retryFor;
+        return $retryFor is null ? null : $this->currentTime() + $retryFor;
+    }
+
+    // Prepare the instance for cloning.
+    public function __clone(): void {
+        $this->notifiables =
+            Vec\map($this->notifiables, $notifiable ==> clone $notifiable);
+        $this->notification = clone $this->notification;
+    }
+
+    private static function notificationClass(
+        Notification $notification,
+    ): class<Notification> {
+        return \HH\classname_to_class(\get_class($notification));
     }
 
     // Hack-only: the bus command that pushes this job.

@@ -13,12 +13,18 @@ use type Illuminate\Support\ServiceProvider;
  * chosen by queue.failed.driver (database-uuids, database by table, file
  * or null). The manager starts with the database, sync and discard
  * connections and reads queue.default and the default queue name from
- * config; drivers whose transports need clients (Redis, SQS) are added
- * with QueueManager::add. The worker is not bound: Hacklar\JobQueue and
- * WorkCommand's runner build it. Laravel's serializable-closure hooks are
- * not needed, as closures are registered by name (CallQueuedClosure), and
- * the beanstalkd, background and deferred connectors and the DynamoDB
- * failed-job store are not ported.
+ * config. Laravel registers a connector per driver and opens connections
+ * from queue.connections when asked; the Hack manager keeps named
+ * connections, so registerConnectors() adds each configured connection
+ * (other than the built-in names) with its driver's connector: null,
+ * sync, database, redis (over the RedisManager's queue.connections.*.
+ * connection) and failover. A configured connection must not also be
+ * added by hand. SQS needs a signed HTTP client, so SQS connections are
+ * still added with QueueManager::add. The worker is not bound:
+ * Hacklar\JobQueue and WorkCommand's runner build it. Laravel's
+ * serializable-closure hooks are not needed, as closures are registered by
+ * name (CallQueuedClosure), and the beanstalkd, background and deferred
+ * connectors and the DynamoDB failed-job store are not ported.
  */
 /* HAKANA_IGNORE[UnusedClass] Applications list it in their providers. */
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Laravel providers may customize their registration. */
@@ -37,16 +43,18 @@ class QueueServiceProvider
     // Register the queue manager.
     protected function registerManager(): void {
         $this->app->withServices($services ==> {
-            $services->singleton<QueueManager>(
-                $container ==> new QueueManager(
+            $services->singleton<QueueManager>($container ==> {
+                $manager = new QueueManager(
                     self::string($container, 'queue.default') ?? 'database',
                     self::string(
                         $container,
                         'queue.connections.database.queue',
                     ) ??
                         'default',
-                ),
-            );
+                );
+                $this->registerConnectors($manager, $container);
+                return $manager;
+            });
             $services->bind<\Illuminate\Contracts\Queue\Factory>(
                 $container ==> $container->get<QueueManager>(),
             );
@@ -54,6 +62,138 @@ class QueueServiceProvider
                 $container ==> $container->get<QueueManager>(),
             );
         });
+    }
+
+    // Register the connectors for the configured queue connections.
+    public function registerConnectors(
+        QueueManager $manager,
+        Container $container,
+    ): void {
+        $this->registerNullConnector($manager, $container);
+        $this->registerSyncConnector($manager, $container);
+        $this->registerDatabaseConnector($manager, $container);
+        $this->registerRedisConnector($manager, $container);
+        $this->registerFailoverConnector($manager, $container);
+    }
+
+    // Register the Null queue connector.
+    protected function registerNullConnector(
+        QueueManager $manager,
+        Container $container,
+    ): void {
+        foreach (self::configured($container, 'null') as $name => $config)
+            $manager->addConnector(
+                $name,
+                new Connectors\NullConnector(),
+                self::field($config, 'queue'),
+            );
+    }
+
+    // Register the Sync queue connector.
+    protected function registerSyncConnector(
+        QueueManager $manager,
+        Container $container,
+    ): void {
+        foreach (self::configured($container, 'sync') as $name => $config)
+            $manager->addConnector(
+                $name,
+                new Connectors\SyncConnector(),
+                self::field($config, 'queue'),
+            );
+    }
+
+    // Register the database queue connector.
+    protected function registerDatabaseConnector(
+        QueueManager $manager,
+        Container $container,
+    ): void {
+        foreach (self::configured($container, 'database') as $name => $config)
+            $manager->addConnector(
+                $name,
+                new Connectors\DatabaseConnector(),
+                self::field($config, 'queue'),
+            );
+    }
+
+    // Register the Redis queue connector.
+    protected function registerRedisConnector(
+        QueueManager $manager,
+        Container $container,
+    ): void {
+        $connections = self::configured($container, 'redis');
+        if (
+            \HH\Lib\C\is_empty($connections) ||
+            !$container->bound<\Illuminate\Redis\RedisManager>()
+        ) return;
+        $redis = $container->get<\Illuminate\Redis\RedisManager>();
+        foreach ($connections as $name => $config) {
+            $connection = self::field($config, 'connection');
+            $manager->addConnector(
+                $name,
+                new Connectors\RedisConnector(
+                    $redis->connection($connection),
+                    $connection ?? 'default',
+                ),
+                self::field($config, 'queue'),
+            );
+        }
+    }
+
+    // Register the failover queue connector.
+    protected function registerFailoverConnector(
+        QueueManager $manager,
+        Container $container,
+    ): void {
+        foreach (self::configured($container, 'failover') as $name => $config) {
+            $names = $config['connections'] ?? null;
+            $manager->addConnector(
+                $name,
+                new Connectors\FailoverConnector(
+                    $manager,
+                    $names is vec<_>
+                        ? \HH\Lib\Vec\filter_nulls(\HH\Lib\Vec\map(
+                            $names,
+                            $one ==> $one is string ? $one : null,
+                        ))
+                        : vec[],
+                ),
+                self::field($config, 'queue'),
+            );
+        }
+    }
+
+    // The configured queue connections with the driver, except the
+    // manager's built-in database, sync and discard connections.
+    private static function configured(
+        Container $container,
+        string $driver,
+    ): dict<string, dict<arraykey, mixed>> {
+        if (!$container->bound<Config>()) return dict[];
+        $connections = $container->get<Config>()->get('queue.connections');
+        if (!($connections is KeyedContainer<_, _>)) return dict[];
+        $configured = dict[];
+        foreach ($connections as $name => $config) {
+            if (
+                !($name is string) ||
+                \HH\Lib\C\contains_key(
+                    keyset['database', 'sync', 'discard'],
+                    $name,
+                ) ||
+                !($config is KeyedContainer<_, _>)
+            ) continue;
+            $config = dict($config);
+            if (($config['driver'] ?? null) === $driver)
+                $configured[$name] = $config;
+        }
+        return $configured;
+    }
+
+    private static function field(
+        dict<arraykey, mixed> $config,
+        string $key,
+    ): ?string {
+        $value = $config[$key] ?? null;
+        return $value is string ? $value : null;
     }
 
     // Register the queue listener.
@@ -101,20 +241,33 @@ class QueueServiceProvider
                         ->getStore() as \Illuminate\Contracts\Cache\LockProvider
                     : null,
             );
-        $table = self::string($container, 'queue.failed.table');
         if ($driver === 'database-uuids')
-            return new Failed\DatabaseUuidFailedJobProvider(
-                $container->get<\Illuminate\Database\DatabaseManager>(),
-                self::string($container, 'queue.failed.database'),
-                $table ?? 'failed_jobs',
-            );
-        if ($table is nonnull)
-            return new Failed\DatabaseFailedJobProvider(
-                $container->get<\Illuminate\Database\DatabaseManager>(),
-                self::string($container, 'queue.failed.database'),
-                $table,
-            );
+            return $this->databaseUuidFailedJobProvider($container);
+        if (self::string($container, 'queue.failed.table') is nonnull)
+            return $this->databaseFailedJobProvider($container);
         return new Failed\NullFailedJobProvider();
+    }
+
+    // Create a new database failed job provider.
+    protected function databaseFailedJobProvider(
+        Container $container,
+    ): Failed\DatabaseFailedJobProvider {
+        return new Failed\DatabaseFailedJobProvider(
+            $container->get<\Illuminate\Database\DatabaseManager>(),
+            self::string($container, 'queue.failed.database'),
+            self::string($container, 'queue.failed.table') ?? 'failed_jobs',
+        );
+    }
+
+    // Create a new database failed job provider that uses UUIDs as IDs.
+    protected function databaseUuidFailedJobProvider(
+        Container $container,
+    ): Failed\DatabaseUuidFailedJobProvider {
+        return new Failed\DatabaseUuidFailedJobProvider(
+            $container->get<\Illuminate\Database\DatabaseManager>(),
+            self::string($container, 'queue.failed.database'),
+            self::string($container, 'queue.failed.table') ?? 'failed_jobs',
+        );
     }
 
     private static function string(Container $container, string $key): ?string {

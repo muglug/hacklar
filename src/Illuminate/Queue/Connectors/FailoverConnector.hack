@@ -13,6 +13,7 @@ final class FailoverConnector implements ConnectorInterface {
     public function __construct(
         protected \Illuminate\Queue\QueueManager $manager,
         protected vec<string> $connections,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         protected ?Dispatcher<QueueFailedOver> $events = null,
     ) {}
 

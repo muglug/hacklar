@@ -9,9 +9,12 @@ use type Hacklar\OptionType;
  * illuminate:queue:restart; here the application stores a new restart
  * generation, which the Worker's restart callback reads, through the
  * $restart callback. --connection and --queue restart only the workers of
- * that connection or queue.
+ * that connection or queue. It uses InteractsWithTime, as Laravel's does
+ * for the stored time.
  */
 final class RestartCommand extends \Illuminate\Console\Command {
+    use \Illuminate\Support\InteractsWithTime;
+
     public function __construct(
         protected (function(?string, ?string): Awaitable<void>) $restart,
     ) {}

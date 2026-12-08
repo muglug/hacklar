@@ -2939,6 +2939,10 @@
       "hack": "src/Illuminate/Contracts/Console/PromptsForMissingInput.hack",
       "php": "src/Illuminate/Contracts/Console/PromptsForMissingInput.php"
     },
+    "Illuminate\\Contracts\\Console\\Isolatable": {
+      "hack": "src/Illuminate/Contracts/Console/Isolatable.hack",
+      "php": "src/Illuminate/Contracts/Console/Isolatable.php"
+    },
     "Illuminate\\Foundation\\Console\\AboutCommand": {
       "hack": "src/Illuminate/Foundation/Console/AboutCommand.hack",
       "php": "src/Illuminate/Foundation/Console/AboutCommand.php"

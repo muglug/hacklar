@@ -283,7 +283,7 @@ with tempfile.TemporaryDirectory() as directory:
     artisan("announce", "keep default")
     artisan("announce", "clear delayed", "120", "--queue=obsolete")
     artisan("announce", "clear ready", "--queue=obsolete")
-    assert b"Cleared 2 jobs from the [obsolete] queue" in artisan("queue:clear", "--queue=obsolete")
+    assert b"Cleared 2 jobs from the [obsolete] queue" in artisan("queue:clear", "--queue=obsolete", "--force")
     assert json.loads(artisan("queue:status"))["ready"] == 1
     artisan("queue:work", "--once")
     normal = artisan("announce", "normal lane").decode().strip()

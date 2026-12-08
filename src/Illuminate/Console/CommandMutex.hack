@@ -11,6 +11,6 @@ interface CommandMutex {
     public function exists(Command $command): Awaitable<bool>;
 
     // Release the mutex for the given command.
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function forget(Command $command): Awaitable<bool>;
 }

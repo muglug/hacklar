@@ -11,9 +11,11 @@ case type PromptRequired = bool | string;
  * Laravel's prompt configuration for commands. Hack differences:
  * - Laravel Prompts is not a dependency: the command's OutputStyle asks
  *   the questions (ask(), secret(), select(), multiSelect(), confirm())
- *   and falls back to plain numbered prompts itself, so configurePrompts(),
- *   restorePrompts() and the select and multi-select fallbacks are not
- *   ported.
+ *   and falls back to plain numbered prompts itself, so the select and
+ *   multi-select fallbacks are not ported. configurePrompts() points the
+ *   prompts (the components factory) at the input's output, which already
+ *   knows whether it is interactive, and restorePrompts() points them back
+ *   at the command's output after a nested command.
  * - promptUntilValid() takes the prompt as an async closure and a
  *   validation closure; validatePrompt() takes the rules, messages and
  *   attribute names as arguments where Laravel also accepts a stdClass
@@ -29,6 +31,22 @@ trait ConfiguresPrompts {
 
     abstract public function outputComponents(
     ): \Illuminate\Console\View\Components\Factory;
+
+    abstract public function setOutput(
+        \Illuminate\Console\OutputStyle $output,
+    ): void;
+
+    // Configure the prompts' output.
+    protected function configurePrompts(
+        \Illuminate\Console\CommandInput $input,
+    ): void {
+        $this->setOutput($input->io);
+    }
+
+    // Restore the prompts output.
+    protected function restorePrompts(): void {
+        $this->setOutput($this->getOutput());
+    }
 
     // Prompt the user until the given validation callback passes.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */

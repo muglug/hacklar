@@ -24,11 +24,10 @@ use type Illuminate\Notifications\{
  * Left out:
  * - testSerializationOfNotifiableModel: models are queued through a
  *   registered codec, not a ModelIdentifier.
- * - testNotificationCanSetMaxExceptions,
- *   testNotificationRespectsFailOnTimeoutAttribute and
- *   testNotificationRespectsCountCrashesAsExceptions: the job's
- *   maxExceptions, failOnTimeout and countCrashesAsExceptions settings are
- *   not ported.
+ * - testNotificationCanSetMaxExceptions sets the MaxExceptions attribute
+ *   where Laravel's anonymous notification sets a $maxExceptions property,
+ *   and testNotificationRespectsCountCrashesAsExceptions leaves out the
+ *   property case: a Hack job cannot read a notification property by name.
  */
 final class NotificationSendQueuedNotificationTest extends TestCase {
     public async function testNotificationsCanBeSent(): Awaitable<void> {
@@ -76,6 +75,44 @@ final class NotificationSendQueuedNotificationTest extends TestCase {
         self::assertSame('a@b.test', $first->routeNotificationFor('mail'));
     }
 
+    public function testNotificationCanSetMaxExceptions(): void {
+        $notifiable = new AnonymousNotifiable();
+        $job = new SendQueuedNotifications(
+            $notifiable,
+            new MaxExceptionsNotification(),
+        );
+
+        self::assertEquals(23, $job->maxExceptions);
+    }
+
+    public function testNotificationRespectsFailOnTimeoutAttribute(): void {
+        $job = new SendQueuedNotifications(
+            new AnonymousNotifiable(),
+            new FailOnTimeoutNotification(),
+        );
+
+        self::assertTrue($job->failOnTimeout);
+    }
+
+    public function testNotificationRespectsCountCrashesAsExceptions(): void {
+        self::assertTrue(
+            (
+                new SendQueuedNotifications(
+                    new AnonymousNotifiable(),
+                    new CountCrashesAttributeNotification(),
+                )
+            )->countCrashesAsExceptions,
+        );
+        self::assertFalse(
+            (
+                new SendQueuedNotifications(
+                    new AnonymousNotifiable(),
+                    new TestNotification(),
+                )
+            )->countCrashesAsExceptions,
+        );
+    }
+
     <<__Override>>
     protected function setUp(): void {
         $container = new \Illuminate\Container\Container();
@@ -102,6 +139,15 @@ final class TestNotification extends Notification {
         return vec['test'];
     }
 }
+
+<<\Illuminate\Queue\Attributes\MaxExceptions(23)>>
+final class MaxExceptionsNotification extends Notification {}
+
+<<\Illuminate\Queue\Attributes\FailOnTimeout>>
+final class FailOnTimeoutNotification extends Notification {}
+
+<<\Illuminate\Queue\Attributes\CountCrashesAsExceptions>>
+final class CountCrashesAttributeNotification extends Notification {}
 
 final class RecordingChannel
     implements \HackCompat\Notifications\NotificationChannel {

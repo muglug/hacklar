@@ -7,13 +7,36 @@ use type Illuminate\Console\View\Components\Factory;
 /**
  * Laravel's command input and output helpers. Arguments are positional,
  * so argument() takes an index. Setting the output also builds the
- * components factory.
+ * components factory. input() returns the CommandInput; Laravel's
+ * input($key, $default) form, which returns mixed, is the CommandInput's
+ * own typed accessors here (string(), integer(), all() and so on).
+ * Verbosity levels are -1 (quiet) to 3 (debug), where Symfony uses its
+ * bit flags.
  */
 trait InteractsWithIO {
     private ?CommandInput $input = null;
     private ?OutputStyle $output = null;
     // Set with the output, as Laravel's Command::run() does.
     <<__LateInit>> protected Factory $components;
+
+    // The default verbosity of output commands.
+    protected int $verbosity = 0;
+
+    // The mapping between human readable verbosity levels and the output's.
+    protected dict<string, int> $verbosityMap = dict[
+        'v' => 1,
+        'vv' => 2,
+        'vvv' => 3,
+        'quiet' => -1,
+        'normal' => 0,
+    ];
+
+    // Retrieve the command's input as a CommandInput instance.
+    public function input(): CommandInput {
+        $input = $this->input;
+        invariant($input is nonnull, 'The command has no input yet');
+        return $input;
+    }
 
     public function setInput(CommandInput $input): void {
         $this->input = $input;
@@ -29,6 +52,19 @@ trait InteractsWithIO {
     // $this->components.
     public function outputComponents(): Factory {
         return $this->components;
+    }
+
+    // Set the verbosity level: a name from the verbosity map or a level.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function setVerbosity(arraykey $level): void {
+        $this->verbosity = $this->parseVerbosity($level);
+    }
+
+    // Get the verbosity level in terms of the output's levels.
+    protected function parseVerbosity(?arraykey $level = null): int {
+        $level ??= '';
+        if ($level is int) return $level;
+        return $this->verbosityMap[$level] ?? $this->verbosity;
     }
 
     public function getOutput(): OutputStyle {
@@ -68,7 +104,7 @@ trait InteractsWithIO {
         ?string $style = null,
         ?int $verbosity = null,
     ): Awaitable<void> {
-        $verbosity ??= 0;
+        $verbosity = $this->parseVerbosity($verbosity);
         $output = $this->getOutput();
         if ($output->verbosity < $verbosity) return;
         if ($style === 'error' || $style === 'warning') {
@@ -134,6 +170,27 @@ trait InteractsWithIO {
         ?string $default = null,
     ): Awaitable<string> {
         return $this->getOutput()->ask($question, $default);
+    }
+
+    // Prompt the user for input with auto completion.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function anticipate(
+        string $question,
+        vec<string> $choices,
+        ?string $default = null,
+    ): Awaitable<string> {
+        return $this->askWithCompletion($question, $choices, $default);
+    }
+
+    // Prompt the user for input with auto completion. Laravel also takes
+    // a callable that supplies the choices.
+    public function askWithCompletion(
+        string $question,
+        vec<string> $choices,
+        ?string $default = null,
+    ): Awaitable<string> {
+        return $this->outputComponents()
+            ->askWithCompletion($question, $choices, $default);
     }
 
     public function secret(string $question): Awaitable<string> {
