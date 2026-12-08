@@ -71,7 +71,7 @@ async function vite_assets_tests(): Awaitable<void> {
             ->withEntryPoints(vec['resources/js/admin.tsx']);
         $nonce = $configured->useCspNonce('fixed-nonce');
         $generated = (new \Illuminate\Foundation\Vite($root))->useCspNonce();
-        $html = await $configured->toHtml();
+        $html = $configured->toHtml();
         $preloads = $configured->preloadedAssets();
         $configured->flush();
         invariant(
@@ -82,9 +82,17 @@ async function vite_assets_tests(): Awaitable<void> {
                 Str\contains($html, 'nonce="fixed-nonce"') &&
                 !Str\contains($html, 'integrity=') &&
                 ($preloads['/static/assets/shared.js'] ?? null) ===
-                    dict['rel' => 'modulepreload'] &&
+                    dict[
+                        'rel' => 'modulepreload',
+                        'as' => 'script',
+                        'nonce' => 'fixed-nonce',
+                    ] &&
                 ($preloads['/static/assets/deep.css'] ?? null) ===
-                    dict['rel' => 'preload', 'as' => 'style'] &&
+                    dict[
+                        'rel' => 'preload',
+                        'as' => 'style',
+                        'nonce' => 'fixed-nonce',
+                    ] &&
                 C\is_empty($configured->preloadedAssets()) &&
                 $configured->asset('resources/images/Wallpaper café.svg') ===
                     '/static/assets/Wallpaper%20caf%C3%A9.svg' &&

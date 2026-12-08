@@ -3,6 +3,36 @@ namespace Illuminate\Foundation;
 use namespace Facebook\XHP\Core;
 use type Facebook\XHP\HTML\{link, script};
 use namespace HH\Lib\{C, Dict, Regex, Str, Vec};
+
+// Laravel's tag attribute resolvers: given the chunk's source, its URL,
+// the chunk and the manifest, the attributes to add. A false or null
+// value drops the attribute and true writes it bare.
+type ViteTagAttributesResolver = (function(
+    ?string,
+    string,
+    ?\Hacklar\ViteChunk,
+    ?\Hacklar\ViteBuild,
+): dict<string, mixed>);
+// A preload resolver returns null to skip the preload tag, as Laravel's
+// false does.
+type VitePreloadAttributesResolver = (function(
+    ?string,
+    string,
+    ?\Hacklar\ViteChunk,
+    ?\Hacklar\ViteBuild,
+): ?dict<string, mixed>);
+type ViteAssetPathResolver = (function(string, ?bool): string);
+
+/**
+ * Laravel's Illuminate\Foundation\Vite. render() returns XHP tags for the
+ * typed head; invoke() (Laravel's __invoke, which Hack cannot call through
+ * the object) returns Laravel's HTML string, built from string
+ * tags whose attributes come from the tag attribute resolvers. The
+ * resolvers are closures (Laravel also takes an attribute array). The
+ * development server is the configured origin, read when no hot file holds
+ * one. Built assets are root-relative URLs unless createAssetPathsUsing()
+ * names a resolver.
+ */
 final class Vite {
     const dict<string, string> CONTENT_TYPES = dict[
         'avif' => 'image/avif',
@@ -37,6 +67,16 @@ final class Vite {
     private vec<string> $entryPoints = vec[];
     private dict<string, dict<string, string>> $preloadedAssets = dict[];
     private ?ViteFonts $fonts = null;
+    private vec<ViteTagAttributesResolver> $scriptTagAttributesResolvers =
+        vec[];
+    private vec<ViteTagAttributesResolver> $styleTagAttributesResolvers = vec[];
+    private vec<VitePreloadAttributesResolver> $preloadTagAttributesResolvers =
+        vec[];
+    private ?ViteAssetPathResolver $assetPathResolver = null;
+    // The prefetching strategy: null, 'waterfall' or 'aggressive'.
+    private ?string $prefetchStrategy = null;
+    private int $prefetchConcurrently = 3;
+    private string $prefetchEvent = 'load';
     private string $fontsManifestFilename = 'fonts-manifest.json';
 
     public function __construct(
@@ -74,7 +114,7 @@ final class Vite {
         $modules = keyset[];
         $scripts = keyset[];
         foreach ($entries as $entry) {
-            $file = self::entry($build, $entry)['file'];
+            $file = self::chunk($build, $entry)['file'];
             $type = self::contentType($file);
             invariant(
                 $type === 'text/javascript' || $type === 'text/css',
@@ -114,16 +154,674 @@ final class Vite {
         return shape('tags' => $tags, 'version' => $build['version']);
     }
 
+    // Laravel's __invoke. Hack does not type a call through an object, so
+    // invoke() carries the implementation, as invokable controllers do.
+    public function __invoke(
+        vec<string> $entrypoints,
+        ?string $buildDirectory = null,
+    ): \Illuminate\Support\HtmlString {
+        return $this->invoke($entrypoints, $buildDirectory);
+    }
+
+    // Generate Vite tags for an entrypoint.
+    public function invoke(
+        vec<string> $entrypoints,
+        ?string $buildDirectory = null,
+    ): \Illuminate\Support\HtmlString {
+        $buildDirectory ??= $this->buildDirectory;
+        if ($this->isRunningHot()) {
+            return new \Illuminate\Support\HtmlString(Str\join(
+                Vec\map(
+                    Vec\concat(vec['@vite/client'], $entrypoints),
+                    $entrypoint ==> $this->makeTagForChunk(
+                        $entrypoint,
+                        $this->hotAsset($entrypoint),
+                        null,
+                        null,
+                    ),
+                ),
+                '',
+            ));
+        }
+
+        $manifest = $this->manifest();
+        $tags = vec[];
+        $preloads = vec[];
+        $url = (string $file) ==> $this->assetPath($buildDirectory.'/'.$file);
+        $cssChunk = (string $css): (?string, ?\Hacklar\ViteChunk) ==> {
+            foreach ($manifest['entries'] as $src => $chunk) {
+                if ($chunk['file'] === $css) return tuple($src, $chunk);
+            }
+            return tuple(null, null);
+        };
+        foreach ($entrypoints as $entrypoint) {
+            $chunk = self::chunk($manifest, $entrypoint);
+            $preloads[] =
+                tuple($entrypoint, $url($chunk['file']), $chunk, $manifest);
+            foreach ($this->resolveImports($manifest, $chunk) as $import) {
+                $imported = self::chunk($manifest, $import);
+                $preloads[] = tuple(
+                    $import,
+                    $url($imported['file']),
+                    $imported,
+                    $manifest,
+                );
+                foreach ($imported['css'] as $css) {
+                    list($src, $partial) = $cssChunk($css);
+                    $preloads[] = tuple($src, $url($css), $partial, $manifest);
+                    $tags[] = $this->makeTagForChunk(
+                        $src,
+                        $url($css),
+                        $partial,
+                        $manifest,
+                    );
+                }
+            }
+            $tags[] = $this->makeTagForChunk(
+                $entrypoint,
+                $url($chunk['file']),
+                $chunk,
+                $manifest,
+            );
+            foreach ($chunk['css'] as $css) {
+                list($src, $partial) = $cssChunk($css);
+                $preloads[] = tuple($src, $url($css), $partial, $manifest);
+                $tags[] = $this->makeTagForChunk(
+                    $src,
+                    $url($css),
+                    $partial,
+                    $manifest,
+                );
+            }
+        }
+
+        $tags = vec(keyset($tags));
+        $stylesheets =
+            Vec\filter($tags, $tag ==> Str\starts_with($tag, '<link'));
+        $scripts = Vec\filter($tags, $tag ==> !Str\starts_with($tag, '<link'));
+        $uniquePreloads = vec[];
+        $seen = keyset[];
+        foreach ($preloads as $preload) {
+            if (C\contains($seen, $preload[1])) continue;
+            $seen[] = $preload[1];
+            $uniquePreloads[] = $preload;
+        }
+        $uniquePreloads = Vec\concat(
+            Vec\filter($uniquePreloads, $p ==> $this->isCssPath($p[1])),
+            Vec\filter($uniquePreloads, $p ==> !$this->isCssPath($p[1])),
+        );
+        $base = Str\join(
+            Vec\map(
+                $uniquePreloads,
+                $p ==>
+                    $this->makePreloadTagForChunk($p[0], $p[1], $p[2], $p[3]),
+            ),
+            '',
+        ).
+            Str\join($stylesheets, '').
+            Str\join($scripts, '');
+
+        if ($this->prefetchStrategy is null)
+            return new \Illuminate\Support\HtmlString($base);
+        return new \Illuminate\Support\HtmlString(
+            $base.
+            $this->prefetchScript($entrypoints, $manifest, $buildDirectory),
+        );
+    }
+
+    // The prefetch script for the entry points' dynamic imports.
+    private function prefetchScript(
+        vec<string> $entrypoints,
+        \Hacklar\ViteBuild $manifest,
+        string $buildDirectory,
+    ): string {
+        $discovered = keyset[];
+        $chunks = vec[];
+        foreach ($entrypoints as $entrypoint) {
+            foreach (
+                self::chunk($manifest, $entrypoint)['dynamicImports'] ??
+                vec[] as $import
+            ) {
+                $chunk = self::chunk($manifest, $import);
+                if (
+                    Str\ends_with($chunk['file'], '.js') ||
+                    Str\ends_with($chunk['file'], '.css')
+                )
+                    $chunks = Vec\concat(
+                        $chunks,
+                        self::prefetchChunks(
+                            $manifest,
+                            $chunk,
+                            inout $discovered,
+                        ),
+                    );
+            }
+        }
+        $assets = dict[];
+        foreach ($chunks as $chunk) {
+            $url = $this->assetPath($buildDirectory.'/'.$chunk['file']);
+            if (
+                C\contains_key($this->preloadedAssets, $url) ||
+                C\contains_key($assets, $url)
+            ) continue;
+            $attributes = Dict\merge(
+                $this->resolvePreloadTagAttributes(
+                    null,
+                    $url,
+                    $chunk,
+                    $manifest,
+                ) ??
+                    dict[],
+                dict[
+                    'rel' => 'prefetch',
+                    'fetchpriority' => 'low',
+                    'href' => $url,
+                ],
+            );
+            $assets[$url] = self::attributeValues($attributes);
+        }
+        $json = \json_encode(vec($assets), \JSON_UNESCAPED_SLASHES);
+        $makeLink = "const makeLink = (asset) => {\n".
+            "    const link = document.createElement('link')\n".
+            "    Object.keys(asset).forEach((attribute) => {\n".
+            "        link.setAttribute(attribute, asset[attribute])\n".
+            "    })\n".
+            "    return link\n".
+            "}\n";
+        $body = $this->prefetchStrategy === 'waterfall'
+            ? $makeLink.
+            "const loadNext = (assets, count) => window.setTimeout(() => {\n".
+            "    if (count > assets.length) {\n".
+            "        count = assets.length\n".
+            "        if (count === 0) {\n".
+            "            return\n".
+            "        }\n".
+            "    }\n".
+            "    const fragment = new DocumentFragment\n".
+            "    while (count > 0) {\n".
+            "        const link = makeLink(assets.shift())\n".
+            "        fragment.append(link)\n".
+            "        count--\n".
+            "        if (assets.length) {\n".
+            "            link.onload = () => loadNext(assets, 1)\n".
+            "            link.onerror = () => loadNext(assets, 1)\n".
+            "        }\n".
+            "    }\n".
+            "    document.head.append(fragment)\n".
+            "})\n".
+            'loadNext('.
+            $json.
+            ', '.
+            (string)$this->prefetchConcurrently.
+            ")\n"
+            : $makeLink.
+            "const fragment = new DocumentFragment;\n".
+            $json.
+            ".forEach((asset) => fragment.append(makeLink(asset)))\n".
+            "document.head.append(fragment)\n";
+        return "\n<script".
+            $this->nonceAttribute()->toHtml().
+            ">\nwindow.addEventListener('".
+            $this->prefetchEvent.
+            "', () => window.setTimeout(() => {\n".
+            $body.
+            "}))\n</script>";
+    }
+
+    // The chunk, its imports and dynamic imports not yet discovered, and
+    // their stylesheets.
+    private static function prefetchChunks(
+        \Hacklar\ViteBuild $manifest,
+        \Hacklar\ViteChunk $chunk,
+        inout keyset<string> $discovered,
+    ): vec<\Hacklar\ViteChunk> {
+        $found = vec[$chunk];
+        foreach (
+            Vec\concat($chunk['imports'], $chunk['dynamicImports'] ?? vec[]) as
+                $import
+        ) {
+            if (C\contains($discovered, $import)) continue;
+            $discovered[] = $import;
+            $found = Vec\concat(
+                $found,
+                self::prefetchChunks(
+                    $manifest,
+                    self::chunk($manifest, $import),
+                    inout $discovered,
+                ),
+            );
+        }
+        foreach ($chunk['css'] as $css)
+            $found[] =
+                shape('file' => $css, 'css' => vec[], 'imports' => vec[]);
+        return $found;
+    }
+
+    // Merge additional Vite entry points with the current set.
+    public function mergeEntryPoints(vec<string> $entryPoints): this {
+        return $this->withEntryPoints(
+            vec(keyset(Vec\concat($this->entryPoints, $entryPoints))),
+        );
+    }
+
+    // Use the given callback to resolve attributes for script tags.
+    public function useScriptTagAttributes(
+        ViteTagAttributesResolver $attributes,
+    ): this {
+        $this->scriptTagAttributesResolvers[] = $attributes;
+        return $this;
+    }
+
+    // Use the given callback to resolve attributes for style tags.
+    public function useStyleTagAttributes(
+        ViteTagAttributesResolver $attributes,
+    ): this {
+        $this->styleTagAttributesResolvers[] = $attributes;
+        return $this;
+    }
+
+    // Use the given callback to resolve attributes for preload tags; a
+    // resolver returning null skips the preload tags.
+    public function usePreloadTagAttributes(
+        VitePreloadAttributesResolver $attributes,
+    ): this {
+        $this->preloadTagAttributesResolvers[] = $attributes;
+        return $this;
+    }
+
+    // Eagerly prefetch assets: aggressively without a concurrency, as a
+    // waterfall with one.
+    public function prefetch(
+        ?int $concurrency = null,
+        string $event = 'load',
+    ): this {
+        $this->prefetchEvent = $event;
+        return $concurrency is null
+            ? $this->usePrefetchStrategy('aggressive')
+            : $this->usePrefetchStrategy(
+                'waterfall',
+                dict['concurrency' => $concurrency],
+            );
+    }
+
+    // Use the "waterfall" prefetching strategy.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function useWaterfallPrefetching(?int $concurrency = null): this {
+        return $this->usePrefetchStrategy(
+            'waterfall',
+            dict['concurrency' => $concurrency ?? $this->prefetchConcurrently],
+        );
+    }
+
+    // Use the "aggressive" prefetching strategy.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function useAggressivePrefetching(): this {
+        return $this->usePrefetchStrategy('aggressive');
+    }
+
+    // Set the prefetching strategy: null, 'waterfall' or 'aggressive'.
+    public function usePrefetchStrategy(
+        ?string $strategy,
+        dict<string, arraykey> $config = dict[],
+    ): this {
+        invariant(
+            $strategy is null ||
+                $strategy === 'waterfall' ||
+                $strategy === 'aggressive',
+            'Unknown Vite prefetch strategy %s',
+            (string)$strategy,
+        );
+        $this->prefetchStrategy = $strategy;
+        if ($strategy === 'waterfall') {
+            $concurrency = $config['concurrency'] ?? null;
+            if ($concurrency is nonnull)
+                $this->prefetchConcurrently = (int)$concurrency;
+        }
+        $event = $config['event'] ?? null;
+        if ($event is string) $this->prefetchEvent = $event;
+        return $this;
+    }
+
+    // Use the given callback to resolve asset paths.
+    public function createAssetPathsUsing(
+        ?ViteAssetPathResolver $resolver,
+    ): this {
+        $this->assetPathResolver = $resolver;
+        return $this;
+    }
+
+    // Generate an asset path for the application.
+    /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+    protected function assetPath(string $path, ?bool $secure = null): string {
+        $resolver = $this->assetPathResolver;
+        return $resolver is nonnull
+            ? $resolver($path, $secure)
+            : '/'.self::encodePath(Str\trim_left($path, '/'));
+    }
+
+    // Get the path to a given file in the public directory: the asset
+    // root's parent.
+    /* HAKANA_IGNORE[UnusedPrivateMethod] Laravel API. */
+    protected function publicPath(string $path): string {
+        return \dirname($this->assetRoot).'/'.Str\trim_left($path, '/');
+    }
+
+    // Get the Vite development server URL: the hot file's contents, or
+    // the configured origin.
+    public function devServerUrl(): ?string {
+        if (!$this->isRunningHot()) return null;
+        $hot = $this->hotFile;
+        if ($hot is nonnull && \is_file($hot)) {
+            $contents = \file_get_contents($hot);
+            if ($contents is string && Str\trim($contents) !== '')
+                return Str\trim_right($contents);
+        }
+        return $this->developmentOrigin;
+    }
+
+    // Get the path to a given asset when running in HMR mode.
+    protected function hotAsset(string $asset): string {
+        return ($this->devServerUrl() ?? '').'/'.$asset;
+    }
+
+    // Generate React refresh runtime script.
+    public function reactRefresh(): ?\Illuminate\Support\HtmlString {
+        if (!$this->isRunningHot()) return null;
+        $attributes =
+            $this->parseAttributes(dict['nonce' => $this->cspNonce()]);
+        return new \Illuminate\Support\HtmlString(Str\format(
+            "<script type=\"module\" %s>\n".
+            "    import RefreshRuntime from '%s'\n".
+            "    RefreshRuntime.injectIntoGlobalHook(window)\n".
+            "    window.\$RefreshReg\$ = () => {}\n".
+            "    window.\$RefreshSig\$ = () => (type) => type\n".
+            "    window.__vite_plugin_react_preamble_installed__ = true\n".
+            "</script>",
+            Str\join($attributes, ' '),
+            $this->hotAsset('@react-refresh'),
+        ));
+    }
+
+    // Get the imports for the given chunk.
+    protected function resolveImports(
+        \Hacklar\ViteBuild $manifest,
+        \Hacklar\ViteChunk $chunk,
+        keyset<string> $seen = keyset[],
+    ): vec<string> {
+        /* HAKANA_IGNORE[UnusedInoutAssignment] Laravel passes the seen set by value. */
+        $imports = $this->collectImports($manifest, $chunk, inout $seen);
+        return $imports;
+    }
+
+    // Collect the chunk's imports, depth first, once each.
+    protected function collectImports(
+        \Hacklar\ViteBuild $manifest,
+        \Hacklar\ViteChunk $chunk,
+        inout keyset<string> $seen,
+    ): vec<string> {
+        $imports = vec[];
+        foreach ($chunk['imports'] as $import) {
+            if (C\contains($seen, $import)) continue;
+            $seen[] = $import;
+            $imports[] = $import;
+            $imported = $manifest['entries'][$import] ?? null;
+            if ($imported is nonnull)
+                $imports = Vec\concat(
+                    $imports,
+                    $this->collectImports($manifest, $imported, inout $seen),
+                );
+        }
+        return $imports;
+    }
+
+    // Make tag for the given chunk.
+    protected function makeTagForChunk(
+        ?string $src,
+        string $url,
+        ?\Hacklar\ViteChunk $chunk,
+        ?\Hacklar\ViteBuild $manifest,
+    ): string {
+        if (
+            $this->nonce is null &&
+            (
+                $this->integrityKey is null ||
+                self::integrityFor($chunk, $manifest) is null
+            ) &&
+            C\is_empty($this->scriptTagAttributesResolvers) &&
+            C\is_empty($this->styleTagAttributesResolvers)
+        ) return $this->makeTag($url);
+        if ($this->isCssPath($url))
+            return $this->makeStylesheetTagWithAttributes(
+                $url,
+                $this->resolveStylesheetTagAttributes(
+                    $src,
+                    $url,
+                    $chunk,
+                    $manifest,
+                ),
+            );
+        return $this->makeScriptTagWithAttributes(
+            $url,
+            $this->resolveScriptTagAttributes($src, $url, $chunk, $manifest),
+        );
+    }
+
+    // Make a preload tag for the given chunk.
+    protected function makePreloadTagForChunk(
+        ?string $src,
+        string $url,
+        ?\Hacklar\ViteChunk $chunk,
+        ?\Hacklar\ViteBuild $manifest,
+    ): string {
+        $attributes =
+            $this->resolvePreloadTagAttributes($src, $url, $chunk, $manifest);
+        if ($attributes is null) return '';
+        $this->preloadedAssets[$url] = self::attributeValues(
+            Dict\filter_keys($attributes, $key ==> $key !== 'href'),
+        );
+        return
+            '<link '.Str\join($this->parseAttributes($attributes), ' ').' />';
+    }
+
+    // The integrity hash of a chunk's file.
+    private static function integrityFor(
+        ?\Hacklar\ViteChunk $chunk,
+        ?\Hacklar\ViteBuild $manifest,
+    ): ?string {
+        if ($chunk is null || $manifest is null) return null;
+        return $manifest['integrity'][$chunk['file']] ?? null;
+    }
+
+    // Resolve the attributes for the chunks generated script tag.
+    protected function resolveScriptTagAttributes(
+        ?string $src,
+        string $url,
+        ?\Hacklar\ViteChunk $chunk,
+        ?\Hacklar\ViteBuild $manifest,
+    ): dict<string, mixed> {
+        $attributes = $this->integrityKey is null
+            ? dict[]
+            : dict[
+                'integrity' => self::integrityFor($chunk, $manifest) ?? false,
+            ];
+        foreach ($this->scriptTagAttributesResolvers as $resolver)
+            $attributes = Dict\merge(
+                $attributes,
+                $resolver($src, $url, $chunk, $manifest),
+            );
+        return $attributes;
+    }
+
+    // Resolve the attributes for the chunks generated stylesheet tag.
+    protected function resolveStylesheetTagAttributes(
+        ?string $src,
+        string $url,
+        ?\Hacklar\ViteChunk $chunk,
+        ?\Hacklar\ViteBuild $manifest,
+    ): dict<string, mixed> {
+        $attributes = $this->integrityKey is null
+            ? dict[]
+            : dict[
+                'integrity' => self::integrityFor($chunk, $manifest) ?? false,
+            ];
+        foreach ($this->styleTagAttributesResolvers as $resolver)
+            $attributes = Dict\merge(
+                $attributes,
+                $resolver($src, $url, $chunk, $manifest),
+            );
+        return $attributes;
+    }
+
+    // Resolve the attributes for the chunks generated preload tag; null
+    // skips it.
+    protected function resolvePreloadTagAttributes(
+        ?string $src,
+        string $url,
+        ?\Hacklar\ViteChunk $chunk,
+        ?\Hacklar\ViteBuild $manifest,
+    ): ?dict<string, mixed> {
+        $integrity = self::integrityFor($chunk, $manifest);
+        $attributes = $this->isCssPath($url)
+            ? dict[
+                'rel' => 'preload',
+                'as' => 'style',
+                'href' => $url,
+                'nonce' => $this->nonce ?? false,
+                'crossorigin' => $this->resolveStylesheetTagAttributes(
+                    $src,
+                    $url,
+                    $chunk,
+                    $manifest,
+                )['crossorigin'] ??
+                    false,
+            ]
+            : dict[
+                'rel' => 'modulepreload',
+                'as' => 'script',
+                'href' => $url,
+                'nonce' => $this->nonce ?? false,
+                'crossorigin' => $this->resolveScriptTagAttributes(
+                    $src,
+                    $url,
+                    $chunk,
+                    $manifest,
+                )['crossorigin'] ??
+                    false,
+            ];
+        if ($this->integrityKey is nonnull)
+            $attributes['integrity'] = $integrity ?? false;
+        foreach ($this->preloadTagAttributesResolvers as $resolver) {
+            $resolved = $resolver($src, $url, $chunk, $manifest);
+            if ($resolved is null) return null;
+            $attributes = Dict\merge($attributes, $resolved);
+        }
+        return $attributes;
+    }
+
+    // Generate an appropriate tag for the given URL in HMR mode.
+    protected function makeTag(string $url): string {
+        return $this->isCssPath($url)
+            ? $this->makeStylesheetTag($url)
+            : $this->makeScriptTag($url);
+    }
+
+    // Generate a script tag for the given URL.
+    protected function makeScriptTag(string $url): string {
+        return $this->makeScriptTagWithAttributes($url, dict[]);
+    }
+
+    // Generate a stylesheet tag for the given URL in HMR mode.
+    protected function makeStylesheetTag(string $url): string {
+        return $this->makeStylesheetTagWithAttributes($url, dict[]);
+    }
+
+    // Generate a script tag with attributes for the given URL.
+    protected function makeScriptTagWithAttributes(
+        string $url,
+        dict<string, mixed> $attributes,
+    ): string {
+        return '<script '.
+            Str\join(
+                $this->parseAttributes(Dict\merge(
+                    dict[
+                        'type' => 'module',
+                        'src' => $url,
+                        'nonce' => $this->nonce ?? false,
+                    ],
+                    $attributes,
+                )),
+                ' ',
+            ).
+            '></script>';
+    }
+
+    // Generate a link tag with attributes for the given URL.
+    protected function makeStylesheetTagWithAttributes(
+        string $url,
+        dict<string, mixed> $attributes,
+    ): string {
+        return '<link '.
+            Str\join(
+                $this->parseAttributes(Dict\merge(
+                    dict[
+                        'rel' => 'stylesheet',
+                        'href' => $url,
+                        'nonce' => $this->nonce ?? false,
+                    ],
+                    $attributes,
+                )),
+                ' ',
+            ).
+            ' />';
+    }
+
+    // Get the nonce attribute for the prefetch script tags.
+    protected function nonceAttribute(): \Illuminate\Support\HtmlString {
+        $nonce = $this->cspNonce();
+        return new \Illuminate\Support\HtmlString(
+            $nonce is null
+                ? ''
+                : ' nonce="'.\htmlspecialchars($nonce, \ENT_QUOTES).'"',
+        );
+    }
+
+    // Parse the attributes into key="value" strings: false and null are
+    // dropped, true is written bare. Values are HTML-escaped.
+    protected function parseAttributes(
+        dict<string, mixed> $attributes,
+    ): vec<string> {
+        $parsed = vec[];
+        foreach ($attributes as $key => $value) {
+            if ($value is null || $value === false) continue;
+            $parsed[] = $value === true
+                ? $key
+                : $key.'="'.\htmlspecialchars((string)$value, \ENT_QUOTES).'"';
+        }
+        return $parsed;
+    }
+
+    // The attributes as strings, as preloadedAssets() keeps them.
+    private static function attributeValues(
+        dict<string, mixed> $attributes,
+    ): dict<string, string> {
+        $values = dict[];
+        foreach ($attributes as $key => $value) {
+            if ($value is null || $value === false) continue;
+            $values[$key] = $value === true ? $key : (string)$value;
+        }
+        return $values;
+    }
+
     public function url(string $source): string {
         invariant(self::relativePath($source), 'Invalid Vite source path');
         if ($this->isRunningHot())
             return $this->developmentOrigin.'/'.self::encodePath($source);
         return
-            $this->publicUrl(self::entry($this->manifest(), $source)['file']);
+            $this->publicUrl(self::chunk($this->manifest(), $source)['file']);
     }
 
     public function serve(string $path): \Illuminate\Http\Response {
-        if (!self::assetPath($path))
+        if (!self::isAssetPath($path))
             throw new \Hacklar\HttpError(404, 'Asset not found');
         try {
             $build = $this->manifest();
@@ -174,7 +872,7 @@ final class Vite {
     ): void {
         if (C\contains($seen, $key)) return;
         $seen[] = $key;
-        $entry = self::entry($build, $key);
+        $entry = self::chunk($build, $key);
         foreach ($entry['imports'] as $dependency)
             self::collect(
                 $build,
@@ -270,12 +968,9 @@ final class Vite {
         return $this;
     }
 
-    // The tags for the configured entry points as HTML.
-    public async function toHtml(): Awaitable<string> {
-        $html = '';
-        foreach ($this->render($this->entryPoints)['tags'] as $tag)
-            $html .= await $tag->toStringAsync();
-        return $html;
+    // Get the Vite tag content as a string of HTML.
+    public function toHtml(): string {
+        return $this->invoke($this->entryPoints)->toHtml();
     }
 
     // The preload hints of the rendered tags, keyed by URL.
@@ -463,7 +1158,7 @@ final class Vite {
 
     // The built file's contents.
     public function content(string $asset): string {
-        $file = self::entry($this->manifest(), $asset)['file'];
+        $file = self::chunk($this->manifest(), $asset)['file'];
         $path = $this->insideRoot($file, true);
         invariant($path is nonnull, 'Unable to locate file from Vite manifest');
         $contents = \file_get_contents($path);
@@ -497,7 +1192,7 @@ final class Vite {
             );
     }
 
-    private static function assetPath(string $path): bool {
+    private static function isAssetPath(string $path): bool {
         return self::relativePath($path) &&
             C\every(
                 Str\split($path, '/'),
@@ -529,13 +1224,14 @@ final class Vite {
             return null;
         if (
             $publicAsset &&
-            !self::assetPath(Str\slice($file, Str\length($prefix)))
+            !self::isAssetPath(Str\slice($file, Str\length($prefix)))
         )
             return null;
         return $file;
     }
 
-    private static function entry(
+    // Get the chunk for the given entry point / asset.
+    protected static function chunk(
         \Hacklar\ViteBuild $build,
         string $source,
     ): \Hacklar\ViteChunk {
@@ -552,7 +1248,7 @@ final class Vite {
                 $path is string &&
                     (
                         $assets
-                            ? self::assetPath($path)
+                            ? self::isAssetPath($path)
                             : self::relativePath($path)
                     ),
                 'Invalid Vite manifest path',
@@ -562,7 +1258,8 @@ final class Vite {
         return $result;
     }
 
-    private function manifest(): \Hacklar\ViteBuild {
+    // Get the manifest file for the build directory.
+    protected function manifest(): \Hacklar\ViteBuild {
         $path = $this->manifestPath();
         if ($path is null)
             throw new \Hacklar\HttpError(
@@ -585,13 +1282,17 @@ final class Vite {
             );
             $file = $chunk['file'] ?? null;
             invariant(
-                $file is string && self::assetPath($file),
+                $file is string && self::isAssetPath($file),
                 'Invalid Vite asset',
             );
             $css = self::paths($chunk['css'] ?? vec[], true);
             $imports = self::paths($chunk['imports'] ?? vec[], false);
             $entries[$source] =
                 shape('file' => $file, 'css' => $css, 'imports' => $imports);
+            $dynamic = $chunk['dynamicImports'] ?? null;
+            if ($dynamic is nonnull)
+                $entries[$source]['dynamicImports'] =
+                    self::paths($dynamic, false);
             $files[] = $file;
             foreach ($css as $style) {
                 invariant(

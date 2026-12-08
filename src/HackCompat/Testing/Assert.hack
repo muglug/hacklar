@@ -270,6 +270,23 @@ abstract class Assert {
             );
     }
 
+    final public static function assertStringEndsWith(
+        string $suffix,
+        string $string,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] PHPUnit API. */
+        string $message = '',
+    ): void {
+        if (!Str\ends_with($string, $suffix))
+            self::failWith(
+                $message,
+                'Failed asserting that '.
+                self::export($string).
+                ' ends with "'.
+                $suffix.
+                '".',
+            );
+    }
+
     // PHPUnit's assertMatchesRegularExpression, with a PCRE pattern string.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     final public static function assertMatchesRegularExpression(
