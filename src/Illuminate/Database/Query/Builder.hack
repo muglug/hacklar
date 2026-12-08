@@ -2442,7 +2442,6 @@ abstract class Builder<TFields>
         return $this->join(
             $table,
             $join ==> {
-                /* HAKANA_IGNORE[InvalidArgument] Hakana does not substitute Builder's own TFields on a JoinClause called from inside Builder. */
                 $join->where($first, $value, $operator);
             },
             $type,
