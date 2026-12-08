@@ -197,7 +197,7 @@ class PendingCommand {
     }
 
     // Whether run() has been called.
-    public function hasExecuted(): bool {
+    private function hasExecuted(): bool {
         return $this->hasExecuted;
     }
 

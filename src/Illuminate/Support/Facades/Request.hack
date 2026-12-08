@@ -233,12 +233,6 @@ final class Request extends Facade {
         return static::getFacadeRoot()->file($key, $default);
     }
 
-    public static function files(
-        string $field,
-    ): dict<string, \Illuminate\Http\UploadedFile> {
-        return static::getFacadeRoot()->files($field);
-    }
-
     public static function filled(
         \Illuminate\Support\Traits\DataKeys $key,
         arraykey ...$more

@@ -216,6 +216,7 @@ final class CommandTest extends TestCase {
 
         $status = await $command->run(
             CommandInput::parse(vec['one'], dict[], self::output()),
+            null,
         );
 
         self::assertSame(0, $status);

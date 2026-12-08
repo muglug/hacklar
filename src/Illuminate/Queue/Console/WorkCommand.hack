@@ -255,7 +255,7 @@ final class WorkCommand extends \Illuminate\Console\Command {
     }
 
     // Laravel's WorkerStopReason::description.
-    public static function stopReasonDescription(
+    private static function stopReasonDescription(
         WorkerStopReason $reason,
     ): string {
         switch ($reason) {

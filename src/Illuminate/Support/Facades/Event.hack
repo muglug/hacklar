@@ -176,12 +176,6 @@ final class Event extends Facade {
         return static::getFacadeRoot()->getRawListeners();
     }
 
-    public static function hasListener(
-        \Illuminate\Events\EventListenerSource<mixed> $listener,
-    ): bool {
-        return static::getFacadeRoot()->hasListener($listener);
-    }
-
     public static function hasListeners(): bool {
         return static::getFacadeRoot()->hasListeners();
     }

@@ -599,12 +599,6 @@ trait ForwardsRequestCalls {
         return $this->request()->allFiles();
     }
 
-    public function files(
-        string $field,
-    ): dict<string, \Illuminate\Http\UploadedFile> {
-        return $this->request()->files($field);
-    }
-
     public function file<T super ?\Illuminate\Http\UploadedFile>(
         string $key,
         T $default = null,

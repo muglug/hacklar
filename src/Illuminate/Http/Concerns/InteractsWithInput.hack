@@ -176,7 +176,7 @@ trait InteractsWithInput {
         return $files;
     }
 
-    public function files(string $field): dict<string, UploadedFile> {
+    private function files(string $field): dict<string, UploadedFile> {
         return UploadedFile::flatten($field, $this->convertedFile($field));
     }
 

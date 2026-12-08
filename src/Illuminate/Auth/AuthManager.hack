@@ -138,7 +138,7 @@ final class AuthManager<<<__Enforceable>> reify TUser as nonnull>
             });
     }
 
-    public function withSessionDriver(
+    private function withSessionDriver(
         BrowserAuth $browser,
         (function(TUser): string) $principal,
         ?Dispatcher<SessionGuardEvent<TUser>> $events = null,

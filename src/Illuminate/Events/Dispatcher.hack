@@ -60,7 +60,7 @@ class Dispatcher<T> implements \Illuminate\Contracts\Events\Dispatcher<T> {
      * EventFake::assertListening() reads the listener out of the wrapping
      * closure with reflection; here the dispatcher remembers them.
      */
-    public function hasListener(EventListenerSource<T> $listener): bool {
+    protected function hasListener(EventListenerSource<T> $listener): bool {
         if ($listener is string)
             return C\contains_key($this->queuedListenerNames, $listener);
         foreach ($this->listenerCallbacks as $callback) {

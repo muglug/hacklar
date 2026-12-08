@@ -105,7 +105,7 @@ final class Mix {
     }
 
     // Forget the cached manifests.
-    public static function flushState(): void {
+    private static function flushState(): void {
         self::$manifests = dict[];
     }
 }

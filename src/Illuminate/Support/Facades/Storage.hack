@@ -218,7 +218,7 @@ final class Storage extends Facade {
 
     public static function directories(
         string $directory,
-        bool $recursive,
+        bool $recursive = false,
     ): Awaitable<vec<string>> {
         return static::getFacadeRoot()->disk()
             ->directories($directory, $recursive);
@@ -273,7 +273,7 @@ final class Storage extends Facade {
 
     public static function files(
         string $directory,
-        bool $recursive,
+        bool $recursive = false,
     ): Awaitable<vec<string>> {
         return static::getFacadeRoot()->disk()->files($directory, $recursive);
     }

@@ -35,7 +35,7 @@ final class TextMessage {
 
     // Hack-only: the wrapped message, where Laravel forwards calls to it.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API for text views. */
-    public function message(): Message {
+    private function message(): Message {
         return $this->message;
     }
 }

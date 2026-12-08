@@ -45,7 +45,7 @@ final class QueuedCommand implements \Illuminate\Contracts\Queue\ShouldQueue {
     }
 
     // Hack-only: the job a queued payload describes.
-    public static function fromPayload(string $payload): QueuedCommand {
+    private static function fromPayload(string $payload): QueuedCommand {
         $data = \json_decode($payload, true, 512, \JSON_FB_HACK_ARRAYS);
         if (!($data is vec<_>))
             throw new \Illuminate\Queue\InvalidPayloadException(

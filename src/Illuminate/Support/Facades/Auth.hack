@@ -397,7 +397,7 @@ final class Auth extends Facade {
     }
 
     public static function validate(
-        dict<string, string> $credentials,
+        dict<string, string> $credentials = dict[],
     ): Awaitable<bool> {
         return static::getFacadeRoot()->guard()->validate($credentials);
     }
@@ -454,16 +454,5 @@ final class Auth extends Facade {
             $login,
             $name,
         );
-    }
-
-    public static function withSessionDriver(
-        \Hacklar\BrowserAuth $browser,
-        (function(nonnull): string) $principal,
-        ?\Illuminate\Events\Dispatcher<
-            \Illuminate\Auth\SessionGuardEvent<nonnull>,
-        > $events = null,
-    ): \Illuminate\Auth\AuthManager<nonnull> {
-        return
-            static::manager()->withSessionDriver($browser, $principal, $events);
     }
 }

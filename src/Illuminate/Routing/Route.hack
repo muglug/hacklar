@@ -153,7 +153,7 @@ final class Route {
         return $this->domain?->pattern();
     }
 
-    public function matchDomain(string $host): ?dict<string, string> {
+    private function matchDomain(string $host): ?dict<string, string> {
         $domain = $this->domain;
         return $domain is null ? dict[] : $domain->match($host);
     }
@@ -634,7 +634,7 @@ final class Route {
         return $this;
     }
 
-    public function callableDispatcher(): Contracts\CallableDispatcher {
+    private function callableDispatcher(): Contracts\CallableDispatcher {
         $this->callableDispatcher ??=
             $this->router?->callableDispatcher() ?? new CallableDispatcher();
         return $this->callableDispatcher;
