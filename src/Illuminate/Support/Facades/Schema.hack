@@ -86,6 +86,10 @@ final class Schema extends Facade {
         return static::getFacadeRoot()->dropAllTables();
     }
 
+    public static function dropAllTypes(): Awaitable<void> {
+        return static::getFacadeRoot()->dropAllTypes();
+    }
+
     public static function dropAllViews(): Awaitable<void> {
         return static::getFacadeRoot()->dropAllViews();
     }
@@ -107,6 +111,19 @@ final class Schema extends Facade {
 
     public static function enableForeignKeyConstraints(): Awaitable<bool> {
         return static::getFacadeRoot()->enableForeignKeyConstraints();
+    }
+
+    public static function ensureExtensionExists(
+        string $_name,
+        ?string $_schema = null,
+    ): Awaitable<void> {
+        return static::getFacadeRoot()->ensureExtensionExists($_name, $_schema);
+    }
+
+    public static function ensureVectorExtensionExists(
+        ?string $schema = null,
+    ): Awaitable<void> {
+        return static::getFacadeRoot()->ensureVectorExtensionExists($schema);
     }
 
     public static function getColumn(
@@ -187,6 +204,12 @@ final class Schema extends Facade {
         ?string $schema = null,
     ): Awaitable<vec<\Illuminate\Database\Schema\SchemaTable>> {
         return static::getFacadeRoot()->getTables($schema);
+    }
+
+    public static function getTypes(
+        ?string $schema = null,
+    ): Awaitable<vec<\HackCompat\RawRow>> {
+        return static::getFacadeRoot()->getTypes($schema);
     }
 
     public static function getViews(

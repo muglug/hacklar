@@ -34,6 +34,10 @@ use type Illuminate\Database\Schema\Grammars\{
  *   instance, not a class name, and the fixtures are PHP models.
  * - testColumnDefault: backed-enum defaults; defaults are scalars or
  *   expressions.
+ *
+ * Added: testDefinitionsAreFluent covers the Fluent attribute API that
+ * Laravel's ColumnDefinition, IndexDefinition and ForeignKeyDefinition
+ * inherit, which here reads and writes their typed properties.
  */
 final class DatabaseSchemaBlueprintTest extends TestCase {
     <<__Override>>
@@ -456,6 +460,68 @@ final class DatabaseSchemaBlueprintTest extends TestCase {
             ],
             $getSql('MySql'),
         );
+    }
+
+    public function testDefinitionsAreFluent(): void {
+        $blueprint = new Blueprint(self::grammar(), 'users');
+        $column = $blueprint->string('name', 100)->nullable()->comment('Name');
+        self::assertSame(
+            dict[
+                'type' => 'string',
+                'name' => 'name',
+                'length' => 100,
+                'nullable' => true,
+                'comment' => 'Name',
+            ],
+            $column->getAttributes(),
+        );
+        self::assertSame('Name', $column->get('comment'));
+        self::assertSame('fallback', $column->get('charset', 'fallback'));
+        self::assertTrue($column->has('nullable'));
+        self::assertFalse($column->has('charset'));
+        self::assertTrue($column->offsetExists('length'));
+
+        $column->set('charset', 'utf8mb4')->set('unsigned', true);
+        self::assertSame('utf8mb4', $column->charset);
+        self::assertTrue($column->unsigned);
+        $column->offsetUnset('charset');
+        self::assertNull($column->charset);
+
+        // Attributes a definition does not declare are kept, as Fluent
+        // keeps them.
+        $column->set('extra.depth', 2);
+        self::assertSame(2, $column->get('extra.depth'));
+        self::assertSame(
+            dict['name' => 'name', 'length' => 100],
+            $column->only(vec['name', 'length']),
+        );
+        $column->when(true, ($column, $_) ==> $column->set('first', true));
+        self::assertTrue($column->first);
+
+        $made = \Illuminate\Database\Schema\ColumnDefinition::make(
+            dict['type' => 'integer', 'name' => 'votes', 'unsigned' => true],
+        );
+        self::assertSame('votes', $made->name);
+        self::assertTrue($made->unsigned);
+        self::assertSame(
+            '{"type":"integer","name":"votes","unsigned":true}',
+            $made->toJson(),
+        );
+
+        $index = $blueprint->unique('email')->online()->nullsNotDistinct();
+        self::assertSame('users_email_unique', $index->get('index'));
+        self::assertTrue($index->online);
+        self::assertSame(true, $index->value('nullsNotDistinct'));
+
+        $foreign = $blueprint->foreign('user_id')
+            ->references('id')
+            ->on('users')
+            ->deferrable();
+        self::assertSame(vec['id'], $foreign->get('references'));
+        self::assertSame('users', $foreign->get('on'));
+        self::assertSame(true, $foreign->get('deferrable'));
+        $foreign->fill(dict['onDelete' => 'cascade']);
+        self::assertSame('cascade', $foreign->onDelete);
     }
 }
 

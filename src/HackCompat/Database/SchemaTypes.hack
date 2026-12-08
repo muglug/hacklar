@@ -22,3 +22,9 @@ case type IndexFlag = bool | string;
 
 // Laravel's dropColumn() and the index methods take one column or several.
 case type SchemaColumns = string | vec<string>;
+
+// Laravel's generatedAs() identity modifier: true for the default sequence
+// options, or the options as SQL.
+case type GeneratedAs = bool
+    | \Hacklar\Sql
+    | \Illuminate\Contracts\Database\Query\Expression;
