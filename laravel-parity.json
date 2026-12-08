@@ -2718,6 +2718,202 @@
     "Illuminate\\Http\\Resources\\Json\\PaginatedResourceResponse": {
       "hack": "src/Illuminate/Http/Resources/Json/PaginatedResourceResponse.hack",
       "php": "src/Illuminate/Http/Resources/Json/PaginatedResourceResponse.php"
+    },
+    "Illuminate\\Broadcasting\\AnonymousEvent": {
+      "hack": "src/Illuminate/Broadcasting/AnonymousEvent.hack",
+      "php": "src/Illuminate/Broadcasting/AnonymousEvent.php"
+    },
+    "Illuminate\\Broadcasting\\BroadcastController": {
+      "hack": "src/Illuminate/Broadcasting/BroadcastController.hack",
+      "php": "src/Illuminate/Broadcasting/BroadcastController.php"
+    },
+    "Illuminate\\Broadcasting\\BroadcastEvent": {
+      "hack": "src/Illuminate/Broadcasting/BroadcastEvent.hack",
+      "php": "src/Illuminate/Broadcasting/BroadcastEvent.php"
+    },
+    "Illuminate\\Broadcasting\\BroadcastException": {
+      "hack": "src/Illuminate/Broadcasting/BroadcastException.hack",
+      "php": "src/Illuminate/Broadcasting/BroadcastException.php"
+    },
+    "Illuminate\\Broadcasting\\BroadcastManager": {
+      "hack": "src/Illuminate/Broadcasting/BroadcastManager.hack",
+      "php": "src/Illuminate/Broadcasting/BroadcastManager.php"
+    },
+    "Illuminate\\Broadcasting\\Broadcasters\\Broadcaster": {
+      "hack": "src/Illuminate/Broadcasting/Broadcasters/Broadcaster.hack",
+      "php": "src/Illuminate/Broadcasting/Broadcasters/Broadcaster.php"
+    },
+    "Illuminate\\Broadcasting\\Broadcasters\\LogBroadcaster": {
+      "hack": "src/Illuminate/Broadcasting/Broadcasters/LogBroadcaster.hack",
+      "php": "src/Illuminate/Broadcasting/Broadcasters/LogBroadcaster.php"
+    },
+    "Illuminate\\Broadcasting\\Broadcasters\\NullBroadcaster": {
+      "hack": "src/Illuminate/Broadcasting/Broadcasters/NullBroadcaster.hack",
+      "php": "src/Illuminate/Broadcasting/Broadcasters/NullBroadcaster.php"
+    },
+    "Illuminate\\Broadcasting\\Broadcasters\\RedisBroadcaster": {
+      "hack": "src/Illuminate/Broadcasting/Broadcasters/RedisBroadcaster.hack",
+      "php": "src/Illuminate/Broadcasting/Broadcasters/RedisBroadcaster.php"
+    },
+    "Illuminate\\Broadcasting\\Broadcasters\\UsePusherChannelConventions": {
+      "hack": "src/Illuminate/Broadcasting/Broadcasters/UsePusherChannelConventions.hack",
+      "php": "src/Illuminate/Broadcasting/Broadcasters/UsePusherChannelConventions.php"
+    },
+    "Illuminate\\Broadcasting\\Channel": {
+      "hack": "src/Illuminate/Broadcasting/Channel.hack",
+      "php": "src/Illuminate/Broadcasting/Channel.php"
+    },
+    "Illuminate\\Broadcasting\\EncryptedPrivateChannel": {
+      "hack": "src/Illuminate/Broadcasting/EncryptedPrivateChannel.hack",
+      "php": "src/Illuminate/Broadcasting/EncryptedPrivateChannel.php"
+    },
+    "Illuminate\\Broadcasting\\InteractsWithBroadcasting": {
+      "hack": "src/Illuminate/Broadcasting/InteractsWithBroadcasting.hack",
+      "php": "src/Illuminate/Broadcasting/InteractsWithBroadcasting.php"
+    },
+    "Illuminate\\Broadcasting\\InteractsWithSockets": {
+      "hack": "src/Illuminate/Broadcasting/InteractsWithSockets.hack",
+      "php": "src/Illuminate/Broadcasting/InteractsWithSockets.php"
+    },
+    "Illuminate\\Broadcasting\\PendingBroadcast": {
+      "hack": "src/Illuminate/Broadcasting/PendingBroadcast.hack",
+      "php": "src/Illuminate/Broadcasting/PendingBroadcast.php"
+    },
+    "Illuminate\\Broadcasting\\PresenceChannel": {
+      "hack": "src/Illuminate/Broadcasting/PresenceChannel.hack",
+      "php": "src/Illuminate/Broadcasting/PresenceChannel.php"
+    },
+    "Illuminate\\Broadcasting\\PrivateChannel": {
+      "hack": "src/Illuminate/Broadcasting/PrivateChannel.hack",
+      "php": "src/Illuminate/Broadcasting/PrivateChannel.php"
+    },
+    "Illuminate\\Broadcasting\\UniqueBroadcastEvent": {
+      "hack": "src/Illuminate/Broadcasting/UniqueBroadcastEvent.hack",
+      "php": "src/Illuminate/Broadcasting/UniqueBroadcastEvent.php"
+    },
+    "Illuminate\\Contracts\\Broadcasting\\Broadcaster": {
+      "hack": "src/Illuminate/Contracts/Broadcasting/Broadcaster.hack",
+      "php": "src/Illuminate/Contracts/Broadcasting/Broadcaster.php"
+    },
+    "Illuminate\\Contracts\\Broadcasting\\Factory": {
+      "hack": "src/Illuminate/Contracts/Broadcasting/Factory.hack",
+      "php": "src/Illuminate/Contracts/Broadcasting/Factory.php"
+    },
+    "Illuminate\\Contracts\\Broadcasting\\HasBroadcastChannel": {
+      "hack": "src/Illuminate/Contracts/Broadcasting/HasBroadcastChannel.hack",
+      "php": "src/Illuminate/Contracts/Broadcasting/HasBroadcastChannel.php"
+    },
+    "Illuminate\\Contracts\\Broadcasting\\ShouldBeUnique": {
+      "hack": "src/Illuminate/Contracts/Broadcasting/ShouldBeUnique.hack",
+      "php": "src/Illuminate/Contracts/Broadcasting/ShouldBeUnique.php"
+    },
+    "Illuminate\\Contracts\\Broadcasting\\ShouldBroadcast": {
+      "hack": "src/Illuminate/Contracts/Broadcasting/ShouldBroadcast.hack",
+      "php": "src/Illuminate/Contracts/Broadcasting/ShouldBroadcast.php"
+    },
+    "Illuminate\\Contracts\\Broadcasting\\ShouldBroadcastNow": {
+      "hack": "src/Illuminate/Contracts/Broadcasting/ShouldBroadcastNow.hack",
+      "php": "src/Illuminate/Contracts/Broadcasting/ShouldBroadcastNow.php"
+    },
+    "Illuminate\\Contracts\\Broadcasting\\ShouldRescue": {
+      "hack": "src/Illuminate/Contracts/Broadcasting/ShouldRescue.hack",
+      "php": "src/Illuminate/Contracts/Broadcasting/ShouldRescue.php"
+    },
+    "Illuminate\\Contracts\\Notifications\\Dispatcher": {
+      "hack": "src/Illuminate/Contracts/Notifications/Dispatcher.hack",
+      "php": "src/Illuminate/Contracts/Notifications/Dispatcher.php"
+    },
+    "Illuminate\\Contracts\\Notifications\\Factory": {
+      "hack": "src/Illuminate/Contracts/Notifications/Factory.hack",
+      "php": "src/Illuminate/Contracts/Notifications/Factory.php"
+    },
+    "Illuminate\\Notifications\\Action": {
+      "hack": "src/Illuminate/Notifications/Action.hack",
+      "php": "src/Illuminate/Notifications/Action.php"
+    },
+    "Illuminate\\Notifications\\AnonymousNotifiable": {
+      "hack": "src/Illuminate/Notifications/AnonymousNotifiable.hack",
+      "php": "src/Illuminate/Notifications/AnonymousNotifiable.php"
+    },
+    "Illuminate\\Notifications\\Channels\\BroadcastChannel": {
+      "hack": "src/Illuminate/Notifications/Channels/BroadcastChannel.hack",
+      "php": "src/Illuminate/Notifications/Channels/BroadcastChannel.php"
+    },
+    "Illuminate\\Notifications\\Channels\\DatabaseChannel": {
+      "hack": "src/Illuminate/Notifications/Channels/DatabaseChannel.hack",
+      "php": "src/Illuminate/Notifications/Channels/DatabaseChannel.php"
+    },
+    "Illuminate\\Notifications\\Channels\\MailChannel": {
+      "hack": "src/Illuminate/Notifications/Channels/MailChannel.hack",
+      "php": "src/Illuminate/Notifications/Channels/MailChannel.php"
+    },
+    "Illuminate\\Notifications\\DatabaseNotification": {
+      "hack": "src/Illuminate/Notifications/DatabaseNotification.hack",
+      "php": "src/Illuminate/Notifications/DatabaseNotification.php"
+    },
+    "Illuminate\\Notifications\\DatabaseNotificationCollection": {
+      "hack": "src/Illuminate/Notifications/DatabaseNotificationCollection.hack",
+      "php": "src/Illuminate/Notifications/DatabaseNotificationCollection.php"
+    },
+    "Illuminate\\Notifications\\Events\\BroadcastNotificationCreated": {
+      "hack": "src/Illuminate/Notifications/Events/BroadcastNotificationCreated.hack",
+      "php": "src/Illuminate/Notifications/Events/BroadcastNotificationCreated.php"
+    },
+    "Illuminate\\Notifications\\Events\\NotificationFailed": {
+      "hack": "src/Illuminate/Notifications/Events/NotificationFailed.hack",
+      "php": "src/Illuminate/Notifications/Events/NotificationFailed.php"
+    },
+    "Illuminate\\Notifications\\Events\\NotificationSending": {
+      "hack": "src/Illuminate/Notifications/Events/NotificationSending.hack",
+      "php": "src/Illuminate/Notifications/Events/NotificationSending.php"
+    },
+    "Illuminate\\Notifications\\Events\\NotificationSent": {
+      "hack": "src/Illuminate/Notifications/Events/NotificationSent.hack",
+      "php": "src/Illuminate/Notifications/Events/NotificationSent.php"
+    },
+    "Illuminate\\Notifications\\Events\\NotificationSkipped": {
+      "hack": "src/Illuminate/Notifications/Events/NotificationSkipped.hack",
+      "php": "src/Illuminate/Notifications/Events/NotificationSkipped.php"
+    },
+    "Illuminate\\Notifications\\HasDatabaseNotifications": {
+      "hack": "src/Illuminate/Notifications/HasDatabaseNotifications.hack",
+      "php": "src/Illuminate/Notifications/HasDatabaseNotifications.php"
+    },
+    "Illuminate\\Notifications\\Messages\\BroadcastMessage": {
+      "hack": "src/Illuminate/Notifications/Messages/BroadcastMessage.hack",
+      "php": "src/Illuminate/Notifications/Messages/BroadcastMessage.php"
+    },
+    "Illuminate\\Notifications\\Messages\\DatabaseMessage": {
+      "hack": "src/Illuminate/Notifications/Messages/DatabaseMessage.hack",
+      "php": "src/Illuminate/Notifications/Messages/DatabaseMessage.php"
+    },
+    "Illuminate\\Notifications\\Messages\\MailMessage": {
+      "hack": "src/Illuminate/Notifications/Messages/MailMessage.hack",
+      "php": "src/Illuminate/Notifications/Messages/MailMessage.php"
+    },
+    "Illuminate\\Notifications\\Messages\\SimpleMessage": {
+      "hack": "src/Illuminate/Notifications/Messages/SimpleMessage.hack",
+      "php": "src/Illuminate/Notifications/Messages/SimpleMessage.php"
+    },
+    "Illuminate\\Notifications\\Notifiable": {
+      "hack": "src/Illuminate/Notifications/Notifiable.hack",
+      "php": "src/Illuminate/Notifications/Notifiable.php"
+    },
+    "Illuminate\\Notifications\\Notification": {
+      "hack": "src/Illuminate/Notifications/Notification.hack",
+      "php": "src/Illuminate/Notifications/Notification.php"
+    },
+    "Illuminate\\Notifications\\NotificationSender": {
+      "hack": "src/Illuminate/Notifications/NotificationSender.hack",
+      "php": "src/Illuminate/Notifications/NotificationSender.php"
+    },
+    "Illuminate\\Notifications\\RoutesNotifications": {
+      "hack": "src/Illuminate/Notifications/RoutesNotifications.hack",
+      "php": "src/Illuminate/Notifications/RoutesNotifications.php"
+    },
+    "Illuminate\\Notifications\\SendQueuedNotifications": {
+      "hack": "src/Illuminate/Notifications/SendQueuedNotifications.hack",
+      "php": "src/Illuminate/Notifications/SendQueuedNotifications.php"
     }
   },
   "php_dependency_paths": {
@@ -2744,6 +2940,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "1c8d951a6269907e4b66e462ebd6a0773c3fcdf66da9248d0cd5fd8dad125db8",
+  "upstream_snapshot_sha256": "835afb5f1879cf392684e1d2630b90ad8cd64826cf3a37c9c1b6fabf3e66e2e6",
   "baseline": "laravel-parity-baseline.json"
 }

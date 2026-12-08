@@ -17,7 +17,8 @@ type EventListenerRegistration<T> = shape(
 )>>
 class Dispatcher<T> {
     private vec<EventListenerRegistration<T>> $listeners = vec[];
-    private vec<EventListener<T>> $broadcasts = vec[];
+    // The container the broadcasting factory is resolved from.
+    protected ?\Illuminate\Container\Container $container = null;
     private vec<T> $pushed = vec[];
     private vec<(T, ?\Hacklar\Transaction, bool)> $deferredEvents = vec[];
     private bool $deferringEvents = false;
@@ -25,14 +26,16 @@ class Dispatcher<T> {
     private ?(function(): ?\Hacklar\Transaction) $transactionManagerResolver =
         null;
 
-    public function onBroadcast(
-        (function(T, ?\Hacklar\Transaction): Awaitable<void>) $broadcast,
-    ): void {
-        $this->trackRegistrations();
-        $this->broadcasts[] = async (T $event, ?\Hacklar\Transaction $tx) ==> {
-            await $broadcast($event, $tx);
-            return null;
-        };
+    /**
+     * Create a new event dispatcher. As in Laravel, events implementing
+     * ShouldBroadcast are queued on the container's broadcasting factory
+     * (the given container, else the global instance) before the listeners
+     * run, with the dispatch's transaction.
+     */
+    public function __construct(
+        ?\Illuminate\Container\Container $container = null,
+    ) {
+        $this->container = $container;
     }
 
     /**
@@ -195,8 +198,8 @@ class Dispatcher<T> {
         ?\Hacklar\Transaction $tx,
         bool $halt,
     ): Awaitable<(?vec<mixed>, mixed)> {
-        foreach ($this->broadcasts as $broadcast)
-            await $broadcast($event, $tx);
+        if ($this->shouldBroadcast($event))
+            await $this->broadcastEvent($event, $tx);
         $responses = vec[];
         foreach ($this->listenersFor($event) as $registration) {
             $listener = $registration['listener'];
@@ -212,15 +215,40 @@ class Dispatcher<T> {
         return $halt ? tuple(null, null) : tuple($responses, null);
     }
 
+    // Determine if the payload has a broadcastable event.
+    protected function shouldBroadcast(T $event): bool {
+        return $event is \Illuminate\Contracts\Broadcasting\ShouldBroadcast &&
+            $this->broadcastWhen($event);
+    }
+
+    // Check if the event should be broadcasted by the condition.
+    protected function broadcastWhen(
+        \Illuminate\Contracts\Broadcasting\ShouldBroadcast $event,
+    ): bool {
+        return $event is \HackCompat\Broadcasting\HasBroadcastCondition
+            ? $event->broadcastWhen()
+            : true;
+    }
+
+    // Broadcast the given event class.
+    protected async function broadcastEvent(
+        T $event,
+        ?\Hacklar\Transaction $tx,
+    ): Awaitable<void> {
+        if (!($event is \Illuminate\Contracts\Broadcasting\ShouldBroadcast))
+            return;
+        $container =
+            $this->container ?? \Illuminate\Container\Container::getInstance();
+        await $container->get<\Illuminate\Contracts\Broadcasting\Factory>()
+            ->queue($event, $tx);
+    }
+
     public function hasListeners(): bool {
-        return !C\is_empty($this->listeners) || !C\is_empty($this->broadcasts);
+        return !C\is_empty($this->listeners);
     }
 
     public function getListeners(): vec<EventListener<T>> {
-        return Vec\concat(
-            $this->broadcasts,
-            Vec\map($this->listeners, $entry ==> $entry['listener']),
-        );
+        return Vec\map($this->listeners, $entry ==> $entry['listener']);
     }
 
     public function getRawListeners(): vec<EventListener<T>> {
@@ -307,13 +335,18 @@ class Dispatcher<T> {
         T $event,
         (function(\Throwable): void) $report,
     ): Awaitable<void> {
-        $listeners = Vec\concat(
-            $this->broadcasts,
-            Vec\map(
-                $this->listenersFor($event),
-                $registration ==> $registration['listener'],
-            ),
+        $listeners = Vec\map(
+            $this->listenersFor($event),
+            $registration ==> $registration['listener'],
         );
+        if ($this->shouldBroadcast($event))
+            $listeners = Vec\concat(
+                vec[async (T $event, ?\Hacklar\Transaction $tx) ==> {
+                    await $this->broadcastEvent($event, $tx);
+                    return null;
+                }],
+                $listeners,
+            );
         foreach ($listeners as $listener) {
             try {
                 await $listener($event, null);
@@ -357,10 +390,8 @@ class Dispatcher<T> {
 
     private function trackRegistrations(): void {
         $listeners = $this->listeners;
-        $broadcasts = $this->broadcasts;
         DeferredProviderEventContext::onRollback(() ==> {
             $this->listeners = $listeners;
-            $this->broadcasts = $broadcasts;
         });
     }
 

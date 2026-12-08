@@ -436,7 +436,7 @@ async function mail_queue_payload_test(
     );
     await expect_job_failure<Hacklar\InvalidJobPayload>($jobs);
     $other = new Hacklar\QueuedDelivery(
-        \Illuminate\Notifications\ChannelManager::JOB,
+        \Illuminate\Notifications\SendQueuedNotifications::JOB,
         () ==> $crypt,
     );
     await $jobs->push(SendQueuedMailable::JOB, $other->seal($legacy));

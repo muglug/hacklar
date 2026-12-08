@@ -168,6 +168,38 @@ enum class UsersRelations: Hacklar\NamedRelation<Users> {
     );
     Hacklar\AggregateRelationLabel<
         Users,
+        NotificationsFields,
+        Notifications,
+        vec<Notifications>,
+    > notifications = new Hacklar\AggregateRelationLabel<
+        Users,
+        NotificationsFields,
+        Notifications,
+        vec<Notifications>,
+    >(
+        'notifications',
+        ($model)[defaults] ==> $model->notificationsRelation()->getResults(),
+        async ($db, $models)[defaults] ==> {
+            $loaded = await Users::loadNotifications($db, $models);
+            return \HH\Lib\Vec\map($models, ($model)[defaults] ==> {
+                if (($model->getAttributes()['id'] ?? null) is null)
+                    return vec[];
+                return $loaded[$model->getAttribute(#id)] ?? vec[];
+            });
+        },
+        ($model, $relation, $value)[defaults] ==> {
+            $model->setRelation($relation, $value);
+        },
+        $value ==>
+            \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as Notifications),
+        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($db)[defaults] ==>
+            Notifications::query($db)->where(#notifiable_type, 'user'),
+        'id',
+        'notifiable_id',
+    );
+    Hacklar\AggregateRelationLabel<
+        Users,
         NotesFields,
         Notes,
         vec<Notes>,

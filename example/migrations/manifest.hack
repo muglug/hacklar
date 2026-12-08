@@ -116,5 +116,9 @@ function registered(Hacklar\Dialect $dialect): vec<\HackCompat\Migration> {
             'id' => '052_job_batches',
             'statements' => m_052_job_batches($dialect),
         ),
+        shape(
+            'id' => '20261208053909422556_notifications',
+            'statements' => m_20261208053909422556_notifications($dialect),
+        ),
     ];
 }

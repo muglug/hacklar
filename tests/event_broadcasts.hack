@@ -2,7 +2,72 @@ namespace Hacklar\Test;
 
 use namespace HH\Lib\C;
 use namespace Hacklar;
-use type HH\Lib\Ref;
+use type Illuminate\Broadcasting\{BroadcastException, PrivateChannel};
+
+type RecordedBroadcast = shape(
+    'channels' => vec<string>,
+    'event' => string,
+    'payload' => dict<string, mixed>,
+);
+
+final class RecordingBroadcaster
+    extends \Illuminate\Broadcasting\Broadcasters\Broadcaster {
+    public vec<RecordedBroadcast> $sent = vec[];
+
+    public async function auth(
+        \Illuminate\Http\Request $_request,
+    ): Awaitable<mixed> {
+        return null;
+    }
+
+    public async function validAuthenticationResponse(
+        \Illuminate\Http\Request $_request,
+        mixed $result,
+    ): Awaitable<mixed> {
+        return $result;
+    }
+
+    public async function broadcast(
+        vec<string> $channels,
+        string $event,
+        dict<string, mixed> $payload = dict[],
+    ): Awaitable<void> {
+        if ($event === 'rejected')
+            throw new BroadcastException('Rejected by the provider', 403);
+        $this->sent[] = shape(
+            'channels' => $channels,
+            'event' => $event,
+            'payload' => $payload,
+        );
+    }
+}
+
+/* HAKANA_IGNORE[MissingFinalOrAbstract] The immediate fixture extends it. */
+class OrderBroadcast
+    implements
+        \Illuminate\Contracts\Broadcasting\ShouldBroadcast,
+        \HackCompat\Broadcasting\HasBroadcastName,
+        \HackCompat\Broadcasting\HasBroadcastPayload {
+    use \Illuminate\Broadcasting\InteractsWithSockets;
+
+    public function __construct(public string $name) {}
+
+    public function broadcastOn(): vec<\Illuminate\Broadcasting\Channel> {
+        return vec[new PrivateChannel('orders')];
+    }
+
+    public function broadcastAs(): string {
+        return $this->name;
+    }
+
+    public function broadcastWith(): ?dict<string, mixed> {
+        return dict['tracking' => 'T123'];
+    }
+}
+
+final class ImmediateOrderBroadcast
+    extends OrderBroadcast
+    implements \Illuminate\Contracts\Broadcasting\ShouldBroadcastNow {}
 
 <<__EntryPoint>>
 async function event_broadcast_tests(): Awaitable<void> {
@@ -15,41 +80,63 @@ async function event_broadcast_tests(): Awaitable<void> {
             \App\migrations(),
         );
         $queue = new Hacklar\JobQueue($db);
-        $published = new Ref<vec<Hacklar\BroadcastMessage>>(vec[]);
-        $broadcasts = new Hacklar\EventBroadcasts($queue, async $message ==> {
-            if ($message['event'] === 'rejected')
-                throw new Hacklar\BroadcastRejected(403);
-            $published->value[] = $message;
-        });
-        $broadcasts->register();
+        $services = new \Illuminate\Container\Container();
+        $bus = new \Illuminate\Bus\Dispatcher(
+            ($_, $_) ==> $queue,
+            null,
+            $services,
+        );
+        $services->instance<\Illuminate\Contracts\Bus\QueueingDispatcher>($bus);
+        $recorder = new RecordingBroadcaster();
+        $manager = new \Illuminate\Broadcasting\BroadcastManager(
+            $services,
+            shape(
+                'default' => 'recording',
+                'connections' => dict[
+                    'recording' => shape('driver' => 'recording'),
+                ],
+            ),
+        );
+        $manager->extend('recording', ($_, $_) ==> $recorder);
+        $services->instance<\Illuminate\Contracts\Broadcasting\Factory>(
+            $manager,
+        );
+        \Illuminate\Broadcasting\BroadcastEvent::register(
+            $queue,
+            () ==> $manager,
+        );
 
-        $events = new \Illuminate\Events\Dispatcher<string>();
-        $ordinary = new Ref<vec<string>>(vec[]);
+        $events = new \Illuminate\Events\Dispatcher<OrderBroadcast>($services);
+        $ordinary = new \HH\Lib\Ref<vec<string>>(vec[]);
         $events->listen(async $event ==> {
-            $ordinary->value[] = $event;
+            $ordinary->value[] = $event->name;
         });
-        $broadcasts->listen($events, test_broadcast_message<>);
         await $db->transaction(async $tx ==> {
-            await $events->dispatch('order.shipped', $tx);
+            await $events->dispatch(new OrderBroadcast('order.shipped'), $tx);
+            $worked = await $queue->workOne();
             invariant(
-                C\is_empty($published->value),
-                'Queued broadcasts wait for the worker',
+                C\is_empty($recorder->sent) && !$worked,
+                'Queued broadcasts wait for the commit and the worker',
             );
         });
-        $handled = await $queue->workOne();
+        invariant(await $queue->workOne(), 'The committed broadcast is queued');
         invariant(
             $ordinary->value === vec['order.shipped'] &&
-                $handled &&
-                $published->value ===
-                    vec[test_broadcast_message('order.shipped')],
+                $recorder->sent ===
+                    vec[shape(
+                        'channels' => vec['private-orders'],
+                        'event' => 'order.shipped',
+                        'payload' =>
+                            dict['tracking' => 'T123', 'socket' => null],
+                    )],
             'The committed event runs ordinary listeners and publishes from the queue',
         );
 
         try {
             await $db->transaction(async $tx ==> {
-                await $events->dispatch('rolled-back', $tx);
-                await $broadcasts->sendNow(
-                    test_broadcast_message('rolled-back-now'),
+                await $events->dispatch(new OrderBroadcast('rolled-back'), $tx);
+                await $events->dispatch(
+                    new ImmediateOrderBroadcast('rolled-back-now'),
                     $tx,
                 );
                 throw new \RuntimeException('Rollback');
@@ -60,9 +147,8 @@ async function event_broadcast_tests(): Awaitable<void> {
                 'Expected a fixture rollback',
             );
         }
-        $handled = await $queue->workOne();
         invariant(
-            !$handled && C\count($published->value) === 1,
+            !await $queue->workOne() && C\count($recorder->sent) === 1,
             'Rollback suppresses both queued and immediate broadcasts',
         );
 
@@ -73,36 +159,29 @@ async function event_broadcast_tests(): Awaitable<void> {
             dict['x-socket-id' => '123.456'],
         );
         await $db->transaction(async $tx ==> {
-            await $broadcasts->sendNow(
-                Hacklar\EventBroadcasts::toOthers(
-                    $request,
-                    test_broadcast_message('progress'),
-                ),
+            await $events->dispatch(
+                (new ImmediateOrderBroadcast('progress'))
+                    ->dontBroadcastToCurrentUser($request),
                 $tx,
             );
             invariant(
-                C\count($published->value) === 1,
+                C\count($recorder->sent) === 1,
                 'Synchronous publish still waits for commit',
             );
         });
-        $progress = C\lastx($published->value);
+        $progress = C\lastx($recorder->sent);
         invariant(
             $progress['event'] === 'progress' &&
-                ($progress['except_socket'] ?? null) === '123.456',
+                ($progress['payload']['socket'] ?? null) === '123.456',
             'Echo can exclude the request socket',
         );
 
-        $immediate = new \Illuminate\Events\Dispatcher<string>();
-        $broadcasts->listen($immediate, test_broadcast_message<>, true);
-        $immediate->listen(async $event ==> {
-            $ordinary->value[] = $event;
-        });
         try {
-            await $immediate->dispatch('rejected');
+            await $events->dispatch(new ImmediateOrderBroadcast('rejected'));
             invariant_violation('Expected the broadcaster to reject the event');
-        } catch (Hacklar\BroadcastRejected $error) {
+        } catch (BroadcastException $error) {
             invariant(
-                $error->status === 403,
+                $error->getCode() === 403,
                 'The provider status is preserved',
             );
         }
@@ -111,30 +190,26 @@ async function event_broadcast_tests(): Awaitable<void> {
             'A broadcast failure stops ordinary listeners',
         );
 
-        $fake = new Hacklar\Testing\FakeBroadcasts($broadcasts);
-        await $db->transaction(async $tx ==> {
-            await $events->dispatch('fake.event', $tx);
-            $fake->assertNothingBroadcasted();
-        });
-        $fake->assertBroadcasted('fake.event', $message ==> {
-            return $message['channels'] === vec['private-orders'] &&
-                ($message['payload']['tracking'] ?? null) === 'T123';
-        });
-        $fake->assertBroadcastedTimes('fake.event', 1);
-        $handled = await $queue->workOne();
+        await $events->dispatch(new OrderBroadcast('rejected'));
+        await expect_job_failure<Hacklar\FailJob>($queue);
+        $failed = await $queue->failed();
+        $retried = await $queue->workOne();
         invariant(
-            !$handled && C\lastx($ordinary->value) === 'fake.event',
-            'Broadcast fakes leave ordinary application events intact',
+            C\count($failed) === 1 && !$retried,
+            'A queued broadcast the provider rejects with a 4xx fails without retry',
+        );
+
+        $fake =
+            new \Illuminate\Support\Testing\Fakes\EventFake<OrderBroadcast>();
+        await $fake->dispatch(new OrderBroadcast('fake.event'));
+        $worked = await $queue->workOne();
+        invariant(
+            C\count($fake->recorded()) === 1 &&
+                C\count($recorder->sent) === 2 &&
+                !$worked,
+            'A faked dispatcher records the event without broadcasting it',
         );
     } finally {
         await $db->close();
     }
-}
-
-function test_broadcast_message(string $name): Hacklar\BroadcastMessage {
-    return shape(
-        'channels' => vec['private-orders'],
-        'event' => $name,
-        'payload' => dict['tracking' => 'T123'],
-    );
 }

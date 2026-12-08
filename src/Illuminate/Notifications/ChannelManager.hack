@@ -1,225 +1,205 @@
 namespace Illuminate\Notifications;
 
-use namespace HH\Lib\{C, Regex};
-final class ChannelManager {
+use type HackCompat\Notifications\{NotificationChannel, QueuedNotifications};
+use type Illuminate\Container\Container;
+use type Illuminate\Contracts\Notifications\Notifiables;
+
+type NotificationChannelCreator = (function(Container): NotificationChannel);
+
+/**
+ * Laravel's notification channel manager. Hack differences:
+ * - It is not a Support\Manager subclass: drivers are the built-in mail,
+ *   database and broadcast channels and the creators registered with
+ *   extend(). Laravel also builds a channel from a class name in via(); Hack
+ *   cannot construct a class by name, so register custom channels with
+ *   extend('name', $container ==> new SmsChannel(...)).
+ * - The event dispatcher is passed in, since a generic Dispatcher cannot be
+ *   resolved from the container by type. The bus is the container's
+ *   queueing dispatcher, when bound.
+ * - queuedNotifications() is the registry queued notifications are encoded
+ *   and rebuilt with (see SendQueuedNotifications).
+ * - Macros and queue routes are not ported.
+ */
+final class ChannelManager
+    implements
+        \Illuminate\Contracts\Notifications\Dispatcher,
+        \Illuminate\Contracts\Notifications\Factory {
     use \Illuminate\Support\Traits\Conditionable;
 
-    const string JOB = 'notification.send';
-    private dict<string, (function(): \Hacklar\NotificationChannel)> $channels =
-        dict[];
-    private \Hacklar\QueuedDelivery $queued;
+    // The resolved notification sender instance.
+    protected ?NotificationSender $notificationSender = null;
+
+    // The default channel used to deliver messages.
+    protected string $defaultChannel = 'mail';
+
+    // The locale used when sending notifications.
+    protected ?string $locale = null;
+
+    private dict<string, NotificationChannel> $drivers = dict[];
+    private dict<string, NotificationChannelCreator> $customCreators = dict[];
+    private QueuedNotifications $queued;
+    private \Illuminate\Events\Dispatcher<NotificationEvent> $events;
 
     public function __construct(
-        private ?(function(): \Illuminate\Contracts\Mail\Factory) $mail = null,
-        ?(function(): \Illuminate\Encryption\Encrypter) $queueEncryption = null,
+        protected Container $container,
+        ?\Illuminate\Events\Dispatcher<NotificationEvent> $events = null,
     ) {
-        $this->queued =
-            new \Hacklar\QueuedDelivery(self::JOB, $queueEncryption);
+        $this->events =
+            $events ?? new \Illuminate\Events\Dispatcher($container);
+        $this->queued = new QueuedNotifications();
     }
 
-    public function channel(
-        string $name,
-        (function(): \Hacklar\NotificationChannel) $resolve,
-    ): void {
-        invariant(
-            $name !== '' && !\HH\Lib\C\contains_key($this->channels, $name),
-            'Duplicate or empty notification channel',
-        );
-        $this->channels[$name] = $resolve;
-    }
-
+    // Send the given notification to the given notifiable entities.
     public async function send(
-        \Hacklar\NotificationMessage $message,
+        Notifiables $notifiables,
+        Notification $notification,
+        ?\Hacklar\Transaction $transaction = null,
     ): Awaitable<void> {
-        await $this->deliver($message, null);
+        await $this->resolveNotificationSender()
+            ->send($notifiables, $notification, $transaction);
     }
 
-    private function deliver(
-        \Hacklar\NotificationMessage $message,
-        ?string $idempotencyKey,
+    // Send the given notification immediately.
+    public async function sendNow(
+        Notifiables $notifiables,
+        Notification $notification,
+        ?vec<string> $channels = null,
     ): Awaitable<void> {
-        $resolve = $this->channels[$message['channel']] ?? null;
-        invariant($resolve is nonnull, 'Unknown notification channel');
-        $channel = $resolve();
-        if ($channel is \Hacklar\SmsChannel && $idempotencyKey is nonnull)
-            return $channel->sendQueued(
-                $message['to'],
-                $message['subject'],
-                $message['text'],
-                $idempotencyKey,
+        await $this->resolveNotificationSender()
+            ->sendNow($notifiables, $notification, $channels);
+    }
+
+    // Get a channel instance.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function channel(?string $name = null): NotificationChannel {
+        return $this->driver($name);
+    }
+
+    // Get a driver instance.
+    public function driver(?string $driver = null): NotificationChannel {
+        $driver ??= $this->getDefaultDriver();
+        $channel = $this->drivers[$driver] ?? null;
+        if ($channel is nonnull) return $channel;
+        $channel = $this->createDriver($driver);
+        $this->drivers[$driver] = $channel;
+        return $channel;
+    }
+
+    // Create a new driver instance.
+    protected function createDriver(string $driver): NotificationChannel {
+        $creator = $this->customCreators[$driver] ?? null;
+        if ($creator is nonnull) return $creator($this->container);
+        switch ($driver) {
+            case 'database':
+                return $this->createDatabaseDriver();
+            case 'broadcast':
+                return $this->createBroadcastDriver();
+            case 'mail':
+                return $this->createMailDriver();
+            default:
+                throw new \InvalidArgumentException(
+                    'Driver ['.$driver.'] not supported.',
+                );
+        }
+    }
+
+    // Create an instance of the database driver.
+    protected function createDatabaseDriver(): NotificationChannel {
+        return new Channels\DatabaseChannel();
+    }
+
+    // Create an instance of the broadcast driver.
+    protected function createBroadcastDriver(): NotificationChannel {
+        return new Channels\BroadcastChannel(
+            new \Illuminate\Events\Dispatcher($this->container),
+        );
+    }
+
+    // Create an instance of the mail driver.
+    protected function createMailDriver(): NotificationChannel {
+        return new Channels\MailChannel(
+            $this->container->get<\Illuminate\Contracts\Mail\Factory>(),
+        );
+    }
+
+    // Register a custom driver creator.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public function extend(
+        string $driver,
+        NotificationChannelCreator $callback,
+    ): this {
+        $this->customCreators[$driver] = $callback;
+        unset($this->drivers[$driver]);
+        return $this;
+    }
+
+    // Get all of the created drivers.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function getDrivers(): dict<string, NotificationChannel> {
+        return $this->drivers;
+    }
+
+    // Forget all of the resolved driver instances.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function forgetDrivers(): this {
+        $this->drivers = dict[];
+        return $this;
+    }
+
+    // Get the container instance used by the manager.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function getContainer(): Container {
+        return $this->container;
+    }
+
+    // Resolve the NotificationSender instance.
+    protected function resolveNotificationSender(): NotificationSender {
+        $sender = $this->notificationSender;
+        if ($sender is null) {
+            $sender = new NotificationSender(
+                $this,
+                $this->container
+                    ->bound<\Illuminate\Contracts\Bus\QueueingDispatcher>()
+                    ? $this->container
+                        ->get<\Illuminate\Contracts\Bus\QueueingDispatcher>()
+                    : null,
+                $this->events,
             );
-        return $channel->send(
-            $message['to'],
-            $message['subject'],
-            $message['text'],
-        );
-    }
-
-    public async function sendTo<T>(
-        \Hacklar\NotificationPlan<T> $plan,
-    ): Awaitable<void> {
-        $outgoing = await $this->prepare($plan);
-        foreach ($outgoing as $recipient) {
-            $mail = $recipient['mail'];
-            if ($mail is nonnull)
-                await $this->mailFactory()->mailer()->send($mail);
-            foreach ($recipient['channels'] as $message)
-                await $this->send($message);
+            $this->notificationSender = $sender;
         }
+        $sender->locale($this->locale);
+        $this->locale = null;
+        return $sender;
     }
 
-    public async function enqueueTo<T>(
-        \Hacklar\Transaction $tx,
-        \Hacklar\NotificationPlan<T> $plan,
-        (function(string): \Hacklar\JobQueue) $selectQueue,
-        int $at,
-    ): Awaitable<vec<string>> {
-        $outgoing = await $this->prepare($plan);
-        if (C\is_empty($outgoing)) return vec[];
-        return await $tx->savepoint(async $scope ==> {
-            $ids = vec[];
-            $queues = dict[];
-            foreach ($outgoing as $recipient) {
-                $mail = $recipient['mail'];
-                if ($mail is nonnull) {
-                    $queues['mail'] ??= $selectQueue('mail');
-                    $ids[] = await (
-                        new \Illuminate\Mail\SendQueuedMailable($mail)
-                    )->enqueue($queues['mail'], $scope, $at);
-                }
-                foreach ($recipient['channels'] as $message) {
-                    $channel = $message['channel'];
-                    $queues[$channel] ??= $selectQueue($channel);
-                    $ids[] = await $this->enqueue(
-                        $queues[$channel],
-                        $scope,
-                        $message,
-                        $at,
-                    );
-                }
-            }
-            return $ids;
-        });
+    // Get the default channel driver name.
+    public function getDefaultDriver(): string {
+        return $this->defaultChannel;
     }
 
-    private function mailFactory(): \Illuminate\Contracts\Mail\Factory {
-        $resolve = $this->mail;
-        invariant(
-            $resolve is nonnull,
-            'Configure rich notification mail delivery',
-        );
-        return $resolve();
+    // Get the default channel driver name.
+    public function deliversVia(): string {
+        return $this->getDefaultDriver();
     }
 
-    private async function prepare<T>(
-        \Hacklar\NotificationPlan<T> $plan,
-    ): Awaitable<vec<\Hacklar\PreparedNotification>> {
-        $outgoing = vec[];
-        $routes = $plan['routes'];
-        $messages = $plan['messages'];
-        foreach ($plan['recipients'] as $recipient) {
-            $destination = $routes($recipient);
-            $contents = await $messages($recipient);
-            $address = $destination['mail'] ?? '';
-            $mail = $address === '' ? null : ($contents['mail'] ?? null);
-            if ($mail is nonnull) {
-                invariant(
-                    $this->mail is nonnull,
-                    'Configure rich notification mail delivery',
-                );
-                // Laravel's MailChannel sends to the notifiable's route.
-                if (!$mail->hasTo($address)) $mail->to($address);
-            }
-            $channels = vec[];
-            foreach ($contents['channels'] ?? dict[] as $name => $body) {
-                $route = $destination[$name] ?? '';
-                if ($route === '') continue;
-                invariant(
-                    $name !== 'mail',
-                    'Use the rich mail field for notification email',
-                );
-                invariant(
-                    C\contains_key($this->channels, $name),
-                    'Unknown notification channel',
-                );
-                $channels[] = shape(
-                    'channel' => $name,
-                    'to' => $route,
-                    'subject' => $body['subject'],
-                    'text' => $body['text'],
-                );
-            }
-            if ($mail is nonnull || !C\is_empty($channels))
-                $outgoing[] = shape('mail' => $mail, 'channels' => $channels);
-        }
-        return $outgoing;
+    // Set the default channel driver name.
+    public function deliverVia(string $channel): void {
+        $this->defaultChannel = $channel;
     }
 
-    public function register(\Hacklar\JobQueue $jobs): void {
-        $jobs->manage(
-            self::JOB,
-            async ($attempt, $payload) ==> {
-                $opened = $this->queued->open($payload);
-                list($message, $key) = self::decode($opened, $attempt->id);
-                await $this->deliver($message, $key);
-            },
-            $_ ==> shape(),
-        );
+    // Set the locale of notifications.
+    public function locale(string $locale): this {
+        $this->locale = $locale;
+        return $this;
     }
 
-    private static function decode(
-        \Hacklar\OpenQueuedDelivery $opened,
-        string $jobId,
-    ): (\Hacklar\NotificationMessage, string) {
-        try {
-            $data = self::decodeObject($opened['payload']);
-            if ($opened['legacy']) {
-                $key = \hash('sha256', self::JOB."\0".$jobId) as string;
-                return tuple($data as \Hacklar\NotificationMessage, $key);
-            }
-            $message = ($data['message'] ?? null)
-                as \Hacklar\NotificationMessage;
-            $key = ($data['delivery'] ?? null) as string;
-            invariant(
-                Regex\matches(
-                    $key,
-                    re'/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D',
-                ),
-                'Invalid notification delivery identity',
-            );
-            return tuple($message, $key);
-        } catch (\Throwable $_) {
-            throw new \Hacklar\InvalidJobPayload('Invalid queued notification');
-        }
+    // Hack-only: the registry queued notifications are rebuilt with.
+    public function queuedNotifications(): QueuedNotifications {
+        return $this->queued;
     }
 
-    private static function decodeObject(
-        string $payload,
-    ): dict<arraykey, mixed> {
-        return \json_decode($payload, true, 512, \JSON_FB_HACK_ARRAYS)
-            as dict<_, _>;
-    }
-
-    public async function enqueue(
-        \Hacklar\JobQueue $jobs,
-        \Hacklar\Executor $tx,
-        \Hacklar\NotificationMessage $message,
-        int $at,
-    ): Awaitable<string> {
-        invariant(
-            \HH\Lib\C\contains_key($this->channels, $message['channel']),
-            'Unknown notification channel',
-        );
-        $payload = \json_encode(shape(
-            'message' => $message,
-            'delivery' => \Illuminate\Support\Str::uuid(),
-        ));
-        invariant($payload is string, 'Cannot encode queued notification');
-        return await $jobs->enqueue(
-            $tx,
-            self::JOB,
-            $this->queued->seal($payload),
-            $at,
-        );
+    // Hack-only: the dispatcher of the notification events.
+    public function events(): \Illuminate\Events\Dispatcher<NotificationEvent> {
+        return $this->events;
     }
 }

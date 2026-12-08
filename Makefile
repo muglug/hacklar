@@ -330,6 +330,20 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Console/View/ComponentsTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Http/ResourceTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Http/Resources/Json/ResourceCollectionTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Broadcasting/BroadcasterTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Broadcasting/BroadcastEventTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Broadcasting/PusherBroadcasterTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Broadcasting/RedisBroadcasterTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Broadcasting/UsePusherChannelsNamesTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Notifications/NotificationActionTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Notifications/NotificationBroadcastChannelTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Notifications/NotificationChannelManagerTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Notifications/NotificationDatabaseChannelTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Notifications/NotificationMailMessageTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Notifications/NotificationMessageTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Notifications/NotificationRoutesNotificationsTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Notifications/NotificationSendQueuedNotificationTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Notifications/NotificationSenderTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/process.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/inline_queue.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/workflow_events.hack

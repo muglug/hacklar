@@ -865,22 +865,23 @@ async function feature_client_tests(): Awaitable<void> {
             ),
         );
         $local->extend('memory', ($_, $_) ==> $memory);
-        $notifications = new \Illuminate\Notifications\ChannelManager();
-        $notifications->channel(
-            'custom',
-            () ==> new \App\MailNotificationChannel(() ==> $local),
+        $notifications = new \Illuminate\Notifications\ChannelManager(
+            new \Illuminate\Container\Container(),
         );
-        await $notifications->send(shape(
-            'channel' => 'custom',
-            'to' => 'reader@example.test',
-            'subject' => 'Test',
-            'text' => 'Hi',
-        ));
+        $notifications->extend(
+            'custom',
+            $_ ==> new \Illuminate\Notifications\Channels\MailChannel($local),
+        );
+        await $notifications->sendNow(
+            (new \Illuminate\Notifications\AnonymousNotifiable())
+                ->route('mail', 'reader@example.test'),
+            new \App\TextNotification(vec['custom'], 'Test', 'Hi'),
+        );
         $captured = $memory->messages()->first()?->getOriginalMessage();
         invariant(
             ($captured?->getTo() ?? vec[])[0]->getAddress() ===
                 'reader@example.test' &&
-                $captured?->getTextBody() === 'Hi' &&
+                \HH\Lib\Str\contains($captured?->getTextBody() ?? '', 'Hi') &&
                 $captured?->getSubject() === 'Test',
             'Custom notification channel captured',
         );
@@ -996,7 +997,7 @@ async function feature_client_tests(): Awaitable<void> {
             shape('bot_token' => 'test'),
             new Hacklar\Clock(),
         );
-        await (new \Laravel\Slack\SlackChannel($slack))->send(
+        await (new \Laravel\Slack\SlackChannel($slack))->sendText(
             'C1',
             'Ready',
             'Review <posted>',
@@ -1016,10 +1017,10 @@ async function feature_client_tests(): Awaitable<void> {
                 ),
             'Threaded Slack blocks',
         );
-        await (new Hacklar\SmsChannel($delivery, 'test', '+15555550100'))->send(
-            '+15555550101',
-            'Ready',
-            'Review posted',
+        await (new \App\SmsChannel($delivery, 'test', '+15555550100'))->send(
+            (new \Illuminate\Notifications\AnonymousNotifiable())
+                ->route('sms', '+15555550101'),
+            new \App\TextNotification(vec['sms'], 'Ready', 'Review posted'),
         );
         invariant(
             $delivery->sent()[2]['url'] ===

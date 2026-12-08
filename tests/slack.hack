@@ -505,9 +505,9 @@ async function slack_routes_and_install(): Awaitable<void> {
     $faked = new Slack\Bot($http, shape(), new Hacklar\Clock());
     $fake = Slack\Testing\FakeSlack::install($faked);
     $fake->assertNothingSent();
-    await (new Slack\SlackChannel($faked))->send('C9', 'Subject', 'a < b');
+    await (new Slack\SlackChannel($faked))->sendText('C9', 'Subject', 'a < b');
     await (new Slack\SlackChannel($faked))
-        ->send('https://hooks.slack.com/services/2', 'S', 'T');
+        ->sendText('https://hooks.slack.com/services/2', 'S', 'T');
     $fake->assertSentTimes(2);
     $fake->assertSent(
         $post ==> $post['route']->channel === 'C9' &&

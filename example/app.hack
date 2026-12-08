@@ -590,10 +590,13 @@ function application(
             $s ==> $s->get<\Illuminate\Mail\MailManager>(),
         );
         $services->singleton<\Illuminate\Notifications\ChannelManager>(
-            $s ==> notifications(
-                () ==> $s->get<\Illuminate\Contracts\Mail\Factory>(),
-                () ==> $s->get<\Illuminate\Encryption\Encrypter>(),
-            ),
+            $s ==> notifications($s),
+        );
+        $services->bind<\Illuminate\Contracts\Notifications\Dispatcher>(
+            $s ==> $s->get<\Illuminate\Notifications\ChannelManager>(),
+        );
+        $services->bind<\Illuminate\Contracts\Notifications\Factory>(
+            $s ==> $s->get<\Illuminate\Notifications\ChannelManager>(),
         );
         $services->singleton<\Hacklar\QueueConnections>(
             $_ ==> $workflow['connections'] ?? queueConnections(),
@@ -659,19 +662,12 @@ function application(
         $services->bind<\Illuminate\Contracts\Bus\QueueingDispatcher>(
             $s ==> $s->get<\Illuminate\Bus\Dispatcher>(),
         );
-        $services->singleton<Hacklar\EventBroadcasts>($s ==> {
-            $lane = setting('BROADCAST_QUEUE', '');
-            $connection = setting('BROADCAST_QUEUE_CONNECTION', '');
-            $queue = $resolveJobs(
-                $s,
-                $connection === '' ? null : $connection,
-                $lane === '' ? null : $lane,
-            );
-            return new Hacklar\EventBroadcasts(
-                $queue,
-                $message ==> publishEventBroadcast($db, $logger, $message),
-            );
-        });
+        $services->singleton<\Illuminate\Broadcasting\BroadcastManager>(
+            $s ==> broadcastManager($s, $db),
+        );
+        $services->bind<\Illuminate\Contracts\Broadcasting\Factory>(
+            $s ==> $s->get<\Illuminate\Broadcasting\BroadcastManager>(),
+        );
         $services->singleton<Hacklar\BrowserForm>(
             $_ ==> new Hacklar\BrowserForm($db, '/app', keyset['id', 'name', 'email']),
         );

@@ -359,6 +359,7 @@ final class MailFake implements Factory, Mailer, MailQueue {
     }
 
     // Send a new message with only a raw text part; the fake drops it.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public async function raw(
         string $_text,
         MessageCallback $_callback,

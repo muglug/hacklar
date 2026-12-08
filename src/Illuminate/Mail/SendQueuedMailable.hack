@@ -66,6 +66,7 @@ final class SendQueuedMailable {
      * queued only if the transaction commits, and is available at $at
      * (default: now plus the delay).
      */
+    /* HAKANA_IGNORE[UnusedOptionalParameter] Part of the enqueue API. */
     public async function enqueue(
         \Hacklar\JobQueue $jobs,
         \Hacklar\Executor $transaction,
@@ -94,7 +95,7 @@ final class SendQueuedMailable {
     public static function register(
         \Hacklar\JobQueue $jobs,
         (function(): MailFactory) $mailers,
-        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Part of the enqueue API. */
         ?(function(): \Illuminate\Encryption\Encrypter) $encryption = null,
     ): void {
         $delivery = self::delivery($encryption);

@@ -1,0 +1,479 @@
+namespace Illuminate\Broadcasting;
+
+use type Illuminate\Broadcasting\Broadcasters\{
+    Broadcaster,
+    ChannelAuthorizer,
+    ChannelOptions,
+    LogBroadcaster,
+    NullBroadcaster,
+    PusherBroadcaster,
+    RedisBroadcaster,
+};
+use type Illuminate\Container\Container;
+use type Illuminate\Contracts\Broadcasting\{
+    Broadcaster as BroadcasterContract,
+    Factory as FactoryContract,
+    ShouldBroadcast,
+    ShouldBroadcastNow,
+};
+use type Illuminate\Http\Request;
+
+// One entry of Laravel's broadcasting.connections config. The Redis key
+// prefix is Laravel's database.redis.options.prefix.
+type BroadcastConnectionConfig = shape(
+    ?'driver' => string,
+    ?'key' => string,
+    ?'secret' => string,
+    ?'app_id' => string,
+    ?'options' => \HackCompat\Broadcasting\PusherOptions,
+    // The HTTP client the Pusher driver uses; defaults to curl.
+    ?'client' => \Hacklar\HttpClient,
+    ?'jsonp' => bool,
+    ?'connection' => string,
+    ?'prefix' => string,
+);
+
+// Laravel's broadcasting config: the default connection and each connection.
+type BroadcastingConfig = shape(
+    ?'default' => string,
+    ?'connections' => dict<string, BroadcastConnectionConfig>,
+);
+
+type BroadcasterCreator = (function(
+    Container,
+    BroadcastConnectionConfig,
+): BroadcasterContract);
+
+/**
+ * Laravel's broadcast manager. Hack differences:
+ * - The config is a typed shape instead of the config repository.
+ * - extend() creators receive the container and the connection config, as
+ *   Hack closures cannot be rebound to the manager.
+ * - Laravel's __call forwards to the default broadcaster; channel(), auth()
+ *   and the user-authentication methods are explicit here.
+ * - queue() takes the transaction the event was dispatched in: the
+ *   broadcast is pushed (or, for ShouldBroadcastNow, sent) once it
+ *   commits. Queued broadcasts go through the container's bus dispatcher.
+ * - event() returns a PendingBroadcast that is sent with dispatch(), since
+ *   Hack has no destructor to dispatch it.
+ * - The Ably and Mercure drivers are not ported. A ShouldBeUnique event
+ *   whose lock is held is skipped without Laravel's UniqueJobSkipped event.
+ *   ShouldRescue broadcast failures are discarded (there is no report()).
+ */
+final class BroadcastManager implements FactoryContract {
+    // The array of resolved broadcast drivers.
+    protected dict<string, BroadcasterContract> $drivers = dict[];
+
+    // The registered custom driver creators.
+    protected dict<string, BroadcasterCreator> $customCreators = dict[];
+
+    // Create a new manager instance.
+    public function __construct(
+        protected Container $app,
+        private BroadcastingConfig $config = shape(),
+    ) {}
+
+    /**
+     * Register the routes for handling broadcast channel authentication and
+     * sockets: GET and POST /broadcasting/auth. Laravel's default group
+     * applies the web middleware; Hack applications pass the middleware
+     * that authenticates the request's user. The router defaults to the
+     * container's.
+     */
+    public function routes(
+        ?\Illuminate\Routing\RouteGroupAttributes $attributes = null,
+        ?\Illuminate\Routing\Router $router = null,
+    ): void {
+        $this->registerRoute(
+            '/broadcasting/auth',
+            $attributes,
+            $router,
+            $r ==> (new BroadcastController($this))->authenticate($r),
+        );
+    }
+
+    // Register the routes for handling broadcast user authentication.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function userRoutes(
+        ?\Illuminate\Routing\RouteGroupAttributes $attributes = null,
+        ?\Illuminate\Routing\Router $router = null,
+    ): void {
+        $this->registerRoute(
+            '/broadcasting/user-auth',
+            $attributes,
+            $router,
+            $r ==> (new BroadcastController($this))->authenticateUser($r),
+        );
+    }
+
+    // Register the routes for handling broadcast authentication and sockets.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function channelRoutes(
+        ?\Illuminate\Routing\RouteGroupAttributes $attributes = null,
+        ?\Illuminate\Routing\Router $router = null,
+    ): void {
+        $this->routes($attributes, $router);
+    }
+
+    private function registerRoute(
+        string $uri,
+        ?\Illuminate\Routing\RouteGroupAttributes $attributes,
+        ?\Illuminate\Routing\Router $router,
+        \HackCompat\Handler $handler,
+    ): void {
+        $router ??= $this->app->get<\Illuminate\Routing\Router>();
+        $router->groupWith(
+            $attributes ??
+                shape(
+                    'middleware' =>
+                        vec[\Hacklar\MiddlewareReference::group('web')],
+                ),
+            $group ==> {
+                $group->match(
+                    vec[\Hacklar\Method::GET, \Hacklar\Method::POST],
+                    $uri,
+                    $handler,
+                );
+            },
+        );
+    }
+
+    // Get the socket ID for the given request.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function socket(?Request $request = null): ?string {
+        return self::socketFrom($request, $this->app);
+    }
+
+    /**
+     * Hack-only: the X-Socket-ID header of the request (or the container's
+     * request), when it is a valid Pusher socket ID.
+     */
+    public static function socketFrom(
+        ?Request $request,
+        ?Container $app = null,
+    ): ?string {
+        if ($request is null) {
+            $app ??= Container::getInstance();
+            if (!$app->bound<Request>()) return null;
+            $request = $app->get<Request>();
+        }
+        $socket = $request->header('X-Socket-ID');
+        return $socket is string &&
+            \HackCompat\Broadcasting\Pusher::validSocket($socket)
+            ? $socket
+            : null;
+    }
+
+    // Begin sending an anonymous broadcast to the given channels.
+    public function on(vec<Channel> $channels): AnonymousEvent {
+        return new AnonymousEvent($channels, $this);
+    }
+
+    // Begin sending an anonymous broadcast to the given private channels.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function private(string $channel): AnonymousEvent {
+        return $this->on(vec[new PrivateChannel($channel)]);
+    }
+
+    // Begin sending an anonymous broadcast to the given presence channels.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function presence(string $channel): AnonymousEvent {
+        return $this->on(vec[new PresenceChannel($channel)]);
+    }
+
+    /**
+     * Begin broadcasting an event. It is dispatched through the given event
+     * dispatcher, or a new one that only broadcasts.
+     */
+    /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+    public function event(
+        ShouldBroadcast $event,
+        ?\Illuminate\Events\Dispatcher<ShouldBroadcast> $events = null,
+    ): PendingBroadcast {
+        return new PendingBroadcast(
+            $events ?? new \Illuminate\Events\Dispatcher($this->app),
+            $event,
+        );
+    }
+
+    // Queue the given event for broadcast.
+    public async function queue(
+        ShouldBroadcast $event,
+        ?\Hacklar\Transaction $transaction = null,
+    ): Awaitable<void> {
+        if (
+            $event is ShouldBroadcastNow ||
+            (
+                $event is \HackCompat\Broadcasting\ShouldBroadcastNowWhen &&
+                $event->shouldBroadcastNow()
+            )
+        ) {
+            $job = new BroadcastEvent($event);
+            $dispatch = async () ==> {
+                if ($this->app->bound<\Illuminate\Contracts\Bus\Dispatcher>())
+                    await $this->app
+                        ->get<\Illuminate\Contracts\Bus\Dispatcher>()
+                        ->dispatchNow(() ==> $job->handle($this));
+                else await $job->handle($this);
+            };
+            await $this->run($event, $transaction, $dispatch);
+            return;
+        }
+
+        $queue = null;
+        $connection = null;
+        if ($event is \HackCompat\Broadcasting\HasBroadcastQueue) {
+            $queue = $event->broadcastQueue();
+            $connection = $event->broadcastQueueConnection();
+        }
+
+        if ($event is \Illuminate\Contracts\Broadcasting\ShouldBeUnique) {
+            $unique = new UniqueBroadcastEvent($event);
+            $lock = $unique->uniqueJob();
+            if (
+                !await (new \Illuminate\Bus\UniqueLock($unique->uniqueVia()))
+                    ->acquire($lock)
+            )
+                return;
+            $unique->lockedBy($lock);
+            $broadcastEvent = $unique;
+        } else {
+            $broadcastEvent = new BroadcastEvent($event);
+        }
+        $broadcastEvent->onConnection($connection)->onQueue($queue);
+
+        await $this->run(
+            $event,
+            $transaction,
+            async () ==> {
+                await $this->app
+                    ->get<\Illuminate\Contracts\Bus\QueueingDispatcher>()
+                    ->dispatchToQueue($broadcastEvent->toQueuedCommand());
+            },
+        );
+    }
+
+    private async function run(
+        ShouldBroadcast $event,
+        ?\Hacklar\Transaction $transaction,
+        (function(): Awaitable<void>) $work,
+    ): Awaitable<void> {
+        $guarded = $event is \Illuminate\Contracts\Broadcasting\ShouldRescue
+            ? async () ==> {
+                try {
+                    await $work();
+                } catch (\Exception $_) {
+                    // Laravel's rescue() reports and discards the failure.
+                }
+            }
+            : $work;
+        if ($transaction is nonnull) $transaction->afterCommit($guarded);
+        else await $guarded();
+    }
+
+    // Get a broadcaster instance by name.
+    public function connection(?string $name = null): BroadcasterContract {
+        return $this->driver($name);
+    }
+
+    // Get a driver instance.
+    public function driver(?string $name = null): BroadcasterContract {
+        $name =
+            ($name ?? '') === '' ? $this->getDefaultDriver() : $name as nonnull;
+        $driver = $this->drivers[$name] ?? $this->resolve($name);
+        $this->drivers[$name] = $driver;
+        return $driver;
+    }
+
+    // Resolve the given broadcaster.
+    protected function resolve(string $name): BroadcasterContract {
+        $config = $this->getConfig($name);
+        if ($config is null)
+            throw new \InvalidArgumentException(
+                'Broadcast connection ['.$name.'] is not defined.',
+            );
+        $driver = $config['driver'] ?? '';
+        $creator = $this->customCreators[$driver] ?? null;
+        if ($creator is nonnull) return $creator($this->app, $config);
+        if (
+            !\HH\Lib\C\contains(
+                vec['reverb', 'pusher', 'redis', 'log', 'null'],
+                $driver,
+            )
+        )
+            throw new \InvalidArgumentException(
+                'Driver ['.$driver.'] is not supported.',
+            );
+        try {
+            switch ($driver) {
+                case 'reverb':
+                case 'pusher':
+                    return $this->createPusherDriver($config);
+                case 'redis':
+                    return $this->createRedisDriver($config);
+                case 'log':
+                    return $this->createLogDriver();
+                default:
+                    return $this->createNullDriver();
+            }
+        } catch (\Exception $e) {
+            throw new \RuntimeException(
+                'Failed to create broadcaster for connection "'.
+                $name.
+                '" with error: '.
+                $e->getMessage().
+                '.',
+                0,
+                $e,
+            );
+        }
+    }
+
+    // Create an instance of the driver.
+    protected function createPusherDriver(
+        BroadcastConnectionConfig $config,
+    ): BroadcasterContract {
+        return new PusherBroadcaster(
+            $this->pusher($config),
+            $config['jsonp'] ?? false,
+        );
+    }
+
+    // Get a Pusher instance for the given configuration.
+    public function pusher(
+        BroadcastConnectionConfig $config,
+    ): \HackCompat\Broadcasting\Pusher {
+        return new \HackCompat\Broadcasting\Pusher(
+            $config['key'] ?? '',
+            $config['secret'] ?? '',
+            $config['app_id'] ?? '',
+            $config['options'] ?? shape(),
+            $config['client'] ?? null,
+        );
+    }
+
+    // Create an instance of the driver.
+    protected function createRedisDriver(
+        BroadcastConnectionConfig $config,
+    ): BroadcasterContract {
+        return new RedisBroadcaster(
+            $this->app->get<\Illuminate\Redis\RedisManager>(),
+            $config['connection'] ?? null,
+            $config['prefix'] ?? '',
+        );
+    }
+
+    // Create an instance of the driver.
+    protected function createLogDriver(): BroadcasterContract {
+        return new LogBroadcaster($this->app->get<\Illuminate\Log\Logger>());
+    }
+
+    // Create an instance of the driver.
+    protected function createNullDriver(): BroadcasterContract {
+        return new NullBroadcaster();
+    }
+
+    // Get the connection configuration.
+    protected function getConfig(string $name): ?BroadcastConnectionConfig {
+        if ($name !== 'null')
+            return ($this->config['connections'] ?? dict[])[$name] ?? null;
+        return shape('driver' => 'null');
+    }
+
+    // Get the default driver name.
+    public function getDefaultDriver(): string {
+        return $this->config['default'] ?? 'null';
+    }
+
+    // Set the default driver name.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function setDefaultDriver(string $name): void {
+        $this->config['default'] = $name;
+    }
+
+    // Disconnect the given driver / connection and remove it from local cache.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function purge(?string $name = null): void {
+        $name ??= $this->getDefaultDriver();
+        unset($this->drivers[$name]);
+    }
+
+    // Register a custom driver creator.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public function extend(string $driver, BroadcasterCreator $callback): this {
+        $this->customCreators[$driver] = $callback;
+        return $this;
+    }
+
+    // Get the application instance used by the manager.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function getApplication(): Container {
+        return $this->app;
+    }
+
+    // Set the application instance used by the manager.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function setApplication(Container $app): this {
+        $this->app = $app;
+        return $this;
+    }
+
+    // Forget all of the resolved driver instances.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function forgetDrivers(): this {
+        $this->drivers = dict[];
+        return $this;
+    }
+
+    // Laravel's __call to the default broadcaster: register a channel.
+    /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public function channel(
+        ChannelName $channel,
+        ChannelAuthorizer $callback,
+        ChannelOptions $options = shape(),
+    ): Broadcaster {
+        return
+            $this->authorizingDriver()->channel($channel, $callback, $options);
+    }
+
+    // Laravel's __call to the default broadcaster: authorize a request.
+    public function auth(Request $request): Awaitable<mixed> {
+        return $this->driver()->auth($request);
+    }
+
+    // Laravel's __call to the default broadcaster.
+    public function resolveAuthenticatedUser(
+        Request $request,
+    ): Awaitable<mixed> {
+        return $this->authorizingDriver()->resolveAuthenticatedUser($request);
+    }
+
+    // Laravel's __call to the default broadcaster.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function resolveAuthenticatedUserUsing(
+        \Illuminate\Broadcasting\Broadcasters\AuthenticatedUserResolver
+            $callback,
+    ): void {
+        $this->authorizingDriver()->resolveAuthenticatedUserUsing($callback);
+    }
+
+    // Laravel's __call to the default broadcaster: broadcast at once.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function broadcast(
+        vec<string> $channels,
+        string $event,
+        dict<string, mixed> $payload = dict[],
+    ): Awaitable<void> {
+        return $this->driver()->broadcast($channels, $event, $payload);
+    }
+
+    private function authorizingDriver(): Broadcaster {
+        $driver = $this->driver();
+        invariant(
+            $driver is Broadcaster,
+            'The default broadcaster does not authorize channels',
+        );
+        return $driver;
+    }
+}
