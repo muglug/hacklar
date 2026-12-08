@@ -16,6 +16,8 @@ Use `ConsoleIO::deferred()` to queue in-process work or event dispatch from a co
 
 Subscribe through the console application's `events()` dispatcher to receive `CommandStarting` and `CommandFinished` for registered commands. Both carry the command name, original arguments and configured output. Completion reports the exit status after deferred output drains.
 
+`Illuminate\Console\Command` classes get their IO methods from `Concerns\InteractsWithIO`. They render Laravel's view components through `$this->components`, also available as `outputComponents()`. The components are `info`, `success`, `warn`, `error`, `line`, `alert`, `bulletList`, `twoColumnDetail`, `task`, `ask`, `askWithCompletion`, `choice`, `confirm` and `secret`. Plain ANSI escapes replace Termwind. Style tags such as `<fg=red;options=bold>` become escape sequences on a terminal and are removed when output is piped. The terminal width comes from `COLUMNS` and defaults to 80. `task()` awaits an async callback that returns a `TaskResult`.
+
 ## Scaffolding
 
 Generate an application job with `bin/scaffold job SendInvoice` or a console command with `bin/scaffold command ImportPeople`. The CLI equivalents are `make:job CLASS` and `make:command CLASS`. Edit the generated handler and rebuild HHBC. Its registration lives in a generated manifest so a worker can resolve a new job in authoritative mode. After adding or removing classes manually, run `bin/scaffold --refresh`.

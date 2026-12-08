@@ -168,6 +168,12 @@ final class OutputStyle {
         return $this->output;
     }
 
+    // Symfony's isDecorated: whether styles are written as ANSI sequences,
+    // which is when the output is a terminal.
+    public function isDecorated(): bool {
+        return $this->terminalOutput;
+    }
+
     protected function trailingNewLineCount(string $messages): int {
         return
             Str\length($messages) - Str\length(Str\trim_right($messages, "\n"));

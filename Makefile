@@ -327,6 +327,9 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Image/Drivers/ImagickDriverTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Image/ImageManagerTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Image/ImageTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Console/View/ComponentsTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Http/ResourceTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Http/Resources/Json/ResourceCollectionTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/process.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/inline_queue.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/workflow_events.hack

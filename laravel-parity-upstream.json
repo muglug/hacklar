@@ -579,6 +579,90 @@
       "git_blob": "ab4e87da55578ce819a8742bb71b20878604b96a",
       "sha256": "1dfeaae07310cf7caf0b438d80b4d8b2cf685e7405750a5e17c9a58b827ce530"
     },
+    "src/Illuminate/Console/View/Components/Alert.php": {
+      "git_blob": "a975aaf8346c28b63e9f19aeb9c41d16704476c4",
+      "sha256": "50ace01bff94b97cba1ad8f2fb029f74759fb55ae2a5890809924e459ea14c21"
+    },
+    "src/Illuminate/Console/View/Components/Ask.php": {
+      "git_blob": "b731408958b0ed3699d4370ffbe557c33168b200",
+      "sha256": "1e8a2f98c7f8b3f39d2c31afa0141a8b3752428f1166da0a35fcfcd8b93f4b51"
+    },
+    "src/Illuminate/Console/View/Components/AskWithCompletion.php": {
+      "git_blob": "c28f91236eba92e5bb854823bea5c2223edbc8c5",
+      "sha256": "a6230ca422cc4922f2af39093040f40630dd7aeaa20929c762da5a268cdd3a16"
+    },
+    "src/Illuminate/Console/View/Components/BulletList.php": {
+      "git_blob": "da3d8817960ec60dadab755a6bb2b8cce1d031f3",
+      "sha256": "be72c4da79dfa3a36276f5c529f96e31cea6c672d76488c077fa432c3968669a"
+    },
+    "src/Illuminate/Console/View/Components/Choice.php": {
+      "git_blob": "1f7818f742fee46a0170c9e84742d31523cac710",
+      "sha256": "b14db08d250220c8220534d35d9e59919c0e8b9e757298704292adddc0731fa1"
+    },
+    "src/Illuminate/Console/View/Components/Component.php": {
+      "git_blob": "af1ce0ea9aaa6f2cf2100dd3631e34f1dcacead8",
+      "sha256": "da3e66c64ac7a0caf4bb1530222c2f412ded3c2e739eaa6af27fcdf74ccd0c36"
+    },
+    "src/Illuminate/Console/View/Components/Confirm.php": {
+      "git_blob": "1e98c1e2ad6ca1aa3314f6f3986a93f86145c7e4",
+      "sha256": "457e7a3efb106a1b32eb559871c1a2020bbf0f1398fcd394739552d854e99ebe"
+    },
+    "src/Illuminate/Console/View/Components/Error.php": {
+      "git_blob": "bb19ed42f10672fe9464ed05835eedc62f8e4c02",
+      "sha256": "5c9f817d61bb066b27a58484743e5c7c1c7c8bf25e98ed25144c9cb2d305e942"
+    },
+    "src/Illuminate/Console/View/Components/Factory.php": {
+      "git_blob": "5dfa15077092553c2423e416275b0c9cdf8689f9",
+      "sha256": "8d348a99b23d7533c3fbe2bd59c42eb07d25021b3389b3cfee279d6a3fc1cf2a"
+    },
+    "src/Illuminate/Console/View/Components/Info.php": {
+      "git_blob": "ac6652907844891bfe21269062523173f6734c1a",
+      "sha256": "8393b8fc0e487519f9335d1852b658a0bb1c93034d7ca5e3cbe32571c609847b"
+    },
+    "src/Illuminate/Console/View/Components/Line.php": {
+      "git_blob": "93831b72c9bec21c1f648092ab55cb75ff8f154f",
+      "sha256": "111168408bf0b33bc0b492b32631bfe7acfc80127a018697932e6846a9c37636"
+    },
+    "src/Illuminate/Console/View/Components/Mutators/EnsureDynamicContentIsHighlighted.php": {
+      "git_blob": "225e9f020847775e574994192f5b2f607c0eac20",
+      "sha256": "af0abd20cb231b7e69f194199f0f04db40c66d1d9ca63e2a1d095f76f6ed4b68"
+    },
+    "src/Illuminate/Console/View/Components/Mutators/EnsureNoPunctuation.php": {
+      "git_blob": "bcb40f1ebb79ada9c017cb7a343996f6542efcf8",
+      "sha256": "405afe31decd9e4749cb4f86ad3f6df83168d4526e9613cdecf41afe2019b653"
+    },
+    "src/Illuminate/Console/View/Components/Mutators/EnsurePunctuation.php": {
+      "git_blob": "ad592749025716cde3499a38aec788e44b84809d",
+      "sha256": "ad69a7d80116c558fba714a25bc852a6f958b92bbd540f5fcc68b039005c1a9c"
+    },
+    "src/Illuminate/Console/View/Components/Mutators/EnsureRelativePaths.php": {
+      "git_blob": "babd0343d97eba23d19dbb437cf9ed99641cadb2",
+      "sha256": "d596befb8a4eab1edee77929c0ae5775b4d405a0d807e016b01e30c6ba153396"
+    },
+    "src/Illuminate/Console/View/Components/Secret.php": {
+      "git_blob": "824afd350bedfbd1b135397bb0df2adcaa7c57c5",
+      "sha256": "aa047d7ead4dd808e204f839bf1c84d17c99984d94ba89c8f8d5112e3b987b58"
+    },
+    "src/Illuminate/Console/View/Components/Success.php": {
+      "git_blob": "9b141910251614ca92218f4d678dff4f42dc616c",
+      "sha256": "383636f0d32c93371399459af0c1d683cf0e21c683cacf792692b0a4b8c3fb3b"
+    },
+    "src/Illuminate/Console/View/Components/Task.php": {
+      "git_blob": "9c10a85c8c6d5ef976e95c2254551d5340e67a30",
+      "sha256": "6c5390ed7957ebbe18e27e7c83773b602540120fdcdccb9cd108331a4cf0be30"
+    },
+    "src/Illuminate/Console/View/Components/TwoColumnDetail.php": {
+      "git_blob": "0e03a68da66c207611087c4191e5aeba715cabf6",
+      "sha256": "4dcfea1bd3d278ae3709be34ded0a2edbb5de1d10ded5d7b3a250eb7aaf65cbf"
+    },
+    "src/Illuminate/Console/View/Components/Warn.php": {
+      "git_blob": "d00656ab010e476d6bd76f43e29bdf3da162beb5",
+      "sha256": "e5a3b4fc9fc5d9cc340ec66da9a2882f5d356d2a30e43658cd2cd354387bc917"
+    },
+    "src/Illuminate/Console/View/TaskResult.php": {
+      "git_blob": "13d2afba018d8c0a460202bc36901145eb069eaa",
+      "sha256": "32bf68c24a639f81751580eca1baeffbd1ecf915fc30a89d4659d7e5b4f47514"
+    },
     "src/Illuminate/Container/Container.php": {
       "git_blob": "26a819ccb69572c9dc4d4b641287946d47a645a5",
       "sha256": "552f066bb595357189994f5ead63f1a94676b02ac52853f6eea0a46bda29aab4"
@@ -1626,6 +1710,58 @@
     "src/Illuminate/Http/Request.php": {
       "git_blob": "0d290e9cdcb41198f360a21c509266e98198c88e",
       "sha256": "a5375c588588da612ebd2c80c1920749dd965f1792bd69f4f720b40a1102fb22"
+    },
+    "src/Illuminate/Http/Resources/Attributes/Collects.php": {
+      "git_blob": "b92216d4a95365a00080972776fa2b2e09b59464",
+      "sha256": "85239aebce426b6e50fafd63e99845e12c567f3c067f7563315414c8c7efc4f4"
+    },
+    "src/Illuminate/Http/Resources/Attributes/PreserveKeys.php": {
+      "git_blob": "e92c64d41b670ec607c8059ceac9d1585b5c90ea",
+      "sha256": "c50a669411fcade03f766ae386ad2165dc34e72df30ec7f10e3eb23fce9d6e43"
+    },
+    "src/Illuminate/Http/Resources/CollectsResources.php": {
+      "git_blob": "3d0d92b976cc121fa6f8bccea90cd74bb013e2f6",
+      "sha256": "f1768dc0fa6e9270252c72272ab712e6cdd33b69475e30feb4b11c93b7e2adf9"
+    },
+    "src/Illuminate/Http/Resources/ConditionallyLoadsAttributes.php": {
+      "git_blob": "8e93895bad027c19cb194bc557ac90986ff7aa78",
+      "sha256": "3fb410061f6996c53ccdc37073e2eb2e18b63bd29c426c9202830a56857baada"
+    },
+    "src/Illuminate/Http/Resources/DelegatesToResource.php": {
+      "git_blob": "fdb05db3134d7dd382a43955873ccbfd3f51986e",
+      "sha256": "1e4b67dd454556d33b2f273ebafbb451866aca460958d95a97f53b33e8635f87"
+    },
+    "src/Illuminate/Http/Resources/Json/AnonymousResourceCollection.php": {
+      "git_blob": "502f799e64b9e7548956533973d0613b348c2824",
+      "sha256": "7e2cd74afa33acc47acc36ddf5b61c9b689e41f995218fa8163c744214ee1f00"
+    },
+    "src/Illuminate/Http/Resources/Json/JsonResource.php": {
+      "git_blob": "538395e3b2c9e9b10b70678826498d4e00d18433",
+      "sha256": "457b9dc19bbeec84c2a40313019dc80ac11b8caa6507f5d35c09e31b3deba229"
+    },
+    "src/Illuminate/Http/Resources/Json/PaginatedResourceResponse.php": {
+      "git_blob": "ff5d3e4e434bbf39b9995168ba97aa75ff7cc0af",
+      "sha256": "3da27aa1eeb1a854235846e840710eb1e67cc19ba23c83086f94863ec0f0b76c"
+    },
+    "src/Illuminate/Http/Resources/Json/ResourceCollection.php": {
+      "git_blob": "754839a59047e3d626ad7701b600c7be1bf69ae7",
+      "sha256": "18bbd200e0c7bbde2cf70101864517f4a2839e90aeaa9b881f3449af2f305f3b"
+    },
+    "src/Illuminate/Http/Resources/Json/ResourceResponse.php": {
+      "git_blob": "1c9d7e60f2c3e2e038d06210b51529ed58457fc8",
+      "sha256": "4404fc1c5108916fefd91ba8134740a72d02fe23181f5222fbfdfd829284e032"
+    },
+    "src/Illuminate/Http/Resources/MergeValue.php": {
+      "git_blob": "b128cd636f14202610a2db352bac0d2014548978",
+      "sha256": "8ac4fc6f3af8bb7cebdc1a3ebd3c1251880b6a96643ff1916812009ef27bf906"
+    },
+    "src/Illuminate/Http/Resources/MissingValue.php": {
+      "git_blob": "d0d8dfa789143fcdd0d6ef3ad489f39d0c94a4de",
+      "sha256": "eba585552a8f90a54c5c64b2692283ec3bb7adecc8d84d441d13dfe3d2e6dc1a"
+    },
+    "src/Illuminate/Http/Resources/PotentiallyMissing.php": {
+      "git_blob": "6ed7f3c8b86c67042361b1be0bb1359bb6baa048",
+      "sha256": "11d8760414fea9dea825d43b5c8f3cdb177162a7719e0e1e6db2397a1b8df82a"
     },
     "src/Illuminate/Http/Response.php": {
       "git_blob": "738b6048cf602ada26824bac369a36b54e9f03bf",
@@ -33787,6 +33923,1634 @@
           "return_type": "",
           "doc_return": "bool",
           "signature": "function exists(Event $event, DateTimeInterface $time)"
+        }
+      }
+    },
+    "Illuminate\\Console\\View\\Components\\Alert": {
+      "kind": "class",
+      "path": "src/Illuminate/Console/View/Components/Alert.php",
+      "line": 7,
+      "parents": [
+        "Illuminate\\Console\\View\\Components\\Component"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "render": {
+          "origin": "Illuminate\\Console\\View\\Components\\Alert",
+          "path": "src/Illuminate/Console/View/Components/Alert.php",
+          "line": 16,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "string",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "verbosity",
+              "type": "",
+              "optional": true,
+              "default": "OutputInterface::VERBOSITY_NORMAL",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function render($string, $verbosity = OutputInterface::VERBOSITY_NORMAL)"
+        }
+      }
+    },
+    "Illuminate\\Console\\View\\Components\\Ask": {
+      "kind": "class",
+      "path": "src/Illuminate/Console/View/Components/Ask.php",
+      "line": 7,
+      "parents": [
+        "Illuminate\\Console\\View\\Components\\Component"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "render": {
+          "origin": "Illuminate\\Console\\View\\Components\\Ask",
+          "path": "src/Illuminate/Console/View/Components/Ask.php",
+          "line": 17,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "question",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "multiline",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function render($question, $default = null, $multiline = false)"
+        }
+      }
+    },
+    "Illuminate\\Console\\View\\Components\\AskWithCompletion": {
+      "kind": "class",
+      "path": "src/Illuminate/Console/View/Components/AskWithCompletion.php",
+      "line": 7,
+      "parents": [
+        "Illuminate\\Console\\View\\Components\\Component"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "render": {
+          "origin": "Illuminate\\Console\\View\\Components\\AskWithCompletion",
+          "path": "src/Illuminate/Console/View/Components/AskWithCompletion.php",
+          "line": 17,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "question",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "choices",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|callable"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function render($question, $choices, $default = null)"
+        }
+      }
+    },
+    "Illuminate\\Console\\View\\Components\\BulletList": {
+      "kind": "class",
+      "path": "src/Illuminate/Console/View/Components/BulletList.php",
+      "line": 7,
+      "parents": [
+        "Illuminate\\Console\\View\\Components\\Component"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "render": {
+          "origin": "Illuminate\\Console\\View\\Components\\BulletList",
+          "path": "src/Illuminate/Console/View/Components/BulletList.php",
+          "line": 16,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "elements",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<int, string>"
+            },
+            {
+              "name": "verbosity",
+              "type": "",
+              "optional": true,
+              "default": "OutputInterface::VERBOSITY_NORMAL",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function render($elements, $verbosity = OutputInterface::VERBOSITY_NORMAL)"
+        }
+      }
+    },
+    "Illuminate\\Console\\View\\Components\\Choice": {
+      "kind": "class",
+      "path": "src/Illuminate/Console/View/Components/Choice.php",
+      "line": 7,
+      "parents": [
+        "Illuminate\\Console\\View\\Components\\Component"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "render": {
+          "origin": "Illuminate\\Console\\View\\Components\\Choice",
+          "path": "src/Illuminate/Console/View/Components/Choice.php",
+          "line": 19,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "question",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "choices",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<array-key, string>"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "attempts",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            },
+            {
+              "name": "multiple",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function render($question, $choices, $default = null, $attempts = null, $multiple = false)"
+        },
+        "getChoiceQuestion": {
+          "origin": "Illuminate\\Console\\View\\Components\\Choice",
+          "path": "src/Illuminate/Console/View/Components/Choice.php",
+          "line": 38,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "question",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "choices",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Symfony\\Component\\Console\\Question\\ChoiceQuestion",
+          "signature": "function getChoiceQuestion($question, $choices, $default)"
+        }
+      }
+    },
+    "Illuminate\\Console\\View\\Components\\Component": {
+      "kind": "class",
+      "path": "src/Illuminate/Console/View/Components/Component.php",
+      "line": 13,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Console\\View\\Components\\Component",
+          "path": "src/Illuminate/Console/View/Components/Component.php",
+          "line": 34,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "output",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Console\\OutputStyle"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct($output)"
+        },
+        "renderView": {
+          "origin": "Illuminate\\Console\\View\\Components\\Component",
+          "path": "src/Illuminate/Console/View/Components/Component.php",
+          "line": 47,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "view",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "data",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Support\\Arrayable|array"
+            },
+            {
+              "name": "verbosity",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function renderView($view, $data, $verbosity)"
+        },
+        "compile": {
+          "origin": "Illuminate\\Console\\View\\Components\\Component",
+          "path": "src/Illuminate/Console/View/Components/Component.php",
+          "line": 61,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "view",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "data",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function compile($view, $data)"
+        },
+        "mutate": {
+          "origin": "Illuminate\\Console\\View\\Components\\Component",
+          "path": "src/Illuminate/Console/View/Components/Component.php",
+          "line": 81,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "data",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<int, string>|string"
+            },
+            {
+              "name": "mutators",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<int, callable(string): string>"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<int, string>|string",
+          "signature": "function mutate($data, $mutators)"
+        },
+        "usingQuestionHelper": {
+          "origin": "Illuminate\\Console\\View\\Components\\Component",
+          "path": "src/Illuminate/Console/View/Components/Component.php",
+          "line": 104,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callable",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function usingQuestionHelper($callable)"
+        }
+      }
+    },
+    "Illuminate\\Console\\View\\Components\\Confirm": {
+      "kind": "class",
+      "path": "src/Illuminate/Console/View/Components/Confirm.php",
+      "line": 5,
+      "parents": [
+        "Illuminate\\Console\\View\\Components\\Component"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "render": {
+          "origin": "Illuminate\\Console\\View\\Components\\Confirm",
+          "path": "src/Illuminate/Console/View/Components/Confirm.php",
+          "line": 14,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "question",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function render($question, $default = false)"
+        }
+      }
+    },
+    "Illuminate\\Console\\View\\Components\\Error": {
+      "kind": "class",
+      "path": "src/Illuminate/Console/View/Components/Error.php",
+      "line": 7,
+      "parents": [
+        "Illuminate\\Console\\View\\Components\\Component"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "render": {
+          "origin": "Illuminate\\Console\\View\\Components\\Error",
+          "path": "src/Illuminate/Console/View/Components/Error.php",
+          "line": 16,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "string",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "verbosity",
+              "type": "",
+              "optional": true,
+              "default": "OutputInterface::VERBOSITY_NORMAL",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function render($string, $verbosity = OutputInterface::VERBOSITY_NORMAL)"
+        }
+      }
+    },
+    "Illuminate\\Console\\View\\Components\\Factory": {
+      "kind": "class",
+      "path": "src/Illuminate/Console/View/Components/Factory.php",
+      "line": 23,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Console\\View\\Components\\Factory",
+          "path": "src/Illuminate/Console/View/Components/Factory.php",
+          "line": 37,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "output",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Console\\OutputStyle"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct($output)"
+        },
+        "__call": {
+          "origin": "Illuminate\\Console\\View\\Components\\Factory",
+          "path": "src/Illuminate/Console/View/Components/Factory.php",
+          "line": 51,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "method",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "parameters",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function __call($method, $parameters)"
+        }
+      },
+      "documented_methods": {
+        "alert": {
+          "origin": "Illuminate\\Console\\View\\Components\\Factory",
+          "path": "src/Illuminate/Console/View/Components/Factory.php",
+          "line": 8,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "string",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "verbosity",
+              "type": "int",
+              "optional": true,
+              "default": "\\Symfony\\Component\\Console\\Output\\OutputInterface::VERBOSITY_NORMAL",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "@method void alert(string$string,int$verbosity=\\Symfony\\Component\\Console\\Output\\OutputInterface::VERBOSITY_NORMAL)",
+          "declaration_kind": "doc"
+        },
+        "ask": {
+          "origin": "Illuminate\\Console\\View\\Components\\Factory",
+          "path": "src/Illuminate/Console/View/Components/Factory.php",
+          "line": 9,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "question",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "default",
+              "type": "string",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "multiline",
+              "type": "bool",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "@method mixed ask(string$question,string$default=null,bool$multiline=false)",
+          "declaration_kind": "doc"
+        },
+        "askWithCompletion": {
+          "origin": "Illuminate\\Console\\View\\Components\\Factory",
+          "path": "src/Illuminate/Console/View/Components/Factory.php",
+          "line": 10,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "question",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "choices",
+              "type": "array|callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "default",
+              "type": "string",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "@method mixed askWithCompletion(string$question,array|callable$choices,string$default=null)",
+          "declaration_kind": "doc"
+        },
+        "bulletList": {
+          "origin": "Illuminate\\Console\\View\\Components\\Factory",
+          "path": "src/Illuminate/Console/View/Components/Factory.php",
+          "line": 11,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "elements",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "verbosity",
+              "type": "int",
+              "optional": true,
+              "default": "\\Symfony\\Component\\Console\\Output\\OutputInterface::VERBOSITY_NORMAL",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "@method void bulletList(array$elements,int$verbosity=\\Symfony\\Component\\Console\\Output\\OutputInterface::VERBOSITY_NORMAL)",
+          "declaration_kind": "doc"
+        },
+        "choice": {
+          "origin": "Illuminate\\Console\\View\\Components\\Factory",
+          "path": "src/Illuminate/Console/View/Components/Factory.php",
+          "line": 12,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "question",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "choices",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "attempts",
+              "type": "int",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "multiple",
+              "type": "bool",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "@method mixed choice(string$question,array$choices,$default=null,int$attempts=null,bool$multiple=false)",
+          "declaration_kind": "doc"
+        },
+        "confirm": {
+          "origin": "Illuminate\\Console\\View\\Components\\Factory",
+          "path": "src/Illuminate/Console/View/Components/Factory.php",
+          "line": 13,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "question",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "default",
+              "type": "bool",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "@method bool confirm(string$question,bool$default=false)",
+          "declaration_kind": "doc"
+        },
+        "info": {
+          "origin": "Illuminate\\Console\\View\\Components\\Factory",
+          "path": "src/Illuminate/Console/View/Components/Factory.php",
+          "line": 14,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "string",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "verbosity",
+              "type": "int",
+              "optional": true,
+              "default": "\\Symfony\\Component\\Console\\Output\\OutputInterface::VERBOSITY_NORMAL",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "@method void info(string$string,int$verbosity=\\Symfony\\Component\\Console\\Output\\OutputInterface::VERBOSITY_NORMAL)",
+          "declaration_kind": "doc"
+        },
+        "success": {
+          "origin": "Illuminate\\Console\\View\\Components\\Factory",
+          "path": "src/Illuminate/Console/View/Components/Factory.php",
+          "line": 15,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "string",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "verbosity",
+              "type": "int",
+              "optional": true,
+              "default": "\\Symfony\\Component\\Console\\Output\\OutputInterface::VERBOSITY_NORMAL",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "@method void success(string$string,int$verbosity=\\Symfony\\Component\\Console\\Output\\OutputInterface::VERBOSITY_NORMAL)",
+          "declaration_kind": "doc"
+        },
+        "error": {
+          "origin": "Illuminate\\Console\\View\\Components\\Factory",
+          "path": "src/Illuminate/Console/View/Components/Factory.php",
+          "line": 16,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "string",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "verbosity",
+              "type": "int",
+              "optional": true,
+              "default": "\\Symfony\\Component\\Console\\Output\\OutputInterface::VERBOSITY_NORMAL",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "@method void error(string$string,int$verbosity=\\Symfony\\Component\\Console\\Output\\OutputInterface::VERBOSITY_NORMAL)",
+          "declaration_kind": "doc"
+        },
+        "line": {
+          "origin": "Illuminate\\Console\\View\\Components\\Factory",
+          "path": "src/Illuminate/Console/View/Components/Factory.php",
+          "line": 17,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "style",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "string",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "verbosity",
+              "type": "int",
+              "optional": true,
+              "default": "\\Symfony\\Component\\Console\\Output\\OutputInterface::VERBOSITY_NORMAL",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "@method void line(string$style,string$string,int$verbosity=\\Symfony\\Component\\Console\\Output\\OutputInterface::VERBOSITY_NORMAL)",
+          "declaration_kind": "doc"
+        },
+        "secret": {
+          "origin": "Illuminate\\Console\\View\\Components\\Factory",
+          "path": "src/Illuminate/Console/View/Components/Factory.php",
+          "line": 18,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "question",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "fallback",
+              "type": "bool",
+              "optional": true,
+              "default": "true",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "@method mixed secret(string$question,bool$fallback=true)",
+          "declaration_kind": "doc"
+        },
+        "task": {
+          "origin": "Illuminate\\Console\\View\\Components\\Factory",
+          "path": "src/Illuminate/Console/View/Components/Factory.php",
+          "line": 19,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "description",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "task",
+              "type": "?callable",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "verbosity",
+              "type": "int",
+              "optional": true,
+              "default": "\\Symfony\\Component\\Console\\Output\\OutputInterface::VERBOSITY_NORMAL",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "@method void task(string$description,?callable$task=null,int$verbosity=\\Symfony\\Component\\Console\\Output\\OutputInterface::VERBOSITY_NORMAL)",
+          "declaration_kind": "doc"
+        },
+        "twoColumnDetail": {
+          "origin": "Illuminate\\Console\\View\\Components\\Factory",
+          "path": "src/Illuminate/Console/View/Components/Factory.php",
+          "line": 20,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "first",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "second",
+              "type": "?string",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "verbosity",
+              "type": "int",
+              "optional": true,
+              "default": "\\Symfony\\Component\\Console\\Output\\OutputInterface::VERBOSITY_NORMAL",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "@method void twoColumnDetail(string$first,?string$second=null,int$verbosity=\\Symfony\\Component\\Console\\Output\\OutputInterface::VERBOSITY_NORMAL)",
+          "declaration_kind": "doc"
+        },
+        "warn": {
+          "origin": "Illuminate\\Console\\View\\Components\\Factory",
+          "path": "src/Illuminate/Console/View/Components/Factory.php",
+          "line": 21,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "string",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "verbosity",
+              "type": "int",
+              "optional": true,
+              "default": "\\Symfony\\Component\\Console\\Output\\OutputInterface::VERBOSITY_NORMAL",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "@method void warn(string$string,int$verbosity=\\Symfony\\Component\\Console\\Output\\OutputInterface::VERBOSITY_NORMAL)",
+          "declaration_kind": "doc"
+        }
+      },
+      "mixins": []
+    },
+    "Illuminate\\Console\\View\\Components\\Info": {
+      "kind": "class",
+      "path": "src/Illuminate/Console/View/Components/Info.php",
+      "line": 7,
+      "parents": [
+        "Illuminate\\Console\\View\\Components\\Component"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "render": {
+          "origin": "Illuminate\\Console\\View\\Components\\Info",
+          "path": "src/Illuminate/Console/View/Components/Info.php",
+          "line": 16,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "string",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "verbosity",
+              "type": "",
+              "optional": true,
+              "default": "OutputInterface::VERBOSITY_NORMAL",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function render($string, $verbosity = OutputInterface::VERBOSITY_NORMAL)"
+        }
+      }
+    },
+    "Illuminate\\Console\\View\\Components\\Line": {
+      "kind": "class",
+      "path": "src/Illuminate/Console/View/Components/Line.php",
+      "line": 8,
+      "parents": [
+        "Illuminate\\Console\\View\\Components\\Component"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "render": {
+          "origin": "Illuminate\\Console\\View\\Components\\Line",
+          "path": "src/Illuminate/Console/View/Components/Line.php",
+          "line": 46,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "style",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "string",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "verbosity",
+              "type": "",
+              "optional": true,
+              "default": "OutputInterface::VERBOSITY_NORMAL",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function render($style, $string, $verbosity = OutputInterface::VERBOSITY_NORMAL)"
+        }
+      }
+    },
+    "Illuminate\\Console\\View\\Components\\Mutators\\EnsureDynamicContentIsHighlighted": {
+      "kind": "class",
+      "path": "src/Illuminate/Console/View/Components/Mutators/EnsureDynamicContentIsHighlighted.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__invoke": {
+          "origin": "Illuminate\\Console\\View\\Components\\Mutators\\EnsureDynamicContentIsHighlighted",
+          "path": "src/Illuminate/Console/View/Components/Mutators/EnsureDynamicContentIsHighlighted.php",
+          "line": 13,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "string",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function __invoke($string)"
+        }
+      }
+    },
+    "Illuminate\\Console\\View\\Components\\Mutators\\EnsureNoPunctuation": {
+      "kind": "class",
+      "path": "src/Illuminate/Console/View/Components/Mutators/EnsureNoPunctuation.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__invoke": {
+          "origin": "Illuminate\\Console\\View\\Components\\Mutators\\EnsureNoPunctuation",
+          "path": "src/Illuminate/Console/View/Components/Mutators/EnsureNoPunctuation.php",
+          "line": 15,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "string",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function __invoke($string)"
+        }
+      }
+    },
+    "Illuminate\\Console\\View\\Components\\Mutators\\EnsurePunctuation": {
+      "kind": "class",
+      "path": "src/Illuminate/Console/View/Components/Mutators/EnsurePunctuation.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__invoke": {
+          "origin": "Illuminate\\Console\\View\\Components\\Mutators\\EnsurePunctuation",
+          "path": "src/Illuminate/Console/View/Components/Mutators/EnsurePunctuation.php",
+          "line": 15,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "string",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function __invoke($string)"
+        }
+      }
+    },
+    "Illuminate\\Console\\View\\Components\\Mutators\\EnsureRelativePaths": {
+      "kind": "class",
+      "path": "src/Illuminate/Console/View/Components/Mutators/EnsureRelativePaths.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__invoke": {
+          "origin": "Illuminate\\Console\\View\\Components\\Mutators\\EnsureRelativePaths",
+          "path": "src/Illuminate/Console/View/Components/Mutators/EnsureRelativePaths.php",
+          "line": 13,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "string",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function __invoke($string)"
+        }
+      }
+    },
+    "Illuminate\\Console\\View\\Components\\Secret": {
+      "kind": "class",
+      "path": "src/Illuminate/Console/View/Components/Secret.php",
+      "line": 7,
+      "parents": [
+        "Illuminate\\Console\\View\\Components\\Component"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "render": {
+          "origin": "Illuminate\\Console\\View\\Components\\Secret",
+          "path": "src/Illuminate/Console/View/Components/Secret.php",
+          "line": 16,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "question",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "fallback",
+              "type": "",
+              "optional": true,
+              "default": "true",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function render($question, $fallback = true)"
+        }
+      }
+    },
+    "Illuminate\\Console\\View\\Components\\Success": {
+      "kind": "class",
+      "path": "src/Illuminate/Console/View/Components/Success.php",
+      "line": 7,
+      "parents": [
+        "Illuminate\\Console\\View\\Components\\Component"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "render": {
+          "origin": "Illuminate\\Console\\View\\Components\\Success",
+          "path": "src/Illuminate/Console/View/Components/Success.php",
+          "line": 16,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "string",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "verbosity",
+              "type": "",
+              "optional": true,
+              "default": "OutputInterface::VERBOSITY_NORMAL",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function render($string, $verbosity = OutputInterface::VERBOSITY_NORMAL)"
+        }
+      }
+    },
+    "Illuminate\\Console\\View\\Components\\Task": {
+      "kind": "class",
+      "path": "src/Illuminate/Console/View/Components/Task.php",
+      "line": 12,
+      "parents": [
+        "Illuminate\\Console\\View\\Components\\Component"
+      ],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Support\\InteractsWithTime"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "render": {
+          "origin": "Illuminate\\Console\\View\\Components\\Task",
+          "path": "src/Illuminate/Console/View/Components/Task.php",
+          "line": 26,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "description",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "task",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(callable(): bool)|null"
+            },
+            {
+              "name": "verbosity",
+              "type": "",
+              "optional": true,
+              "default": "OutputInterface::VERBOSITY_NORMAL",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function render($description, $task = null, $verbosity = OutputInterface::VERBOSITY_NORMAL)"
+        }
+      }
+    },
+    "Illuminate\\Console\\View\\Components\\TwoColumnDetail": {
+      "kind": "class",
+      "path": "src/Illuminate/Console/View/Components/TwoColumnDetail.php",
+      "line": 7,
+      "parents": [
+        "Illuminate\\Console\\View\\Components\\Component"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "render": {
+          "origin": "Illuminate\\Console\\View\\Components\\TwoColumnDetail",
+          "path": "src/Illuminate/Console/View/Components/TwoColumnDetail.php",
+          "line": 17,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "first",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "second",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "verbosity",
+              "type": "",
+              "optional": true,
+              "default": "OutputInterface::VERBOSITY_NORMAL",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function render($first, $second = null, $verbosity = OutputInterface::VERBOSITY_NORMAL)"
+        }
+      }
+    },
+    "Illuminate\\Console\\View\\Components\\Warn": {
+      "kind": "class",
+      "path": "src/Illuminate/Console/View/Components/Warn.php",
+      "line": 7,
+      "parents": [
+        "Illuminate\\Console\\View\\Components\\Component"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "render": {
+          "origin": "Illuminate\\Console\\View\\Components\\Warn",
+          "path": "src/Illuminate/Console/View/Components/Warn.php",
+          "line": 16,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "string",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "verbosity",
+              "type": "",
+              "optional": true,
+              "default": "OutputInterface::VERBOSITY_NORMAL",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function render($string, $verbosity = OutputInterface::VERBOSITY_NORMAL)"
+        }
+      }
+    },
+    "Illuminate\\Console\\View\\TaskResult": {
+      "kind": "enum",
+      "path": "src/Illuminate/Console/View/TaskResult.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {},
+      "enum": {
+        "backing_type": "int",
+        "cases": {
+          "Success": "1",
+          "Failure": "2",
+          "Skipped": "3"
         }
       }
     },
@@ -128462,6 +130226,2356 @@
         }
       },
       "mixins": []
+    },
+    "Illuminate\\Http\\Resources\\Attributes\\Collects": {
+      "kind": "class",
+      "path": "src/Illuminate/Http/Resources/Attributes/Collects.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Http\\Resources\\Attributes\\Collects",
+          "path": "src/Illuminate/Http/Resources/Attributes/Collects.php",
+          "line": 15,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "class",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(public string $class)"
+        }
+      }
+    },
+    "Illuminate\\Http\\Resources\\Attributes\\PreserveKeys": {
+      "kind": "class",
+      "path": "src/Illuminate/Http/Resources/Attributes/PreserveKeys.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Http\\Resources\\Attributes\\PreserveKeys",
+          "path": "src/Illuminate/Http/Resources/Attributes/PreserveKeys.php",
+          "line": 13,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct()"
+        }
+      }
+    },
+    "Illuminate\\Http\\Resources\\CollectsResources": {
+      "kind": "trait",
+      "path": "src/Illuminate/Http/Resources/CollectsResources.php",
+      "line": 15,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "collectResource": {
+          "origin": "Illuminate\\Http\\Resources\\CollectsResources",
+          "path": "src/Illuminate/Http/Resources/CollectsResources.php",
+          "line": 30,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "resource",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function collectResource($resource)"
+        },
+        "collects": {
+          "origin": "Illuminate\\Http\\Resources\\CollectsResources",
+          "path": "src/Illuminate/Http/Resources/CollectsResources.php",
+          "line": 58,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "class-string<\\Illuminate\\Http\\Resources\\Json\\JsonResource>|null",
+          "signature": "function collects()"
+        },
+        "jsonOptions": {
+          "origin": "Illuminate\\Http\\Resources\\CollectsResources",
+          "path": "src/Illuminate/Http/Resources/CollectsResources.php",
+          "line": 94,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function jsonOptions()"
+        },
+        "getIterator": {
+          "origin": "Illuminate\\Http\\Resources\\CollectsResources",
+          "path": "src/Illuminate/Http/Resources/CollectsResources.php",
+          "line": 112,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "Traversable",
+          "doc_return": "\\ArrayIterator",
+          "signature": "function getIterator(): Traversable"
+        }
+      }
+    },
+    "Illuminate\\Http\\Resources\\ConditionallyLoadsAttributes": {
+      "kind": "trait",
+      "path": "src/Illuminate/Http/Resources/ConditionallyLoadsAttributes.php",
+      "line": 10,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "filter": {
+          "origin": "Illuminate\\Http\\Resources\\ConditionallyLoadsAttributes",
+          "path": "src/Illuminate/Http/Resources/ConditionallyLoadsAttributes.php",
+          "line": 25,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "data",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function filter($data)"
+        },
+        "mergeData": {
+          "origin": "Illuminate\\Http\\Resources\\ConditionallyLoadsAttributes",
+          "path": "src/Illuminate/Http/Resources/ConditionallyLoadsAttributes.php",
+          "line": 62,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "data",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "index",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "merge",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "numericKeys",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 4,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function mergeData($data, $index, $merge, $numericKeys)"
+        },
+        "removeMissingValues": {
+          "origin": "Illuminate\\Http\\Resources\\ConditionallyLoadsAttributes",
+          "path": "src/Illuminate/Http/Resources/ConditionallyLoadsAttributes.php",
+          "line": 82,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "data",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function removeMissingValues($data)"
+        },
+        "when": {
+          "origin": "Illuminate\\Http\\Resources\\ConditionallyLoadsAttributes",
+          "path": "src/Illuminate/Http/Resources/ConditionallyLoadsAttributes.php",
+          "line": 120,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "condition",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "newMissingValue",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\Resources\\MissingValue|mixed",
+          "signature": "function when($condition, $value, $default = new MissingValue)"
+        },
+        "unless": {
+          "origin": "Illuminate\\Http\\Resources\\ConditionallyLoadsAttributes",
+          "path": "src/Illuminate/Http/Resources/ConditionallyLoadsAttributes.php",
+          "line": 137,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "condition",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "newMissingValue",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\Resources\\MissingValue|mixed",
+          "signature": "function unless($condition, $value, $default = new MissingValue)"
+        },
+        "merge": {
+          "origin": "Illuminate\\Http\\Resources\\ConditionallyLoadsAttributes",
+          "path": "src/Illuminate/Http/Resources/ConditionallyLoadsAttributes.php",
+          "line": 150,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\Resources\\MergeValue|mixed",
+          "signature": "function merge($value)"
+        },
+        "mergeWhen": {
+          "origin": "Illuminate\\Http\\Resources\\ConditionallyLoadsAttributes",
+          "path": "src/Illuminate/Http/Resources/ConditionallyLoadsAttributes.php",
+          "line": 163,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "condition",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "newMissingValue",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\Resources\\MergeValue|mixed",
+          "signature": "function mergeWhen($condition, $value, $default = new MissingValue)"
+        },
+        "mergeUnless": {
+          "origin": "Illuminate\\Http\\Resources\\ConditionallyLoadsAttributes",
+          "path": "src/Illuminate/Http/Resources/ConditionallyLoadsAttributes.php",
+          "line": 180,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "condition",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "newMissingValue",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\Resources\\MergeValue|mixed",
+          "signature": "function mergeUnless($condition, $value, $default = new MissingValue)"
+        },
+        "attributes": {
+          "origin": "Illuminate\\Http\\Resources\\ConditionallyLoadsAttributes",
+          "path": "src/Illuminate/Http/Resources/ConditionallyLoadsAttributes.php",
+          "line": 193,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "attributes",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\Resources\\MergeValue",
+          "signature": "function attributes($attributes)"
+        },
+        "whenHas": {
+          "origin": "Illuminate\\Http\\Resources\\ConditionallyLoadsAttributes",
+          "path": "src/Illuminate/Http/Resources/ConditionallyLoadsAttributes.php",
+          "line": 208,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "attribute",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "newMissingValue",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\Resources\\MissingValue|mixed",
+          "signature": "function whenHas($attribute, $value = null, $default = new MissingValue)"
+        },
+        "whenNull": {
+          "origin": "Illuminate\\Http\\Resources\\ConditionallyLoadsAttributes",
+          "path": "src/Illuminate/Http/Resources/ConditionallyLoadsAttributes.php",
+          "line": 226,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "newMissingValue",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\Resources\\MissingValue|mixed",
+          "signature": "function whenNull($value, $default = new MissingValue)"
+        },
+        "whenNotNull": {
+          "origin": "Illuminate\\Http\\Resources\\ConditionallyLoadsAttributes",
+          "path": "src/Illuminate/Http/Resources/ConditionallyLoadsAttributes.php",
+          "line": 240,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "newMissingValue",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\Resources\\MissingValue|mixed",
+          "signature": "function whenNotNull($value, $default = new MissingValue)"
+        },
+        "whenAppended": {
+          "origin": "Illuminate\\Http\\Resources\\ConditionallyLoadsAttributes",
+          "path": "src/Illuminate/Http/Resources/ConditionallyLoadsAttributes.php",
+          "line": 255,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "attribute",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "newMissingValue",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\Resources\\MissingValue|mixed",
+          "signature": "function whenAppended($attribute, $value = null, $default = new MissingValue)"
+        },
+        "whenLoaded": {
+          "origin": "Illuminate\\Http\\Resources\\ConditionallyLoadsAttributes",
+          "path": "src/Illuminate/Http/Resources/ConditionallyLoadsAttributes.php",
+          "line": 272,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "relationship",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "newMissingValue",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\Resources\\MissingValue|mixed",
+          "signature": "function whenLoaded($relationship, $value = null, $default = new MissingValue)"
+        },
+        "whenCounted": {
+          "origin": "Illuminate\\Http\\Resources\\ConditionallyLoadsAttributes",
+          "path": "src/Illuminate/Http/Resources/ConditionallyLoadsAttributes.php",
+          "line": 303,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "relationship",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "newMissingValue",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\Resources\\MissingValue|mixed",
+          "signature": "function whenCounted($relationship, $value = null, $default = new MissingValue)"
+        },
+        "whenAggregated": {
+          "origin": "Illuminate\\Http\\Resources\\ConditionallyLoadsAttributes",
+          "path": "src/Illuminate/Http/Resources/ConditionallyLoadsAttributes.php",
+          "line": 336,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "relationship",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "column",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "aggregate",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "newMissingValue",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\Resources\\MissingValue|mixed",
+          "signature": "function whenAggregated($relationship, $column, $aggregate, $value = null, $default = new MissingValue)"
+        },
+        "whenExistsLoaded": {
+          "origin": "Illuminate\\Http\\Resources\\ConditionallyLoadsAttributes",
+          "path": "src/Illuminate/Http/Resources/ConditionallyLoadsAttributes.php",
+          "line": 367,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "relationship",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "newMissingValue",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\Resources\\MissingValue|mixed",
+          "signature": "function whenExistsLoaded($relationship, $value = null, $default = new MissingValue)"
+        },
+        "whenPivotLoaded": {
+          "origin": "Illuminate\\Http\\Resources\\ConditionallyLoadsAttributes",
+          "path": "src/Illuminate/Http/Resources/ConditionallyLoadsAttributes.php",
+          "line": 394,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "table",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "newMissingValue",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\Resources\\MissingValue|mixed",
+          "signature": "function whenPivotLoaded($table, $value, $default = new MissingValue)"
+        },
+        "whenPivotLoadedAs": {
+          "origin": "Illuminate\\Http\\Resources\\ConditionallyLoadsAttributes",
+          "path": "src/Illuminate/Http/Resources/ConditionallyLoadsAttributes.php",
+          "line": 408,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "accessor",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "table",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "newMissingValue",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\Resources\\MissingValue|mixed",
+          "signature": "function whenPivotLoadedAs($accessor, $table, $value, $default = new MissingValue)"
+        },
+        "hasPivotLoaded": {
+          "origin": "Illuminate\\Http\\Resources\\ConditionallyLoadsAttributes",
+          "path": "src/Illuminate/Http/Resources/ConditionallyLoadsAttributes.php",
+          "line": 423,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "table",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function hasPivotLoaded($table)"
+        },
+        "hasPivotLoadedAs": {
+          "origin": "Illuminate\\Http\\Resources\\ConditionallyLoadsAttributes",
+          "path": "src/Illuminate/Http/Resources/ConditionallyLoadsAttributes.php",
+          "line": 435,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "accessor",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "table",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function hasPivotLoadedAs($accessor, $table)"
+        },
+        "transform": {
+          "origin": "Illuminate\\Http\\Resources\\ConditionallyLoadsAttributes",
+          "path": "src/Illuminate/Http/Resources/ConditionallyLoadsAttributes.php",
+          "line": 450,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "callback",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "newMissingValue",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function transform($value, callable $callback, $default = new MissingValue)"
+        }
+      }
+    },
+    "Illuminate\\Http\\Resources\\DelegatesToResource": {
+      "kind": "trait",
+      "path": "src/Illuminate/Http/Resources/DelegatesToResource.php",
+      "line": 9,
+      "parents": [],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Support\\Traits\\ForwardsCalls",
+        "Illuminate\\Support\\Traits\\Macroable"
+      ],
+      "trait_aliases": [
+        {
+          "trait": null,
+          "method": "__call",
+          "visibility": null,
+          "alias": "macroCall"
+        }
+      ],
+      "methods": {
+        "getRouteKey": {
+          "origin": "Illuminate\\Http\\Resources\\DelegatesToResource",
+          "path": "src/Illuminate/Http/Resources/DelegatesToResource.php",
+          "line": 20,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function getRouteKey()"
+        },
+        "getRouteKeyName": {
+          "origin": "Illuminate\\Http\\Resources\\DelegatesToResource",
+          "path": "src/Illuminate/Http/Resources/DelegatesToResource.php",
+          "line": 30,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getRouteKeyName()"
+        },
+        "resolveRouteBinding": {
+          "origin": "Illuminate\\Http\\Resources\\DelegatesToResource",
+          "path": "src/Illuminate/Http/Resources/DelegatesToResource.php",
+          "line": 44,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "field",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function resolveRouteBinding($value, $field = null)"
+        },
+        "resolveChildRouteBinding": {
+          "origin": "Illuminate\\Http\\Resources\\DelegatesToResource",
+          "path": "src/Illuminate/Http/Resources/DelegatesToResource.php",
+          "line": 59,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "childType",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "field",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function resolveChildRouteBinding($childType, $value, $field = null)"
+        },
+        "offsetExists": {
+          "origin": "Illuminate\\Http\\Resources\\DelegatesToResource",
+          "path": "src/Illuminate/Http/Resources/DelegatesToResource.php",
+          "line": 70,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "offset",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": "bool",
+          "signature": "function offsetExists($offset): bool"
+        },
+        "offsetGet": {
+          "origin": "Illuminate\\Http\\Resources\\DelegatesToResource",
+          "path": "src/Illuminate/Http/Resources/DelegatesToResource.php",
+          "line": 81,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "offset",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "mixed",
+          "doc_return": "mixed",
+          "signature": "function offsetGet($offset): mixed"
+        },
+        "offsetSet": {
+          "origin": "Illuminate\\Http\\Resources\\DelegatesToResource",
+          "path": "src/Illuminate/Http/Resources/DelegatesToResource.php",
+          "line": 93,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "offset",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": "void",
+          "signature": "function offsetSet($offset, $value): void"
+        },
+        "offsetUnset": {
+          "origin": "Illuminate\\Http\\Resources\\DelegatesToResource",
+          "path": "src/Illuminate/Http/Resources/DelegatesToResource.php",
+          "line": 104,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "offset",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": "void",
+          "signature": "function offsetUnset($offset): void"
+        },
+        "__isset": {
+          "origin": "Illuminate\\Http\\Resources\\DelegatesToResource",
+          "path": "src/Illuminate/Http/Resources/DelegatesToResource.php",
+          "line": 115,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function __isset($key)"
+        },
+        "__unset": {
+          "origin": "Illuminate\\Http\\Resources\\DelegatesToResource",
+          "path": "src/Illuminate/Http/Resources/DelegatesToResource.php",
+          "line": 126,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function __unset($key)"
+        },
+        "__get": {
+          "origin": "Illuminate\\Http\\Resources\\DelegatesToResource",
+          "path": "src/Illuminate/Http/Resources/DelegatesToResource.php",
+          "line": 137,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function __get($key)"
+        },
+        "__call": {
+          "origin": "Illuminate\\Http\\Resources\\DelegatesToResource",
+          "path": "src/Illuminate/Http/Resources/DelegatesToResource.php",
+          "line": 149,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "method",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "parameters",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function __call($method, $parameters)"
+        }
+      }
+    },
+    "Illuminate\\Http\\Resources\\Json\\AnonymousResourceCollection": {
+      "kind": "class",
+      "path": "src/Illuminate/Http/Resources/Json/AnonymousResourceCollection.php",
+      "line": 5,
+      "parents": [
+        "Illuminate\\Http\\Resources\\Json\\ResourceCollection"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Http\\Resources\\Json\\AnonymousResourceCollection",
+          "path": "src/Illuminate/Http/Resources/Json/AnonymousResourceCollection.php",
+          "line": 27,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "resource",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "collects",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct($resource, $collects)"
+        },
+        "preserveKeys": {
+          "origin": "Illuminate\\Http\\Resources\\Json\\AnonymousResourceCollection",
+          "path": "src/Illuminate/Http/Resources/Json/AnonymousResourceCollection.php",
+          "line": 37,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "bool",
+              "optional": true,
+              "default": "true",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function preserveKeys(bool $value = true): static"
+        }
+      }
+    },
+    "Illuminate\\Http\\Resources\\Json\\JsonResource": {
+      "kind": "class",
+      "path": "src/Illuminate/Http/Resources/Json/JsonResource.php",
+      "line": 20,
+      "parents": [],
+      "interfaces": [
+        "ArrayAccess",
+        "JsonSerializable",
+        "Illuminate\\Contracts\\Support\\Responsable",
+        "Illuminate\\Contracts\\Routing\\UrlRoutable"
+      ],
+      "traits": [
+        "Illuminate\\Http\\Resources\\ConditionallyLoadsAttributes",
+        "Illuminate\\Http\\Resources\\DelegatesToResource"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Http\\Resources\\Json\\JsonResource",
+          "path": "src/Illuminate/Http/Resources/Json/JsonResource.php",
+          "line": 66,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "resource",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct($resource)"
+        },
+        "make": {
+          "origin": "Illuminate\\Http\\Resources\\Json\\JsonResource",
+          "path": "src/Illuminate/Http/Resources/Json/JsonResource.php",
+          "line": 77,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "parameters",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": true,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": true,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function make(...$parameters)"
+        },
+        "collection": {
+          "origin": "Illuminate\\Http\\Resources\\Json\\JsonResource",
+          "path": "src/Illuminate/Http/Resources/Json/JsonResource.php",
+          "line": 88,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "resource",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\Resources\\Json\\AnonymousResourceCollection",
+          "signature": "function collection($resource)"
+        },
+        "newCollection": {
+          "origin": "Illuminate\\Http\\Resources\\Json\\JsonResource",
+          "path": "src/Illuminate/Http/Resources/Json/JsonResource.php",
+          "line": 109,
+          "visibility": "protected",
+          "static": true,
+          "parameters": [
+            {
+              "name": "resource",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\Resources\\Json\\AnonymousResourceCollection",
+          "signature": "function newCollection($resource)"
+        },
+        "resolve": {
+          "origin": "Illuminate\\Http\\Resources\\Json\\JsonResource",
+          "path": "src/Illuminate/Http/Resources/Json/JsonResource.php",
+          "line": 120,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function resolve($request = null)"
+        },
+        "toAttributes": {
+          "origin": "Illuminate\\Http\\Resources\\Json\\JsonResource",
+          "path": "src/Illuminate/Http/Resources/Json/JsonResource.php",
+          "line": 141,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "Illuminate\\Http\\Request",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array|\\Illuminate\\Contracts\\Support\\Arrayable|JsonSerializable",
+          "signature": "function toAttributes(Request $request)"
+        },
+        "resolveResourceData": {
+          "origin": "Illuminate\\Http\\Resources\\Json\\JsonResource",
+          "path": "src/Illuminate/Http/Resources/Json/JsonResource.php",
+          "line": 156,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "Illuminate\\Http\\Request",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function resolveResourceData(Request $request)"
+        },
+        "toArray": {
+          "origin": "Illuminate\\Http\\Resources\\Json\\JsonResource",
+          "path": "src/Illuminate/Http/Resources/Json/JsonResource.php",
+          "line": 167,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "Illuminate\\Http\\Request",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array|\\Illuminate\\Contracts\\Support\\Arrayable|JsonSerializable",
+          "signature": "function toArray(Request $request)"
+        },
+        "toJson": {
+          "origin": "Illuminate\\Http\\Resources\\Json\\JsonResource",
+          "path": "src/Illuminate/Http/Resources/Json/JsonResource.php",
+          "line": 186,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "options",
+              "type": "",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function toJson($options = 0)"
+        },
+        "toPrettyJson": {
+          "origin": "Illuminate\\Http\\Resources\\Json\\JsonResource",
+          "path": "src/Illuminate/Http/Resources/Json/JsonResource.php",
+          "line": 205,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "options",
+              "type": "int",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function toPrettyJson(int $options = 0)"
+        },
+        "with": {
+          "origin": "Illuminate\\Http\\Resources\\Json\\JsonResource",
+          "path": "src/Illuminate/Http/Resources/Json/JsonResource.php",
+          "line": 216,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "Illuminate\\Http\\Request",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function with(Request $request)"
+        },
+        "additional": {
+          "origin": "Illuminate\\Http\\Resources\\Json\\JsonResource",
+          "path": "src/Illuminate/Http/Resources/Json/JsonResource.php",
+          "line": 227,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "data",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function additional(array $data)"
+        },
+        "jsonOptions": {
+          "origin": "Illuminate\\Http\\Resources\\Json\\JsonResource",
+          "path": "src/Illuminate/Http/Resources/Json/JsonResource.php",
+          "line": 239,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function jsonOptions()"
+        },
+        "withResponse": {
+          "origin": "Illuminate\\Http\\Resources\\Json\\JsonResource",
+          "path": "src/Illuminate/Http/Resources/Json/JsonResource.php",
+          "line": 251,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "Illuminate\\Http\\Request",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            },
+            {
+              "name": "response",
+              "type": "Illuminate\\Http\\JsonResponse",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\JsonResponse"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function withResponse(Request $request, JsonResponse $response)"
+        },
+        "resolveRequestFromContainer": {
+          "origin": "Illuminate\\Http\\Resources\\Json\\JsonResource",
+          "path": "src/Illuminate/Http/Resources/Json/JsonResource.php",
+          "line": 261,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\Request",
+          "signature": "function resolveRequestFromContainer()"
+        },
+        "wrap": {
+          "origin": "Illuminate\\Http\\Resources\\Json\\JsonResource",
+          "path": "src/Illuminate/Http/Resources/Json/JsonResource.php",
+          "line": 272,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function wrap($value)"
+        },
+        "withoutWrapping": {
+          "origin": "Illuminate\\Http\\Resources\\Json\\JsonResource",
+          "path": "src/Illuminate/Http/Resources/Json/JsonResource.php",
+          "line": 282,
+          "visibility": "public",
+          "static": true,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function withoutWrapping()"
+        },
+        "response": {
+          "origin": "Illuminate\\Http\\Resources\\Json\\JsonResource",
+          "path": "src/Illuminate/Http/Resources/Json/JsonResource.php",
+          "line": 293,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\JsonResponse",
+          "signature": "function response($request = null)"
+        },
+        "toResponse": {
+          "origin": "Illuminate\\Http\\Resources\\Json\\JsonResource",
+          "path": "src/Illuminate/Http/Resources/Json/JsonResource.php",
+          "line": 306,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\JsonResponse",
+          "signature": "function toResponse($request)"
+        },
+        "jsonSerialize": {
+          "origin": "Illuminate\\Http\\Resources\\Json\\JsonResource",
+          "path": "src/Illuminate/Http/Resources/Json/JsonResource.php",
+          "line": 316,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": "array",
+          "signature": "function jsonSerialize(): array"
+        },
+        "flushState": {
+          "origin": "Illuminate\\Http\\Resources\\Json\\JsonResource",
+          "path": "src/Illuminate/Http/Resources/Json/JsonResource.php",
+          "line": 326,
+          "visibility": "public",
+          "static": true,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function flushState()"
+        }
+      }
+    },
+    "Illuminate\\Http\\Resources\\Json\\PaginatedResourceResponse": {
+      "kind": "class",
+      "path": "src/Illuminate/Http/Resources/Json/PaginatedResourceResponse.php",
+      "line": 7,
+      "parents": [
+        "Illuminate\\Http\\Resources\\Json\\ResourceResponse"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "toResponse": {
+          "origin": "Illuminate\\Http\\Resources\\Json\\PaginatedResourceResponse",
+          "path": "src/Illuminate/Http/Resources/Json/PaginatedResourceResponse.php",
+          "line": 15,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\JsonResponse",
+          "signature": "function toResponse($request)"
+        },
+        "paginationInformation": {
+          "origin": "Illuminate\\Http\\Resources\\Json\\PaginatedResourceResponse",
+          "path": "src/Illuminate/Http/Resources/Json/PaginatedResourceResponse.php",
+          "line": 50,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function paginationInformation($request)"
+        },
+        "paginationLinks": {
+          "origin": "Illuminate\\Http\\Resources\\Json\\PaginatedResourceResponse",
+          "path": "src/Illuminate/Http/Resources/Json/PaginatedResourceResponse.php",
+          "line": 73,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "paginated",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function paginationLinks($paginated)"
+        },
+        "meta": {
+          "origin": "Illuminate\\Http\\Resources\\Json\\PaginatedResourceResponse",
+          "path": "src/Illuminate/Http/Resources/Json/PaginatedResourceResponse.php",
+          "line": 89,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "paginated",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function meta($paginated)"
+        }
+      }
+    },
+    "Illuminate\\Http\\Resources\\Json\\ResourceCollection": {
+      "kind": "class",
+      "path": "src/Illuminate/Http/Resources/Json/ResourceCollection.php",
+      "line": 12,
+      "parents": [
+        "Illuminate\\Http\\Resources\\Json\\JsonResource"
+      ],
+      "interfaces": [
+        "Countable",
+        "IteratorAggregate"
+      ],
+      "traits": [
+        "Illuminate\\Http\\Resources\\CollectsResources"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Http\\Resources\\Json\\ResourceCollection",
+          "path": "src/Illuminate/Http/Resources/Json/ResourceCollection.php",
+          "line": 49,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "resource",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct($resource)"
+        },
+        "preserveQuery": {
+          "origin": "Illuminate\\Http\\Resources\\Json\\ResourceCollection",
+          "path": "src/Illuminate/Http/Resources/Json/ResourceCollection.php",
+          "line": 61,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function preserveQuery()"
+        },
+        "withQuery": {
+          "origin": "Illuminate\\Http\\Resources\\Json\\ResourceCollection",
+          "path": "src/Illuminate/Http/Resources/Json/ResourceCollection.php",
+          "line": 74,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "query",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function withQuery(array $query)"
+        },
+        "count": {
+          "origin": "Illuminate\\Http\\Resources\\Json\\ResourceCollection",
+          "path": "src/Illuminate/Http/Resources/Json/ResourceCollection.php",
+          "line": 88,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "int",
+          "doc_return": "int",
+          "signature": "function count(): int"
+        },
+        "toArray": {
+          "origin": "Illuminate\\Http\\Resources\\Json\\ResourceCollection",
+          "path": "src/Illuminate/Http/Resources/Json/ResourceCollection.php",
+          "line": 100,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "Illuminate\\Http\\Request",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array|\\Illuminate\\Contracts\\Support\\Arrayable|\\JsonSerializable",
+          "signature": "function toArray(Request $request)"
+        },
+        "toResponse": {
+          "origin": "Illuminate\\Http\\Resources\\Json\\ResourceCollection",
+          "path": "src/Illuminate/Http/Resources/Json/ResourceCollection.php",
+          "line": 115,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\JsonResponse",
+          "signature": "function toResponse($request)"
+        },
+        "preparePaginatedResponse": {
+          "origin": "Illuminate\\Http\\Resources\\Json\\ResourceCollection",
+          "path": "src/Illuminate/Http/Resources/Json/ResourceCollection.php",
+          "line": 130,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\JsonResponse",
+          "signature": "function preparePaginatedResponse($request)"
+        }
+      }
+    },
+    "Illuminate\\Http\\Resources\\Json\\ResourceResponse": {
+      "kind": "class",
+      "path": "src/Illuminate/Http/Resources/Json/ResourceResponse.php",
+      "line": 9,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Support\\Responsable"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Http\\Resources\\Json\\ResourceResponse",
+          "path": "src/Illuminate/Http/Resources/Json/ResourceResponse.php",
+          "line": 23,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "resource",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct($resource)"
+        },
+        "toResponse": {
+          "origin": "Illuminate\\Http\\Resources\\Json\\ResourceResponse",
+          "path": "src/Illuminate/Http/Resources/Json/ResourceResponse.php",
+          "line": 34,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\JsonResponse",
+          "signature": "function toResponse($request)"
+        },
+        "wrap": {
+          "origin": "Illuminate\\Http\\Resources\\Json\\ResourceResponse",
+          "path": "src/Illuminate/Http/Resources/Json/ResourceResponse.php",
+          "line": 60,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "data",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Support\\Collection|array"
+            },
+            {
+              "name": "with",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "additional",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function wrap($data, $with = [], $additional = [])"
+        },
+        "haveDefaultWrapperAndDataIsUnwrapped": {
+          "origin": "Illuminate\\Http\\Resources\\Json\\ResourceResponse",
+          "path": "src/Illuminate/Http/Resources/Json/ResourceResponse.php",
+          "line": 81,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "data",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function haveDefaultWrapperAndDataIsUnwrapped($data)"
+        },
+        "haveAdditionalInformationAndDataIsUnwrapped": {
+          "origin": "Illuminate\\Http\\Resources\\Json\\ResourceResponse",
+          "path": "src/Illuminate/Http/Resources/Json/ResourceResponse.php",
+          "line": 98,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "data",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "with",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "additional",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function haveAdditionalInformationAndDataIsUnwrapped($data, $with, $additional)"
+        },
+        "wrapper": {
+          "origin": "Illuminate\\Http\\Resources\\Json\\ResourceResponse",
+          "path": "src/Illuminate/Http/Resources/Json/ResourceResponse.php",
+          "line": 110,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function wrapper()"
+        },
+        "calculateStatus": {
+          "origin": "Illuminate\\Http\\Resources\\Json\\ResourceResponse",
+          "path": "src/Illuminate/Http/Resources/Json/ResourceResponse.php",
+          "line": 120,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function calculateStatus()"
+        }
+      }
+    },
+    "Illuminate\\Http\\Resources\\MergeValue": {
+      "kind": "class",
+      "path": "src/Illuminate/Http/Resources/MergeValue.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Http\\Resources\\MergeValue",
+          "path": "src/Illuminate/Http/Resources/MergeValue.php",
+          "line": 22,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "data",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Support\\Collection|JsonSerializable|array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct($data)"
+        }
+      }
+    },
+    "Illuminate\\Http\\Resources\\MissingValue": {
+      "kind": "class",
+      "path": "src/Illuminate/Http/Resources/MissingValue.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Http\\Resources\\PotentiallyMissing"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "isMissing": {
+          "origin": "Illuminate\\Http\\Resources\\MissingValue",
+          "path": "src/Illuminate/Http/Resources/MissingValue.php",
+          "line": 12,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isMissing()"
+        }
+      }
+    },
+    "Illuminate\\Http\\Resources\\PotentiallyMissing": {
+      "kind": "interface",
+      "path": "src/Illuminate/Http/Resources/PotentiallyMissing.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "isMissing": {
+          "origin": "Illuminate\\Http\\Resources\\PotentiallyMissing",
+          "path": "src/Illuminate/Http/Resources/PotentiallyMissing.php",
+          "line": 12,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isMissing()"
+        }
+      }
     },
     "Illuminate\\Http\\Response": {
       "kind": "class",
