@@ -7,8 +7,8 @@ import json
 from pathlib import Path
 import re
 
-from parity_compare import NATIVE_PHP, compare, compare_enum, finding, fingerprints
-from parity_source import TYPE_REFERENCE, effective_methods, parse
+from parity_compare import FORWARDED_STATIC, NATIVE_PHP, compare, compare_enum, finding, fingerprints
+from parity_source import TYPE_REFERENCE, effective_methods, parse, type_aliases
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -19,13 +19,25 @@ def hack_class(php_class):
     return php_class
 
 
+def static_target(name, php_symbols):
+    """The FORWARDED_STATIC target that a class or one of its PHP parents forwards to."""
+    while name in php_symbols:
+        if name in FORWARDED_STATIC:
+            return FORWARDED_STATIC[name]
+        parents = php_symbols[name]["parents"]
+        name = parents[0] if parents else None
+    return None
+
+
 def inspect(root, manifest, snapshot):
     failures, report, findings = [], [], []
-    symbols = {}
+    symbols, aliases = {}, {}
     for folder in [root / "src", root / "packages/hacklar-extensions/src"]:
         for path in sorted(folder.rglob("*.hack")):
             try:
-                symbols.update(parse(path.read_text(), str(path.relative_to(root))))
+                source = path.read_text()
+                symbols.update(parse(source, str(path.relative_to(root))))
+                aliases.update(type_aliases(source))
             except (ValueError, IndexError) as error:
                 failures.append(f"{path.relative_to(root)}: cannot audit declarations: {error}")
     php_symbols = snapshot["symbols"]
@@ -52,7 +64,8 @@ def inspect(root, manifest, snapshot):
             failures.append(f"{name}: declaration kind differs from PHP")
         php, unresolved_php = effective_methods(name, php_symbols, manifest.get("php_forwarding"))
         hack, unresolved_hack = effective_methods(hack_name, symbols)
-        delta = compare(name, php, hack, canonical_hack)
+        delta = compare(name, php, hack, canonical_hack, static_target(name, php_symbols),
+                        symbols[hack_name].get("final", False), aliases)
         enum = None
         if symbols[hack_name]["kind"] == php_symbols[name]["kind"] == "enum":
             enum = {"php": php_symbols[name]["enum"], "hack": symbols[hack_name]["enum"]}
