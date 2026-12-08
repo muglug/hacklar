@@ -8,6 +8,7 @@ use type Illuminate\Queue\Events\{
 };
 
 // Laravel's queue monitor: listeners for the worker lifecycle events.
+/* HAKANA_IGNORE[InterfaceSingleImplementor] Laravel's contract. */
 interface Monitor {
     // Register a callback to be executed on every iteration through the queue loop.
     public function looping(

@@ -6,6 +6,7 @@ namespace Illuminate\Contracts\Queue;
  * built-in database, sync and discard connections, which Hacklar\JobQueue
  * runs itself.
  */
+/* HAKANA_IGNORE[InterfaceSingleImplementor] Laravel's contract. */
 interface Factory {
     // Resolve a queue connection instance.
     public function connection(

@@ -285,7 +285,11 @@ async function attempt_middleware_contract(
                         tuple('after', $attempt->number, $payload);
                 }
             },
-            async ($attempt, $payload, $next) ==> {
+            async (
+                \Illuminate\Queue\Jobs\Job $attempt,
+                string $payload,
+                Hacklar\ManagedJobHandler $next,
+            ) ==> {
                 // The lock key is the payload, under the shared job: prefix.
                 $overlap = (
                     new \Illuminate\Queue\Middleware\WithoutOverlapping(

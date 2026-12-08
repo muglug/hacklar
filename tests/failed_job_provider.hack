@@ -236,17 +236,17 @@ async function failed_job_commands(
         await fail_provider_delivery($queue);
         $second = await $queue->push('announce', 'second');
         await fail_provider_delivery($queue);
-        $listed = await $run(vec['queue:failed']);
+        $listed = await $run(vec['queue:failed', '--json']);
         $listed->assertSuccessful();
         $list = JobEnqueueEvents::decodePayload($listed->output) as vec<_>;
         $row = $list[0] as dict<_, _>;
         invariant(
-            ($row['name'] ?? null) === 'announce',
-            'The existing queue:failed JSON projection is preserved',
+            ($row['class'] ?? null) === 'announce',
+            'queue:failed --json lists the job name as its class',
         );
         $retry =
             await $run(vec['queue:retry', 'missing', $first, $first, $second]);
-        $retry->assertSuccessful()->assertErrorContains(
+        $retry->assertSuccessful()->assertOutputContains(
             'Unable to find failed job with ID [missing].',
         );
         $ids = Vec\map($retried->value, $job ==> $job->id);

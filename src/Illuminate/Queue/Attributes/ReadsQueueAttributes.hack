@@ -22,12 +22,13 @@ namespace Illuminate\Queue\Attributes;
  */
 trait ReadsQueueAttributes {
     // The attribute of the given class declared on $target or a parent.
-    protected static function getAttributeValue<T as \HH\ClassAttribute>(
+    protected static function getAttributeValue<T as \HH\ClassLikeAttribute>(
         class<mixed> $target,
         class<T> $attributeClass,
     ): ?T {
         $reflection = new \ReflectionClass($target);
         while (true) {
+            /* HAKANA_IGNORE[PossiblyInvalidArgument] T is bounded by ClassLikeAttribute; hh checks the call. */
             $attribute = $reflection->getAttributeClass($attributeClass);
             if ($attribute is nonnull) return $attribute;
             $parent = $reflection->getParentClass();

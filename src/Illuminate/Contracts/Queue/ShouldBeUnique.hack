@@ -6,4 +6,5 @@ namespace Illuminate\Contracts\Queue;
  * lock for a job name and key.
  */
 /* HAKANA_IGNORE[UnusedInterface] Laravel's marker, for application classes. */
+/* HAKANA_IGNORE[InterfaceSingleImplementor] Laravel's contract. */
 interface ShouldBeUnique {}

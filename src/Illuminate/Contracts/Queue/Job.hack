@@ -6,6 +6,7 @@ namespace Illuminate\Contracts\Queue;
  * decoding a Laravel envelope. Not ported: fire(), since the queue runs
  * each job's registered handler itself.
  */
+/* HAKANA_IGNORE[InterfaceSingleImplementor] Laravel's contract. */
 interface Job {
     // Get the UUID of the job.
     public function uuid(): ?string;

@@ -17,6 +17,7 @@ type ThrottlesExceptionsCallback = (function(\Throwable): bool);
  * uses xxh128, which HHVM lacks. report() logs through the reporter set
  * with reportUsing(), since there is no global report() helper.
  */
+<<__Sealed(ThrottlesExceptionsWithRedis::class)>>
 class ThrottlesExceptions implements \HackCompat\Queue\JobMiddleware {
     // The developer specified key that the rate limiter should use.
     protected string $key = '';

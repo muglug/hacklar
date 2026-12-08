@@ -10,6 +10,7 @@ namespace Illuminate\Contracts\Queue;
  * honour, pop(), since the queue settles each claimed job itself, and
  * setConnectionName, since a queue's connection is fixed when it opens.
  */
+/* HAKANA_IGNORE[InterfaceSingleImplementor] Laravel's contract. */
 interface Queue {
     // Get the size of the queue.
     public function size(): Awaitable<int>;

@@ -1,7 +1,7 @@
 namespace App;
 
 use namespace HH\Lib\{C, Regex, SecureRandom, Str};
-use type Illuminate\Queue\{Worker, WorkerOptions};
+use type Illuminate\Queue\Worker;
 use namespace Hacklar;
 
 function awsClient(
@@ -458,8 +458,6 @@ function commands(
         null,
         $workflow,
     )->withDeliveryEvents($queueEvents);
-    $selectedFailures = (\Illuminate\Console\CommandInput $input) ==>
-        $selectedQueue($input)->failedJobs();
     $filter = (?string $text) ==> {
         if ($text is null) return dict[];
         $pair = Str\split($text, '=', 2);
@@ -894,215 +892,95 @@ function commands(
     )->register($console);
     $controls = new \Laravel\Feature\FeatureFlags($db);
     $scope = (string $connection, string $name) ==> $connection.':'.$name;
-    $operatingScope = (\Illuminate\Console\CommandInput $input) ==> {
-        $name = $input->option('queue');
-        $connection = $input->option('connection');
-        if ($name is null && $connection is null) return null;
-        list($resolved, $lane) = $queueRegistry->select($connection, $name);
-        return $scope($resolved, $lane);
-    };
-    $pauseOptions = \HH\Lib\Dict\merge(
-        $queueOptions,
-        dict['all' => Hacklar\OptionType::FLAG],
-    );
-    $pauseTarget = (\Illuminate\Console\CommandInput $input) ==> {
-        if ($input->flag('all')) return null;
-        $target = $input->arguments[0] ?? null;
-        $name = $input->option('queue');
-        $connection = $input->option('connection');
-        if ($target is nonnull) {
-            if ($name is nonnull)
-                throw new Hacklar\CommandUsageError(
-                    'Specify the queue as an argument or with --queue',
-                );
-            $parts = Str\split($target, ':', 2);
-            $name = $parts[1] ?? $parts[0];
-            if (C\count($parts) === 2) {
-                if ($connection is nonnull)
-                    throw new Hacklar\CommandUsageError(
-                        'The queue argument already declares a connection',
-                    );
-                $connection = $parts[0];
-            }
-        }
-        return $name is null && $connection is null
-            ? null
-            : $queueRegistry->select($connection, $name);
-    };
-    $console->options(
-        'queue:pause [CONNECTION:QUEUE] [--queue=NAME] [--connection=DRIVER] [--all]',
-        0,
-        1,
-        $pauseOptions,
-        async $input ==> {
-            $target = $pauseTarget($input);
-            if ($target is null) await $queueManager->pauseAll();
-            else await $queueManager->pause($target[0], $target[1]);
-        },
-    );
-    $console->options(
-        'queue:resume [CONNECTION:QUEUE] [--queue=NAME] [--connection=DRIVER] [--all]',
-        0,
-        1,
-        $pauseOptions,
-        async $input ==> {
-            $target = $pauseTarget($input);
-            if ($target is null) await $queueManager->resumeAll();
-            else await $queueManager->resume($target[0], $target[1]);
-        },
-    );
-    $console->options(
-        'queue:restart [--queue=NAME] [--connection=DRIVER]',
-        0,
-        0,
-        $queueOptions,
-        $input ==> $controls->put(
-            'system.queue.restart',
-            \bin2hex(\HH\Lib\SecureRandom\string(24)),
-            $operatingScope($input),
-        ),
-    );
-    $console->options(
-        'queue:work [--once] [--stop-when-empty] [--stop-when-empty-for=SECONDS] [--max-jobs=N] [--concurrency=N] [--max-time=SECONDS] [--sleep=SECONDS] [--rest=SECONDS] [--memory=LIMIT] [--timeout=SECONDS] [--tries=N] [--backoff=SECONDS,...] [--force] [--queue=NAME,...] [--connection=DRIVER]',
-        0,
-        0,
-        \HH\Lib\Dict\merge($queueOptions, dict[
-            'once' => Hacklar\OptionType::FLAG,
-            'stop-when-empty' => Hacklar\OptionType::FLAG,
-            'stop-when-empty-for' => Hacklar\OptionType::VALUE,
-            'max-jobs' => Hacklar\OptionType::VALUE,
-            'concurrency' => Hacklar\OptionType::VALUE,
-            'max-time' => Hacklar\OptionType::VALUE,
-            'sleep' => Hacklar\OptionType::VALUE,
-            'rest' => Hacklar\OptionType::VALUE,
-            'memory' => Hacklar\OptionType::VALUE,
-            'timeout' => Hacklar\OptionType::VALUE,
-            'tries' => Hacklar\OptionType::VALUE,
-            'backoff' => Hacklar\OptionType::VALUE,
-            'force' => Hacklar\OptionType::FLAG,
-        ]),
-        async $input ==> {
-            $once = $input->flag('once');
-            $drain = $input->flag('stop-when-empty');
-            $idleLimit =
-                $input->integerBetween('stop-when-empty-for', 0, 0, 2147483647);
-            $limit = $input->integerBetween('max-jobs', 0, 1, \PHP_INT_MAX);
-            $width = $input->integerBetween('concurrency', 1, 1, 256);
-            $duration = $input->integerBetween('max-time', 0, 1, 2147483647);
-            $sleep = $input->integerBetween('sleep', -1, 0, 86400);
-            $rest = $input->integerBetween('rest', 0, 0, 86400);
-            $timeout = $input->integerBetween('timeout', -1, 0, 2147483647);
-            $tries = $input->integerBetween('tries', -1, 0, 2147483647);
-            $backoff = vec[];
-            $delayList = $input->option('backoff');
-            if ($delayList is nonnull) {
-                foreach (Str\split($delayList, ',') as $delay) {
-                    $seconds = (int)$delay;
-                    if (
-                        (string)$seconds !== $delay ||
-                        $seconds < 0 ||
-                        $seconds > 2147483647
-                    )
-                        throw new Hacklar\CommandUsageError(
-                            'Invalid --backoff value',
-                        );
-                    $backoff[] = $seconds;
+    $failures = (?string $connection, ?string $queue) ==>
+        $batchQueues($connection, $queue)->failedJobs();
+    (new \Illuminate\Queue\Console\PauseCommand($queueManager))
+        ->register($console);
+    (new \Illuminate\Queue\Console\ResumeCommand($queueManager))
+        ->register($console);
+    (
+        new \Illuminate\Queue\Console\RestartCommand(
+            ($connection, $name) ==> {
+                $target = null;
+                if ($name is nonnull || $connection is nonnull) {
+                    list($resolved, $lane) =
+                        $queueRegistry->select($connection, $name);
+                    $target = $scope($resolved, $lane);
                 }
-            }
-            $memory = $input->option('memory');
-            if (
-                $memory is nonnull &&
-                !Regex\matches(
-                    $memory,
-                    re'/^(?:[0-9]+|[0-9]+(?:\.[0-9]+)?%)$/D',
-                )
-            ) {
-                throw new Hacklar\CommandUsageError('Invalid --memory value');
-            }
-            $options = new WorkerOptions(
-                $sleep < 0 ? 0.5 : $sleep,
-                $drain,
-                $limit,
-                $duration,
-                $width,
-                $once,
-                $idleLimit,
-                $memory ?? 128,
-                $rest,
-                $input->flag('force'),
-                $timeout < 0 ? null : $timeout,
-                $tries < 0 ? null : $tries,
-                $backoff,
-            );
-            $startedAt = (float)\microtime(true);
-            $sequence = $input->option('queue');
-            list($connection, $defaultQueue) =
-                $queueRegistry->select($input->option('connection'));
-            $names = $sequence is null
-                ? vec[$defaultQueue]
-                : vec(keyset(Str\split($sequence, ',')));
-            $shortPoll = C\count($names) > 1;
-            $events = $queueEvents;
-            $queues = dict[];
-            foreach ($names as $name) {
-                $queue = jobs(
-                    $db,
-                    $name,
-                    $connection,
-                    $shortPoll,
-                    $queueRegistry,
-                    $workflowEvents,
-                    null,
-                    $workflow,
-                )->withDeliveryEvents($events);
-                $queues[$name] = () ==> $queue->workOne();
-            }
-            $worker = new Worker(
-                () ==> maintenance()->response() is nonnull,
-                ($driver, $lane) ==> $queueManager->isPaused($driver, $lane),
-                ($driver, $lane) ==> $controls->value(
+                return $controls->put(
                     'system.queue.restart',
-                    $lane is null ? null : $scope($driver, $lane),
-                ),
-                $events,
-                ($driver, $names) ==>
-                    $queueManager->getPausedQueues($driver, $names),
-            );
-            await $ticks->run(
-                Hacklar\TickHost::worker($connection, $names),
-                async $tickScope ==> {
-                    $running = () ==> $tickScope->running();
-                    $pause = (int $milliseconds) ==>
-                        $tickScope->pause($milliseconds);
-                    if ($once) {
-                        await $worker->runNextJob(
+                    \bin2hex(\HH\Lib\SecureRandom\string(24)),
+                    $target,
+                );
+            },
+        )
+    )->register($console);
+    (
+        new \Illuminate\Queue\Console\WorkCommand(
+            $queueManager,
+            async ($connection, $names, $options) ==> {
+                $once = $options->once;
+                $startedAt = (float)\microtime(true);
+                $status = new \HH\Lib\Ref(Worker::EXIT_SUCCESS);
+                $shortPoll = C\count($names) > 1;
+                $events = $queueEvents;
+                $queues = dict[];
+                foreach ($names as $name) {
+                    $queue = jobs(
+                        $db,
+                        $name,
+                        $connection,
+                        $shortPoll,
+                        $queueRegistry,
+                        $workflowEvents,
+                        null,
+                        $workflow,
+                    )->withDeliveryEvents($events);
+                    $queues[$name] = () ==> $queue->workOne();
+                }
+                $worker = new Worker(
+                    () ==> maintenance()->response() is nonnull,
+                    ($driver, $lane) ==>
+                        $queueManager->isPaused($driver, $lane),
+                    ($driver, $lane) ==> $controls->value(
+                        'system.queue.restart',
+                        $lane is null ? null : $scope($driver, $lane),
+                    ),
+                    $events,
+                    ($driver, $names) ==>
+                        $queueManager->getPausedQueues($driver, $names),
+                );
+                await $ticks->run(
+                    Hacklar\TickHost::worker($connection, $names),
+                    async $tickScope ==> {
+                        $running = () ==> $tickScope->running();
+                        $pause = (int $milliseconds) ==>
+                            $tickScope->pause($milliseconds);
+                        if ($once) {
+                            await $worker->runNextJob(
+                                $connection,
+                                $queues,
+                                $options,
+                                $running,
+                                $pause,
+                            );
+                            return;
+                        }
+                        $status->value = await $worker->daemon(
                             $connection,
                             $queues,
                             $options,
                             $running,
                             $pause,
+                            $startedAt,
+                            () ==> $tickScope->stop(),
                         );
-                        return;
-                    }
-                    $status = await $worker->daemon(
-                        $connection,
-                        $queues,
-                        $options,
-                        $running,
-                        $pause,
-                        $startedAt,
-                        () ==> $tickScope->stop(),
-                    );
-                    if ($status !== Worker::EXIT_SUCCESS) {
-                        throw new Hacklar\CommandFailed(
-                            'Queue worker exceeded its memory limit',
-                            $status,
-                        );
-                    }
-                },
-            );
-        },
-    );
+                    },
+                );
+                return $status->value;
+            },
+        )
+    )->register($console);
     $console->interactive('queue:prune-payloads', 0, 0, async ($_, $io) ==> {
         $result = await $db->execute(
             Hacklar\Sql::raw('DELETE FROM lara_sqs_payloads WHERE expires <= ')
@@ -1110,17 +988,6 @@ function commands(
         );
         await $io->out((string)$result['affected']."\n");
     });
-    $console->options(
-        'queue:clear [--queue=NAME] [--connection=DRIVER]',
-        0,
-        0,
-        $queueOptions,
-        async $input ==> {
-            $removed = await $selectedQueue($input)->clear();
-            await $input->io
-                ->line($removed is null ? 'Purge requested' : (string)$removed);
-        },
-    );
     $console->options(
         'queue:status [--queue=NAME] [--connection=DRIVER]',
         0,
@@ -1134,77 +1001,20 @@ function commands(
                 );
         },
     );
-    $console->options(
-        'queue:failed [--queue=NAME] [--connection=DRIVER]',
-        0,
-        0,
-        $queueOptions,
-        async $input ==> {
-            $rows = await $selectedFailures($input)->summaries();
-            await $input->io->line(\json_encode($rows) as string);
-        },
-    );
-    $console->options(
-        'queue:forget ID [--queue=NAME] [--connection=DRIVER]',
-        1,
-        1,
-        $queueOptions,
-        async $input ==> {
-            if (!await $selectedFailures($input)->forget($input->arguments[0]))
-                throw new Hacklar\CommandFailed('No failed job with that ID');
-        },
-    );
-    $console->options(
-        'queue:flush [--hours=N] [--queue=NAME] [--connection=DRIVER]',
-        0,
-        0,
-        \HH\Lib\Dict\merge(
-            $queueOptions,
-            dict['hours' => Hacklar\OptionType::VALUE],
-        ),
-        async $input ==> {
-            $age = $input->integerBetween('hours', 0, 0, 2147483647);
-            $count = await $selectedFailures($input)->flush($age);
-            await $input->io->line((string)$count);
-        },
-    );
-    $console->options(
-        'queue:prune-failed [--hours=N] [--queue=NAME] [--connection=DRIVER]',
-        0,
-        0,
-        \HH\Lib\Dict\merge(
-            $queueOptions,
-            dict['hours' => Hacklar\OptionType::VALUE],
-        ),
-        async $input ==> {
-            $age = $input->integerBetween('hours', 24, 0, 2147483647);
-            $count =
-                await (new \Illuminate\Queue\Console\PruneFailedJobsCommand())
-                    ->handle($selectedFailures($input), $age);
-            await $input->io->line((string)$count.' entries deleted.');
-        },
-    );
-    $console->options(
-        'queue:retry [ID...] [--queue=NAME] [--connection=DRIVER]',
-        0,
-        \PHP_INT_MAX,
-        $queueOptions,
-        async $input ==> {
-            $jobs = $selectedFailures($input);
-            $ids = $input->arguments;
-            $queue = $input->option('queue');
-            if ($ids === vec['all'] || ($ids === vec[] && $queue is nonnull))
-                $ids = await $jobs->ids($queue);
-            if ($ids === vec[])
-                await $input->io->line('No retryable jobs found.');
-            foreach (keyset($ids) as $id) {
-                if (!await $jobs->retry($id)) {
-                    $message = 'Unable to find failed job with ID ['.$id.'].';
-                    await $input->io->error($message);
-                }
-            }
-        },
-    );
+    (new \Illuminate\Queue\Console\ClearCommand($queueManager, $batchQueues))
+        ->register($console);
+    (new \Illuminate\Queue\Console\MonitorCommand($queueManager, $batchQueues))
+        ->register($console);
+    (new \Illuminate\Queue\Console\ListFailedCommand($failures))
+        ->register($console);
+    (new \Illuminate\Queue\Console\ForgetFailedCommand($failures))
+        ->register($console);
+    (new \Illuminate\Queue\Console\FlushFailedCommand($failures))
+        ->register($console);
+    (new \Illuminate\Queue\Console\PruneFailedJobsCommand($failures))
+        ->register($console);
+    (new \Illuminate\Queue\Console\RetryCommand($failures))
+        ->register($console);
     $console->command(
         'notify CHANNEL RECIPIENT SUBJECT TEXT',
         4,

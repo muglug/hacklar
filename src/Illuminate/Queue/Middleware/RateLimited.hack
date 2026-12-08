@@ -13,6 +13,7 @@ type RateLimitedLimit =
  * RateLimiter. The limiter callback receives the queue job. A limiter
  * that returns an HTTP response or nothing leaves the job unthrottled.
  */
+<<__Sealed(RateLimitedWithRedis::class)>>
 class RateLimited implements \HackCompat\Queue\JobMiddleware {
     // The rate limiter instance.
     protected RateLimiter $limiter;
@@ -60,8 +61,10 @@ class RateLimited implements \HackCompat\Queue\JobMiddleware {
             Vec\map(
                 $limits,
                 $limit ==> shape(
-                    'key' => \md5($this->limiterName.(string)$limit->key)
-                        as string,
+                    'key' => \hash(
+                        'md5',
+                        $this->limiterName.(string)$limit->key,
+                    ) as string,
                     'maxAttempts' => $limit->maxAttempts,
                     'decaySeconds' => $limit->decaySeconds,
                 ),
