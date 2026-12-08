@@ -16,6 +16,7 @@ use type Illuminate\Support\Collection;
  * a callable string.
  */
 final class Stringable implements \StringishObject, \JsonSerializable {
+    use \Illuminate\Support\Traits\Dumpable;
     use \Illuminate\Support\Traits\Tappable;
 
     public function __construct(private string $value = '') {}
@@ -1025,12 +1026,6 @@ final class Stringable implements \StringishObject, \JsonSerializable {
         foreach ($args as $arg)
             \var_dump($arg);
         return $this;
-    }
-
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Exits the process, so tests cannot call it. */
-    public function dd(mixed ...$args): noreturn {
-        $this->dump(...$args);
-        exit(1);
     }
 
     public function jsonSerialize(): string {

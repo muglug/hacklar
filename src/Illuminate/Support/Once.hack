@@ -61,14 +61,14 @@ final class Once {
         return $value;
     }
 
-    private static function usesSameObjects(
-        vec<nonnull> $stored,
+    protected static function usesSameObjects(
+        vec<nonnull> $references,
         vec<nonnull> $objects,
     ): bool {
-        if (C\count($stored) !== C\count($objects)) return false;
+        if (C\count($references) !== C\count($objects)) return false;
         foreach ($objects as $key => $object) {
             /* HAKANA_IGNORE[StrictObjectEquality] Laravel compares object identity. */
-            if ($stored[$key] !== $object) return false;
+            if ($references[$key] !== $object) return false;
         }
         return true;
     }

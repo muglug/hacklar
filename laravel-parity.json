@@ -1507,6 +1507,10 @@
       "hack": "src/Illuminate/Support/Traits/Tappable.hack",
       "php": "src/Illuminate/Support/Traits/Tappable.php"
     },
+    "Illuminate\\Support\\Traits\\Dumpable": {
+      "hack": "src/Illuminate/Support/Traits/Dumpable.hack",
+      "php": "src/Illuminate/Support/Traits/Dumpable.php"
+    },
     "Illuminate\\Support\\Traits\\Conditionable": {
       "hack": "src/Illuminate/Conditionable/Traits/Conditionable.hack",
       "php": "src/Illuminate/Conditionable/Traits/Conditionable.php"

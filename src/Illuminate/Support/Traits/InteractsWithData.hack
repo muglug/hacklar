@@ -511,6 +511,13 @@ trait InteractsWithData {
         return $key is vec<_> ? $this->only($key) : $this->data($key);
     }
 
+    // Laravel's isBackedEnum: every Hack enum has a base type, so any
+    // enum's name qualifies.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function isBackedEnum(mixed $enumClass): bool {
+        return $enumClass is string && \enum_exists($enumClass);
+    }
+
     private static function projectDataArray(
         mixed $value,
     ): dict<arraykey, mixed> {

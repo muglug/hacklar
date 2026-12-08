@@ -131,9 +131,9 @@ final class LazyCollection<Tk as arraykey, Tv>
     // Laravel's newInstance, over a generator function.
     /* HAKANA_IGNORE[UnusedPrivateMethod] Laravel API. */
     protected function newInstance(
-        (function(): KeyedTraversable<Tk, Tv>) $source,
+        (function(): KeyedTraversable<Tk, Tv>) $items,
     ): LazyCollection<Tk, Tv> {
-        return new LazyCollection($source);
+        return new LazyCollection($items);
     }
 
     // Later items replace earlier ones with the same key, as with
@@ -258,20 +258,20 @@ final class LazyCollection<Tk as arraykey, Tv>
     }
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function has(Tk ...$keys): bool {
-        $remaining = keyset($keys);
-        foreach ($this->getIterator() as $key => $_) {
-            unset($remaining[$key]);
+    public function has(Tk ...$key): bool {
+        $remaining = keyset($key);
+        foreach ($this->getIterator() as $entryKey => $_) {
+            unset($remaining[$entryKey]);
             if (C\is_empty($remaining)) return true;
         }
         return false;
     }
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function hasAny(Tk ...$keys): bool {
-        $wanted = keyset($keys);
-        foreach ($this->getIterator() as $key => $_) {
-            if (C\contains_key($wanted, $key)) return true;
+    public function hasAny(Tk ...$key): bool {
+        $wanted = keyset($key);
+        foreach ($this->getIterator() as $entryKey => $_) {
+            if (C\contains_key($wanted, $entryKey)) return true;
         }
         return false;
     }
@@ -338,17 +338,17 @@ final class LazyCollection<Tk as arraykey, Tv>
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function containsOneItem(
         /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
-        ?(function(Tv, Tk): bool) $key = null,
+        ?(function(Tv, Tk): bool) $callback = null,
     ): bool {
-        return $this->hasSole($key);
+        return $this->hasSole($callback);
     }
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function containsManyItems(
         /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
-        ?(function(Tv, Tk): bool) $key = null,
+        ?(function(Tv, Tk): bool) $callback = null,
     ): bool {
-        return $this->hasMany($key);
+        return $this->hasMany($callback);
     }
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
@@ -793,9 +793,9 @@ final class LazyCollection<Tk as arraykey, Tv>
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function crossJoin(
-        Traversable<Tv> ...$arrays
+        Traversable<Tv> ...$lists
     ): LazyCollection<int, vec<Tv>> {
-        return self::passthru(() ==> $this->collect()->crossJoin(...$arrays));
+        return self::passthru(() ==> $this->collect()->crossJoin(...$lists));
     }
 
     // Rows of the items at each position, until every list runs out;
@@ -1381,14 +1381,14 @@ final class LazyCollection<Tk as arraykey, Tv>
     // Calls the callback, between items, each time $seconds have passed.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function withHeartbeat(
-        int $seconds,
+        int $interval,
         (function(): mixed) $callback,
     ): LazyCollection<Tk, Tv> {
         return new LazyCollection(() ==> {
             $start = $this->now();
             foreach ($this->getIterator() as $key => $value) {
                 $now = $this->now();
-                if ($now - $start >= $seconds) {
+                if ($now - $start >= $interval) {
                     $callback();
                     $start = $now;
                 }

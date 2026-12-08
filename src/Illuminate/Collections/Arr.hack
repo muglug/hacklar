@@ -111,7 +111,8 @@ final class Arr {
         $results = dict[];
         $next = 0;
         foreach ($array as $values) {
-            $values = $values is \Illuminate\Support\Collection<_, _>
+            $values = $values is \Illuminate\Support\Collection<_, _> ||
+                $values is LazyCollection<_, _>
                 ? $values->all()
                 : $values;
             if (!($values is KeyedContainer<_, _>)) continue;
@@ -279,7 +280,8 @@ final class Arr {
     ): vec<mixed> {
         $result = vec[];
         foreach ($array as $item) {
-            $item = $item is \Illuminate\Support\Collection<_, _>
+            $item = $item is \Illuminate\Support\Collection<_, _> ||
+                $item is LazyCollection<_, _>
                 ? $item->all()
                 : $item;
             if (!($item is KeyedContainer<_, _>)) {

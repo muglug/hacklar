@@ -306,14 +306,18 @@ final class Number {
     }
 
     // Convert the number to its human-readable equivalent.
-    private static function summarize(
+    // Without units, the abbreviations (K, M, B, T, Q) are used.
+    protected static function summarize(
         num $number,
-        int $precision,
-        ?int $maxPrecision,
-        dict<int, string> $units,
+        int $precision = 0,
+        ?int $maxPrecision = null,
+        dict<int, string> $units = dict[],
     ): string {
         if (!\is_finite((float)$number)) {
             return self::format($number, $precision, $maxPrecision);
+        }
+        if (C\is_empty($units)) {
+            $units = dict[3 => 'K', 6 => 'M', 9 => 'B', 12 => 'T', 15 => 'Q'];
         }
 
         if ((float)$number === 0.0) {
@@ -485,7 +489,7 @@ final class Number {
     }
 
     // Ensure the "intl" PHP extension is installed.
-    private static function ensureIntlExtensionIsInstalled(
+    protected static function ensureIntlExtensionIsInstalled(
         string $method,
     ): void {
         if (!\extension_loaded('intl')) {
@@ -499,7 +503,7 @@ final class Number {
 
     // Replace a negative number that would be formatted as zero with zero,
     // avoiding a "-0" result.
-    private static function withoutNegativeZero(
+    protected static function withoutNegativeZero(
         num $number,
         (function(num): string) $format,
     ): num {

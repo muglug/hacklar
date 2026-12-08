@@ -174,12 +174,12 @@ class Collection<Tk as arraykey, Tv>
         return $resolved;
     }
 
-    public function has(Tk ...$keys): bool {
-        return C\every($keys, $key ==> C\contains_key($this->items, $key));
+    public function has(Tk ...$key): bool {
+        return C\every($key, $entryKey ==> C\contains_key($this->items, $entryKey));
     }
 
-    public function hasAny(Tk ...$keys): bool {
-        return C\any($keys, $key ==> C\contains_key($this->items, $key));
+    public function hasAny(Tk ...$key): bool {
+        return C\any($key, $entryKey ==> C\contains_key($this->items, $entryKey));
     }
 
     public function first(
@@ -219,15 +219,15 @@ class Collection<Tk as arraykey, Tv>
     }
 
     public function containsOneItem(
-        ?(function(Tv, Tk): bool) $key = null,
+        ?(function(Tv, Tk): bool) $callback = null,
     ): bool {
-        return $this->hasSole($key);
+        return $this->hasSole($callback);
     }
 
     public function containsManyItems(
-        ?(function(Tv, Tk): bool) $key = null,
+        ?(function(Tv, Tk): bool) $callback = null,
     ): bool {
-        return $this->hasMany($key);
+        return $this->hasMany($callback);
     }
 
     public function search(mixed $value, bool $strict = false): ?Tk {
@@ -672,13 +672,13 @@ class Collection<Tk as arraykey, Tv>
     }
 
     public function crossJoin(
-        Traversable<Tv> ...$arrays
+        Traversable<Tv> ...$lists
     ): \Illuminate\Support\Collection<int, vec<Tv>> {
         $results = vec[vec[]];
         foreach (
             Vec\concat(
                 vec[vec($this->items)],
-                Vec\map($arrays, $l ==> vec($l)),
+                Vec\map($lists, $l ==> vec($l)),
             ) as $list
         ) {
             $next = vec[];

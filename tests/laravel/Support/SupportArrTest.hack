@@ -5,6 +5,7 @@ use type Illuminate\Support\{
     Arr,
     Collection,
     ItemNotFoundException,
+    LazyCollection,
     MultipleItemsFoundException,
 };
 use type HH\Lib\Ref;
@@ -21,13 +22,11 @@ use namespace HH\Lib\{C, Str, Vec};
  * Left out:
  * - testPushWorksWithArrayObject, testFirstWorksWithArrayObject:
  *   ArrayAccess objects are not read through.
- * - testFlattenWithLazyCollections: LazyCollection is not ported.
  * - testPluckWithCarbonKeys: Carbon is not ported.
  * - testArrayPluckWithArrayAndObjectValues: object properties are not
  *   read (Hack has no (object) casts).
  *
- * Within ported tests: the ArrayObject cases of testGet and testHas, the
- * LazyCollection case of testCollapse, the (object) casts in
+ * Within ported tests: the ArrayObject cases of testGet and testHas, the (object) casts in
  * testAccessible, testArrayable and testFrom, the enum and WeakMap cases
  * of testFrom, the dynamic property and serialize round trip of testWrap,
  * the string $number cases of testRandom, and the [null] key lists of
@@ -185,6 +184,17 @@ final class SupportArrTest extends TestCase {
                 5 => 'baz',
                 6 => 'boom',
             ],
+            Arr::collapse($mixedArray),
+        );
+
+        // Case including lazy collections
+        $mixedArray = vec[
+            vec[1],
+            LazyCollection::make(vec[2, 3]),
+            new Collection(vec[4]),
+        ];
+        self::assertEquals(
+            dict[0 => 1, 1 => 2, 2 => 3, 3 => 4],
             Arr::collapse($mixedArray),
         );
     }
@@ -767,6 +777,17 @@ final class SupportArrTest extends TestCase {
         ];
         self::assertEquals(
             vec['#foo', '#bar', '#zap', '#baz'],
+            Arr::flatten($array),
+        );
+    }
+
+    public function testFlattenWithLazyCollections(): void {
+        $array = vec[
+            LazyCollection::make(vec['#foo', vec['#bar']]),
+            vec['#baz', LazyCollection::make(vec['#zap'])],
+        ];
+        self::assertEquals(
+            vec['#foo', '#bar', '#baz', '#zap'],
             Arr::flatten($array),
         );
     }

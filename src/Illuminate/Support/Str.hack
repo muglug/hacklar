@@ -1274,10 +1274,10 @@ final class Str {
     protected static function replaceWhileIgnoringCase(
         StringOrList $search,
         StringOrList $replace,
-        vec<string> $subjects,
+        vec<string> $subject,
     ): vec<string> {
         $ireplace = () ==> Vec\map(
-            $subjects,
+            $subject,
             $value ==> self::strIreplace($search, $replace, $value),
         );
         $searches = $search is string ? vec[$search] : $search;
@@ -1287,20 +1287,20 @@ final class Str {
         $replacements = $replace is string
             ? Vec\fill(C\count($searches), $replace)
             : $replace;
-        foreach (Vec\concat($searches, $replacements, $subjects) as $value) {
+        foreach (Vec\concat($searches, $replacements, $subject) as $value) {
             if (\preg_match('//u', $value) !== 1) return $ireplace();
         }
 
         foreach ($searches as $index => $term) {
             if ($term === '') continue;
             $replacement = $replacements[$index] ?? '';
-            $subjects = self::isAscii($term)
+            $subject = self::isAscii($term)
                 ? Vec\map(
-                    $subjects,
+                    $subject,
                     $value ==> self::strIreplace($term, $replacement, $value),
                 )
                 : Vec\map(
-                    $subjects,
+                    $subject,
                     $value ==> self::pregReplaceCallback(
                         '/'.self::quote($term, '/').'/iu',
                         $_ ==> $replacement,
@@ -1308,7 +1308,7 @@ final class Str {
                     ) as string,
                 );
         }
-        return $subjects;
+        return $subject;
     }
 
     // Replace the first occurrence of a given value in the string.

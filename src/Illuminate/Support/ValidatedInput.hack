@@ -11,6 +11,7 @@ final class ValidatedInput
         Arrayable<arraykey, mixed>,
         \Illuminate\Contracts\Support\ValidatedData,
         \HackCompat\Support\InteractsWithData {
+    use \Illuminate\Support\Traits\Dumpable;
     use \Illuminate\Support\Traits\InteractsWithData;
 
     public function __construct(private dict<arraykey, mixed> $input) {}
@@ -23,6 +24,15 @@ final class ValidatedInput
         return $keys is null || $keys === vec[]
             ? $this->input
             : self::selectInputPaths($this->input, $keys, $more);
+    }
+
+    // Writes the input, or the given keys of it, with var_dump (Laravel's
+    // VarDumper).
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public function dump(mixed ...$keys): this {
+        $paths = Vec\map($keys, $key ==> $key as arraykey);
+        \var_dump(C\is_empty($paths) ? $this->all() : $this->only($paths));
+        return $this;
     }
 
     public function input(?arraykey $key = null, mixed $default = null): mixed {
