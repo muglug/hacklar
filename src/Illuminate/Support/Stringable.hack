@@ -6,18 +6,17 @@ use type Illuminate\Support\Collection;
 /**
  * Laravel's Illuminate\Support\Stringable, the fluent wrapper Str::of()
  * returns. Methods delegate to Str and return a new Stringable. Left out:
- * what Str leaves out (ascii, transliterate, markdown, inlineMarkdown),
- * what needs
- * classes not ported (toDate needs Carbon, encrypt and decrypt need an
- * encrypter), and what
- * needs magic (__get, Macroable, dd and dump, and ArrayAccess, which Hack
- * does not have). Laravel's when() and unless() come from Conditionable,
+ * what Str leaves out (markdown, inlineMarkdown) and what needs magic
+ * (__get, Macroable). toDate() returns a DateTimeImmutable rather than a
+ * Carbon instance, and the ArrayAccess methods are called by name, as
+ * Hack has no offset syntax for objects. Laravel's when() and unless() come from Conditionable,
  * whose callbacks change the instance in place; a Stringable never
  * changes, so here they return the callback's result, or this instance
  * when that is null, as Laravel's do. pipe() takes a callback only, not
  * a callable string.
  */
 final class Stringable implements \StringishObject, \JsonSerializable {
+    use \Illuminate\Support\Traits\Dumpable;
     use \Illuminate\Support\Traits\Tappable;
 
     public function __construct(private string $value = '') {}
@@ -912,12 +911,133 @@ final class Stringable implements \StringishObject, \JsonSerializable {
         return Uri::of($this->value);
     }
 
+    // Transliterate the string to ASCII, as Str::ascii() does.
+    public function ascii(string $language = 'en'): Stringable {
+        return new Stringable(Str::ascii($this->value, $language));
+    }
+
+    // Transliterate the string to its closest ASCII representation.
+    public function transliterate(
+        ?string $unknown = '?',
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        ?bool $strict = false,
+    ): Stringable {
+        return
+            new Stringable(Str::transliterate($this->value, $unknown, $strict));
+    }
+
+    // Encrypt the string with the Crypt facade's encrypter.
+    public function encrypt(
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        bool $serialize = false,
+    ): Stringable {
+        return new Stringable(
+            \Illuminate\Support\Facades\Crypt::encrypt(
+                $this->value,
+                $serialize,
+            ),
+        );
+    }
+
+    // Decrypt the string with the Crypt facade's encrypter.
+    public function decrypt(
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        bool $serialize = false,
+    ): Stringable {
+        $decrypted = \Illuminate\Support\Facades\Crypt::decrypt(
+            $this->value,
+            $serialize,
+        );
+        return new Stringable(
+            $decrypted is string
+                ? $decrypted
+                : (string)($decrypted as arraykey),
+        );
+    }
+
+    // Parse the string as a date, with the format when one is given.
+    // Laravel returns a Carbon instance; this is a DateTimeImmutable, and
+    // a string that is not a date, or does not match the format, throws an
+    // InvalidArgumentException (Carbon's InvalidFormatException).
+    public function toDate(
+        ?string $format = null,
+        ?string $tz = null,
+    ): \DateTimeImmutable {
+        $zone = $tz is null ? null : new \DateTimeZone($tz);
+        if ($format is null) {
+            try {
+                return new \DateTimeImmutable($this->value, $zone);
+            } catch (\Exception $e) {
+                throw new \InvalidArgumentException($e->getMessage());
+            }
+        }
+        $date =
+            \DateTimeImmutable::createFromFormat($format, $this->value, $zone);
+        if (!($date is \DateTimeImmutable))
+            throw new \InvalidArgumentException(
+                'The date does not match the format '.$format.'.',
+            );
+        return $date;
+    }
+
+    // Laravel's ArrayAccess over the string's bytes. Hack has no offset
+    // syntax for objects, so these are called by name; offsets count from
+    // the end when negative, as PHP's string offsets do.
+    public function offsetExists(int $offset): bool {
+        $length = HStr\length($this->value);
+        return $offset < $length && $offset >= -$length;
+    }
+
+    // An offset outside the string gives '', as PHP's read does (with a
+    // warning).
+    public function offsetGet(int $offset): string {
+        if (!$this->offsetExists($offset)) return '';
+        return $this->value[$this->byteIndex($offset)];
+    }
+
+    // Replace the byte at the offset with the value's first byte, padding
+    // with spaces past the end, as PHP does.
+    public function offsetSet(int $offset, string $value): void {
+        if ($value === '')
+            throw
+                new \Error('Cannot assign an empty string to a string offset');
+        $length = HStr\length($this->value);
+        if ($offset < -$length) return;
+        $index = $this->byteIndex($offset);
+        $padded = $index >= $length
+            ? HStr\pad_right($this->value, $index + 1)
+            : $this->value;
+        $this->value = HStr\splice($padded, $value[0], $index, 1);
+    }
+
+    // PHP cannot unset string offsets.
+    public function offsetUnset(
+        /* HAKANA_IGNORE[UnusedParameter] Laravel API; the unset always fails. */
+        int $offset,
+    ): void {
+        throw new \Error('Cannot unset string offsets');
+    }
+
+    // Writes the string and any extra values to standard output, as
+    // Laravel's dump() does through VarDumper.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public function dump(mixed ...$args): this {
+        \var_dump($this->value);
+        foreach ($args as $arg)
+            \var_dump($arg);
+        return $this;
+    }
+
     public function jsonSerialize(): string {
         return $this->__toString();
     }
 
     public function __toString(): string {
         return $this->value;
+    }
+
+    private function byteIndex(int $offset): int {
+        return $offset < 0 ? HStr\length($this->value) + $offset : $offset;
     }
 
     private function whenTrue(

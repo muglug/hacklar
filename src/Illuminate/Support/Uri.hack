@@ -26,15 +26,20 @@ type UriUrlGeneratorResolver = (function(): (UrlGenerator, Router));
  * withQuery() does not unwrap
  * UrlRoutable values, which the project does not have.
  *
- * Left out: toResponse(), as the project has no Responsable contract;
- * Macroable, Conditionable and Tappable (magic, or callbacks that would
- * change an immutable value); and dump()/dd() (VarDumper).
+ * Laravel's Conditionable when() and unless() return the callback's
+ * result, or this URI when it returns null, as Stringable's do; tap()
+ * takes a callback (no higher-order proxy); dump() writes with var_dump.
+ * Macroable is left out.
  */
 final class Uri
     implements
         \Illuminate\Contracts\Support\Htmlable,
+        \Illuminate\Contracts\Support\Responsable,
         \JsonSerializable,
         \StringishObject {
+    use \Illuminate\Support\Traits\Dumpable;
+    use \Illuminate\Support\Traits\Tappable;
+
     private ParsedUri $uri;
 
     private static ?UriUrlGeneratorResolver $urlGeneratorResolver = null;
@@ -425,5 +430,58 @@ final class Uri
     // Get the string representation of the URI.
     public function __toString(): string {
         return $this->toString();
+    }
+
+    // Create a redirect response to the URI.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function toResponse(
+        /* HAKANA_IGNORE[UnusedParameter] Laravel API. */
+        \Illuminate\Http\Request $request,
+    ): \Illuminate\Http\Response {
+        return new RedirectResponse($this->value());
+    }
+
+    // Laravel's Conditionable: the callback's result for a truthy value
+    // (otherwise the default's), or this URI when that is null.
+    public function when(
+        mixed $value = null,
+        ?(function(Uri, mixed): ?Uri) $callback = null,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        ?(function(Uri, mixed): ?Uri) $default = null,
+    ): Uri {
+        $run = self::truthy($value) ? $callback : $default;
+        if ($run is null) return $this;
+        return $run($this, $value) ?? $this;
+    }
+
+    // when() with the condition reversed.
+    public function unless(
+        mixed $value = null,
+        ?(function(Uri, mixed): ?Uri) $callback = null,
+        ?(function(Uri, mixed): ?Uri) $default = null,
+    ): Uri {
+        $run = self::truthy($value) ? $default : $callback;
+        if ($run is null) return $this;
+        return $run($this, $value) ?? $this;
+    }
+
+    // Writes the URI and any extra values to standard output, as
+    // Laravel's dump() does through VarDumper.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public function dump(mixed ...$args): this {
+        \var_dump($this->value());
+        foreach ($args as $arg)
+            \var_dump($arg);
+        return $this;
+    }
+
+    // PHP truthiness.
+    private static function truthy(mixed $value): bool {
+        if ($value is null || $value === false) return false;
+        if ($value is int) return $value !== 0;
+        if ($value is float) return $value !== 0.0;
+        if ($value is string) return $value !== '' && $value !== '0';
+        if ($value is Container<_>) return !C\is_empty($value);
+        return true;
     }
 }

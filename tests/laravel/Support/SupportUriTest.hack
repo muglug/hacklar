@@ -30,6 +30,47 @@ use type Illuminate\Support\{Stringable, Uri, UriQueryString};
 final class SupportUriTest extends TestCase {
     use Concerns\TestsInteractsWithDataContract;
 
+    // Added: Conditionable, Tappable and Responsable, which upstream does
+    // not test directly.
+    public function test_when_unless_tap_and_to_response(): void {
+        $uri = Uri::of('https://laravel.com');
+
+        self::assertSame(
+            'https://laravel.com/docs',
+            $uri->when(true, ($u, $_) ==> $u->withPath('docs'))->value(),
+        );
+        self::assertSame(
+            'https://laravel.com',
+            $uri->when(false, ($u, $_) ==> $u->withPath('docs'))->value(),
+        );
+        self::assertSame(
+            'https://laravel.com/api',
+            $uri->unless(
+                true,
+                ($u, $_) ==> $u->withPath('docs'),
+                ($u, $_) ==> $u->withPath('api'),
+            )
+                ->value(),
+        );
+        self::assertSame($uri, $uri->when(true, ($_, $_) ==> null));
+
+        $seen = new \HH\Lib\Ref('');
+        self::assertSame(
+            $uri,
+            $uri->tap($u ==> {
+                $seen->value = $u->value();
+            }),
+        );
+        self::assertSame('https://laravel.com', $seen->value);
+
+        $response = $uri->toResponse(Request::create('/'));
+        self::assertTrue($response is \Illuminate\Http\RedirectResponse);
+        self::assertSame(
+            'https://laravel.com',
+            ($response as \Illuminate\Http\RedirectResponse)->getTargetUrl(),
+        );
+    }
+
     public function test_can_build_special_urls(): void {
         Uri::setUrlGeneratorResolver(
             () ==> tuple(new CustomUrlGeneratorResolver(), new Router()),

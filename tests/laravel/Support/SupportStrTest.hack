@@ -9,11 +9,6 @@ use namespace HH\Lib\Str;
  * Port of laravel/framework tests/Support/SupportStrTest.php.
  *
  * Left out, with the Str methods they cover:
- * - testStringAscii, testStringAsciiWithSpecificLocale, testTransliterate,
- *   testTransliterateOverrideUnknown, testTransliterateStrict: ascii() and
- *   transliterate() need voku (iconv's //TRANSLIT gives '?' for 'ü' in
- *   HHVM's C locale).
- * - testTransReturnsStringable: trans() needs the container's translator.
  * - testMarkdown, testInlineMarkdown: CommonMark is not ported.
  * - testUuid and the five UUID factory tests (testItCanFreezeUuids,
  *   testItCanFreezeUuidsInAClosure,
@@ -30,7 +25,7 @@ use namespace HH\Lib\Str;
  * Within ported tests: null and numeric arguments, which Hack's types
  * reject, are passed as the strings Laravel casts them to; the
  * StringableObjectStub and Str::of() arguments are their strings; cases
- * needing voku (the Arabic slug, ascii() in testAsciiNull), Str::ulid()
+ * needing Str::ulid()
  * or a non-stringable object (replaceArray) are dropped, as are the UUID
  * and ULID halves of testResetFactoryState. Laravel's false results (charAt, position) are
  * null, PHP's ValueError is an InvalidArgumentException, MB_CASE_FOLD is
@@ -855,6 +850,82 @@ final class SupportStrTest extends TestCase {
         );
     }
 
+    public function testStringAscii(): void {
+        self::assertSame('@', Str::ascii('@'));
+        self::assertSame('u', Str::ascii('ü'));
+        self::assertSame('', Str::ascii(''));
+        self::assertSame('a!2e', Str::ascii('a!2ë'));
+    }
+
+    public function testStringAsciiWithSpecificLocale(): void {
+        self::assertSame(
+            'h H sht Sht a A ia yo',
+            Str::ascii('х Х щ Щ ъ Ъ иа йо', 'bg'),
+        );
+        self::assertSame(
+            'ae oe ue Ae Oe Ue',
+            Str::ascii('ä ö ü Ä Ö Ü', 'de'),
+        );
+    }
+
+    public function specialCharacterProvider(): vec<vec<mixed>> {
+        return vec[
+            vec[
+                'ⓐⓑⓒⓓⓔⓕⓖⓗⓘⓙⓚⓛⓜⓝⓞⓟⓠⓡⓢⓣⓤⓥⓦⓧⓨⓩ',
+                'abcdefghijklmnopqrstuvwxyz',
+            ],
+            vec[
+                '⓪①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳',
+                '01234567891011121314151617181920',
+            ],
+            vec['⓵⓶⓷⓸⓹⓺⓻⓼⓽⓾', '12345678910'],
+            vec['⓿⓫⓬⓭⓮⓯⓰⓱⓲⓳⓴', '011121314151617181920'],
+            vec[
+                'ⓣⓔⓢⓣ@ⓛⓐⓡⓐⓥⓔⓛ.ⓒⓞⓜ',
+                'test@laravel.com',
+            ],
+            vec['🎂', '?'],
+            vec['abcdefghijklmnopqrstuvwxyz', 'abcdefghijklmnopqrstuvwxyz'],
+            vec['0123456789', '0123456789'],
+        ];
+    }
+
+    <<DataProvider('specialCharacterProvider')>>
+    public function testTransliterate(string $value, string $expected): void {
+        self::assertSame($expected, Str::transliterate($value));
+    }
+
+    public function testTransliterateOverrideUnknown(): void {
+        self::assertSame('HHH', Str::transliterate('🎂🚧🏆', 'H'));
+        self::assertSame('Hello', Str::transliterate('🎂', 'Hello'));
+        self::assertSame('', Str::transliterate(''));
+    }
+
+    <<DataProvider('specialCharacterProvider')>>
+    public function testTransliterateStrict(
+        string $value,
+        string $expected,
+    ): void {
+        self::assertSame($expected, Str::transliterate($value, '?', true));
+    }
+
+    // The translator is a real Translator with no lines, so the key comes
+    // back with its replacements (Laravel's stub also appends the locale).
+    public function testTransReturnsStringable(): void {
+        \Illuminate\Support\Facades\Lang::swap(
+            new \Illuminate\Translation\Translator(
+                new \Illuminate\Translation\ArrayLoader(),
+                'en',
+            ),
+        );
+        try {
+            $string = Str::trans('Hello :name', dict['name' => 'Taylor'], 'en');
+            self::assertSame('Hello Taylor', $string->toString());
+        } finally {
+            \Illuminate\Support\Facades\Facade::clearResolvedInstances();
+        }
+    }
+
     public function testSlug(): void {
         self::assertSame('hello-world', Str::slug('hello world'));
         self::assertSame('hello-world', Str::slug('hello-world'));
@@ -868,6 +939,10 @@ final class SupportStrTest extends TestCase {
         self::assertSame('sometext', Str::slug('some text', ''));
         self::assertSame('', Str::slug('', ''));
         self::assertSame('', Str::slug(''));
+        self::assertSame(
+            'bsm-allah',
+            Str::slug('بسم الله', '-', 'en', dict['allh' => 'allah']),
+        );
         self::assertSame(
             '500-dollar-bill',
             Str::slug('500$ bill', '-', 'en', dict['$' => 'dollar']),
@@ -2348,6 +2423,7 @@ final class SupportStrTest extends TestCase {
     }
 
     public function testAsciiNull(): void {
+        self::assertSame('', Str::ascii(''));
         self::assertTrue(Str::isAscii(''));
         self::assertSame('', Str::slug(''));
     }

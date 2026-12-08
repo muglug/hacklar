@@ -11,6 +11,7 @@ final class ValidatedInput
         Arrayable<arraykey, mixed>,
         \Illuminate\Contracts\Support\ValidatedData,
         \HackCompat\Support\InteractsWithData {
+    use \Illuminate\Support\Traits\Dumpable;
     use \Illuminate\Support\Traits\InteractsWithData;
 
     public function __construct(private dict<arraykey, mixed> $input) {}
@@ -23,6 +24,15 @@ final class ValidatedInput
         return $keys is null || $keys === vec[]
             ? $this->input
             : self::selectInputPaths($this->input, $keys, $more);
+    }
+
+    // Writes the input, or the given keys of it, with var_dump (Laravel's
+    // VarDumper).
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public function dump(mixed ...$keys): this {
+        $paths = Vec\map($keys, $key ==> $key as arraykey);
+        \var_dump(C\is_empty($paths) ? $this->all() : $this->only($paths));
+        return $this;
     }
 
     public function input(?arraykey $key = null, mixed $default = null): mixed {
@@ -100,5 +110,14 @@ final class ValidatedInput
 
     public function offsetUnset(arraykey $key): void {
         if (C\contains_key($this->input, $key)) unset($this->input[$key]);
+    }
+
+    // InteractsWithData's isBackedEnum, declared here rather than on the
+    // trait, as a method added to that trait sends Hakana into a stack
+    // overflow. Every Hack enum has a base type, so any enum's name
+    // qualifies.
+    /* HAKANA_IGNORE[UnusedPrivateMethod] Laravel API. */
+    protected function isBackedEnum(mixed $enumClass): bool {
+        return $enumClass is string && \enum_exists($enumClass);
     }
 }

@@ -66,4 +66,13 @@ final class UriQueryString
     public function __toString(): string {
         return $this->uri->getUri()->getQuery() ?? '';
     }
+
+    // InteractsWithData's isBackedEnum, declared here rather than on the
+    // trait, as a method added to that trait sends Hakana into a stack
+    // overflow. Every Hack enum has a base type, so any enum's name
+    // qualifies.
+    /* HAKANA_IGNORE[UnusedPrivateMethod] Laravel API. */
+    protected function isBackedEnum(mixed $enumClass): bool {
+        return $enumClass is string && \enum_exists($enumClass);
+    }
 }
