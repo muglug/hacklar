@@ -36,6 +36,11 @@ final class Handler {
         ThrottleRequestsException::class,
     ];
     private vec<(function(\Throwable): bool)> $dontReportCallbacks = vec[];
+    private vec<classname<\Throwable>> $dontRetry = vec[];
+    private vec<(function(\Throwable): bool)> $dontRetryCallbacks = vec[];
+    private vec<(function(\Throwable): ?\Illuminate\Support\Lottery)>
+        $throttleCallbacks = vec[];
+    private ?\Throwable $currentlyReporting = null;
     private dict<classname<\Throwable>, \Hacklar\LogLevel> $levels = dict[];
     private vec<(function(\Throwable): \Throwable)> $exceptionMap = vec[];
     private vec<(function(\Throwable): dict<string, mixed>)> $contextCallbacks =
@@ -237,7 +242,12 @@ final class Handler {
             if (self::isA($e, $type)) return true;
         foreach ($this->dontReportCallbacks as $callback)
             if ($callback($e)) return true;
-        return false;
+        try {
+            $throttle = $this->throttle($e);
+            return $throttle is nonnull && !$throttle->wins();
+        } catch (\Throwable $_) {
+            return false;
+        }
     }
 
     protected function mapException(\Throwable $e): \Throwable {
@@ -350,90 +360,211 @@ final class Handler {
         return $this->debug;
     }
 
+    // Report an error and return the status its response will carry.
     public function report(
         \Illuminate\Http\Request $request,
-        \Throwable $error,
+        \Throwable $e,
     ): int {
-        $error = $this->mapException($error);
-        if ($error is HttpResponseException)
-            return $error->getResponse()->status;
-        if ($error is AuthorizationException) return $error->status() ?? 403;
-        if ($error is \Illuminate\Auth\AuthenticationException) return 401;
-        if ($error is RecordsNotFoundException) return 404;
-        if ($error is ValidationException)
-            return $error->getResponse()?->status ?? $error->status;
-        $status = $error is ThrottleRequestsException
-            ? $error->getStatusCode()
-            : ($error is \Hacklar\HttpError ? $error->status : 500);
-        if ($this->shouldReport($error)) {
-            if ($this->withoutDuplicates)
-                $this->reportedExceptionMap[(string)\spl_object_hash($error)] =
-                    $error;
-            foreach ($this->reportCallbacks as $callback)
-                if ($callback($error) === false) return $status;
-            ($request->logger ?? $this->logger)?->log(
-                $this->mapLogLevel($error),
-                'Unhandled HTTP error',
-                $this->buildExceptionContext($request, $error),
-            );
-            foreach ($this->reporters as $report)
-                $report($request, $error);
-        }
-        return $status;
+        $e = $this->mapException($e);
+        if (!$this->shouldntReport($e)) $this->reportThrowable($request, $e);
+        return $this->statusFor($e);
     }
-    private function custom(
+
+    // Runs the reportable() callbacks, then logs the error and calls the
+    // reporters. Laravel also calls an exception's own report() method,
+    // which Hack cannot look up without reflection.
+    protected function reportThrowable(
         \Illuminate\Http\Request $request,
-        \Throwable $error,
-    ): ?\Illuminate\Http\Response {
-        foreach ($this->renderers as $render) {
-            $response = $render($request, $error);
+        \Throwable $e,
+    ): void {
+        if ($this->withoutDuplicates)
+            $this->reportedExceptionMap[(string)\spl_object_hash($e)] = $e;
+        foreach ($this->reportCallbacks as $callback)
+            if ($callback($e) === false) return;
+        $originallyReporting = $this->currentlyReporting;
+        $this->currentlyReporting = $e;
+        try {
+            $this->newLogger($request)
+                ?->log(
+                    $this->mapLogLevel($e),
+                    $e->getMessage(),
+                    $this->buildExceptionContext($request, $e),
+                );
+            foreach ($this->reporters as $report)
+                $report($request, $e);
+        } finally {
+            $this->currentlyReporting = $originallyReporting;
+        }
+    }
+
+    // Whether the given error is being reported right now.
+    public function isReporting(\Throwable $e): bool {
+        return $this->currentlyReporting === $e;
+    }
+
+    // The request's logger, falling back to the handler's own; Laravel
+    // resolves the PSR logger from the container.
+    protected function newLogger(
+        \Illuminate\Http\Request $request,
+    ): ?\Illuminate\Log\Logger {
+        return $request->logger ?? $this->logger;
+    }
+
+    // Laravel registers reportable and renderable callbacks here; Hack
+    // applications configure the handler when the application is built.
+    public function register(): void {}
+
+    // Errors of these classes (or subclasses) stop queued job retries.
+    public function dontRetry(vec<classname<\Throwable>> $exceptions): this {
+        foreach ($exceptions as $exception)
+            if (!C\contains($this->dontRetry, $exception))
+                $this->dontRetry[] = $exception;
+        return $this;
+    }
+
+    public function dontRetryWhen(
+        (function(\Throwable): bool) $dontRetryWhen,
+    ): this {
+        $this->dontRetryCallbacks[] = $dontRetryWhen;
+        return $this;
+    }
+
+    public function shouldStopRetries(\Throwable $e): bool {
+        foreach ($this->dontRetry as $type)
+            if (self::isA($e, $type)) return true;
+        return C\any($this->dontRetryCallbacks, $callback ==> $callback($e));
+    }
+
+    // Samples reported errors: a callback returns a Lottery for the errors
+    // it throttles and null for the rest, where Laravel reads the error
+    // class from the closure's parameter type. Laravel's RateLimiter
+    // limits are not offered: the rate limiter is asynchronous and the
+    // handler decides synchronously.
+    public function throttleUsing(
+        (function(\Throwable): ?\Illuminate\Support\Lottery) $throttleUsing,
+    ): this {
+        $this->throttleCallbacks[] = $throttleUsing;
+        return $this;
+    }
+
+    protected function throttle(\Throwable $e): ?\Illuminate\Support\Lottery {
+        foreach ($this->throttleCallbacks as $callback) {
+            $response = $callback($e);
             if ($response is nonnull) return $response;
         }
         return null;
     }
+
+    public function contextForException(
+        \Illuminate\Http\Request $request,
+        \Throwable $e,
+    ): dict<string, mixed> {
+        return $this->buildExceptionContext($request, $e);
+    }
+
+    private function statusFor(\Throwable $e): int {
+        if ($e is HttpResponseException) return $e->getResponse()->status;
+        if ($e is AuthorizationException) return $e->status() ?? 403;
+        if ($e is \Illuminate\Auth\AuthenticationException) return 401;
+        if ($e is RecordsNotFoundException) return 404;
+        if ($e is ValidationException)
+            return $e->getResponse()?->status ?? $e->status;
+        if ($e is ThrottleRequestsException) return $e->getStatusCode();
+        return $e is \Hacklar\HttpError ? $e->status : 500;
+    }
+
+    // Turns framework errors into HTTP errors before default rendering.
+    protected function prepareException(\Throwable $e): \Throwable {
+        $previous = $e is \Exception ? $e : null;
+        if ($e is ModelNotFoundException)
+            return new \Hacklar\HttpError(
+                404,
+                $e->getMessage(),
+                dict[],
+                $previous,
+            );
+        if ($e is AuthorizationException)
+            return new \Hacklar\HttpError(
+                $e->status() ?? 403,
+                $e->getMessage(),
+                dict[],
+                $previous,
+            );
+        if ($e is RecordsNotFoundException)
+            return new \Hacklar\HttpError(404, 'Not found.', dict[], $previous);
+        return $e;
+    }
+
+    // The renderUsing() callbacks; the first response wins.
+    protected function renderViaCallbacks(
+        \Illuminate\Http\Request $request,
+        \Throwable $e,
+    ): ?\Illuminate\Http\Response {
+        foreach ($this->renderers as $render) {
+            $response = $render($request, $e);
+            if ($response is nonnull) return $response;
+        }
+        return null;
+    }
+
     public function handle(
         \Illuminate\Http\Request $request,
-        \Throwable $error,
+        \Throwable $e,
     ): \Illuminate\Http\Response {
-        $this->rethrowUnlessHandled($request, $error);
-        $error = $this->mapException($error);
-        $status = $this->report($request, $error);
-        $response = $this->custom($request, $error) ??
-            \HH\Asio\join($this->defaultResponse($request, $error, $status));
-        return Precognition::prepareResponse($request, $response);
-    }
-    public async function handleAsync(
-        \Illuminate\Http\Request $request,
-        \Throwable $error,
-    ): Awaitable<\Illuminate\Http\Response> {
-        $this->rethrowUnlessHandled($request, $error);
-        $error = $this->mapException($error);
-        $status = $this->report($request, $error);
-        $response = await $this->renderAsync($request, $error, $status);
+        $this->rethrowUnlessHandled($request, $e);
+        $e = $this->mapException($e);
+        $this->report($request, $e);
+        $response = $this->renderViaCallbacks($request, $e);
+        $response = $response is nonnull
+            ? $this->finalizeRenderedResponse($request, $response, $e)
+            : \HH\Asio\join($this->renderDefault($request, $e));
         return Precognition::prepareResponse($request, $response);
     }
 
-    private async function renderAsync(
+    public async function handleAsync(
         \Illuminate\Http\Request $request,
-        \Throwable $error,
-        int $status,
+        \Throwable $e,
     ): Awaitable<\Illuminate\Http\Response> {
-        $custom = $this->custom($request, $error);
-        if ($custom is nonnull) return $custom;
+        $this->rethrowUnlessHandled($request, $e);
+        $e = $this->mapException($e);
+        $this->report($request, $e);
+        $response = $this->renderViaCallbacks($request, $e);
+        if ($response is null)
+            $response =
+                await $this->renderExceptionWithCustomRenderer($request, $e);
+        if ($response is null) {
+            $response = await $this->renderDefault($request, $e);
+        } else {
+            $response =
+                $this->finalizeRenderedResponse($request, $response, $e);
+        }
+        return Precognition::prepareResponse($request, $response);
+    }
+
+    // The renderAsyncUsing() renderers, given the response status; a
+    // renderer that throws is logged and skipped. Laravel's version hands
+    // the error to a registered ExceptionRenderer.
+    protected async function renderExceptionWithCustomRenderer(
+        \Illuminate\Http\Request $request,
+        \Throwable $e,
+    ): Awaitable<?\Illuminate\Http\Response> {
+        $status = $this->statusFor($e);
         foreach ($this->asyncRenderers as $render) {
             try {
-                $response = await $render($request, $error, $status);
+                $response = await $render($request, $e, $status);
                 if ($response is nonnull) return $response;
             } catch (\Throwable $failure) {
-                ($request->logger ?? $this->logger)?->log(
-                    \Hacklar\LogLevel::WARNING,
-                    'Custom error renderer failed',
-                    dict['exception' => \get_class($failure)],
-                );
+                $this->newLogger($request)
+                    ?->log(
+                        \Hacklar\LogLevel::WARNING,
+                        'Custom error renderer failed',
+                        dict['exception' => \get_class($failure)],
+                    );
             }
         }
-        return await $this->defaultResponse($request, $error, $status);
+        return null;
     }
+
     public async function renderValidationRedirect(
         \Illuminate\Http\Request $request,
         ValidationException $error,
@@ -456,76 +587,213 @@ final class Handler {
             !Str\starts_with($request->path, '/api/');
     }
 
-    private async function defaultResponse(
+    private async function renderDefault(
         \Illuminate\Http\Request $request,
-        \Throwable $error,
-        int $status,
+        \Throwable $e,
     ): Awaitable<\Illuminate\Http\Response> {
-        if ($error is HttpResponseException) return $error->getResponse();
-        $html = !$this->shouldReturnJson($request, $error);
-        if ($error is \Illuminate\Auth\AuthenticationException) {
-            // Laravel's unauthenticated(): browsers go to the login page,
-            // remembering the intended URL.
-            $redirect = $error->redirectTo($request);
-            if ($redirect is nonnull && $html && !$request->expectsJson())
-                return \Illuminate\Routing\UrlGenerator::localTarget(
-                    $request,
-                    $redirect,
-                ) ===
-                    $redirect
-                    ? \Hacklar\BrowserAuth::redirect($request, $redirect, true)
-                    : new \Illuminate\Http\RedirectResponse($redirect, 302);
+        if ($e is HttpResponseException) {
+            $response = $e->getResponse();
+        } else if ($e is \Illuminate\Auth\AuthenticationException) {
+            $response = await $this->unauthenticated($request, $e);
+        } else if ($e is ValidationException) {
+            $response =
+                await $this->convertValidationExceptionToResponse($e, $request);
+        } else {
+            $response = await $this->renderExceptionResponse($request, $e);
         }
-        if ($error is ValidationException) {
-            $response = $error->getResponse();
-            if ($response is nonnull) return $response;
-            $redirect = $error->redirectTo;
-            if ($redirect is nonnull && $html && !$request->expectsJson()) {
-                return $this->validationRedirect($request, $error, $redirect);
-            }
-        }
-        $json = $this->convertExceptionToArray($error, $status);
-        $message = (string)($json['message'] ?? '');
-        if ($html) {
-            $response = await \Hacklar\View::page(
-                new \Laravel\Head\Head((string)$status),
-                <main><h1>{$status}</h1><p>{$message}</p></main>,
-            );
-            $response->status = $status;
-        } else $response = \Illuminate\Http\Response::json($json, $status);
-        $headers = dict[];
-        if ($this->isHttpException($error)) {
-            if ($error is ThrottleRequestsException) {
-                $headers = $error->getHeaders();
-            } else if ($error is \Hacklar\HttpError) {
-                $headers = $error->headers;
-            }
-        }
-        foreach ($headers as $key => $value)
-            $response->headers[$key] = $value;
-        $response->headers['Cache-Control'] = 'no-store';
-        $response->headers['X-Content-Type-Options'] = 'nosniff';
-        return $this->finalizeRenderedResponse($request, $response, $error);
+        return $this->finalizeRenderedResponse($request, $response, $e);
     }
 
-    private function validationRedirect(
+    protected function renderExceptionResponse(
         \Illuminate\Http\Request $request,
-        ValidationException $error,
-        string $url,
+        \Throwable $e,
+    ): Awaitable<\Illuminate\Http\Response> {
+        $e = $this->prepareException($e);
+        if ($this->shouldReturnJson($request, $e))
+            return async {
+                return $this->prepareJsonResponse($request, $e);
+            };
+        return $this->prepareResponse($request, $e);
+    }
+
+    // Browsers go to the login page, remembering the intended URL; other
+    // clients get the default 401 response. Laravel answers browsers
+    // without a login route with an empty 401.
+    protected async function unauthenticated(
+        \Illuminate\Http\Request $request,
+        \Illuminate\Auth\AuthenticationException $exception,
+    ): Awaitable<\Illuminate\Http\Response> {
+        $redirect = $exception->redirectTo($request);
+        if (
+            $redirect is nonnull &&
+            !$this->shouldReturnJson($request, $exception) &&
+            !$request->expectsJson()
+        )
+            return \Illuminate\Routing\UrlGenerator::localTarget(
+                $request,
+                $redirect,
+            ) ===
+                $redirect
+                ? \Hacklar\BrowserAuth::redirect($request, $redirect, true)
+                : new \Illuminate\Http\RedirectResponse($redirect, 302);
+        return await $this->renderExceptionResponse($request, $exception);
+    }
+
+    // The exception's own response, a JSON error list, or a redirect back
+    // with the errors flashed. Without a redirect target a browser gets the
+    // HTML error page where Laravel redirects to the previous URL.
+    protected async function convertValidationExceptionToResponse(
+        ValidationException $e,
+        \Illuminate\Http\Request $request,
+    ): Awaitable<\Illuminate\Http\Response> {
+        $response = $e->getResponse();
+        if ($response is nonnull) return $response;
+        if ($this->shouldReturnJson($request, $e))
+            return $this->invalidJson($request, $e);
+        if ($e->redirectTo is nonnull && !$request->expectsJson())
+            return $this->invalid($request, $e);
+        return await $this->renderExceptionResponse($request, $e);
+    }
+
+    protected function invalid(
+        \Illuminate\Http\Request $request,
+        ValidationException $exception,
     ): \Illuminate\Http\Response {
-        $response = new \Illuminate\Http\RedirectResponse($url, 302, dict[
-            'Cache-Control' => 'no-store',
-            'X-Content-Type-Options' => 'nosniff',
-        ]);
+        $response = new \Illuminate\Http\RedirectResponse(
+            $exception->redirectTo ??
+                \Illuminate\Routing\UrlGenerator::previous($request),
+            302,
+            dict[
+                'Cache-Control' => 'no-store',
+                'X-Content-Type-Options' => 'nosniff',
+            ],
+        );
         $session = $request->session;
         if ($session is nonnull) {
             $request->flashExcept(vec($this->dontFlash));
             $stored = $session->get('errors');
             $bags = $stored is dict<_, _> ? $stored : dict[];
             $bag = $request->input('_error_bag');
-            $bags[$bag is string ? $bag : $error->errorBag] = $error->errors();
+            $bags[$bag is string ? $bag : $exception->errorBag] =
+                $exception->errors();
             $session->flash('errors', $bags);
         }
+        return $response;
+    }
+
+    protected function invalidJson(
+        \Illuminate\Http\Request $_request,
+        ValidationException $exception,
+    ): \Illuminate\Http\Response {
+        return $this->withErrorHeaders(
+            $exception,
+            \Illuminate\Http\Response::json(
+                dict[
+                    'message' => $exception->getMessage(),
+                    'errors' => $exception->errors(),
+                ],
+                $exception->status,
+            ),
+        );
+    }
+
+    protected function prepareJsonResponse(
+        \Illuminate\Http\Request $_request,
+        \Throwable $e,
+    ): \Illuminate\Http\Response {
+        $status = $this->statusFor($e);
+        return $this->withErrorHeaders(
+            $e,
+            \Illuminate\Http\Response::json(
+                $this->convertExceptionToArray($e, $status),
+                $status,
+            ),
+        );
+    }
+
+    // The HTML error page. Laravel shows the debug renderer for non-HTTP
+    // errors in debug mode; here debug mode shows the message on the page.
+    protected function prepareResponse(
+        \Illuminate\Http\Request $request,
+        \Throwable $e,
+    ): Awaitable<\Illuminate\Http\Response> {
+        return $this->renderHttpException($request, $e);
+    }
+
+    // Renders the error page view, falling back to a plain page when the
+    // view fails, as Laravel does.
+    protected async function renderHttpException(
+        \Illuminate\Http\Request $request,
+        \Throwable $e,
+    ): Awaitable<\Illuminate\Http\Response> {
+        $status = $this->statusFor($e);
+        $message = (string)(
+            $this->convertExceptionToArray($e, $status)['message'] ?? ''
+        );
+        try {
+            $response = await \Hacklar\View::page(
+                new \Laravel\Head\Head((string)$status),
+                <main><h1>{$status}</h1><p>{$message}</p></main>,
+            );
+            $response->status = $status;
+        } catch (\Throwable $failure) {
+            if ($this->debug) throw $failure;
+            $this->report($request, $failure);
+            $response = $this->convertExceptionToResponse($e);
+        }
+        return $this->withErrorHeaders($e, $response);
+    }
+
+    protected function convertExceptionToResponse(
+        \Throwable $e,
+    ): \Illuminate\Http\Response {
+        return new \Illuminate\Http\Response(
+            $this->renderExceptionContent($e),
+            $this->statusFor($e),
+            dict['Content-Type' => 'text/html; charset=UTF-8'],
+        );
+    }
+
+    protected function renderExceptionContent(\Throwable $e): string {
+        $status = $this->statusFor($e);
+        $message = (string)(
+            $this->convertExceptionToArray($e, $status)['message'] ?? ''
+        );
+        return '<!doctype html><title>'.
+            $status.
+            '</title><h1>'.
+            $status.
+            '</h1><p>'.
+            \htmlspecialchars($message, \ENT_QUOTES).
+            '</p>';
+    }
+
+    // Writes the error to the console, as Laravel's renderForConsole.
+    public async function renderForConsole(
+        \Illuminate\Console\OutputStyle $output,
+        \Throwable $e,
+    ): Awaitable<void> {
+        await $output->error(
+            \get_class($e).
+            ($e->getMessage() === '' ? '' : ': '.$e->getMessage()),
+        );
+    }
+
+    // Adds an HTTP error's headers and the no-store and nosniff headers.
+    private function withErrorHeaders(
+        \Throwable $e,
+        \Illuminate\Http\Response $response,
+    ): \Illuminate\Http\Response {
+        $headers = dict[];
+        if ($e is ThrottleRequestsException && $this->isHttpException($e)) {
+            $headers = $e->getHeaders();
+        } else if ($e is \Hacklar\HttpError) {
+            $headers = $e->headers;
+        }
+        foreach ($headers as $key => $value)
+            $response->headers[$key] = $value;
+        $response->headers['Cache-Control'] = 'no-store';
+        $response->headers['X-Content-Type-Options'] = 'nosniff';
         return $response;
     }
 }

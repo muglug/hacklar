@@ -69,6 +69,13 @@ final class Exceptions extends Facade {
         return static::getFacadeRoot()->buildContextUsing($contextCallback);
     }
 
+    public static function contextForException(
+        \Illuminate\Http\Request $request,
+        \Throwable $e,
+    ): dict<string, mixed> {
+        return static::getFacadeRoot()->contextForException($request, $e);
+    }
+
     public static function dontFlash(
         \Illuminate\Support\Traits\DataKeys $attributes,
     ): \Illuminate\Foundation\Exceptions\Handler {
@@ -92,18 +99,30 @@ final class Exceptions extends Facade {
         return static::getFacadeRoot()->dontReportWhen($dontReportWhen);
     }
 
+    public static function dontRetry(
+        vec<classname<\Throwable>> $exceptions,
+    ): \Illuminate\Foundation\Exceptions\Handler {
+        return static::getFacadeRoot()->dontRetry($exceptions);
+    }
+
+    public static function dontRetryWhen(
+        (function(\Throwable): bool) $dontRetryWhen,
+    ): \Illuminate\Foundation\Exceptions\Handler {
+        return static::getFacadeRoot()->dontRetryWhen($dontRetryWhen);
+    }
+
     public static function handle(
         \Illuminate\Http\Request $request,
-        \Throwable $error,
+        \Throwable $e,
     ): \Illuminate\Http\Response {
-        return static::getFacadeRoot()->handle($request, $error);
+        return static::getFacadeRoot()->handle($request, $e);
     }
 
     public static function handleAsync(
         \Illuminate\Http\Request $request,
-        \Throwable $error,
+        \Throwable $e,
     ): Awaitable<\Illuminate\Http\Response> {
-        return static::getFacadeRoot()->handleAsync($request, $error);
+        return static::getFacadeRoot()->handleAsync($request, $e);
     }
 
     public static function handlesExceptions(): bool {
@@ -120,6 +139,10 @@ final class Exceptions extends Facade {
         return static::getFacadeRoot()->isDebugging();
     }
 
+    public static function isReporting(\Throwable $e): bool {
+        return static::getFacadeRoot()->isReporting($e);
+    }
+
     public static function level(
         classname<\Throwable> $type,
         \Hacklar\LogLevel $level,
@@ -131,6 +154,10 @@ final class Exceptions extends Facade {
         (function(\Throwable): \Throwable) $from,
     ): \Illuminate\Foundation\Exceptions\Handler {
         return static::getFacadeRoot()->map($from);
+    }
+
+    public static function register(): void {
+        static::getFacadeRoot()->register();
     }
 
     public static function render(
@@ -150,6 +177,13 @@ final class Exceptions extends Facade {
         \Hacklar\AsyncErrorRenderer $render,
     ): void {
         static::getFacadeRoot()->renderAsyncUsing($render);
+    }
+
+    public static function renderForConsole(
+        \Illuminate\Console\OutputStyle $output,
+        \Throwable $e,
+    ): Awaitable<void> {
+        return static::getFacadeRoot()->renderForConsole($output, $e);
     }
 
     public static function renderUsing(\Hacklar\ErrorRenderer $render): void {
@@ -172,15 +206,15 @@ final class Exceptions extends Facade {
 
     public static function report(
         \Illuminate\Http\Request $request,
-        \Throwable $error,
+        \Throwable $e,
     ): int {
         $fake = static::resolvedFake<
             \Illuminate\Support\Testing\Fakes\ExceptionHandlerFake,
         >();
         if ($fake is nonnull) {
-            return $fake->report($request, $error);
+            return $fake->report($request, $e);
         }
-        return static::getFacadeRoot()->report($request, $error);
+        return static::getFacadeRoot()->report($request, $e);
     }
 
     public static function reportUsing(\Hacklar\ErrorReporter $report): void {
@@ -215,10 +249,20 @@ final class Exceptions extends Facade {
         return static::getFacadeRoot()->shouldReport($e);
     }
 
+    public static function shouldStopRetries(\Throwable $e): bool {
+        return static::getFacadeRoot()->shouldStopRetries($e);
+    }
+
     public static function stopIgnoring(
         classname<\Throwable> $exceptions,
     ): \Illuminate\Foundation\Exceptions\Handler {
         return static::getFacadeRoot()->stopIgnoring($exceptions);
+    }
+
+    public static function throttleUsing(
+        (function(\Throwable): ?\Illuminate\Support\Lottery) $throttleUsing,
+    ): \Illuminate\Foundation\Exceptions\Handler {
+        return static::getFacadeRoot()->throttleUsing($throttleUsing);
     }
 
     public static function withHandling(): void {
