@@ -130,23 +130,21 @@ trait QueriesRelationships<TFields, TModel> {
     public function whereBelongsTo<TRelatedFields, TRelated, TResult>(
         TRelated $related,
         AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
-            $relation,
+            $relationshipName,
+        string $boolean = 'and',
     ): this {
-        return $this->whereHas(
-            $relation,
-            self::relatedKeyScope<TRelatedFields, TRelated>($related),
-        );
+        $scope = self::relatedKeyScope<TRelatedFields, TRelated>($related);
+        return $boolean === 'or'
+            ? $this->orWhereHas($relationshipName, $scope)
+            : $this->whereHas($relationshipName, $scope);
     }
 
     public function orWhereBelongsTo<TRelatedFields, TRelated, TResult>(
         TRelated $related,
         AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
-            $relation,
+            $relationshipName,
     ): this {
-        return $this->orWhereHas(
-            $relation,
-            self::relatedKeyScope<TRelatedFields, TRelated>($related),
-        );
+        return $this->whereBelongsTo($related, $relationshipName, 'or');
     }
 
     // Laravel's whereAttachedTo: rows attached to the related model through
@@ -154,17 +152,18 @@ trait QueriesRelationships<TFields, TModel> {
     public function whereAttachedTo<TRelatedFields, TRelated, TResult>(
         TRelated $related,
         AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
-            $relation,
+            $relationshipName,
+        string $boolean = 'and',
     ): this {
-        return $this->whereBelongsTo($related, $relation);
+        return $this->whereBelongsTo($related, $relationshipName, $boolean);
     }
 
     public function orWhereAttachedTo<TRelatedFields, TRelated, TResult>(
         TRelated $related,
         AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
-            $relation,
+            $relationshipName,
     ): this {
-        return $this->orWhereBelongsTo($related, $relation);
+        return $this->whereBelongsTo($related, $relationshipName, 'or');
     }
 
     private static function relatedKeyScope<TRelatedFields, TRelated>(

@@ -746,13 +746,13 @@ trait ForwardsModelQueries<TFields, TModel> {
             TRelatedFields,
             TRelated,
             TMethodResult,
-        > $relation,
+        > $relationshipName,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
         return static::forwardedQuery()->orWhereAttachedTo<
             TRelatedFields,
             TRelated,
             TMethodResult,
-        >($related, $relation);
+        >($related, $relationshipName);
     }
 
     <<__NeedsConcrete>>
@@ -774,13 +774,13 @@ trait ForwardsModelQueries<TFields, TModel> {
             TRelatedFields,
             TRelated,
             TMethodResult,
-        > $relation,
+        > $relationshipName,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
         return static::forwardedQuery()->orWhereBelongsTo<
             TRelatedFields,
             TRelated,
             TMethodResult,
-        >($related, $relation);
+        >($related, $relationshipName);
     }
 
     <<__NeedsConcrete>>
@@ -1647,13 +1647,14 @@ trait ForwardsModelQueries<TFields, TModel> {
             TRelatedFields,
             TRelated,
             TMethodResult,
-        > $relation,
+        > $relationshipName,
+        string $boolean = 'and',
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
         return static::forwardedQuery()->whereAttachedTo<
             TRelatedFields,
             TRelated,
             TMethodResult,
-        >($related, $relation);
+        >($related, $relationshipName, $boolean);
     }
 
     <<__NeedsConcrete>>
@@ -1675,13 +1676,14 @@ trait ForwardsModelQueries<TFields, TModel> {
             TRelatedFields,
             TRelated,
             TMethodResult,
-        > $relation,
+        > $relationshipName,
+        string $boolean = 'and',
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
         return static::forwardedQuery()->whereBelongsTo<
             TRelatedFields,
             TRelated,
             TMethodResult,
-        >($related, $relation);
+        >($related, $relationshipName, $boolean);
     }
 
     <<__NeedsConcrete>>

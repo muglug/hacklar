@@ -640,13 +640,13 @@ trait ForwardsRelationQueries<
             TRelatedFields,
             TRelated,
             TMethodResult,
-        > $relation,
+        > $relationshipName,
     ): this {
         $this->getQuery()->orWhereAttachedTo<
             TRelatedFields,
             TRelated,
             TMethodResult,
-        >($related, $relation);
+        >($related, $relationshipName);
         return $this;
     }
 
@@ -664,13 +664,13 @@ trait ForwardsRelationQueries<
             TRelatedFields,
             TRelated,
             TMethodResult,
-        > $relation,
+        > $relationshipName,
     ): this {
         $this->getQuery()->orWhereBelongsTo<
             TRelatedFields,
             TRelated,
             TMethodResult,
-        >($related, $relation);
+        >($related, $relationshipName);
         return $this;
     }
 
@@ -1402,13 +1402,14 @@ trait ForwardsRelationQueries<
             TRelatedFields,
             TRelated,
             TMethodResult,
-        > $relation,
+        > $relationshipName,
+        string $boolean = 'and',
     ): this {
         $this->getQuery()->whereAttachedTo<
             TRelatedFields,
             TRelated,
             TMethodResult,
-        >($related, $relation);
+        >($related, $relationshipName, $boolean);
         return $this;
     }
 
@@ -1426,13 +1427,14 @@ trait ForwardsRelationQueries<
             TRelatedFields,
             TRelated,
             TMethodResult,
-        > $relation,
+        > $relationshipName,
+        string $boolean = 'and',
     ): this {
         $this->getQuery()->whereBelongsTo<
             TRelatedFields,
             TRelated,
             TMethodResult,
-        >($related, $relation);
+        >($related, $relationshipName, $boolean);
         return $this;
     }
 

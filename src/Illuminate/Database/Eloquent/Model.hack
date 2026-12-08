@@ -1157,6 +1157,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
     }
 
     private static keyset<string> $booted = keyset[];
+    private static keyset<string> $booting = keyset[];
     private static dict<string, vec<(function(): void)>> $bootedCallbacks =
         dict[];
     private static dict<
@@ -1170,15 +1171,26 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
     // out: model events are dispatched asynchronously and a constructor is
     // synchronous.
     protected function bootIfNotBooted(): void {
-        $class = static::class;
+        $class = nameof static;
         if (C\contains_key(self::$booted, $class)) return;
+        if (C\contains_key(self::$booting, $class))
+            throw new \LogicException(
+                'The ['.
+                nameof self.
+                '::bootIfNotBooted] method may not be called on model ['.
+                $class.
+                '] while it is being booted.',
+            );
+        self::$booting[] = $class;
+        try {
+            static::booting();
+            static::boot();
+        } finally {
+            unset(self::$booting[$class]);
+        }
         self::$booted[] = $class;
-        static::booting();
-        static::boot();
         static::booted();
-        $callbacks = self::$bootedCallbacks[$class] ?? vec[];
-        unset(self::$bootedCallbacks[$class]);
-        foreach ($callbacks as $callback)
+        foreach (self::$bootedCallbacks[$class] ?? vec[] as $callback)
             $callback();
     }
 
@@ -1196,14 +1208,12 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
     // Runs after the class boots; models override it to register events.
     protected static function booted(): void {}
 
-    // Runs the callback once the class has booted: now, if it has.
+    // Queues a callback to run when the class finishes booting, as Laravel
+    // does: one queued after the class has booted runs only if
+    // clearBootedModels() makes it boot again.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     protected static function whenBooted((function(): void) $callback): void {
-        $class = static::class;
-        if (C\contains_key(self::$booted, $class)) {
-            $callback();
-            return;
-        }
+        $class = nameof static;
         self::$bootedCallbacks[$class] ??= vec[];
         self::$bootedCallbacks[$class][] = $callback;
     }
@@ -1213,6 +1223,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
     public static function clearBootedModels(): void {
         self::$booted = keyset[];
         self::$bootedCallbacks = dict[];
+        self::$classAttributes = dict[];
     }
 
     // Laravel's resolveRelationUsing: a relation defined at runtime. The
@@ -1224,7 +1235,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
         string $name,
         (function(\HackCompat\Database\EloquentModel): mixed) $callback,
     ): void {
-        $class = static::class;
+        $class = nameof static;
         self::$relationResolvers[$class] ??= dict[];
         self::$relationResolvers[$class][$name] = $callback;
     }
@@ -1345,7 +1356,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
         return $this;
     }
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function loadCount(
         \Hacklar\AggregateRelation<TModel> ...$relations
     ): Awaitable<this> {
@@ -1354,7 +1365,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
         );
     }
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function loadExists(
         \Hacklar\AggregateRelation<TModel> ...$relations
     ): Awaitable<this> {
@@ -1363,17 +1374,17 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
         );
     }
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function loadSum<TRelatedFields, TRelated, TResult, T as ?num>(
         \Hacklar\AggregateRelationLabel<
             TModel,
             TRelatedFields,
             TRelated,
             TResult,
-        > $relation,
+        > $relations,
         \HH\MemberOf<TRelatedFields, \Hacklar\Column<T>> $column,
     ): Awaitable<this> {
-        return $this->loadAggregate($relation->sum($column));
+        return $this->loadAggregate($relations->sum($column));
     }
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
@@ -1383,13 +1394,13 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
             TRelatedFields,
             TRelated,
             TResult,
-        > $relation,
+        > $relations,
         \HH\MemberOf<TRelatedFields, \Hacklar\Column<T>> $column,
     ): Awaitable<this> {
-        return $this->loadAggregate($relation->avg($column));
+        return $this->loadAggregate($relations->avg($column));
     }
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function loadMin<
         TRelatedFields,
         TRelated,
@@ -1401,13 +1412,13 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
             TRelatedFields,
             TRelated,
             TResult,
-        > $relation,
+        > $relations,
         \HH\MemberOf<TRelatedFields, \Hacklar\Column<T>> $column,
     ): Awaitable<this> {
-        return $this->loadAggregate($relation->min($column));
+        return $this->loadAggregate($relations->min($column));
     }
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function loadMax<
         TRelatedFields,
         TRelated,
@@ -1419,14 +1430,14 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
             TRelatedFields,
             TRelated,
             TResult,
-        > $relation,
+        > $relations,
         \HH\MemberOf<TRelatedFields, \Hacklar\Column<T>> $column,
     ): Awaitable<this> {
-        return $this->loadAggregate($relation->max($column));
+        return $this->loadAggregate($relations->max($column));
     }
 
     // Runs the callback without touching the owners of this class's models.
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public static function withoutTouching<T>(
         (function(): Awaitable<T>) $callback,
     ): Awaitable<T> {
