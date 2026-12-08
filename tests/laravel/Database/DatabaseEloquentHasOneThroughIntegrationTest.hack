@@ -217,6 +217,24 @@ final class DatabaseEloquentHasOneThroughIntegrationTest extends TestCase {
         );
     }
 
+    // Added: make() and create() forward to the related query, without
+    // the intermediate keys, as Laravel's __call does.
+    public async function testMakeAndCreateForwardToTheRelatedQuery(
+    ): Awaitable<void> {
+        $db = await self::seedData();
+        $position = await Models\RelPosition::query($db)->firstOrFail();
+        $made = $position->contract()
+            ->make(shape('id' => 5, 'user_id' => 1, 'title' => 'Made'));
+        self::assertFalse($made->exists);
+        $created = await $position->contract()
+            ->forceCreate(shape('id' => 6, 'user_id' => 9, 'title' => 'Made'));
+        self::assertTrue($created->exists);
+        self::assertSame(
+            9,
+            (await Models\RelContract::query($db)->findOrFail(6))->user_id,
+        );
+    }
+
     private static async function position(
         Connection $db,
         int $id,

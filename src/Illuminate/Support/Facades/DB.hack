@@ -102,12 +102,35 @@ final class DB extends Facade {
             static::getFacadeRoot()->connection()->writer()->beginTransaction();
     }
 
+    public static function build(
+        \Illuminate\Database\ConnectionConfig $config,
+    ): Awaitable<\Hacklar\ReadWriteConnection> {
+        return static::getFacadeRoot()->build($config);
+    }
+
+    public static function calculateDynamicConnectionName(
+        \Illuminate\Database\ConnectionConfig $config,
+    ): string {
+        return
+            \Illuminate\Database\DatabaseManager::calculateDynamicConnectionName(
+                $config,
+            );
+    }
+
     public static function close(): Awaitable<void> {
         return static::getFacadeRoot()->connection()->writer()->close();
     }
 
     public static function commit(): Awaitable<void> {
         return static::getFacadeRoot()->connection()->writer()->commit();
+    }
+
+    public static function connectUsing(
+        string $name,
+        \Illuminate\Database\ConnectionConfig $config,
+        bool $force = false,
+    ): Awaitable<\Hacklar\ReadWriteConnection> {
+        return static::getFacadeRoot()->connectUsing($name, $config, $force);
     }
 
     public static function connection(
@@ -158,8 +181,19 @@ final class DB extends Facade {
         return static::getFacadeRoot()->connection()->execute($sql);
     }
 
+    public static function extend(
+        string $name,
+        \Illuminate\Database\ConnectionExtension $resolver,
+    ): void {
+        static::getFacadeRoot()->extend($name, $resolver);
+    }
+
     public static function flushQueryLog(): void {
         static::getFacadeRoot()->connection()->writer()->flushQueryLog();
+    }
+
+    public static function forgetExtension(string $name): void {
+        static::getFacadeRoot()->forgetExtension($name);
     }
 
     public static function forgetRecordModificationState(): void {
@@ -257,7 +291,7 @@ final class DB extends Facade {
             static::getFacadeRoot()->connection()->writer()->getRawQueryLog();
     }
 
-    public static function getRawReadPdo(): \Hacklar\Driver {
+    public static function getRawReadPdo(): ?\Hacklar\Driver {
         return static::getFacadeRoot()->connection()->writer()->getRawReadPdo();
     }
 
@@ -364,6 +398,12 @@ final class DB extends Facade {
         return static::getFacadeRoot()->connection()->writer()->owns($tx);
     }
 
+    public static function parseConnectionName(
+        string $name,
+    ): (string, ?string) {
+        return static::getFacadeRoot()->parseConnectionName($name);
+    }
+
     public static function prepareBindings(
         vec<mixed> $bindings,
     ): vec<\HackCompat\Scalar> {
@@ -387,6 +427,17 @@ final class DB extends Facade {
         return static::getFacadeRoot()->purge($name);
     }
 
+    public static function query<TFields, TInsert, TUpdate, TModel>(
+        class<\Illuminate\Database\Eloquent\Model<
+            TFields,
+            TInsert,
+            TUpdate,
+            TModel,
+        >> $model,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::getFacadeRoot()->connection()->writer()->query($model);
+    }
+
     public static function raw(
         \Hacklar\Sql $value,
     ): \Illuminate\Database\Query\Expression {
@@ -401,8 +452,22 @@ final class DB extends Facade {
         return \Hacklar\ReadWriteConnection::read($db, $sql, $useWritePdo);
     }
 
-    public static function reconnect(): Awaitable<void> {
-        return static::getFacadeRoot()->connection()->writer()->reconnect();
+    public static function readsFromWriteConnection(): bool {
+        return static::getFacadeRoot()->connection()
+            ->writer()
+            ->readsFromWriteConnection();
+    }
+
+    public static function reconnect(
+        ?string $name = null,
+    ): Awaitable<\Hacklar\ReadWriteConnection> {
+        return static::getFacadeRoot()->reconnect($name);
+    }
+
+    public static function reconnectIfMissingConnection(): Awaitable<void> {
+        return static::getFacadeRoot()->connection()
+            ->writer()
+            ->reconnectIfMissingConnection();
     }
 
     public static function recordsHaveBeenModified(bool $value = true): void {
@@ -452,6 +517,21 @@ final class DB extends Facade {
     ): Awaitable<?\HackCompat\RawRow> {
         return
             static::getFacadeRoot()->connection()->writer()->selectOne($query);
+    }
+
+    public static function selectResultSets(
+        \Hacklar\Sql $query,
+        bool $useReadPdo = true,
+    ): Awaitable<vec<vec<\HackCompat\RawRow>>> {
+        return static::getFacadeRoot()->connection()
+            ->writer()
+            ->selectResultSets($query, $useReadPdo);
+    }
+
+    public static function setApplication(
+        \Illuminate\Container\Container $app,
+    ): \Illuminate\Database\DatabaseManager {
+        return static::getFacadeRoot()->setApplication($app);
     }
 
     public static function setDatabaseName(
@@ -504,6 +584,22 @@ final class DB extends Facade {
             ->setQueryGrammar($grammar);
     }
 
+    public static function setReadPdo(
+        ?\Illuminate\Database\Connection $reader,
+    ): \Illuminate\Database\Connection {
+        return static::getFacadeRoot()->connection()
+            ->writer()
+            ->setReadPdo($reader);
+    }
+
+    public static function setReadPdoConfig(
+        \Illuminate\Database\ConnectionConfig $config,
+    ): \Illuminate\Database\Connection {
+        return static::getFacadeRoot()->connection()
+            ->writer()
+            ->setReadPdoConfig($config);
+    }
+
     public static function setReadWriteType(
         ?string $readWriteType,
     ): \Illuminate\Database\Connection {
@@ -514,10 +610,8 @@ final class DB extends Facade {
 
     public static function setReconnector(
         \Illuminate\Database\Reconnector $reconnector,
-    ): \Illuminate\Database\Connection {
-        return static::getFacadeRoot()->connection()
-            ->writer()
-            ->setReconnector($reconnector);
+    ): void {
+        static::getFacadeRoot()->setReconnector($reconnector);
     }
 
     public static function setRecordModificationState(
@@ -568,6 +662,19 @@ final class DB extends Facade {
 
     public static function supportedDrivers(): vec<string> {
         return static::getFacadeRoot()->supportedDrivers();
+    }
+
+    public static function table<TFields, TInsert, TUpdate, TModel>(
+        class<\Illuminate\Database\Eloquent\Model<
+            TFields,
+            TInsert,
+            TUpdate,
+            TModel,
+        >> $model,
+        ?string $as = null,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return
+            static::getFacadeRoot()->connection()->writer()->table($model, $as);
     }
 
     public static function threadCount(): Awaitable<?int> {
@@ -631,11 +738,35 @@ final class DB extends Facade {
             ->useDefaultSchemaGrammar();
     }
 
+    public static function useWriteConnectionWhenReading(
+        bool $value = true,
+    ): \Illuminate\Database\Connection {
+        return static::getFacadeRoot()->connection()
+            ->writer()
+            ->useWriteConnectionWhenReading($value);
+    }
+
     public static function usingConnection<T>(
         string $name,
         (function(): Awaitable<T>) $callback,
     ): Awaitable<T> {
         return static::getFacadeRoot()->usingConnection($name, $callback);
+    }
+
+    public static function usingReadPdo<T>(
+        (function(\Illuminate\Database\Connection): Awaitable<T>) $callback,
+    ): Awaitable<T> {
+        return static::getFacadeRoot()->connection()
+            ->writer()
+            ->usingReadPdo($callback);
+    }
+
+    public static function usingWritePdo<T>(
+        (function(\Illuminate\Database\Connection): Awaitable<T>) $callback,
+    ): Awaitable<T> {
+        return static::getFacadeRoot()->connection()
+            ->writer()
+            ->usingWritePdo($callback);
     }
 
     public static function whenQueryingForLongerThan(
@@ -680,6 +811,14 @@ final class DB extends Facade {
     ): Awaitable<T> {
         return
             static::getFacadeRoot()->connection()->withSavepointIfNeeded($work);
+    }
+
+    public static function withoutAffectingStickiness<T>(
+        (function(\Illuminate\Database\Connection): Awaitable<T>) $callback,
+    ): Awaitable<T> {
+        return static::getFacadeRoot()->connection()
+            ->writer()
+            ->withoutAffectingStickiness($callback);
     }
 
     public static function withoutPretending<T>(

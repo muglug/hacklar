@@ -18,15 +18,18 @@ use type Illuminate\Database\Migrations\{DatabaseMigrationRepository, Migrator};
  * With DB_CONNECTION=mysql the tests run on the MySQL test database
  * (make test-mysql), where runs hold the advisory migration lock.
  *
+ * testMigrationsDefaultConnectionCanBeChanged resolves the second
+ * connection through Migrator::resolveConnectionsUsing(), and runs on
+ * SQLite alone. testMigrationsCanBeProperlySortedAcrossMultiplePaths sorts
+ * manifest records by ID with getMigrationFiles(), where upstream sorts
+ * files.
+ *
  * Left out:
- * - testMigrationsDefaultConnectionCanBeChanged,
- *   testMigrationsCanEachDefineConnection,
+ * - testMigrationsCanEachDefineConnection,
  *   testMigratorCannotChangeDefinedMigrationConnection and the
- *   testConnectionPriorToMigrationIsNotChanged* cases: a migrator is built
- *   on one connection, with no usingConnection(), setConnection() or
- *   per-migration connection.
- * - testMigrationsCanBeProperlySortedAcrossMultiplePaths: there are no
- *   files to sort; the manifest's order is the run order.
+ *   testConnectionPriorToMigrationIsNotChanged* cases: manifest records
+ *   name no connection of their own, and the migrator does not change the
+ *   resolver's default connection.
  */
 final class DatabaseMigratorIntegrationTest extends TestCase {
     private static \Hacklar\Dialect $dialect = \Hacklar\Dialect::SQLITE;
@@ -78,6 +81,55 @@ final class DatabaseMigratorIntegrationTest extends TestCase {
 
         self::assertStringContainsString('users', $ran[0]);
         self::assertStringContainsString('password_resets', $ran[1]);
+    }
+
+    public async function testMigrationsDefaultConnectionCanBeChanged(
+    ): Awaitable<void> {
+        list($migrator, $db) = await self::migrator();
+        if (self::$dialect !== \Hacklar\Dialect::SQLITE) return;
+        $second = await SQLiteConnector::open(':memory:');
+        Migrator::resolveConnectionsUsing(
+            $name ==> $name === 'sqlite2' ? $second : $db,
+        );
+        try {
+            $ran = await $migrator->usingConnection(
+                'sqlite2',
+                () ==> $migrator->runPending(
+                    migrations_one(self::$dialect, self::$prefix),
+                ),
+            );
+        } finally {
+            Migrator::resolveConnectionsUsing(null);
+        }
+
+        self::assertFalse(await self::hasTable($db, 'users'));
+        self::assertFalse(await self::hasTable($db, 'password_resets'));
+        self::assertTrue(await self::hasTable($second, 'users'));
+        self::assertTrue(await self::hasTable($second, 'password_resets'));
+        self::assertStringContainsString('users', $ran[0]);
+        self::assertStringContainsString('password_resets', $ran[1]);
+        self::assertSame($db, $migrator->resolveConnection());
+    }
+
+    public async function testMigrationsCanBeProperlySortedAcrossMultiplePaths(
+    ): Awaitable<void> {
+        list($migrator, $_) = await self::migrator();
+        $migrator->path(migrations_two(self::$dialect, self::$prefix));
+        self::assertSame(
+            vec[
+                '2014_10_12_000000_create_members_table',
+                '2014_10_13_000000_skipped_migration',
+                '2016_01_01_000000_create_users_table',
+                '2016_01_01_100000_create_password_resets_table',
+                '2016_01_01_200000_create_flights_table',
+            ],
+            Vec\keys(
+                $migrator->getMigrationFiles(Vec\concat(
+                    migrations_one(self::$dialect, self::$prefix),
+                    members_migrations(),
+                )),
+            ),
+        );
     }
 
     public async function testMigrationsCanBeRolledBack(): Awaitable<void> {

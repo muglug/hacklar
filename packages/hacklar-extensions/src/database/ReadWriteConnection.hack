@@ -29,7 +29,12 @@ final class ReadWriteConnection
     public function select(
         \Hacklar\Sql $sql,
     ): Awaitable<\HackCompat\QueryResult> {
-        $reader = $this->sticky && $this->wrote
+        // Reads pinned to the writer (usingWritePdo()) or inside one of
+        // its transactions stay on it, as do reads after a write when
+        // sticky.
+        $reader = ($this->sticky && $this->wrote) ||
+            $this->writer->readsFromWriteConnection() ||
+            $this->writer->transactionLevel() > 0
             ? $this->writer
             : ($this->reader ?? $this->writer);
         return $reader->execute($sql);

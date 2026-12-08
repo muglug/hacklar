@@ -38,10 +38,25 @@ type MigratorOptions = shape(
  * MySQL run holds a database-specific advisory lock, so concurrent migrators
  * apply each migration once. The output is plain text in the shape of
  * Laravel's console components, without colour.
+ *
+ * path() registers manifest records where Laravel registers a path, so
+ * packages can add theirs (ServiceProvider::loadMigrationsFrom()), and
+ * getMigrationFiles() merges them with the records given. setConnection()
+ * and usingConnection() switch to a named connection, the write side from
+ * the bound DatabaseManager unless resolveConnectionsUsing() set a
+ * resolver. Laravel's file loading (requireFiles(), resolvePath(),
+ * getFilesystem()) and the PostgreSQL direct connection are left out.
  */
 final class Migrator {
     protected ?\Illuminate\Console\OutputStyle $output = null;
     protected static keyset<string> $withoutMigrations = keyset[];
+    protected static ?(function(?string): Connection)
+        $connectionResolverCallback = null;
+    // The manifest records registered with path().
+    protected vec<\HackCompat\Migration> $paths = vec[];
+    // The name setConnection() chose, or null for the given connection.
+    protected ?string $connectionName = null;
+    private ?Connection $defaultConnection = null;
 
     public function __construct(
         protected MigrationRepositoryInterface $repository,
@@ -87,7 +102,10 @@ final class Migrator {
         return Vec\filter(
             $migrations,
             $migration ==> !C\contains_key($ran, $migration['id']) &&
-                !C\contains_key(static::$withoutMigrations, $migration['id']),
+                !C\contains_key(
+                    keyset($this->migrationsToSkip()),
+                    $migration['id'],
+                ),
         );
     }
 
@@ -241,24 +259,34 @@ final class Migrator {
                     await $this->info('Nothing to rollback.');
                     return vec[];
                 }
-                $batches = await $this->repository->getMigrationBatches();
                 $ran = Vec\reverse(await $this->repository->getRan());
                 if (C\is_empty($ran)) {
                     await $this->info('Nothing to rollback.');
                     return vec[];
                 }
-                $records = Vec\map(
-                    $ran,
-                    $id ==> shape('migration' => $id, 'batch' => $batches[$id]),
-                );
-                $rolledBack = await $this->rollbackMigrations(
-                    $records,
-                    $migrations,
-                    $options,
-                );
+                $rolledBack =
+                    await $this->resetMigrations($ran, $migrations, $pretend);
                 await $this->output?->writeln('');
                 return $rolledBack;
             },
+        );
+    }
+
+    // Rolls back the named migrations, in the order given.
+    protected async function resetMigrations(
+        vec<string> $ran,
+        vec<\HackCompat\Migration> $migrations,
+        bool $pretend = false,
+    ): Awaitable<vec<string>> {
+        $batches = await $this->repository->getMigrationBatches();
+        $records = Vec\map(
+            $ran,
+            $id ==> shape('migration' => $id, 'batch' => $batches[$id] ?? 0),
+        );
+        return await $this->rollbackMigrations(
+            $records,
+            $migrations,
+            shape('pretend' => $pretend),
         );
     }
 
@@ -293,8 +321,7 @@ final class Migrator {
                 new MigrationStarted($migration, $method, $name),
             );
             $startedAt = (float)\microtime(true);
-            foreach ($statements as $statement)
-                await $this->connection->statement($statement);
+            await $this->runMethod($this->connection, $migration, $method);
             $duration =
                 Math\round(((float)\microtime(true) - $startedAt) * 1000.0, 2);
             await $this->fireMigrationEvent(
@@ -307,6 +334,18 @@ final class Migrator {
             throw $e;
         }
         return MigrationResult::Success;
+    }
+
+    // Runs the migration's up or down statements on $connection.
+    protected async function runMethod(
+        Connection $connection,
+        \HackCompat\Migration $migration,
+        string $method,
+    ): Awaitable<void> {
+        foreach (
+            self::statementsFor($migration, $method) ?? vec[] as $statement
+        )
+            await $connection->statement($statement);
     }
 
     private static function optionsDict(
@@ -413,15 +452,123 @@ final class Migrator {
         static::$withoutMigrations = keyset($migrations);
     }
 
+    // The migration IDs withoutMigrations() leaves out.
+    protected function migrationsToSkip(): vec<string> {
+        return Vec\map(
+            vec(static::$withoutMigrations),
+            $migration ==> $this->getMigrationName($migration),
+        );
+    }
+
+    // Laravel's getMigrationClass(): the class name of a migration file's
+    // name, without its date prefix.
+    /* HAKANA_IGNORE[UnusedPrivateMethod] Laravel API. */
+    protected function getMigrationClass(string $migrationName): string {
+        return \Illuminate\Support\Str::studly(
+            Str\join(Vec\drop(Str\split($migrationName, '_'), 4), '_'),
+        );
+    }
+
+    // The manifest record with the migration's name, among the records
+    // path() registered, as Laravel resolves a migration from its file.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function resolve(string $file): \HackCompat\Migration {
+        $name = $this->getMigrationName($file);
+        $migration = C\find($this->paths, $one ==> $one['id'] === $name);
+        if ($migration is null)
+            throw new \InvalidArgumentException(
+                'Migration ['.$name.'] is not registered.',
+            );
+        return $migration;
+    }
+
+    // The records given and those path() registered, keyed by ID in ID
+    // order, as Laravel keys migration files by name.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function getMigrationFiles(
+        vec<\HackCompat\Migration> $migrations,
+    ): dict<string, \HackCompat\Migration> {
+        return Dict\sort_by_key(Dict\from_values(
+            Vec\concat($this->paths, $migrations),
+            $migration ==> $migration['id'],
+        ));
+    }
+
+    // Registers manifest records, as Laravel registers a migration path.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function path(vec<\HackCompat\Migration> $migrations): void {
+        $known = keyset(Vec\map($this->paths, $one ==> $one['id']));
+        foreach ($migrations as $migration)
+            if (!C\contains_key($known, $migration['id']))
+                $this->paths[] = $migration;
+    }
+
+    public function paths(): vec<\HackCompat\Migration> {
+        return $this->paths;
+    }
+
     // Laravel returns the connection name the migrator uses.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function getConnection(): string {
-        return $this->connection->getName();
+        return $this->connectionName ?? $this->connection->getName();
     }
 
-    /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
-    public function resolveConnection(?string $_connection = null): Connection {
-        return $this->connection;
+    // Switches to the named connection; null returns to the one the
+    // migrator was given.
+    public function setConnection(?string $name): void {
+        $default = $this->defaultConnection ?? $this->connection;
+        $this->defaultConnection = $default;
+        $this->repository->setSource($name);
+        $this->connectionName = $name;
+        $this->connection =
+            $name is null ? $default : $this->resolveConnection($name);
+    }
+
+    // Runs $callback on the named connection, then switches back.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public async function usingConnection<T>(
+        ?string $name,
+        (function(): Awaitable<T>) $callback,
+    ): Awaitable<T> {
+        $previous = $this->connectionName;
+        $previousConnection = $this->connection;
+        $this->setConnection($name);
+        try {
+            return await $callback();
+        } finally {
+            $this->repository->setSource($previous);
+            $this->connectionName = $previous;
+            $this->connection = $previousConnection;
+        }
+    }
+
+    // The named connection (the migrator's own when null), through the
+    // resolveConnectionsUsing() callback or the bound DatabaseManager.
+    public function resolveConnection(?string $name = null): Connection {
+        $resolver = static::$connectionResolverCallback;
+        if ($resolver is nonnull)
+            return $resolver($name ?? $this->connectionName);
+        if ($name is null) return $this->connection;
+        return \Illuminate\Container\Container::getInstance()
+            ->get<\Illuminate\Database\DatabaseManager>()
+            ->connection($name)
+            ->writer();
+    }
+
+    // Sets how connection names are resolved; null restores the default.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public static function resolveConnectionsUsing(
+        ?(function(?string): Connection) $callback,
+    ): void {
+        static::$connectionResolverCallback = $callback;
+    }
+
+    // The connection's schema grammar.
+    /* HAKANA_IGNORE[UnusedPrivateMethod] Laravel API. */
+    protected function getSchemaGrammar(
+        Connection $connection,
+    ): \Illuminate\Database\Schema\Grammars\Grammar {
+        return $connection->getSchemaGrammar();
     }
 
     public function getRepository(): MigrationRepositoryInterface {

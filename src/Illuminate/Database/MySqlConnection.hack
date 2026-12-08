@@ -5,7 +5,8 @@ use namespace HH\Lib\{Regex, Str};
 /**
  * Laravel's MySqlConnection. insert() does not record the last insert id,
  * since the result carries none; getLastInsertId() asks the server.
- * Laravel's olap() workload switch (SingleStore) is left out.
+ * olap() asks the server for its version (outside any pretend), where
+ * Laravel reads the PDO attribute, to tell whether it is Vitess.
  */
 <<__Sealed(MariaDbConnection::class)>>
 class MySqlConnection extends Connection {
@@ -39,6 +40,32 @@ class MySqlConnection extends Connection {
     public async function getLastInsertId(): Awaitable<?int> {
         $id = await $this->scalar(\Hacklar\Sql::raw('SELECT LAST_INSERT_ID()'));
         return $id is null ? null : \Hacklar\Value::integer($id);
+    }
+
+    // Runs $callback with Vitess's OLAP workload, then back to OLTP; other
+    // servers just run it.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public async function olap<T>(
+        (function(MySqlConnection): Awaitable<T>) $callback,
+    ): Awaitable<T> {
+        if (!await $this->withoutPretending(() ==> $this->isVitess()))
+            return await $callback($this);
+        await $this->setWorkload('olap');
+        try {
+            return await $callback($this);
+        } finally {
+            await $this->setWorkload('oltp');
+        }
+    }
+
+    // Sets the Vitess workload on the write and read connections.
+    protected async function setWorkload(string $workload): Awaitable<void> {
+        $query = \Hacklar\Sql::raw('set workload = ')
+            ->then(\Hacklar\Sql::literal($workload));
+        $pretending = $this->pretending();
+        await $this->execute($query);
+        $reader = $this->readPdo;
+        if (!$pretending && $reader is nonnull) await $reader->execute($query);
     }
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */

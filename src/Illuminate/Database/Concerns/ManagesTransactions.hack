@@ -28,6 +28,14 @@ type ManualSavepoint = shape('level' => int, 'callbacks' => int);
  * statement on the connection joins it, as every statement on Laravel's
  * PDO does. A level opened inside another is a savepoint named trans<N>.
  *
+ * A lost connection while beginning reconnects and begins again; one
+ * during commit or rollback marks the connection missing, so the next
+ * transaction reconnects first, as Laravel does by discarding its PDO.
+ * Those handlers run on the connection's serial queue, so a reconnector
+ * must not run statements on the connection itself. The rollback of a
+ * failed attempt happens before handleTransactionException() decides
+ * whether to retry, as the transaction scope owns it.
+ *
  * The transactions manager is optional, as in Laravel: when one is set it
  * records each level and afterCommit()/afterRollBack() register on it;
  * without one, afterCommit() registers on the open transaction (or runs
@@ -48,6 +56,10 @@ trait ManagesTransactions {
     abstract protected function newTransactionScope(): \Hacklar\Transaction;
     abstract protected function markBroken(): void;
     abstract protected function causedByConcurrencyError(\Throwable $e): bool;
+    abstract protected function causedByLostConnection(\Throwable $e): bool;
+    abstract public function reconnect(): Awaitable<void>;
+    abstract public function reconnectIfMissingConnection(): Awaitable<void>;
+    abstract protected function forgetLostConnection(): void;
     abstract protected function getElapsedTime(float $start): float;
     // The connection itself, for the callbacks that take it.
     abstract protected function connection(): Connection;
@@ -89,12 +101,9 @@ trait ManagesTransactions {
                 await $this->fireConnectionEvent(
                     new Events\TransactionRolledBack($this->connection()),
                 );
-                if ($this->causedByConcurrencyError($error))
-                    throw new DeadlockException(
-                        $error->getMessage(),
-                        0,
-                        $error is \Exception ? $error : null,
-                    );
+                // A savepoint is never retried: a concurrency error there is
+                // thrown as DeadlockException.
+                await $this->handleTransactionException($error, 1, 1);
                 throw $error;
             }
             await $this->transactionsManager
@@ -107,6 +116,7 @@ trait ManagesTransactions {
         // Rollback events wait until the connection is released, so their
         // listeners may query it.
         $rollbacks = new \HH\Lib\Ref(0);
+        await $this->reconnectIfMissingConnection();
         try {
             $result = await $this->runTransaction(
                 $callback,
@@ -141,18 +151,14 @@ trait ManagesTransactions {
         bool $immediate,
         \HH\Lib\Ref<int> $rollbacks,
     ): Awaitable<(T, \Hacklar\Transaction)> {
-        $driver = $this->getPdo();
         return $this->schedule(async () ==> {
             for ($attempt = 1; ; $attempt++) {
+                await $this->beginTransactionStatement($immediate);
+                // Beginning may have reconnected, so the driver is read after.
+                $driver = $this->getPdo();
                 $tx = $this->newTransactionScope();
                 $startedAt = (float)\microtime(true);
-                await $driver->execute(
-                    $immediate
-                        ? \Hacklar\Sql::raw('BEGIN IMMEDIATE')
-                        : $this->getQueryGrammar()->compileBeginTransaction(),
-                );
                 $this->transactionsManager?->begin($this->getName(), 1);
-                $committing = false;
                 try {
                     // Listeners on the connection's own transaction events
                     // run inside the transaction, so their queries join it.
@@ -174,31 +180,137 @@ trait ManagesTransactions {
                             return $inner;
                         }),
                     );
-                    $committing = true;
-                    await $driver->execute(\Hacklar\Sql::raw('COMMIT'));
-                    $this->transactionFinished($startedAt, true);
-                    return tuple($value, $tx);
                 } catch (\Throwable $error) {
                     try {
                         await $driver->execute(\Hacklar\Sql::raw('ROLLBACK'));
                     } catch (\Throwable $rollback) {
-                        // A failed COMMIT may have ended the transaction
-                        // already; the commit error is the one to report.
-                        if (!$committing) {
+                        // Short of a lost link, the connection's state is
+                        // unknown after a failed rollback.
+                        if (!$this->causedByLostConnection($rollback))
                             $this->markBroken();
-                            throw $rollback;
-                        }
+                        await $this->handleRollBackException($rollback);
                     }
                     $rollbacks->value++;
                     $this->transactionFinished($startedAt, false);
-                    if (
-                        $attempt >= $attempts ||
-                        !$this->causedByConcurrencyError($error)
-                    )
-                        throw $error;
+                    await $this->handleTransactionException(
+                        $error,
+                        $attempt,
+                        $attempts,
+                    );
+                    continue;
                 }
+                try {
+                    await $driver->execute(\Hacklar\Sql::raw('COMMIT'));
+                } catch (\Throwable $error) {
+                    $rollbacks->value++;
+                    $this->transactionFinished($startedAt, false);
+                    await $this->handleCommitTransactionException(
+                        $error,
+                        $attempt,
+                        $attempts,
+                    );
+                    continue;
+                }
+                $this->transactionFinished($startedAt, true);
+                return tuple($value, $tx);
             }
         });
+    }
+
+    // Laravel's handleTransactionException(), after the failed attempt was
+    // rolled back: a concurrency error inside an outer transaction is a
+    // DeadlockException, one with attempts left returns to retry, and
+    // anything else is rethrown.
+    protected async function handleTransactionException(
+        \Throwable $e,
+        int $currentAttempt,
+        int $maxAttempts,
+    ): Awaitable<void> {
+        $concurrency = $this->causedByConcurrencyError($e);
+        if ($concurrency && $this->transactionLevel() >= 1)
+            throw new DeadlockException(
+                $e->getMessage(),
+                0,
+                $e is \Exception ? $e : null,
+            );
+        if ($concurrency && $currentAttempt < $maxAttempts) return;
+        throw $e;
+    }
+
+    // Laravel's handleCommitTransactionException(): a concurrency error
+    // with attempts left rolls back and returns to retry; a lost connection
+    // is forgotten so the next transaction reconnects; then it rethrows.
+    protected async function handleCommitTransactionException(
+        \Throwable $e,
+        int $currentAttempt,
+        int $maxAttempts,
+    ): Awaitable<void> {
+        if ($this->causedByLostConnection($e)) {
+            $this->forgetLostConnection();
+            throw $e;
+        }
+        // A failed COMMIT may have ended the transaction already; the
+        // commit error is the one to report.
+        try {
+            await $this->getPdo()->execute(\Hacklar\Sql::raw('ROLLBACK'));
+        } catch (\Throwable $_) {
+        }
+        if (
+            $this->causedByConcurrencyError($e) &&
+            $currentAttempt < $maxAttempts
+        )
+            return;
+        throw $e;
+    }
+
+    // Laravel's handleRollBackException(): a lost connection forgets the
+    // open levels and the link, so the next transaction reconnects; the
+    // error is rethrown.
+    protected async function handleRollBackException(
+        \Throwable $e,
+    ): Awaitable<void> {
+        if ($this->causedByLostConnection($e)) {
+            $this->manualTransaction = null;
+            $this->manualSavepoints = vec[];
+            $this->forgetLostConnection();
+            await $this->transactionsManager?->rollback($this->getName(), 0);
+        }
+        throw $e;
+    }
+
+    // Laravel's executeBeginTransactionStatement(): BEGIN on the driver, in
+    // the grammar's form (SQLite's carries the transaction_mode), or BEGIN
+    // IMMEDIATE when asked.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    protected function executeBeginTransactionStatement(
+        bool $immediate = false,
+    ): Awaitable<\HackCompat\QueryResult> {
+        return $this->getPdo()->execute(
+            $immediate
+                ? \Hacklar\Sql::raw('BEGIN IMMEDIATE')
+                : $this->getQueryGrammar()->compileBeginTransaction(),
+        );
+    }
+
+    // Laravel's handleBeginTransactionException(): reconnects and begins
+    // again when the link was lost, and rethrows anything else.
+    protected async function handleBeginTransactionException(
+        \Throwable $e,
+        bool $immediate = false,
+    ): Awaitable<void> {
+        if (!$this->causedByLostConnection($e)) throw $e;
+        await $this->reconnect();
+        await $this->executeBeginTransactionStatement($immediate);
+    }
+
+    private async function beginTransactionStatement(
+        bool $immediate,
+    ): Awaitable<void> {
+        try {
+            await $this->executeBeginTransactionStatement($immediate);
+        } catch (\Throwable $e) {
+            await $this->handleBeginTransactionException($e, $immediate);
+        }
     }
 
     private static async function finishScope<T>(
@@ -238,11 +350,9 @@ trait ManagesTransactions {
     protected async function createTransaction(): Awaitable<void> {
         $current = $this->currentTransaction();
         if ($current is null) {
-            $driver = $this->getPdo();
+            await $this->reconnectIfMissingConnection();
             await $this->schedule(
-                () ==> $driver->execute(
-                    $this->getQueryGrammar()->compileBeginTransaction(),
-                ),
+                () ==> $this->beginTransactionStatement(false),
             );
             $this->manualStartedAt = (float)\microtime(true);
             $this->manualTransaction = $this->newTransactionScope();
@@ -337,9 +447,14 @@ trait ManagesTransactions {
             $this->manualTransaction = null;
             $this->manualSavepoints = vec[];
             $driver = $this->getPdo();
-            await $this->schedule(
-                () ==> $driver->execute(\Hacklar\Sql::raw('ROLLBACK')),
-            );
+            try {
+                await $this->schedule(
+                    () ==> $driver->execute(\Hacklar\Sql::raw('ROLLBACK')),
+                );
+            } catch (\Throwable $e) {
+                $this->manualStartedAt = null;
+                await $this->handleRollBackException($e);
+            }
             $this->manualFinished(false);
             return;
         }

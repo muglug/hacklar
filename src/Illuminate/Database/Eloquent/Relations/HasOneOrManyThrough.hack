@@ -291,4 +291,134 @@ abstract class HasOneOrManyThrough<
         );
         return $related->getTable();
     }
+
+    // Laravel forwards make() and the create methods to the related query:
+    // the related model is made from the typed row alone, without the
+    // intermediate keys, which the intermediate row holds.
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function make<TInsert, TUpdate>(TInsert $attributes): TModel
+    where
+        TQuery as \HackCompat\Database\RowWrites<
+            TFields,
+            TModel,
+            TInsert,
+            TUpdate,
+        > {
+        return self::throughRows<TInsert, TUpdate>($this->query)->make(
+            $attributes,
+        );
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function create<TInsert, TUpdate>(TInsert $attributes): Awaitable<TModel>
+    where
+        TQuery as \HackCompat\Database\RowWrites<
+            TFields,
+            TModel,
+            TInsert,
+            TUpdate,
+        > {
+        return self::throughRows<TInsert, TUpdate>($this->query)->create(
+            $attributes,
+        );
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function createQuietly<TInsert, TUpdate>(TInsert $attributes): Awaitable<TModel>
+    where
+        TQuery as \HackCompat\Database\RowWrites<
+            TFields,
+            TModel,
+            TInsert,
+            TUpdate,
+        > {
+        return self::throughRows<TInsert, TUpdate>($this->query)->createQuietly(
+            $attributes,
+        );
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function forceCreate<TInsert, TUpdate>(TInsert $attributes): Awaitable<TModel>
+    where
+        TQuery as \HackCompat\Database\RowWrites<
+            TFields,
+            TModel,
+            TInsert,
+            TUpdate,
+        > {
+        return self::throughRows<TInsert, TUpdate>($this->query)->forceCreate(
+            $attributes,
+        );
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function forceCreateQuietly<TInsert, TUpdate>(TInsert $attributes): Awaitable<TModel>
+    where
+        TQuery as \HackCompat\Database\RowWrites<
+            TFields,
+            TModel,
+            TInsert,
+            TUpdate,
+        > {
+        return self::throughRows<TInsert, TUpdate>($this->query)
+            ->forceCreateQuietly($attributes);
+    }
+
+    private static function throughRows<TInsert, TUpdate>(
+        \HackCompat\Database\RowWrites<TFields, TModel, TInsert, TUpdate>
+            $query,
+    ): \HackCompat\Database\RowWrites<TFields, TModel, TInsert, TUpdate> {
+        return $query;
+    }
+
+    // Laravel's restoreOrCreate(): the matching related model, trashed or
+    // not, or a new one, restored. The related query must soft delete.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public async function restoreOrCreate<TInsert, TUpdate>(
+        TInsert $attributes,
+        ?TUpdate $values = null,
+    ): Awaitable<TModel>
+    where
+        TQuery as \HackCompat\Database\RowWrites<
+            TFields,
+            TModel,
+            TInsert,
+            TUpdate,
+        >,
+        TQuery as \HackCompat\Database\SoftDeletingQuery,
+        TModel as \HackCompat\Database\Restorable {
+        self::includeTrashed($this->query);
+        $instance =
+            await $this->firstOrCreate<TInsert, TUpdate>($attributes, $values);
+        await $instance->restore();
+        return $instance;
+    }
+
+    // Laravel's createOrRestore(): a new related model, or the trashed or
+    // live one that conflicts with it, restored.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public async function createOrRestore<TInsert, TUpdate>(
+        TInsert $attributes,
+    ): Awaitable<TModel>
+    where
+        TQuery as \HackCompat\Database\RowWrites<
+            TFields,
+            TModel,
+            TInsert,
+            TUpdate,
+        >,
+        TQuery as \HackCompat\Database\SoftDeletingQuery,
+        TModel as \HackCompat\Database\Restorable {
+        self::includeTrashed($this->query);
+        $instance = await $this->createOrFirst<TInsert, TUpdate>($attributes);
+        await $instance->restore();
+        return $instance;
+    }
+
+    private static function includeTrashed(
+        \HackCompat\Database\SoftDeletingQuery $query,
+    ): void {
+        $query->withTrashed();
+    }
 }

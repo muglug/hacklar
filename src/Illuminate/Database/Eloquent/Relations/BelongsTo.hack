@@ -234,4 +234,71 @@ final class BelongsTo<
     public function disassociate(): TParent {
         return $this->dissociate();
     }
+
+    // Laravel forwards the create methods to the related query: the
+    // related model is created from the typed row and is not associated
+    // with the child. make() is left out, as Hakana cannot infer its
+    // forwarded return type here.
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function create<TInsert, TUpdate>(TInsert $attributes): Awaitable<TModel>
+    where
+        TQuery as \HackCompat\Database\RowWrites<
+            TFields,
+            TModel,
+            TInsert,
+            TUpdate,
+        > {
+        return self::relatedRows<TInsert, TUpdate>($this->query)->create(
+            $attributes,
+        );
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function createQuietly<TInsert, TUpdate>(TInsert $attributes): Awaitable<TModel>
+    where
+        TQuery as \HackCompat\Database\RowWrites<
+            TFields,
+            TModel,
+            TInsert,
+            TUpdate,
+        > {
+        return self::relatedRows<TInsert, TUpdate>($this->query)->createQuietly(
+            $attributes,
+        );
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function forceCreate<TInsert, TUpdate>(TInsert $attributes): Awaitable<TModel>
+    where
+        TQuery as \HackCompat\Database\RowWrites<
+            TFields,
+            TModel,
+            TInsert,
+            TUpdate,
+        > {
+        return self::relatedRows<TInsert, TUpdate>($this->query)->forceCreate(
+            $attributes,
+        );
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function forceCreateQuietly<TInsert, TUpdate>(TInsert $attributes): Awaitable<TModel>
+    where
+        TQuery as \HackCompat\Database\RowWrites<
+            TFields,
+            TModel,
+            TInsert,
+            TUpdate,
+        > {
+        return self::relatedRows<TInsert, TUpdate>($this->query)
+            ->forceCreateQuietly($attributes);
+    }
+
+    private static function relatedRows<TInsert, TUpdate>(
+        \HackCompat\Database\RowWrites<TFields, TModel, TInsert, TUpdate>
+            $query,
+    ): \HackCompat\Database\RowWrites<TFields, TModel, TInsert, TUpdate> {
+        return $query;
+    }
 }
