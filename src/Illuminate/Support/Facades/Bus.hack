@@ -363,7 +363,7 @@ final class Bus extends Facade {
     }
 
     public static function except(
-        string ...$jobsToDispatch
+        \Illuminate\Support\Testing\Fakes\BusExceptedCommand ...$jobsToDispatch
     ): \Illuminate\Support\Testing\Fakes\BusFake {
         return static::fakeInstance<\Illuminate\Support\Testing\Fakes\BusFake>()
             ->except(...$jobsToDispatch);
@@ -389,5 +389,12 @@ final class Bus extends Facade {
     ): Awaitable<\Illuminate\Bus\Batch> {
         return static::fakeInstance<\Illuminate\Support\Testing\Fakes\BusFake>()
             ->recordPendingBatch($pendingBatch);
+    }
+
+    public static function serializeAndRestore(
+        bool $serializeAndRestore = true,
+    ): \Illuminate\Support\Testing\Fakes\BusFake {
+        return static::fakeInstance<\Illuminate\Support\Testing\Fakes\BusFake>()
+            ->serializeAndRestore($serializeAndRestore);
     }
 }

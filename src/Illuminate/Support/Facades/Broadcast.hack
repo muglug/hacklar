@@ -154,6 +154,45 @@ final class Broadcast extends Facade {
         return static::getFacadeRoot()->queue($event, $transaction);
     }
 
+    public static function queueAttributeConnection(
+        class<mixed> $job,
+    ): ?string {
+        return
+            \Illuminate\Broadcasting\BroadcastManager::queueAttributeConnection(
+                $job,
+            );
+    }
+
+    public static function queueAttributeDebounceFor(
+        class<mixed> $job,
+    ): ?(int, ?int) {
+        return
+            \Illuminate\Broadcasting\BroadcastManager::queueAttributeDebounceFor(
+                $job,
+            );
+    }
+
+    public static function queueAttributeDelay(class<mixed> $job): ?int {
+        return \Illuminate\Broadcasting\BroadcastManager::queueAttributeDelay(
+            $job,
+        );
+    }
+
+    public static function queueAttributeOptions(
+        class<mixed> $job,
+    ): \Hacklar\JobOptions {
+        return \Illuminate\Broadcasting\BroadcastManager::queueAttributeOptions(
+            $job,
+        );
+    }
+
+    public static function queueAttributeUniqueFor(class<mixed> $job): ?int {
+        return
+            \Illuminate\Broadcasting\BroadcastManager::queueAttributeUniqueFor(
+                $job,
+            );
+    }
+
     public static function resolveAuthenticatedUser(
         \Illuminate\Http\Request $request,
     ): Awaitable<mixed> {
@@ -165,6 +204,20 @@ final class Broadcast extends Facade {
             $callback,
     ): void {
         static::getFacadeRoot()->resolveAuthenticatedUserUsing($callback);
+    }
+
+    public static function resolveConnectionFromQueueRoute(
+        \Hacklar\QueuedCommand $queueable,
+    ): ?string {
+        return static::getFacadeRoot()->resolveConnectionFromQueueRoute(
+            $queueable,
+        );
+    }
+
+    public static function resolveQueueFromQueueRoute(
+        \Hacklar\QueuedCommand $queueable,
+    ): ?string {
+        return static::getFacadeRoot()->resolveQueueFromQueueRoute($queueable);
     }
 
     public static function routes(

@@ -146,6 +146,11 @@ final class Mail extends Facade {
         string $html,
         \Illuminate\Contracts\Mail\MessageCallback $callback,
     ): Awaitable<?\Illuminate\Mail\SentMessage> {
+        $fake =
+            static::resolvedFake<\Illuminate\Support\Testing\Fakes\MailFake>();
+        if ($fake is nonnull) {
+            return $fake->html($html, $callback);
+        }
         return static::getFacadeRoot()->mailer()->html($html, $callback);
     }
 
@@ -201,6 +206,11 @@ final class Mail extends Facade {
         dict<string, mixed> $data,
         \Illuminate\Contracts\Mail\MessageCallback $callback,
     ): Awaitable<?\Illuminate\Mail\SentMessage> {
+        $fake =
+            static::resolvedFake<\Illuminate\Support\Testing\Fakes\MailFake>();
+        if ($fake is nonnull) {
+            return $fake->plain($view, $data, $callback);
+        }
         return
             static::getFacadeRoot()->mailer()->plain($view, $data, $callback);
     }

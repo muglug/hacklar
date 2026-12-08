@@ -189,6 +189,12 @@ final class Queue extends Facade {
         \Illuminate\Queue\Connectors\ConnectorInterface $connector,
         ?string $defaultQueue = null,
     ): void {
+        $fake =
+            static::resolvedFake<\Illuminate\Support\Testing\Fakes\QueueFake>();
+        if ($fake is nonnull) {
+            $fake->extend($name, $connector, $defaultQueue);
+            return;
+        }
         static::getFacadeRoot()->extend($name, $connector, $defaultQueue);
     }
 
@@ -439,6 +445,12 @@ final class Queue extends Facade {
     }
 
     public static function withoutInterruptionPolling(): void {
+        $fake =
+            static::resolvedFake<\Illuminate\Support\Testing\Fakes\QueueFake>();
+        if ($fake is nonnull) {
+            $fake->withoutInterruptionPolling();
+            return;
+        }
         static::getFacadeRoot()->withoutInterruptionPolling();
     }
 
@@ -628,6 +640,12 @@ final class Queue extends Facade {
         >()->except($jobsToBeQueued);
     }
 
+    public static function getApplication(): \Illuminate\Container\Container {
+        return static::fakeInstance<
+            \Illuminate\Support\Testing\Fakes\QueueFake,
+        >()->getApplication();
+    }
+
     public static function getConnectionName(): ?string {
         return static::fakeInstance<
             \Illuminate\Support\Testing\Fakes\QueueFake,
@@ -789,12 +807,36 @@ final class Queue extends Facade {
         >()->reservedSize($queue);
     }
 
+    public static function resolveConnectionFromQueueRoute(
+        \Hacklar\QueuedCommand $queueable,
+    ): ?string {
+        return static::fakeInstance<
+            \Illuminate\Support\Testing\Fakes\QueueFake,
+        >()->resolveConnectionFromQueueRoute($queueable);
+    }
+
+    public static function resolveQueueFromQueueRoute(
+        \Hacklar\QueuedCommand $queueable,
+    ): ?string {
+        return static::fakeInstance<
+            \Illuminate\Support\Testing\Fakes\QueueFake,
+        >()->resolveQueueFromQueueRoute($queueable);
+    }
+
     public static function serializeAndRestore(
         bool $serializeAndRestore = true,
     ): \Illuminate\Support\Testing\Fakes\QueueFake {
         return static::fakeInstance<
             \Illuminate\Support\Testing\Fakes\QueueFake,
         >()->serializeAndRestore($serializeAndRestore);
+    }
+
+    public static function setApplication(
+        \Illuminate\Container\Container $app,
+    ): \Illuminate\Support\Testing\Fakes\QueueFake {
+        return static::fakeInstance<
+            \Illuminate\Support\Testing\Fakes\QueueFake,
+        >()->setApplication($app);
     }
 
     public static function setConnectionName(

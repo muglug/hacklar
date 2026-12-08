@@ -215,6 +215,12 @@ final class Gate extends Facade {
         return static::getFacadeRoot()->raw($ability, $arguments);
     }
 
+    public static function resolvePolicy(
+        ?string $class,
+    ): ?\HackCompat\Auth\Policy<mixed> {
+        return static::getFacadeRoot()->resolvePolicy($class);
+    }
+
     public static function resource(
         string $name,
         \HackCompat\Auth\Policy<mixed> $policy,

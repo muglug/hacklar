@@ -60,6 +60,12 @@ final class Exceptions extends Facade {
     public static function buildContextForException(
         \Throwable $e,
     ): dict<string, mixed> {
+        $fake = static::resolvedFake<
+            \Illuminate\Support\Testing\Fakes\ExceptionHandlerFake,
+        >();
+        if ($fake is nonnull) {
+            return $fake->buildContextForException($e);
+        }
         return static::getFacadeRoot()->buildContextForException($e);
     }
 
@@ -140,6 +146,12 @@ final class Exceptions extends Facade {
     }
 
     public static function isReporting(\Throwable $e): bool {
+        $fake = static::resolvedFake<
+            \Illuminate\Support\Testing\Fakes\ExceptionHandlerFake,
+        >();
+        if ($fake is nonnull) {
+            return $fake->isReporting($e);
+        }
         return static::getFacadeRoot()->isReporting($e);
     }
 
@@ -183,6 +195,12 @@ final class Exceptions extends Facade {
         \Illuminate\Console\OutputStyle $output,
         \Throwable $e,
     ): Awaitable<void> {
+        $fake = static::resolvedFake<
+            \Illuminate\Support\Testing\Fakes\ExceptionHandlerFake,
+        >();
+        if ($fake is nonnull) {
+            return $fake->renderForConsole($output, $e);
+        }
         return static::getFacadeRoot()->renderForConsole($output, $e);
     }
 
@@ -250,6 +268,12 @@ final class Exceptions extends Facade {
     }
 
     public static function shouldStopRetries(\Throwable $e): bool {
+        $fake = static::resolvedFake<
+            \Illuminate\Support\Testing\Fakes\ExceptionHandlerFake,
+        >();
+        if ($fake is nonnull) {
+            return $fake->shouldStopRetries($e);
+        }
         return static::getFacadeRoot()->shouldStopRetries($e);
     }
 
