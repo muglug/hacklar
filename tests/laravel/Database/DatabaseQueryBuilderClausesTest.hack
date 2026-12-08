@@ -804,7 +804,7 @@ final class DatabaseQueryBuilderClausesTest extends TestCase {
     public function testThreadCount(): void {
         self::assertNull((new SQLiteGrammar())->compileThreadCount());
         self::assertSame(
-            "SELECT variable_value AS `Value` FROM performance_schema.session_status WHERE variable_name = 'threads_connected'",
+            'SELECT variable_value AS `Value` FROM performance_schema.session_status WHERE variable_name = ?',
             (new MySqlGrammar())->compileThreadCount()?->text(),
         );
     }

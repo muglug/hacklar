@@ -297,13 +297,16 @@ class MySqlGrammar extends Grammar {
 
     <<__Override>>
     public function compileThreadCount(): ?Sql {
+        // The async MySQL client rejects quoted literals in raw SQL, so the
+        // variable name is bound.
         return Sql::raw('SELECT variable_value AS ')
             ->then(Sql::identifier('Value'))
             ->then(
                 Sql::raw(
-                    " FROM performance_schema.session_status WHERE variable_name = 'threads_connected'",
+                    ' FROM performance_schema.session_status WHERE variable_name = ',
                 ),
-            );
+            )
+            ->then(Sql::value('threads_connected'));
     }
 
     <<__Override>>

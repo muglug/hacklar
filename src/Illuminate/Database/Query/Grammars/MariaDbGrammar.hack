@@ -19,18 +19,24 @@ final class MariaDbGrammar extends MySqlGrammar {
     /* HAKANA_IGNORE[UnusedInheritedMethod] Laravel API. */
     <<__Override>>
     public function compileJsonValueCast(Sql $value): Sql {
-        return Sql::raw('json_query(')->then($value)->then(Sql::raw(", '$')"));
+        return Sql::raw('json_query(')->then($value)
+            ->then(Sql::raw(', '))
+            ->then(Sql::literal('$'))
+            ->then(Sql::raw(')'));
     }
 
     <<__Override>>
     public function compileThreadCount(): ?Sql {
+        // The async MySQL client rejects quoted literals in raw SQL, so the
+        // variable name is bound.
         return Sql::raw('SELECT variable_value AS ')
             ->then(Sql::identifier('Value'))
             ->then(
                 Sql::raw(
-                    " FROM information_schema.global_status WHERE variable_name = 'THREADS_CONNECTED'",
+                    ' FROM information_schema.global_status WHERE variable_name = ',
                 ),
-            );
+            )
+            ->then(Sql::value('THREADS_CONNECTED'));
     }
 
     <<__Override>>
