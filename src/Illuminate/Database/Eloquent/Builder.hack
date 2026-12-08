@@ -27,7 +27,7 @@ use type Illuminate\Pagination\{
 type OneOfManyAggregate<TFields> =
     (MemberOf<TFields, \Hacklar\NamedColumn>, \Hacklar\Direction);
 type OneOfManyConstraint = shape(
-    'partition' => string,
+    'partition' => \Hacklar\Sql,
     'order' => \Hacklar\Sql,
     'predicates' => vec<\Hacklar\Sql>,
     'winnerPredicate' => \Hacklar\Sql,
@@ -397,12 +397,50 @@ abstract class Builder<TFields, TModel>
         return C\is_empty($clauses) ? null : Sql::allOf($clauses)->parens();
     }
 
+    // Ranks the rows within each value of $partition, an expression over
+    // this table's row (a through relation's intermediate key subquery),
+    // and keeps the best row of each.
+    public function whereOneOfManyPartition<TValue as \HackCompat\Scalar>(
+        Sql $partition,
+        ?Label<TFields, \Hacklar\Column<TValue>> $rank,
+        \Hacklar\Direction $direction,
+        ?\Hacklar\Direction $tieDirection = null,
+    ): this {
+        return $this->constrainOneOfManyBy(
+            $partition,
+            vec[],
+            $rank is null
+                ? dict[]
+                : dict[$this->column($rank)->name() => $direction],
+            $rank is null ? $direction : ($tieDirection ?? $direction),
+        );
+    }
+
     private function constrainOneOfMany<TGroup as ?arraykey>(
         \Hacklar\Column<TGroup> $group,
         ?vec<TGroup> $keys,
         dict<string, \Hacklar\Direction> $directions,
         \Hacklar\Direction $tieDirection,
         ?Sql $candidateConstraint,
+    ): this {
+        $partition = $group->name();
+        $predicates =
+            $keys is null ? vec[] : vec[Sql::inList($partition, $keys)];
+        if ($candidateConstraint is nonnull)
+            $predicates[] = $candidateConstraint;
+        return $this->constrainOneOfManyBy(
+            \Hacklar\Sql::identifier($partition),
+            $predicates,
+            $directions,
+            $tieDirection,
+        );
+    }
+
+    private function constrainOneOfManyBy(
+        Sql $partition,
+        vec<Sql> $predicates,
+        dict<string, \Hacklar\Direction> $directions,
+        \Hacklar\Direction $tieDirection,
     ): this {
         invariant(
             !C\is_empty(static::PRIMARY_KEY),
@@ -424,11 +462,6 @@ abstract class Builder<TFields, TModel>
             );
             $required[] = $present;
         }
-        $partition = $group->name();
-        $predicates =
-            $keys is null ? vec[] : vec[Sql::inList($partition, $keys)];
-        if ($candidateConstraint is nonnull)
-            $predicates[] = $candidateConstraint;
         $this->oneOfMany = shape(
             'partition' => $partition,
             'order' => \Hacklar\Sql::join($orders, \Hacklar\Sql::raw(', ')),
@@ -479,7 +512,7 @@ abstract class Builder<TFields, TModel>
     ): \Hacklar\Sql {
         return $this->rankedRows(
             $projection,
-            \Hacklar\Sql::identifier($winner['partition']),
+            $winner['partition'],
             $winner['order'],
             $this->fromPredicate(\Hacklar\Sql::allOf($winner['predicates'])),
             $winner['winnerPredicate'],

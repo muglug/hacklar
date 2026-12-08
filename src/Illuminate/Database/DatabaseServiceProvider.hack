@@ -5,7 +5,7 @@ use type Illuminate\Support\ServiceProvider;
 /**
  * Laravel's DatabaseServiceProvider. It binds the ConnectionFactory, the
  * DatabaseManager (empty unless the application bound its own; connections
- * are added to it), the DatabaseTransactionsManager and the concurrency
+ * are added to it or opened from the configuration), the DatabaseTransactionsManager and the concurrency
  * and lost-connection detectors. Laravel's db.connection and db.schema
  * aliases, and the Eloquent resolver and dispatcher wiring in boot(), are
  * left out: connections are added explicitly and models are given their
@@ -22,7 +22,10 @@ class DatabaseServiceProvider extends ServiceProvider {
             );
             if (!$this->app->bound<DatabaseManager>())
                 $services->singleton<DatabaseManager>(
-                    $_ ==> new DatabaseManager(),
+                    $container ==> new DatabaseManager(
+                        $container,
+                        $container->get<Connectors\ConnectionFactory>(),
+                    ),
                 );
             $services->singleton<DatabaseTransactionsManager>(
                 $_ ==> new DatabaseTransactionsManager(),

@@ -38,13 +38,25 @@ case type ConnectionDispatchedEvent = Events\QueryExecuted
  * Driver errors are thrown as QueryException, or
  * UniqueConstraintViolationException for a unique key, with the driver's
  * exception as the previous one. Read and write handles are separate
- * connections that DatabaseManager pairs in a \Hacklar\ReadWriteConnection,
- * so the read-PDO methods return this connection's own driver.
+ * connections, since each driver needs its own serial queue: setReadPdo()
+ * takes the read Connection (DatabaseManager pairs them, and wraps both in
+ * a \Hacklar\ReadWriteConnection), getReadPdo() returns the driver reads
+ * use, and select() runs on the read connection unless reads are pinned to
+ * this one (useWriteConnectionWhenReading(), usingWritePdo(), an open
+ * transaction, or modified records on a sticky connection). The stickiness
+ * switches are connection-wide state, as in Laravel, so concurrent async
+ * callers on one connection share them.
  *
- * Left out: table() and query(), as the typed query builders are made per
- * model; macros, which need __call; the PostgreSQL direct (pooled)
+ * table() and query() take the model class, whose generated builder is the
+ * typed query builder for its table. A lost link (a lost connection during
+ * commit or rollback, or disconnect()) marks the connection missing, and
+ * reconnectIfMissingConnection() reopens it through the reconnector before
+ * the next statement or transaction, as Laravel does when its PDO is null.
+ *
+ * Left out: macros, which need __call; the PostgreSQL direct (pooled)
  * connection, so hasDirectConnection() is always false; cursor fetch
- * modes and selectResultSets(), which PDO alone has.
+ * modes and bindValues(), as bindings travel inside each \Hacklar\Sql.
+ * selectResultSets() returns the driver's single result set.
  */
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Laravel's base connection, used directly and by the driver connections. */
 class Connection
@@ -82,6 +94,13 @@ class Connection
     protected bool $reconnecting = false;
     protected ?string $readWriteType = null;
     protected ?string $latestReadWriteTypeUsed = null;
+    // Whether reads use this (write) connection instead of the read one.
+    protected bool $readOnWriteConnection = false;
+    // The paired read connection, as Laravel's read PDO.
+    protected ?Connection $readPdo = null;
+    protected ConnectionConfig $readPdoConfig = dict[];
+    // Set when the link was lost or dropped, as Laravel's null PDO.
+    protected bool $missingConnection = false;
     protected static dict<string, ConnectionResolverCallback> $resolvers =
         dict[];
 
@@ -122,9 +141,13 @@ class Connection
     }
 
     public function getConnectionDetails(): ConnectionDetails {
-        $port = $this->config['port'] ?? null;
-        $host = $this->config['host'] ?? null;
-        $socket = $this->config['unix_socket'] ?? null;
+        $config = $this->latestReadWriteTypeUsed === 'read' &&
+            !C\is_empty($this->readPdoConfig)
+            ? $this->readPdoConfig
+            : $this->config;
+        $port = $config['port'] ?? null;
+        $host = $config['host'] ?? null;
+        $socket = $config['unix_socket'] ?? null;
         return shape(
             'driver' => $this->getDriverName(),
             'name' => $this->getNameWithReadWriteType(),
@@ -197,13 +220,38 @@ class Connection
         return $this->driver;
     }
 
+    // The driver reads use: the read connection's, unless reads are pinned
+    // to this connection.
     public function getReadPdo(): \Hacklar\Driver {
-        return $this->driver;
+        return $this->readConnection()->getPdo();
     }
 
+    // The paired read connection's driver, if one is set.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function getRawReadPdo(): \Hacklar\Driver {
-        return $this->driver;
+    public function getRawReadPdo(): ?\Hacklar\Driver {
+        return $this->readPdo?->getRawPdo();
+    }
+
+    // The connection reads run on, as Laravel's getReadPdo() chooses: this
+    // one inside a transaction, when reads are pinned to the write
+    // connection, or when records were modified on a sticky connection.
+    protected function readConnection(): Connection {
+        $reader = $this->readPdo;
+        if (
+            $reader is null ||
+            $this->transactionLevel() > 0 ||
+            $this->readOnWriteConnection ||
+            ($this->recordsModified && $this->getConfig('sticky') === true)
+        ) return $this;
+        return $reader;
+    }
+
+    // Laravel's getPdoForSelect(): the read driver, or the write one.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function getPdoForSelect(
+        bool $useReadPdo = true,
+    ): \Hacklar\Driver {
+        return $useReadPdo ? $this->getReadPdo() : $this->getPdo();
     }
 
     // A new driver: the transaction levels of the old one are forgotten.
@@ -212,9 +260,77 @@ class Connection
         $this->driver = $driver;
         $this->broken = false;
         $this->closing = null;
+        $this->missingConnection = false;
         $this->manualTransaction = null;
         $this->manualSavepoints = vec[];
         return $this;
+    }
+
+    // Pairs the read connection; null makes reads use this connection.
+    public function setReadPdo(?Connection $reader): this {
+        $this->readPdo = $reader;
+        return $this;
+    }
+
+    // The read side's configuration, for the connection details of reads.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public function setReadPdoConfig(ConnectionConfig $config): this {
+        $this->readPdoConfig = $config;
+        return $this;
+    }
+
+    // Pins reads to the write connection, or releases them.
+    public function useWriteConnectionWhenReading(bool $value = true): this {
+        $this->readOnWriteConnection = $value;
+        return $this;
+    }
+
+    // Whether reads are pinned to the write connection, which
+    // \Hacklar\ReadWriteConnection consults when it picks a side.
+    public function readsFromWriteConnection(): bool {
+        return $this->readOnWriteConnection;
+    }
+
+    // Runs $callback with reads pinned to the write connection.
+    public async function usingWritePdo<T>(
+        (function(Connection): Awaitable<T>) $callback,
+    ): Awaitable<T> {
+        $readOnWriteConnection = $this->readOnWriteConnection;
+        $this->useWriteConnectionWhenReading();
+        try {
+            return await $callback($this);
+        } finally {
+            $this->useWriteConnectionWhenReading($readOnWriteConnection);
+        }
+    }
+
+    // Runs $callback with reads on the read connection even when sticky;
+    // records it modifies still count afterwards.
+    public async function usingReadPdo<T>(
+        (function(Connection): Awaitable<T>) $callback,
+    ): Awaitable<T> {
+        $readOnWriteConnection = $this->readOnWriteConnection;
+        $recordsModified = $this->recordsModified;
+        $this->readOnWriteConnection = false;
+        $this->recordsModified = false;
+        try {
+            return await $callback($this);
+        } finally {
+            $this->readOnWriteConnection = $readOnWriteConnection;
+            if ($recordsModified) $this->recordsModified = true;
+        }
+    }
+
+    // Runs $callback without changing whether records were modified.
+    public async function withoutAffectingStickiness<T>(
+        (function(Connection): Awaitable<T>) $callback,
+    ): Awaitable<T> {
+        $recordsModified = $this->recordsModified;
+        try {
+            return await $callback($this);
+        } finally {
+            $this->recordsModified = $recordsModified;
+        }
     }
 
     // PostgreSQL alone has a direct connection beside a pooled one.
@@ -235,6 +351,18 @@ class Connection
                 'Lost connection and no reconnector available.',
             );
         await $reconnector($this);
+        $this->missingConnection = false;
+    }
+
+    // Reopens the link when it was lost or dropped.
+    public async function reconnectIfMissingConnection(): Awaitable<void> {
+        if ($this->missingConnection) await $this->reconnect();
+    }
+
+    // Forgets the driver after a lost connection, so the next statement or
+    // transaction reconnects, as Laravel does by nulling its PDO.
+    protected function forgetLostConnection(): void {
+        $this->missingConnection = true;
     }
 
     public function getQueryGrammar(): Query\Grammars\Grammar {
@@ -459,8 +587,8 @@ class Connection
         }
         foreach ($this->beforeExecuting as $callback)
             $callback($sql, $this);
-        if ($this->events is nonnull)
-            await $this->event(new Events\StatementPrepared($this, $sql));
+        await $this->reconnectIfMissingConnection();
+        $sql = await $this->prepared($sql);
         $started = (float)\microtime(true);
         $result = await $this->run($sql);
         $elapsed = $this->getElapsedTime($started);
@@ -473,6 +601,16 @@ class Connection
                 $this,
             ));
         return $result;
+    }
+
+    // Laravel's prepared(): fires StatementPrepared for the statement about
+    // to run. There is no PDO statement or fetch mode to configure.
+    protected async function prepared(
+        \Hacklar\Sql $statement,
+    ): Awaitable<\Hacklar\Sql> {
+        if ($this->events is nonnull)
+            await $this->event(new Events\StatementPrepared($this, $statement));
+        return $statement;
     }
 
     // Runs the statement, mapping driver errors, and retries it once on a
@@ -833,9 +971,16 @@ class Connection
         }
     }
 
+    // Runs a query on the read connection, or on this one when $useReadPdo
+    // is false or reads are pinned here.
     public async function select(
         \Hacklar\Sql $query,
+        bool $useReadPdo = true,
     ): Awaitable<vec<\HackCompat\RawRow>> {
+        if ($useReadPdo) {
+            $reader = $this->readConnection();
+            if ($reader !== $this) return await $reader->select($query, false);
+        }
         $result = await $this->execute($query);
         return $result['rows'];
     }
@@ -843,7 +988,49 @@ class Connection
     public function selectFromWriteConnection(
         \Hacklar\Sql $query,
     ): Awaitable<vec<\HackCompat\RawRow>> {
-        return $this->select($query);
+        return $this->select($query, false);
+    }
+
+    // Laravel's selectResultSets(): each result set of the query. The
+    // drivers return one set per statement, so there is one.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public async function selectResultSets(
+        \Hacklar\Sql $query,
+        bool $useReadPdo = true,
+    ): Awaitable<vec<vec<\HackCompat\RawRow>>> {
+        if ($this->pretending()) return vec[];
+        return vec[await $this->select($query, $useReadPdo)];
+    }
+
+    // Laravel's table(): the typed query builder of a model's table, on
+    // this connection, aliased when $as is given.
+    public function table<TFields, TInsert, TUpdate, TModel>(
+        class<\Illuminate\Database\Eloquent\Model<
+            TFields,
+            TInsert,
+            TUpdate,
+            TModel,
+        >> $model,
+        ?string $as = null,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return $this->query($model)->from($as);
+    }
+
+    // Laravel's query(): a fresh typed query builder for the model's table.
+    public function query<TFields, TInsert, TUpdate, TModel>(
+        class<\Illuminate\Database\Eloquent\Model<
+            TFields,
+            TInsert,
+            TUpdate,
+            TModel,
+        >> $model,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        $db = new \Hacklar\ReadWriteConnection(
+            $this,
+            $this->readPdo,
+            $this->getConfig('sticky') === true,
+        );
+        return (new $model($db))->newQuery();
     }
 
     // Streams the rows of a query. The driver returns the whole result,
@@ -952,6 +1139,7 @@ class Connection
         $this->manualTransaction = null;
         $this->manualSavepoints = vec[];
         await $this->close();
+        $this->forgetLostConnection();
     }
 
     // The number of open connections to the server; SQLite has none.
@@ -963,13 +1151,14 @@ class Connection
         return $value is null ? null : \Hacklar\Value::integer($value);
     }
 
-    // The database server's version.
+    // The database server's version, as the write connection reports it.
     public async function getServerVersion(): Awaitable<string> {
-        $version = await $this->scalar(
+        $rows = await $this->selectFromWriteConnection(
             $this->dialect() === \Hacklar\Dialect::MYSQL
                 ? \Hacklar\Sql::raw('SELECT VERSION()')
                 : \Hacklar\Sql::raw('SELECT sqlite_version()'),
         );
+        $version = C\first($rows[0] ?? dict[]);
         return $version is string ? $version : '';
     }
 

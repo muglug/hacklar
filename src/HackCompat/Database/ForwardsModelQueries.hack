@@ -3030,6 +3030,23 @@ trait ForwardsModelQueries<TFields, TModel, TInsert, TUpdate> {
     }
 
     <<__NeedsConcrete>>
+    public static function whereOneOfManyPartition<
+        TValue as \HackCompat\Scalar,
+    >(
+        \Hacklar\Sql $partition,
+        ?\HH\EnumClass\Label<TFields, \Hacklar\Column<TValue>> $rank,
+        \Hacklar\Direction $direction,
+        ?\Hacklar\Direction $tieDirection = null,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->whereOneOfManyPartition<TValue>(
+            $partition,
+            $rank,
+            $direction,
+            $tieDirection,
+        );
+    }
+
+    <<__NeedsConcrete>>
     public static function wherePast<T as ?string>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $columns,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {

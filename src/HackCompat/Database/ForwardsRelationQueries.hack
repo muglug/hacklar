@@ -2713,6 +2713,21 @@ trait ForwardsRelationQueries<
         );
     }
 
+    public function whereOneOfManyPartition<TValue as \HackCompat\Scalar>(
+        \Hacklar\Sql $partition,
+        ?\HH\EnumClass\Label<TFields, \Hacklar\Column<TValue>> $rank,
+        \Hacklar\Direction $direction,
+        ?\Hacklar\Direction $tieDirection = null,
+    ): this {
+        $this->getQuery()->whereOneOfManyPartition<TValue>(
+            $partition,
+            $rank,
+            $direction,
+            $tieDirection,
+        );
+        return $this;
+    }
+
     public function wherePast<T as ?string>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $columns,
     ): this {

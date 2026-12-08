@@ -2,8 +2,8 @@ namespace Illuminate\Database;
 
 /**
  * Laravel's ConnectionInterface. Statements are \Hacklar\Sql values that
- * carry their bindings, and the methods are async. table() is left out:
- * the typed query builders are made per model.
+ * carry their bindings, and the methods are async. table() takes the
+ * model class, whose generated builder is its table's typed query builder.
  */
 /* HAKANA_IGNORE[InterfaceSingleImplementor] Laravel contract. */
 interface ConnectionInterface {
@@ -45,4 +45,13 @@ interface ConnectionInterface {
         (function(Connection): Awaitable<void>) $callback,
     ): Awaitable<vec<QueryLogEntry>>;
     public function getDatabaseName(): string;
+    public function table<TFields, TInsert, TUpdate, TModel>(
+        class<\Illuminate\Database\Eloquent\Model<
+            TFields,
+            TInsert,
+            TUpdate,
+            TModel,
+        >> $model,
+        ?string $as = null,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel>;
 }

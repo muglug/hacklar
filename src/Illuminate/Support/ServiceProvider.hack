@@ -155,6 +155,20 @@ abstract class ServiceProvider {
         });
     }
 
+    // Register migrations with the migrator. Laravel registers a migration
+    // path; migrations are bin/migration manifest records here, so the
+    // records are passed in.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function loadMigrationsFrom(
+        vec<\HackCompat\Migration> $migrations,
+    ): void {
+        $this->callAfterResolving<\Illuminate\Database\Migrations\Migrator>(
+            ($migrator, $_) ==> {
+                $migrator->path($migrations);
+            },
+        );
+    }
+
     // Register a translation file namespace, or a path without one.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     protected function loadTranslationsFrom(
