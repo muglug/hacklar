@@ -212,20 +212,47 @@ def render(name, method):
     return signature + body + "    }\n"
 
 
+MEMBER = r"^    (?:<<[^>]*>>\s*)?(?:(?:public|protected|private|abstract|final|static|async)\s+)*function (\w+)"
+CLASS = re.compile(r"^(?:(?:abstract|final)\s+)*(class|trait|interface)\s+(\w+)[^{]*?(?:\bextends\s+\\?([\w\\]+))?[^{]*\{", re.M)
+
+
 def model_excluded():
     """Names a static forwarder would clash with: Model's own members, its
-    traits, and members of the generated models and test subclasses."""
-    names = {"__construct", "__clone"}
+    traits, and members of the generated models and their test subclasses.
+    Other classes in the scanned files, such as casters, are ignored."""
+    # Builder macros are documented exceptions, as on relations.
+    names = {"__construct", "__clone", "macro", "callMacro"}
+    blocks = []
     for path in MODEL_SOURCES:
-        names.update(re.findall(r"^    (?:<<[^>]*>>\s*)?(?:(?:public|protected|private|abstract|final|static|async)\s+)*function (\w+)", path.read_text(), re.M))
+        source = path.read_text()
+        if path.is_relative_to(ROOT / "src") or not CLASS.search(source):
+            names.update(re.findall(MEMBER, source, re.M))
+            continue
+        matches = list(CLASS.finditer(source))
+        for index, match in enumerate(matches):
+            end = matches[index + 1].start() if index + 1 < len(matches) else len(source)
+            parent = (match.group(3) or "").rsplit("\\", 1)[-1]
+            blocks.append((match.group(2), parent, source[match.start():end]))
+    models = {"Model", "Pivot", "MorphPivot", "DatabaseNotification"}
+    changed = True
+    while changed:
+        changed = False
+        for name, parent, _ in blocks:
+            if parent in models and name not in models:
+                models.add(name)
+                changed = True
+    for name, _, body in blocks:
+        if name in models:
+            names.update(re.findall(MEMBER, body, re.M))
     return names
 
 
 def render_static(name, method):
-    generics = split_top(method["generics"])
-    generic_names = {g.split()[-1] if g.split()[0] in {"reify", "<<__Enforceable>>"} else g.split()[0] for g in generics}
-    if "reify" in method["generics"] or generic_names & (CLASS_GENERICS | {"TParent", "TResult"}):
+    if "reify" in method["generics"]:
         return None
+    method = rename_generics(method, CLASS_GENERICS | {"TParent", "TResult"})
+    generics = split_top(method["generics"])
+    generic_names = {g.split()[0] for g in generics}
     raw_params = split_top(method["params"])
     if any(re.search(r"\):\s*[^,]*\bthis\b", p) for p in raw_params):
         return None

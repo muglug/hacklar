@@ -8,39 +8,37 @@ enum class SecretsFields: Hacklar\NamedColumn {
         new Hacklar\Column('secret_key', $v ==> $v as string);
     Hacklar\Column<string> contents = new Hacklar\Column(
         'contents',
-        ($v)[defaults] ==> \Hacklar\EncryptionConfig::configured()
-            ->decryptString($v as string),
         ($v)[defaults] ==>
-            \Hacklar\EncryptionConfig::configured()->encryptString($v),
+            \Illuminate\Database\Eloquent\Model::currentEncrypter()
+                ->decryptString($v as string),
+        ($v)[defaults] ==>
+            \Illuminate\Database\Eloquent\Model::currentEncrypter()
+                ->encryptString($v),
     );
     Hacklar\Column<?vec<mixed>> labels = new Hacklar\Column(
         'labels',
         ($v)[defaults] ==> $v is null
             ? null
             : Hacklar\EncryptedColumns::json(
-                \Hacklar\EncryptionConfig::configured()->decryptString(
-                    $v as string,
-                ),
+                \Illuminate\Database\Eloquent\Model::currentEncrypter()
+                    ->decryptString($v as string),
             ) as vec<_>,
         ($v)[defaults] ==> $v is null
             ? null
-            : \Hacklar\EncryptionConfig::configured()->encryptString((
-                \json_encode($v) as string
-            )),
+            : \Illuminate\Database\Eloquent\Model::currentEncrypter()
+                ->encryptString((\json_encode($v) as string)),
     );
     Hacklar\Column<?dict<arraykey, mixed>> metadata = new Hacklar\Column(
         'metadata',
         ($v)[defaults] ==> $v is null
             ? null
             : Hacklar\EncryptedColumns::json(
-                \Hacklar\EncryptionConfig::configured()->decryptString(
-                    $v as string,
-                ),
+                \Illuminate\Database\Eloquent\Model::currentEncrypter()
+                    ->decryptString($v as string),
             ) as dict<_, _>,
         ($v)[defaults] ==> $v is null
             ? null
-            : \Hacklar\EncryptionConfig::configured()->encryptString((
-                \json_encode($v) as string
-            )),
+            : \Illuminate\Database\Eloquent\Model::currentEncrypter()
+                ->encryptString((\json_encode($v) as string)),
     );
 }

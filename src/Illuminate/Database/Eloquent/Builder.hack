@@ -1168,6 +1168,29 @@ abstract class Builder<TFields, TModel>
         );
     }
 
+    // Laravel's except: leaves the given models out by primary key.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public function except(TModel ...$models): this {
+        $key = $this->primaryKeyName();
+        foreach ($models as $model) {
+            $id = $this->getModelAttributes($model)[$key] ?? null;
+            if ($id is int || $id is float || $id is string)
+                $this->whereKeyNot($id);
+        }
+        return $this;
+    }
+
+    // Laravel keeps the base query in a separate object; here the Eloquent
+    // builder extends the query builder, so the base query is the builder.
+    public function getQuery(): \Illuminate\Database\Query\Builder<TFields> {
+        return $this;
+    }
+
+    // The base query with the global scopes applied.
+    public function toBase(): \Illuminate\Database\Query\Builder<TFields> {
+        return $this->applyScopes();
+    }
+
     public async function firstWhere<T as \HackCompat\Scalar>(
         Label<TFields, \Hacklar\Column<T>> $key,
         T $value,

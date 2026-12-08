@@ -212,6 +212,11 @@ trait ForwardsRelationQueries<
         return $this->getQuery()->eagerLoadRelations($models);
     }
 
+    public function except(TModel ...$models): this {
+        $this->getQuery()->except(...$models);
+        return $this;
+    }
+
     public function exists(): Awaitable<bool> {
         return $this->getQuery()->exists();
     }
@@ -628,10 +633,44 @@ trait ForwardsRelationQueries<
         return $this;
     }
 
+    public function orWhereAttachedTo<TRelatedFields, TRelated, TMethodResult>(
+        TRelated $related,
+        \Hacklar\AggregateRelationLabel<
+            TModel,
+            TRelatedFields,
+            TRelated,
+            TMethodResult,
+        > $relation,
+    ): this {
+        $this->getQuery()->orWhereAttachedTo<
+            TRelatedFields,
+            TRelated,
+            TMethodResult,
+        >($related, $relation);
+        return $this;
+    }
+
     public function orWhereBeforeToday<T as ?string>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $columns,
     ): this {
         $this->getQuery()->orWhereBeforeToday<T>($columns);
+        return $this;
+    }
+
+    public function orWhereBelongsTo<TRelatedFields, TRelated, TMethodResult>(
+        TRelated $related,
+        \Hacklar\AggregateRelationLabel<
+            TModel,
+            TRelatedFields,
+            TRelated,
+            TMethodResult,
+        > $relation,
+    ): this {
+        $this->getQuery()->orWhereBelongsTo<
+            TRelatedFields,
+            TRelated,
+            TMethodResult,
+        >($related, $relation);
         return $this;
     }
 
@@ -1356,10 +1395,44 @@ trait ForwardsRelationQueries<
         return $this;
     }
 
+    public function whereAttachedTo<TRelatedFields, TRelated, TMethodResult>(
+        TRelated $related,
+        \Hacklar\AggregateRelationLabel<
+            TModel,
+            TRelatedFields,
+            TRelated,
+            TMethodResult,
+        > $relation,
+    ): this {
+        $this->getQuery()->whereAttachedTo<
+            TRelatedFields,
+            TRelated,
+            TMethodResult,
+        >($related, $relation);
+        return $this;
+    }
+
     public function whereBeforeToday<T as ?string>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $columns,
     ): this {
         $this->getQuery()->whereBeforeToday<T>($columns);
+        return $this;
+    }
+
+    public function whereBelongsTo<TRelatedFields, TRelated, TMethodResult>(
+        TRelated $related,
+        \Hacklar\AggregateRelationLabel<
+            TModel,
+            TRelatedFields,
+            TRelated,
+            TMethodResult,
+        > $relation,
+    ): this {
+        $this->getQuery()->whereBelongsTo<
+            TRelatedFields,
+            TRelated,
+            TMethodResult,
+        >($related, $relation);
         return $this;
     }
 

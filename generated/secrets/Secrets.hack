@@ -430,7 +430,7 @@ class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, Secrets
     ): Awaitable<bool> {
         return Hacklar\EncryptedColumns::rotate(
             $db,
-            \Hacklar\EncryptionConfig::configured(),
+            \Illuminate\Database\Eloquent\Model::currentEncrypter(),
             SecretsQuery::TABLE,
             dict['secret_key' => $secret_key],
             \HH\Lib\Vec\keys(SecretsQuery::ENCRYPTED),
@@ -445,7 +445,7 @@ class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, Secrets
             Shapes::toDict($row),
             SecretsQuery::FIELDS,
             SecretsQuery::ENCRYPTED,
-            \Hacklar\EncryptionConfig::configured(),
+            \Illuminate\Database\Eloquent\Model::currentEncrypter(),
         );
     }
 
@@ -479,7 +479,7 @@ class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, Secrets
             Shapes::toDict($changes),
             SecretsQuery::UPDATE_FIELDS,
             SecretsQuery::ENCRYPTED,
-            \Hacklar\EncryptionConfig::configured(),
+            \Illuminate\Database\Eloquent\Model::currentEncrypter(),
         );
         return Hacklar\Writes::insert(
             $db,

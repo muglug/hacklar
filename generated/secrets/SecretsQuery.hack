@@ -75,7 +75,7 @@ final class SecretsQuery
             Shapes::toDict($changes),
             self::UPDATE_FIELDS,
             SecretsQuery::ENCRYPTED,
-            \Hacklar\EncryptionConfig::configured(),
+            \Illuminate\Database\Eloquent\Model::currentEncrypter(),
         ));
     }
 

@@ -10,6 +10,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
         Arrayable<string, mixed>,
         \JsonSerializable,
         \Illuminate\Contracts\Broadcasting\HasBroadcastChannel,
+        \Illuminate\Contracts\Queue\QueueableEntity,
         \HackCompat\Database\EloquentModel {
     use \Illuminate\Database\Eloquent\Concerns\GuardsAttributes;
     use \Illuminate\Database\Eloquent\Concerns\HasAttributes<TFields>;
@@ -47,6 +48,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
     public function __construct(protected \Hacklar\Executor $connection) {
         $this->bootHasGlobalScopes();
         static::bootHasEvents();
+        $this->bootIfNotBooted();
         $this->initializeHasTimestamps();
         $this->initializeHidesAttributes();
         $this->initializeHasAttributes();
@@ -1119,6 +1121,8 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
                     ) {
                         if (!$related is Model<_, _, _, _>) continue;
                         if (!$related->usesTimestamps()) continue;
+                        if (static::isIgnoringTouch(\get_class($related)))
+                            continue;
                         // Saving the related model touches its owners.
                         await $related->touch();
                     }
@@ -1150,5 +1154,359 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
         $this->setRawAttributes($fresh->getAttributes(), true);
         await $this->reloadRelations();
         return $this;
+    }
+
+    private static keyset<string> $booted = keyset[];
+    private static dict<string, vec<(function(): void)>> $bootedCallbacks =
+        dict[];
+    private static dict<
+        string,
+        dict<string, (function(\HackCompat\Database\EloquentModel): mixed)>,
+    > $relationResolvers = dict[];
+
+    // Laravel's bootIfNotBooted: the first model of a class runs booting(),
+    // boot() and booted(), then the whenBooted() callbacks. Laravel also
+    // fires the eloquent.booting and eloquent.booted events, which are left
+    // out: model events are dispatched asynchronously and a constructor is
+    // synchronous.
+    protected function bootIfNotBooted(): void {
+        $class = static::class;
+        if (C\contains_key(self::$booted, $class)) return;
+        self::$booted[] = $class;
+        static::booting();
+        static::boot();
+        static::booted();
+        $callbacks = self::$bootedCallbacks[$class] ?? vec[];
+        unset(self::$bootedCallbacks[$class]);
+        foreach ($callbacks as $callback)
+            $callback();
+    }
+
+    // Runs before the class boots; models override it.
+    protected static function booting(): void {}
+
+    // Laravel's boot calls each trait's boot<Trait>() method by name; here
+    // the traits that boot do so explicitly, and models override boot()
+    // calling parent::boot().
+    <<__NeedsConcrete>>
+    protected static function boot(): void {
+        static::bootHasEvents();
+    }
+
+    // Runs after the class boots; models override it to register events.
+    protected static function booted(): void {}
+
+    // Runs the callback once the class has booted: now, if it has.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected static function whenBooted((function(): void) $callback): void {
+        $class = static::class;
+        if (C\contains_key(self::$booted, $class)) {
+            $callback();
+            return;
+        }
+        self::$bootedCallbacks[$class] ??= vec[];
+        self::$bootedCallbacks[$class][] = $callback;
+    }
+
+    // Forgets which classes have booted, so each boots again.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public static function clearBootedModels(): void {
+        self::$booted = keyset[];
+        self::$bootedCallbacks = dict[];
+    }
+
+    // Laravel's resolveRelationUsing: a relation defined at runtime. The
+    // callback receives the model; Laravel binds it as $this and calls it
+    // through __call, which Hack has no equivalent of, so the caller asks
+    // relationResolver() for it.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public static function resolveRelationUsing(
+        string $name,
+        (function(\HackCompat\Database\EloquentModel): mixed) $callback,
+    ): void {
+        $class = static::class;
+        self::$relationResolvers[$class] ??= dict[];
+        self::$relationResolvers[$class][$name] = $callback;
+    }
+
+    // The runtime relation registered for the class or one of its parents.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function relationResolver(string $class, string $key): ?(function(
+        \HackCompat\Database\EloquentModel,
+    ): mixed) {
+        $resolver = self::$relationResolvers[$class][$key] ?? null;
+        if ($resolver is nonnull) return $resolver;
+        $parent = \get_parent_class($class);
+        return
+            $parent is string ? $this->relationResolver($parent, $key) : null;
+    }
+
+    // Laravel's destroy: loads the models with the given keys and deletes
+    // each one, so their events fire; returns how many were deleted.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    <<__NeedsConcrete>>
+    public static async function destroy(
+        \HackCompat\Scalar ...$ids
+    ): Awaitable<int> {
+        $model = new static(static::resolveConnection(static::connectionFor()));
+        return await $model->destroyModels($model->newQuery(), $ids, false);
+    }
+
+    // destroy() for force deletes, including soft-deleted models.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    <<__NeedsConcrete>>
+    public static async function forceDestroy(
+        \HackCompat\Scalar ...$ids
+    ): Awaitable<int> {
+        $model = new static(static::resolveConnection(static::connectionFor()));
+        $query = $model->newQuery();
+        if ($model->isSoftDeletable())
+            $query->withoutGlobalScope(nameof SoftDeletingScope);
+        return await $model->destroyModels($query, $ids, true);
+    }
+
+    private async function destroyModels(
+        Builder<TFields, TModel> $query,
+        vec<\HackCompat\Scalar> $ids,
+        bool $force,
+    ): Awaitable<int> {
+        if (C\is_empty($ids)) return 0;
+        $key = $this->getKeyName();
+        $models = await $query
+            ->whereRaw(
+                \Hacklar\Sql::anyOf(Vec\map(
+                    $ids,
+                    $id ==> \Hacklar\Sql::compare(
+                        $key,
+                        \Hacklar\Comparison::EQ,
+                        $id,
+                    ),
+                ))->parens(),
+            )
+            ->get();
+        $count = 0;
+        foreach ($models as $found) {
+            invariant($found is Model<_, _, _, _>, 'Queries hydrate models');
+            $deleted = await (
+                $force ? $found->forceDelete() : $found->delete()
+            );
+            if ($deleted === true) $count++;
+        }
+        return $count;
+    }
+
+    // Saves the model and every loaded related model, recursively.
+    public function push(): Awaitable<bool> {
+        return $this->withoutRecursionAsync(
+            'push',
+            async () ==> {
+                if (!await $this->save()) return false;
+                foreach ($this->getRelations() as $value) {
+                    $models = $value is Traversable<_> ? $value : vec[$value];
+                    foreach ($models as $model) {
+                        if (!$model is Model<_, _, _, _>) continue;
+                        if (!await $model->push()) return false;
+                    }
+                }
+                return true;
+            },
+            async () ==> true,
+        );
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function pushQuietly(): Awaitable<bool> {
+        return static::withoutEvents(() ==> $this->push());
+    }
+
+    // Laravel's loadAggregate: projects relation aggregates onto the loaded
+    // model, as withAggregate() does on a query. Laravel names the relation
+    // and column as strings; here each projection is the typed
+    // RelationAggregate a relation label builds, read with getAggregate().
+    public async function loadAggregate(
+        \Hacklar\RelationAggregate<TModel, mixed> ...$projections
+    ): Awaitable<this> {
+        $key = $this->getKey();
+        if (
+            !$this->exists ||
+            C\is_empty($projections) ||
+            !($key is int || $key is float || $key is string)
+        )
+            return $this;
+        $loaded = await $this->newModelQuery()
+            ->whereKey($key)
+            ->withAggregate(...$projections)
+            ->first();
+        if ($loaded is Model<_, _, _, _>)
+            $this->relationAggregateValues = Dict\merge(
+                $this->relationAggregateValues,
+                $loaded->relationAggregateValues,
+            );
+        return $this;
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function loadCount(
+        \Hacklar\AggregateRelation<TModel> ...$relations
+    ): Awaitable<this> {
+        return $this->loadAggregate(
+            ...Vec\map($relations, $relation ==> $relation->count())
+        );
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function loadExists(
+        \Hacklar\AggregateRelation<TModel> ...$relations
+    ): Awaitable<this> {
+        return $this->loadAggregate(
+            ...Vec\map($relations, $relation ==> $relation->exists())
+        );
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function loadSum<TRelatedFields, TRelated, TResult, T as ?num>(
+        \Hacklar\AggregateRelationLabel<
+            TModel,
+            TRelatedFields,
+            TRelated,
+            TResult,
+        > $relation,
+        \HH\MemberOf<TRelatedFields, \Hacklar\Column<T>> $column,
+    ): Awaitable<this> {
+        return $this->loadAggregate($relation->sum($column));
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function loadAvg<TRelatedFields, TRelated, TResult, T as ?num>(
+        \Hacklar\AggregateRelationLabel<
+            TModel,
+            TRelatedFields,
+            TRelated,
+            TResult,
+        > $relation,
+        \HH\MemberOf<TRelatedFields, \Hacklar\Column<T>> $column,
+    ): Awaitable<this> {
+        return $this->loadAggregate($relation->avg($column));
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function loadMin<
+        TRelatedFields,
+        TRelated,
+        TResult,
+        T as \HackCompat\Scalar,
+    >(
+        \Hacklar\AggregateRelationLabel<
+            TModel,
+            TRelatedFields,
+            TRelated,
+            TResult,
+        > $relation,
+        \HH\MemberOf<TRelatedFields, \Hacklar\Column<T>> $column,
+    ): Awaitable<this> {
+        return $this->loadAggregate($relation->min($column));
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function loadMax<
+        TRelatedFields,
+        TRelated,
+        TResult,
+        T as \HackCompat\Scalar,
+    >(
+        \Hacklar\AggregateRelationLabel<
+            TModel,
+            TRelatedFields,
+            TRelated,
+            TResult,
+        > $relation,
+        \HH\MemberOf<TRelatedFields, \Hacklar\Column<T>> $column,
+    ): Awaitable<this> {
+        return $this->loadAggregate($relation->max($column));
+    }
+
+    // Runs the callback without touching the owners of this class's models.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public static function withoutTouching<T>(
+        (function(): Awaitable<T>) $callback,
+    ): Awaitable<T> {
+        return static::withoutTouchingOn(vec[static::class], $callback);
+    }
+
+    public static function withoutTouchingOn<T>(
+        vec<string> $models,
+        (function(): Awaitable<T>) $callback,
+    ): Awaitable<T> {
+        return \HackCompat\Database\TouchContext::without($models, $callback);
+    }
+
+    // Whether touches of the class are suppressed. Laravel also reports
+    // classes without timestamps as ignored; touchOwners() checks the
+    // related model's usesTimestamps() itself.
+    public static function isIgnoringTouch(?string $class = null): bool {
+        return
+            \HackCompat\Database\TouchContext::ignores($class ?? static::class);
+    }
+
+    // Laravel's resolveRouteBinding: the model whose route key, or the given
+    // column, holds the value.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function resolveRouteBinding(
+        mixed $value,
+        ?string $field = null,
+    ): Awaitable<?TModel> {
+        return $this
+            ->resolveRouteBindingQuery($this->newQuery(), $value, $field)
+            ->first();
+    }
+
+    // Constrains the query to the route key, or the given column. A value
+    // that is not a scalar matches nothing.
+    public function resolveRouteBindingQuery(
+        Builder<TFields, TModel> $query,
+        mixed $value,
+        ?string $field = null,
+    ): Builder<TFields, TModel> {
+        $column = $field ?? $this->getRouteKeyName();
+        if (!($value is int || $value is float || $value is string))
+            return $query->whereRaw(\Hacklar\Sql::raw('1 = 0'));
+        return $query->whereRaw(
+            \Hacklar\Sql::compare($column, \Hacklar\Comparison::EQ, $value),
+        );
+    }
+
+    // The morph map alias of the class, or its name.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function getMorphClass(): string {
+        return Relations\Relation::getMorphAlias(static::class);
+    }
+
+    public function getQueueableId(): mixed {
+        return $this->getKey();
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function getQueueableConnection(): ?string {
+        return $this->getConnectionName();
+    }
+
+    // Laravel's isPrunable and isMassPrunable: whether the class uses the
+    // Prunable or MassPrunable trait.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function isPrunable(): bool {
+        return self::usesTrait(nameof Prunable) || $this->isMassPrunable();
+    }
+
+    protected function isMassPrunable(): bool {
+        return self::usesTrait(nameof MassPrunable);
+    }
+
+    private static function usesTrait(string $trait): bool {
+        $reflection = new \ReflectionClass(static::class);
+        while ($reflection is \ReflectionClass) {
+            if (C\contains($reflection->getTraitNames(), $trait)) return true;
+            $reflection = $reflection->getParentClass();
+        }
+        return false;
     }
 }
