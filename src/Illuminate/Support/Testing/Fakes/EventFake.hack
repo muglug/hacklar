@@ -2,13 +2,22 @@ namespace Illuminate\Support\Testing\Fakes;
 
 use namespace Hacklar;
 use namespace HH\Lib\{C, Vec};
-// Records the events it intercepts. Laravel's fake wraps the application
-// dispatcher; here the wrapped dispatcher is optional, and events the fake
-// lets through reach it (or the fake's own listeners without one).
+/**
+ * Records the events it intercepts. Laravel's fake wraps the application
+ * dispatcher; here the wrapped dispatcher is optional, and events the fake
+ * lets through reach it (or the fake's own listeners without one). Events
+ * are picked by the type argument where Laravel takes class names or a
+ * closure typed by its parameter (which needs closure reflection), and
+ * except() and the constructor take truth tests where Laravel also takes
+ * event names. The closure-reflection helpers, __call and the forwarding
+ * helpers are not ported.
+ */
 final class EventFake<T>
     extends \Illuminate\Events\Dispatcher<T>
     implements Fake {
     private vec<T> $recorded = vec[];
+    // The truth tests for events that should be dispatched, not faked.
+    private vec<(function(T): bool)> $eventsToDispatch = vec[];
     public function __construct(
         private ?(function(T): bool) $intercept = null,
         private ?\Illuminate\Events\Dispatcher<T> $dispatcher = null,
@@ -20,7 +29,7 @@ final class EventFake<T>
         T $event,
         ?\Hacklar\Transaction $tx = null,
     ): Awaitable<?vec<mixed>> {
-        if ($this->record($event)) return null;
+        if ($this->record($event, $tx)) return null;
         if ($this->dispatcher is nonnull)
             return await $this->dispatcher->dispatch($event, $tx);
         return await parent::dispatch($event, $tx);
@@ -30,7 +39,7 @@ final class EventFake<T>
         T $event,
         ?\Hacklar\Transaction $tx = null,
     ): Awaitable<mixed> {
-        if ($this->record($event)) return null;
+        if ($this->record($event, $tx)) return null;
         if ($this->dispatcher is nonnull)
             return await $this->dispatcher->until($event, $tx);
         return await parent::until($event, $tx);
@@ -46,11 +55,63 @@ final class EventFake<T>
         else
             await parent::dispatchSafely($event, $report);
     }
-    private function record(T $event): bool {
-        $when = $this->intercept;
-        if ($when is nonnull && !$when($event)) return false;
-        $this->recorded[] = $event;
+    private function record(T $event, ?\Hacklar\Transaction $tx = null): bool {
+        if (!$this->shouldFakeEvent($event)) return false;
+        $this->fakeEvent($event, $tx);
         return true;
+    }
+
+    // Specify the events that should be dispatched instead of faked.
+    public function except((function(T): bool) ...$eventsToDispatch): this {
+        $this->eventsToDispatch =
+            Vec\concat($this->eventsToDispatch, $eventsToDispatch);
+        return $this;
+    }
+
+    // Determine whether an event should be dispatched or not.
+    protected function shouldDispatchEvent(T $event): bool {
+        return C\any($this->eventsToDispatch, $test ==> $test($event));
+    }
+
+    // Determine if an event should be faked or actually dispatched.
+    protected function shouldFakeEvent(T $event): bool {
+        if ($this->shouldDispatchEvent($event)) return false;
+        $when = $this->intercept;
+        return $when is null || $when($event);
+    }
+
+    /**
+     * Push the event onto the fake events list immediately, or once the
+     * transaction commits for a ShouldDispatchAfterCommit event dispatched
+     * inside one. Laravel resolves db.transactions from the container;
+     * here the dispatch's transaction is used.
+     */
+    protected function fakeEvent(T $event, ?\Hacklar\Transaction $tx): void {
+        if (
+            $event is \Illuminate\Contracts\Events\ShouldDispatchAfterCommit &&
+            $tx is nonnull
+        ) {
+            $tx->afterCommit(async () ==> {
+                $this->recorded[] = $event;
+            });
+            return;
+        }
+        $this->recorded[] = $event;
+    }
+
+    // Assert if an event has a listener attached to it: a callback given
+    // to listen(), or the name of a queued listener.
+    public function assertListening(
+        \Illuminate\Events\EventListenerSource<T> $expectedListener,
+    ): void {
+        $dispatcher = $this->dispatcher ?? $this;
+        invariant(
+            $dispatcher->hasListener($expectedListener),
+            '%s',
+            'The event does not have the ['.
+            ($expectedListener is string ? $expectedListener : 'Closure').
+            '] listener attached to it',
+        );
     }
     public function recorded(): vec<T> {
         return $this->recorded;

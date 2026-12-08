@@ -59,6 +59,8 @@ final class MailFake implements Factory, Mailer, MailQueue, Fake {
         classname<Mailable> $mailable,
         ?MailFakeCallback $callback = null,
     ): void {
+        list($mailable, $callback) =
+            $this->prepareMailableAndCallback($mailable, $callback);
         if ($callback is int) {
             $this->assertSentTimes($mailable, $callback);
             return;
@@ -93,7 +95,7 @@ final class MailFake implements Factory, Mailer, MailQueue, Fake {
         classname<Mailable> $mailable,
         int $times = 1,
     ): void {
-        $count = $this->sent($mailable)->count();
+        $count = $this->mailablesOf($mailable)->count();
         invariant(
             $times === $count,
             '%s',
@@ -203,7 +205,7 @@ final class MailFake implements Factory, Mailer, MailQueue, Fake {
         classname<Mailable> $mailable,
         int $times = 1,
     ): void {
-        $count = $this->queued($mailable)->count();
+        $count = $this->queuedMailablesOf($mailable)->count();
         invariant(
             $times === $count,
             '%s',
@@ -332,6 +334,33 @@ final class MailFake implements Factory, Mailer, MailQueue, Fake {
         ));
     }
 
+    // Get all of the mailed mailables for a given type.
+    protected function mailablesOf(
+        classname<Mailable> $type,
+    ): Collection<int, Mailable> {
+        return self::matching($this->mailables, $type, null);
+    }
+
+    // Get all of the queued mailables for a given type.
+    protected function queuedMailablesOf(
+        classname<Mailable> $type,
+    ): Collection<int, Mailable> {
+        return self::matching($this->queuedMailables, $type, null);
+    }
+
+    /**
+     * Laravel infers the mailable class from a closure's first parameter
+     * when only a closure is given. Hack cannot reflect a closure's
+     * parameter type, so the class is always passed; this pairs it with
+     * the callback, as Laravel's helper returns them.
+     */
+    protected function prepareMailableAndCallback(
+        classname<Mailable> $mailable,
+        ?MailFakeCallback $callback,
+    ): (classname<Mailable>, ?MailFakeCallback) {
+        return tuple($mailable, $callback);
+    }
+
     // Get a mailer instance by name.
     public function mailer(?string $name = null): this {
         $this->currentMailer = $name;
@@ -365,6 +394,29 @@ final class MailFake implements Factory, Mailer, MailQueue, Fake {
         MessageCallback $_callback,
     ): Awaitable<?SentMessage> {
         return null;
+    }
+
+    // Send a new message with only an HTML part; the fake drops it.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public function html(
+        string $_html,
+        MessageCallback $_callback,
+    ): Awaitable<?SentMessage> {
+        return async {
+            return null;
+        };
+    }
+
+    // Send a new message with only a plain part; the fake drops it.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public function plain(
+        \Illuminate\Contracts\Mail\MailView $_view,
+        dict<string, mixed> $_data,
+        MessageCallback $_callback,
+    ): Awaitable<?SentMessage> {
+        return async {
+            return null;
+        };
     }
 
     // Send a new message using a view.

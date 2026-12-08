@@ -88,7 +88,8 @@ final class ExceptionHandlerFake implements Fake {
     }
 
     public function shouldReport(\Throwable $error): bool {
-        return $this->handler?->shouldReport($error) ?? true;
+        return $this->runningWithoutExceptionHandling() ||
+            ($this->handler?->shouldReport($error) ?? true);
     }
 
     public function render(
@@ -96,6 +97,42 @@ final class ExceptionHandlerFake implements Fake {
         \Throwable $error,
     ): Awaitable<Response> {
         return $this->requireHandler()->render($request, $error);
+    }
+
+    // Render an exception to the console through the handler.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function renderForConsole(
+        \Illuminate\Console\OutputStyle $output,
+        \Throwable $e,
+    ): Awaitable<void> {
+        return $this->requireHandler()->renderForConsole($output, $e);
+    }
+
+    // Laravel forwards these to the handler through __call.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function isReporting(\Throwable $e): bool {
+        return $this->requireHandler()->isReporting($e);
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function buildContextForException(
+        \Throwable $e,
+    ): dict<string, mixed> {
+        return $this->requireHandler()->buildContextForException($e);
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function shouldStopRetries(\Throwable $e): bool {
+        return $this->requireHandler()->shouldStopRetries($e);
+    }
+
+    /**
+     * Determine if the fake wraps a handler running without exception
+     * handling. Laravel checks for its WithoutExceptionHandlingHandler;
+     * the Hack handler records withoutHandling() instead.
+     */
+    protected function runningWithoutExceptionHandling(): bool {
+        return !($this->handler?->handlesExceptions() ?? true);
     }
 
     // Throw exceptions when they are reported.

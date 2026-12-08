@@ -231,6 +231,8 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/SupportTestingBusFakeTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/SupportTestingQueueFakeTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/SupportTestingNotificationFakeTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/SupportTestingEventFakeTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/SupportTestingMailFakeTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Session/ArraySessionHandlerTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Session/CacheBasedSessionHandlerTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Session/EncryptedSessionStoreTest.hack

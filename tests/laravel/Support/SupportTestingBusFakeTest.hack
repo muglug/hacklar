@@ -1,5 +1,6 @@
 namespace Hacklar\Test\Laravel\Support;
 
+use namespace HH\Lib\C;
 use type Hacklar\QueuedCommand;
 use type Hacklar\Test\Laravel\TestCase;
 use type Illuminate\Support\Testing\Fakes\{BatchRepositoryFake, BusFake};
@@ -14,16 +15,19 @@ use type Illuminate\Support\Testing\Fakes\{BatchRepositoryFake, BusFake};
  * ExpectationFailedException. The fake needs no dispatcher while every
  * command is faked; testDispatchedFakingOnlyGivenJobs checks that an
  * unfaked command goes to the dispatcher by giving it none.
+ * testAssertChained compares expected QueuedCommands where Laravel takes
+ * job objects or typed closures; testCanSerializeAndRestoreCommands
+ * checks the JSON round trip, as a QueuedCommand has no serialization
+ * hooks to change its value.
  * Left out: the cases that check calls on a Mockery double of the real
  * dispatcher (testDispatchingAfterResponsesCanBeToggledOnTheFake,
  * testAssertDispatchedWithIgnoreClass, testDispatchedFakingOnlyGivenJobs,
- * testAssertDispatchedWithIgnoreCallback,
+ * (testAssertDispatchedWithIgnoreCallback is kept without the double),
  * testDispatchAfterResponseWithHandler), the closure-typed assertions
  * (testAssertDispatchedWithClosure and the other *Closure cases, which
  * pick the command class from the closure's parameter type by
  * reflection), testAssertDispatchedWithArrayOfProperties (property
- * matching by reflection), testCanSerializeAndRestoreCommands*,
- * testAssertChained (chain properties of PHP job objects), the fake batch
+ * matching by reflection), the fake batch
  * timestamp and job counter cases, and the PendingBatchFake job
  * assertions.
  */
@@ -356,6 +360,135 @@ final class SupportTestingBusFakeTest extends TestCase {
 
         self::assertSame('my fake job batch', $batch->name);
         $this->fake->assertBatchCount(1);
+    }
+
+    public async function testAssertChained(): Awaitable<void> {
+        await $this->fake->chain(vec[chained_job_stub()])->dispatch();
+
+        $this->fake->assertChained(vec['ChainedJobStub']);
+
+        await $this->fake
+            ->chain(vec[chained_job_stub(), other_bus_job_stub()])
+            ->dispatch();
+
+        $this->fake->assertChained(vec['ChainedJobStub', OTHER_BUS_JOB_STUB]);
+
+        await $this->fake
+            ->chain(vec[
+                chained_job_stub(),
+                $this->fake
+                    ->batch(vec[other_bus_job_stub(), other_bus_job_stub()]),
+                chained_job_stub(),
+            ])
+            ->dispatch();
+
+        $this->fake->assertChained(vec[
+            'ChainedJobStub',
+            $this->fake->chainedBatch($batch ==> C\count($batch->jobs) === 2),
+            'ChainedJobStub',
+        ]);
+
+        $this->fake->assertChained(vec[
+            chained_job_stub(),
+            $this->fake->chainedBatch($batch ==> C\count($batch->jobs) === 2),
+            chained_job_stub(),
+        ]);
+
+        await $this->fake
+            ->chain(vec[
+                $this->fake
+                    ->batch(vec[other_bus_job_stub(), other_bus_job_stub()]),
+                chained_job_stub(),
+                chained_job_stub(),
+            ])
+            ->dispatch();
+
+        $this->fake->assertChained(vec[
+            $this->fake->chainedBatch($batch ==> C\count($batch->jobs) === 2),
+            'ChainedJobStub',
+            'ChainedJobStub',
+        ]);
+
+        // Laravel's typed closures; here the expected commands themselves.
+        await $this->fake
+            ->chain(vec[
+                other_bus_job_stub(123),
+                other_bus_job_stub(456),
+            ])
+            ->dispatch();
+
+        $this->fake->assertChained(vec[
+            other_bus_job_stub(123),
+            other_bus_job_stub(456),
+        ]);
+
+        self::assertThrows(
+            \HH\InvariantException::class,
+            () ==> $this->fake->assertChained(vec[
+                other_bus_job_stub(123),
+                other_bus_job_stub(789),
+            ]),
+            'The expected chain was not dispatched.',
+        );
+    }
+
+    public async function testAssertDispatchedWithoutChain(): Awaitable<void> {
+        await $this->fake->dispatch(bus_job_stub());
+        await $this->fake
+            ->chain(vec[other_bus_job_stub(), chained_job_stub()])
+            ->dispatch();
+
+        $this->fake->assertDispatchedWithoutChain(BUS_JOB_STUB);
+        self::assertThrows(
+            \HH\InvariantException::class,
+            () ==>
+                $this->fake->assertDispatchedWithoutChain(OTHER_BUS_JOB_STUB),
+            'The expected chain was not dispatched.',
+        );
+    }
+
+    // Laravel's except() with a callback, without the Mockery dispatcher:
+    // the excepted command reaches the (missing) dispatcher.
+    public async function testAssertDispatchedWithIgnoreCallback(
+    ): Awaitable<void> {
+        $fake = (new BusFake())->except(
+            $command ==> other_bus_job_id($command) === 1,
+        );
+
+        await $fake->dispatch(bus_job_stub());
+        await $fake->dispatch(other_bus_job_stub());
+        await self::assertThrowsAsync(
+            \LogicException::class,
+            () ==> $fake->dispatch(other_bus_job_stub(1)),
+        );
+
+        $fake->assertDispatchedTimes(BUS_JOB_STUB, 1);
+        $fake->assertDispatchedTimes(OTHER_BUS_JOB_STUB, 1);
+    }
+
+    public async function testCanSerializeAndRestoreCommands(
+    ): Awaitable<void> {
+        $serializing = (new BusFake())->serializeAndRestore();
+        $job = other_bus_job_stub(7)->onQueue('high');
+
+        await $this->fake->dispatch($job);
+        await $serializing->dispatch($job);
+        await $serializing->dispatchSync($job);
+        await $serializing->dispatchAfterResponse($job);
+
+        self::assertSame($job, $this->fake->dispatched(OTHER_BUS_JOB_STUB)[0]);
+        $restored = $serializing->dispatched(OTHER_BUS_JOB_STUB)[0];
+        self::assertNotSame($job, $restored);
+        self::assertSame(7, other_bus_job_id($restored));
+        self::assertSame('high', ($restored as QueuedCommand)->queue);
+        $serializing->assertDispatchedSync(
+            OTHER_BUS_JOB_STUB,
+            $command ==> $command !== $job && other_bus_job_id($command) === 7,
+        );
+        $serializing->assertDispatchedAfterResponse(
+            OTHER_BUS_JOB_STUB,
+            $command ==> $command !== $job,
+        );
     }
 }
 

@@ -29,7 +29,9 @@ case type NotificationFakeCallback = NotificationFilter | int;
  * locale too). Laravel files notifications under the notifiable's class and
  * key; here a notifiable matches itself, a model with the same class and
  * key, or, for on-demand assertions, any AnonymousNotifiable.
- * serializeAndRestore() is not ported: notifications are not serialized.
+ * serializeAndRestore() round-trips each notification through the typed
+ * HackCompat\Notifications\QueuedNotifications registry given to it, as
+ * Hack cannot serialize and rebuild an arbitrary object.
  * Failed assertions throw invariant violations.
  */
 final class NotificationFake implements Dispatcher, Factory, Fake {
@@ -39,6 +41,41 @@ final class NotificationFake implements Dispatcher, Factory, Fake {
 
     // Locale used when sending notifications.
     public ?string $locale = null;
+
+    // The registry notifications are round-tripped through before they
+    // are recorded, when serializeAndRestore() is on.
+    protected ?\HackCompat\Notifications\QueuedNotifications
+        $serializeAndRestore = null;
+
+    /**
+     * Specify that notifications should be serialized and restored when
+     * being "sent". Laravel takes a boolean and uses PHP serialization;
+     * here the registry the notification classes are queued through is
+     * given, and null turns it off.
+     */
+    public function serializeAndRestore(
+        ?\HackCompat\Notifications\QueuedNotifications $registry,
+    ): this {
+        $this->serializeAndRestore = $registry;
+        return $this;
+    }
+
+    // Serialize and then unserialize the notification to simulate the
+    // queueing process.
+    protected function serializeAndRestoreNotification(
+        Notification $notification,
+    ): Notification {
+        $registry = $this->serializeAndRestore;
+        if ($registry is null) return $notification;
+        $value = $registry->encodeNotification($notification);
+        $value['data'] = \Hacklar\QueuedCommand::decodeJson(
+            \Hacklar\QueuedCommand::encodeJson($value['data']),
+        );
+        $restored = $registry->decodeNotification($value);
+        $restored->id = $notification->id;
+        $restored->locale = $notification->locale;
+        return $restored;
+    }
 
     public function assertSentOnDemand(
         classname<Notification> $notification,
@@ -259,7 +296,8 @@ final class NotificationFake implements Dispatcher, Factory, Fake {
             );
             if (C\is_empty($notifiableChannels)) continue;
             $this->notifications[] = shape(
-                'notification' => $notification,
+                'notification' =>
+                    $this->serializeAndRestoreNotification($notification),
                 'channels' => $notifiableChannels,
                 'notifiable' => $notifiable,
                 'locale' => $notification->locale ??
