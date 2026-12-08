@@ -1,0 +1,4 @@
+CREATE TABLE ele_ulid_items (
+  id VARCHAR(26) NOT NULL PRIMARY KEY,
+  name VARCHAR(120) NOT NULL
+);

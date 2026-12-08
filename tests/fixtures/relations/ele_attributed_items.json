@@ -1,0 +1,9 @@
+{
+  "class_name": "EleAttributedItem",
+  "hidden": ["secret"],
+  "route_key": "slug",
+  "fillable": ["name", "slug"],
+  "collection": "\\Hacklar\\Test\\Laravel\\Database\\EleItemCollection",
+  "factory": "\\Hacklar\\Test\\Laravel\\Database\\EleAttributedItemFactory",
+  "policy": "\\Hacklar\\Test\\Laravel\\Database\\EleItemPolicy"
+}

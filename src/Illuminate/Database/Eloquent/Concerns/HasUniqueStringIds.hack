@@ -18,8 +18,9 @@ trait HasUniqueStringIds {
         return $this->usesUniqueIds() ? vec[$this->getKeyName()] : vec[];
     }
 
-    // Laravel validates the bound value in resolveRouteBindingQuery; route
-    // binding here calls this before querying.
+    // Laravel validates the bound value in resolveRouteBindingQuery. Models
+    // here have no implicit route binding, so code binding a route value
+    // calls this before querying.
     public function validateRouteBindingValue(
         mixed $value,
         ?string $field = null,
