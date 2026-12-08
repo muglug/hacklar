@@ -38,19 +38,20 @@ final class DevListCommand extends \Illuminate\Console\Command {
         $this->setInput($input);
         $devCommands = Vec\map(
             $this->filterCommands(DevCommands::commands()),
-            $command ==> dict[
+            $command ==> shape(
                 'command' => $command['command'],
                 'name' => $command['name'],
                 'color' => $command['color'],
                 'source' => $this->formatSource($command['source']),
                 'priority' => $command['priority'],
-            ],
+            ),
         );
 
         if (
             $this->option('json') is nonnull || !$this->getOutput()->interactive
         ) {
-            await $this->getOutput()->writeln((string)\json_encode($devCommands));
+            await $this->getOutput()
+                ->writeln((string)\json_encode($devCommands));
 
             if (C\is_empty($devCommands) && $this->isFiltering()) {
                 throw new \Hacklar\CommandFailed('', 1);
@@ -75,26 +76,27 @@ final class DevListCommand extends \Illuminate\Console\Command {
             return;
         }
 
-        $longestName = Math\max(Vec\map(
-            $devCommands,
-            $command ==> Str\length($command['name'] as string),
-        )) ??
+        $longestName = Math\max(
+            Vec\map($devCommands, $command ==> Str\length($command['name'])),
+        ) ??
             0;
 
         $columns = self::terminalColumns();
         $output = $this->getOutput();
 
         foreach ($devCommands as $devCommand) {
-            $label = Str\pad_right($devCommand['name'] as string, $longestName);
-            $command = $devCommand['command'] as string;
-            $source = ' '.($devCommand['source'] as string);
+            $label = Str\pad_right($devCommand['name'], $longestName);
+            $command = $devCommand['command'];
+            $source = ' '.$devCommand['source'];
             $textWidth = self::width($label) +
                 self::width($command) +
                 self::width($source);
             $spaceBuffer = 6;
 
-            $dots =
-                Str\repeat('.', Math\maxva(0, $columns - $textWidth - $spaceBuffer));
+            $dots = Str\repeat(
+                '.',
+                Math\maxva(0, $columns - $textWidth - $spaceBuffer),
+            );
 
             // Truncate source if it doesn't fit, but ensure command is
             // always fully visible.
@@ -119,7 +121,7 @@ final class DevListCommand extends \Illuminate\Console\Command {
                 $output,
                 Str\format(
                     '  <fg=%s>%s</> %s <fg=#6C7280>%s%s</>',
-                    ($devCommand['color'] as ?string) ?? 'default',
+                    $devCommand['color'] ?? 'default',
                     $label,
                     $command,
                     $dots,

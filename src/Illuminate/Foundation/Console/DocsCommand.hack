@@ -110,7 +110,9 @@ class DocsCommand extends \Illuminate\Console\Command {
             return 'https://laravel.com/docs/'.
                 $this->version().
                 '?'.
-                \http_build_query(dict['q' => $this->searchQuery()]);
+                \Illuminate\Support\Arr::query(
+                    dict['q' => $this->searchQuery()],
+                );
         }
 
         $page = await $this->page();
@@ -146,9 +148,11 @@ class DocsCommand extends \Illuminate\Console\Command {
             return '/';
         }
 
-        return $this->didNotRequestPage()
-            ? await $this->askForPage()
-            : await $this->guessPage($this->argument(0) ?? '');
+        if ($this->didNotRequestPage()) {
+            return await $this->askForPage();
+        }
+
+        return await $this->guessPage($this->argument(0) ?? '');
     }
 
     // Determine if the user requested a specific page when calling the
@@ -177,9 +181,11 @@ class DocsCommand extends \Illuminate\Console\Command {
                 Str\lowercase($page['title']) === $choice,
         ));
 
-        return ($matched ?? '') !== ''
-            ? $matched
-            : await $this->guessPage($choice);
+        if (($matched ?? '') !== '') {
+            return $matched;
+        }
+
+        return await $this->guessPage($choice);
     }
 
     // Guess the page the user is attempting to open.
@@ -192,9 +198,11 @@ class DocsCommand extends \Illuminate\Console\Command {
 
     // The section the user specifically asked to open.
     protected async function section(string $page): Awaitable<?string> {
-        return $this->didNotRequestSection()
-            ? null
-            : await $this->guessSection($page);
+        if ($this->didNotRequestSection()) {
+            return null;
+        }
+
+        return await $this->guessSection($page);
     }
 
     // Determine if the user requested a specific section when calling the
@@ -237,6 +245,7 @@ class DocsCommand extends \Illuminate\Console\Command {
             $score = \similar_text(
                 Strings::slug($title, ' '),
                 $needle,
+                /* HAKANA_IGNORE[UnusedInoutAssignment] similar_text() requires it. */
                 inout $percent,
             );
             if ($score >= $minimum) {
@@ -284,9 +293,8 @@ class DocsCommand extends \Illuminate\Console\Command {
 
         $binary = null;
         foreach ($candidates as $candidate) {
-            $found = await $process->run(
-                'command -v '.\escapeshellarg($candidate),
-            );
+            $found =
+                await $process->run('command -v '.\escapeshellarg($candidate));
             if ($found->successful()) {
                 $binary = $candidate;
                 break;
@@ -359,7 +367,8 @@ class DocsCommand extends \Illuminate\Console\Command {
     }
 
     // Fetch the documentation index from the Laravel website.
-    protected function fetchDocs(): Awaitable<\Illuminate\Http\Client\Response> {
+    protected function fetchDocs(
+    ): Awaitable<\Illuminate\Http\Client\Response> {
         return ($this->http as nonnull)
             ->get('https://laravel.com/docs/'.$this->version().'/index.json');
     }
@@ -371,7 +380,8 @@ class DocsCommand extends \Illuminate\Console\Command {
 
     // Determine the version of the docs to open.
     protected function version(): string {
-        return Strings::before($this->version ?? $this->laravel->version(), '.').
+        return
+            Strings::before($this->version ?? $this->laravel->version(), '.').
             '.x';
     }
 
@@ -412,6 +422,7 @@ class DocsCommand extends \Illuminate\Console\Command {
     }
 
     // Set the system operating system family.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function setSystemOsFamily(string $family): this {
         $this->systemOsFamily = $family;
 
@@ -420,6 +431,7 @@ class DocsCommand extends \Illuminate\Console\Command {
 
     // Hack-only: set the process arguments, as a test sets
     // $_SERVER['argv'].
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent like the other setters. */
     public function setProcessArguments(?vec<string> $argv): this {
         $this->argv = $argv;
 

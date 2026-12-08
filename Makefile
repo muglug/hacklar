@@ -170,6 +170,10 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/FoundationDevCommandsTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/FoundationAuthorizesRequestsTraitTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/FoundationCacheBasedMaintenanceModeTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/FoundationDocsCommandTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/FoundationDevListCommandTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/Console/DevCommandTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/Console/ChannelListCommandTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/Http/Middleware/TransformsRequestTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Http/Middleware/HandleCorsTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/SupportTimeboxTest.hack
@@ -299,6 +303,9 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Console/ConsoleEventSchedulerTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Console/ConsoleScheduledEventTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Console/Scheduling/ScheduleListCommandTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Console/EnvironmentEncryptCommandTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Console/EnvironmentDecryptCommandTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Console/EnvironmentEncryptIncrementalCommandTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Mail/MailMessageTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Mail/MailMailerTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Mail/MailMailableTest.hack
@@ -402,6 +409,10 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Generators/MailMakeCommandTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Generators/ModelMakeCommandTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Generators/ObserverMakeCommandTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Generators/ChannelMakeCommandTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Generators/NotificationMakeCommandTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Generators/NotificationTableCommandTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Generators/SessionTableCommandTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Generators/PolicyMakeCommandTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Generators/ProviderMakeCommandTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Generators/RequestMakeCommandTest.hack
@@ -489,6 +500,7 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Routing/RouteRedirectTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Console/ConsoleParserTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Console/SignalsTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Console/PromptsForMissingInputTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Console/CacheCommandMutexTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/FoundationEnvironmentDetectorTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/Bootstrap/LoadEnvironmentVariablesTest.hack

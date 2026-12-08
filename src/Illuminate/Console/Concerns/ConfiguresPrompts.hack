@@ -40,10 +40,7 @@ trait ConfiguresPrompts {
         while (true) {
             $result = await $prompt();
 
-            if (
-                $required !== false &&
-                ($result === '' || $result === vec[] || $result === false)
-            ) {
+            if ($required !== false && self::isEmptyAnswer($result)) {
                 await $this->outputComponents()
                     ->error($required is string ? $required : 'Required.');
 
@@ -123,6 +120,11 @@ trait ConfiguresPrompts {
     // validation.
     protected function validationAttributes(): dict<string, string> {
         return dict[];
+    }
+
+    // Hack-only: Laravel's empty-answer check for a required prompt.
+    private static function isEmptyAnswer(mixed $result): bool {
+        return $result === '' || $result === vec[] || $result === false;
     }
 
     // Hack-only: whether a failed answer throws rather than asking again,

@@ -1,6 +1,6 @@
 namespace Illuminate\Console\Scheduling;
 
-use namespace HH\Lib\{C, Dict, Regex, Str, Vec};
+use namespace HH\Lib\{C, Dict, Math, Regex, Str, Vec};
 
 /**
  * Laravel's conversion of a scheduled event's cron expression into the
@@ -57,14 +57,14 @@ class CronExpressionTimezoneConverter {
             $at = new \DateTimeImmutable();
         }
 
-        $totalOffsetMinutes = \intdiv(
+        $totalOffsetMinutes = Math\int_div(
             $displayTimezone->getOffset($at) - $eventTimezone->getOffset($at),
             60,
         );
 
         return tuple(
             $totalOffsetMinutes,
-            \intdiv($totalOffsetMinutes, 60),
+            Math\int_div($totalOffsetMinutes, 60),
             $totalOffsetMinutes % 60,
         );
     }
@@ -316,7 +316,7 @@ class CronExpressionTimezoneConverter {
                 return null;
             }
 
-            $stepText = $matches[2] ?? '';
+            $stepText = $matches[2];
             $step = $stepText !== '' ? (int)$stepText : null;
 
             if ($step === 0) {
@@ -357,7 +357,7 @@ class CronExpressionTimezoneConverter {
         $groups = dict[];
 
         foreach ($values as $value) {
-            $carry = (int)\floor(($value + $offset - $min) / $mod);
+            $carry = (int)Math\floor(($value + $offset - $min) / $mod);
 
             $groups[$carry] ??= vec[];
             $groups[$carry][] = $value + $offset - $carry * $mod;
@@ -371,6 +371,7 @@ class CronExpressionTimezoneConverter {
         vec<int> $values,
         int $offset,
         int $mod,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         int $min = 0,
     ): vec<int> {
         return Vec\sort(Vec\unique(Vec\map(

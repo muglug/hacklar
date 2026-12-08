@@ -15,6 +15,9 @@ use type Illuminate\Foundation\Console\Kernel;
  * and returns its exit code in place of a PendingCommand; output() is the
  * command's output. Generated files end in .hack. The base path has the
  * skeleton's app/Models directory, as Testbench's does.
+ * pendingArtisan() is Laravel's artisan() PendingCommand, for the tests
+ * that answer prompts; assertMigrationFileContains() reads the migration
+ * whose name ends with the given suffix (.hack here).
  */
 abstract class TestCase extends \Hacklar\Test\Laravel\TestCase {
     private ?string $root = null;
@@ -99,4 +102,29 @@ abstract class TestCase extends \Hacklar\Test\Laravel\TestCase {
         self::assertFileDoesNotExist($this->app()->basePath($file));
     }
 
+    // Laravel's artisan() with scripted answers: the pending command runs
+    // when its run() is awaited.
+    final protected function pendingArtisan(
+        string $command,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        vec<string> $parameters = vec[],
+    ): \Illuminate\Testing\PendingCommand {
+        return new \Illuminate\Testing\PendingCommand(
+            $this->app()->container(),
+            $command,
+            $parameters,
+        );
+    }
+
+    final protected function assertMigrationFileContains(
+        vec<string> $contains,
+        string $file,
+    ): void {
+        $matches = $this->files
+            ->glob($this->app()->databasePath('migrations/*'.$file));
+        self::assertNotEmpty($matches);
+        $haystack = $this->files->get(($matches as nonnull)[0]);
+        foreach ($contains as $needle)
+            self::assertStringContainsString($needle, $haystack);
+    }
 }

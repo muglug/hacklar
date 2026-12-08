@@ -118,7 +118,10 @@ final class NotificationMakeCommand
         return 'mail.'.
             Str\join(
                 Vec\map(
-                    Str\split(Str\replace($this->getNameInput(), '\\', '/'), '/'),
+                    Str\split(
+                        Str\replace($this->getNameInput(), '\\', '/'),
+                        '/',
+                    ),
                     $path ==> Strings::kebab($path),
                 ),
                 '.',

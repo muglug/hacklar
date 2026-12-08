@@ -123,10 +123,10 @@ final class ScheduleListCommandTest extends TestCase {
         $data = await $this->json(vec['--timezone=America/Chicago']);
 
         self::assertCount(1, $data);
-        self::assertSame('America/Chicago', $data[0]['timezone']);
+        self::assertSame('America/Chicago', idx($data[0], 'timezone'));
         self::assertStringContainsString(
             '-06:00',
-            $data[0]['next_due_date'] as string,
+            idx($data[0], 'next_due_date') as string,
         );
     }
 
@@ -146,25 +146,25 @@ final class ScheduleListCommandTest extends TestCase {
 
         self::assertCount(3, $data);
 
-        self::assertSame('0 9 * * *', $data[0]['expression']);
-        self::assertSame('Europe/Zurich', $data[0]['timezone']);
+        self::assertSame('0 9 * * *', idx($data[0], 'expression'));
+        self::assertSame('Europe/Zurich', idx($data[0], 'timezone'));
         self::assertSame(
             '2023-01-01 09:00:00 +01:00',
-            $data[0]['next_due_date'],
+            idx($data[0], 'next_due_date'),
         );
 
-        self::assertSame('0 9 * * *', $data[1]['expression']);
-        self::assertSame('America/New_York', $data[1]['timezone']);
+        self::assertSame('0 9 * * *', idx($data[1], 'expression'));
+        self::assertSame('America/New_York', idx($data[1], 'timezone'));
         self::assertSame(
             '2023-01-01 09:00:00 -05:00',
-            $data[1]['next_due_date'],
+            idx($data[1], 'next_due_date'),
         );
 
-        self::assertSame('0 9 * * *', $data[2]['expression']);
-        self::assertSame('UTC', $data[2]['timezone']);
+        self::assertSame('0 9 * * *', idx($data[2], 'expression'));
+        self::assertSame('UTC', idx($data[2], 'timezone'));
         self::assertSame(
             '2023-01-01 09:00:00 +00:00',
-            $data[2]['next_due_date'],
+            idx($data[2], 'next_due_date'),
         );
     }
 
@@ -214,8 +214,8 @@ final class ScheduleListCommandTest extends TestCase {
         $data = await $this->json();
 
         self::assertCount(1, $data);
-        self::assertSame('0 0 1 1-12/3 *', $data[0]['expression']);
-        self::assertSame('Asia/Tokyo', $data[0]['timezone']);
+        self::assertSame('0 0 1 1-12/3 *', idx($data[0], 'expression'));
+        self::assertSame('Asia/Tokyo', idx($data[0], 'timezone'));
     }
 
     public async function testDisplayScheduleAsJsonConvertsEventsToTheTimezoneOption(
@@ -235,7 +235,7 @@ final class ScheduleListCommandTest extends TestCase {
         self::assertSame(vec['UTC', 'UTC'], self::column($data, 'timezone'));
         self::assertSame(
             '2023-01-01 08:00:00 +00:00',
-            $data[0]['next_due_date'],
+            idx($data[0], 'next_due_date'),
         );
     }
 
@@ -475,7 +475,7 @@ final class ScheduleListCommandTest extends TestCase {
         self::assertCount(C\count($expectedExpressions), $data);
 
         foreach ($expectedExpressions as $index => $expected) {
-            self::assertSame($expected, $data[$index]['expression']);
+            self::assertSame($expected, idx($data[$index], 'expression'));
         }
     }
 

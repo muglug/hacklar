@@ -49,7 +49,9 @@ final class ChannelListCommand extends \Illuminate\Console\Command {
 
         if (
             !$this->laravel
-                ->providerIsLoaded('App\\Providers\\BroadcastServiceProvider') &&
+                ->providerIsLoaded(
+                    'App\\Providers\\BroadcastServiceProvider',
+                ) &&
             \file_exists(
                 $this->laravel->path('Providers/BroadcastServiceProvider.hack'),
             )
@@ -114,7 +116,10 @@ final class ChannelListCommand extends \Illuminate\Console\Command {
 
                 $spaces = Str\repeat(
                     ' ',
-                    Math\maxva($maxChannelName + 6 - Str\length($channelName), 0),
+                    Math\maxva(
+                        $maxChannelName + 6 - Str\length($channelName),
+                        0,
+                    ),
                 );
 
                 $dots = Str\repeat('.', Math\maxva(
@@ -145,8 +150,7 @@ final class ChannelListCommand extends \Illuminate\Console\Command {
         dict<string, ChannelAuthorizer> $channels,
         int $terminalWidth,
     ): string {
-        $channelCountText =
-            'Showing ['.C\count($channels).'] private channels';
+        $channelCountText = 'Showing ['.C\count($channels).'] private channels';
 
         $offset =
             Math\maxva($terminalWidth - Str\length($channelCountText) - 2, 0);

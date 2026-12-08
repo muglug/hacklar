@@ -71,8 +71,8 @@ final class EnvironmentDecryptCommand extends \Illuminate\Console\Command {
                     $this->laravel->environmentPath(),
                     \DIRECTORY_SEPARATOR,
                 ).
-                    '.env.'.
-                    $env
+                '.env.'.
+                $env
                 : $this->laravel->environmentFilePath()
         ).
             '.encrypted';
@@ -127,8 +127,9 @@ final class EnvironmentDecryptCommand extends \Illuminate\Console\Command {
         $result = '';
 
         foreach (
-            EnvironmentFileLines::process(EnvironmentFileLines::split($contents))
-                as $entry
+            EnvironmentFileLines::process(
+                EnvironmentFileLines::split($contents),
+            ) as $entry
         ) {
             $pos = Str\search($entry, '=');
 
@@ -139,7 +140,8 @@ final class EnvironmentDecryptCommand extends \Illuminate\Console\Command {
             $name = Str\slice($entry, 0, $pos);
             $encryptedValue = Str\slice($entry, $pos + 1);
 
-            $result .= $name.'='.$encrypter->decryptString($encryptedValue)."\n";
+            $result .=
+                $name.'='.$encrypter->decryptString($encryptedValue)."\n";
         }
 
         return $result;

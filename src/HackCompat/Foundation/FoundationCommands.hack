@@ -78,10 +78,12 @@ abstract final class FoundationCommands {
         (new Console\TraitMakeCommand($files, $app))->register($console);
         (new Console\ViewMakeCommand($files, $app))->register($console);
 
-        (new \Illuminate\Notifications\Console\NotificationTableCommand(
-            $files,
-            $app,
-        ))->register($console);
+        (
+            new \Illuminate\Notifications\Console\NotificationTableCommand(
+                $files,
+                $app,
+            )
+        )->register($console);
         (new \Illuminate\Session\Console\SessionTableCommand($files, $app))
             ->register($console);
     }

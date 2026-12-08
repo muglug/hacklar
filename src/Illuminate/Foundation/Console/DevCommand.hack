@@ -35,6 +35,7 @@ class DevCommand extends \Illuminate\Console\Command {
 
     public function __construct(
         protected Application $laravel,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         ?NodePackageManager $packageManager = null,
     ) {
         $this->packageManager = $packageManager ?? new NodePackageManager();
@@ -142,13 +143,14 @@ class DevCommand extends \Illuminate\Console\Command {
         $streamBufferSize = $this->option('stream-buffer-size') ??
             ((string)DevCommands::getStreamBufferSize());
         if ($streamBufferSize !== '' && $streamBufferSize !== '0') {
-            $flags[] = '--stream-buffer-size='.\escapeshellarg($streamBufferSize);
+            $flags[] =
+                '--stream-buffer-size='.\escapeshellarg($streamBufferSize);
         }
 
         $name = \Illuminate\Support\Env::get('APP_NAME', 'Laravel');
         $title = 'artisan dev · '.
             (
-                $name === 'Laravel' || !($name is string)
+                $name === 'Laravel'
                     ? \basename($this->laravel->basePath())
                     : $name
             );
@@ -159,8 +161,8 @@ class DevCommand extends \Illuminate\Console\Command {
             $command .= ' '.Str\join($flags, ' ');
         }
 
-        $command .= ' '.
-            Str\join(Vec\map($args, $arg ==> \escapeshellarg($arg)), ' ');
+        $command .=
+            ' '.Str\join(Vec\map($args, $arg ==> \escapeshellarg($arg)), ' ');
 
         return $command;
     }

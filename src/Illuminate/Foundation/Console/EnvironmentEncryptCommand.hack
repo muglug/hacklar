@@ -63,8 +63,8 @@ final class EnvironmentEncryptCommand extends \Illuminate\Console\Command {
                 $this->laravel->environmentPath(),
                 \DIRECTORY_SEPARATOR,
             ).
-                '.env.'.
-                $env
+            '.env.'.
+            $env
             : $this->laravel->environmentFilePath();
 
         $encryptedFile = $environmentFile.'.encrypted';
@@ -93,7 +93,10 @@ final class EnvironmentEncryptCommand extends \Illuminate\Console\Command {
                         'value' => 'generate',
                         'label' => 'Generate a random encryption key',
                     ),
-                    shape('value' => 'ask', 'label' => 'Provide an encryption key'),
+                    shape(
+                        'value' => 'ask',
+                        'label' => 'Provide an encryption key',
+                    ),
                 ],
                 'generate',
             );
@@ -137,7 +140,7 @@ final class EnvironmentEncryptCommand extends \Illuminate\Console\Command {
             if ($encrypted !== $previous) {
                 $written = $this->files->put($encryptedFile, $encrypted);
 
-                if ($written === false) {
+                if ($written is null) {
                     $this->fail(
                         'Unable to write the encrypted environment file.',
                     );
@@ -188,8 +191,9 @@ final class EnvironmentEncryptCommand extends \Illuminate\Console\Command {
         }
 
         foreach (
-            EnvironmentFileLines::process(EnvironmentFileLines::split($contents))
-                as $entry
+            EnvironmentFileLines::process(
+                EnvironmentFileLines::split($contents),
+            ) as $entry
         ) {
             $pos = Str\search($entry, '=');
 

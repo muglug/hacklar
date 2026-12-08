@@ -24,6 +24,7 @@ abstract class MigrationGeneratorCommand extends Command {
     public function __construct(
         protected Filesystem $files,
         protected Laravel $laravel,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         ?MigrationCreator $creator = null,
     ) {
         $this->creator = $creator ?? new MigrationCreator($files);
@@ -43,8 +44,10 @@ abstract class MigrationGeneratorCommand extends Command {
     public function register(Application $artisan): void {
         $this->setApplication($artisan);
         foreach (
-            \HH\Lib\Vec\concat(vec[$this->getName()], $this->commandAliases()) as
-                $name
+            \HH\Lib\Vec\concat(
+                vec[$this->getName()],
+                $this->commandAliases(),
+            ) as $name
         ) {
             $artisan->options($name, 0, 0, dict[], async $input ==> {
                 $this->setInput($input);
