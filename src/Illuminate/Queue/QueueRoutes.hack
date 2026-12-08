@@ -2,16 +2,27 @@ namespace Illuminate\Queue;
 
 use type Hacklar\QueuedCommand;
 
+// A route is a queue name, or a (connection, queue) pair, as Laravel stores
+// a string or a two-element array.
+case type QueueRoute = string | (?string, ?string);
+// One job name, or job names mapped to their routes.
+case type QueueRouteClasses = string | dict<string, QueueRoute>;
+// One queue name, or queue names mapped to the queues they forward to.
+case type QueueForwards = string | dict<string, ?string>;
+
 // Default connections and queues for jobs, keyed by job name, and queue
-// forwards. Laravel keys routes by class, parent and interface; queued
-// commands here are named entries, so a route matches the entry's name.
+// forwards. Laravel keys routes by class, parent, interface and trait;
+// queued commands here are named entries, so a route matches the entry's
+// name. Laravel resolves backed enums with enum_value; a Hack enum declared
+// `as string` is passed as its string value.
 final class QueueRoutes {
-    private dict<string, (?string, ?string)> $routes = dict[];
+    private dict<string, QueueRoute> $routes = dict[];
     private dict<string, (?string, ?string)> $forwards = dict[];
 
     public function getConnection(QueuedCommand $queueable): ?string {
         $route = $this->getRoute($queueable);
-        if ($route is nonnull) return $route[0];
+        if ($route is nonnull) return $route is string ? null : $route[0];
+        if ($this->forwards === dict[]) return null;
         return $this->forwardedConnection($queueable->queue);
     }
 
@@ -21,7 +32,9 @@ final class QueueRoutes {
     }
 
     public function getQueue(QueuedCommand $queueable): ?string {
-        return $this->getRoute($queueable)[1] ?? null;
+        $route = $this->getRoute($queueable);
+        if ($route is null) return null;
+        return $route is string ? $route : $route[1];
     }
 
     // The queue that work for $queue goes to on $connection.
@@ -37,27 +50,33 @@ final class QueueRoutes {
             : $queue;
     }
 
-    public function getRoute(QueuedCommand $queueable): ?(?string, ?string) {
+    public function getRoute(QueuedCommand $queueable): ?QueueRoute {
         return $this->routes[$queueable->entry['name']] ?? null;
     }
 
     public function set(
-        string $class,
+        QueueRouteClasses $class,
         ?string $queue = null,
         ?string $connection = null,
     ): void {
-        $this->routes[$class] = tuple($connection, $queue);
+        $routes = $class is string
+            ? dict[$class => tuple($connection, $queue)]
+            : $class;
+        foreach ($routes as $from => $to)
+            $this->routes[$from] = $to;
     }
 
     public function forward(
-        string $queue,
+        QueueForwards $queue,
         ?string $to = null,
         ?string $connection = null,
     ): void {
-        $this->forwards[$queue] = tuple($connection, $to);
+        $forwards = $queue is string ? dict[$queue => $to] : $queue;
+        foreach ($forwards as $from => $destination)
+            $this->forwards[$from] = tuple($connection, $destination);
     }
 
-    public function all(): dict<string, (?string, ?string)> {
+    public function all(): dict<string, QueueRoute> {
         return $this->routes;
     }
 }

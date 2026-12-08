@@ -1583,9 +1583,21 @@
       "git_blob": "8593fde5608a1627429d6ccf3748d5893e94c51d",
       "sha256": "bacc91233c872d4bed2618f8c48b06111e26c33bb801d9b40d52628af5d1c209"
     },
+    "src/Illuminate/Queue/Failed/DatabaseFailedJobProvider.php": {
+      "git_blob": "ce89e5386fa20f734c7273c78cd25d7a16502704",
+      "sha256": "d33b5823d1b80564dfcd5637ee9110320d92e179caed06e9d4c3b51d8f7ab682"
+    },
+    "src/Illuminate/Queue/Failed/DatabaseUuidFailedJobProvider.php": {
+      "git_blob": "826a6b0907897df4277905d47ea6cba002faf1dc",
+      "sha256": "2f3f1826fe122043f6151f73c6e3fdec752d8c48b08976542cd6c5e718345f1c"
+    },
     "src/Illuminate/Queue/Failed/FailedJobProviderInterface.php": {
       "git_blob": "66596ba8e2b4f0868be304d31b4e63865482d992",
       "sha256": "a6088ea297372532ba2187ce4d44ddea1f553d40f724e8e3938be62c899625d0"
+    },
+    "src/Illuminate/Queue/Failed/FileFailedJobProvider.php": {
+      "git_blob": "d955aadcd25d913f584d81c0eb336fe129fd3c39",
+      "sha256": "8f1f8a0d210b9edaf9d7f2f05b1c6156aa23639fabe88e02714630c04c3477ea"
     },
     "src/Illuminate/Queue/Failed/PrunableFailedJobProvider.php": {
       "git_blob": "ea505b0cdfa49cc11d7ffb2040bd90ff89e8ecc4",
@@ -125421,6 +125433,582 @@
         }
       }
     },
+    "Illuminate\\Queue\\Failed\\DatabaseFailedJobProvider": {
+      "kind": "class",
+      "path": "src/Illuminate/Queue/Failed/DatabaseFailedJobProvider.php",
+      "line": 9,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Queue\\Failed\\CountableFailedJobProvider",
+        "Illuminate\\Queue\\Failed\\FailedJobProviderInterface",
+        "Illuminate\\Queue\\Failed\\PrunableFailedJobProvider"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Queue\\Failed\\DatabaseFailedJobProvider",
+          "path": "src/Illuminate/Queue/Failed/DatabaseFailedJobProvider.php",
+          "line": 39,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "resolver",
+              "type": "Illuminate\\Database\\ConnectionResolverInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\ConnectionResolverInterface"
+            },
+            {
+              "name": "database",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "table",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(ConnectionResolverInterface $resolver, $database, $table)"
+        },
+        "log": {
+          "origin": "Illuminate\\Queue\\Failed\\DatabaseFailedJobProvider",
+          "path": "src/Illuminate/Queue/Failed/DatabaseFailedJobProvider.php",
+          "line": 55,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "connection",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "queue",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "payload",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "exception",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Throwable"
+            }
+          ],
+          "required": 4,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|int|null",
+          "signature": "function log($connection, $queue, $payload, $exception)"
+        },
+        "ids": {
+          "origin": "Illuminate\\Queue\\Failed\\DatabaseFailedJobProvider",
+          "path": "src/Illuminate/Queue/Failed/DatabaseFailedJobProvider.php",
+          "line": 72,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "queue",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "list<string|int>",
+          "signature": "function ids($queue = null)"
+        },
+        "all": {
+          "origin": "Illuminate\\Queue\\Failed\\DatabaseFailedJobProvider",
+          "path": "src/Illuminate/Queue/Failed/DatabaseFailedJobProvider.php",
+          "line": 87,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "list<object>",
+          "signature": "function all()"
+        },
+        "find": {
+          "origin": "Illuminate\\Queue\\Failed\\DatabaseFailedJobProvider",
+          "path": "src/Illuminate/Queue/Failed/DatabaseFailedJobProvider.php",
+          "line": 98,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "id",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "object|null",
+          "signature": "function find($id)"
+        },
+        "forget": {
+          "origin": "Illuminate\\Queue\\Failed\\DatabaseFailedJobProvider",
+          "path": "src/Illuminate/Queue/Failed/DatabaseFailedJobProvider.php",
+          "line": 109,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "id",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function forget($id)"
+        },
+        "flush": {
+          "origin": "Illuminate\\Queue\\Failed\\DatabaseFailedJobProvider",
+          "path": "src/Illuminate/Queue/Failed/DatabaseFailedJobProvider.php",
+          "line": 121,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "hours",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            },
+            {
+              "name": "queue",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function flush($hours = null, $queue = null)"
+        },
+        "prune": {
+          "origin": "Illuminate\\Queue\\Failed\\DatabaseFailedJobProvider",
+          "path": "src/Illuminate/Queue/Failed/DatabaseFailedJobProvider.php",
+          "line": 136,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "before",
+              "type": "DateTimeInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "DateTimeInterface"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function prune(DateTimeInterface $before)"
+        },
+        "count": {
+          "origin": "Illuminate\\Queue\\Failed\\DatabaseFailedJobProvider",
+          "path": "src/Illuminate/Queue/Failed/DatabaseFailedJobProvider.php",
+          "line": 158,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "connection",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "queue",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function count($connection = null, $queue = null)"
+        },
+        "getTable": {
+          "origin": "Illuminate\\Queue\\Failed\\DatabaseFailedJobProvider",
+          "path": "src/Illuminate/Queue/Failed/DatabaseFailedJobProvider.php",
+          "line": 171,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Database\\Query\\Builder",
+          "signature": "function getTable()"
+        }
+      }
+    },
+    "Illuminate\\Queue\\Failed\\DatabaseUuidFailedJobProvider": {
+      "kind": "class",
+      "path": "src/Illuminate/Queue/Failed/DatabaseUuidFailedJobProvider.php",
+      "line": 9,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Queue\\Failed\\CountableFailedJobProvider",
+        "Illuminate\\Queue\\Failed\\FailedJobProviderInterface",
+        "Illuminate\\Queue\\Failed\\PrunableFailedJobProvider"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Queue\\Failed\\DatabaseUuidFailedJobProvider",
+          "path": "src/Illuminate/Queue/Failed/DatabaseUuidFailedJobProvider.php",
+          "line": 39,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "resolver",
+              "type": "Illuminate\\Database\\ConnectionResolverInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\ConnectionResolverInterface"
+            },
+            {
+              "name": "database",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "table",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(ConnectionResolverInterface $resolver, $database, $table)"
+        },
+        "log": {
+          "origin": "Illuminate\\Queue\\Failed\\DatabaseUuidFailedJobProvider",
+          "path": "src/Illuminate/Queue/Failed/DatabaseUuidFailedJobProvider.php",
+          "line": 55,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "connection",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "queue",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "payload",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "exception",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Throwable"
+            }
+          ],
+          "required": 4,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|null",
+          "signature": "function log($connection, $queue, $payload, $exception)"
+        },
+        "ids": {
+          "origin": "Illuminate\\Queue\\Failed\\DatabaseUuidFailedJobProvider",
+          "path": "src/Illuminate/Queue/Failed/DatabaseUuidFailedJobProvider.php",
+          "line": 75,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "queue",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "list<string|int>",
+          "signature": "function ids($queue = null)"
+        },
+        "all": {
+          "origin": "Illuminate\\Queue\\Failed\\DatabaseUuidFailedJobProvider",
+          "path": "src/Illuminate/Queue/Failed/DatabaseUuidFailedJobProvider.php",
+          "line": 89,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "list<object>",
+          "signature": "function all()"
+        },
+        "find": {
+          "origin": "Illuminate\\Queue\\Failed\\DatabaseUuidFailedJobProvider",
+          "path": "src/Illuminate/Queue/Failed/DatabaseUuidFailedJobProvider.php",
+          "line": 105,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "id",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "object|null",
+          "signature": "function find($id)"
+        },
+        "forget": {
+          "origin": "Illuminate\\Queue\\Failed\\DatabaseUuidFailedJobProvider",
+          "path": "src/Illuminate/Queue/Failed/DatabaseUuidFailedJobProvider.php",
+          "line": 121,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "id",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function forget($id)"
+        },
+        "flush": {
+          "origin": "Illuminate\\Queue\\Failed\\DatabaseUuidFailedJobProvider",
+          "path": "src/Illuminate/Queue/Failed/DatabaseUuidFailedJobProvider.php",
+          "line": 133,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "hours",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            },
+            {
+              "name": "queue",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function flush($hours = null, $queue = null)"
+        },
+        "prune": {
+          "origin": "Illuminate\\Queue\\Failed\\DatabaseUuidFailedJobProvider",
+          "path": "src/Illuminate/Queue/Failed/DatabaseUuidFailedJobProvider.php",
+          "line": 148,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "before",
+              "type": "DateTimeInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "DateTimeInterface"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function prune(DateTimeInterface $before)"
+        },
+        "count": {
+          "origin": "Illuminate\\Queue\\Failed\\DatabaseUuidFailedJobProvider",
+          "path": "src/Illuminate/Queue/Failed/DatabaseUuidFailedJobProvider.php",
+          "line": 170,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "connection",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "queue",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function count($connection = null, $queue = null)"
+        },
+        "getTable": {
+          "origin": "Illuminate\\Queue\\Failed\\DatabaseUuidFailedJobProvider",
+          "path": "src/Illuminate/Queue/Failed/DatabaseUuidFailedJobProvider.php",
+          "line": 183,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Database\\Query\\Builder",
+          "signature": "function getTable()"
+        }
+      }
+    },
     "Illuminate\\Queue\\Failed\\FailedJobProviderInterface": {
       "kind": "interface",
       "path": "src/Illuminate/Queue/Failed/FailedJobProviderInterface.php",
@@ -125584,6 +126172,340 @@
           "return_type": "",
           "doc_return": "void",
           "signature": "function flush($hours = null)"
+        }
+      }
+    },
+    "Illuminate\\Queue\\Failed\\FileFailedJobProvider": {
+      "kind": "class",
+      "path": "src/Illuminate/Queue/Failed/FileFailedJobProvider.php",
+      "line": 10,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Queue\\Failed\\CountableFailedJobProvider",
+        "Illuminate\\Queue\\Failed\\FailedJobProviderInterface",
+        "Illuminate\\Queue\\Failed\\PrunableFailedJobProvider"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Queue\\Failed\\FileFailedJobProvider",
+          "path": "src/Illuminate/Queue/Failed/FileFailedJobProvider.php",
+          "line": 40,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "limit",
+              "type": "",
+              "optional": true,
+              "default": "100",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "lockProviderResolver",
+              "type": "?Closure",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct($path, $limit = 100, ?Closure $lockProviderResolver = null)"
+        },
+        "log": {
+          "origin": "Illuminate\\Queue\\Failed\\FileFailedJobProvider",
+          "path": "src/Illuminate/Queue/Failed/FileFailedJobProvider.php",
+          "line": 56,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "connection",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "queue",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "payload",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "exception",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Throwable"
+            }
+          ],
+          "required": 4,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|int|null",
+          "signature": "function log($connection, $queue, $payload, $exception)"
+        },
+        "ids": {
+          "origin": "Illuminate\\Queue\\Failed\\FileFailedJobProvider",
+          "path": "src/Illuminate/Queue/Failed/FileFailedJobProvider.php",
+          "line": 87,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "queue",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "list<string|int>",
+          "signature": "function ids($queue = null)"
+        },
+        "all": {
+          "origin": "Illuminate\\Queue\\Failed\\FileFailedJobProvider",
+          "path": "src/Illuminate/Queue/Failed/FileFailedJobProvider.php",
+          "line": 100,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "list<object>",
+          "signature": "function all()"
+        },
+        "find": {
+          "origin": "Illuminate\\Queue\\Failed\\FileFailedJobProvider",
+          "path": "src/Illuminate/Queue/Failed/FileFailedJobProvider.php",
+          "line": 111,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "id",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "object|null",
+          "signature": "function find($id)"
+        },
+        "forget": {
+          "origin": "Illuminate\\Queue\\Failed\\FileFailedJobProvider",
+          "path": "src/Illuminate/Queue/Failed/FileFailedJobProvider.php",
+          "line": 123,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "id",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function forget($id)"
+        },
+        "flush": {
+          "origin": "Illuminate\\Queue\\Failed\\FileFailedJobProvider",
+          "path": "src/Illuminate/Queue/Failed/FileFailedJobProvider.php",
+          "line": 142,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "hours",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            },
+            {
+              "name": "queue",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function flush($hours = null, $queue = null)"
+        },
+        "prune": {
+          "origin": "Illuminate\\Queue\\Failed\\FileFailedJobProvider",
+          "path": "src/Illuminate/Queue/Failed/FileFailedJobProvider.php",
+          "line": 162,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "before",
+              "type": "DateTimeInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "DateTimeInterface"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function prune(DateTimeInterface $before)"
+        },
+        "lock": {
+          "origin": "Illuminate\\Queue\\Failed\\FileFailedJobProvider",
+          "path": "src/Illuminate/Queue/Failed/FileFailedJobProvider.php",
+          "line": 185,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(Closure(): TReturn)"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TReturn",
+          "signature": "function lock(Closure $callback)"
+        },
+        "read": {
+          "origin": "Illuminate\\Queue\\Failed\\FileFailedJobProvider",
+          "path": "src/Illuminate/Queue/Failed/FileFailedJobProvider.php",
+          "line": 203,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function read()"
+        },
+        "write": {
+          "origin": "Illuminate\\Queue\\Failed\\FileFailedJobProvider",
+          "path": "src/Illuminate/Queue/Failed/FileFailedJobProvider.php",
+          "line": 226,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "jobs",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function write(array $jobs)"
+        },
+        "count": {
+          "origin": "Illuminate\\Queue\\Failed\\FileFailedJobProvider",
+          "path": "src/Illuminate/Queue/Failed/FileFailedJobProvider.php",
+          "line": 241,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "connection",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "queue",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function count($connection = null, $queue = null)"
         }
       }
     },

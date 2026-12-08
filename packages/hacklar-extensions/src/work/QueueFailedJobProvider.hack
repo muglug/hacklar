@@ -68,10 +68,14 @@ final class QueueFailedJobProvider
         return await $this->jobs->forgetFailed($id, \time()) === 1;
     }
 
-    public function flush(?int $hours = null): Awaitable<int> {
+    public async function flush(
+        ?int $hours = null,
+        ?string $queue = null,
+    ): Awaitable<int> {
+        if ($queue is nonnull && $queue !== $this->queue) return 0;
         $age = $hours ?? 0;
         invariant($age >= 0 && $age <= 2147483647, 'Invalid failed-job age');
-        return $this->jobs->forgetFailed(null, \time() - $age * 3600);
+        return await $this->jobs->forgetFailed(null, \time() - $age * 3600);
     }
 
     public async function prune(\DateTimeInterface $before): Awaitable<int> {

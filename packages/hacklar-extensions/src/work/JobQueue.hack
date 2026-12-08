@@ -2652,8 +2652,16 @@ final class JobQueue {
                 ) return;
                 if ($delivery is nonnull)
                     await $delivery->exceptionOccurred($failure);
-                if ($attempt is nonnull)
-                    await $this->reportFailure($attempt, $payload, $failure);
+                // A managed job's failed hook runs as it does for dispatchSync
+                // and Laravel's sync queue, whether or not the job is typed.
+                $reported = $attempt ??
+                    (
+                        C\contains_key($this->managed, $name)
+                            ? $this->attemptFor($id, $name, $number, null, true)
+                            : null
+                    );
+                if ($reported is nonnull)
+                    await $this->reportFailure($reported, $payload, $failure);
                 if ($delivery is nonnull) await $delivery->failed($failure);
                 throw $failure;
             } finally {

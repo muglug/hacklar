@@ -224,10 +224,10 @@ async function attempt_middleware_contract(
         $manager->getDefaultDriver() === 'reporting' &&
             $manager->getName() === 'reporting' &&
             $manager->getName('sync') === 'sync' &&
-            $manager->connected() &&
-            $manager->connected('database') &&
+            !$manager->connected() &&
+            !$manager->connected('database') &&
             !$manager->connected('missing'),
-        'The default is configured',
+        'The default is configured and no connection is resolved yet',
     );
     $manager->setDefaultDriver('database');
     invariant(
@@ -245,7 +245,9 @@ async function attempt_middleware_contract(
     );
     $jobs = $registry->open($db, null, null, null, true);
     invariant(
-        $opened->value === vec[tuple('maintenance', true)],
+        $opened->value === vec[tuple('maintenance', true)] &&
+            $manager->connected('reporting') &&
+            !$manager->connected('database'),
         'Open the package connection with the selected lane and polling mode',
     );
     $calls = new \HH\Lib\Ref(vec[]);

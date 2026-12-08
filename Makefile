@@ -227,6 +227,15 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Events/EventsSubscriberTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Events/QueuedEventsTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Events/BroadcastedEventsTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Queue/QueueRoutesTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Queue/QueuePauseResumeTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Queue/QueueManagerTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Queue/QueueWorkerTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Queue/QueueSyncQueueTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Queue/QueueDatabaseQueueIntegrationTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Queue/DatabaseFailedJobProviderTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Queue/FileFailedJobProviderTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Queue/DatabaseUuidFailedJobProviderTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/process.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/inline_queue.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/workflow_events.hack

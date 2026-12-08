@@ -3,6 +3,7 @@ namespace Illuminate\Queue;
 use namespace HH\Lib\{C, Regex};
 use type Illuminate\Events\Dispatcher;
 use type Illuminate\Queue\Events\{
+    JobAttempted,
     JobExceptionOccurred,
     JobFailed,
     JobProcessed,
@@ -18,6 +19,11 @@ use type Illuminate\Queue\Events\{
 use type Hacklar\QueuePauseState;
 
 case type QueuePauseDuration = int
+    | \DateTime
+    | \DateTimeImmutable
+    | \DateInterval;
+case type JobDurationThreshold = int
+    | float
     | \DateTime
     | \DateTimeImmutable
     | \DateInterval;
@@ -38,6 +44,7 @@ final class QueueManager {
             'discard' => tuple(null, null),
         ];
     private QueueRoutes $routes;
+    private keyset<string> $resolved = keyset[];
 
     public function __construct(
         private string $defaultConnection = 'database',
@@ -48,7 +55,7 @@ final class QueueManager {
 
     // Sets the default queue and connection for a queued-command name.
     public function route(
-        string $class,
+        QueueRouteClasses $class,
         ?string $queue = null,
         ?string $connection = null,
     ): void {
@@ -57,7 +64,7 @@ final class QueueManager {
 
     // Sends work for $queue to another queue and/or connection.
     public function forward(
-        string $queue,
+        QueueForwards $queue,
         ?string $to = null,
         ?string $connection = null,
     ): void {
@@ -149,6 +156,24 @@ final class QueueManager {
     ): void {
         $this->requireWorkerEvents()->listen(async $event ==> {
             if ($event is WorkerStopping) await $callback($event);
+        });
+    }
+
+    // Calls $handler with the job and its duration in milliseconds after
+    // each attempt that ran longer than $threshold: milliseconds, a
+    // DateInterval, or the time until a DateTimeInterface.
+    public function whenJobRunsLongerThan(
+        JobDurationThreshold $threshold,
+        (function(\Hacklar\JobDelivery, float): Awaitable<void>) $handler,
+    ): void {
+        $milliseconds = $threshold is num
+            ? (float)$threshold
+            : (float)($this->secondsUntil($threshold) * 1000);
+        $this->requireWorkerEvents()->listen(async $event ==> {
+            if (!$event is JobAttempted) return;
+            $duration = $event->duration;
+            if ($duration is nonnull && $duration > $milliseconds)
+                await $handler($event->job, $duration);
         });
     }
 
@@ -262,10 +287,9 @@ final class QueueManager {
         $this->connections[$name] = tuple($connect, $defaultQueue);
     }
 
-    // Whether the connection is registered. Connections open per call
-    // here, so registered is as connected as Laravel's resolved ones get.
+    // Whether connection() has resolved the named connection.
     public function connected(?string $name = null): bool {
-        return C\contains_key($this->connections, $this->getName($name));
+        return C\contains($this->resolved, $this->getName($name));
     }
 
     public function getName(?string $connection = null): string {
@@ -313,6 +337,7 @@ final class QueueManager {
         bool $shortPoll = false,
     ): ?\Hacklar\QueueTransport {
         list($name, $lane) = $this->select($connection, $queue);
+        $this->resolved[] = $name;
         $factory = $this->connections[$name][0];
         $transport = $factory is null ? null : $factory($db, $lane, $shortPoll);
         return $transport is \Illuminate\Queue\RedisQueue

@@ -1447,6 +1447,18 @@
       "hack": "src/Illuminate/Queue/Failed/PrunableFailedJobProvider.hack",
       "php": "src/Illuminate/Queue/Failed/PrunableFailedJobProvider.php"
     },
+    "Illuminate\\Queue\\Failed\\DatabaseFailedJobProvider": {
+      "hack": "src/Illuminate/Queue/Failed/DatabaseFailedJobProvider.hack",
+      "php": "src/Illuminate/Queue/Failed/DatabaseFailedJobProvider.php"
+    },
+    "Illuminate\\Queue\\Failed\\DatabaseUuidFailedJobProvider": {
+      "hack": "src/Illuminate/Queue/Failed/DatabaseUuidFailedJobProvider.hack",
+      "php": "src/Illuminate/Queue/Failed/DatabaseUuidFailedJobProvider.php"
+    },
+    "Illuminate\\Queue\\Failed\\FileFailedJobProvider": {
+      "hack": "src/Illuminate/Queue/Failed/FileFailedJobProvider.hack",
+      "php": "src/Illuminate/Queue/Failed/FileFailedJobProvider.php"
+    },
     "Illuminate\\Queue\\Console\\PruneFailedJobsCommand": {
       "hack": "src/Illuminate/Queue/Console/PruneFailedJobsCommand.hack",
       "php": "src/Illuminate/Queue/Console/PruneFailedJobsCommand.php"
@@ -1617,6 +1629,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "de57e6159a17848ab627f4b555ef2e61a992a4f5554c7f8bb41df417189a2c07",
+  "upstream_snapshot_sha256": "1653e513da2b560e80e7066f512e52ab2058422eeaae7c31399073900765f28a",
   "baseline": "laravel-parity-baseline.json"
 }
