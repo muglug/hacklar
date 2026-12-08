@@ -26,8 +26,12 @@ type ValidatorReplacer = (function(
     Validator,
 ): string);
 case type RuleNames = string | vec<string>;
-case type AfterValidationCallbacks = AfterValidationCallback
-    | vec<AfterValidationCallback>;
+// An after-validation hook: a closure, or an object with an after()
+// method in place of Laravel's invokable and after() objects.
+case type AfterValidationHook = AfterValidationCallback
+    | \HackCompat\Validation\AfterRule;
+case type AfterValidationCallbacks = AfterValidationHook
+    | vec<AfterValidationHook>;
 
 type ValidationExceptionFactory = (function(Validator): ValidationException);
 
@@ -40,8 +44,11 @@ final class Validator {
     private dict<string, vec<\HackCompat\Validation\Check>> $rules = dict[];
     private dict<string, vec<\HackCompat\Validation\Check>> $fieldRules =
         dict[];
-    // Rules from setRules() and addRules(), checked on each run.
-    private vec<(string, vec<\Hacklar\Rule>)> $declaredRules = vec[];
+    // Rules from setRules() and addRules() as given, and as Checks and
+    // typed rules after conditional, nested and string rules are expanded
+    // against the current data. The prepared rules are checked on each run.
+    private vec<(string, RuleSet)> $declaredRules = vec[];
+    private vec<(string, vec<\Hacklar\Rule>)> $preparedRules = vec[];
     private dict<string, dict<string, vec<string>>> $failedRules = dict[];
     private dict<string, dict<string, vec<string>>> $fieldFailedRules = dict[];
     private keyset<string> $excludeAttributes = keyset[];
@@ -144,17 +151,35 @@ final class Validator {
     // for validators made without a translator.
     private static ?dict<arraykey, mixed> $defaultLines = null;
 
-    // Laravel's constructor takes the translator first, then the data; the
-    // rules, messages and attributes go through setRules(),
-    // setCustomMessages() and setAttributeNames(). Without a translator the
-    // validator uses one holding Laravel's English validation lines.
+    // The fields a precognitive request validates, or null for all.
+    private ?PrecognitiveFields $precognitiveFields = null;
+
+    // Laravel's constructor: the translator, the data, the rules, custom
+    // messages and attribute names. Messages and attribute names are flat
+    // here: nested lines such as ['max' => ['string' => ...]] are keyed
+    // "max.string". Without a translator the validator uses one holding
+    // Laravel's English validation lines.
     public function __construct(
         ?Translator $translator,
         private dict<arraykey, mixed> $input,
-        private ?PrecognitiveFields $precognitiveFields = null,
+        dict<string, RuleSet> $rules = dict[],
+        dict<string, string> $messages = dict[],
+        dict<string, string> $attributes = dict[],
     ) {
         $this->translator = $translator ?? self::defaultTranslator();
         $this->selection = new ValidationSelection();
+        $this->customMessages = $messages;
+        $this->customAttributes = $attributes;
+        $this->setRules($rules);
+    }
+
+    // Limits validation to the fields a precognitive request names. Laravel
+    // filters the FormRequest's rules instead; here the validator skips the
+    // other attributes.
+    public function setPrecognitiveFields(?PrecognitiveFields $fields): this {
+        $this->precognitiveFields = $fields;
+        $this->checkedErrors = null;
+        return $this;
     }
 
     // A translator over Laravel's English validation lines, as the
@@ -185,7 +210,10 @@ final class Validator {
         foreach (
             $callback is vec<_> ? $callback : vec[$callback] as $registered
         ) {
-            $this->afterCallbacks[] = $registered;
+            $this->afterCallbacks[] = $registered
+                is \HackCompat\Validation\AfterRule
+                ? (Validator $validator) ==> $registered->after($validator)
+                : $registered;
             $this->checkedErrors = null;
         }
         return $this;
@@ -252,8 +280,10 @@ final class Validator {
     }
     public static function nullable(\Hacklar\Rule $rule): \Hacklar\Rule {
         invariant(
-            !($rule is \HackCompat\Validation\Check),
-            'Combine Laravel rules with Rules::nullable() instead',
+            !($rule is \HackCompat\Validation\Check) &&
+                !($rule is string) &&
+                !($rule is \HackCompat\Validation\RuleObject),
+            'Combine Laravel rules with the "nullable" rule instead',
         );
         return new \Hacklar\ValidationRule(
             $v ==> $v is null
@@ -366,33 +396,82 @@ final class Validator {
     public function sometimes(
         string $field,
         (function(dict<arraykey, mixed>): bool) $when,
-        vec<\Hacklar\Rule> $rules,
+        RuleSet $rules,
     ): void {
         if ($when($this->input)) $this->field($field, $rules);
     }
-    public function field(string $path, vec<\Hacklar\Rule> $rules): void {
+
+    // Checks $rules against the attributes $path matches now, keeping the
+    // errors across later runs.
+    public function field(string $path, RuleSet $rules): void {
         $this->checkedErrors = null;
-        $segments = self::validationSegments($path);
-        $this->walk(
+        foreach ($this->prepareRules($path, $rules) as list($path, $prepared)) {
+            $segments = self::validationSegments($path);
+            $this->walk(
+                $this->input,
+                $segments,
+                0,
+                vec[],
+                $prepared,
+                true,
+                $path,
+                true,
+            );
+            $this->fieldRules = $this->rules;
+            $this->walk(
+                $this->input,
+                $segments,
+                0,
+                vec[],
+                $prepared,
+                true,
+                $path,
+                false,
+            );
+        }
+    }
+
+    // An attribute's rules as Checks and typed rules: conditional rules
+    // are resolved against the data, rule strings and stringable rule
+    // objects parsed, and Rule objects wrapped, as Laravel's
+    // ValidationRuleParser prepares them. Nested Rule::forEach() rules are
+    // compiled for each attribute the path matches now, as Laravel's
+    // explode() does, so they yield one entry per concrete attribute.
+    private function prepareRules(
+        string $path,
+        RuleSet $rules,
+    ): vec<(string, vec<\Hacklar\Rule>)> {
+        $rules = ValidationRuleParser::filterConditionalRules(
+            dict[$path => $rules],
             $this->input,
-            $segments,
-            0,
-            vec[],
-            $rules,
-            true,
-            $path,
-            true,
-        );
-        $this->fieldRules = $this->rules;
-        $this->walk(
-            $this->input,
-            $segments,
-            0,
-            vec[],
-            $rules,
-            true,
-            $path,
-            false,
+        )[$path];
+        $parser = new ValidationRuleParser($this->input);
+        $nested = $rules is vec<_>
+            ? C\any(
+                $rules,
+                $rule ==> $rule
+                    is \Illuminate\Contracts\Validation\CompilableRules,
+            )
+            : $rules is \Illuminate\Contracts\Validation\CompilableRules;
+        if (!$nested)
+            return vec[tuple(
+                $path,
+                ValidationRuleParser::toChecks(
+                    $parser->explodeExplicitRule($rules, $path),
+                ),
+            )];
+
+        $exploded = $parser->explode(dict[$path => $rules]);
+        foreach ($exploded['implicitAttributes'] as $pattern => $attributes) {
+            $this->implicitAttributes[$pattern] = Keyset\union(
+                $this->implicitAttributes[$pattern] ?? keyset[],
+                keyset($attributes),
+            );
+        }
+        return Vec\map_with_key(
+            $exploded['rules'],
+            ($attribute, $list) ==>
+                tuple($attribute, ValidationRuleParser::toChecks($list)),
         );
     }
 
@@ -492,6 +571,11 @@ final class Validator {
                         ($nullable && $node is null)
                     )
                 ) continue;
+                if (
+                    $rule is string ||
+                    $rule is \HackCompat\Validation\RuleObject
+                )
+                    continue;
                 $error = $rule is \Hacklar\ValidationRule
                     ? ($rule->validate)($node)
                     : $rule($node);
@@ -734,7 +818,7 @@ final class Validator {
         $this->distinctValues = dict[];
         $this->distinctValueGroups = dict[];
         try {
-            foreach ($this->declaredRules as list($path, $rules)) {
+            foreach ($this->preparedRules as list($path, $rules)) {
                 if ($this->shouldStop()) break;
                 $this->walk(
                     $this->input,
@@ -803,6 +887,12 @@ final class Validator {
         mixed $value,
     ): void {
         $name = $rule->name;
+        $custom = $rule->customRule;
+        if ($custom is nonnull) {
+            if ($this->isValidatableCustomRule($custom, $attribute, $value))
+                $this->validateUsingCustomRule($attribute, $value, $custom);
+            return;
+        }
         $parameters = $rule->parameters;
         if ($this->dependsOnOtherFields($name)) {
             $keys = $this->getExplicitKeys($attribute);
@@ -825,6 +915,67 @@ final class Validator {
             $this->makeReplacements($message, $attribute, $name, $parameters),
         );
         $this->recordFailure($attribute, $name, $parameters);
+    }
+
+    // Laravel's isValidatable() for a rule object: it runs for missing and
+    // empty values only when it is an ImplicitRule.
+    private function isValidatableCustomRule(
+        \Illuminate\Contracts\Validation\Rule $rule,
+        string $attribute,
+        mixed $value,
+    ): bool {
+        $implicit = $rule is \Illuminate\Contracts\Validation\ImplicitRule;
+        $present = $value is string && Str\trim($value) === ''
+            ? $implicit
+            : $this->hasValue($attribute) || $implicit;
+        return $present &&
+            $this->passesOptionalCheck($attribute) &&
+            (
+                $implicit ||
+                !$this->hasRule($attribute, 'Nullable') ||
+                !$this->hasValue($attribute) ||
+                $this->getValue($attribute) is nonnull
+            );
+    }
+
+    // Validate an attribute using a custom rule object. Failures are keyed
+    // by the rule's class name (the wrapped ValidationRule's for
+    // InvokableValidationRule), as are custom messages.
+    protected function validateUsingCustomRule(
+        string $attribute,
+        mixed $value,
+        \Illuminate\Contracts\Validation\Rule $rule,
+    ): void {
+        $ruleClass = $rule is InvokableValidationRule
+            ? \get_class($rule->invokable())
+            : \get_class($rule);
+
+        if ($rule is \Illuminate\Contracts\Validation\ValidatorAwareRule)
+            $rule->setValidator($this);
+
+        if ($rule is \Illuminate\Contracts\Validation\DataAwareRule)
+            $rule->setData($this->input);
+
+        if ($rule->passes($attribute, $value)) return;
+
+        $messages = $this->getFromLocalArray($attribute, $ruleClass) ??
+            $rule->message();
+
+        if ($messages is string) {
+            $messages = $messages === '' ? vec[] : vec[$messages];
+        }
+        if ($messages is null || C\is_empty($messages))
+            $messages = vec[$ruleClass];
+
+        foreach ($messages as $key => $message) {
+            $key = $key is string ? $key : $attribute;
+
+            $this->add(
+                $key,
+                $this->makeReplacements($message, $key, $ruleClass, vec[]),
+            );
+        }
+        $this->recordFailure($attribute, $ruleClass, vec[]);
     }
 
     protected function dependsOnOtherFields(string $rule): bool {
@@ -1060,8 +1211,11 @@ final class Validator {
         $this->input = $data;
         $this->rules = $this->fieldRules;
         $this->implicitAttributes = dict[];
-        foreach ($this->declaredRules as list($path, $rules)) {
-            $this->register($path, $rules);
+        $declared = $this->declaredRules;
+        $this->declaredRules = vec[];
+        $this->preparedRules = vec[];
+        foreach ($declared as list($path, $rules)) {
+            $this->declareRules($path, $rules);
         }
         $this->checkedErrors = null;
         return $this;
@@ -1163,25 +1317,33 @@ final class Validator {
 
     // Replaces the rules set with setRules() and addRules(). They are
     // checked whenever the errors are read, after the field() rules.
-    public function setRules(dict<string, vec<\Hacklar\Rule>> $rules): this {
+    public function setRules(dict<string, RuleSet> $rules): this {
         $this->declaredRules = vec[];
+        $this->preparedRules = vec[];
         $this->rules = $this->fieldRules;
         $this->implicitAttributes = dict[];
         $this->addRules($rules);
         return $this;
     }
 
-    public function appendRules(dict<string, vec<\Hacklar\Rule>> $rules): this {
+    public function appendRules(dict<string, RuleSet> $rules): this {
         $this->addRules($rules);
         return $this;
     }
 
-    public function addRules(dict<string, vec<\Hacklar\Rule>> $rules): void {
+    public function addRules(dict<string, RuleSet> $rules): void {
         foreach ($rules as $path => $list) {
-            $this->declaredRules[] = tuple($path, $list);
-            $this->register($path, $list);
+            $this->declareRules($path, $list);
         }
         $this->checkedErrors = null;
+    }
+
+    private function declareRules(string $path, RuleSet $rules): void {
+        $this->declaredRules[] = tuple($path, $rules);
+        foreach ($this->prepareRules($path, $rules) as $prepared) {
+            $this->preparedRules[] = $prepared;
+            $this->register($prepared[0], $prepared[1]);
+        }
     }
 
     private function register(string $path, vec<\Hacklar\Rule> $rules): void {

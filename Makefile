@@ -236,6 +236,37 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Queue/DatabaseFailedJobProviderTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Queue/FileFailedJobProviderTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Queue/DatabaseUuidFailedJobProviderTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Validation/ValidationInRuleTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Validation/ValidationNotInRuleTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Validation/ValidationEnumRuleTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Validation/ValidationPasswordRuleTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Validation/ValidationRequiredIfTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Validation/ValidationRequiredUnlessRuleTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Validation/ValidationProhibitedIfTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Validation/ValidationProhibitedUnlessRuleTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Validation/ValidationExcludeIfTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Validation/ValidationExcludeUnlessRuleTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Validation/ValidationDimensionsRuleTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Validation/ValidationEmailRuleTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Validation/ValidationDateRuleTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Validation/ValidationNumericRuleTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Validation/ValidationStringRuleTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Validation/ValidationArrayRuleTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Validation/ValidationArrayKeysRuleTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Validation/ValidationInArrayRuleTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Validation/ValidationInArrayKeysTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Validation/ValidationRuleContainsTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Validation/ValidationRuleDoesntContainTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Validation/ValidationAnyOfRuleTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Validation/ValidationRuleParserTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Validation/ValidationExistsRuleTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Validation/ValidationUniqueRuleTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Validation/ValidationFileRuleTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Validation/ValidationImageFileRuleTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Validation/ValidationInvokableRuleTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Validation/ValidatorAfterRuleTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Validation/ValidationAddFailureTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Validation/ValidationRuleCanTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/process.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/inline_queue.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/workflow_events.hack

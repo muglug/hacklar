@@ -2,10 +2,10 @@ namespace Hacklar\Test\Laravel\Validation;
 
 use namespace HH\Lib\{C, Str, Vec};
 use type Hacklar\Test\Laravel\TestCase;
-use type HackCompat\Validation\Check;
+use type HackCompat\Validation\Rules;
 use type Illuminate\Support\Arr;
 use type Illuminate\Translation\{ArrayLoader, Translator};
-use type Illuminate\Validation\Validator;
+use type Illuminate\Validation\{ValidationRuleParser, Validator};
 
 /**
  * Port of the tests in laravel/framework tests/Validation/ValidationValidatorTest.php
@@ -13,10 +13,9 @@ use type Illuminate\Validation\Validator;
  * attribute names, and translators, converted mechanically from the
  * upstream file.
  *
- * Rules here are typed Check values, so validator() turns Laravel's rule
- * strings ("required|max:5") into checks that call the matching validateX
- * method by name, as Laravel's ValidationRuleParser and validateAttribute
- * do. Custom messages and attribute names are flat dicts here, so nested
+ * Rule strings ("required|max:5") go to the Validator, which parses them
+ * with the ported ValidationRuleParser; validator() reads the array form
+ * ['min', 3] with ValidationRuleParser::parse(). Custom messages and attribute names are flat dicts here, so nested
  * arrays such as ['max' => ['string' => ...]] become "max.string" keys.
  * Upstream's translator is an Illuminate\Translation\Translator over an
  * empty ArrayLoader, so a test that passes no translator gets the
@@ -8123,32 +8122,34 @@ final class ValidationValidatorTest extends TestCase {
     ): Validator {
         $parsed = dict[];
         foreach ($rules as $attribute => $spec) {
-            $list = $spec is string ? Str\split($spec, '|') : $spec;
-            invariant($list is Traversable<_>, 'Rules are a string or list');
-            // Laravel skips empty rules and reads ['min', 3] as min:3.
-            $checks = vec[];
-            foreach ($list as $rule) {
-                if ($rule === '' || $rule === vec[]) continue;
+            if ($spec is string) {
+                $parsed[(string)$attribute] = $spec;
+                continue;
+            }
+            invariant($spec is Traversable<_>, 'Rules are a string or list');
+            // Laravel skips empty rules and reads ['min', 3] as min:3,
+            // through ValidationRuleParser::parse().
+            $list = vec[];
+            foreach ($spec as $rule) {
+                if ($rule === vec[]) continue;
                 if ($rule is vec<_>) {
-                    $name = $rule[0] as string;
-                    $checks[] = self::check(
-                        self::studly($name),
-                        Vec\map(
-                            Vec\drop($rule, 1),
-                            $p ==> (string)($p as arraykey),
-                        ),
+                    list($name, $parameters) = ValidationRuleParser::parse(
+                        Vec\map($rule, $part ==> $part as arraykey),
                     );
+                    $list[] = Rules::fromName($name, $parameters);
                 } else {
-                    $checks[] = self::rule($rule as string);
+                    $list[] = $rule as string;
                 }
             }
-            $parsed[(string)$attribute] = $checks;
+            $parsed[(string)$attribute] = $list;
         }
-        $validator = new Validator($translator, dict($data));
-        $validator->setRules($parsed);
-        $validator->setCustomMessages(self::lines($messages));
-        $validator->setAttributeNames(self::lines($attributes));
-        return $validator;
+        return new Validator(
+            $translator,
+            dict($data),
+            $parsed,
+            self::lines($messages),
+            self::lines($attributes),
+        );
     }
 
     // Laravel's custom message and attribute arrays, which are flat here:
@@ -8165,74 +8166,6 @@ final class ValidationValidatorTest extends TestCase {
 
     private static function getIlluminateArrayTranslator(): Translator {
         return new Translator(new ArrayLoader(), 'en');
-    }
-
-    private static ?(Validator, vec<mixed>) $call = null;
-
-    <<__DynamicallyCallable>>
-    public static function callTarget(): Validator {
-        return (self::$call as nonnull)[0];
-    }
-
-    <<__DynamicallyCallable>>
-    public static function callArguments(): vec<mixed> {
-        return (self::$call as nonnull)[1];
-    }
-
-    // Laravel's ValidationRuleParser::parseStringRule: the studly rule
-    // name, with regex parameters kept whole and others read as CSV.
-    private static function rule(string $spec): Check {
-        $parts = Str\split($spec, ':', 2);
-        $name = self::studly($parts[0]);
-        $parameters = vec[];
-        if (C\count($parts) === 2) {
-            $parameters = C\contains(
-                vec['regex', 'not_regex', 'notregex'],
-                Str\lowercase($parts[0]),
-            )
-                ? vec[$parts[1]]
-                : Vec\map(\str_getcsv($parts[1]), $p ==> (string)$p);
-        }
-        return self::check($name, $parameters);
-    }
-
-    private static function studly(string $rule): string {
-        $name = Str\join(
-            Vec\map(
-                Str\split(Str\replace($rule, '-', '_'), '_'),
-                $word ==> Str\capitalize($word),
-            ),
-            '',
-        );
-        return dict['Int' => 'Integer', 'Bool' => 'Boolean'][$name] ?? $name;
-    }
-
-    private static function check(
-        string $name,
-        vec<string> $parameters,
-    ): Check {
-        $method = 'validate'.$name;
-        return new Check(
-            $name,
-            $parameters,
-            ($validator, $attribute, $value, $parameters) ==> {
-                $arity = (new \ReflectionMethod($validator, $method))
-                    ->getNumberOfParameters();
-                self::$call = tuple(
-                    $validator,
-                    Vec\take(vec[$attribute, $value, $parameters], $arity),
-                );
-                // Fetched as dynamic values, which Hack calls by name.
-                /* HH_IGNORE[12039] Fetched by name. */
-                $target = \HH\dynamic_class_meth(self::class, 'callTarget')();
-                /* HH_IGNORE[12039] Fetched by name. */
-                /* HAKANA_IGNORE[UnusedAssignmentInClosure] Spread into the dynamic call. */
-                $arguments = \HH\dynamic_class_meth(self::class, 'callArguments')();
-                /* HH_IGNORE[12038] Laravel calls rules by name. */
-                /* HAKANA_IGNORE[MixedAnyMethodCall] Laravel calls rules by name. */
-                return $target->$method(...$arguments) === true;
-            },
-        );
     }
 }
 

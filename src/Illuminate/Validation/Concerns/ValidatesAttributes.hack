@@ -7,10 +7,12 @@ use namespace HH\Lib\{C, Dict, Math, Regex, Str, Vec};
 //
 // Differences from PHP Laravel: numbers are compared as floats instead of
 // arbitrary-precision decimals, dates are parsed with DateTimeImmutable
-// instead of Carbon, email uses PHP's filter (unicode with "filter_unicode")
-// instead of the RFC validator, and the database (exists, unique) and
-// current-password rules are asynchronous checks on Validator (see
-// Validator::presence) rather than methods here. distinct's ignore_case
+// instead of Carbon, email's rfc and strict checks are a hand-written
+// parser following egulias/email-validator and spoof is an ICU-style
+// "highly restrictive" script check (HHVM has no Spoofchecker), and the
+// database (exists, unique) and current-password rules are asynchronous
+// checks on Validator (see Validator::validateExists) rather than methods
+// here. distinct's ignore_case
 // folds case by lowercasing the uppercase form, as HHVM has no
 // MB_CASE_FOLD_SIMPLE.
 trait ValidatesAttributes {
@@ -384,9 +386,14 @@ trait ValidatesAttributes {
     ): bool {
         if (!($value is Container<_>) || !self::isArray($value)) return false;
         foreach ($value as $element) {
-            if (!self::isScalar($element) && $element !== null) continue;
-            if (C\contains($parameters, self::stringify($element)))
-                return false;
+            if ($element is \StringishObject) {
+                $text = $element->__toString();
+            } else if (self::isScalar($element) || $element === null) {
+                $text = self::stringify($element);
+            } else {
+                continue;
+            }
+            if (C\contains($parameters, $text)) return false;
         }
         return true;
     }
@@ -815,8 +822,8 @@ trait ValidatesAttributes {
     // accept UTF-8 in both parts, filter is PHP's ASCII filter, and
     // filter_unicode also allows UTF-8 in the local part, as
     // FILTER_FLAG_EMAIL_UNICODE does. HHVM has no Spoofchecker, so spoof
-    // checks only that the address is valid UTF-8; class-name parameters
-    // are not resolved.
+    // applies ICU's highly restrictive script mix check itself; class-name
+    // parameters are not resolved.
     public function validateEmail(
         string $attribute,
         mixed $value,
@@ -877,27 +884,85 @@ trait ValidatesAttributes {
                     \DNS_MX | \DNS_A | \DNS_AAAA,
                 );
                 return $records is Container<_> && !C\is_empty($records);
+            case 'spoof':
+                return self::isSpoofSafeEmail($value);
             default:
                 return \mb_check_encoding($value, 'UTF-8');
         }
     }
 
-    // RFC 5322 addr-spec with RFC 6532's UTF-8 extension: a dot-atom or
-    // quoted-string local part and a dot-atom or literal domain. Strict
-    // mode also rejects what egulias reports as warnings: quoted local
-    // parts, domain literals and over-long parts.
+    // egulias' RFCValidation (strict: NoRFCWarningsValidation) with RFC
+    // 6532's UTF-8 extension. The local part is dot-separated atoms and
+    // quoted strings with optional (comments); as in egulias, a quote right
+    // after a backslash never closes a quoted string. Non-ASCII symbols and
+    // control characters (such as emoji) are invalid, as is an address
+    // over 254 bytes. Strict mode also rejects what egulias reports as
+    // warnings: quoted strings, comments, domain literals, a domain
+    // without a dot, and over-long parts.
     private static function isRfcEmail(string $value, bool $strict): bool {
         if (!\mb_check_encoding($value, 'UTF-8')) return false;
+        if (Str\length($value) > 254) return false;
+        if (\preg_match('/(?=[^\x00-\x7F])[\p{S}\p{C}]/u', $value) === 1)
+            return false;
         $at = Str\search_last($value, '@');
         if ($at is null) return false;
         $local = Str\slice($value, 0, $at);
         $domain = Str\slice($value, $at + 1);
-        $atom =
-            re"/^(?:[A-Za-z0-9!#$%&'*+\/=?^_`{|}~-]|[^\\x00-\\x7F])+(?:\.(?:[A-Za-z0-9!#$%&'*+\/=?^_`{|}~-]|[^\\x00-\\x7F])+)*$/u";
-        $quoted = re"/^\"(?:[^\"\\\\\r\n]|\\\\[^\r\n])*\"$/u";
-        $localOk = Regex\matches($local, $atom) ||
-            (!$strict && Regex\matches($local, $quoted));
-        if (!$localOk) return false;
+        $warned = false;
+
+        $length = Str\length($local);
+        $i = 0;
+        // 'start' (nothing yet), 'dot', 'atom' or 'quoted'.
+        $previous = 'start';
+        while ($i < $length) {
+            $char = $local[$i];
+            if ($char === '(') {
+                $end = self::skipEmailComment($local, $i);
+                if ($end is null) return false;
+                $warned = true;
+                $i = $end;
+            } else if ($char === '.') {
+                if ($previous === 'start' || $previous === 'dot') return false;
+                $previous = 'dot';
+                $i++;
+            } else if ($char === '"') {
+                if ($previous === 'atom' || $previous === 'quoted')
+                    return false;
+                $i++;
+                $closed = false;
+                while ($i < $length) {
+                    $inner = $local[$i];
+                    if ($inner === "\r" || $inner === "\n") return false;
+                    if ($inner === '"' && $local[$i - 1] !== '\\') {
+                        $closed = true;
+                        $i++;
+                        break;
+                    }
+                    $i++;
+                }
+                if (!$closed) return false;
+                $warned = true;
+                $previous = 'quoted';
+            } else if (self::isEmailAtomChar($char)) {
+                if ($previous === 'atom' || $previous === 'quoted')
+                    return false;
+                while ($i < $length && self::isEmailAtomChar($local[$i]))
+                    $i++;
+                $previous = 'atom';
+            } else {
+                return false;
+            }
+        }
+        if ($previous === 'start' || $previous === 'dot') return false;
+
+        // A trailing comment on the domain is folding whitespace.
+        $comment = Str\search($domain, '(');
+        if ($comment is nonnull && !Str\starts_with($domain, '[')) {
+            $end = self::skipEmailComment($domain, $comment);
+            if ($end !== Str\length($domain)) return false;
+            $domain = Str\slice($domain, 0, $comment);
+            $warned = true;
+        }
         $host =
             re"/^(?:[A-Za-z0-9]|[^\\x00-\\x7F])(?:(?:[A-Za-z0-9-]|[^\\x00-\\x7F])*(?:[A-Za-z0-9]|[^\\x00-\\x7F]))?(?:\.(?:[A-Za-z0-9]|[^\\x00-\\x7F])(?:(?:[A-Za-z0-9-]|[^\\x00-\\x7F])*(?:[A-Za-z0-9]|[^\\x00-\\x7F]))?)*$/u";
         $literal = re"/^\[(?:IPv6:[0-9A-Fa-f:.]+|[0-9.]+)\]$/";
@@ -905,11 +970,106 @@ trait ValidatesAttributes {
             foreach (Str\split($domain, '.') as $label) {
                 if (\mb_strlen($label, 'UTF-8') > 63) return false;
             }
-        } else if ($strict || !Regex\matches($domain, $literal)) {
+            if (!Str\contains($domain, '.')) $warned = true;
+        } else if (Regex\matches($domain, $literal)) {
+            $warned = true;
+        } else {
             return false;
         }
         return !$strict ||
-            (Str\length($local) <= 64 && Str\length($domain) <= 254);
+            (
+                !$warned &&
+                Str\length($local) <= 64 &&
+                Str\length($domain) <= 253
+            );
+    }
+
+    // An RFC 5322 atext character; any non-ASCII byte is allowed too.
+    private static function isEmailAtomChar(string $char): bool {
+        return \ord($char) >= 0x80 ||
+            Regex\matches($char, re"/^[A-Za-z0-9!#$%&'*+\/=?^_`{|}~-]$/");
+    }
+
+    // The offset after the (possibly nested) comment opening at $start, or
+    // null when it is not closed. A backslash escapes the next character.
+    private static function skipEmailComment(string $text, int $start): ?int {
+        $depth = 0;
+        $length = Str\length($text);
+        for ($i = $start; $i < $length; $i++) {
+            $char = $text[$i];
+            if ($char === '\\') {
+                $i++;
+            } else if ($char === '(') {
+                $depth++;
+            } else if ($char === ')') {
+                $depth--;
+                if ($depth === 0) return $i + 1;
+            }
+        }
+        return null;
+    }
+
+    // Spoofchecker's restriction level check as Laravel's spoof check uses
+    // it (HIGHLY_RESTRICTIVE): the letters come from one script, or from
+    // Latin with Han and Japanese kana, Bopomofo or Hangul. Common and
+    // inherited characters such as digits, punctuation and emoji count for
+    // no script.
+    private static function isSpoofSafeEmail(string $value): bool {
+        if (!\mb_check_encoding($value, 'UTF-8')) return false;
+        $scripts = keyset[];
+        foreach (
+            vec[
+                'Latin',
+                'Greek',
+                'Cyrillic',
+                'Armenian',
+                'Hebrew',
+                'Arabic',
+                'Syriac',
+                'Thaana',
+                'Devanagari',
+                'Bengali',
+                'Gurmukhi',
+                'Gujarati',
+                'Oriya',
+                'Tamil',
+                'Telugu',
+                'Kannada',
+                'Malayalam',
+                'Sinhala',
+                'Thai',
+                'Lao',
+                'Tibetan',
+                'Myanmar',
+                'Georgian',
+                'Hangul',
+                'Ethiopic',
+                'Cherokee',
+                'Khmer',
+                'Mongolian',
+                'Hiragana',
+                'Katakana',
+                'Bopomofo',
+                'Han',
+            ] as $script
+        ) {
+            if (\preg_match('/\p{'.$script.'}/u', $value) === 1)
+                $scripts[] = $script;
+        }
+        if (C\count($scripts) <= 1) return true;
+        foreach (
+            vec[
+                keyset['Latin', 'Han', 'Hiragana', 'Katakana'],
+                keyset['Latin', 'Han', 'Bopomofo'],
+                keyset['Latin', 'Han', 'Hangul'],
+            ] as $allowed
+        ) {
+            if (
+                C\every($scripts, $script ==> C\contains_key($allowed, $script))
+            )
+                return true;
+        }
+        return false;
     }
 
     public function validateEncoding(
@@ -930,6 +1090,7 @@ trait ValidatesAttributes {
                 $parameters[0].
                 '] is not a valid encoding.',
             );
+        if ($value is \Illuminate\Http\UploadedFile) $value = $value->get();
         return $value is string && \mb_check_encoding($value, $parameters[0]);
     }
 
@@ -1470,14 +1631,28 @@ trait ValidatesAttributes {
         foreach ($parameters as $parameter) {
             if (
                 $text === $parameter ||
-                (
-                    \is_numeric($text) &&
-                    \is_numeric($parameter) &&
-                    (float)$text === (float)$parameter
-                )
+                self::numericStringsEqual($text, $parameter)
             ) return true;
         }
         return false;
+    }
+
+    // PHP 8's == on two numeric strings: leading and trailing whitespace
+    // is allowed, integer strings compare exactly as integers (so large
+    // integers are not rounded through floats), others as floats.
+    private static function numericStringsEqual(string $a, string $b): bool {
+        $a = Str\trim($a, " \t\n\r\v\f");
+        $b = Str\trim($b, " \t\n\r\v\f");
+        if (!\is_numeric($a) || !\is_numeric($b)) return false;
+        $integer = re"/^([+-]?)0*([0-9]+)$/";
+        $ia = Regex\first_match($a, $integer);
+        $ib = Regex\first_match($b, $integer);
+        if ($ia is nonnull && $ib is nonnull) {
+            $sa = $ia[1] === '-' && $ia[2] !== '0' ? '-' : '';
+            $sb = $ib[1] === '-' && $ib[2] !== '0' ? '-' : '';
+            return $sa.$ia[2] === $sb.$ib[2];
+        }
+        return (float)$a === (float)$b;
     }
 
     public function validateNumeric(

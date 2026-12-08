@@ -11,6 +11,7 @@ class PotentiallyTranslatedString implements \StringishObject {
     protected ?string $translation = null;
 
     // Create a new potentially translated string.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel's fluent API. */
     public function __construct(
         protected string $string,
         protected TranslatorContract $translator,
@@ -18,6 +19,7 @@ class PotentiallyTranslatedString implements \StringishObject {
 
     // Translate the string.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel's fluent API. */
     public function translate(
         dict<arraykey, mixed> $replace = dict[],
         ?string $locale = null,
@@ -31,6 +33,8 @@ class PotentiallyTranslatedString implements \StringishObject {
 
     // Translates the string based on a count.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel's fluent API. */
     public function translateChoice(
         mixed $number,
         dict<arraykey, mixed> $replace = dict[],

@@ -104,6 +104,16 @@ trait FormatsMessages {
     ): ?string {
         $source = $source ?? $this->customMessages;
         $keys = vec[$attribute.'.'.$lowerRule, $lowerRule, $attribute];
+        if ($this->getAttributeType($attribute) !== 'file') {
+            // The snake-cased class basename, such as "any_of" for
+            // Illuminate\Validation\Rules\AnyOf.
+            $shortRule = $attribute.
+                '.'.
+                \Illuminate\Support\Str::snake(
+                    \basename(Str\replace($lowerRule, '\\', '/')),
+                );
+            if (!C\contains($keys, $shortRule)) $keys[] = $shortRule;
+        }
         foreach ($keys as $key) {
             foreach ($source as $sourceKey => $message) {
                 if (self::keyMatches($sourceKey, $key)) return $message;

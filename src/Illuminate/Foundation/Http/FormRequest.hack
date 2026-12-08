@@ -66,13 +66,11 @@ abstract class FormRequest<+T> implements ValidatesWhenResolved<T> {
 
     protected function getValidatorInstance(Request $request): Validator {
         $precognitive = $request->isPrecognitive();
-        $validator = (
-            new Validator(
-                null,
-                $this->validationData($request),
+        $validator = (new Validator(null, $this->validationData($request)))
+            ->setPrecognitiveFields(
                 $precognitive ? $request->precognitiveFields() : null,
             )
-        )->stopOnFirstFailure($this->stopOnFirstFailure);
+            ->stopOnFirstFailure($this->stopOnFirstFailure);
         // As Laravel's validation Factory sets it.
         $validator->excludeUnvalidatedArrayKeys = true;
         $this->withValidator($request, $validator);

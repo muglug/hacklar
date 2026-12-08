@@ -1606,6 +1606,318 @@
     "Illuminate\\Process\\Exceptions\\ProcessIdleTimedOutException": {
       "hack": "src/Illuminate/Process/Exceptions/ProcessIdleTimedOutException.hack",
       "php": "src/Illuminate/Process/Exceptions/ProcessIdleTimedOutException.php"
+    },
+    "Illuminate\\Contracts\\Validation\\CompilableRules": {
+      "hack": "src/Illuminate/Contracts/Validation/CompilableRules.hack",
+      "php": "src/Illuminate/Contracts/Validation/CompilableRules.php"
+    },
+    "Illuminate\\Contracts\\Validation\\DataAwareRule": {
+      "hack": "src/Illuminate/Contracts/Validation/DataAwareRule.hack",
+      "php": "src/Illuminate/Contracts/Validation/DataAwareRule.php"
+    },
+    "Illuminate\\Contracts\\Validation\\ImplicitRule": {
+      "hack": "src/Illuminate/Contracts/Validation/ImplicitRule.hack",
+      "php": "src/Illuminate/Contracts/Validation/ImplicitRule.php"
+    },
+    "Illuminate\\Contracts\\Validation\\ParameterizedRule": {
+      "hack": "src/Illuminate/Contracts/Validation/ParameterizedRule.hack",
+      "php": "src/Illuminate/Contracts/Validation/ParameterizedRule.php"
+    },
+    "Illuminate\\Contracts\\Validation\\Rule": {
+      "hack": "src/Illuminate/Contracts/Validation/Rule.hack",
+      "php": "src/Illuminate/Contracts/Validation/Rule.php"
+    },
+    "Illuminate\\Contracts\\Validation\\UncompromisedVerifier": {
+      "hack": "src/Illuminate/Contracts/Validation/UncompromisedVerifier.hack",
+      "php": "src/Illuminate/Contracts/Validation/UncompromisedVerifier.php"
+    },
+    "Illuminate\\Contracts\\Validation\\ValidationRule": {
+      "hack": "src/Illuminate/Contracts/Validation/ValidationRule.hack",
+      "php": "src/Illuminate/Contracts/Validation/ValidationRule.php"
+    },
+    "Illuminate\\Contracts\\Validation\\ValidatorAwareRule": {
+      "hack": "src/Illuminate/Contracts/Validation/ValidatorAwareRule.hack",
+      "php": "src/Illuminate/Contracts/Validation/ValidatorAwareRule.php"
+    },
+    "Illuminate\\Translation\\CreatesPotentiallyTranslatedStrings": {
+      "hack": "src/Illuminate/Translation/CreatesPotentiallyTranslatedStrings.hack",
+      "php": "src/Illuminate/Translation/CreatesPotentiallyTranslatedStrings.php"
+    },
+    "Illuminate\\Validation\\ClosureValidationRule": {
+      "hack": "src/Illuminate/Validation/ClosureValidationRule.hack",
+      "php": "src/Illuminate/Validation/ClosureValidationRule.php"
+    },
+    "Illuminate\\Validation\\ConditionalRules": {
+      "hack": "src/Illuminate/Validation/ConditionalRules.hack",
+      "php": "src/Illuminate/Validation/ConditionalRules.php"
+    },
+    "Illuminate\\Validation\\InvokableValidationRule": {
+      "hack": "src/Illuminate/Validation/InvokableValidationRule.hack",
+      "php": "src/Illuminate/Validation/InvokableValidationRule.php"
+    },
+    "Illuminate\\Validation\\NestedRules": {
+      "hack": "src/Illuminate/Validation/NestedRules.hack",
+      "php": "src/Illuminate/Validation/NestedRules.php"
+    },
+    "Illuminate\\Validation\\NotPwnedVerifier": {
+      "hack": "src/Illuminate/Validation/NotPwnedVerifier.hack",
+      "php": "src/Illuminate/Validation/NotPwnedVerifier.php"
+    },
+    "Illuminate\\Validation\\Rule": {
+      "hack": "src/Illuminate/Validation/Rule.hack",
+      "php": "src/Illuminate/Validation/Rule.php"
+    },
+    "Illuminate\\Validation\\Rules\\AcceptedIf": {
+      "hack": "src/Illuminate/Validation/Rules/AcceptedIf.hack",
+      "php": "src/Illuminate/Validation/Rules/AcceptedIf.php"
+    },
+    "Illuminate\\Validation\\Rules\\AnyOf": {
+      "hack": "src/Illuminate/Validation/Rules/AnyOf.hack",
+      "php": "src/Illuminate/Validation/Rules/AnyOf.php"
+    },
+    "Illuminate\\Validation\\Rules\\ArrayKeys": {
+      "hack": "src/Illuminate/Validation/Rules/ArrayKeys.hack",
+      "php": "src/Illuminate/Validation/Rules/ArrayKeys.php"
+    },
+    "Illuminate\\Validation\\Rules\\ArrayRule": {
+      "hack": "src/Illuminate/Validation/Rules/ArrayRule.hack",
+      "php": "src/Illuminate/Validation/Rules/ArrayRule.php"
+    },
+    "Illuminate\\Validation\\Rules\\Can": {
+      "hack": "src/Illuminate/Validation/Rules/Can.hack",
+      "php": "src/Illuminate/Validation/Rules/Can.php"
+    },
+    "Illuminate\\Validation\\Rules\\Concerns\\FormatsParameters": {
+      "hack": "src/Illuminate/Validation/Rules/Concerns/FormatsParameters.hack",
+      "php": "src/Illuminate/Validation/Rules/Concerns/FormatsParameters.php"
+    },
+    "Illuminate\\Validation\\Rules\\Confirmed": {
+      "hack": "src/Illuminate/Validation/Rules/Confirmed.hack",
+      "php": "src/Illuminate/Validation/Rules/Confirmed.php"
+    },
+    "Illuminate\\Validation\\Rules\\Contains": {
+      "hack": "src/Illuminate/Validation/Rules/Contains.hack",
+      "php": "src/Illuminate/Validation/Rules/Contains.php"
+    },
+    "Illuminate\\Validation\\Rules\\CurrentPassword": {
+      "hack": "src/Illuminate/Validation/Rules/CurrentPassword.hack",
+      "php": "src/Illuminate/Validation/Rules/CurrentPassword.php"
+    },
+    "Illuminate\\Validation\\Rules\\DatabaseRule": {
+      "hack": "src/Illuminate/Validation/Rules/DatabaseRule.hack",
+      "php": "src/Illuminate/Validation/Rules/DatabaseRule.php"
+    },
+    "Illuminate\\Validation\\Rules\\Date": {
+      "hack": "src/Illuminate/Validation/Rules/Date.hack",
+      "php": "src/Illuminate/Validation/Rules/Date.php"
+    },
+    "Illuminate\\Validation\\Rules\\DeclinedIf": {
+      "hack": "src/Illuminate/Validation/Rules/DeclinedIf.hack",
+      "php": "src/Illuminate/Validation/Rules/DeclinedIf.php"
+    },
+    "Illuminate\\Validation\\Rules\\Dimensions": {
+      "hack": "src/Illuminate/Validation/Rules/Dimensions.hack",
+      "php": "src/Illuminate/Validation/Rules/Dimensions.php"
+    },
+    "Illuminate\\Validation\\Rules\\Distinct": {
+      "hack": "src/Illuminate/Validation/Rules/Distinct.hack",
+      "php": "src/Illuminate/Validation/Rules/Distinct.php"
+    },
+    "Illuminate\\Validation\\Rules\\DoesntContain": {
+      "hack": "src/Illuminate/Validation/Rules/DoesntContain.hack",
+      "php": "src/Illuminate/Validation/Rules/DoesntContain.php"
+    },
+    "Illuminate\\Validation\\Rules\\Email": {
+      "hack": "src/Illuminate/Validation/Rules/Email.hack",
+      "php": "src/Illuminate/Validation/Rules/Email.php"
+    },
+    "Illuminate\\Validation\\Rules\\Enum": {
+      "hack": "src/Illuminate/Validation/Rules/Enum.hack",
+      "php": "src/Illuminate/Validation/Rules/Enum.php"
+    },
+    "Illuminate\\Validation\\Rules\\ExcludeIf": {
+      "hack": "src/Illuminate/Validation/Rules/ExcludeIf.hack",
+      "php": "src/Illuminate/Validation/Rules/ExcludeIf.php"
+    },
+    "Illuminate\\Validation\\Rules\\ExcludeUnless": {
+      "hack": "src/Illuminate/Validation/Rules/ExcludeUnless.hack",
+      "php": "src/Illuminate/Validation/Rules/ExcludeUnless.php"
+    },
+    "Illuminate\\Validation\\Rules\\ExcludeWith": {
+      "hack": "src/Illuminate/Validation/Rules/ExcludeWith.hack",
+      "php": "src/Illuminate/Validation/Rules/ExcludeWith.php"
+    },
+    "Illuminate\\Validation\\Rules\\ExcludeWithout": {
+      "hack": "src/Illuminate/Validation/Rules/ExcludeWithout.hack",
+      "php": "src/Illuminate/Validation/Rules/ExcludeWithout.php"
+    },
+    "Illuminate\\Validation\\Rules\\Exists": {
+      "hack": "src/Illuminate/Validation/Rules/Exists.hack",
+      "php": "src/Illuminate/Validation/Rules/Exists.php"
+    },
+    "Illuminate\\Validation\\Rules\\File": {
+      "hack": "src/Illuminate/Validation/Rules/File.hack",
+      "php": "src/Illuminate/Validation/Rules/File.php"
+    },
+    "Illuminate\\Validation\\Rules\\ImageFile": {
+      "hack": "src/Illuminate/Validation/Rules/ImageFile.hack",
+      "php": "src/Illuminate/Validation/Rules/ImageFile.php"
+    },
+    "Illuminate\\Validation\\Rules\\In": {
+      "hack": "src/Illuminate/Validation/Rules/In.hack",
+      "php": "src/Illuminate/Validation/Rules/In.php"
+    },
+    "Illuminate\\Validation\\Rules\\InArray": {
+      "hack": "src/Illuminate/Validation/Rules/InArray.hack",
+      "php": "src/Illuminate/Validation/Rules/InArray.php"
+    },
+    "Illuminate\\Validation\\Rules\\InArrayKeys": {
+      "hack": "src/Illuminate/Validation/Rules/InArrayKeys.hack",
+      "php": "src/Illuminate/Validation/Rules/InArrayKeys.php"
+    },
+    "Illuminate\\Validation\\Rules\\IpAddress": {
+      "hack": "src/Illuminate/Validation/Rules/IpAddress.hack",
+      "php": "src/Illuminate/Validation/Rules/IpAddress.php"
+    },
+    "Illuminate\\Validation\\Rules\\MissingIf": {
+      "hack": "src/Illuminate/Validation/Rules/MissingIf.hack",
+      "php": "src/Illuminate/Validation/Rules/MissingIf.php"
+    },
+    "Illuminate\\Validation\\Rules\\MissingUnless": {
+      "hack": "src/Illuminate/Validation/Rules/MissingUnless.hack",
+      "php": "src/Illuminate/Validation/Rules/MissingUnless.php"
+    },
+    "Illuminate\\Validation\\Rules\\MissingWith": {
+      "hack": "src/Illuminate/Validation/Rules/MissingWith.hack",
+      "php": "src/Illuminate/Validation/Rules/MissingWith.php"
+    },
+    "Illuminate\\Validation\\Rules\\MissingWithAll": {
+      "hack": "src/Illuminate/Validation/Rules/MissingWithAll.hack",
+      "php": "src/Illuminate/Validation/Rules/MissingWithAll.php"
+    },
+    "Illuminate\\Validation\\Rules\\NotIn": {
+      "hack": "src/Illuminate/Validation/Rules/NotIn.hack",
+      "php": "src/Illuminate/Validation/Rules/NotIn.php"
+    },
+    "Illuminate\\Validation\\Rules\\NotRegex": {
+      "hack": "src/Illuminate/Validation/Rules/NotRegex.hack",
+      "php": "src/Illuminate/Validation/Rules/NotRegex.php"
+    },
+    "Illuminate\\Validation\\Rules\\Numeric": {
+      "hack": "src/Illuminate/Validation/Rules/Numeric.hack",
+      "php": "src/Illuminate/Validation/Rules/Numeric.php"
+    },
+    "Illuminate\\Validation\\Rules\\Password": {
+      "hack": "src/Illuminate/Validation/Rules/Password.hack",
+      "php": "src/Illuminate/Validation/Rules/Password.php"
+    },
+    "Illuminate\\Validation\\Rules\\PresentIf": {
+      "hack": "src/Illuminate/Validation/Rules/PresentIf.hack",
+      "php": "src/Illuminate/Validation/Rules/PresentIf.php"
+    },
+    "Illuminate\\Validation\\Rules\\PresentUnless": {
+      "hack": "src/Illuminate/Validation/Rules/PresentUnless.hack",
+      "php": "src/Illuminate/Validation/Rules/PresentUnless.php"
+    },
+    "Illuminate\\Validation\\Rules\\PresentWith": {
+      "hack": "src/Illuminate/Validation/Rules/PresentWith.hack",
+      "php": "src/Illuminate/Validation/Rules/PresentWith.php"
+    },
+    "Illuminate\\Validation\\Rules\\PresentWithAll": {
+      "hack": "src/Illuminate/Validation/Rules/PresentWithAll.hack",
+      "php": "src/Illuminate/Validation/Rules/PresentWithAll.php"
+    },
+    "Illuminate\\Validation\\Rules\\ProhibitedIf": {
+      "hack": "src/Illuminate/Validation/Rules/ProhibitedIf.hack",
+      "php": "src/Illuminate/Validation/Rules/ProhibitedIf.php"
+    },
+    "Illuminate\\Validation\\Rules\\ProhibitedIfAccepted": {
+      "hack": "src/Illuminate/Validation/Rules/ProhibitedIfAccepted.hack",
+      "php": "src/Illuminate/Validation/Rules/ProhibitedIfAccepted.php"
+    },
+    "Illuminate\\Validation\\Rules\\ProhibitedIfDeclined": {
+      "hack": "src/Illuminate/Validation/Rules/ProhibitedIfDeclined.hack",
+      "php": "src/Illuminate/Validation/Rules/ProhibitedIfDeclined.php"
+    },
+    "Illuminate\\Validation\\Rules\\ProhibitedUnless": {
+      "hack": "src/Illuminate/Validation/Rules/ProhibitedUnless.hack",
+      "php": "src/Illuminate/Validation/Rules/ProhibitedUnless.php"
+    },
+    "Illuminate\\Validation\\Rules\\Prohibits": {
+      "hack": "src/Illuminate/Validation/Rules/Prohibits.hack",
+      "php": "src/Illuminate/Validation/Rules/Prohibits.php"
+    },
+    "Illuminate\\Validation\\Rules\\Regex": {
+      "hack": "src/Illuminate/Validation/Rules/Regex.hack",
+      "php": "src/Illuminate/Validation/Rules/Regex.php"
+    },
+    "Illuminate\\Validation\\Rules\\RequiredArrayKeys": {
+      "hack": "src/Illuminate/Validation/Rules/RequiredArrayKeys.hack",
+      "php": "src/Illuminate/Validation/Rules/RequiredArrayKeys.php"
+    },
+    "Illuminate\\Validation\\Rules\\RequiredIf": {
+      "hack": "src/Illuminate/Validation/Rules/RequiredIf.hack",
+      "php": "src/Illuminate/Validation/Rules/RequiredIf.php"
+    },
+    "Illuminate\\Validation\\Rules\\RequiredIfAccepted": {
+      "hack": "src/Illuminate/Validation/Rules/RequiredIfAccepted.hack",
+      "php": "src/Illuminate/Validation/Rules/RequiredIfAccepted.php"
+    },
+    "Illuminate\\Validation\\Rules\\RequiredIfDeclined": {
+      "hack": "src/Illuminate/Validation/Rules/RequiredIfDeclined.hack",
+      "php": "src/Illuminate/Validation/Rules/RequiredIfDeclined.php"
+    },
+    "Illuminate\\Validation\\Rules\\RequiredUnless": {
+      "hack": "src/Illuminate/Validation/Rules/RequiredUnless.hack",
+      "php": "src/Illuminate/Validation/Rules/RequiredUnless.php"
+    },
+    "Illuminate\\Validation\\Rules\\RequiredWith": {
+      "hack": "src/Illuminate/Validation/Rules/RequiredWith.hack",
+      "php": "src/Illuminate/Validation/Rules/RequiredWith.php"
+    },
+    "Illuminate\\Validation\\Rules\\RequiredWithAll": {
+      "hack": "src/Illuminate/Validation/Rules/RequiredWithAll.hack",
+      "php": "src/Illuminate/Validation/Rules/RequiredWithAll.php"
+    },
+    "Illuminate\\Validation\\Rules\\RequiredWithout": {
+      "hack": "src/Illuminate/Validation/Rules/RequiredWithout.hack",
+      "php": "src/Illuminate/Validation/Rules/RequiredWithout.php"
+    },
+    "Illuminate\\Validation\\Rules\\RequiredWithoutAll": {
+      "hack": "src/Illuminate/Validation/Rules/RequiredWithoutAll.hack",
+      "php": "src/Illuminate/Validation/Rules/RequiredWithoutAll.php"
+    },
+    "Illuminate\\Validation\\Rules\\StringRule": {
+      "hack": "src/Illuminate/Validation/Rules/StringRule.hack",
+      "php": "src/Illuminate/Validation/Rules/StringRule.php"
+    },
+    "Illuminate\\Validation\\Rules\\Timezone": {
+      "hack": "src/Illuminate/Validation/Rules/Timezone.hack",
+      "php": "src/Illuminate/Validation/Rules/Timezone.php"
+    },
+    "Illuminate\\Validation\\Rules\\Unique": {
+      "hack": "src/Illuminate/Validation/Rules/Unique.hack",
+      "php": "src/Illuminate/Validation/Rules/Unique.php"
+    },
+    "Illuminate\\Validation\\Rules\\Url": {
+      "hack": "src/Illuminate/Validation/Rules/Url.hack",
+      "php": "src/Illuminate/Validation/Rules/Url.php"
+    },
+    "Illuminate\\Validation\\Rules\\Uuid": {
+      "hack": "src/Illuminate/Validation/Rules/Uuid.hack",
+      "php": "src/Illuminate/Validation/Rules/Uuid.php"
+    },
+    "Illuminate\\Validation\\UnauthorizedException": {
+      "hack": "src/Illuminate/Validation/UnauthorizedException.hack",
+      "php": "src/Illuminate/Validation/UnauthorizedException.php"
+    },
+    "Illuminate\\Validation\\ValidationData": {
+      "hack": "src/Illuminate/Validation/ValidationData.hack",
+      "php": "src/Illuminate/Validation/ValidationData.php"
+    },
+    "Illuminate\\Validation\\ValidationRuleParser": {
+      "hack": "src/Illuminate/Validation/ValidationRuleParser.hack",
+      "php": "src/Illuminate/Validation/ValidationRuleParser.php"
     }
   },
   "php_dependency_paths": {
@@ -1629,6 +1941,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "1653e513da2b560e80e7066f512e52ab2058422eeaae7c31399073900765f28a",
+  "upstream_snapshot_sha256": "7790aec070bfc93c0a95b375e6b64178aed414725cf91ac517b80bc455f8dfb0",
   "baseline": "laravel-parity-baseline.json"
 }
