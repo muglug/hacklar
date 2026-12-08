@@ -27,7 +27,7 @@ final class FileTransport
         $html = $email->getHtmlBody();
         if ($html is nonnull) $payload['html'] = $html;
         $id = SecureRandom\string(32, '0123456789abcdef');
-        $this->disk->put($id.'.json', \json_encode($payload) as string);
+        await $this->disk->put($id.'.json', \json_encode($payload) as string);
     }
 
     <<__Override>>

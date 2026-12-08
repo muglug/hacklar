@@ -151,7 +151,7 @@ final class FilesystemManager implements Factory {
         $root = $config['root'] ?? null;
         invariant($root is string && $root !== '', 'A local disk needs a root');
         if (!\is_dir($root)) \mkdir($root, 0755, true);
-        return new LocalFilesystemAdapter($root);
+        return new LocalFilesystemAdapter($root, $config);
     }
 
     // Create an instance of the Amazon S3 driver.
@@ -189,6 +189,7 @@ final class FilesystemManager implements Factory {
             $pathStyle,
             $url,
             ($config['visibility'] ?? 'private') !== 'public',
+            $config,
         );
     }
 

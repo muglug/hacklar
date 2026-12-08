@@ -16,7 +16,10 @@ final class AwsS3V3Adapter
         private bool $pathStyle = true,
         private string $publicBase = '',
         private bool $private = false,
+        dict<string, mixed> $config = dict[],
     ) {
+        $config['visibility'] ??= $private ? 'private' : 'public';
+        parent::__construct($config);
         invariant(
             Regex\matches(
                 $endpoint,
@@ -67,7 +70,53 @@ final class AwsS3V3Adapter
             Str\join(Vec\map($segments, $s ==> \rawurlencode($s)), '/');
     }
 
+    /* HAKANA_IGNORE[UnusedInheritedMethod] Laravel API. */
+    <<__Override>>
+    public function providesTemporaryUrls(): bool {
+        return true;
+    }
+
+    /* HAKANA_IGNORE[UnusedInheritedMethod] Laravel API. */
+    <<__Override>>
+    public function providesTemporaryUploadUrls(): bool {
+        return true;
+    }
+
+    // A presigned GET URL valid until the expiration (at most seven days).
+    <<__Override>>
     public async function temporaryUrl(
+        string $path,
+        \DateTimeInterface $expiration,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        dict<string, mixed> $_options = dict[],
+    ): Awaitable<string> {
+        return await $this->presignedUrl(
+            $path,
+            'GET',
+            (int)$expiration->getTimestamp() - \time(),
+        );
+    }
+
+    // A presigned PUT URL valid until the expiration; the upload needs no
+    // extra headers.
+    <<__Override>>
+    public async function temporaryUploadUrl(
+        string $path,
+        \DateTimeInterface $expiration,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        dict<string, mixed> $_options = dict[],
+    ): Awaitable<\HackCompat\Filesystem\TemporaryUploadUrl> {
+        return shape(
+            'url' => await $this->presignedUrl(
+                $path,
+                'PUT',
+                (int)$expiration->getTimestamp() - \time(),
+            ),
+            'headers' => dict[],
+        );
+    }
+
+    private async function presignedUrl(
         string $key,
         string $method,
         int $seconds,

@@ -7,7 +7,7 @@ final class Maintenance {
             new \Illuminate\Filesystem\LocalFilesystemAdapter($directory);
     }
     public function response(): ?\Illuminate\Http\Response {
-        $marker = $this->disk->get(self::MARKER);
+        $marker = $this->disk->readNow(self::MARKER);
         if ($marker is null) return null;
         $reply = \Illuminate\Http\Response::json(
             shape('message' => 'Service unavailable'),
@@ -22,7 +22,7 @@ final class Maintenance {
         $console->command('down [RETRY_SECONDS]', 0, 1, async $args ==> {
             $retry = \Hacklar\Value::integer($args[0] ?? '0');
             invariant($retry >= 0, 'Expected nonnegative retry interval');
-            $this->disk->put(self::MARKER, (string)$retry);
+            $this->disk->writeNow(self::MARKER, (string)$retry);
         });
         $console->command('up', 0, 0, $_ ==> $this->disk->delete(self::MARKER));
     }

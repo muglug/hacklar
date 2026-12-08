@@ -212,6 +212,7 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Filesystem/FilesystemTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Filesystem/JoinPathsHelperTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Filesystem/FilesystemManagerTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Filesystem/FilesystemAdapterTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/SupportLazyCollectionTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/SupportLazyCollectionIsLazyTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/SupportUriTest.hack

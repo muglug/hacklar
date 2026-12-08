@@ -5,8 +5,16 @@ final class LocalFilesystemAdapter
     extends FilesystemAdapter
     implements \Hacklar\ConditionalDisk {
 
-    public function __construct(private string $root) {
+    // Laravel's local driver is built from the disk config; here the root
+    // is given and the rest of the config (url, prefix, throw, report,
+    // visibility) follows it.
+    public function __construct(
+        private string $root,
+        dict<string, mixed> $config = dict[],
+    ) {
         invariant(\is_dir($root), 'Storage root must exist');
+        $config['root'] = $root;
+        parent::__construct($config);
     }
     private static function validSegment(string $name): bool {
         return Regex\matches($name, re'/^[A-Za-z0-9][A-Za-z0-9_.-]{0,190}$/D');
@@ -17,7 +25,10 @@ final class LocalFilesystemAdapter
             if (!self::validSegment($part)) return false;
         return true;
     }
-    private function path(string $path, bool $create = false): string {
+    // Laravel normalizes a leading slash away; the rest of the key must be
+    // plain segments.
+    private function location(string $path, bool $create = false): string {
+        $path = Str\trim_left($path, '/');
         invariant(self::validKey($path), 'Invalid storage key');
         $parts = Str\split($path, '/');
         $directory = $this->root;
@@ -34,7 +45,22 @@ final class LocalFilesystemAdapter
         }
         return $directory.'/'.C\lastx($parts);
     }
-    public function put(string $path, string $contents): void {
+    // The full path of a stored file; keys that leave the root are
+    // rejected.
+    /* HAKANA_IGNORE[UnusedInheritedMethod] Laravel API. */
+    <<__Override>>
+    public function path(string $path): string {
+        $prefix = $this->config['prefix'] ?? null;
+        return $this->location(
+            $prefix is string && $prefix !== ''
+                ? Str\trim($prefix, '/').'/'.Str\trim_left($path, '/')
+                : Str\trim_left($path, '/'),
+        );
+    }
+
+    // A synchronous write, for callers outside async code (maintenance
+    // mode).
+    public function writeNow(string $path, string $contents): void {
         $this->writeBytes($path, $contents, false);
     }
     public async function writeMissing(
@@ -61,9 +87,9 @@ final class LocalFilesystemAdapter
         string $destination,
         bool $move,
     ): void {
-        $from = $this->path($source);
+        $from = $this->location($source);
         invariant(!\is_link($from) && \is_file($from), 'Source file missing');
-        $to = $target->path($destination, true);
+        $to = $target->location($destination, true);
         if (\realpath($from) === \realpath($to)) return;
         if ($move && \spl_object_hash($this) === \spl_object_hash($target)) {
             invariant(\rename($from, $to), 'Cannot move storage file');
@@ -79,7 +105,7 @@ final class LocalFilesystemAdapter
         bool $onlyMissing,
         (function(string): void) $write,
     ): void {
-        $path = $this->path($key, true);
+        $path = $this->location($key, true);
         $temp = self::stage($path);
         try {
             $write($temp);
@@ -115,7 +141,7 @@ final class LocalFilesystemAdapter
     public async function readStream(
         string $path,
     ): Awaitable<?IO\CloseableReadHandle> {
-        $location = $this->path($path);
+        $location = $this->location($path);
         if (\is_link($location) || !\is_file($location)) return null;
         return File\open_read_only($location);
     }
@@ -138,7 +164,7 @@ final class LocalFilesystemAdapter
         ?int $limit,
         bool $onlyMissing,
     ): Awaitable<void> {
-        $path = $this->path($key, true);
+        $path = $this->location($key, true);
         $temp = self::stage($path);
         try {
             {
@@ -153,21 +179,21 @@ final class LocalFilesystemAdapter
         }
     }
     public async function read(string $key): Awaitable<?string> {
-        return $this->get($key);
+        return $this->readNow($key);
     }
     public async function write(
         string $key,
         string $contents,
     ): Awaitable<void> {
-        $this->put($key, $contents);
+        $this->writeNow($key, $contents);
     }
     public async function delete(string $paths): Awaitable<void> {
-        $path = $this->path($paths);
+        $path = $this->location($paths);
         if (\is_file($path) || \is_link($path))
             invariant(\unlink($path), 'Cannot delete file');
     }
     public async function stat(string $key): Awaitable<?\Hacklar\FileMetadata> {
-        $path = $this->path($key);
+        $path = $this->location($key);
         if (\is_link($path) || !\is_file($path)) return null;
         $mime = \finfo_open(\FILEINFO_MIME_TYPE) as resource;
         try {
@@ -203,7 +229,7 @@ final class LocalFilesystemAdapter
         $dirs = vec[$directory];
         for ($i = 0; $i < C\count($dirs); $i++) {
             $dir = $dirs[$i];
-            $path = $dir === '' ? $this->root : $this->path($dir);
+            $path = $dir === '' ? $this->root : $this->location($dir);
             if (\is_link($path) || !\is_dir($path)) continue;
             foreach (self::names($path) as $entry) {
                 if (!self::validSegment($entry))
@@ -229,7 +255,7 @@ final class LocalFilesystemAdapter
         );
     }
     public async function makeDirectory(string $path): Awaitable<void> {
-        $location = $this->path($path, true);
+        $location = $this->location($path, true);
         invariant(!\is_link($location), 'Invalid storage directory');
         if (!\is_dir($location))
             invariant(
@@ -238,11 +264,11 @@ final class LocalFilesystemAdapter
             );
     }
     public async function directoryExists(string $path): Awaitable<bool> {
-        $location = $this->path($path);
+        $location = $this->location($path);
         return !\is_link($location) && \is_dir($location);
     }
     public async function deleteDirectory(string $directory): Awaitable<void> {
-        $path = $this->path($directory);
+        $path = $this->location($directory);
         if (\is_link($path) || !\is_dir($path)) return;
         self::removeTree($path);
     }
@@ -258,8 +284,10 @@ final class LocalFilesystemAdapter
         }
         invariant(\rmdir($path), 'Cannot remove storage directory');
     }
-    public function get(string $path): ?string {
-        $location = $this->path($path);
+    // A synchronous read, for callers outside async code (maintenance
+    // mode). Null when the file is missing.
+    public function readNow(string $path): ?string {
+        $location = $this->location($path);
         if (!\is_file($location) || \is_link($location)) return null;
         return \file_get_contents($location) as string;
     }

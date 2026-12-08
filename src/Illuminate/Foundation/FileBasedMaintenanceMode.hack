@@ -19,7 +19,7 @@ final class FileBasedMaintenanceMode implements MaintenanceMode {
     public async function activate(
         MaintenanceModePayload $payload,
     ): Awaitable<void> {
-        $this->disk->put(self::MARKER, \json_encode($payload) as string);
+        $this->disk->writeNow(self::MARKER, \json_encode($payload) as string);
     }
 
     public function deactivate(): Awaitable<void> {
@@ -35,7 +35,7 @@ final class FileBasedMaintenanceMode implements MaintenanceMode {
     public async function data(): Awaitable<?MaintenanceModePayload> {
         \clearstatcache();
         try {
-            $json = $this->disk->get(self::MARKER);
+            $json = $this->disk->readNow(self::MARKER);
         } catch (\TypeAssertionException $error) {
             // Another process can remove the marker after the existence check.
             if (!await $this->active()) return null;
