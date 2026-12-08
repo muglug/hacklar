@@ -1,0 +1,6 @@
+CREATE TABLE dbt_lm_comments (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  parent_id INTEGER NULL,
+  post_id INTEGER NOT NULL,
+  content VARCHAR(255) NULL
+);

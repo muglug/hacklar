@@ -645,6 +645,20 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseSQLiteBuilderTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseMySqlBuilderTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseMariaDbBuilderTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/EloquentModelTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/EloquentModelImmutableDateCastingTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/EloquentLazyEagerLoadingTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/EloquentModelCustomEventsTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/DatabaseExplainTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/QueryBuilderUpdateTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/EloquentModelLoadMissingTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/EloquentCollectionLoadCountTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseConcernsBuildsQueriesTraitTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseProcessorTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseAbstractSchemaGrammarTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseEloquentBelongsToManyChunkByIdTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseEloquentBelongsToManyEachByIdTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseEloquentBelongsToManyLazyByIdTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Generators/FactoryMakeCommandTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Generators/SeederMakeCommandTest.hack
 
@@ -683,6 +697,9 @@ test-mysql: hhbc
 	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/QueryBuilderTest.hack
 	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/UniqueConstraintViolationTest.hack
 	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/TimestampTypeTest.hack
+	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/DatabaseExplainTest.hack
+	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseMySQLSchemaBuilderTest.hack
+	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseMariaDbSchemaBuilderTest.hack
 
 .PHONY: test-redis
 test-redis: hhbc

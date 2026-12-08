@@ -19,13 +19,46 @@ async function integration_database(): Awaitable<Connection> {
 function integration_tables(): vec<Sql> {
     return vec[
         Sql::raw(
+            'CREATE TABLE dbt_actions (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, label VARCHAR(255) NOT NULL, start TIMESTAMP NOT NULL, end TIMESTAMP NULL, analyze BOOLEAN NOT NULL)',
+        ),
+        Sql::raw(
             'CREATE TABLE dbt_aggregate_users (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, c INTEGER NOT NULL, name VARCHAR(255) NOT NULL, balance INTEGER NULL)',
         ),
         Sql::raw(
             'CREATE TABLE dbt_auto_filled_models (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, project TEXT NULL)',
         ),
         Sql::raw(
+            'CREATE TABLE dbt_bm_article_user (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, article_id INTEGER NOT NULL, user_id INTEGER NOT NULL)',
+        ),
+        Sql::raw(
+            'CREATE TABLE dbt_bm_articles (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, title VARCHAR(255) NOT NULL)',
+        ),
+        Sql::raw(
+            'CREATE TABLE dbt_bm_lazy_article_user (article_id INTEGER NOT NULL, user_id INTEGER NOT NULL, PRIMARY KEY (article_id, user_id))',
+        ),
+        Sql::raw(
+            'CREATE TABLE dbt_bm_lazy_articles (aid INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, title VARCHAR(255) NOT NULL)',
+        ),
+        Sql::raw(
+            'CREATE TABLE dbt_bm_users (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, email VARCHAR(255) NOT NULL UNIQUE)',
+        ),
+        Sql::raw(
             'CREATE TABLE dbt_comments (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, body VARCHAR(255) NULL, post_id INTEGER NOT NULL, created_at DATETIME NULL, updated_at DATETIME NULL)',
+        ),
+        Sql::raw(
+            'CREATE TABLE dbt_custom_events (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, custom_attribute BOOLEAN NULL, observer_attribute BOOLEAN NULL)',
+        ),
+        Sql::raw(
+            'CREATE TABLE dbt_event_models (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT)',
+        ),
+        Sql::raw(
+            'CREATE TABLE dbt_example (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, name VARCHAR(255) NULL, title VARCHAR(255) NULL, status VARCHAR(255) NULL, credits INTEGER NULL, payload JSON NULL)',
+        ),
+        Sql::raw(
+            'CREATE TABLE dbt_example_credits (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, example_id INTEGER NOT NULL, credits INTEGER NOT NULL)',
+        ),
+        Sql::raw(
+            'CREATE TABLE dbt_explain (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, name VARCHAR(255) NULL, created_at TIMESTAMP NULL, updated_at TIMESTAMP NULL)',
         ),
         Sql::raw(
             'CREATE TABLE dbt_four (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, one_id INTEGER NOT NULL)',
@@ -46,10 +79,43 @@ function integration_tables(): vec<Sql> {
             'CREATE TABLE dbt_hm_users (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT)',
         ),
         Sql::raw(
+            'CREATE TABLE dbt_immutable (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, date_field DATE NULL, datetime_field DATETIME NULL)',
+        ),
+        Sql::raw(
             'CREATE TABLE dbt_json_table (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, json_col TEXT NULL)',
         ),
         Sql::raw(
+            'CREATE TABLE dbt_lazy_one (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT)',
+        ),
+        Sql::raw(
+            'CREATE TABLE dbt_lazy_three (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, one_id INTEGER NOT NULL)',
+        ),
+        Sql::raw(
+            'CREATE TABLE dbt_lazy_two (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, one_id INTEGER NOT NULL)',
+        ),
+        Sql::raw(
+            'CREATE TABLE dbt_lc_comments (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, post_id INTEGER NOT NULL)',
+        ),
+        Sql::raw(
+            'CREATE TABLE dbt_lc_likes (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, post_id INTEGER NOT NULL)',
+        ),
+        Sql::raw(
+            'CREATE TABLE dbt_lc_posts (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, some_default_value INTEGER NOT NULL DEFAULT 100, deleted_at TIMESTAMP NULL)',
+        ),
+        Sql::raw(
             'CREATE TABLE dbt_like_users (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, name VARCHAR(200) NOT NULL, email TEXT NOT NULL)',
+        ),
+        Sql::raw(
+            'CREATE TABLE dbt_lm_comments (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, parent_id INTEGER NULL, post_id INTEGER NOT NULL, content VARCHAR(255) NULL)',
+        ),
+        Sql::raw(
+            'CREATE TABLE dbt_lm_posts (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, first_comment_id INTEGER NULL, content VARCHAR(255) NULL)',
+        ),
+        Sql::raw(
+            'CREATE TABLE dbt_model1 (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, nullable_date TIMESTAMP NULL)',
+        ),
+        Sql::raw(
+            'CREATE TABLE dbt_model2 (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, name VARCHAR(255) NOT NULL, title VARCHAR(255) NOT NULL)',
         ),
         Sql::raw(
             'CREATE TABLE dbt_my_posts (my_id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, created_at DATETIME NULL, updated_at DATETIME NULL)',

@@ -1,0 +1,5 @@
+CREATE TABLE dbt_bm_article_user (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  article_id INTEGER NOT NULL,
+  user_id INTEGER NOT NULL
+);

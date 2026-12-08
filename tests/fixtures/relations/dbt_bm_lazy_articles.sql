@@ -1,0 +1,4 @@
+CREATE TABLE dbt_bm_lazy_articles (
+  aid INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  title VARCHAR(255) NOT NULL
+);

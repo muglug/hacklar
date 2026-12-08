@@ -1,0 +1,8 @@
+{
+  "class_name": "DbtLmComment",
+  "timestamps": false,
+  "unguarded": true,
+  "belongs_to": {
+    "parent": {"table": "dbt_lm_comments", "local": "parent_id", "foreign": "id"}
+  }
+}

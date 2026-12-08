@@ -1584,6 +1584,43 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
         return $this;
     }
 
+    // Laravel's Collection::loadAggregate query: the aggregates of every
+    // model in one query on their keys, without global scopes, copied onto
+    // each model.
+    public async function loadAggregateForModels(
+        vec<Model<TFields, TInsert, TUpdate, TModel>> $models,
+        \Hacklar\RelationAggregate<TModel, mixed> ...$relations
+    ): Awaitable<void> {
+        $keys = vec[];
+        foreach ($models as $model) {
+            $key = $model->getKey();
+            if ($model->exists && ($key is int || $key is string))
+                $keys[] = $key;
+        }
+        if (C\is_empty($keys) || C\is_empty($relations)) return;
+        $loaded = await $this->newModelQuery()
+            ->whereRaw(
+                \Hacklar\Sql::inList($this->getKeyName(), Vec\unique($keys)),
+            )
+            ->withAggregate(...$relations)
+            ->get();
+        $aggregates = dict[];
+        foreach ($loaded as $row) {
+            if (!($row is Model<_, _, _, _>)) continue;
+            $key = $row->getKey();
+            if ($key is int || $key is string)
+                $aggregates[$key] = $row->relationAggregateValues;
+        }
+        foreach ($models as $model) {
+            $key = $model->getKey();
+            if (!($key is int || $key is string)) continue;
+            $values = $aggregates[$key] ?? null;
+            if ($values is null) continue;
+            $model->relationAggregateValues =
+                Dict\merge($model->relationAggregateValues, $values);
+        }
+    }
+
     /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function loadCount(
         \Hacklar\AggregateRelation<TModel> ...$relations

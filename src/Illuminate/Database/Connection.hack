@@ -183,6 +183,9 @@ class Connection
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function setTablePrefix(string $prefix): this {
         $this->tablePrefix = $prefix;
+        // Laravel's grammars read the prefix from the connection.
+        $this->queryGrammar?->setTablePrefix($prefix);
+        $this->schemaGrammar?->setTablePrefix($prefix);
         return $this;
     }
 
@@ -192,11 +195,11 @@ class Connection
         (function(Connection): Awaitable<T>) $callback,
     ): Awaitable<T> {
         $prefix = $this->tablePrefix;
-        $this->tablePrefix = '';
+        $this->setTablePrefix('');
         try {
             return await $callback($this);
         } finally {
-            $this->tablePrefix = $prefix;
+            $this->setTablePrefix($prefix);
         }
     }
 

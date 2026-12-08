@@ -1,0 +1,5 @@
+CREATE TABLE dbt_example_credits (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  example_id INTEGER NOT NULL,
+  credits INTEGER NOT NULL
+);

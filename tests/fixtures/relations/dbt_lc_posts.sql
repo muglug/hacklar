@@ -1,0 +1,5 @@
+CREATE TABLE dbt_lc_posts (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  some_default_value INTEGER NOT NULL DEFAULT 100,
+  deleted_at TIMESTAMP NULL
+);
