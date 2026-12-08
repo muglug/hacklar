@@ -475,6 +475,15 @@ test-sqlite: hhbc
 	python3 tests/ticks.py
 	python3 tests/aws_credentials.py
 	python3 tests/cloud_queue.py
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Container/ContainerTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Container/ContainerExtendTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Container/ContainerTaggingTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Container/ContextualBindingTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Container/ContextualAttributeBindingTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Container/ResolvingCallbackTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Container/AfterResolvingAttributeCallbackTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Container/RewindableGeneratorTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Container/UtilTest.hack
 
 test-http: hhbc
 	python3 tests/http_server.py

@@ -153,8 +153,23 @@ trait ForwardsContainerCalls {
         return $this->container()->get<T>();
     }
 
-    public function make<<<__Enforceable>> reify T as nonnull>(): T {
-        return $this->container()->make<T>();
+    public function make<<<__Enforceable>> reify T as nonnull>(
+        dict<string, mixed> $parameters = dict[],
+    ): T {
+        return $this->container()->make<T>($parameters);
+    }
+
+    public function makeWith<<<__Enforceable>> reify T as nonnull>(
+        dict<string, mixed> $parameters = dict[],
+    ): T {
+        return $this->container()->makeWith<T>($parameters);
+    }
+
+    public function makeClass(
+        classname<nonnull> $class,
+        dict<string, mixed> $parameters = dict[],
+    ): nonnull {
+        return $this->container()->makeClass($class, $parameters);
     }
 
     public function registerBindings((function(): void) $register): void {
@@ -185,7 +200,9 @@ trait ForwardsContainerCalls {
         $this->container()->tag<T>($tag, ...$more);
     }
 
-    public function tagged(string $tag): vec<nonnull> {
+    public function tagged(
+        string $tag,
+    ): \Illuminate\Container\RewindableGenerator<nonnull> {
         return $this->container()->tagged($tag);
     }
 
@@ -228,5 +245,59 @@ trait ForwardsContainerCalls {
 
     public function flush(): void {
         $this->container()->flush();
+    }
+
+    public function call<T>(
+        (function(\Illuminate\Container\Container): T) $callback,
+    ): T {
+        return $this->container()->call<T>($callback);
+    }
+
+    public function wrap<T>(
+        (function(\Illuminate\Container\Container): T) $callback,
+    ): (function(): T) {
+        return $this->container()->wrap<T>($callback);
+    }
+
+    public function currentlyResolving(): ?string {
+        return $this->container()->currentlyResolving();
+    }
+
+    public function getLastParameterOverride(): dict<string, mixed> {
+        return $this->container()->getLastParameterOverride();
+    }
+
+    public function hasParameterOverride(string $name): bool {
+        return $this->container()->hasParameterOverride($name);
+    }
+
+    public function getParameterOverride(string $name): mixed {
+        return $this->container()->getParameterOverride($name);
+    }
+
+    public function whenHasAttribute<
+        <<__Enforceable>> reify TAttr as \Illuminate\Container\AnyAttribute,
+    >(
+        (function(TAttr, \Illuminate\Container\Container): mixed) $handler,
+    ): void {
+        $this->container()->whenHasAttribute<TAttr>($handler);
+    }
+
+    public function resolveFromAttribute(
+        \Illuminate\Container\AnyAttribute $attribute,
+    ): mixed {
+        return $this->container()->resolveFromAttribute($attribute);
+    }
+
+    public function afterResolvingAttribute<
+        <<__Enforceable>> reify TAttribute as \HH\ClassAttribute,
+    >(
+        (function(
+            TAttribute,
+            nonnull,
+            \Illuminate\Container\Container,
+        ): void) $callback,
+    ): void {
+        $this->container()->afterResolvingAttribute<TAttribute>($callback);
     }
 }

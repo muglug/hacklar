@@ -301,9 +301,12 @@ function deferred_before_resolution_order(): void {
     $app = deferred_aliases_application($probe);
     $app->withServices($services ==> {
         $services->beforeResolving<SecondDeferredAlias>((
-            $_type,
+            $type,
             $container,
         ) ==> {
+            // Like Laravel, the callback also runs for subtypes such as
+            // DeferredService; only requests for the alias are counted.
+            if ($type !== nameof SecondDeferredAlias) return;
             invariant(
                 $app->getProvider(DeferredAliasesProvider::class) is nonnull &&
                     $container->bound<SecondDeferredAlias>(),

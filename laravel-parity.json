@@ -4306,6 +4306,94 @@
     "Illuminate\\Routing\\RedirectController": {
       "hack": "src/Illuminate/Routing/RedirectController.hack",
       "php": "src/Illuminate/Routing/RedirectController.php"
+    },
+    "Illuminate\\Container\\EntryNotFoundException": {
+      "hack": "src/Illuminate/Container/EntryNotFoundException.hack",
+      "php": "src/Illuminate/Container/EntryNotFoundException.php"
+    },
+    "Illuminate\\Container\\RewindableGenerator": {
+      "hack": "src/Illuminate/Container/RewindableGenerator.hack",
+      "php": "src/Illuminate/Container/RewindableGenerator.php"
+    },
+    "Illuminate\\Container\\Util": {
+      "hack": "src/Illuminate/Container/Util.hack",
+      "php": "src/Illuminate/Container/Util.php"
+    },
+    "Illuminate\\Container\\Attributes\\Bind": {
+      "hack": "src/Illuminate/Container/Attributes/Bind.hack",
+      "php": "src/Illuminate/Container/Attributes/Bind.php"
+    },
+    "Illuminate\\Container\\Attributes\\Cache": {
+      "hack": "src/Illuminate/Container/Attributes/Cache.hack",
+      "php": "src/Illuminate/Container/Attributes/Cache.php"
+    },
+    "Illuminate\\Container\\Attributes\\Config": {
+      "hack": "src/Illuminate/Container/Attributes/Config.hack",
+      "php": "src/Illuminate/Container/Attributes/Config.php"
+    },
+    "Illuminate\\Container\\Attributes\\Context": {
+      "hack": "src/Illuminate/Container/Attributes/Context.hack",
+      "php": "src/Illuminate/Container/Attributes/Context.php"
+    },
+    "Illuminate\\Container\\Attributes\\DB": {
+      "hack": "src/Illuminate/Container/Attributes/DB.hack",
+      "php": "src/Illuminate/Container/Attributes/DB.php"
+    },
+    "Illuminate\\Container\\Attributes\\Database": {
+      "hack": "src/Illuminate/Container/Attributes/Database.hack",
+      "php": "src/Illuminate/Container/Attributes/Database.php"
+    },
+    "Illuminate\\Container\\Attributes\\Give": {
+      "hack": "src/Illuminate/Container/Attributes/Give.hack",
+      "php": "src/Illuminate/Container/Attributes/Give.php"
+    },
+    "Illuminate\\Container\\Attributes\\Log": {
+      "hack": "src/Illuminate/Container/Attributes/Log.hack",
+      "php": "src/Illuminate/Container/Attributes/Log.php"
+    },
+    "Illuminate\\Container\\Attributes\\RouteParameter": {
+      "hack": "src/Illuminate/Container/Attributes/RouteParameter.hack",
+      "php": "src/Illuminate/Container/Attributes/RouteParameter.php"
+    },
+    "Illuminate\\Container\\Attributes\\Scoped": {
+      "hack": "src/Illuminate/Container/Attributes/Scoped.hack",
+      "php": "src/Illuminate/Container/Attributes/Scoped.php"
+    },
+    "Illuminate\\Container\\Attributes\\Singleton": {
+      "hack": "src/Illuminate/Container/Attributes/Singleton.hack",
+      "php": "src/Illuminate/Container/Attributes/Singleton.php"
+    },
+    "Illuminate\\Container\\Attributes\\Storage": {
+      "hack": "src/Illuminate/Container/Attributes/Storage.hack",
+      "php": "src/Illuminate/Container/Attributes/Storage.php"
+    },
+    "Illuminate\\Container\\Attributes\\Tag": {
+      "hack": "src/Illuminate/Container/Attributes/Tag.hack",
+      "php": "src/Illuminate/Container/Attributes/Tag.php"
+    },
+    "Illuminate\\Contracts\\Container\\BindingResolutionException": {
+      "hack": "src/Illuminate/Contracts/Container/BindingResolutionException.hack",
+      "php": "src/Illuminate/Contracts/Container/BindingResolutionException.php"
+    },
+    "Illuminate\\Contracts\\Container\\CircularDependencyException": {
+      "hack": "src/Illuminate/Contracts/Container/CircularDependencyException.hack",
+      "php": "src/Illuminate/Contracts/Container/CircularDependencyException.php"
+    },
+    "Illuminate\\Contracts\\Container\\Container": {
+      "hack": "src/Illuminate/Contracts/Container/Container.hack",
+      "php": "src/Illuminate/Contracts/Container/Container.php"
+    },
+    "Illuminate\\Contracts\\Container\\ContextualAttribute": {
+      "hack": "src/Illuminate/Contracts/Container/ContextualAttribute.hack",
+      "php": "src/Illuminate/Contracts/Container/ContextualAttribute.php"
+    },
+    "Illuminate\\Contracts\\Container\\ContextualBindingBuilder": {
+      "hack": "src/Illuminate/Contracts/Container/ContextualBindingBuilder.hack",
+      "php": "src/Illuminate/Contracts/Container/ContextualBindingBuilder.php"
+    },
+    "Illuminate\\Contracts\\Container\\SelfBuilding": {
+      "hack": "src/Illuminate/Contracts/Container/SelfBuilding.hack",
+      "php": "src/Illuminate/Contracts/Container/SelfBuilding.php"
     }
   },
   "php_dependency_paths": {
@@ -4332,6 +4420,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "1a5443a99496e04bf23491bf6d329c2b351ad5b9f0e49fd2b9db5ed6db98d479",
+  "upstream_snapshot_sha256": "1bfbff18c4c8f7dd48fe9f900028cbbb4f61e907ef445afdb9cc961b20084900",
   "baseline": "laravel-parity-baseline.json"
 }
