@@ -201,6 +201,15 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/SupportLazyCollectionTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/SupportLazyCollectionIsLazyTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/SupportUriTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/SupportFacadeTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/SupportFacadesEventTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/SupportFacadesHttpTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/SupportFacadesQueueTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/SleepTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/OnceTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/SupportNodePackageManagerTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/SupportTestingBusFakeTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/SupportTestingNotificationFakeTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Session/ArraySessionHandlerTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Session/CacheBasedSessionHandlerTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Session/EncryptedSessionStoreTest.hack

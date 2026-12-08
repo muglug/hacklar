@@ -715,7 +715,11 @@ def collect(source, type_text, this_type=None, seen=None):
     for trait in node["traits"]:
         trait_name = "\\" + trait.lstrip("\\")
         if trait_name in source.symbols:
-            methods.update(collect(source, trait_name, this_type))
+            for trait_method_name, trait_method in collect(source, trait_name, this_type).items():
+                # A trait's static method is called on the class using it.
+                if trait_method.static_class is not None:
+                    trait_method.static_class = name
+                methods[trait_method_name] = trait_method
     for method_name, info in node["methods"].items():
         if info["visibility"] != "public" or method_name.startswith("__"):
             methods.pop(method_name, None)

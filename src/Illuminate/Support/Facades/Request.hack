@@ -311,9 +311,7 @@ final class Request extends Facade {
     }
 
     public static function getMimeType(string $format): ?string {
-        return \Illuminate\Http\Concerns\InteractsWithContentTypes::getMimeType(
-            $format,
-        );
+        return \Illuminate\Http\Request::getMimeType($format);
     }
 
     public static function getPassword(): ?string {
@@ -495,10 +493,7 @@ final class Request extends Facade {
     }
 
     public static function matchesType(string $actual, string $type): bool {
-        return \Illuminate\Http\Concerns\InteractsWithContentTypes::matchesType(
-            $actual,
-            $type,
-        );
+        return \Illuminate\Http\Request::matchesType($actual, $type);
     }
 
     public static function merge(

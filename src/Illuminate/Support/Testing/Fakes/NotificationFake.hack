@@ -33,6 +33,8 @@ case type NotificationFakeCallback = NotificationFilter | int;
  * Failed assertions throw invariant violations.
  */
 final class NotificationFake implements Dispatcher, Factory, Fake {
+    use \Illuminate\Support\Traits\Conditionable;
+
     protected vec<SentNotification> $notifications = vec[];
 
     // Locale used when sending notifications.

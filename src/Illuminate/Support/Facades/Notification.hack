@@ -162,6 +162,8 @@ final class Notification extends Facade {
         );
     }
 
+    // NotificationFake::unless() has another signature, so this calls
+    // the service even while the facade is faked.
     public static function unless(
         mixed $value = null,
         ?(function(
@@ -176,6 +178,8 @@ final class Notification extends Facade {
         return static::getFacadeRoot()->unless($value, $callback, $default);
     }
 
+    // NotificationFake::when() has another signature, so this calls
+    // the service even while the facade is faked.
     public static function when(
         mixed $value = null,
         ?(function(

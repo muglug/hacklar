@@ -254,9 +254,7 @@ final class View extends Facade {
     }
 
     public static function parentPlaceholder(string $section = ''): string {
-        return \Illuminate\View\Concerns\ManagesLayouts::parentPlaceholder(
-            $section,
-        );
+        return \Illuminate\View\Factory::parentPlaceholder($section);
     }
 
     public static function popLoop(): void {

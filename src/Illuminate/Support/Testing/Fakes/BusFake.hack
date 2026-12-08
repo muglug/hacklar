@@ -384,7 +384,7 @@ final class BusFake implements QueueingDispatcher, Fake {
         Command<T> $command,
     ): Awaitable<DispatchResult<T>> {
         if ($this->shouldFakeJob($command)) {
-            $this->commands[self::name($command)][] = $command;
+            $this->commands = self::record($this->commands, $command);
             return shape();
         }
         return await $this->dispatcher()->dispatch($command);
@@ -395,7 +395,7 @@ final class BusFake implements QueueingDispatcher, Fake {
         ?Transaction $transaction = null,
     ): Awaitable<?T> {
         if ($this->shouldFakeJob($command)) {
-            $this->commandsSync[self::name($command)][] = $command;
+            $this->commandsSync = self::record($this->commandsSync, $command);
             return null;
         }
         return await $this->dispatcher()->dispatchSync($command, $transaction);
@@ -405,7 +405,7 @@ final class BusFake implements QueueingDispatcher, Fake {
         (function(): Awaitable<T>) $command,
     ): Awaitable<T> {
         if ($this->shouldFakeJob($command)) {
-            $this->commands[self::name($command)][] = $command;
+            $this->commands = self::record($this->commands, $command);
             return await $command();
         }
         return await $this->dispatcher()->dispatchNow($command);
@@ -415,7 +415,7 @@ final class BusFake implements QueueingDispatcher, Fake {
         QueuedCommand $command,
     ): Awaitable<string> {
         if ($this->shouldFakeJob($command)) {
-            $this->commands[self::name($command)][] = $command;
+            $this->commands = self::record($this->commands, $command);
             return '';
         }
         return await $this->dispatcher()->dispatchToQueue($command);
@@ -425,7 +425,8 @@ final class BusFake implements QueueingDispatcher, Fake {
         Command<T> $command,
     ): Awaitable<void> {
         if ($this->shouldFakeJob($command)) {
-            $this->commandsAfterResponse[self::name($command)][] = $command;
+            $this->commandsAfterResponse =
+                self::record($this->commandsAfterResponse, $command);
             return;
         }
         await $this->dispatcher()->dispatchAfterResponse($command);
@@ -464,6 +465,7 @@ final class BusFake implements QueueingDispatcher, Fake {
     }
 
     // Laravel's fake forwards these to the dispatcher.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function withDispatchingAfterResponses(): this {
         $dispatcher = $this->dispatcher;
         if ($dispatcher is \Illuminate\Bus\Dispatcher)
@@ -471,6 +473,7 @@ final class BusFake implements QueueingDispatcher, Fake {
         return $this;
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function withoutDispatchingAfterResponses(): this {
         $dispatcher = $this->dispatcher;
         if ($dispatcher is \Illuminate\Bus\Dispatcher)
@@ -481,6 +484,17 @@ final class BusFake implements QueueingDispatcher, Fake {
     // The batches that have been dispatched.
     public function dispatchedBatches(): vec<PendingBatchFake> {
         return $this->batches;
+    }
+
+    // The recorded commands with the command added under its name.
+    private static function record(
+        dict<string, vec<mixed>> $commands,
+        mixed $command,
+    ): dict<string, vec<mixed>> {
+        $name = self::name($command);
+        $commands[$name] ??= vec[];
+        $commands[$name][] = $command;
+        return $commands;
     }
 
     protected function shouldFakeJob(mixed $command): bool {
