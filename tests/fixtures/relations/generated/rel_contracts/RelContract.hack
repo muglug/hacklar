@@ -517,15 +517,8 @@ class RelContract extends \Illuminate\Database\Eloquent\Model<RelContractFields,
         RelUserQuery,
         int,
     > {
-        return new \Illuminate\Database\Eloquent\Relations\BelongsTo<
-            RelUserFields,
-            RelUser,
-            RelContract,
-            RelUserQuery,
-            int,
-        >(
+        return $this->belongsTo<RelUserFields, RelUser, RelUserQuery, int>(
             RelUser::query($this->getConnection()),
-            $this,
             'user_id',
             RelUserFields::id,
             'user',

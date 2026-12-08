@@ -507,15 +507,8 @@ class RelPost extends \Illuminate\Database\Eloquent\Model<RelPostFields, RelPost
         RelUserQuery,
         int,
     > {
-        return new \Illuminate\Database\Eloquent\Relations\BelongsTo<
-            RelUserFields,
-            RelUser,
-            RelPost,
-            RelUserQuery,
-            int,
-        >(
+        return $this->belongsTo<RelUserFields, RelUser, RelUserQuery, int>(
             RelUser::query($this->getConnection()),
-            $this,
             'user_id',
             RelUserFields::id,
             'user',

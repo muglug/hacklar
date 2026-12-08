@@ -1000,8 +1000,8 @@ def render(path):
              "", f"  public function {method}(): Awaitable<?{family}> {{",
              f"    return $this->{method}Relation()->getResults();", "  }",
              "", f"  public function {method}Relation(): {relation_type} {{",
-             f"    return new {relation_type}(",
-             f"      $this->newQuery()->setEagerLoads(dict[]), $this, '{key}',",
+             f"    return $this->morphTo<{cls}Fields, {cls}Query, {key_type}, {family}, {constraints}, {family}Counts>(",
+             f"      $this->newQuery()->setEagerLoads(dict[]), '{key}',",
              "      dict[" + ", ".join(f"'{alias}' => '{target_key}'" for alias, _, _, target_key in targets) + "],",
              f"      '{kind}', '{method}',",
              f"      $model ==> $model->{method}Reference(),",
@@ -1259,8 +1259,8 @@ def render(path):
                 emit("", f"  public function {method}(): {return_type} {{",
                      f"    return $this->{method}Relation()->{accessor}();", "  }",
                      "", f"  public function {method}Relation(): {signature} {{",
-                     f"    return new {signature}(",
-                     f"      {related}{order}, $this, {target_cls}Fields::{foreign}, '{local}',",
+                     f"    return $this->{camel(mode)[0].lower() + camel(mode)[1:]}<{target_cls}Fields, {target_cls}, {target_cls}Query, {related_type}, {input_type}>(",
+                     f"      {related}{order}, {target_cls}Fields::{foreign}, '{local}',",
                      f"      () ==> ($this->getAttributes()['{local}'] ?? null) is null ? null : $this->getAttribute(#{local}),",
                      f"      '{kind}', '{alias}',",
                      f"      $attributes ==> {target_cls}::makeWith{camel(inverse)}($this->getConnection(), $attributes, new {variant}($this))," if writable else "      null,",
@@ -1284,8 +1284,9 @@ def render(path):
                 signature = f"{relation_type}<{generics}>" if belongs_to else f"{relation_type}<{generics}, {create_type}>"
                 constrained_keys = (f"'{local}', {target_cls}Fields::{foreign}, '{method}'" if belongs_to
                                     else f"{target_cls}Fields::{foreign}, '{local}'")
-                start = "(new" if one_of_many else "new"
-                end = f"))->ofMany(#{order_key}, Hacklar\\Direction::{direction.upper()});" if one_of_many else ");"
+                builder = relation_class[0].lower() + relation_class[1:]
+                builder_generics = f"{target_cls}Fields, {target_cls}, {target_cls}Query, {related_type}" + ("" if belongs_to else f", {create_type}")
+                end = f")->ofMany(#{order_key}, Hacklar\\Direction::{direction.upper()});" if one_of_many else ");"
                 owner_writes = [
                     "      $owner ==> {",
                     *([f"        $this->setAttribute(#{local}, $owner is null ? null : $owner->getAttribute(#{foreign}));"] if nullable_local else [
@@ -1306,7 +1307,7 @@ def render(path):
                     "      $child ==> $child->save(),",
                 ]
                 emit("", f"  public function {method}(): {signature} {{",
-                     f"    return {start} {signature}({related}{filter_query}{order}, $this, {constrained_keys},",
+                     f"    return $this->{builder}<{builder_generics}>({related}{filter_query}{order}, {constrained_keys},",
                      f"      () ==> ($this->getAttributes()['{local}'] ?? null) is null ? null : $this->getAttribute(#{local}),",
                      *writes,
                      f"    {end}", "  }")

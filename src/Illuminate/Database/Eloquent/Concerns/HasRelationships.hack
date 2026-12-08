@@ -44,13 +44,7 @@ trait HasRelationships<TModel> {
         TKey,
     > {
         $localKey ??= $this->getKeyName();
-        return new Relations\HasOneThrough<
-            TRelatedFields,
-            TRelated,
-            TModel,
-            TRelatedQuery,
-            TKey,
-        >(
+        return $this->newHasOneThrough(
             $query,
             $this->modelForRelations(),
             $through,
@@ -82,13 +76,7 @@ trait HasRelationships<TModel> {
         TKey,
     > {
         $localKey ??= $this->getKeyName();
-        return new Relations\HasManyThrough<
-            TRelatedFields,
-            TRelated,
-            TModel,
-            TRelatedQuery,
-            TKey,
-        >(
+        return $this->newHasManyThrough(
             $query,
             $this->modelForRelations(),
             $through,
@@ -124,14 +112,7 @@ trait HasRelationships<TModel> {
         T,
         TPivot,
     > {
-        return new Relations\BelongsToMany<
-            TRelatedFields,
-            TRelated,
-            TModel,
-            TRelatedQuery,
-            T,
-            TPivot,
-        >(
+        return $this->newBelongsToMany(
             $query,
             $this->modelForRelations(),
             $table,
@@ -186,14 +167,7 @@ trait HasRelationships<TModel> {
             $morphClass =
                 Relations\Relation::getMorphAlias(\get_class($morphed));
         }
-        return new Relations\MorphToMany<
-            TRelatedFields,
-            TRelated,
-            TModel,
-            TRelatedQuery,
-            T,
-            TPivot,
-        >(
+        return $this->newMorphToMany(
             $query,
             $this->modelForRelations(),
             $name.'_type',
@@ -247,6 +221,738 @@ trait HasRelationships<TModel> {
             $relation,
             true,
             $morphClass,
+        );
+    }
+
+    /**
+     * Laravel's hasOne, hasMany, morphOne, morphMany, belongsTo and morphTo,
+     * with its protected new* factories. As with the builders above, the
+     * caller passes the related query and typed key column; the callbacks
+     * read this model's key, and make, associate and save related models,
+     * which Laravel does through attribute magic.
+     */
+    public function hasOne<
+        TRelatedFields,
+        TRelated,
+        TRelatedQuery as Builder<TRelatedFields, TRelated>,
+        TKey as ?arraykey,
+        TCreate,
+    >(
+        TRelatedQuery $query,
+        Hacklar\Column<TKey> $foreignKey,
+        string $localKey,
+        (function(): ?TKey) $parentKey,
+        ?(function(TCreate): TRelated) $newRelated,
+        (function(TRelated): void) $associate,
+        (function(TRelated): Awaitable<bool>) $persist,
+    ): Relations\HasOne<
+        TRelatedFields,
+        TRelated,
+        TModel,
+        TRelatedQuery,
+        TKey,
+        TCreate,
+    > {
+        return $this->newHasOne(
+            $query,
+            $this->modelForRelations(),
+            $foreignKey,
+            $localKey,
+            $parentKey,
+            $newRelated,
+            $associate,
+            $persist,
+        );
+    }
+
+    protected function newHasOne<
+        TRelatedFields,
+        TRelated,
+        TRelatedQuery as Builder<TRelatedFields, TRelated>,
+        TKey as ?arraykey,
+        TCreate,
+        TParent,
+    >(
+        TRelatedQuery $query,
+        TParent $parent,
+        Hacklar\Column<TKey> $foreignKey,
+        string $localKey,
+        (function(): ?TKey) $parentKey,
+        ?(function(TCreate): TRelated) $newRelated,
+        (function(TRelated): void) $associate,
+        (function(TRelated): Awaitable<bool>) $persist,
+    ): Relations\HasOne<
+        TRelatedFields,
+        TRelated,
+        TParent,
+        TRelatedQuery,
+        TKey,
+        TCreate,
+    > {
+        return new Relations\HasOne<
+            TRelatedFields,
+            TRelated,
+            TParent,
+            TRelatedQuery,
+            TKey,
+            TCreate,
+        >(
+            $query,
+            $parent,
+            $foreignKey,
+            $localKey,
+            $parentKey,
+            $newRelated,
+            $associate,
+            $persist,
+        );
+    }
+
+    public function hasMany<
+        TRelatedFields,
+        TRelated,
+        TRelatedQuery as Builder<TRelatedFields, TRelated>,
+        TKey as ?arraykey,
+        TCreate,
+    >(
+        TRelatedQuery $query,
+        Hacklar\Column<TKey> $foreignKey,
+        string $localKey,
+        (function(): ?TKey) $parentKey,
+        ?(function(TCreate): TRelated) $newRelated,
+        (function(TRelated): void) $associate,
+        (function(TRelated): Awaitable<bool>) $persist,
+    ): Relations\HasMany<
+        TRelatedFields,
+        TRelated,
+        TModel,
+        TRelatedQuery,
+        TKey,
+        TCreate,
+    > {
+        return $this->newHasMany(
+            $query,
+            $this->modelForRelations(),
+            $foreignKey,
+            $localKey,
+            $parentKey,
+            $newRelated,
+            $associate,
+            $persist,
+        );
+    }
+
+    protected function newHasMany<
+        TRelatedFields,
+        TRelated,
+        TRelatedQuery as Builder<TRelatedFields, TRelated>,
+        TKey as ?arraykey,
+        TCreate,
+        TParent,
+    >(
+        TRelatedQuery $query,
+        TParent $parent,
+        Hacklar\Column<TKey> $foreignKey,
+        string $localKey,
+        (function(): ?TKey) $parentKey,
+        ?(function(TCreate): TRelated) $newRelated,
+        (function(TRelated): void) $associate,
+        (function(TRelated): Awaitable<bool>) $persist,
+    ): Relations\HasMany<
+        TRelatedFields,
+        TRelated,
+        TParent,
+        TRelatedQuery,
+        TKey,
+        TCreate,
+    > {
+        return new Relations\HasMany<
+            TRelatedFields,
+            TRelated,
+            TParent,
+            TRelatedQuery,
+            TKey,
+            TCreate,
+        >(
+            $query,
+            $parent,
+            $foreignKey,
+            $localKey,
+            $parentKey,
+            $newRelated,
+            $associate,
+            $persist,
+        );
+    }
+
+    public function morphOne<
+        TRelatedFields,
+        TRelated,
+        TRelatedQuery as Builder<TRelatedFields, TRelated>,
+        TKey as ?arraykey,
+        TCreate,
+    >(
+        TRelatedQuery $query,
+        Hacklar\Column<TKey> $foreignKey,
+        string $localKey,
+        (function(): ?TKey) $parentKey,
+        string $morphType,
+        string $morphClass,
+        ?(function(TCreate): TRelated) $newRelated,
+        (function(TRelated): void) $associate,
+        (function(TRelated): Awaitable<bool>) $persist,
+    ): Relations\MorphOne<
+        TRelatedFields,
+        TRelated,
+        TModel,
+        TRelatedQuery,
+        TKey,
+        TCreate,
+    > {
+        return $this->newMorphOne(
+            $query,
+            $this->modelForRelations(),
+            $foreignKey,
+            $localKey,
+            $parentKey,
+            $morphType,
+            $morphClass,
+            $newRelated,
+            $associate,
+            $persist,
+        );
+    }
+
+    protected function newMorphOne<
+        TRelatedFields,
+        TRelated,
+        TRelatedQuery as Builder<TRelatedFields, TRelated>,
+        TKey as ?arraykey,
+        TCreate,
+        TParent,
+    >(
+        TRelatedQuery $query,
+        TParent $parent,
+        Hacklar\Column<TKey> $foreignKey,
+        string $localKey,
+        (function(): ?TKey) $parentKey,
+        string $morphType,
+        string $morphClass,
+        ?(function(TCreate): TRelated) $newRelated,
+        (function(TRelated): void) $associate,
+        (function(TRelated): Awaitable<bool>) $persist,
+    ): Relations\MorphOne<
+        TRelatedFields,
+        TRelated,
+        TParent,
+        TRelatedQuery,
+        TKey,
+        TCreate,
+    > {
+        return new Relations\MorphOne<
+            TRelatedFields,
+            TRelated,
+            TParent,
+            TRelatedQuery,
+            TKey,
+            TCreate,
+        >(
+            $query,
+            $parent,
+            $foreignKey,
+            $localKey,
+            $parentKey,
+            $morphType,
+            $morphClass,
+            $newRelated,
+            $associate,
+            $persist,
+        );
+    }
+
+    public function morphMany<
+        TRelatedFields,
+        TRelated,
+        TRelatedQuery as Builder<TRelatedFields, TRelated>,
+        TKey as ?arraykey,
+        TCreate,
+    >(
+        TRelatedQuery $query,
+        Hacklar\Column<TKey> $foreignKey,
+        string $localKey,
+        (function(): ?TKey) $parentKey,
+        string $morphType,
+        string $morphClass,
+        ?(function(TCreate): TRelated) $newRelated,
+        (function(TRelated): void) $associate,
+        (function(TRelated): Awaitable<bool>) $persist,
+    ): Relations\MorphMany<
+        TRelatedFields,
+        TRelated,
+        TModel,
+        TRelatedQuery,
+        TKey,
+        TCreate,
+    > {
+        return $this->newMorphMany(
+            $query,
+            $this->modelForRelations(),
+            $foreignKey,
+            $localKey,
+            $parentKey,
+            $morphType,
+            $morphClass,
+            $newRelated,
+            $associate,
+            $persist,
+        );
+    }
+
+    protected function newMorphMany<
+        TRelatedFields,
+        TRelated,
+        TRelatedQuery as Builder<TRelatedFields, TRelated>,
+        TKey as ?arraykey,
+        TCreate,
+        TParent,
+    >(
+        TRelatedQuery $query,
+        TParent $parent,
+        Hacklar\Column<TKey> $foreignKey,
+        string $localKey,
+        (function(): ?TKey) $parentKey,
+        string $morphType,
+        string $morphClass,
+        ?(function(TCreate): TRelated) $newRelated,
+        (function(TRelated): void) $associate,
+        (function(TRelated): Awaitable<bool>) $persist,
+    ): Relations\MorphMany<
+        TRelatedFields,
+        TRelated,
+        TParent,
+        TRelatedQuery,
+        TKey,
+        TCreate,
+    > {
+        return new Relations\MorphMany<
+            TRelatedFields,
+            TRelated,
+            TParent,
+            TRelatedQuery,
+            TKey,
+            TCreate,
+        >(
+            $query,
+            $parent,
+            $foreignKey,
+            $localKey,
+            $parentKey,
+            $morphType,
+            $morphClass,
+            $newRelated,
+            $associate,
+            $persist,
+        );
+    }
+
+    public function belongsTo<
+        TRelatedFields,
+        TRelated,
+        TRelatedQuery as Builder<TRelatedFields, TRelated>,
+        TKey as arraykey,
+    >(
+        TRelatedQuery $query,
+        string $foreignKey,
+        Hacklar\Column<TKey> $ownerKey,
+        string $relation,
+        (function(): ?TKey) $foreignKeyFromChild,
+        (function(?TRelated): void) $setOwner,
+    ): Relations\BelongsTo<
+        TRelatedFields,
+        TRelated,
+        TModel,
+        TRelatedQuery,
+        TKey,
+    > {
+        return $this->newBelongsTo(
+            $query,
+            $this->modelForRelations(),
+            $foreignKey,
+            $ownerKey,
+            $relation,
+            $foreignKeyFromChild,
+            $setOwner,
+        );
+    }
+
+    protected function newBelongsTo<
+        TRelatedFields,
+        TRelated,
+        TRelatedQuery as Builder<TRelatedFields, TRelated>,
+        TKey as arraykey,
+        TChild,
+    >(
+        TRelatedQuery $query,
+        TChild $child,
+        string $foreignKey,
+        Hacklar\Column<TKey> $ownerKey,
+        string $relation,
+        (function(): ?TKey) $foreignKeyFromChild,
+        (function(?TRelated): void) $setOwner,
+    ): Relations\BelongsTo<
+        TRelatedFields,
+        TRelated,
+        TChild,
+        TRelatedQuery,
+        TKey,
+    > {
+        return new Relations\BelongsTo<
+            TRelatedFields,
+            TRelated,
+            TChild,
+            TRelatedQuery,
+            TKey,
+        >(
+            $query,
+            $child,
+            $foreignKey,
+            $ownerKey,
+            $relation,
+            $foreignKeyFromChild,
+            $setOwner,
+        );
+    }
+
+    // $query is this model's own query, as Laravel's morphTo builds from it.
+    public function morphTo<
+        TFields,
+        TQuery as Builder<TFields, TModel>,
+        TKey as arraykey,
+        TTarget,
+        TConstraints,
+        TCounts,
+    >(
+        TQuery $query,
+        string $foreignKey,
+        dict<string, string> $ownerKeys,
+        string $morphType,
+        string $relationName,
+        (function(TModel): (?string, ?TKey)) $referenceOf,
+        (function(?TTarget): (?string, ?TKey)) $keysOf,
+        (function(
+            Relations\MorphTo<
+                TFields,
+                TModel,
+                TQuery,
+                TKey,
+                TTarget,
+                TConstraints,
+                TCounts,
+            >,
+            string,
+            TKey,
+        ): Awaitable<?TTarget>) $find,
+        (function(
+            Relations\MorphTo<
+                TFields,
+                TModel,
+                TQuery,
+                TKey,
+                TTarget,
+                TConstraints,
+                TCounts,
+            >,
+            vec<TModel>,
+        ): Awaitable<vec<?TTarget>>) $load,
+        (function(TModel, ?TTarget): void) $setRelation,
+        (function(string): \HackCompat\Database\EloquentModel) $createModel,
+        ?(function(TTarget): void) $assign = null,
+        ?(function(): void) $clear = null,
+    ): Relations\MorphTo<
+        TFields,
+        TModel,
+        TQuery,
+        TKey,
+        TTarget,
+        TConstraints,
+        TCounts,
+    > {
+        return $this->newMorphTo(
+            $query,
+            $this->modelForRelations(),
+            $foreignKey,
+            $ownerKeys,
+            $morphType,
+            $relationName,
+            $referenceOf,
+            $keysOf,
+            $find,
+            $load,
+            $setRelation,
+            $createModel,
+            $assign,
+            $clear,
+        );
+    }
+
+    protected function newMorphTo<
+        TFields,
+        TParent,
+        TQuery as Builder<TFields, TParent>,
+        TKey as arraykey,
+        TTarget,
+        TConstraints,
+        TCounts,
+    >(
+        TQuery $query,
+        TParent $parent,
+        string $foreignKey,
+        dict<string, string> $ownerKeys,
+        string $morphType,
+        string $relationName,
+        (function(TParent): (?string, ?TKey)) $referenceOf,
+        (function(?TTarget): (?string, ?TKey)) $keysOf,
+        (function(
+            Relations\MorphTo<
+                TFields,
+                TParent,
+                TQuery,
+                TKey,
+                TTarget,
+                TConstraints,
+                TCounts,
+            >,
+            string,
+            TKey,
+        ): Awaitable<?TTarget>) $find,
+        (function(
+            Relations\MorphTo<
+                TFields,
+                TParent,
+                TQuery,
+                TKey,
+                TTarget,
+                TConstraints,
+                TCounts,
+            >,
+            vec<TParent>,
+        ): Awaitable<vec<?TTarget>>) $load,
+        (function(TParent, ?TTarget): void) $setRelation,
+        (function(string): \HackCompat\Database\EloquentModel) $createModel,
+        ?(function(TTarget): void) $assign = null,
+        ?(function(): void) $clear = null,
+    ): Relations\MorphTo<
+        TFields,
+        TParent,
+        TQuery,
+        TKey,
+        TTarget,
+        TConstraints,
+        TCounts,
+    > {
+        return new Relations\MorphTo<
+            TFields,
+            TParent,
+            TQuery,
+            TKey,
+            TTarget,
+            TConstraints,
+            TCounts,
+        >(
+            $query,
+            $parent,
+            $foreignKey,
+            $ownerKeys,
+            $morphType,
+            $relationName,
+            $referenceOf,
+            $keysOf,
+            $find,
+            $load,
+            $setRelation,
+            $createModel,
+            $assign,
+            $clear,
+        );
+    }
+
+    protected function newHasOneThrough<
+        TRelatedFields,
+        TRelated,
+        TRelatedQuery as Builder<TRelatedFields, TRelated>,
+        TKey as arraykey,
+        TParent,
+    >(
+        TRelatedQuery $query,
+        TParent $farParent,
+        string $through,
+        string $firstKey,
+        Hacklar\Column<TKey> $secondKey,
+        string $localKey,
+        string $secondLocalKey,
+        (function(): ?arraykey) $farParentKey,
+    ): Relations\HasOneThrough<
+        TRelatedFields,
+        TRelated,
+        TParent,
+        TRelatedQuery,
+        TKey,
+    > {
+        return new Relations\HasOneThrough<
+            TRelatedFields,
+            TRelated,
+            TParent,
+            TRelatedQuery,
+            TKey,
+        >(
+            $query,
+            $farParent,
+            $through,
+            $firstKey,
+            $secondKey,
+            $localKey,
+            $secondLocalKey,
+            $farParentKey,
+        );
+    }
+
+    protected function newHasManyThrough<
+        TRelatedFields,
+        TRelated,
+        TRelatedQuery as Builder<TRelatedFields, TRelated>,
+        TKey as arraykey,
+        TParent,
+    >(
+        TRelatedQuery $query,
+        TParent $farParent,
+        string $through,
+        string $firstKey,
+        Hacklar\Column<TKey> $secondKey,
+        string $localKey,
+        string $secondLocalKey,
+        (function(): ?arraykey) $farParentKey,
+    ): Relations\HasManyThrough<
+        TRelatedFields,
+        TRelated,
+        TParent,
+        TRelatedQuery,
+        TKey,
+    > {
+        return new Relations\HasManyThrough<
+            TRelatedFields,
+            TRelated,
+            TParent,
+            TRelatedQuery,
+            TKey,
+        >(
+            $query,
+            $farParent,
+            $through,
+            $firstKey,
+            $secondKey,
+            $localKey,
+            $secondLocalKey,
+            $farParentKey,
+        );
+    }
+
+    protected function newBelongsToMany<
+        TRelatedFields,
+        TRelated,
+        TRelatedQuery as Builder<TRelatedFields, TRelated>,
+        T as arraykey,
+        TPivot,
+        TParent,
+    >(
+        TRelatedQuery $query,
+        TParent $parent,
+        string $table,
+        string $foreignPivotKey,
+        string $relatedPivotKey,
+        string $parentKey,
+        Hacklar\Column<T> $relatedKey,
+        (function(): ?arraykey) $parentKeyValue,
+        (function(\HackCompat\RawRow, bool): TPivot) $pivot,
+        ?string $relation = null,
+    ): Relations\BelongsToMany<
+        TRelatedFields,
+        TRelated,
+        TParent,
+        TRelatedQuery,
+        T,
+        TPivot,
+    > {
+        return new Relations\BelongsToMany<
+            TRelatedFields,
+            TRelated,
+            TParent,
+            TRelatedQuery,
+            T,
+            TPivot,
+        >(
+            $query,
+            $parent,
+            $table,
+            $foreignPivotKey,
+            $relatedPivotKey,
+            $parentKey,
+            $relatedKey,
+            $parentKeyValue,
+            $pivot,
+            $relation,
+        );
+    }
+
+    protected function newMorphToMany<
+        TRelatedFields,
+        TRelated,
+        TRelatedQuery as Builder<TRelatedFields, TRelated>,
+        T as arraykey,
+        TPivot,
+        TParent,
+    >(
+        TRelatedQuery $query,
+        TParent $parent,
+        string $morphType,
+        string $morphClass,
+        string $table,
+        string $foreignPivotKey,
+        string $relatedPivotKey,
+        string $parentKey,
+        Hacklar\Column<T> $relatedKey,
+        (function(): ?arraykey) $parentKeyValue,
+        (function(\HackCompat\RawRow, bool): TPivot) $pivot,
+        ?string $relation = null,
+        bool $inverse = false,
+    ): Relations\MorphToMany<
+        TRelatedFields,
+        TRelated,
+        TParent,
+        TRelatedQuery,
+        T,
+        TPivot,
+    > {
+        return new Relations\MorphToMany<
+            TRelatedFields,
+            TRelated,
+            TParent,
+            TRelatedQuery,
+            T,
+            TPivot,
+        >(
+            $query,
+            $parent,
+            $morphType,
+            $morphClass,
+            $table,
+            $foreignPivotKey,
+            $relatedPivotKey,
+            $parentKey,
+            $relatedKey,
+            $parentKeyValue,
+            $pivot,
+            $relation,
+            $inverse,
         );
     }
 
