@@ -15,18 +15,7 @@ function packages(): Hacklar\Packages {
         ) ==> registerJobs($registry),
     ));
     $packages->add('accounts', shape(
-        'routes' => (
-            \Illuminate\Routing\Router $router,
-            \Illuminate\Container\Container $services,
-        ) ==> accountRoutes(
-            $router,
-            $services->get<\Illuminate\Database\Connection>(),
-            $services->get<\Illuminate\Auth\SessionGuard<BrowserUser>>(),
-            $services->get<\Illuminate\Session\Middleware\StartSession>(),
-            () ==> $services->get<Hacklar\JobQueue>(),
-            $services->get<\Illuminate\Cache\RateLimiter>(),
-        ),
-        'jobs' => registerAccountMail<>,
+        'routes' => accountRoutes<>,
         'commands' => accountCommands<>,
     ));
     $packages->add('search', shape(
@@ -67,4 +56,12 @@ function accountCommands(
         if (!await (new Hacklar\ApiTokens($db))->revoke($args[0]))
             throw new \InvalidArgumentException('Unknown token');
     });
+    (
+        new \Illuminate\Auth\Console\ClearResetsCommand<Account>(
+            accountPasswords(
+                $db,
+                new AccountProvider($db, Hacklar\Hashing::configured()),
+            ),
+        )
+    )->register($console);
 }

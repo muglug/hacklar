@@ -247,13 +247,15 @@ final class SocialLogin {
         return \json_decode($body, true, 512, \JSON_FB_HACK_ARRAYS);
     }
 
+    // The trimmed, lowercased address, or null when it is not one.
     private static function normalizedEmail(mixed $email): ?string {
         if (!($email is string)) return null;
-        try {
-            return \Hacklar\Accounts::email($email);
-        } catch (\Hacklar\HttpError $_) {
-            return null;
-        }
+        $email = \HH\Lib\Str\lowercase(\HH\Lib\Str\trim($email));
+        if (
+            \HH\Lib\Str\length($email) > 254 ||
+            \filter_var($email, \FILTER_VALIDATE_EMAIL) === false
+        ) return null;
+        return $email;
     }
 
     private static function microsoftJwtPart(string $encoded): mixed {

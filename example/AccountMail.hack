@@ -3,9 +3,10 @@ namespace App;
 use type Illuminate\Mail\Mailables\{Content, Envelope};
 
 /**
- * The account verification, password reset and email change notices: a
- * link and the token to enter if asked. The HTML body renders the
- * account_mail XHP view.
+ * The email change confirmation sent to the new address: a link and the
+ * token to enter if asked. The HTML body renders the account_mail XHP
+ * view. Verification and password reset emails are Laravel's VerifyEmail
+ * and ResetPassword notifications.
  */
 final class AccountMail extends \Illuminate\Mail\Mailable {
     public function __construct(

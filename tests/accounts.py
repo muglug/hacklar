@@ -1,6 +1,5 @@
 """Exercise the email owner, password, and session lifecycle over HTTP."""
 from concurrent.futures import ThreadPoolExecutor
-from hashlib import sha256
 import json
 from urllib.parse import urlencode, urlsplit
 import re
@@ -24,49 +23,91 @@ def exercise_accounts(base, database, mailbox, artisan):
         with response:
             return response.status, response.headers, json.load(response)
 
-    def code_for(action):
-        before = set(mailbox.glob("*.json"))
-        assert post(f"/account/{action}/request", {"email": email})[0] == 202
-        artisan("queue:work", "--once")
-        [delivery] = set(mailbox.glob("*.json")) - before
-        assert delivery.stat().st_mode & 0o077 == 0
-        message = json.loads(delivery.read_text())
+    def snapshot():
+        return set(mailbox.glob("*.json"))
+
+    def delivery(before):
+        [sent] = snapshot() - before
+        assert sent.stat().st_mode & 0o077 == 0
+        message = json.loads(sent.read_text())
         assert message["to"] == email
-        assert f"/account/{action}" in message["html"] and "<code>" in message["html"]
-        assert f"/account/{action}" in message["text"]
-        link = re.search(r"https?://[^ ]+", message["text"]).group(0)
-        parsed = urlsplit(link)
+        return message
+
+    def link_in(message):
+        return urlsplit(re.search(r"https?://\S+", message["text"]).group(0))
+
+    def cookie_named(headers, name):
+        return next(value.split(";")[0] for value in headers.get_all("Set-Cookie")
+                    if value.startswith(name + "="))
+
+    def reset_token():
+        before = snapshot()
+        assert post("/forgot-password", {"email": email})[0] == 202
+        message = delivery(before)
+        assert message["subject"] == "Reset your password"
+        assert "/reset-password/" in message["html"] and "/reset-password/" in message["text"]
+        parsed = link_in(message)
         with urlopen(base + parsed.path + "?" + parsed.query) as reply:
             assert reply.headers["Referrer-Policy"] == "no-referrer"
             assert b'type="hidden" name="token"' in reply.read()
         try:
-            urlopen(base + parsed.path + "?" + parsed.query + "0")
+            urlopen(base + parsed.path + "0?" + parsed.query)
         except HTTPError as error:
             assert error.code == 422
         else:
-            raise AssertionError("Modified email link rendered a password form")
-        return re.search(r"[0-9a-f]{64}$", message["text"]).group(0)
+            raise AssertionError("Modified reset link rendered a password form")
+        return parsed.path.rsplit("/", 1)[1]
 
-    with urlopen(base + "/account/reset/request") as page:
+    with urlopen(base + "/forgot-password") as page:
         cookie = page.headers["Set-Cookie"].split(";")[0]
         token = re.search(rb'name="_token" value="([^"]+)"', page.read()).group(1).decode()
     def request_reset(form_token):
         fields = urlencode({"email": "unknown@example.org", "_token": form_token}).encode()
-        return urlopen(Request(base + "/account/reset/request", data=fields, headers={"Cookie": cookie}))
+        return urlopen(Request(base + "/forgot-password", data=fields, headers={"Cookie": cookie}))
     try:
         request_reset("incorrect")
         raise AssertionError("Expected a form-token error")
     except HTTPError as error:
         assert error.code == 403
+    before = snapshot()
     with request_reset(token) as page:
-        assert page.geturl() == base + "/account/reset" and b'one-time-code' in page.read()
-    artisan("queue:work", "--once")
+        assert page.geturl() == base + "/forgot-password" and b"emailed a password reset link" in page.read()
+    assert snapshot() == before
 
-    code = code_for("verify")
-    form = {"email": email, "token": code, "password": original}
-    assert post("/account/reset", form)[0] == 422
-    assert post("/account/verify", form)[0] == 200
-    assert post("/account/verify", form)[0] == 422
+    # Register with a password, then verify the address from the emailed link.
+    registration = {"email": email, "password": original, "password_confirmation": original}
+    assert post("/register", dict(registration, password_confirmation="a different password"))[0] == 422
+    before = snapshot()
+    status, headers, registered = post("/register", registration)
+    assert status == 201
+    assert post("/register", registration)[0] == 422
+    verification = delivery(before)
+    assert verification["subject"] == "Verify your email address"
+    session = cookie_named(headers, "__Host-lara")
+    auth = {"Cookie": session, "X-CSRF-Token": registered["csrf"]}
+    with urlopen(Request(base + "/me", headers={"Cookie": session})) as response:
+        assert json.load(response)["user"] == email
+    try:
+        urlopen(Request(base + "/account", headers={"Cookie": session, "Accept": "application/json"}))
+    except HTTPError as error:
+        assert error.code == 403
+    else:
+        raise AssertionError("An unverified account could see account settings")
+    before = snapshot()
+    assert post("/email/verification-notification", {}, auth)[0] == 202
+    parsed = link_in(delivery(before))
+    assert parsed.path.startswith("/verify-email/") and "signature=" in parsed.query
+    verify = base + parsed.path + "?" + parsed.query
+    for changed, headers in ((verify + "0", {"Cookie": session}), (verify, {})):
+        try:
+            urlopen(Request(changed, headers=headers))
+        except HTTPError as error:
+            assert error.code in (401, 403)
+        else:
+            raise AssertionError("Verification link accepted without a valid signature and session")
+    with urlopen(Request(verify, headers={"Cookie": session})) as reply:
+        assert reply.geturl() == base + "/account?verified=1"
+        assert json.load(reply) == {"email": email, "verified": True}
     status, headers, _ = post("/login", {"email": email, "password": original, "remember": True})
     assert status == 200
     cookie = headers["Set-Cookie"].split(";")[0]
@@ -88,13 +129,15 @@ def exercise_accounts(base, database, mailbox, artisan):
             assert json.load(response)["user"] == email
     assert restored[0][1] == restored[1][1]
     cookie = restored[0][0]
-    expired = code_for("reset")
+    expired = reset_token()
     with sqlite3.connect(database) as db:
-        db.execute("UPDATE lara_accounts SET expires=0")
-    assert post("/account/reset", dict(form, token=expired))[0] == 422
-    reset = dict(form, token=code_for("reset"), password=replacement)
+        db.execute("UPDATE password_reset_tokens SET created_at='2000-01-01 00:00:00'")
+    form = {"email": email, "password": replacement, "password_confirmation": replacement}
+    assert post("/reset-password", dict(form, token=expired))[0] == 422
+    reset = dict(form, token=reset_token())
+    assert post("/reset-password", dict(reset, password_confirmation=original))[0] == 422
     with ThreadPoolExecutor(max_workers=2) as pool:
-        statuses = list(pool.map(lambda _: post("/account/reset", reset)[0], range(2)))
+        statuses = list(pool.map(lambda _: post("/reset-password", reset)[0], range(2)))
     assert sorted(statuses) == [200, 422]
     try:
         urlopen(Request(base + "/me", headers={"Cookie": cookie}))
@@ -136,14 +179,14 @@ def exercise_accounts(base, database, mailbox, artisan):
     assert_revoked(other)
     with urlopen(Request(base + "/me", headers={"Cookie": auth["Cookie"]})) as response:
         assert json.load(response)["user"] == email
-    assert post("/account/password", {"current_password": "incorrect", "password": original}, auth)[0] == 401
-    assert post("/account/password", {"current_password": replacement, "password": original}, auth)[0] == 200
+    change = {"password": original, "password_confirmation": original}
+    assert post("/account/password", dict(change, current_password="incorrect"), auth)[0] == 401
+    assert post("/account/password", dict(change, current_password=replacement), auth)[0] == 200
     assert_revoked(auth["Cookie"])
     assert post("/login", {"email": email, "password": original})[0] == 200
-    before = set(mailbox.glob("*.json"))
-    assert post("/account/reset/request", {"email": "absent@example.org"})[0] == 202
-    artisan("queue:work", "--once")
-    assert set(mailbox.glob("*.json")) == before
+    before = snapshot()
+    assert post("/forgot-password", {"email": "absent@example.org"})[0] == 202
+    assert snapshot() == before
 
     _, active_headers, active = post("/login", {"email": email, "password": original, "remember": True})
     current_cookie = "; ".join(value.split(";")[0] for value in active_headers.get_all("Set-Cookie"))
@@ -185,7 +228,7 @@ def exercise_accounts(base, database, mailbox, artisan):
     assert post("/account/email/confirm", {"email": new_email, "token": code},
                 {"Cookie": updated_cookie, "X-CSRF-Token": changed["csrf"]})[0] == 422
     with sqlite3.connect(database) as db:
-        db.execute("DELETE FROM lara_accounts WHERE id=?", (sha256(new_email.encode()).hexdigest(),))
+        db.execute("DELETE FROM lara_accounts WHERE email=?", (new_email,))
         assert db.execute("SELECT 1 FROM lara_sessions WHERE principal=?", (new_email,)).fetchone()
     assert_revoked(updated_cookie)
     for path in ("/profile/share", "/broadcast/announcements"):
