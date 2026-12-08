@@ -3322,7 +3322,7 @@ async function cache_session_driver_contract(
     \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
     $cache = new \Illuminate\Cache\Repository(
-        new \Illuminate\Cache\DatabaseStore($db, 'lara_cache'),
+        new \Illuminate\Cache\DatabaseStore($db, 'cache'),
     );
     $store = new \Illuminate\Session\CacheBasedSessionHandler($cache, 1);
     $data = "binary\x00data";
@@ -3562,12 +3562,20 @@ async function session_tests(): Awaitable<void> {
             await $db->execute(Hacklar\Sql::raw(
                 'CREATE TEMPORARY TABLE lara_session_data (id VARCHAR(255) PRIMARY KEY, user_id VARCHAR(255), ip_address VARCHAR(45), user_agent TEXT, payload TEXT NOT NULL, last_activity BIGINT NOT NULL)',
             ));
-            await $db->execute(Hacklar\Sql::raw(
-                'CREATE TEMPORARY TABLE lara_locks (id CHAR(64) PRIMARY KEY, owner CHAR(48), expires BIGINT NOT NULL)',
-            ));
-            await $db->execute(Hacklar\Sql::raw(
-                'CREATE TEMPORARY TABLE lara_cache (id CHAR(64) PRIMARY KEY, contents TEXT NOT NULL, expires BIGINT NOT NULL)',
-            ));
+            await $db->execute(
+                Hacklar\Sql::raw('CREATE TEMPORARY TABLE cache_locks (')
+                    ->then(Hacklar\Sql::identifier('key'))
+                    ->then(Hacklar\Sql::raw(
+                        ' VARCHAR(255) NOT NULL PRIMARY KEY, owner VARCHAR(255) NOT NULL, expiration BIGINT NOT NULL)',
+                    )),
+            );
+            await $db->execute(
+                Hacklar\Sql::raw('CREATE TEMPORARY TABLE cache (')
+                    ->then(Hacklar\Sql::identifier('key'))
+                    ->then(Hacklar\Sql::raw(
+                        ' VARCHAR(255) NOT NULL PRIMARY KEY, value MEDIUMTEXT NOT NULL, expiration BIGINT NOT NULL)',
+                    )),
+            );
         } else {
             await \Illuminate\Database\Migrations\Migrator::run(
                 $db,
@@ -3592,7 +3600,7 @@ async function session_tests(): Awaitable<void> {
         await session_manager_application($db);
         await session_blocking_contract(
             new \Illuminate\Cache\Repository(
-                new \Illuminate\Cache\DatabaseStore($db, 'lara_cache'),
+                new \Illuminate\Cache\DatabaseStore($db, 'cache'),
             ),
             $store,
         );

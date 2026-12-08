@@ -278,15 +278,19 @@ async function attempt_middleware_contract(
                 }
             },
             Hacklar\JobLocks::withoutOverlapping(
-                new \Illuminate\Cache\DatabaseStore($db, 'lara_cache'),
+                new \Illuminate\Cache\DatabaseStore($db, 'cache'),
                 $v ==> $v,
                 60,
                 25,
             ),
         ],
     );
-    $held =
-        new \Illuminate\Cache\DatabaseLock($db, 'lara_locks', 'job:report', 60);
+    $held = new \Illuminate\Cache\DatabaseLock(
+        $db,
+        'cache_locks',
+        'job:report',
+        60,
+    );
     invariant(await $held->acquire(), 'Job lock acquired');
     $result = await $jobs->attempt('render', 'report', 5);
     invariant(
@@ -316,8 +320,12 @@ async function attempt_middleware_contract(
             $status['failed'] === 0,
         'A single attempt reports a failure without settling a delivery',
     );
-    $releasedLock =
-        new \Illuminate\Cache\DatabaseLock($db, 'lara_locks', 'job:broken', 60);
+    $releasedLock = new \Illuminate\Cache\DatabaseLock(
+        $db,
+        'cache_locks',
+        'job:broken',
+        60,
+    );
     invariant(await $releasedLock->acquire(), 'Job lock was released');
     await $releasedLock->release();
     await $jobs->push('render', 'working');
@@ -357,7 +365,7 @@ async function sync_dispatch_contract(
             );
             $tx = $attempt->transaction as nonnull;
             $cache = new \Illuminate\Cache\Repository(
-                new \Illuminate\Cache\DatabaseStore($tx, 'lara_cache'),
+                new \Illuminate\Cache\DatabaseStore($tx, 'cache'),
             );
             invariant(
                 await $cache->get('sync-payload') === $payload,
@@ -370,7 +378,7 @@ async function sync_dispatch_contract(
     try {
         await $db->transaction(async $tx ==> {
             $cache = new \Illuminate\Cache\Repository(
-                new \Illuminate\Cache\DatabaseStore($tx, 'lara_cache'),
+                new \Illuminate\Cache\DatabaseStore($tx, 'cache'),
             );
             await $cache->put('sync-payload', 'pending', 60);
             await $jobs->dispatchSync('transactional', 'pending', $tx);
@@ -384,7 +392,7 @@ async function sync_dispatch_contract(
     }
     $persisted = await (
         new \Illuminate\Cache\Repository(
-            new \Illuminate\Cache\DatabaseStore($db, 'lara_cache'),
+            new \Illuminate\Cache\DatabaseStore($db, 'cache'),
         )
     )->get('sync-written');
     invariant(

@@ -393,7 +393,7 @@ final class SchedulePlan {
                 $stage = 'overlap';
                 $lock = new \Illuminate\Cache\DatabaseLock(
                     $db,
-                    'lara_locks',
+                    'cache_locks',
                     'schedule:'.$name,
                     $ttl,
                 );

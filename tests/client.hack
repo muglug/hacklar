@@ -806,7 +806,7 @@ async function feature_client_tests(): Awaitable<void> {
         }
         $lock = new \Illuminate\Cache\DatabaseLock(
             $client->db,
-            'lara_locks',
+            'cache_locks',
             'exclusive',
             30,
         );
@@ -816,7 +816,7 @@ async function feature_client_tests(): Awaitable<void> {
             !await (
                 new \Illuminate\Cache\DatabaseLock(
                     $client->db,
-                    'lara_locks',
+                    'cache_locks',
                     'exclusive',
                     30,
                 )
@@ -824,10 +824,12 @@ async function feature_client_tests(): Awaitable<void> {
             'Held lock blocks another owner',
         );
         await $client->db
-            ->execute(Hacklar\Sql::raw('UPDATE lara_locks SET expires = 0'));
+            ->execute(
+                Hacklar\Sql::raw('UPDATE cache_locks SET expiration = 0'),
+            );
         $successor = new \Illuminate\Cache\DatabaseLock(
             $client->db,
-            'lara_locks',
+            'cache_locks',
             'exclusive',
             30,
         );
@@ -845,7 +847,7 @@ async function feature_client_tests(): Awaitable<void> {
         );
         invariant(!await $flags->enabled('search', 'guest'), 'Scope override');
         $cache = new \Illuminate\Cache\Repository(
-            new \Illuminate\Cache\DatabaseStore($client->db, 'lara_cache'),
+            new \Illuminate\Cache\DatabaseStore($client->db, 'cache'),
         );
         await $cache->put('answer', '42', 60);
         invariant(await $cache->get('answer') === '42', 'Read cached value');

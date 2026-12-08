@@ -239,7 +239,7 @@ final class Workflow {
             );
         $guard = new \Illuminate\Cache\DatabaseLock(
             $this->db,
-            'lara_locks',
+            'cache_locks',
             'workflow:step:'.$key,
             60,
         );

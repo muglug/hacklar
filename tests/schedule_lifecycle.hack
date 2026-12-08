@@ -202,7 +202,7 @@ async function lifecycle_contract(
     );
     $lock = new \Illuminate\Cache\DatabaseLock(
         $db,
-        'lara_locks',
+        'cache_locks',
         'schedule:lifecycle-overlap',
         60,
     );
@@ -340,7 +340,7 @@ async function lifecycle_contract(
         );
         $released = new \Illuminate\Cache\DatabaseLock(
             $db,
-            'lara_locks',
+            'cache_locks',
             'schedule:lifecycle-before',
             60,
         );

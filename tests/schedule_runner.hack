@@ -15,7 +15,7 @@ async function schedule_runner_tests(): Awaitable<void> {
             \App\migrations(),
         );
         $cache = new \Illuminate\Cache\Repository(
-            new \Illuminate\Cache\DatabaseStore($db, 'lara_cache'),
+            new \Illuminate\Cache\DatabaseStore($db, 'cache'),
         );
         $jobs = new Hacklar\JobQueue($db);
         $clock = new Hacklar\Clock('UTC', 117);

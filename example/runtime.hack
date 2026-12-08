@@ -815,7 +815,7 @@ function approvalCacheStep(
     $write = async (Hacklar\Executor $scope) ==> {
         await (
             new \Illuminate\Cache\Repository(
-                new \Illuminate\Cache\DatabaseStore($scope, 'lara_cache'),
+                new \Illuminate\Cache\DatabaseStore($scope, 'cache'),
             )
         )->put($key, $value, 86400);
         return $result;

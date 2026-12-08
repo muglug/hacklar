@@ -172,12 +172,10 @@ async function workflow_redelivery_after_lease_loss(
         $runs->value++;
         if ($runs->value === 1) {
             await $db->execute(
-                Hacklar\Sql::raw('DELETE FROM lara_locks WHERE id = ')
-                    ->then(
-                        Hacklar\Sql::value(
-                            \hash('sha256', 'workflow:'.$flow->id) as string,
-                        ),
-                    ),
+                Hacklar\Sql::raw('DELETE FROM cache_locks WHERE ')
+                    ->then(Hacklar\Sql::identifier('key'))
+                    ->then(Hacklar\Sql::raw(' = '))
+                    ->then(Hacklar\Sql::value('workflow:'.$flow->id)),
             );
             return 'expired result';
         }
@@ -254,9 +252,11 @@ async function temporary_workflow_tables(
         Hacklar\Sql::raw(
             'CREATE TEMPORARY TABLE lara_jobs (id CHAR(48) PRIMARY KEY, name VARCHAR(160), payload MEDIUMTEXT, available BIGINT, attempts INT, failed_at BIGINT, queued_at BIGINT, reserved INTEGER NOT NULL DEFAULT 0, queue_name VARCHAR(100) NOT NULL)',
         ),
-        Hacklar\Sql::raw(
-            'CREATE TEMPORARY TABLE lara_locks (id CHAR(64) PRIMARY KEY, expires BIGINT NOT NULL, owner CHAR(48))',
-        ),
+        Hacklar\Sql::raw('CREATE TEMPORARY TABLE cache_locks (')
+            ->then(Hacklar\Sql::identifier('key'))
+            ->then(Hacklar\Sql::raw(
+                ' VARCHAR(255) NOT NULL PRIMARY KEY, owner VARCHAR(255) NOT NULL, expiration BIGINT NOT NULL)',
+            )),
     ];
     foreach ($tables as $sql)
         await $db->execute($sql);

@@ -10,10 +10,25 @@ type WorkflowStoreSelection = shape(
     ?'connections' => \Hacklar\QueueConnections,
 );
 
-function cacheTable(): Hacklar\Sql {
-    return Hacklar\Sql::raw(
-        'CREATE TABLE IF NOT EXISTS lara_cache (id CHAR(64) PRIMARY KEY, contents TEXT NOT NULL, expires BIGINT NOT NULL)',
-    );
+// Laravel's cache table (its cache.stub migration).
+function cacheTable(Hacklar\Dialect $dialect): vec<Hacklar\Sql> {
+    if ($dialect === Hacklar\Dialect::MYSQL) {
+        return vec[
+            Hacklar\Sql::raw('CREATE TABLE IF NOT EXISTS cache (')
+                ->then(Hacklar\Sql::identifier('key'))
+                ->then(Hacklar\Sql::raw(
+                    ' VARCHAR(255) NOT NULL PRIMARY KEY, value MEDIUMTEXT NOT NULL, expiration BIGINT NOT NULL, INDEX cache_expiration_index (expiration))',
+                )),
+        ];
+    }
+    return vec[
+        Hacklar\Sql::raw(
+            'CREATE TABLE IF NOT EXISTS cache ("key" VARCHAR(255) NOT NULL PRIMARY KEY, value TEXT NOT NULL, expiration BIGINT NOT NULL)',
+        ),
+        Hacklar\Sql::raw(
+            'CREATE INDEX IF NOT EXISTS cache_expiration_index ON cache (expiration)',
+        ),
+    ];
 }
 
 function checkpointTable(): Hacklar\Sql {
@@ -22,10 +37,25 @@ function checkpointTable(): Hacklar\Sql {
     );
 }
 
-function lockTable(): Hacklar\Sql {
-    return Hacklar\Sql::raw(
-        'CREATE TABLE IF NOT EXISTS lara_locks (id CHAR(64) PRIMARY KEY, owner CHAR(48), expires BIGINT NOT NULL)',
-    );
+// Laravel's cache_locks table (its cache.stub migration).
+function lockTable(Hacklar\Dialect $dialect): vec<Hacklar\Sql> {
+    if ($dialect === Hacklar\Dialect::MYSQL) {
+        return vec[
+            Hacklar\Sql::raw('CREATE TABLE IF NOT EXISTS cache_locks (')
+                ->then(Hacklar\Sql::identifier('key'))
+                ->then(Hacklar\Sql::raw(
+                    ' VARCHAR(255) NOT NULL PRIMARY KEY, owner VARCHAR(255) NOT NULL, expiration BIGINT NOT NULL, INDEX cache_locks_expiration_index (expiration))',
+                )),
+        ];
+    }
+    return vec[
+        Hacklar\Sql::raw(
+            'CREATE TABLE IF NOT EXISTS cache_locks ("key" VARCHAR(255) NOT NULL PRIMARY KEY, owner VARCHAR(255) NOT NULL, expiration BIGINT NOT NULL)',
+        ),
+        Hacklar\Sql::raw(
+            'CREATE INDEX IF NOT EXISTS cache_locks_expiration_index ON cache_locks (expiration)',
+        ),
+    ];
 }
 
 function migrations(
@@ -53,12 +83,14 @@ function migrations(
             ),
             shape(
                 'id' => '003_runtime',
-                'statements' => vec[
-                    cacheTable(),
-                    Hacklar\Sql::raw(
-                        'CREATE TABLE IF NOT EXISTS lara_jobs (id CHAR(48) PRIMARY KEY, name VARCHAR(160) NOT NULL, payload TEXT NOT NULL, available BIGINT NOT NULL, attempts INTEGER NOT NULL)',
-                    ),
-                ],
+                'statements' => \HH\Lib\Vec\concat(
+                    cacheTable($dialect),
+                    vec[
+                        Hacklar\Sql::raw(
+                            'CREATE TABLE IF NOT EXISTS lara_jobs (id CHAR(48) PRIMARY KEY, name VARCHAR(160) NOT NULL, payload TEXT NOT NULL, available BIGINT NOT NULL, attempts INTEGER NOT NULL)',
+                        ),
+                    ],
+                ),
             ),
             shape(
                 'id' => '004_broadcasts',
@@ -106,12 +138,12 @@ function migrations(
             ),
             shape(
                 'id' => '009_features_locks',
-                'statements' => vec[
-                    Hacklar\Sql::raw(
+                'statements' => \HH\Lib\Vec\concat(
+                    vec[Hacklar\Sql::raw(
                         'CREATE TABLE IF NOT EXISTS lara_features (id CHAR(64) PRIMARY KEY, enabled INTEGER NOT NULL)',
-                    ),
-                    lockTable(),
-                ],
+                    )],
+                    lockTable($dialect),
+                ),
             ),
             shape(
                 'id' => '010_oauth',
@@ -130,7 +162,11 @@ function workflowMigrations(
 ): vec<\HackCompat\Migration> {
     $migrations = vec[shape(
         'id' => 'workflow_runtime',
-        'statements' => vec[cacheTable(), checkpointTable(), lockTable()],
+        'statements' => \HH\Lib\Vec\concat(
+            cacheTable($dialect),
+            vec[checkpointTable()],
+            lockTable($dialect),
+        ),
     )];
     $included = keyset[
         '019_workflow_runs',
@@ -230,8 +266,7 @@ function cacheManager(
     return new \Illuminate\Cache\CacheManager($services, shape(
         'default' => $store,
         'stores' => dict[
-            'database' =>
-                shape('driver' => 'database', 'table' => 'lara_cache'),
+            'database' => shape('driver' => 'database', 'table' => 'cache'),
             'redis' => shape(
                 'driver' => 'redis',
                 'connection' => 'cache',

@@ -27,7 +27,7 @@ final class WorkflowLease {
         );
         $lock = new \Illuminate\Cache\DatabaseLock(
             $db,
-            'lara_locks',
+            'cache_locks',
             'workflow:'.$id,
             $ttl,
         );

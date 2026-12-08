@@ -5,9 +5,8 @@ use type Hacklar\{Dialect, Executor, Sql};
 use type Illuminate\Contracts\Cache\{CanFlushLocks, LockProvider};
 
 /**
- * Laravel's database store. Rows are keyed by the SHA-256 of the prefixed
- * key in an `id` column, beside `contents` and `expires`, where Laravel
- * uses `key`, `value` and `expiration`. The connection may be a
+ * Laravel's database store, in a table with Laravel's `key`, `value` and
+ * `expiration` columns, keyed by the prefixed key. The connection may be a
  * transaction, so a cache write can join the caller's unit of work.
  */
 final class DatabaseStore
@@ -20,7 +19,7 @@ final class DatabaseStore
         protected Executor $connection,
         protected string $table,
         protected string $prefix = '',
-        protected string $lockTable = 'lara_locks',
+        protected string $lockTable = 'cache_locks',
         protected ?(int, int) $lockLottery = tuple(2, 100),
         protected int $defaultLockTimeoutInSeconds = 86400,
         // Expiry is checked against this clock, which tests freeze.
@@ -43,21 +42,24 @@ final class DatabaseStore
         $ids = Dict\pull($keys, $key ==> $key, $key ==> $this->id($key));
         $rows = (
             await $this->connection->execute(
-                Sql::raw('SELECT id, contents, expires FROM ')
+                Sql::raw('SELECT ')->then(Sql::identifier('key'))
+                    ->then(Sql::raw(', value, expiration FROM '))
                     ->then(Sql::identifier($this->table))
                     ->then(Sql::raw(' WHERE '))
-                    ->then(Sql::inList('id', Vec\keys($ids))),
+                    ->then(Sql::inList('key', Vec\keys($ids))),
             )
         )['rows'];
         $currentTime = $this->currentTime();
         $values = dict[];
         $expired = vec[];
         foreach ($rows as $row) {
-            $id = (string)($row['id'] ?? '');
+            $id = (string)($row['key'] ?? '');
             $key = $ids[$id] ?? null;
             if ($key is null) continue;
-            if (\Hacklar\Value::integer($row['expires'] ?? 0) > $currentTime) {
-                $values[$key] = (string)($row['contents'] ?? '');
+            if (
+                \Hacklar\Value::integer($row['expiration'] ?? 0) > $currentTime
+            ) {
+                $values[$key] = (string)($row['value'] ?? '');
             } else {
                 $expired[] = $key;
             }
@@ -85,9 +87,9 @@ final class DatabaseStore
         $rows = vec[];
         foreach ($values as $key => $value) {
             $rows[] = dict[
-                'id' => $this->id($key),
-                'contents' => $this->serialize($value),
-                'expires' => $expiration,
+                'key' => $this->id($key),
+                'value' => $this->serialize($value),
+                'expiration' => $expiration,
             ];
         }
         if (C\is_empty($rows)) return false;
@@ -95,8 +97,8 @@ final class DatabaseStore
             $this->connection,
             $this->table,
             $rows,
-            vec['id'],
-            vec['contents', 'expires'],
+            vec['key'],
+            vec['value', 'expiration'],
         );
         return true;
     }
@@ -123,12 +125,17 @@ final class DatabaseStore
                     : Sql::raw('INSERT INTO ')
             )
                 ->then(Sql::identifier($this->table))
-                ->then(Sql::raw(' (id, contents, expires) VALUES '))
+                ->then(
+                    Sql::raw(' (')->then(Sql::identifier('key'))
+                        ->then(Sql::raw(', value, expiration) VALUES ')),
+                )
                 ->then($row)
                 ->then(
                     $mysql
                         ? Sql::raw('')
-                        : Sql::raw(' ON CONFLICT(id) DO NOTHING'),
+                        : Sql::raw(' ON CONFLICT(')
+                            ->then(Sql::identifier('key'))
+                            ->then(Sql::raw(') DO NOTHING')),
                 ),
         );
         return $result['affected'] > 0;
@@ -158,23 +165,29 @@ final class DatabaseStore
         $work = async (
             \Hacklar\Transaction $tx,
         ): Awaitable<\Hacklar\CacheCounter> ==> {
-            $select = Sql::raw('SELECT contents FROM ')
+            $select = Sql::raw('SELECT value FROM ')
                 ->then(Sql::identifier($this->table))
-                ->then(Sql::raw(' WHERE id = '))
+                ->then(
+                    Sql::raw(' WHERE ')->then(Sql::identifier('key'))
+                        ->then(Sql::raw(' = ')),
+                )
                 ->then(Sql::value($id));
             if ($tx->dialect() === Dialect::MYSQL)
                 $select = $select->then(Sql::raw(' FOR UPDATE'));
             $row = (await $tx->execute($select))['rows'][0] ?? null;
             if ($row is null) return false;
-            $current = $this->unserialize((string)($row['contents'] ?? ''));
+            $current = $this->unserialize((string)($row['value'] ?? ''));
             $new = ArrayStore::toInteger($current) + $delta;
             if (!\is_numeric($current)) return false;
             await $tx->execute(
                 Sql::raw('UPDATE ')
                     ->then(Sql::identifier($this->table))
-                    ->then(Sql::raw(' SET contents = '))
+                    ->then(Sql::raw(' SET value = '))
                     ->then(Sql::value($this->serialize($new)))
-                    ->then(Sql::raw(' WHERE id = '))
+                    ->then(
+                        Sql::raw(' WHERE ')->then(Sql::identifier('key'))
+                            ->then(Sql::raw(' = ')),
+                    )
                     ->then(Sql::value($id)),
             );
             return $new;
@@ -227,11 +240,14 @@ final class DatabaseStore
         $result = await $this->connection->execute(
             Sql::raw('UPDATE ')
                 ->then(Sql::identifier($this->table))
-                ->then(Sql::raw(' SET expires = '))
+                ->then(Sql::raw(' SET expiration = '))
                 ->then(Sql::value($now + $seconds))
-                ->then(Sql::raw(' WHERE id = '))
+                ->then(
+                    Sql::raw(' WHERE ')->then(Sql::identifier('key'))
+                        ->then(Sql::raw(' = ')),
+                )
                 ->then(Sql::value($this->id($key)))
-                ->then(Sql::raw(' AND expires > '))
+                ->then(Sql::raw(' AND expiration > '))
                 ->then(Sql::value($now)),
         );
         if ($result['affected'] > 0) return true;
@@ -256,7 +272,7 @@ final class DatabaseStore
             Sql::raw('DELETE FROM ')
                 ->then(Sql::identifier($this->table))
                 ->then(Sql::raw(' WHERE '))
-                ->then(Sql::inList('id', $this->idsWithFlexible($keys))),
+                ->then(Sql::inList('key', $this->idsWithFlexible($keys))),
         );
         return true;
     }
@@ -268,8 +284,8 @@ final class DatabaseStore
             Sql::raw('DELETE FROM ')
                 ->then(Sql::identifier($this->table))
                 ->then(Sql::raw(' WHERE '))
-                ->then(Sql::inList('id', $this->idsWithFlexible($keys)))
-                ->then(Sql::raw(' AND expires <= '))
+                ->then(Sql::inList('key', $this->idsWithFlexible($keys)))
+                ->then(Sql::raw(' AND expiration <= '))
                 ->then(Sql::value($this->getTime())),
         );
         return true;
@@ -350,9 +366,9 @@ final class DatabaseStore
         return $this->lockTable !== $this->table;
     }
 
-    // The row id for a key: the SHA-256 of the prefixed key.
+    // The stored key: the prefixed key.
     private function id(string $key): string {
-        return \hash('sha256', $this->prefix.$key) as string;
+        return $this->prefix.$key;
     }
 
     private function idsWithFlexible(

@@ -169,7 +169,7 @@ async function syncDirectory(
 ): Awaitable<void> {
     $lock = new \Illuminate\Cache\DatabaseLock(
         $db,
-        'lara_locks',
+        'cache_locks',
         'search:'.setting('SEARCH_PREFIX', '').'users:'.(string)$id,
         120,
     );

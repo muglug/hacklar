@@ -10,9 +10,8 @@ use type Hacklar\Test\Laravel\TestCase;
  *
  * Laravel's test doubles the connection and query builder and checks the
  * calls; here each test runs the store against an in-memory SQLite
- * database and checks the rows it leaves. Rows are keyed by the SHA-256 of
- * the prefixed key in `id`, with `contents` and `expires`, where Laravel
- * uses `key`, `value` and `expiration`. The mocked getTime() becomes a
+ * database and checks the rows it leaves, in Laravel's `key`, `value` and
+ * `expiration` columns. The mocked getTime() becomes a
  * frozen Hacklar\Clock. Store methods are async, so each call is awaited.
  *
  * Left out:
@@ -73,13 +72,13 @@ final class CacheDatabaseStoreTest extends TestCase {
         $result = await $store->put('foo', 'bar', 60);
         self::assertTrue($result);
         self::assertSame(
-            vec[shape('contents' => \serialize('bar'), 'expires' => 61)],
+            vec[shape('value' => \serialize('bar'), 'expiration' => 61)],
             await self::rows($db, 'prefixfoo'),
         );
 
         self::assertTrue(await $store->put('foo', 'baz', 60));
         self::assertSame(
-            vec[shape('contents' => \serialize('baz'), 'expires' => 61)],
+            vec[shape('value' => \serialize('baz'), 'expiration' => 61)],
             await self::rows($db, 'prefixfoo'),
         );
     }
@@ -91,8 +90,8 @@ final class CacheDatabaseStoreTest extends TestCase {
         self::assertTrue($result);
         self::assertSame(
             vec[shape(
-                'contents' => \base64_encode(\serialize("\0")),
-                'expires' => 61,
+                'value' => \base64_encode(\serialize("\0")),
+                'expiration' => 61,
             )],
             await self::rows($db, 'prefixfoo'),
         );
@@ -106,7 +105,7 @@ final class CacheDatabaseStoreTest extends TestCase {
         $result = await $store->forever('foo', 'bar');
         self::assertTrue($result);
         self::assertSame(
-            vec[shape('contents' => \serialize('bar'), 'expires' => 315360001)],
+            vec[shape('value' => \serialize('bar'), 'expiration' => 315360001)],
             await self::rows($db, 'prefixfoo'),
         );
     }
@@ -205,7 +204,7 @@ final class CacheDatabaseStoreTest extends TestCase {
 
         self::assertTrue(await $store->touch('foo', $ttl));
         self::assertSame(
-            vec[shape('contents' => \serialize('bar'), 'expires' => 1 + $ttl)],
+            vec[shape('value' => \serialize('bar'), 'expiration' => 1 + $ttl)],
             await self::rows($db, 'prefixfoo'),
         );
         self::assertFalse(await $store->touch('missing', $ttl));
@@ -234,28 +233,35 @@ final class CacheDatabaseStoreTest extends TestCase {
         $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
             ':memory:',
         );
-        await $db->execute(Sql::raw(
-            'CREATE TABLE cache (id CHAR(64) PRIMARY KEY, contents TEXT NOT NULL, expires BIGINT NOT NULL)',
-        ));
-        await $db->execute(Sql::raw(
-            'CREATE TABLE cache_locks (id CHAR(64) PRIMARY KEY, owner CHAR(48), expires BIGINT NOT NULL)',
-        ));
+        await $db->execute(
+            Sql::raw('CREATE TABLE cache (')->then(Sql::identifier('key'))
+                ->then(Sql::raw(
+                    ' VARCHAR(255) NOT NULL PRIMARY KEY, value MEDIUMTEXT NOT NULL, expiration BIGINT NOT NULL)',
+                )),
+        );
+        await $db->execute(
+            Sql::raw('CREATE TABLE cache_locks (')->then(Sql::identifier('key'))
+                ->then(Sql::raw(
+                    ' VARCHAR(255) NOT NULL PRIMARY KEY, owner VARCHAR(255) NOT NULL, expiration BIGINT NOT NULL)',
+                )),
+        );
         return $db;
     }
 
     private static async function insert(
         Connection $db,
         string $key,
-        string $contents,
-        int $expires,
+        string $value,
+        int $expiration,
     ): Awaitable<void> {
         await $db->execute(
-            Sql::raw('INSERT INTO cache (id, contents, expires) VALUES (')
-                ->then(Sql::value(\hash('sha256', $key) as string))
+            Sql::raw('INSERT INTO cache (')->then(Sql::identifier('key'))
+                ->then(Sql::raw(', value, expiration) VALUES ('))
+                ->then(Sql::value($key))
                 ->then(Sql::raw(', '))
-                ->then(Sql::value($contents))
+                ->then(Sql::value($value))
                 ->then(Sql::raw(', '))
-                ->then(Sql::value($expires))
+                ->then(Sql::value($expiration))
                 ->then(Sql::raw(')')),
         );
     }
@@ -263,18 +269,21 @@ final class CacheDatabaseStoreTest extends TestCase {
     private static async function rows(
         Connection $db,
         string $key,
-    ): Awaitable<vec<shape('contents' => string, 'expires' => int)>> {
+    ): Awaitable<vec<shape('value' => string, 'expiration' => int)>> {
         $rows = (
             await $db->execute(
-                Sql::raw('SELECT contents, expires FROM cache WHERE id = ')
-                    ->then(Sql::value(\hash('sha256', $key) as string)),
+                Sql::raw('SELECT value, expiration FROM cache WHERE ')
+                    ->then(Sql::identifier('key'))
+                    ->then(Sql::raw(' = '))
+                    ->then(Sql::value($key)),
             )
         )['rows'];
         $result = vec[];
         foreach ($rows as $row) {
             $result[] = shape(
-                'contents' => (string)($row['contents'] ?? ''),
-                'expires' => \Hacklar\Value::integer($row['expires'] ?? 0),
+                'value' => (string)($row['value'] ?? ''),
+                'expiration' =>
+                    \Hacklar\Value::integer($row['expiration'] ?? 0),
             );
         }
         return $result;

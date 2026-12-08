@@ -3,15 +3,12 @@ namespace Illuminate\Cache;
 use type Hacklar\{Dialect, Executor, Sql};
 
 /**
- * Laravel's database lock. Rows are keyed by the SHA-256 of the lock name
- * in an `id` column, with `owner` and `expires` beside it, where Laravel
- * uses `key`, `owner` and `expiration`. On MySQL an UPDATE that matched
+ * Laravel's database lock, in a table with Laravel's `key`, `owner` and
+ * `expiration` columns. On MySQL an UPDATE that matched
  * the row without changing it counts as claimed, which Laravel's
  * changed-rows check misses.
  */
 final class DatabaseLock extends Lock {
-    private string $id;
-
     public function __construct(
         protected Executor $connection,
         protected string $table,
@@ -24,13 +21,12 @@ final class DatabaseLock extends Lock {
     ) {
         parent::__construct($name, $seconds, $owner);
         $this->clock = $clock;
-        $this->id = \hash('sha256', $name) as string;
     }
 
     public async function acquire(): Awaitable<bool> {
         $values = Sql::join(
             vec[
-                Sql::value($this->id),
+                Sql::value($this->name),
                 Sql::value($this->owner),
                 Sql::value($this->expiresAt()),
             ],
@@ -44,12 +40,17 @@ final class DatabaseLock extends Lock {
                     : Sql::raw('INSERT INTO ')
             )
                 ->then(Sql::identifier($this->table))
-                ->then(Sql::raw(' (id, owner, expires) VALUES '))
+                ->then(
+                    Sql::raw(' (')->then(Sql::identifier('key'))
+                        ->then(Sql::raw(', owner, expiration) VALUES ')),
+                )
                 ->then($values)
                 ->then(
                     $mysql
                         ? Sql::raw('')
-                        : Sql::raw(' ON CONFLICT(id) DO NOTHING'),
+                        : Sql::raw(' ON CONFLICT(')
+                            ->then(Sql::identifier('key'))
+                            ->then(Sql::raw(') DO NOTHING')),
                 ),
         );
         $acquired = $inserted['affected'] > 0;
@@ -59,13 +60,16 @@ final class DatabaseLock extends Lock {
                     ->then(Sql::identifier($this->table))
                     ->then(Sql::raw(' SET owner = '))
                     ->then(Sql::value($this->owner))
-                    ->then(Sql::raw(', expires = '))
+                    ->then(Sql::raw(', expiration = '))
                     ->then(Sql::value($this->expiresAt()))
-                    ->then(Sql::raw(' WHERE id = '))
-                    ->then(Sql::value($this->id))
+                    ->then(
+                        Sql::raw(' WHERE ')->then(Sql::identifier('key'))
+                            ->then(Sql::raw(' = ')),
+                    )
+                    ->then(Sql::value($this->name))
                     ->then(Sql::raw(' AND (owner = '))
                     ->then(Sql::value($this->owner))
-                    ->then(Sql::raw(' OR expires <= '))
+                    ->then(Sql::raw(' OR expiration <= '))
                     ->then(Sql::value($this->currentTime()))
                     ->then(Sql::raw(')')),
             );
@@ -83,13 +87,16 @@ final class DatabaseLock extends Lock {
         $updated = await $this->connection->execute(
             Sql::raw('UPDATE ')
                 ->then(Sql::identifier($this->table))
-                ->then(Sql::raw(' SET expires = '))
+                ->then(Sql::raw(' SET expiration = '))
                 ->then(Sql::value($this->expiresAt($seconds)))
-                ->then(Sql::raw(' WHERE id = '))
-                ->then(Sql::value($this->id))
+                ->then(
+                    Sql::raw(' WHERE ')->then(Sql::identifier('key'))
+                        ->then(Sql::raw(' = ')),
+                )
+                ->then(Sql::value($this->name))
                 ->then(Sql::raw(' AND owner = '))
                 ->then(Sql::value($this->owner))
-                ->then(Sql::raw(' AND expires > '))
+                ->then(Sql::raw(' AND expiration > '))
                 ->then(Sql::value($this->currentTime())),
         );
         return await $this->matched($updated['affected']);
@@ -115,8 +122,11 @@ final class DatabaseLock extends Lock {
         $result = await $this->connection->execute(
             Sql::raw('DELETE FROM ')
                 ->then(Sql::identifier($this->table))
-                ->then(Sql::raw(' WHERE id = '))
-                ->then(Sql::value($this->id))
+                ->then(
+                    Sql::raw(' WHERE ')->then(Sql::identifier('key'))
+                        ->then(Sql::raw(' = ')),
+                )
+                ->then(Sql::value($this->name))
                 ->then(Sql::raw(' AND owner = '))
                 ->then(Sql::value($this->owner)),
         );
@@ -127,8 +137,11 @@ final class DatabaseLock extends Lock {
         await $this->connection->execute(
             Sql::raw('DELETE FROM ')
                 ->then(Sql::identifier($this->table))
-                ->then(Sql::raw(' WHERE id = '))
-                ->then(Sql::value($this->id)),
+                ->then(
+                    Sql::raw(' WHERE ')->then(Sql::identifier('key'))
+                        ->then(Sql::raw(' = ')),
+                )
+                ->then(Sql::value($this->name)),
         );
     }
 
@@ -137,7 +150,7 @@ final class DatabaseLock extends Lock {
         await $this->connection->execute(
             Sql::raw('DELETE FROM ')
                 ->then(Sql::identifier($this->table))
-                ->then(Sql::raw(' WHERE expires <= '))
+                ->then(Sql::raw(' WHERE expiration <= '))
                 ->then(Sql::value($this->currentTime())),
         );
     }
@@ -147,9 +160,12 @@ final class DatabaseLock extends Lock {
             await $this->connection->execute(
                 Sql::raw('SELECT owner FROM ')
                     ->then(Sql::identifier($this->table))
-                    ->then(Sql::raw(' WHERE id = '))
-                    ->then(Sql::value($this->id))
-                    ->then(Sql::raw(' AND expires > '))
+                    ->then(
+                        Sql::raw(' WHERE ')->then(Sql::identifier('key'))
+                            ->then(Sql::raw(' = ')),
+                    )
+                    ->then(Sql::value($this->name))
+                    ->then(Sql::raw(' AND expiration > '))
                     ->then(Sql::value($this->currentTime())),
             )
         )['rows'][0] ??
@@ -164,15 +180,18 @@ final class DatabaseLock extends Lock {
      * row on MySQL). Not in Laravel.
      */
     public async function ownsSql(Executor $db): Awaitable<bool> {
-        $query = Sql::raw('SELECT owner, expires FROM ')
+        $query = Sql::raw('SELECT owner, expiration FROM ')
             ->then(Sql::identifier($this->table))
-            ->then(Sql::raw(' WHERE id = '))
-            ->then(Sql::value($this->id));
+            ->then(
+                Sql::raw(' WHERE ')->then(Sql::identifier('key'))
+                    ->then(Sql::raw(' = ')),
+            )
+            ->then(Sql::value($this->name));
         if ($db is \Hacklar\Transaction && $db->dialect() === Dialect::MYSQL)
             $query = $query->then(Sql::raw(' FOR UPDATE'));
         $row = (await $db->execute($query))['rows'][0] ?? null;
         return ($row['owner'] ?? null) === $this->owner &&
-            \Hacklar\Value::integer($row['expires'] ?? 0) >
+            \Hacklar\Value::integer($row['expiration'] ?? 0) >
                 $this->currentTime();
     }
 }

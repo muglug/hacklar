@@ -3552,7 +3552,7 @@ final class JobQueue {
 
     private function errorCounter(): \Illuminate\Cache\Repository {
         return new \Illuminate\Cache\Repository(
-            new \Illuminate\Cache\DatabaseStore($this->db, 'lara_cache'),
+            new \Illuminate\Cache\DatabaseStore($this->db, 'cache'),
         );
     }
 

@@ -105,7 +105,7 @@ async function scheduled_jobs_test(): Awaitable<void> {
         );
         $locked = new \Illuminate\Cache\DatabaseLock(
             $db,
-            'lara_locks',
+            'cache_locks',
             'schedule:cmd',
             60,
         );

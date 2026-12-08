@@ -60,9 +60,10 @@ async function workflow_lease_renewal_contract(
 }
 
 function lease_expiry(string $id): Hacklar\Sql {
-    $key = \hash('sha256', 'workflow:'.$id) as string;
-    return Hacklar\Sql::raw('UPDATE lara_locks SET expires = 0 WHERE id = ')
-        ->then(Hacklar\Sql::value($key));
+    return Hacklar\Sql::raw('UPDATE cache_locks SET expiration = 0 WHERE ')
+        ->then(Hacklar\Sql::identifier('key'))
+        ->then(Hacklar\Sql::raw(' = '))
+        ->then(Hacklar\Sql::value('workflow:'.$id));
 }
 
 async function with_stale_lease(

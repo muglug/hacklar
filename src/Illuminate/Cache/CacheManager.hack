@@ -129,9 +129,9 @@ final class CacheManager {
         $connection = $this->connection($config['connection'] ?? null);
         $store = new DatabaseStore(
             $connection,
-            $config['table'] ?? 'lara_cache',
+            $config['table'] ?? 'cache',
             $this->getPrefix($config),
-            $config['lock_table'] ?? 'lara_locks',
+            $config['lock_table'] ?? 'cache_locks',
             Shapes::keyExists($config, 'lock_lottery')
                 ? $config['lock_lottery']
                 : tuple(2, 100),
