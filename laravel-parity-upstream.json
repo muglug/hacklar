@@ -1219,6 +1219,10 @@
       "git_blob": "6fdf405c99540e37b255344f5deb7919c475f067",
       "sha256": "817073e06f03a18988be9f89d3b0f4c4fcdc53691542c63c82bbd67d52745c5c"
     },
+    "src/Illuminate/Contracts/Database/Eloquent/Castable.php": {
+      "git_blob": "a6fbb1666dca41732d8f29e5e79ef359906c35ee",
+      "sha256": "c2aab6505775f3975f8daae98191ea8621c073427450d9f4ef056a78c52464e5"
+    },
     "src/Illuminate/Contracts/Database/Eloquent/CastsAttributes.php": {
       "git_blob": "89cec66a7ab0667fe1a217c422018c27a9e8c1de",
       "sha256": "835f40eee7e21c8b71e6dfb5714040ffc3dcf9bbb600265384e0b0f3ad5c03da"
@@ -1775,6 +1779,10 @@
       "git_blob": "f21d39b03270b01d51bcccedd8ce7616b34c0c00",
       "sha256": "800b1d9460fa783b8263d1ce46fb00428c97d8d9a08027a65b1b7a2a3c0a27d0"
     },
+    "src/Illuminate/Database/Console/ShowModelCommand.php": {
+      "git_blob": "975535791cbfc59bf233eab64aef19cdca32119d",
+      "sha256": "47bb60c38f96921ec332c84fff84eb5f53602f873a7f7e864330f511ea6faa50"
+    },
     "src/Illuminate/Database/Console/TableCommand.php": {
       "git_blob": "420ad8cabeb31053d87463ee0ec91629ff92651c",
       "sha256": "8acefb72923139db0e0fac34e9fe9a169d4799f419df36de38c1e53727fee87b"
@@ -1799,9 +1807,49 @@
       "git_blob": "b889323458d5cd362de6ef60040f0803fa79a458",
       "sha256": "dfd2c771f44b89739377050121a1aaa78d6abaa5567c8808a87e17b1f7dcbc30"
     },
+    "src/Illuminate/Database/Eloquent/Attributes/Boot.php": {
+      "git_blob": "f57da7af94500131fc9d91e7bbefd85e483fc308",
+      "sha256": "18ca0fff5165a54338c7f34c71dbb56b11d820f67a00c4c01a9f890b81d886d7"
+    },
+    "src/Illuminate/Database/Eloquent/Attributes/CollectedBy.php": {
+      "git_blob": "356b85d83233d510a4acf4ca0d814bad4e78c868",
+      "sha256": "75044fecac9dc6d6d8aafb9f253ad0f23748ca757416ef44c5aba67aa0c1ebc2"
+    },
+    "src/Illuminate/Database/Eloquent/Attributes/Connection.php": {
+      "git_blob": "cc182ac4549f8e4c94481f2fb829753445ed15a5",
+      "sha256": "fee32e74676c3dfdd461aff77e280ff1fbeed5a3d3c72e0782d0143508ec4484"
+    },
+    "src/Illuminate/Database/Eloquent/Attributes/DateFormat.php": {
+      "git_blob": "20bcd53feb5ddb15c15339e95a7b6369ed0c3298",
+      "sha256": "eb419ee8618cb888d40dc91407e32f84f99f20620a1811a2963c4f794be34ebd"
+    },
+    "src/Illuminate/Database/Eloquent/Attributes/Fillable.php": {
+      "git_blob": "014d857f23e5d0e97eb96e907835ca283fc763c7",
+      "sha256": "d97e0a79ac6d46c2df66bf552e1781f88271f202f3cc234a206961ee22550d5a"
+    },
+    "src/Illuminate/Database/Eloquent/Attributes/Guarded.php": {
+      "git_blob": "fe96b962f4490625bb5beda83228b78b0cc43d5b",
+      "sha256": "503a0433df4ab3dd19e53c0c23bb46a1362d780bf9cffca3c313abeda1091672"
+    },
+    "src/Illuminate/Database/Eloquent/Attributes/Hidden.php": {
+      "git_blob": "9bf2d384960eb49de10ff85e0bf9b8f4ffb5fc63",
+      "sha256": "faecfbce84f641d4360c1b4a8d54d8f2758514c96829f8a9b729abbd496ba194"
+    },
+    "src/Illuminate/Database/Eloquent/Attributes/Initialize.php": {
+      "git_blob": "58f48769ebaa32bc569c97da771086bae6ded14e",
+      "sha256": "48c48ede973e27d41fea11a06acd2351d3e03d010074a1b9d356763b36cc2d7d"
+    },
     "src/Illuminate/Database/Eloquent/Attributes/ObservedBy.php": {
       "git_blob": "32a9fffc07ca71ddc2f86cb7b20d03bead888029",
       "sha256": "215f0aca87b7f4f6cf1208a704cee71c3400425dbba3d9e4f8216e75a5942673"
+    },
+    "src/Illuminate/Database/Eloquent/Attributes/Refreshes.php": {
+      "git_blob": "da500f1477d107eb4c1e0898fbf0709268468273",
+      "sha256": "59067b71958bc200de210e1dc3cdd915f06fae411ae7b80fd5db11536b89cd8e"
+    },
+    "src/Illuminate/Database/Eloquent/Attributes/RouteKey.php": {
+      "git_blob": "2f9495f5d6408aeb9c698650343750f3302a1629",
+      "sha256": "e5117e047e75781e50d378c0e52df96de7c72ba964c1adc9431e7991fdff0dfc"
     },
     "src/Illuminate/Database/Eloquent/Attributes/Scope.php": {
       "git_blob": "d340db490f984337d347939ead69e5bf9276206b",
@@ -1811,13 +1859,113 @@
       "git_blob": "2b8855f8925b1e3e4977547d4423dfc1d652edf1",
       "sha256": "0a8be2df7f48b9e4da9e55ba01a2fd3e2eee4a67d4536020027ab84d6933d6aa"
     },
+    "src/Illuminate/Database/Eloquent/Attributes/Table.php": {
+      "git_blob": "4c7a30394c53f602d4cac98fd0a669896456e60b",
+      "sha256": "f47d649a8f99833f9a86f2d934ee109eacb8b08acc914da2fff4bb735772b6a1"
+    },
+    "src/Illuminate/Database/Eloquent/Attributes/Touches.php": {
+      "git_blob": "b49645915aabe43bcb77de0b25b6afbee2c47baa",
+      "sha256": "8e00bca567c23f29cdc9adb0cf2c9d3e3910b5529f1d4f69cc72e87d0ed649ff"
+    },
+    "src/Illuminate/Database/Eloquent/Attributes/Unguarded.php": {
+      "git_blob": "005105e47e73e02edfc70e9077ffc41aec5c62f9",
+      "sha256": "c81ec622f96b82504d74bf45401e9cd667315faa3c107e126747dc75efe7d6b5"
+    },
+    "src/Illuminate/Database/Eloquent/Attributes/UseEloquentBuilder.php": {
+      "git_blob": "c9ac7eb20338fdeb50b3654b27a4344909313882",
+      "sha256": "1f5fec999afbb4dc6e3efcd70fa32a976ba04098b55352d630d81224d81a52ce"
+    },
+    "src/Illuminate/Database/Eloquent/Attributes/UseFactory.php": {
+      "git_blob": "a013102fcd7209090d6793e54e45696120a32fcb",
+      "sha256": "b13a83a9ea6f94b9bb084681d251d5695f65ee83fde299ccc85404ac5df0a1dc"
+    },
+    "src/Illuminate/Database/Eloquent/Attributes/UsePolicy.php": {
+      "git_blob": "9306598e07493dd466fcb1efffbbbdf3bf330589",
+      "sha256": "0417035fbff25ac1479c15f11396f60293a5ccd237fe0b8530bcaf98c0cb8d57"
+    },
+    "src/Illuminate/Database/Eloquent/Attributes/UseResource.php": {
+      "git_blob": "a1cbc48f3a90e0486cf0228f6dc2750140551179",
+      "sha256": "fc8a0b180b8c7e54dd7784f8665871d12bd464121bb73c880a0ff7025995288a"
+    },
+    "src/Illuminate/Database/Eloquent/Attributes/UseResourceCollection.php": {
+      "git_blob": "c17e1f1768ddc490cfb416289909f4e2935e87d0",
+      "sha256": "6cc0652bec5edc0fbb62a0fc023f586b94cd5ff470d3ae1a7d7b3d32882f2160"
+    },
+    "src/Illuminate/Database/Eloquent/Attributes/Visible.php": {
+      "git_blob": "3b7a879d0aec74be5a2db8a6211453e0d69497d3",
+      "sha256": "38395970ab3759a25a541b1e4b68f54b76cdaef44cdb5c8250a99b5455e0dd9f"
+    },
+    "src/Illuminate/Database/Eloquent/Attributes/WithoutIncrementing.php": {
+      "git_blob": "50c76035fff6a504ef7c6580b26be50b82356f8b",
+      "sha256": "505719c503e7ee7bd9e629a9a6326d6e3e89df7ae055be4583fda00f6c54903e"
+    },
+    "src/Illuminate/Database/Eloquent/Attributes/WithoutTimestamps.php": {
+      "git_blob": "39e98ee6ddd1dddaacbc40a92e7aa2580a781e4b",
+      "sha256": "d23b2d9b4adfcc59d6f72313197bcef57181388c5e037df76fd27ef3ce9ffd2a"
+    },
+    "src/Illuminate/Database/Eloquent/BroadcastableModelEventOccurred.php": {
+      "git_blob": "8bd028032e674e0f5f459030f5fb16ac3860a1cb",
+      "sha256": "07705e28c6e503160be7b7431fe0f4d9961c5596bc24a3581985f685a28c77be"
+    },
+    "src/Illuminate/Database/Eloquent/BroadcastsEvents.php": {
+      "git_blob": "c0461ddb0afd772225b850e48da1909eb969164a",
+      "sha256": "a46f4a4c1a8d14d11a38a6bf292899b34e749ececda62485d9f670b67f3cf399"
+    },
+    "src/Illuminate/Database/Eloquent/BroadcastsEventsAfterCommit.php": {
+      "git_blob": "806af70f87c5d881a681ef090380a7d73c9e9b95",
+      "sha256": "8e3351fd17e62634dff28be9e37a99095016840d855d6f85ac2b66042f63c00b"
+    },
     "src/Illuminate/Database/Eloquent/Builder.php": {
       "git_blob": "b737532d8e4c76e7873cd1a8a245527cc23fb706",
       "sha256": "fd227cbfe507575d339e3ddd93f2fe51c6dd9d1b7e0ca73e9a19caffe2287faa"
     },
+    "src/Illuminate/Database/Eloquent/Casts/ArrayObject.php": {
+      "git_blob": "563545dacbc5437b27af5daba64f77ccbe2ee8fb",
+      "sha256": "e13c921fa7edd5f59c915a5b7f3a05fd618e5201c70fc57526b5b1dfb2e5cbb1"
+    },
+    "src/Illuminate/Database/Eloquent/Casts/AsArrayObject.php": {
+      "git_blob": "8f4e7d8f1b719f39b655cfed11db67a746d097c8",
+      "sha256": "72dfd33928b7a3dbec466d72f813aa0414463c1ebfced008ba990436bbeba9c8"
+    },
+    "src/Illuminate/Database/Eloquent/Casts/AsBinary.php": {
+      "git_blob": "4f6315477768c4a85d5d649c49c0a746b58cfd63",
+      "sha256": "9c49452fcd8d041ae5d3c0fc8a7659d0b07b8e7fa60aba4acdf4ca0fceac4bc3"
+    },
+    "src/Illuminate/Database/Eloquent/Casts/AsCollection.php": {
+      "git_blob": "e3144dbe612219d48564b372b047ddc3c7f014f6",
+      "sha256": "1821b512d3e2eacb3eab97929156c2ccf7108c6aa21403eea1114c4fc4e98feb"
+    },
+    "src/Illuminate/Database/Eloquent/Casts/AsEnumArrayObject.php": {
+      "git_blob": "061dcbf57e968c4a1b894e7fd55b717a74d4e778",
+      "sha256": "69e8786d4fe06a991a0ec36b9bbc831f447aa84671001e4975fe05592ccb17d6"
+    },
+    "src/Illuminate/Database/Eloquent/Casts/AsEnumCollection.php": {
+      "git_blob": "fa7116a0d0edc59d2ace15102733a988c4de992a",
+      "sha256": "1ce39c979827dc98be10355083193e4c09a9ac396591dbdbe7020cc1916013f0"
+    },
+    "src/Illuminate/Database/Eloquent/Casts/AsFluent.php": {
+      "git_blob": "b74ffe8af86e0c80b4a6aebc4dd3ac07d4e5264e",
+      "sha256": "4fcda9ab5d70e639efe458248be02384596a121ad6c73117ed014f0a452781ac"
+    },
+    "src/Illuminate/Database/Eloquent/Casts/AsStringable.php": {
+      "git_blob": "4f6c787c857315e42bf52de658108e3cf5565c8c",
+      "sha256": "cec9ebd45bdb8775d5d053d0a07d5b88fbceeac152a0225943edc2fae398b994"
+    },
+    "src/Illuminate/Database/Eloquent/Casts/AsUri.php": {
+      "git_blob": "d55c6d7996b53ef6efd60410b00ccbd6ad3e3802",
+      "sha256": "a4865d52af6cce810a366bbbdbedb913f25940f430c6e9037ef16d874f753adc"
+    },
+    "src/Illuminate/Database/Eloquent/Casts/AsVector.php": {
+      "git_blob": "6d12058c1c86d476b7f07832501c9f26e465f7db",
+      "sha256": "13e3d9dafb6966558ac1d02dcf761ff6a8d97c1a0ceb831057dba23f010e1e26"
+    },
     "src/Illuminate/Database/Eloquent/Casts/Attribute.php": {
       "git_blob": "740e808785b0305804ff7767a341fc53b02af7dd",
       "sha256": "67a2ff51dcae4c58ab7f82d0b88fc7cb23de107bf8cf5850017698728cabba45"
+    },
+    "src/Illuminate/Database/Eloquent/Casts/Json.php": {
+      "git_blob": "783d5b9986f661fb08d28399a92cd17b72d70858",
+      "sha256": "5f8dc5edc5679fa32b0145c1cd7c3337415501f719a36bfcac7c9c37b1298d82"
     },
     "src/Illuminate/Database/Eloquent/Collection.php": {
       "git_blob": "edbf5f67360f6132705af73c486cfa1e5471ba31",
@@ -1830,6 +1978,10 @@
     "src/Illuminate/Database/Eloquent/Concerns/HasAttributes.php": {
       "git_blob": "8bb8c3e6459a8b17929790a157f8f216e5c66f67",
       "sha256": "eb90bf3cde32e5ccea0755f469b02e8a1ccf871f229a92a1cc58038f02b0c971"
+    },
+    "src/Illuminate/Database/Eloquent/Concerns/HasDefaultAttributes.php": {
+      "git_blob": "3f4f82e39806fb4a409361f2d07880f4e03e8b88",
+      "sha256": "7e128488f25860e0ba442f642124849d04f2b47c351eafbd1112ac41391deb44"
     },
     "src/Illuminate/Database/Eloquent/Concerns/HasEvents.php": {
       "git_blob": "e449d50169c702dd0eda3e453266c3e2709c6aa5",
@@ -1847,9 +1999,25 @@
       "git_blob": "84069821019075c55ad19363c838698dbc820e41",
       "sha256": "25ec1bf4a0be4595f82064e534fd42fdaa62013ef6ce5a79d5a136304f44aa7a"
     },
+    "src/Illuminate/Database/Eloquent/Concerns/HasUlids.php": {
+      "git_blob": "344f97338aa14ba60e818d4979e2f6896e39e5f5",
+      "sha256": "05a9799d0cc82991d414228dbee5b77772ca18d2e3ca88f50bdafcb42bacde62"
+    },
     "src/Illuminate/Database/Eloquent/Concerns/HasUniqueIds.php": {
       "git_blob": "5b7f43565be9f9bdfbcb43d88660080fb310d56c",
       "sha256": "512851792103c356fb12ff6538dd910c381317faee414cd51e9f78cabb92b020"
+    },
+    "src/Illuminate/Database/Eloquent/Concerns/HasUniqueStringIds.php": {
+      "git_blob": "324961f2b2ea01570a3aa8a81295378c97dd7c15",
+      "sha256": "3d5612d3c0a56c6c9f19e628b02085d4d68a64d9d07656742725cec78d4a79c5"
+    },
+    "src/Illuminate/Database/Eloquent/Concerns/HasUuids.php": {
+      "git_blob": "89d40f829aa1d1512fd493f333051d6be4dd612d",
+      "sha256": "f75b8db33aafd61f17652a5e4bb5b8989e62197b306e9f7ae60bb3ac2c34d534"
+    },
+    "src/Illuminate/Database/Eloquent/Concerns/HasVersion4Uuids.php": {
+      "git_blob": "eac53c67ba8dbf90cc6b15d177e5dfa37ff266c0",
+      "sha256": "adc5d20a6f8f997237d39eb577c19aab37e825e7e17acf651e5dd40ff3fa32a4"
     },
     "src/Illuminate/Database/Eloquent/Concerns/HidesAttributes.php": {
       "git_blob": "0e868b1fc312d3a936d05efb98ca296e87fda7e7",
@@ -1867,13 +2035,49 @@
       "git_blob": "2be5ef5a634a090262f84ed3ae021539b249c990",
       "sha256": "9550ce5b6c8072831814c0ca3dd7a310d50e4607d2b2548a364f66077823177d"
     },
+    "src/Illuminate/Database/Eloquent/Factories/Attributes/UseModel.php": {
+      "git_blob": "0f7c10db107e18eefc7f84020007a11a19ca45a3",
+      "sha256": "9b43b21bdd9730e5187c49af20508a6a1b720b793cce66df2b570d22078916b5"
+    },
+    "src/Illuminate/Database/Eloquent/Factories/BelongsToManyRelationship.php": {
+      "git_blob": "cb5ea928db4a0cf08f667954c18f931af54dc3f6",
+      "sha256": "d6b8f4d69d44968c4059174db9f9e285a15761b1e3e2107b7cbfe119975b4fa2"
+    },
+    "src/Illuminate/Database/Eloquent/Factories/BelongsToRelationship.php": {
+      "git_blob": "5979183d92f67590b8ffe5259bccc9b82255f465",
+      "sha256": "8248e95a5d23b0861fbdc150e1249fbab8050cbef120ea953fb08e037ebc803e"
+    },
+    "src/Illuminate/Database/Eloquent/Factories/CrossJoinSequence.php": {
+      "git_blob": "594120b3851418e1272d49aa7c769236ab3a3ccb",
+      "sha256": "2c02286a2c49b746b94b2a4d4ace390799ab87cd0143083c3020b55c7cc475c6"
+    },
     "src/Illuminate/Database/Eloquent/Factories/Factory.php": {
       "git_blob": "bcc103705feb47a9aa2d7c59755fa5556a1e66d2",
       "sha256": "bea04fcca76ca4cad57cc4a18e5eaad7bd3f1047239cfa70e2298538b9dedce2"
     },
+    "src/Illuminate/Database/Eloquent/Factories/HasFactory.php": {
+      "git_blob": "d2747cc93c3080fde1ca738c9260e0381ca24fd2",
+      "sha256": "b6cb2b164e90168e80963a5549541f5f3188a3ec8cfd368bf3611bd94fbd46a7"
+    },
+    "src/Illuminate/Database/Eloquent/Factories/Relationship.php": {
+      "git_blob": "4b5136594c74c0561eb3c307679f1afcdc154b17",
+      "sha256": "a0a1570bf9afd69bec37d298bc4f99eba3513033998d44a6a0c0e11280140cde"
+    },
+    "src/Illuminate/Database/Eloquent/Factories/Sequence.php": {
+      "git_blob": "4d350d2ad193acadcaee4d530504489e049dd715",
+      "sha256": "4c9228263dfece7846ccedeee8150f1df3d40407f5485742c35e4d61d821ff8a"
+    },
+    "src/Illuminate/Database/Eloquent/HasBuilder.php": {
+      "git_blob": "9431bb46f7361d316e0737b817dab089dc2b1038",
+      "sha256": "ab8d0309f81fd22784f4638fa78f7ed223e6e6a300667cbf2c88494a0bd9b61e"
+    },
     "src/Illuminate/Database/Eloquent/HasCollection.php": {
       "git_blob": "e0aeb104abe5c94fd234f0c9be4565af8fcd4560",
       "sha256": "56e0808b8703227cecfb2146926aabd717fe8f2f09bbe5b6fc28dcccb9c14532"
+    },
+    "src/Illuminate/Database/Eloquent/InvalidCastException.php": {
+      "git_blob": "f37672c0b9fa0e0e0f01e91711a49264d7c026b6",
+      "sha256": "3e4c7e15d0f97bcbf23f802fd374ed4b542bad04b751faefce7def9938c1693d"
     },
     "src/Illuminate/Database/Eloquent/JsonEncodingException.php": {
       "git_blob": "f62abd469555399eb152872e820fa701913c18a1",
@@ -1883,6 +2087,10 @@
       "git_blob": "7c81aae50c24e360cbf1f0dd923fddd565826a12",
       "sha256": "d38ac081dd1749e91e6755aa4782fcb5cc0678e651186cafe587bcf6f06b1e7a"
     },
+    "src/Illuminate/Database/Eloquent/MassPrunable.php": {
+      "git_blob": "3edb605ace8d3575eebc39f519408c038a0eac92",
+      "sha256": "a6cca7cfb0310f2d0feca9b6321989cee98e29013bbe9229e3805f5fcef2f53a"
+    },
     "src/Illuminate/Database/Eloquent/MissingAttributeException.php": {
       "git_blob": "ef05109927eab4b6759f0d85d5cfd1a78566c501",
       "sha256": "9377b72ea83ef67fac3e052043e293a4e5c64fadb848ea7fa487932537774ab9"
@@ -1891,9 +2099,33 @@
       "git_blob": "dd113315a9546efea13dfa8b17291f3cfea2d5bb",
       "sha256": "6cc643f12225f160a2005735cb33a33ac248d6834cd396ae99cfd4d1e2b2d4b2"
     },
+    "src/Illuminate/Database/Eloquent/ModelInfo.php": {
+      "git_blob": "4ee73f83e88e95155fa5ca779b05a2d0ffba6f93",
+      "sha256": "fc2abc728527ef90dfe27bc0fd75d8635aea3db8e1fa6b89ebc8a66140f53796"
+    },
+    "src/Illuminate/Database/Eloquent/ModelInspector.php": {
+      "git_blob": "0663f902ad9119dccd671199b84c74955e7c3469",
+      "sha256": "efb849f4658b1081b6fcf826d633d4c3fc4105e9b69b9dc09e53aa2ae0a33fe7"
+    },
     "src/Illuminate/Database/Eloquent/ModelNotFoundException.php": {
       "git_blob": "96950a25e1179fb298b425aed77c974aad1a53a6",
       "sha256": "0a351aca2b389f4980bf8b9718025f51eb99a458439edb347b0ea53a005f08d6"
+    },
+    "src/Illuminate/Database/Eloquent/PendingHasThroughRelationship.php": {
+      "git_blob": "473f0fdd6efb1a052a67dfe490b79ce30bd8674e",
+      "sha256": "5b894ac058ee7c695faefbe68ba3ef0e774724eee92b42e3774489eb05b309bd"
+    },
+    "src/Illuminate/Database/Eloquent/Prunable.php": {
+      "git_blob": "15423dd638aba32d1fee58cb40d0801a1441c75e",
+      "sha256": "ea8483b72a9dbf70c96ce5e0401d4a16088413e50a67d9018535b2962ed1f546"
+    },
+    "src/Illuminate/Database/Eloquent/QueueEntityResolver.php": {
+      "git_blob": "22fccf245390f7f475b9d7a7ddf0e8878edf188d",
+      "sha256": "c8db27103e134e0a734ce07fdc9784f8571c503ef5090e3f5d65cf540c72399c"
+    },
+    "src/Illuminate/Database/Eloquent/RelationNotFoundException.php": {
+      "git_blob": "73257bb101e0b45b925b4533ebf4a726c2adcccc",
+      "sha256": "4c3856f9f25a6db15772387fb04afcb4be1632a7738bc443e7be6083e35ed901"
     },
     "src/Illuminate/Database/Eloquent/Relations/BelongsTo.php": {
       "git_blob": "8e5eb620ee1fc2a3fe44dd4df064037c70ee4910",
@@ -56146,6 +56378,40 @@
         "Illuminate\\Database\\Eloquent\\Builder"
       ]
     },
+    "Illuminate\\Contracts\\Database\\Eloquent\\Castable": {
+      "kind": "interface",
+      "path": "src/Illuminate/Contracts/Database/Eloquent/Castable.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "castUsing": {
+          "origin": "Illuminate\\Contracts\\Database\\Eloquent\\Castable",
+          "path": "src/Illuminate/Contracts/Database/Eloquent/Castable.php",
+          "line": 13,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "arguments",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string[]"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "class-string<CastsAttributes|CastsInboundAttributes>|CastsAttributes|CastsInboundAttributes",
+          "signature": "function castUsing(array $arguments)"
+        }
+      }
+    },
     "Illuminate\\Contracts\\Database\\Eloquent\\CastsAttributes": {
       "kind": "interface",
       "path": "src/Illuminate/Contracts/Database/Eloquent/CastsAttributes.php",
@@ -75284,6 +75550,124 @@
         }
       }
     },
+    "Illuminate\\Database\\Console\\ShowModelCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Console/ShowModelCommand.php",
+      "line": 17,
+      "parents": [
+        "Illuminate\\Database\\Console\\DatabaseInspectionCommand"
+      ],
+      "interfaces": [
+        "Illuminate\\Contracts\\Console\\PromptsForMissingInput"
+      ],
+      "traits": [
+        "Illuminate\\Console\\Concerns\\FindsAvailableModels"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "handle": {
+          "origin": "Illuminate\\Database\\Console\\ShowModelCommand",
+          "path": "src/Illuminate/Database/Console/ShowModelCommand.php",
+          "line": 42,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "modelInspector",
+              "type": "Illuminate\\Database\\Eloquent\\ModelInspector",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function handle(ModelInspector $modelInspector)"
+        },
+        "display": {
+          "origin": "Illuminate\\Database\\Console\\ShowModelCommand",
+          "path": "src/Illuminate/Database/Console/ShowModelCommand.php",
+          "line": 65,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "modelData",
+              "type": "Illuminate\\Database\\Eloquent\\ModelInfo",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function display(ModelInfo $modelData)"
+        },
+        "displayJson": {
+          "origin": "Illuminate\\Database\\Console\\ShowModelCommand",
+          "path": "src/Illuminate/Database/Console/ShowModelCommand.php",
+          "line": 77,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "modelData",
+              "type": "Illuminate\\Database\\Eloquent\\ModelInfo",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function displayJson(ModelInfo $modelData)"
+        },
+        "displayCli": {
+          "origin": "Illuminate\\Database\\Console\\ShowModelCommand",
+          "path": "src/Illuminate/Database/Console/ShowModelCommand.php",
+          "line": 89,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "modelData",
+              "type": "Illuminate\\Database\\Eloquent\\ModelInfo",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function displayCli(ModelInfo $modelData)"
+        },
+        "promptForMissingArgumentsUsing": {
+          "origin": "Illuminate\\Database\\Console\\ShowModelCommand",
+          "path": "src/Illuminate/Database/Console/ShowModelCommand.php",
+          "line": 178,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": "array<string, \\Closure(): string>",
+          "signature": "function promptForMissingArgumentsUsing(): array"
+        }
+      }
+    },
     "Illuminate\\Database\\Console\\TableCommand": {
       "kind": "class",
       "path": "src/Illuminate/Database/Console/TableCommand.php",
@@ -76411,6 +76795,227 @@
         }
       }
     },
+    "Illuminate\\Database\\Eloquent\\Attributes\\Boot": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/Attributes/Boot.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {}
+    },
+    "Illuminate\\Database\\Eloquent\\Attributes\\CollectedBy": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/Attributes/CollectedBy.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Database\\Eloquent\\Attributes\\CollectedBy",
+          "path": "src/Illuminate/Database/Eloquent/Attributes/CollectedBy.php",
+          "line": 15,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "collectionClass",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "class-string<\\Illuminate\\Database\\Eloquent\\Collection<*, *>>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(public string $collectionClass)"
+        }
+      }
+    },
+    "Illuminate\\Database\\Eloquent\\Attributes\\Connection": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/Attributes/Connection.php",
+      "line": 9,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Database\\Eloquent\\Attributes\\Connection",
+          "path": "src/Illuminate/Database/Eloquent/Attributes/Connection.php",
+          "line": 16,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "UnitEnum|string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "UnitEnum|string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(public UnitEnum|string $name)"
+        }
+      }
+    },
+    "Illuminate\\Database\\Eloquent\\Attributes\\DateFormat": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/Attributes/DateFormat.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Database\\Eloquent\\Attributes\\DateFormat",
+          "path": "src/Illuminate/Database/Eloquent/Attributes/DateFormat.php",
+          "line": 15,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "format",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(public string $format)"
+        }
+      }
+    },
+    "Illuminate\\Database\\Eloquent\\Attributes\\Fillable": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/Attributes/Fillable.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Database\\Eloquent\\Attributes\\Fillable",
+          "path": "src/Illuminate/Database/Eloquent/Attributes/Fillable.php",
+          "line": 20,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "columns",
+              "type": "array|string",
+              "optional": false,
+              "default": null,
+              "variadic": true,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": true,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(array|string ...$columns)"
+        }
+      }
+    },
+    "Illuminate\\Database\\Eloquent\\Attributes\\Guarded": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/Attributes/Guarded.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Database\\Eloquent\\Attributes\\Guarded",
+          "path": "src/Illuminate/Database/Eloquent/Attributes/Guarded.php",
+          "line": 20,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "columns",
+              "type": "array|string",
+              "optional": false,
+              "default": null,
+              "variadic": true,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": true,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(array|string ...$columns)"
+        }
+      }
+    },
+    "Illuminate\\Database\\Eloquent\\Attributes\\Hidden": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/Attributes/Hidden.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Database\\Eloquent\\Attributes\\Hidden",
+          "path": "src/Illuminate/Database/Eloquent/Attributes/Hidden.php",
+          "line": 20,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "columns",
+              "type": "array|string",
+              "optional": false,
+              "default": null,
+              "variadic": true,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": true,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(array|string ...$columns)"
+        }
+      }
+    },
+    "Illuminate\\Database\\Eloquent\\Attributes\\Initialize": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/Attributes/Initialize.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {}
+    },
     "Illuminate\\Database\\Eloquent\\Attributes\\ObservedBy": {
       "kind": "class",
       "path": "src/Illuminate/Database/Eloquent/Attributes/ObservedBy.php",
@@ -76442,6 +77047,72 @@
           "return_type": "",
           "doc_return": null,
           "signature": "function __construct(public array|string $classes)"
+        }
+      }
+    },
+    "Illuminate\\Database\\Eloquent\\Attributes\\Refreshes": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/Attributes/Refreshes.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Database\\Eloquent\\Attributes\\Refreshes",
+          "path": "src/Illuminate/Database/Eloquent/Attributes/Refreshes.php",
+          "line": 20,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "columns",
+              "type": "array|string",
+              "optional": false,
+              "default": null,
+              "variadic": true,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": true,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(array|string ...$columns)"
+        }
+      }
+    },
+    "Illuminate\\Database\\Eloquent\\Attributes\\RouteKey": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/Attributes/RouteKey.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Database\\Eloquent\\Attributes\\RouteKey",
+          "path": "src/Illuminate/Database/Eloquent/Attributes/RouteKey.php",
+          "line": 13,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public string $key\n    )"
         }
       }
     },
@@ -76500,6 +77171,829 @@
           "return_type": "",
           "doc_return": null,
           "signature": "function __construct(public array|string $classes)"
+        }
+      }
+    },
+    "Illuminate\\Database\\Eloquent\\Attributes\\Table": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/Attributes/Table.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Database\\Eloquent\\Attributes\\Table",
+          "path": "src/Illuminate/Database/Eloquent/Attributes/Table.php",
+          "line": 20,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "?string",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "key",
+              "type": "string|false|null",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|false|null"
+            },
+            {
+              "name": "keyType",
+              "type": "?string",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "incrementing",
+              "type": "?bool",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool|null"
+            },
+            {
+              "name": "timestamps",
+              "type": "?bool",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool|null"
+            },
+            {
+              "name": "dateFormat",
+              "type": "?string",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public ?string $name = null,\n        public string|false|null $key = null,\n        public ?string $keyType = null,\n        public ?bool $incrementing = null,\n        public ?bool $timestamps = null,\n        public ?string $dateFormat = null,\n    )"
+        }
+      }
+    },
+    "Illuminate\\Database\\Eloquent\\Attributes\\Touches": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/Attributes/Touches.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Database\\Eloquent\\Attributes\\Touches",
+          "path": "src/Illuminate/Database/Eloquent/Attributes/Touches.php",
+          "line": 20,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "relations",
+              "type": "array|string",
+              "optional": false,
+              "default": null,
+              "variadic": true,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": true,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(array|string ...$relations)"
+        }
+      }
+    },
+    "Illuminate\\Database\\Eloquent\\Attributes\\Unguarded": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/Attributes/Unguarded.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {}
+    },
+    "Illuminate\\Database\\Eloquent\\Attributes\\UseEloquentBuilder": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/Attributes/UseEloquentBuilder.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Database\\Eloquent\\Attributes\\UseEloquentBuilder",
+          "path": "src/Illuminate/Database/Eloquent/Attributes/UseEloquentBuilder.php",
+          "line": 15,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "builderClass",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "class-string<\\Illuminate\\Database\\Eloquent\\Builder>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(public string $builderClass)"
+        }
+      }
+    },
+    "Illuminate\\Database\\Eloquent\\Attributes\\UseFactory": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/Attributes/UseFactory.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Database\\Eloquent\\Attributes\\UseFactory",
+          "path": "src/Illuminate/Database/Eloquent/Attributes/UseFactory.php",
+          "line": 15,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "factoryClass",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "class-string<\\Illuminate\\Database\\Eloquent\\Factories\\Factory>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(public string $factoryClass)"
+        }
+      }
+    },
+    "Illuminate\\Database\\Eloquent\\Attributes\\UsePolicy": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/Attributes/UsePolicy.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Database\\Eloquent\\Attributes\\UsePolicy",
+          "path": "src/Illuminate/Database/Eloquent/Attributes/UsePolicy.php",
+          "line": 15,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "class",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "class-string<*>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(public string $class)"
+        }
+      }
+    },
+    "Illuminate\\Database\\Eloquent\\Attributes\\UseResource": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/Attributes/UseResource.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Database\\Eloquent\\Attributes\\UseResource",
+          "path": "src/Illuminate/Database/Eloquent/Attributes/UseResource.php",
+          "line": 15,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "class",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "class-string<*>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(public string $class)"
+        }
+      }
+    },
+    "Illuminate\\Database\\Eloquent\\Attributes\\UseResourceCollection": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/Attributes/UseResourceCollection.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Database\\Eloquent\\Attributes\\UseResourceCollection",
+          "path": "src/Illuminate/Database/Eloquent/Attributes/UseResourceCollection.php",
+          "line": 15,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "class",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "class-string<*>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(public string $class)"
+        }
+      }
+    },
+    "Illuminate\\Database\\Eloquent\\Attributes\\Visible": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/Attributes/Visible.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Database\\Eloquent\\Attributes\\Visible",
+          "path": "src/Illuminate/Database/Eloquent/Attributes/Visible.php",
+          "line": 20,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "columns",
+              "type": "array|string",
+              "optional": false,
+              "default": null,
+              "variadic": true,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": true,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(array|string ...$columns)"
+        }
+      }
+    },
+    "Illuminate\\Database\\Eloquent\\Attributes\\WithoutIncrementing": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/Attributes/WithoutIncrementing.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Database\\Eloquent\\Attributes\\WithoutIncrementing",
+          "path": "src/Illuminate/Database/Eloquent/Attributes/WithoutIncrementing.php",
+          "line": 13,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct()"
+        }
+      }
+    },
+    "Illuminate\\Database\\Eloquent\\Attributes\\WithoutTimestamps": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/Attributes/WithoutTimestamps.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Database\\Eloquent\\Attributes\\WithoutTimestamps",
+          "path": "src/Illuminate/Database/Eloquent/Attributes/WithoutTimestamps.php",
+          "line": 13,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct()"
+        }
+      }
+    },
+    "Illuminate\\Database\\Eloquent\\BroadcastableModelEventOccurred": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/BroadcastableModelEventOccurred.php",
+      "line": 11,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Broadcasting\\ShouldBroadcast"
+      ],
+      "traits": [
+        "Illuminate\\Broadcasting\\InteractsWithSockets",
+        "Illuminate\\Queue\\SerializesModels"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Database\\Eloquent\\BroadcastableModelEventOccurred",
+          "path": "src/Illuminate/Database/Eloquent/BroadcastableModelEventOccurred.php",
+          "line": 63,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "model",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Model"
+            },
+            {
+              "name": "event",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct($model, $event)"
+        },
+        "broadcastOn": {
+          "origin": "Illuminate\\Database\\Eloquent\\BroadcastableModelEventOccurred",
+          "path": "src/Illuminate/Database/Eloquent/BroadcastableModelEventOccurred.php",
+          "line": 74,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function broadcastOn()"
+        },
+        "broadcastAs": {
+          "origin": "Illuminate\\Database\\Eloquent\\BroadcastableModelEventOccurred",
+          "path": "src/Illuminate/Database/Eloquent/BroadcastableModelEventOccurred.php",
+          "line": 90,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function broadcastAs()"
+        },
+        "broadcastWith": {
+          "origin": "Illuminate\\Database\\Eloquent\\BroadcastableModelEventOccurred",
+          "path": "src/Illuminate/Database/Eloquent/BroadcastableModelEventOccurred.php",
+          "line": 104,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array|null",
+          "signature": "function broadcastWith()"
+        },
+        "onChannels": {
+          "origin": "Illuminate\\Database\\Eloquent\\BroadcastableModelEventOccurred",
+          "path": "src/Illuminate/Database/Eloquent/BroadcastableModelEventOccurred.php",
+          "line": 117,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "channels",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function onChannels(array $channels)"
+        },
+        "shouldBroadcastNow": {
+          "origin": "Illuminate\\Database\\Eloquent\\BroadcastableModelEventOccurred",
+          "path": "src/Illuminate/Database/Eloquent/BroadcastableModelEventOccurred.php",
+          "line": 129,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function shouldBroadcastNow()"
+        },
+        "event": {
+          "origin": "Illuminate\\Database\\Eloquent\\BroadcastableModelEventOccurred",
+          "path": "src/Illuminate/Database/Eloquent/BroadcastableModelEventOccurred.php",
+          "line": 140,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function event()"
+        }
+      }
+    },
+    "Illuminate\\Database\\Eloquent\\BroadcastsEvents": {
+      "kind": "trait",
+      "path": "src/Illuminate/Database/Eloquent/BroadcastsEvents.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "bootBroadcastsEvents": {
+          "origin": "Illuminate\\Database\\Eloquent\\BroadcastsEvents",
+          "path": "src/Illuminate/Database/Eloquent/BroadcastsEvents.php",
+          "line": 14,
+          "visibility": "public",
+          "static": true,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function bootBroadcastsEvents()"
+        },
+        "broadcastCreated": {
+          "origin": "Illuminate\\Database\\Eloquent\\BroadcastsEvents",
+          "path": "src/Illuminate/Database/Eloquent/BroadcastsEvents.php",
+          "line": 45,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "channels",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Broadcasting\\Channel|\\Illuminate\\Contracts\\Broadcasting\\HasBroadcastChannel|array|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Broadcasting\\PendingBroadcast",
+          "signature": "function broadcastCreated($channels = null)"
+        },
+        "broadcastUpdated": {
+          "origin": "Illuminate\\Database\\Eloquent\\BroadcastsEvents",
+          "path": "src/Illuminate/Database/Eloquent/BroadcastsEvents.php",
+          "line": 58,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "channels",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Broadcasting\\Channel|\\Illuminate\\Contracts\\Broadcasting\\HasBroadcastChannel|array|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Broadcasting\\PendingBroadcast",
+          "signature": "function broadcastUpdated($channels = null)"
+        },
+        "broadcastTrashed": {
+          "origin": "Illuminate\\Database\\Eloquent\\BroadcastsEvents",
+          "path": "src/Illuminate/Database/Eloquent/BroadcastsEvents.php",
+          "line": 71,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "channels",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Broadcasting\\Channel|\\Illuminate\\Contracts\\Broadcasting\\HasBroadcastChannel|array|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Broadcasting\\PendingBroadcast",
+          "signature": "function broadcastTrashed($channels = null)"
+        },
+        "broadcastRestored": {
+          "origin": "Illuminate\\Database\\Eloquent\\BroadcastsEvents",
+          "path": "src/Illuminate/Database/Eloquent/BroadcastsEvents.php",
+          "line": 84,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "channels",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Broadcasting\\Channel|\\Illuminate\\Contracts\\Broadcasting\\HasBroadcastChannel|array|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Broadcasting\\PendingBroadcast",
+          "signature": "function broadcastRestored($channels = null)"
+        },
+        "broadcastDeleted": {
+          "origin": "Illuminate\\Database\\Eloquent\\BroadcastsEvents",
+          "path": "src/Illuminate/Database/Eloquent/BroadcastsEvents.php",
+          "line": 97,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "channels",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Broadcasting\\Channel|\\Illuminate\\Contracts\\Broadcasting\\HasBroadcastChannel|array|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Broadcasting\\PendingBroadcast",
+          "signature": "function broadcastDeleted($channels = null)"
+        },
+        "broadcastIfBroadcastChannelsExistForEvent": {
+          "origin": "Illuminate\\Database\\Eloquent\\BroadcastsEvents",
+          "path": "src/Illuminate/Database/Eloquent/BroadcastsEvents.php",
+          "line": 112,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "instance",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "event",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "channels",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Broadcasting\\PendingBroadcast|null",
+          "signature": "function broadcastIfBroadcastChannelsExistForEvent($instance, $event, $channels = null)"
+        },
+        "newBroadcastableModelEvent": {
+          "origin": "Illuminate\\Database\\Eloquent\\BroadcastsEvents",
+          "path": "src/Illuminate/Database/Eloquent/BroadcastsEvents.php",
+          "line": 129,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "event",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function newBroadcastableModelEvent($event)"
+        },
+        "newBroadcastableEvent": {
+          "origin": "Illuminate\\Database\\Eloquent\\BroadcastsEvents",
+          "path": "src/Illuminate/Database/Eloquent/BroadcastsEvents.php",
+          "line": 152,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "event",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Database\\Eloquent\\BroadcastableModelEventOccurred",
+          "signature": "function newBroadcastableEvent(string $event)"
+        },
+        "broadcastOn": {
+          "origin": "Illuminate\\Database\\Eloquent\\BroadcastsEvents",
+          "path": "src/Illuminate/Database/Eloquent/BroadcastsEvents.php",
+          "line": 163,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "event",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Broadcasting\\Channel|array",
+          "signature": "function broadcastOn($event)"
+        },
+        "broadcastConnection": {
+          "origin": "Illuminate\\Database\\Eloquent\\BroadcastsEvents",
+          "path": "src/Illuminate/Database/Eloquent/BroadcastsEvents.php",
+          "line": 173,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|null",
+          "signature": "function broadcastConnection()"
+        },
+        "broadcastQueue": {
+          "origin": "Illuminate\\Database\\Eloquent\\BroadcastsEvents",
+          "path": "src/Illuminate/Database/Eloquent/BroadcastsEvents.php",
+          "line": 183,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|null",
+          "signature": "function broadcastQueue()"
+        },
+        "broadcastAfterCommit": {
+          "origin": "Illuminate\\Database\\Eloquent\\BroadcastsEvents",
+          "path": "src/Illuminate/Database/Eloquent/BroadcastsEvents.php",
+          "line": 193,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function broadcastAfterCommit()"
+        }
+      }
+    },
+    "Illuminate\\Database\\Eloquent\\BroadcastsEventsAfterCommit": {
+      "kind": "trait",
+      "path": "src/Illuminate/Database/Eloquent/BroadcastsEventsAfterCommit.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Database\\Eloquent\\BroadcastsEvents"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "broadcastAfterCommit": {
+          "origin": "Illuminate\\Database\\Eloquent\\BroadcastsEventsAfterCommit",
+          "path": "src/Illuminate/Database/Eloquent/BroadcastsEventsAfterCommit.php",
+          "line": 14,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function broadcastAfterCommit()"
         }
       }
     },
@@ -79810,6 +81304,581 @@
         "Illuminate\\Database\\Query\\Builder"
       ]
     },
+    "Illuminate\\Database\\Eloquent\\Casts\\ArrayObject": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/Casts/ArrayObject.php",
+      "line": 16,
+      "parents": [
+        "ArrayObject"
+      ],
+      "interfaces": [
+        "Illuminate\\Contracts\\Support\\Arrayable",
+        "JsonSerializable"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "collect": {
+          "origin": "Illuminate\\Database\\Eloquent\\Casts\\ArrayObject",
+          "path": "src/Illuminate/Database/Eloquent/Casts/ArrayObject.php",
+          "line": 23,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Support\\Collection",
+          "signature": "function collect()"
+        },
+        "toArray": {
+          "origin": "Illuminate\\Database\\Eloquent\\Casts\\ArrayObject",
+          "path": "src/Illuminate/Database/Eloquent/Casts/ArrayObject.php",
+          "line": 33,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function toArray()"
+        },
+        "jsonSerialize": {
+          "origin": "Illuminate\\Database\\Eloquent\\Casts\\ArrayObject",
+          "path": "src/Illuminate/Database/Eloquent/Casts/ArrayObject.php",
+          "line": 43,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": "array",
+          "signature": "function jsonSerialize(): array"
+        }
+      },
+      "documented_methods": {},
+      "mixins": []
+    },
+    "Illuminate\\Database\\Eloquent\\Casts\\AsArrayObject": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/Casts/AsArrayObject.php",
+      "line": 9,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Database\\Eloquent\\Castable"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "castUsing": {
+          "origin": "Illuminate\\Database\\Eloquent\\Casts\\AsArrayObject",
+          "path": "src/Illuminate/Database/Eloquent/Casts/AsArrayObject.php",
+          "line": 17,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "arguments",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Database\\Eloquent\\CastsAttributes<\\Illuminate\\Database\\Eloquent\\Casts\\ArrayObject<array-key, mixed>, iterable>",
+          "signature": "function castUsing(array $arguments)"
+        },
+        "nullable": {
+          "origin": "Illuminate\\Database\\Eloquent\\Casts\\AsArrayObject",
+          "path": "src/Illuminate/Database/Eloquent/Casts/AsArrayObject.php",
+          "line": 61,
+          "visibility": "public",
+          "static": true,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function nullable()"
+        }
+      }
+    },
+    "Illuminate\\Database\\Eloquent\\Casts\\AsBinary": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/Casts/AsBinary.php",
+      "line": 10,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Database\\Eloquent\\Castable"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "castUsing": {
+          "origin": "Illuminate\\Database\\Eloquent\\Casts\\AsBinary",
+          "path": "src/Illuminate/Database/Eloquent/Casts/AsBinary.php",
+          "line": 20,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "arguments",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array{string}"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Database\\Eloquent\\CastsAttributes",
+          "signature": "function castUsing(array $arguments)"
+        },
+        "uuid": {
+          "origin": "Illuminate\\Database\\Eloquent\\Casts\\AsBinary",
+          "path": "src/Illuminate/Database/Eloquent/Casts/AsBinary.php",
+          "line": 55,
+          "visibility": "public",
+          "static": true,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": null,
+          "signature": "function uuid(): string"
+        },
+        "ulid": {
+          "origin": "Illuminate\\Database\\Eloquent\\Casts\\AsBinary",
+          "path": "src/Illuminate/Database/Eloquent/Casts/AsBinary.php",
+          "line": 63,
+          "visibility": "public",
+          "static": true,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": null,
+          "signature": "function ulid(): string"
+        },
+        "of": {
+          "origin": "Illuminate\\Database\\Eloquent\\Casts\\AsBinary",
+          "path": "src/Illuminate/Database/Eloquent/Casts/AsBinary.php",
+          "line": 71,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "format",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": null,
+          "signature": "function of(string $format): string"
+        }
+      }
+    },
+    "Illuminate\\Database\\Eloquent\\Casts\\AsCollection": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/Casts/AsCollection.php",
+      "line": 12,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Database\\Eloquent\\Castable"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "castUsing": {
+          "origin": "Illuminate\\Database\\Eloquent\\Casts\\AsCollection",
+          "path": "src/Illuminate/Database/Eloquent/Casts/AsCollection.php",
+          "line": 22,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "arguments",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Database\\Eloquent\\CastsAttributes<\\Illuminate\\Support\\Collection<array-key, mixed>, iterable>",
+          "signature": "function castUsing(array $arguments)"
+        },
+        "of": {
+          "origin": "Illuminate\\Database\\Eloquent\\Casts\\AsCollection",
+          "path": "src/Illuminate/Database/Eloquent/Casts/AsCollection.php",
+          "line": 85,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "map",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array{class-string, string}|class-string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function of($map)"
+        },
+        "using": {
+          "origin": "Illuminate\\Database\\Eloquent\\Casts\\AsCollection",
+          "path": "src/Illuminate/Database/Eloquent/Casts/AsCollection.php",
+          "line": 97,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "class",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "class-string"
+            },
+            {
+              "name": "map",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array{class-string, string}|class-string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function using($class, $map = null)"
+        },
+        "nullable": {
+          "origin": "Illuminate\\Database\\Eloquent\\Casts\\AsCollection",
+          "path": "src/Illuminate/Database/Eloquent/Casts/AsCollection.php",
+          "line": 113,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "class",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "class-string|null"
+            },
+            {
+              "name": "map",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array{class-string, string}|class-string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function nullable($class = null, $map = null)"
+        }
+      }
+    },
+    "Illuminate\\Database\\Eloquent\\Casts\\AsEnumArrayObject": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/Casts/AsEnumArrayObject.php",
+      "line": 12,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Database\\Eloquent\\Castable"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "castUsing": {
+          "origin": "Illuminate\\Database\\Eloquent\\Casts\\AsEnumArrayObject",
+          "path": "src/Illuminate/Database/Eloquent/Casts/AsEnumArrayObject.php",
+          "line": 22,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "arguments",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array{class-string<TEnum>}"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Database\\Eloquent\\CastsAttributes<\\Illuminate\\Database\\Eloquent\\Casts\\ArrayObject<array-key, TEnum>, iterable<TEnum>>",
+          "signature": "function castUsing(array $arguments)"
+        },
+        "of": {
+          "origin": "Illuminate\\Database\\Eloquent\\Casts\\AsEnumArrayObject",
+          "path": "src/Illuminate/Database/Eloquent/Casts/AsEnumArrayObject.php",
+          "line": 93,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "class",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "class-string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function of($class)"
+        }
+      }
+    },
+    "Illuminate\\Database\\Eloquent\\Casts\\AsEnumCollection": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/Casts/AsEnumCollection.php",
+      "line": 12,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Database\\Eloquent\\Castable"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "castUsing": {
+          "origin": "Illuminate\\Database\\Eloquent\\Casts\\AsEnumCollection",
+          "path": "src/Illuminate/Database/Eloquent/Casts/AsEnumCollection.php",
+          "line": 22,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "arguments",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array{class-string<TEnum>}"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Database\\Eloquent\\CastsAttributes<\\Illuminate\\Support\\Collection<array-key, TEnum>, iterable<TEnum>>",
+          "signature": "function castUsing(array $arguments)"
+        },
+        "of": {
+          "origin": "Illuminate\\Database\\Eloquent\\Casts\\AsEnumCollection",
+          "path": "src/Illuminate/Database/Eloquent/Casts/AsEnumCollection.php",
+          "line": 89,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "class",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "class-string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function of($class)"
+        }
+      }
+    },
+    "Illuminate\\Database\\Eloquent\\Casts\\AsFluent": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/Casts/AsFluent.php",
+      "line": 10,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Database\\Eloquent\\Castable"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "castUsing": {
+          "origin": "Illuminate\\Database\\Eloquent\\Casts\\AsFluent",
+          "path": "src/Illuminate/Database/Eloquent/Casts/AsFluent.php",
+          "line": 18,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "arguments",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Database\\Eloquent\\CastsAttributes<\\Illuminate\\Support\\Fluent, string>",
+          "signature": "function castUsing(array $arguments)"
+        }
+      }
+    },
+    "Illuminate\\Database\\Eloquent\\Casts\\AsStringable": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/Casts/AsStringable.php",
+      "line": 9,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Database\\Eloquent\\Castable"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "castUsing": {
+          "origin": "Illuminate\\Database\\Eloquent\\Casts\\AsStringable",
+          "path": "src/Illuminate/Database/Eloquent/Casts/AsStringable.php",
+          "line": 17,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "arguments",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Database\\Eloquent\\CastsAttributes<\\Illuminate\\Support\\Stringable, string|\\Stringable>",
+          "signature": "function castUsing(array $arguments)"
+        }
+      }
+    },
+    "Illuminate\\Database\\Eloquent\\Casts\\AsUri": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/Casts/AsUri.php",
+      "line": 9,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Database\\Eloquent\\Castable"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "castUsing": {
+          "origin": "Illuminate\\Database\\Eloquent\\Casts\\AsUri",
+          "path": "src/Illuminate/Database/Eloquent/Casts/AsUri.php",
+          "line": 17,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "arguments",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Database\\Eloquent\\CastsAttributes<\\Illuminate\\Support\\Uri, string|Illuminate\\Support\\Uri>",
+          "signature": "function castUsing(array $arguments)"
+        }
+      }
+    },
+    "Illuminate\\Database\\Eloquent\\Casts\\AsVector": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/Casts/AsVector.php",
+      "line": 14,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Database\\Eloquent\\Castable"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "castUsing": {
+          "origin": "Illuminate\\Database\\Eloquent\\Casts\\AsVector",
+          "path": "src/Illuminate/Database/Eloquent/Casts/AsVector.php",
+          "line": 22,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "arguments",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Database\\Eloquent\\CastsAttributes<array<int, float>, \\Illuminate\\Contracts\\Support\\Arrayable|array<int, float>>",
+          "signature": "function castUsing(array $arguments)"
+        }
+      }
+    },
     "Illuminate\\Database\\Eloquent\\Casts\\Attribute": {
       "kind": "class",
       "path": "src/Illuminate/Database/Eloquent/Casts/Attribute.php",
@@ -79954,6 +82023,121 @@
           "return_type": "",
           "doc_return": "$this",
           "signature": "function shouldCache()"
+        }
+      }
+    },
+    "Illuminate\\Database\\Eloquent\\Casts\\Json": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/Casts/Json.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "encode": {
+          "origin": "Illuminate\\Database\\Eloquent\\Casts\\Json",
+          "path": "src/Illuminate/Database/Eloquent/Casts/Json.php",
+          "line": 24,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "mixed",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "flags",
+              "type": "int",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "mixed",
+          "doc_return": null,
+          "signature": "function encode(mixed $value, int $flags = 0): mixed"
+        },
+        "decode": {
+          "origin": "Illuminate\\Database\\Eloquent\\Casts\\Json",
+          "path": "src/Illuminate/Database/Eloquent/Casts/Json.php",
+          "line": 34,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "mixed",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "associative",
+              "type": "?bool",
+              "optional": true,
+              "default": "true",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "mixed",
+          "doc_return": null,
+          "signature": "function decode(mixed $value, ?bool $associative = true): mixed"
+        },
+        "encodeUsing": {
+          "origin": "Illuminate\\Database\\Eloquent\\Casts\\Json",
+          "path": "src/Illuminate/Database/Eloquent/Casts/Json.php",
+          "line": 44,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "encoder",
+              "type": "?callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": null,
+          "signature": "function encodeUsing(?callable $encoder): void"
+        },
+        "decodeUsing": {
+          "origin": "Illuminate\\Database\\Eloquent\\Casts\\Json",
+          "path": "src/Illuminate/Database/Eloquent/Casts/Json.php",
+          "line": 52,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "decoder",
+              "type": "?callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": null,
+          "signature": "function decodeUsing(?callable $decoder): void"
         }
       }
     },
@@ -84634,6 +86818,30 @@
         }
       }
     },
+    "Illuminate\\Database\\Eloquent\\Concerns\\HasDefaultAttributes": {
+      "kind": "trait",
+      "path": "src/Illuminate/Database/Eloquent/Concerns/HasDefaultAttributes.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "defaults": {
+          "origin": "Illuminate\\Database\\Eloquent\\Concerns\\HasDefaultAttributes",
+          "path": "src/Illuminate/Database/Eloquent/Concerns/HasDefaultAttributes.php",
+          "line": 12,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<string, mixed>",
+          "signature": "function defaults()"
+        }
+      }
+    },
     "Illuminate\\Database\\Eloquent\\Concerns\\HasEvents": {
       "kind": "trait",
       "path": "src/Illuminate/Database/Eloquent/Concerns/HasEvents.php",
@@ -87953,6 +90161,55 @@
         }
       }
     },
+    "Illuminate\\Database\\Eloquent\\Concerns\\HasUlids": {
+      "kind": "trait",
+      "path": "src/Illuminate/Database/Eloquent/Concerns/HasUlids.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Database\\Eloquent\\Concerns\\HasUniqueStringIds"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "newUniqueId": {
+          "origin": "Illuminate\\Database\\Eloquent\\Concerns\\HasUlids",
+          "path": "src/Illuminate/Database/Eloquent/Concerns/HasUlids.php",
+          "line": 16,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function newUniqueId()"
+        },
+        "isValidUniqueId": {
+          "origin": "Illuminate\\Database\\Eloquent\\Concerns\\HasUlids",
+          "path": "src/Illuminate/Database/Eloquent/Concerns/HasUlids.php",
+          "line": 27,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": "bool",
+          "signature": "function isValidUniqueId($value): bool"
+        }
+      }
+    },
     "Illuminate\\Database\\Eloquent\\Concerns\\HasUniqueIds": {
       "kind": "trait",
       "path": "src/Illuminate/Database/Eloquent/Concerns/HasUniqueIds.php",
@@ -88013,6 +90270,253 @@
           "return_type": "",
           "doc_return": "array",
           "signature": "function uniqueIds()"
+        }
+      }
+    },
+    "Illuminate\\Database\\Eloquent\\Concerns\\HasUniqueStringIds": {
+      "kind": "trait",
+      "path": "src/Illuminate/Database/Eloquent/Concerns/HasUniqueStringIds.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "newUniqueId": {
+          "origin": "Illuminate\\Database\\Eloquent\\Concerns\\HasUniqueStringIds",
+          "path": "src/Illuminate/Database/Eloquent/Concerns/HasUniqueStringIds.php",
+          "line": 14,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function newUniqueId()"
+        },
+        "isValidUniqueId": {
+          "origin": "Illuminate\\Database\\Eloquent\\Concerns\\HasUniqueStringIds",
+          "path": "src/Illuminate/Database/Eloquent/Concerns/HasUniqueStringIds.php",
+          "line": 22,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": "bool",
+          "signature": "function isValidUniqueId($value): bool"
+        },
+        "initializeHasUniqueStringIds": {
+          "origin": "Illuminate\\Database\\Eloquent\\Concerns\\HasUniqueStringIds",
+          "path": "src/Illuminate/Database/Eloquent/Concerns/HasUniqueStringIds.php",
+          "line": 29,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function initializeHasUniqueStringIds()"
+        },
+        "uniqueIds": {
+          "origin": "Illuminate\\Database\\Eloquent\\Concerns\\HasUniqueStringIds",
+          "path": "src/Illuminate/Database/Eloquent/Concerns/HasUniqueStringIds.php",
+          "line": 39,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function uniqueIds()"
+        },
+        "resolveRouteBindingQuery": {
+          "origin": "Illuminate\\Database\\Eloquent\\Concerns\\HasUniqueStringIds",
+          "path": "src/Illuminate/Database/Eloquent/Concerns/HasUniqueStringIds.php",
+          "line": 54,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "query",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Model|\\Illuminate\\Database\\Eloquent\\Relations\\Relation<*, *, *>"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "field",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Database\\Eloquent\\Builder",
+          "signature": "function resolveRouteBindingQuery($query, $value, $field = null)"
+        },
+        "getKeyType": {
+          "origin": "Illuminate\\Database\\Eloquent\\Concerns\\HasUniqueStringIds",
+          "path": "src/Illuminate/Database/Eloquent/Concerns/HasUniqueStringIds.php",
+          "line": 72,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getKeyType()"
+        },
+        "getIncrementing": {
+          "origin": "Illuminate\\Database\\Eloquent\\Concerns\\HasUniqueStringIds",
+          "path": "src/Illuminate/Database/Eloquent/Concerns/HasUniqueStringIds.php",
+          "line": 86,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function getIncrementing()"
+        },
+        "handleInvalidUniqueId": {
+          "origin": "Illuminate\\Database\\Eloquent\\Concerns\\HasUniqueStringIds",
+          "path": "src/Illuminate/Database/Eloquent/Concerns/HasUniqueStringIds.php",
+          "line": 104,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "field",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "never",
+          "signature": "function handleInvalidUniqueId($value, $field)"
+        }
+      }
+    },
+    "Illuminate\\Database\\Eloquent\\Concerns\\HasUuids": {
+      "kind": "trait",
+      "path": "src/Illuminate/Database/Eloquent/Concerns/HasUuids.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Database\\Eloquent\\Concerns\\HasUniqueStringIds"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "newUniqueId": {
+          "origin": "Illuminate\\Database\\Eloquent\\Concerns\\HasUuids",
+          "path": "src/Illuminate/Database/Eloquent/Concerns/HasUuids.php",
+          "line": 16,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function newUniqueId()"
+        },
+        "isValidUniqueId": {
+          "origin": "Illuminate\\Database\\Eloquent\\Concerns\\HasUuids",
+          "path": "src/Illuminate/Database/Eloquent/Concerns/HasUuids.php",
+          "line": 27,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": "bool",
+          "signature": "function isValidUniqueId($value): bool"
+        }
+      }
+    },
+    "Illuminate\\Database\\Eloquent\\Concerns\\HasVersion4Uuids": {
+      "kind": "trait",
+      "path": "src/Illuminate/Database/Eloquent/Concerns/HasVersion4Uuids.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Database\\Eloquent\\Concerns\\HasUuids"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "newUniqueId": {
+          "origin": "Illuminate\\Database\\Eloquent\\Concerns\\HasVersion4Uuids",
+          "path": "src/Illuminate/Database/Eloquent/Concerns/HasVersion4Uuids.php",
+          "line": 16,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function newUniqueId()"
         }
       }
     },
@@ -90640,6 +93144,285 @@
         }
       }
     },
+    "Illuminate\\Database\\Eloquent\\Factories\\Attributes\\UseModel": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/Factories/Attributes/UseModel.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Database\\Eloquent\\Factories\\Attributes\\UseModel",
+          "path": "src/Illuminate/Database/Eloquent/Factories/Attributes/UseModel.php",
+          "line": 15,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "class",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(public string $class)"
+        }
+      }
+    },
+    "Illuminate\\Database\\Eloquent\\Factories\\BelongsToManyRelationship": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/Factories/BelongsToManyRelationship.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Database\\Eloquent\\Factories\\BelongsToManyRelationship",
+          "path": "src/Illuminate/Database/Eloquent/Factories/BelongsToManyRelationship.php",
+          "line": 38,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "factory",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Factories\\Factory|\\Illuminate\\Support\\Collection|\\Illuminate\\Database\\Eloquent\\Model|array"
+            },
+            {
+              "name": "pivot",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable|array"
+            },
+            {
+              "name": "relationship",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct($factory, $pivot, $relationship)"
+        },
+        "createFor": {
+          "origin": "Illuminate\\Database\\Eloquent\\Factories\\BelongsToManyRelationship",
+          "path": "src/Illuminate/Database/Eloquent/Factories/BelongsToManyRelationship.php",
+          "line": 51,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "model",
+              "type": "Illuminate\\Database\\Eloquent\\Model",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Model"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function createFor(Model $model)"
+        },
+        "recycle": {
+          "origin": "Illuminate\\Database\\Eloquent\\Factories\\BelongsToManyRelationship",
+          "path": "src/Illuminate/Database/Eloquent/Factories/BelongsToManyRelationship.php",
+          "line": 73,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "recycle",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Support\\Collection"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function recycle($recycle)"
+        }
+      }
+    },
+    "Illuminate\\Database\\Eloquent\\Factories\\BelongsToRelationship": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/Factories/BelongsToRelationship.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Database\\Eloquent\\Factories\\BelongsToRelationship",
+          "path": "src/Illuminate/Database/Eloquent/Factories/BelongsToRelationship.php",
+          "line": 37,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "factory",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Factories\\Factory|\\Illuminate\\Database\\Eloquent\\Model"
+            },
+            {
+              "name": "relationship",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct($factory, $relationship)"
+        },
+        "attributesFor": {
+          "origin": "Illuminate\\Database\\Eloquent\\Factories\\BelongsToRelationship",
+          "path": "src/Illuminate/Database/Eloquent/Factories/BelongsToRelationship.php",
+          "line": 49,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "model",
+              "type": "Illuminate\\Database\\Eloquent\\Model",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Model"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function attributesFor(Model $model)"
+        },
+        "resolver": {
+          "origin": "Illuminate\\Database\\Eloquent\\Factories\\BelongsToRelationship",
+          "path": "src/Illuminate/Database/Eloquent/Factories/BelongsToRelationship.php",
+          "line": 67,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Closure",
+          "signature": "function resolver($key)"
+        },
+        "recycle": {
+          "origin": "Illuminate\\Database\\Eloquent\\Factories\\BelongsToRelationship",
+          "path": "src/Illuminate/Database/Eloquent/Factories/BelongsToRelationship.php",
+          "line": 88,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "recycle",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Support\\Collection"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function recycle($recycle)"
+        }
+      }
+    },
+    "Illuminate\\Database\\Eloquent\\Factories\\CrossJoinSequence": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/Factories/CrossJoinSequence.php",
+      "line": 7,
+      "parents": [
+        "Illuminate\\Database\\Eloquent\\Factories\\Sequence"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Database\\Eloquent\\Factories\\CrossJoinSequence",
+          "path": "src/Illuminate/Database/Eloquent/Factories/CrossJoinSequence.php",
+          "line": 14,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "sequences",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": true,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": true,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(...$sequences)"
+        }
+      }
+    },
     "Illuminate\\Database\\Eloquent\\Factories\\Factory": {
       "kind": "class",
       "path": "src/Illuminate/Database/Eloquent/Factories/Factory.php",
@@ -92134,6 +94917,452 @@
       },
       "mixins": []
     },
+    "Illuminate\\Database\\Eloquent\\Factories\\HasFactory": {
+      "kind": "trait",
+      "path": "src/Illuminate/Database/Eloquent/Factories/HasFactory.php",
+      "line": 10,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "factory": {
+          "origin": "Illuminate\\Database\\Eloquent\\Factories\\HasFactory",
+          "path": "src/Illuminate/Database/Eloquent/Factories/HasFactory.php",
+          "line": 19,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "count",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(callable(array<string, mixed>, static|null): array<string, mixed>)|array<string, mixed>|int|null"
+            },
+            {
+              "name": "state",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(callable(array<string, mixed>, static|null): array<string, mixed>)|array<string, mixed>"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TFactory",
+          "signature": "function factory($count = null, $state = [])"
+        },
+        "newFactory": {
+          "origin": "Illuminate\\Database\\Eloquent\\Factories\\HasFactory",
+          "path": "src/Illuminate/Database/Eloquent/Factories/HasFactory.php",
+          "line": 33,
+          "visibility": "protected",
+          "static": true,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TFactory|null",
+          "signature": "function newFactory()"
+        },
+        "getUseFactoryAttribute": {
+          "origin": "Illuminate\\Database\\Eloquent\\Factories\\HasFactory",
+          "path": "src/Illuminate/Database/Eloquent/Factories/HasFactory.php",
+          "line": 47,
+          "visibility": "protected",
+          "static": true,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TFactory|null",
+          "signature": "function getUseFactoryAttribute()"
+        }
+      },
+      "documented_methods": {},
+      "mixins": []
+    },
+    "Illuminate\\Database\\Eloquent\\Factories\\Relationship": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/Factories/Relationship.php",
+      "line": 10,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Database\\Eloquent\\Factories\\Relationship",
+          "path": "src/Illuminate/Database/Eloquent/Factories/Relationship.php",
+          "line": 32,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "factory",
+              "type": "Factory",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Factories\\Factory"
+            },
+            {
+              "name": "relationship",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(Factory $factory, $relationship)"
+        },
+        "createFor": {
+          "origin": "Illuminate\\Database\\Eloquent\\Factories\\Relationship",
+          "path": "src/Illuminate/Database/Eloquent/Factories/Relationship.php",
+          "line": 44,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "parent",
+              "type": "Illuminate\\Database\\Eloquent\\Model",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Model"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function createFor(Model $parent)"
+        },
+        "recycle": {
+          "origin": "Illuminate\\Database\\Eloquent\\Factories\\Relationship",
+          "path": "src/Illuminate/Database/Eloquent/Factories/Relationship.php",
+          "line": 70,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "recycle",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Support\\Collection"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function recycle($recycle)"
+        }
+      }
+    },
+    "Illuminate\\Database\\Eloquent\\Factories\\Sequence": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/Factories/Sequence.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [
+        "Countable"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Database\\Eloquent\\Factories\\Sequence",
+          "path": "src/Illuminate/Database/Eloquent/Factories/Sequence.php",
+          "line": 35,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "sequence",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": true,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": true,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(...$sequence)"
+        },
+        "count": {
+          "origin": "Illuminate\\Database\\Eloquent\\Factories\\Sequence",
+          "path": "src/Illuminate/Database/Eloquent/Factories/Sequence.php",
+          "line": 46,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "int",
+          "doc_return": "int",
+          "signature": "function count(): int"
+        },
+        "__invoke": {
+          "origin": "Illuminate\\Database\\Eloquent\\Factories\\Sequence",
+          "path": "src/Illuminate/Database/Eloquent/Factories/Sequence.php",
+          "line": 58,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "attributes",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, mixed>"
+            },
+            {
+              "name": "parent",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Model|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function __invoke($attributes = [], $parent = null)"
+        }
+      }
+    },
+    "Illuminate\\Database\\Eloquent\\HasBuilder": {
+      "kind": "trait",
+      "path": "src/Illuminate/Database/Eloquent/HasBuilder.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "query": {
+          "origin": "Illuminate\\Database\\Eloquent\\HasBuilder",
+          "path": "src/Illuminate/Database/Eloquent/HasBuilder.php",
+          "line": 15,
+          "visibility": "public",
+          "static": true,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TBuilder",
+          "signature": "function query()"
+        },
+        "newEloquentBuilder": {
+          "origin": "Illuminate\\Database\\Eloquent\\HasBuilder",
+          "path": "src/Illuminate/Database/Eloquent/HasBuilder.php",
+          "line": 26,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "query",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Query\\Builder"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TBuilder",
+          "signature": "function newEloquentBuilder($query)"
+        },
+        "newQuery": {
+          "origin": "Illuminate\\Database\\Eloquent\\HasBuilder",
+          "path": "src/Illuminate/Database/Eloquent/HasBuilder.php",
+          "line": 36,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TBuilder",
+          "signature": "function newQuery()"
+        },
+        "newModelQuery": {
+          "origin": "Illuminate\\Database\\Eloquent\\HasBuilder",
+          "path": "src/Illuminate/Database/Eloquent/HasBuilder.php",
+          "line": 46,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TBuilder",
+          "signature": "function newModelQuery()"
+        },
+        "newQueryWithoutRelationships": {
+          "origin": "Illuminate\\Database\\Eloquent\\HasBuilder",
+          "path": "src/Illuminate/Database/Eloquent/HasBuilder.php",
+          "line": 56,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TBuilder",
+          "signature": "function newQueryWithoutRelationships()"
+        },
+        "newQueryWithoutScopes": {
+          "origin": "Illuminate\\Database\\Eloquent\\HasBuilder",
+          "path": "src/Illuminate/Database/Eloquent/HasBuilder.php",
+          "line": 66,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TBuilder",
+          "signature": "function newQueryWithoutScopes()"
+        },
+        "newQueryWithoutScope": {
+          "origin": "Illuminate\\Database\\Eloquent\\HasBuilder",
+          "path": "src/Illuminate/Database/Eloquent/HasBuilder.php",
+          "line": 77,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "scope",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Scope|string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TBuilder",
+          "signature": "function newQueryWithoutScope($scope)"
+        },
+        "newQueryForRestoration": {
+          "origin": "Illuminate\\Database\\Eloquent\\HasBuilder",
+          "path": "src/Illuminate/Database/Eloquent/HasBuilder.php",
+          "line": 88,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "ids",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TBuilder",
+          "signature": "function newQueryForRestoration($ids)"
+        },
+        "on": {
+          "origin": "Illuminate\\Database\\Eloquent\\HasBuilder",
+          "path": "src/Illuminate/Database/Eloquent/HasBuilder.php",
+          "line": 99,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "connection",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TBuilder",
+          "signature": "function on($connection = null)"
+        },
+        "onWriteConnection": {
+          "origin": "Illuminate\\Database\\Eloquent\\HasBuilder",
+          "path": "src/Illuminate/Database/Eloquent/HasBuilder.php",
+          "line": 109,
+          "visibility": "public",
+          "static": true,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TBuilder",
+          "signature": "function onWriteConnection()"
+        },
+        "with": {
+          "origin": "Illuminate\\Database\\Eloquent\\HasBuilder",
+          "path": "src/Illuminate/Database/Eloquent/HasBuilder.php",
+          "line": 120,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "relations",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TBuilder",
+          "signature": "function with($relations)"
+        }
+      },
+      "documented_methods": {},
+      "mixins": []
+    },
     "Illuminate\\Database\\Eloquent\\HasCollection": {
       "kind": "trait",
       "path": "src/Illuminate/Database/Eloquent/HasCollection.php",
@@ -92182,6 +95411,60 @@
       },
       "documented_methods": {},
       "mixins": []
+    },
+    "Illuminate\\Database\\Eloquent\\InvalidCastException": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/InvalidCastException.php",
+      "line": 7,
+      "parents": [
+        "RuntimeException"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Database\\Eloquent\\InvalidCastException",
+          "path": "src/Illuminate/Database/Eloquent/InvalidCastException.php",
+          "line": 37,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "model",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "object"
+            },
+            {
+              "name": "column",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "castType",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct($model, $column, $castType)"
+        }
+      }
     },
     "Illuminate\\Database\\Eloquent\\JsonEncodingException": {
       "kind": "class",
@@ -92312,6 +95595,53 @@
       "traits": [],
       "trait_aliases": [],
       "methods": {}
+    },
+    "Illuminate\\Database\\Eloquent\\MassPrunable": {
+      "kind": "trait",
+      "path": "src/Illuminate/Database/Eloquent/MassPrunable.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "pruneAll": {
+          "origin": "Illuminate\\Database\\Eloquent\\MassPrunable",
+          "path": "src/Illuminate/Database/Eloquent/MassPrunable.php",
+          "line": 16,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "chunkSize",
+              "type": "int",
+              "optional": true,
+              "default": "1000",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function pruneAll(int $chunkSize = 1000)"
+        },
+        "prunable": {
+          "origin": "Illuminate\\Database\\Eloquent\\MassPrunable",
+          "path": "src/Illuminate/Database/Eloquent/MassPrunable.php",
+          "line": 48,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Database\\Eloquent\\Builder<static>",
+          "signature": "function prunable()"
+        }
+      }
     },
     "Illuminate\\Database\\Eloquent\\MissingAttributeException": {
       "kind": "class",
@@ -96250,6 +99580,700 @@
         }
       }
     },
+    "Illuminate\\Database\\Eloquent\\ModelInfo": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/ModelInfo.php",
+      "line": 15,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Support\\Arrayable",
+        "ArrayAccess"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Database\\Eloquent\\ModelInfo",
+          "path": "src/Illuminate/Database/Eloquent/ModelInfo.php",
+          "line": 32,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "class",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "class-string<TModel>"
+            },
+            {
+              "name": "database",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "table",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "policy",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "class-string|null"
+            },
+            {
+              "name": "attributes",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Support\\Collection<int, array<string, mixed>>"
+            },
+            {
+              "name": "relations",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Support\\Collection<int, array{name: string, type: string, related: class-string<\\Illuminate\\Database\\Eloquent\\Model>}>"
+            },
+            {
+              "name": "events",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Support\\Collection<int, array{event: string, class: string}>"
+            },
+            {
+              "name": "observers",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Support\\Collection<int, array{event: string, observer: array<int, string>}>"
+            },
+            {
+              "name": "collection",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "class-string<\\Illuminate\\Database\\Eloquent\\Collection<TModel>>"
+            },
+            {
+              "name": "builder",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "class-string<\\Illuminate\\Database\\Eloquent\\Builder<TModel>>"
+            },
+            {
+              "name": "resource",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "class-string<\\Illuminate\\Http\\Resources\\Json\\JsonResource>|null"
+            }
+          ],
+          "required": 11,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public $class,\n        public $database,\n        public $table,\n        public $policy,\n        public $attributes,\n        public $relations,\n        public $events,\n        public $observers,\n        public $collection,\n        public $builder,\n        public $resource\n    )"
+        },
+        "toArray": {
+          "origin": "Illuminate\\Database\\Eloquent\\ModelInfo",
+          "path": "src/Illuminate/Database/Eloquent/ModelInfo.php",
+          "line": 63,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array{",
+          "signature": "function toArray()"
+        },
+        "offsetExists": {
+          "origin": "Illuminate\\Database\\Eloquent\\ModelInfo",
+          "path": "src/Illuminate/Database/Eloquent/ModelInfo.php",
+          "line": 83,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "offset",
+              "type": "mixed",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": null,
+          "signature": "function offsetExists(mixed $offset): bool"
+        },
+        "offsetGet": {
+          "origin": "Illuminate\\Database\\Eloquent\\ModelInfo",
+          "path": "src/Illuminate/Database/Eloquent/ModelInfo.php",
+          "line": 93,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "offset",
+              "type": "mixed",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "mixed",
+          "doc_return": null,
+          "signature": "function offsetGet(mixed $offset): mixed"
+        },
+        "offsetSet": {
+          "origin": "Illuminate\\Database\\Eloquent\\ModelInfo",
+          "path": "src/Illuminate/Database/Eloquent/ModelInfo.php",
+          "line": 103,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "offset",
+              "type": "mixed",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "value",
+              "type": "mixed",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": null,
+          "signature": "function offsetSet(mixed $offset, mixed $value): void"
+        },
+        "offsetUnset": {
+          "origin": "Illuminate\\Database\\Eloquent\\ModelInfo",
+          "path": "src/Illuminate/Database/Eloquent/ModelInfo.php",
+          "line": 113,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "offset",
+              "type": "mixed",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": null,
+          "signature": "function offsetUnset(mixed $offset): void"
+        }
+      },
+      "documented_methods": {},
+      "mixins": []
+    },
+    "Illuminate\\Database\\Eloquent\\ModelInspector": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/ModelInspector.php",
+      "line": 17,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Database\\Eloquent\\ModelInspector",
+          "path": "src/Illuminate/Database/Eloquent/ModelInspector.php",
+          "line": 43,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "app",
+              "type": "Illuminate\\Contracts\\Foundation\\Application",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Foundation\\Application"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(protected Application $app)"
+        },
+        "inspect": {
+          "origin": "Illuminate\\Database\\Eloquent\\ModelInspector",
+          "path": "src/Illuminate/Database/Eloquent/ModelInspector.php",
+          "line": 56,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "model",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "class-string<\\Illuminate\\Database\\Eloquent\\Model>|string"
+            },
+            {
+              "name": "connection",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Database\\Eloquent\\ModelInfo",
+          "signature": "function inspect($model, $connection = null)"
+        },
+        "getAttributes": {
+          "origin": "Illuminate\\Database\\Eloquent\\ModelInspector",
+          "path": "src/Illuminate/Database/Eloquent/ModelInspector.php",
+          "line": 88,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "model",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Model"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Support\\Collection<int, array<string, mixed>>",
+          "signature": "function getAttributes($model)"
+        },
+        "getVirtualAttributes": {
+          "origin": "Illuminate\\Database\\Eloquent\\ModelInspector",
+          "path": "src/Illuminate/Database/Eloquent/ModelInspector.php",
+          "line": 119,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "model",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Model"
+            },
+            {
+              "name": "columns",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Support\\Collection",
+          "signature": "function getVirtualAttributes($model, $columns)"
+        },
+        "getRelations": {
+          "origin": "Illuminate\\Database\\Eloquent\\ModelInspector",
+          "path": "src/Illuminate/Database/Eloquent/ModelInspector.php",
+          "line": 160,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "model",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Model"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Support\\Collection",
+          "signature": "function getRelations($model)"
+        },
+        "getPolicy": {
+          "origin": "Illuminate\\Database\\Eloquent\\ModelInspector",
+          "path": "src/Illuminate/Database/Eloquent/ModelInspector.php",
+          "line": 210,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "model",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Model"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|null",
+          "signature": "function getPolicy($model)"
+        },
+        "getEvents": {
+          "origin": "Illuminate\\Database\\Eloquent\\ModelInspector",
+          "path": "src/Illuminate/Database/Eloquent/ModelInspector.php",
+          "line": 223,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "model",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Model"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Support\\Collection",
+          "signature": "function getEvents($model)"
+        },
+        "getObservers": {
+          "origin": "Illuminate\\Database\\Eloquent\\ModelInspector",
+          "path": "src/Illuminate/Database/Eloquent/ModelInspector.php",
+          "line": 240,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "model",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Model"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Support\\Collection",
+          "signature": "function getObservers($model)"
+        },
+        "getCollectedBy": {
+          "origin": "Illuminate\\Database\\Eloquent\\ModelInspector",
+          "path": "src/Illuminate/Database/Eloquent/ModelInspector.php",
+          "line": 274,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "model",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Model"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "class-string<\\Illuminate\\Database\\Eloquent\\Collection>",
+          "signature": "function getCollectedBy($model)"
+        },
+        "getBuilder": {
+          "origin": "Illuminate\\Database\\Eloquent\\ModelInspector",
+          "path": "src/Illuminate/Database/Eloquent/ModelInspector.php",
+          "line": 287,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "model",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TModel"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "class-string<\\Illuminate\\Database\\Eloquent\\Builder<TModel>>",
+          "signature": "function getBuilder($model)"
+        },
+        "getResource": {
+          "origin": "Illuminate\\Database\\Eloquent\\ModelInspector",
+          "path": "src/Illuminate/Database/Eloquent/ModelInspector.php",
+          "line": 298,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "model",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Model"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "class-string<\\Illuminate\\Http\\Resources\\Json\\JsonResource>|null",
+          "signature": "function getResource($model)"
+        },
+        "qualifyModel": {
+          "origin": "Illuminate\\Database\\Eloquent\\ModelInspector",
+          "path": "src/Illuminate/Database/Eloquent/ModelInspector.php",
+          "line": 311,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "model",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "class-string<\\Illuminate\\Database\\Eloquent\\Model>",
+          "signature": "function qualifyModel(string $model)"
+        },
+        "getCastType": {
+          "origin": "Illuminate\\Database\\Eloquent\\ModelInspector",
+          "path": "src/Illuminate/Database/Eloquent/ModelInspector.php",
+          "line": 339,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "column",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "model",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Model"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|null",
+          "signature": "function getCastType($column, $model)"
+        },
+        "getCastsWithDates": {
+          "origin": "Illuminate\\Database\\Eloquent\\ModelInspector",
+          "path": "src/Illuminate/Database/Eloquent/ModelInspector.php",
+          "line": 358,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "model",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Model"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Support\\Collection",
+          "signature": "function getCastsWithDates($model)"
+        },
+        "attributeIsHidden": {
+          "origin": "Illuminate\\Database\\Eloquent\\ModelInspector",
+          "path": "src/Illuminate/Database/Eloquent/ModelInspector.php",
+          "line": 374,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "attribute",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "model",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Model"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function attributeIsHidden($attribute, $model)"
+        },
+        "getColumnDefault": {
+          "origin": "Illuminate\\Database\\Eloquent\\ModelInspector",
+          "path": "src/Illuminate/Database/Eloquent/ModelInspector.php",
+          "line": 394,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "column",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, mixed>"
+            },
+            {
+              "name": "model",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Model"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function getColumnDefault($column, $model)"
+        },
+        "columnIsUnique": {
+          "origin": "Illuminate\\Database\\Eloquent\\ModelInspector",
+          "path": "src/Illuminate/Database/Eloquent/ModelInspector.php",
+          "line": 408,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "column",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "indexes",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function columnIsUnique($column, $indexes)"
+        }
+      }
+    },
     "Illuminate\\Database\\Eloquent\\ModelNotFoundException": {
       "kind": "class",
       "path": "src/Illuminate/Database/Eloquent/ModelNotFoundException.php",
@@ -96322,6 +100346,278 @@
       },
       "documented_methods": {},
       "mixins": []
+    },
+    "Illuminate\\Database\\Eloquent\\PendingHasThroughRelationship": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/PendingHasThroughRelationship.php",
+      "line": 17,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Database\\Eloquent\\PendingHasThroughRelationship",
+          "path": "src/Illuminate/Database/Eloquent/PendingHasThroughRelationship.php",
+          "line": 39,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "rootModel",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TDeclaringModel"
+            },
+            {
+              "name": "localRelationship",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TLocalRelationship"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct($rootModel, $localRelationship)"
+        },
+        "has": {
+          "origin": "Illuminate\\Database\\Eloquent\\PendingHasThroughRelationship",
+          "path": "src/Illuminate/Database/Eloquent/PendingHasThroughRelationship.php",
+          "line": 66,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|(callable(TIntermediateModel): (\\Illuminate\\Database\\Eloquent\\Relations\\HasOne<TRelatedModel, TIntermediateModel>|\\Illuminate\\Database\\Eloquent\\Relations\\HasMany<TRelatedModel, TIntermediateModel>|\\Illuminate\\Database\\Eloquent\\Relations\\MorphMany<TRelatedModel, TIntermediateModel>|\\Illuminate\\Database\\Eloquent\\Relations\\MorphOneOrMany<TRelatedModel, TIntermediateModel>))"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "(",
+          "signature": "function has($callback)"
+        },
+        "__call": {
+          "origin": "Illuminate\\Database\\Eloquent\\PendingHasThroughRelationship",
+          "path": "src/Illuminate/Database/Eloquent/PendingHasThroughRelationship.php",
+          "line": 111,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "method",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "parameters",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function __call($method, $parameters)"
+        }
+      },
+      "documented_methods": {},
+      "mixins": []
+    },
+    "Illuminate\\Database\\Eloquent\\Prunable": {
+      "kind": "trait",
+      "path": "src/Illuminate/Database/Eloquent/Prunable.php",
+      "line": 10,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "pruneAll": {
+          "origin": "Illuminate\\Database\\Eloquent\\Prunable",
+          "path": "src/Illuminate/Database/Eloquent/Prunable.php",
+          "line": 20,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "chunkSize",
+              "type": "int",
+              "optional": true,
+              "default": "1000",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function pruneAll(int $chunkSize = 1000)"
+        },
+        "prunable": {
+          "origin": "Illuminate\\Database\\Eloquent\\Prunable",
+          "path": "src/Illuminate/Database/Eloquent/Prunable.php",
+          "line": 57,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Database\\Eloquent\\Builder<static>",
+          "signature": "function prunable()"
+        },
+        "prune": {
+          "origin": "Illuminate\\Database\\Eloquent\\Prunable",
+          "path": "src/Illuminate/Database/Eloquent/Prunable.php",
+          "line": 67,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool|null",
+          "signature": "function prune()"
+        },
+        "pruning": {
+          "origin": "Illuminate\\Database\\Eloquent\\Prunable",
+          "path": "src/Illuminate/Database/Eloquent/Prunable.php",
+          "line": 81,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function pruning()"
+        }
+      }
+    },
+    "Illuminate\\Database\\Eloquent\\QueueEntityResolver": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/QueueEntityResolver.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Queue\\EntityResolver"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "resolve": {
+          "origin": "Illuminate\\Database\\Eloquent\\QueueEntityResolver",
+          "path": "src/Illuminate/Database/Eloquent/QueueEntityResolver.php",
+          "line": 19,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "type",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "id",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function resolve($type, $id)"
+        }
+      }
+    },
+    "Illuminate\\Database\\Eloquent\\RelationNotFoundException": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/RelationNotFoundException.php",
+      "line": 7,
+      "parents": [
+        "RuntimeException"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "make": {
+          "origin": "Illuminate\\Database\\Eloquent\\RelationNotFoundException",
+          "path": "src/Illuminate/Database/Eloquent/RelationNotFoundException.php",
+          "line": 31,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "model",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "object"
+            },
+            {
+              "name": "relation",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "type",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function make($model, $relation, $type = null)"
+        }
+      }
     },
     "Illuminate\\Database\\Eloquent\\Relations\\BelongsTo": {
       "kind": "class",

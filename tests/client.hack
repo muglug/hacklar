@@ -547,20 +547,27 @@ async function feature_client_tests(): Awaitable<void> {
             'Optional constrained route and override',
         );
         await catch_all_route_test();
-        $factory = \App\userFactory()->state($row ==> {
-            $row['name'] = 'Test user';
-            return $row;
-        });
-        $fixture = $factory->make(1);
+        $factory = \App\Models\Users::factory()
+            ->on($client->db)
+            ->set('name', 'Test user');
+        $fixture = await $factory->make();
         invariant(
-            $fixture[0]['id'] === 1 && $fixture[0]['name'] === 'Test user',
+            $fixture->count() === 1 &&
+                $fixture->offsetGet(0)->id > 0 &&
+                $fixture->offsetGet(0)->name === 'Test user' &&
+                !$fixture->offsetGet(0)->exists,
             'Factory state',
         );
-        $createdRows = await $client->db
-            ->transaction($tx ==> $factory->create($tx, 2, 20001));
+        $createdRows = await $client->db->transaction(
+            $tx ==> $factory->count(2)
+                ->on($tx)
+                ->sequence(dict['id' => 20001], dict['id' => 20002])
+                ->create(),
+        );
         invariant(
-            $createdRows[1]['id'] === 20002,
-            'Factory persists typed rows',
+            $createdRows->offsetGet(1)->id === 20002 &&
+                $createdRows->offsetGet(1)->exists,
+            'Factory persists typed models',
         );
         $ability = new Hacklar\Ability<string, int>(
             async ($user, $id) ==> {

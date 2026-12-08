@@ -3,9 +3,14 @@ namespace App\Models;
 
 use namespace Hacklar;
 
-<<__ConsistentConstruct>>
+<<
+    __ConsistentConstruct,
+    \Illuminate\Database\Eloquent\Attributes\Table('note_links'),
+>>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
 class NoteLinks extends \Illuminate\Database\Eloquent\Relations\MorphPivot<NoteLinksFields, NoteLinksInsert, nothing, NoteLinks> {
+    use \Illuminate\Database\Eloquent\HasCollection<NoteLinks>;
+
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
         'note_id' => 0,
         'linked_type' => '',
@@ -214,6 +219,24 @@ class NoteLinks extends \Illuminate\Database\Eloquent\Relations\MorphPivot<NoteL
                 }
             },
         );
+    }
+
+    <<__Override>>
+    public function newInstance(
+        dict<string, mixed> $attributes = dict[],
+        bool $exists = false,
+    ): this {
+        $model = new static($this->connection);
+        $model->exists = $exists;
+        $model->assignAttributes(
+            $attributes as shape(
+                ?'note_id' => int,
+                ?'linked_type' => string,
+                ?'linked_id' => int,
+            ),
+        );
+        if ($exists) $model->syncOriginal();
+        return $model;
     }
 
     public function newQueryForRestoration(

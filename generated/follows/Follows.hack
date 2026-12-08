@@ -3,9 +3,14 @@ namespace App\Models;
 
 use namespace Hacklar;
 
-<<__ConsistentConstruct>>
+<<
+    __ConsistentConstruct,
+    \Illuminate\Database\Eloquent\Attributes\Table('follows'),
+>>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
 class Follows extends \Illuminate\Database\Eloquent\Relations\Pivot<FollowsFields, FollowsInsert, nothing, Follows> {
+    use \Illuminate\Database\Eloquent\HasCollection<Follows>;
+
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
         'follower_id' => 0,
         'followed_id' => 0,
@@ -194,6 +199,23 @@ class Follows extends \Illuminate\Database\Eloquent\Relations\Pivot<FollowsField
                 }
             },
         );
+    }
+
+    <<__Override>>
+    public function newInstance(
+        dict<string, mixed> $attributes = dict[],
+        bool $exists = false,
+    ): this {
+        $model = new static($this->connection);
+        $model->exists = $exists;
+        $model->assignAttributes(
+            $attributes as shape(
+                ?'follower_id' => int,
+                ?'followed_id' => int,
+            ),
+        );
+        if ($exists) $model->syncOriginal();
+        return $model;
     }
 
     public function newQueryForRestoration(

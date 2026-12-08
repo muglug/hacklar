@@ -102,6 +102,17 @@ trait HasAttributes<TFields> {
         return $this->column($key)->read($this->getAttributes());
     }
 
+    // Hack-only: the attribute by name, decoded by its column when it is a
+    // generated field, for code holding a model without its field type
+    // (factories, through HackCompat\Database\EloquentModel).
+    public function getAttributeByName(string $key): mixed {
+        $attributes = $this->getAttributes();
+        if (!C\contains_key($attributes, $key)) return null;
+        if (C\contains_key(static::PUBLIC_ATTRIBUTE_DEFAULTS, $key))
+            return $this->decodedPublicAttributes[$key] ?? $attributes[$key];
+        return $attributes[$key];
+    }
+
     protected function getAttributeFromArray(string $key): \HackCompat\Scalar {
         return $this->getAttributes()[$key] ?? null;
     }

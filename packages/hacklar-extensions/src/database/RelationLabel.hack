@@ -27,6 +27,16 @@ class RelationLabel<TModel, TValue> extends NamedRelation<TModel> {
     }
 
     <<__Override>>
+    public async function relatedModelsFor(
+        TModel $model,
+    ): Awaitable<vec<mixed>> {
+        $value = await ($this->lazy)($model);
+        if ($value is null) return vec[];
+        if ($value is Traversable<_>) return vec($value);
+        return vec[$value];
+    }
+
+    <<__Override>>
     public function eagerLoadIdentity(): RelationLabel<TModel, TValue> {
         return $this;
     }

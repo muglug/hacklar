@@ -3,9 +3,14 @@ namespace App\Models;
 
 use namespace Hacklar;
 
-<<__ConsistentConstruct>>
+<<
+    __ConsistentConstruct,
+    \Illuminate\Database\Eloquent\Attributes\Table('rel_posts'),
+>>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
 class RelPost extends \Illuminate\Database\Eloquent\Model<RelPostFields, RelPostInsert, RelPostUpdate, RelPost> {
+    use \Illuminate\Database\Eloquent\HasCollection<RelPost>;
+
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
         'id' => 0,
         'user_id' => 0,
@@ -234,6 +239,24 @@ class RelPost extends \Illuminate\Database\Eloquent\Model<RelPostFields, RelPost
                 }
             },
         );
+    }
+
+    <<__Override>>
+    public function newInstance(
+        dict<string, mixed> $attributes = dict[],
+        bool $exists = false,
+    ): this {
+        $model = new static($this->connection);
+        $model->exists = $exists;
+        $model->assignAttributes(
+            $attributes as shape(
+                ?'id' => int,
+                ?'user_id' => int,
+                ?'title' => string,
+            ),
+        );
+        if ($exists) $model->syncOriginal();
+        return $model;
     }
 
     public function newQueryForRestoration(
@@ -676,5 +699,27 @@ class RelPost extends \Illuminate\Database\Eloquent\Model<RelPostFields, RelPost
     <<__Override>>
     protected function queueableRelationModel(mixed $model): ?RelPost {
         return $model is RelPost ? $model : null;
+    }
+
+    <<__Override>>
+    public function relationDefinitions(
+    ): vec<\Illuminate\Database\Eloquent\ModelRelationInfo> {
+        return vec[
+            shape(
+                'name' => 'user',
+                'type' => 'BelongsTo',
+                'related' => nameof RelUser,
+            ),
+            shape(
+                'name' => 'tags',
+                'type' => 'BelongsToMany',
+                'related' => nameof RelTag,
+            ),
+            shape(
+                'name' => 'morphTags',
+                'type' => 'MorphToMany',
+                'related' => nameof RelTag,
+            ),
+        ];
     }
 }

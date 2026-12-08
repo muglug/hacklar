@@ -1,0 +1,5 @@
+CREATE TABLE ele_prunables (
+  id BIGINT NOT NULL PRIMARY KEY,
+  name VARCHAR(120),
+  pruned INTEGER NOT NULL DEFAULT 0
+);

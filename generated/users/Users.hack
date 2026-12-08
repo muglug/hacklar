@@ -3,9 +3,26 @@ namespace App\Models;
 
 use namespace Hacklar;
 
-<<__ConsistentConstruct>>
+<<
+    __ConsistentConstruct,
+    \Illuminate\Database\Eloquent\Attributes\Table('users'),
+    \Illuminate\Database\Eloquent\Attributes\UseFactory(
+        \App\UsersFactory::class,
+    ),
+>>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
 class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert, UsersUpdate, Users> {
+    use \Illuminate\Database\Eloquent\HasCollection<Users>;
+
+    use \Illuminate\Database\Eloquent\Factories\HasFactory<
+        Users,
+        \App\UsersFactory,
+    >;
+
+    protected static function newFactory(): \App\UsersFactory {
+        return \App\UsersFactory::new();
+    }
+
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
         'id' => 0,
         'name' => '',
@@ -272,6 +289,26 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
                 }
             },
         );
+    }
+
+    <<__Override>>
+    public function newInstance(
+        dict<string, mixed> $attributes = dict[],
+        bool $exists = false,
+    ): this {
+        $model = new static($this->connection);
+        $model->exists = $exists;
+        $model->assignAttributes(
+            $attributes as shape(
+                ?'id' => int,
+                ?'name' => string,
+                ?'email' => string,
+                ?'bio' => ?string,
+                ?'score' => int,
+            ),
+        );
+        if ($exists) $model->syncOriginal();
+        return $model;
     }
 
     public function newQueryForRestoration(
@@ -1076,5 +1113,47 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
     <<__Override>>
     protected function queueableRelationModel(mixed $model): ?Users {
         return $model is Users ? $model : null;
+    }
+
+    <<__Override>>
+    public function relationDefinitions(
+    ): vec<\Illuminate\Database\Eloquent\ModelRelationInfo> {
+        return vec[
+            shape(
+                'name' => 'posts',
+                'type' => 'HasMany',
+                'related' => nameof Posts,
+            ),
+            shape(
+                'name' => 'topPost',
+                'type' => 'HasOne',
+                'related' => nameof Posts,
+            ),
+            shape(
+                'name' => 'followingPosts',
+                'type' => 'HasManyThrough',
+                'related' => nameof Posts,
+            ),
+            shape(
+                'name' => 'following',
+                'type' => 'BelongsToMany',
+                'related' => nameof Users,
+            ),
+            shape(
+                'name' => 'profileNote',
+                'type' => 'MorphOne',
+                'related' => nameof Notes,
+            ),
+            shape(
+                'name' => 'notifications',
+                'type' => 'MorphMany',
+                'related' => nameof Notifications,
+            ),
+            shape(
+                'name' => 'linkedNotes',
+                'type' => 'MorphToMany',
+                'related' => nameof Notes,
+            ),
+        ];
     }
 }

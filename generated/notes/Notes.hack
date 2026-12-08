@@ -3,9 +3,14 @@ namespace App\Models;
 
 use namespace Hacklar;
 
-<<__ConsistentConstruct>>
+<<
+    __ConsistentConstruct,
+    \Illuminate\Database\Eloquent\Attributes\Table('notes'),
+>>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
 class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert, NotesUpdate, Notes> {
+    use \Illuminate\Database\Eloquent\HasCollection<Notes>;
+
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
         'id' => 0,
         'body' => '',
@@ -259,6 +264,25 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
                 }
             },
         );
+    }
+
+    <<__Override>>
+    public function newInstance(
+        dict<string, mixed> $attributes = dict[],
+        bool $exists = false,
+    ): this {
+        $model = new static($this->connection);
+        $model->exists = $exists;
+        $model->assignAttributes(
+            $attributes as shape(
+                ?'id' => int,
+                ?'body' => string,
+                ?'subject_type' => ?string,
+                ?'subject_id' => ?int,
+            ),
+        );
+        if ($exists) $model->syncOriginal();
+        return $model;
     }
 
     public function newQueryForRestoration(
@@ -869,5 +893,27 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
     <<__Override>>
     protected function queueableRelationModel(mixed $model): ?Notes {
         return $model is Notes ? $model : null;
+    }
+
+    <<__Override>>
+    public function relationDefinitions(
+    ): vec<\Illuminate\Database\Eloquent\ModelRelationInfo> {
+        return vec[
+            shape(
+                'name' => 'subject',
+                'type' => 'MorphTo',
+                'related' => nameof Notes,
+            ),
+            shape(
+                'name' => 'linkedPosts',
+                'type' => 'MorphToMany',
+                'related' => nameof Posts,
+            ),
+            shape(
+                'name' => 'linkedMembers',
+                'type' => 'MorphToMany',
+                'related' => nameof Users,
+            ),
+        ];
     }
 }

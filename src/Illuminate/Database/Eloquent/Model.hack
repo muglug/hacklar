@@ -6,7 +6,11 @@ use type Illuminate\Database\Eloquent\Attributes\Scope as LocalScope;
 
 <<__ConsistentConstruct>>
 abstract class Model<TFields, TInsert, TUpdate, TModel>
-    implements Arrayable<string, mixed>, \JsonSerializable {
+    implements
+        Arrayable<string, mixed>,
+        \JsonSerializable,
+        \Illuminate\Contracts\Broadcasting\HasBroadcastChannel,
+        \HackCompat\Database\EloquentModel {
     use \Illuminate\Database\Eloquent\Concerns\GuardsAttributes;
     use \Illuminate\Database\Eloquent\Concerns\HasAttributes<TFields>;
     use \Illuminate\Database\Eloquent\Concerns\HasEvents<TModel>;
@@ -14,8 +18,16 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
     use \Illuminate\Database\Eloquent\Concerns\HasRelationships<TModel>;
     use \Illuminate\Database\Eloquent\Concerns\HasTimestamps;
     use \Illuminate\Database\Eloquent\Concerns\HidesAttributes;
+    use \Illuminate\Database\Eloquent\Concerns\HasUniqueIds;
+    use \Illuminate\Database\Eloquent\Concerns\PreventsCircularRecursion;
+    use \Illuminate\Database\Eloquent\Concerns\TransformsToResource;
     use \HackCompat\Database\ForwardsModelQueries<TFields, TModel>;
     use \Illuminate\Support\Traits\Conditionable;
+
+    private static dict<string, ?\HH\ClassAttribute> $classAttributes = dict[];
+    private static dict<string, bool> $usesDefaultAttributes = dict[];
+    protected vec<string> $refreshes = vec[];
+    protected static bool $isBroadcasting = true;
 
     protected static bool $modelsShouldPreventSilentlyDiscardingAttributes =
         false;
@@ -38,6 +50,169 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
         $this->initializeHasTimestamps();
         $this->initializeHidesAttributes();
         $this->initializeHasAttributes();
+        $this->initializeModelAttributes();
+        $this->applyDefaultAttributes();
+    }
+
+    // Laravel's resolveClassAttribute: the first attribute of the type on
+    // the class, its traits or its parents, cached per class. Reading the
+    // property is left to the caller, which gets the typed attribute.
+    protected static function resolveClassAttribute<
+        <<__Enforceable>> reify TAttribute as \HH\ClassAttribute,
+    /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+    >(?class<mixed> $class = null): ?TAttribute {
+        $class ??= static::class;
+        $attributeClass = \HH\ReifiedGenerics\get_class_from_type<TAttribute>();
+        $key = \HH\class_to_classname($class).
+            '@'.
+            \HH\class_to_classname($attributeClass);
+        if (C\contains_key(self::$classAttributes, $key))
+            return self::$classAttributes[$key] as ?TAttribute;
+        $found = null;
+        $reflection = new \ReflectionClass($class);
+        while ($reflection is \ReflectionClass && $found is null) {
+            /* HAKANA_IGNORE[InvalidArgument] A reified ClassAttribute class is a class attribute class. */
+            $found = $reflection->getAttributeClass($attributeClass);
+            foreach ($reflection->getTraits() as $trait) {
+                /* HAKANA_IGNORE[InvalidArgument] A reified ClassAttribute class is a class attribute class. */
+                $found ??= $trait->getAttributeClass($attributeClass);
+            }
+            $reflection = $reflection->getParentClass();
+        }
+        self::$classAttributes[$key] = $found;
+        return $found;
+    }
+
+    // Applies the class attributes Laravel reads when a model is
+    // constructed: Connection, Table, WithoutIncrementing, Refreshes,
+    // Hidden, Visible, Fillable, Guarded, Unguarded, DateFormat,
+    // WithoutTimestamps and Touches. The table name itself is the generated
+    // getTable(), since bin/models generates a model per table.
+    public function initializeModelAttributes(): void {
+        $connection = static::resolveClassAttribute<Attributes\Connection>();
+        if ($connection is nonnull && $this->connectionName is null)
+            $this->connectionName = $connection->name;
+        $table = static::resolveClassAttribute<Attributes\Table>();
+        $tableKeyType = $table?->keyType;
+        if ($this->keyType === 'int' && $tableKeyType is nonnull)
+            $this->keyType = $tableKeyType;
+        $tableIncrementing = $table?->incrementing;
+        if (
+            static::resolveClassAttribute<Attributes\WithoutIncrementing>()
+                is nonnull
+        ) {
+            $this->incrementing = false;
+        } else if ($tableIncrementing is nonnull) {
+            $this->incrementing = $tableIncrementing;
+        } else if ($table?->key === false) {
+            $this->incrementing = false;
+        }
+        if (C\is_empty($this->refreshes))
+            $this->refreshes = static::resolveClassAttribute<
+                Attributes\Refreshes,
+            >()?->columns ??
+                vec[];
+        $this->mergeHidden(
+            static::resolveClassAttribute<Attributes\Hidden>()?->columns ??
+                vec[],
+        );
+        $this->mergeVisible(
+            static::resolveClassAttribute<Attributes\Visible>()?->columns ??
+                vec[],
+        );
+        $fillable = static::resolveClassAttribute<Attributes\Fillable>();
+        if ($fillable is nonnull) {
+            // The schema allowlist is the default here, where Laravel's is
+            // empty, so the attribute replaces it rather than merging.
+            if ($this->fillable is null) {
+                $this->fillable($fillable->columns);
+            } else {
+                $this->mergeFillable($fillable->columns);
+            }
+        }
+        if ($this->guarded is null) {
+            if (
+                static::resolveClassAttribute<Attributes\Unguarded>() is nonnull
+            ) {
+                $this->guard(vec[]);
+            } else {
+                $guarded = static::resolveClassAttribute<Attributes\Guarded>();
+                if ($guarded is nonnull) $this->guard($guarded->columns);
+            }
+        }
+        $this->dateFormat ??=
+            static::resolveClassAttribute<Attributes\DateFormat>()?->format ??
+            $table?->dateFormat;
+        if ($this->timestamps) {
+            if (
+                static::resolveClassAttribute<Attributes\WithoutTimestamps>()
+                    is nonnull
+            ) {
+                $this->timestamps = false;
+            } else {
+                $this->timestamps = $table?->timestamps ?? true;
+            }
+        }
+        if (C\is_empty($this->touches))
+            $this->touches = static::resolveClassAttribute<Attributes\Touches>()
+                ?->relations ??
+                vec[];
+    }
+
+    // A model using HasDefaultAttributes starts with its defaults().
+    private function applyDefaultAttributes(): void {
+        $class = static::class;
+        if (!C\contains_key(self::$usesDefaultAttributes, $class)) {
+            $uses = false;
+            $reflection = new \ReflectionClass(static::class);
+            while ($reflection is \ReflectionClass && !$uses) {
+                $uses = C\contains(
+                    $reflection->getTraitNames(),
+                    nameof Concerns\HasDefaultAttributes,
+                );
+                $reflection = $reflection->getParentClass();
+            }
+            self::$usesDefaultAttributes[$class] = $uses;
+        }
+        if (!self::$usesDefaultAttributes[$class]) return;
+        foreach ($this->defaults() as $key => $value)
+            $this->setRawAttribute($key, $value);
+    }
+
+    // The default attribute values of a model using HasDefaultAttributes.
+    protected function defaults(): dict<string, \HackCompat\Scalar> {
+        return dict[];
+    }
+
+    // A new, unsaved instance of the concrete model on the executor.
+    <<__NeedsConcrete>>
+    public static function newModelOn(\Hacklar\Executor $db): this {
+        return new static($db);
+    }
+
+    // Laravel's newInstance: an instance of this model on the same
+    // connection with the given attributes. Generated models with inserts
+    // fill the attributes through their typed insert shape, which applies
+    // mass assignment; this base version sets them raw.
+    public function newInstance(
+        dict<string, mixed> $attributes = dict[],
+        bool $exists = false,
+    ): this {
+        $model = new static($this->connection);
+        $model->exists = $exists;
+        $model->connectionName = $this->connectionName;
+        foreach ($attributes as $key => $value)
+            $model->setRawAttribute(
+                $key,
+                \Hacklar\Value::scalar($value is bool ? (int)$value : $value),
+            );
+        if ($exists) $model->syncOriginal();
+        return $model;
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function getRefreshes(): vec<string> {
+        return $this->refreshes;
     }
 
     public function fill(TUpdate $_attributes): this {
@@ -272,7 +447,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
     protected ?string $connectionName = null;
 
     public function getConnectionName(): ?string {
-        return $this->connectionName ?? static::CONNECTION;
+        return $this->connectionName ?? static::connectionFor();
     }
 
     // Switches the model to the named connection from the resolver.
@@ -310,8 +485,14 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
     // calls Laravel forwards through __callStatic.
     <<__NeedsConcrete>>
     protected static function forwardedQuery(): Builder<TFields, TModel> {
-        return (new static(static::resolveConnection(static::CONNECTION)))
+        return (new static(static::resolveConnection(static::connectionFor())))
             ->newQuery();
+    }
+
+    // The class's connection name: its Connection attribute or CONNECTION.
+    protected static function connectionFor(): ?string {
+        return static::resolveClassAttribute<Attributes\Connection>()?->name ??
+            static::CONNECTION;
     }
 
     public function toArray(): dict<string, mixed> {
@@ -368,6 +549,64 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
         return $this->getAttributes()[$this->getKeyName()] ?? null;
     }
 
+    // ModelInspector's relations; bin/models lists each generated
+    // relation, which Laravel finds by reflection.
+    public function relationDefinitions(): vec<ModelRelationInfo> {
+        return vec[];
+    }
+
+    // ModelInspector's events: the custom model events, which Laravel
+    // lists with their event classes.
+    public function getDispatchedEventNames(): vec<string> {
+        return Vec\keys($this->dispatchesEvents());
+    }
+
+    // ModelInspector's observers: the listeners per model event, which
+    // Laravel reads from the event dispatcher.
+    public function getEventListenerCounts(): dict<string, int> {
+        return Dict\map(
+            static::getModelEventListeners()[nameof static] ?? dict[],
+            $listeners ==> C\count($listeners),
+        );
+    }
+
+    // Whether BroadcastsEvents models broadcast their events.
+    public static function isBroadcasting(): bool {
+        return self::$isBroadcasting;
+    }
+
+    // Runs the callback without broadcasting model events. The callback is
+    // async, so the flag stays off until it finishes.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public static async function withoutBroadcasting<T>(
+        (function(): Awaitable<T>) $callback,
+    ): Awaitable<T> {
+        $isBroadcasting = self::$isBroadcasting;
+        self::$isBroadcasting = false;
+        try {
+            return await $callback();
+        } finally {
+            self::$isBroadcasting = $isBroadcasting;
+        }
+    }
+
+    public function broadcastChannelRoute(): string {
+        $class = \get_class($this);
+        return Str\replace($class, '\\', '.').
+            '.{'.
+            \Illuminate\Support\Str::camel(
+                Str\split($class, '\\') |> C\lastx($$),
+            ).
+            '}';
+    }
+
+    public function broadcastChannel(): string {
+        $key = $this->getKey();
+        return Str\replace(\get_class($this), '\\', '.').
+            '.'.
+            ($key is arraykey ? (string)$key : '');
+    }
+
     // The key the stored row had when loaded, so a changed key still
     // updates the right row.
     public function getKeyForSaveQuery(): mixed {
@@ -392,7 +631,11 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
         return $this->getTable().'.'.$this->getKeyName();
     }
 
+    // A key column filled by HasUuids or HasUlids is a non-incrementing
+    // string, as Laravel's HasUniqueStringIds overrides these.
     public function getKeyType(): string {
+        if (C\contains($this->uniqueIds(), $this->getKeyName()))
+            return 'string';
         return $this->keyType;
     }
 
@@ -402,6 +645,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
     }
 
     public function getIncrementing(): bool {
+        if (C\contains($this->uniqueIds(), $this->getKeyName())) return false;
         return $this->incrementing;
     }
 
@@ -422,7 +666,8 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
     }
 
     public function getRouteKeyName(): string {
-        return $this->getKeyName();
+        return static::resolveClassAttribute<Attributes\RouteKey>()?->key ??
+            $this->getKeyName();
     }
 
     public function getRouteKey(): mixed {
@@ -614,11 +859,13 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
         if (!await $this->dispatchModelEvent('saving')) return false;
         if (!await $this->dispatchModelEvent('creating')) return false;
         if ($this->usesTimestamps()) $this->updateTimestamps();
+        if ($this->usesUniqueIds()) $this->setUniqueIds();
         await $this->performInsert();
         $this->exists = true;
         $this->wasRecentlyCreated = true;
         await $this->dispatchModelEvent('created', false);
         await $this->dispatchModelEvent('saved', false);
+        await $this->touchOwners();
         $this->syncOriginal();
         return true;
     }
@@ -821,6 +1068,8 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
             await $this->dispatchModelEvent('updated', false);
         }
         await $this->dispatchModelEvent('saved', false);
+        if ($persisted is nonnull && !C\is_empty($persisted))
+            await $this->touchOwners();
         if ($persisted is nonnull)
             $this->syncPersistedAttributes($persisted, $whole);
         return true;
@@ -841,6 +1090,44 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
         $this->syncPersistedAttributes($attributes, false);
     }
 
+    // Laravel's Model::forceDelete deletes; SoftDeletes overrides it.
+    public function forceDelete(): Awaitable<?bool> {
+        return $this->delete();
+    }
+
+    public function forceDeleteQuietly(): Awaitable<?bool> {
+        return static::withoutEvents(() ==> $this->forceDelete());
+    }
+
+    // Touches the relations named in $touches or the Touches attribute,
+    // then their own touched relations. Relations are named as their
+    // generated labels are, and resolved through queueableRelation().
+    public async function touchOwners(): Awaitable<void> {
+        $touched = $this->getTouchedRelations();
+        if (C\is_empty($touched)) return;
+        await $this->withoutRecursionAsync(
+            'touchOwners',
+            async () ==> {
+                foreach ($touched as $name) {
+                    $relation = $this->queueableRelation($name);
+                    if ($relation is null)
+                        throw RelationNotFoundException::make($this, $name);
+                    foreach (
+                        await $relation->relatedModelsFor(
+                            $this->modelForRelations(),
+                        ) as $related
+                    ) {
+                        if (!$related is Model<_, _, _, _>) continue;
+                        if (!$related->usesTimestamps()) continue;
+                        // Saving the related model touches its owners.
+                        await $related->touch();
+                    }
+                }
+            },
+            async () ==> {},
+        );
+    }
+
     public function deleteQuietly(): Awaitable<?bool> {
         return static::withoutEvents(() ==> $this->delete());
     }
@@ -848,6 +1135,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
     public async function delete(): Awaitable<?bool> {
         if (!$this->exists) return null;
         if (!await $this->dispatchModelEvent('deleting')) return false;
+        await $this->touchOwners();
         await $this->performDeleteOnModel();
         if ($this->deletesPermanently()) $this->exists = false;
         await $this->dispatchModelEvent('deleted', false);

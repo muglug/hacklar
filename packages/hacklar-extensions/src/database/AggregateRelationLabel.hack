@@ -34,6 +34,26 @@ final class AggregateRelationLabel<TModel, TFields, TRelated, TValue>
         parent::__construct($name, $lazy, $eager, $assign, $decode, $cached);
     }
 
+    // The key column on the model the relation belongs to.
+    public function getParentKeyName(): string {
+        return $this->parentKey;
+    }
+
+    // The key column on the related model.
+    public function getRelatedKeyName(): string {
+        return $this->relatedKey;
+    }
+
+    // A query for the related models, unconstrained by the relation.
+    public function newRelatedQuery(Executor $db): Builder<TFields, TRelated> {
+        return ($this->newQuery)($db);
+    }
+
+    // The pivot or through table, for relations that join one.
+    public function getJoin(): ?RelationAggregateJoin {
+        return $this->join;
+    }
+
     public function count(
         ?string $alias = null,
         ?(function(Builder<TFields, TRelated>): mixed) $scope = null,

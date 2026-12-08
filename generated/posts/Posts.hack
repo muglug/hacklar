@@ -3,9 +3,14 @@ namespace App\Models;
 
 use namespace Hacklar;
 
-<<__ConsistentConstruct>>
+<<
+    __ConsistentConstruct,
+    \Illuminate\Database\Eloquent\Attributes\Table('posts'),
+>>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
 class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert, PostsUpdate, Posts> {
+    use \Illuminate\Database\Eloquent\HasCollection<Posts>;
+
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
         'id' => 0,
         'user_id' => 0,
@@ -273,6 +278,26 @@ class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert
                 }
             },
         );
+    }
+
+    <<__Override>>
+    public function newInstance(
+        dict<string, mixed> $attributes = dict[],
+        bool $exists = false,
+    ): this {
+        $model = new static($this->connection);
+        $model->exists = $exists;
+        $model->assignAttributes(
+            $attributes as shape(
+                ?'id' => int,
+                ?'user_id' => int,
+                ?'title' => string,
+                ?'rating' => ?float,
+                ?'metadata' => ?string,
+            ),
+        );
+        if ($exists) $model->syncOriginal();
+        return $model;
     }
 
     public function newQueryForRestoration(
@@ -816,5 +841,32 @@ class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert
     <<__Override>>
     protected function queueableRelationModel(mixed $model): ?Posts {
         return $model is Posts ? $model : null;
+    }
+
+    <<__Override>>
+    public function relationDefinitions(
+    ): vec<\Illuminate\Database\Eloquent\ModelRelationInfo> {
+        return vec[
+            shape(
+                'name' => 'author',
+                'type' => 'BelongsTo',
+                'related' => nameof Users,
+            ),
+            shape(
+                'name' => 'authorFollower',
+                'type' => 'HasOneThrough',
+                'related' => nameof Users,
+            ),
+            shape(
+                'name' => 'notes',
+                'type' => 'MorphMany',
+                'related' => nameof Notes,
+            ),
+            shape(
+                'name' => 'linkedNotes',
+                'type' => 'MorphToMany',
+                'related' => nameof Notes,
+            ),
+        ];
     }
 }

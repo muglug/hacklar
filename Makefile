@@ -337,6 +337,17 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/EloquentBelongsToManyTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/EloquentHasOneIsTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/EloquentBelongsToTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/EloquentUniqueStringPrimaryKeysTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/EloquentPrunableTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/EloquentMassPrunableTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseEloquentBroadcastingTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/EloquentWhereHasTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseEloquentCollectionTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseEloquentFactoryTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseCustomCastsTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseEloquentAsBinaryCastTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseEloquentAsVectorCastTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/ModelInspectorTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/View/ViewEngineResolverTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/View/ViewFileViewFinderTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/View/ViewFactoryTest.hack

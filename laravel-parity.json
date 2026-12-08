@@ -5102,6 +5102,262 @@
     "Illuminate\\Validation\\ValidationServiceProvider": {
       "hack": "src/Illuminate/Validation/ValidationServiceProvider.hack",
       "php": "src/Illuminate/Validation/ValidationServiceProvider.php"
+    },
+    "Illuminate\\Database\\Console\\ShowModelCommand": {
+      "hack": "src/Illuminate/Database/Console/ShowModelCommand.hack",
+      "php": "src/Illuminate/Database/Console/ShowModelCommand.php"
+    },
+    "Illuminate\\Database\\Eloquent\\BroadcastableModelEventOccurred": {
+      "hack": "src/Illuminate/Database/Eloquent/BroadcastableModelEventOccurred.hack",
+      "php": "src/Illuminate/Database/Eloquent/BroadcastableModelEventOccurred.php"
+    },
+    "Illuminate\\Database\\Eloquent\\BroadcastsEvents": {
+      "hack": "src/Illuminate/Database/Eloquent/BroadcastsEvents.hack",
+      "php": "src/Illuminate/Database/Eloquent/BroadcastsEvents.php"
+    },
+    "Illuminate\\Database\\Eloquent\\BroadcastsEventsAfterCommit": {
+      "hack": "src/Illuminate/Database/Eloquent/BroadcastsEventsAfterCommit.hack",
+      "php": "src/Illuminate/Database/Eloquent/BroadcastsEventsAfterCommit.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Collection": {
+      "hack": "src/Illuminate/Database/Eloquent/Collection.hack",
+      "php": "src/Illuminate/Database/Eloquent/Collection.php"
+    },
+    "Illuminate\\Database\\Eloquent\\HasBuilder": {
+      "hack": "src/Illuminate/Database/Eloquent/HasBuilder.hack",
+      "php": "src/Illuminate/Database/Eloquent/HasBuilder.php"
+    },
+    "Illuminate\\Database\\Eloquent\\HasCollection": {
+      "hack": "src/Illuminate/Database/Eloquent/HasCollection.hack",
+      "php": "src/Illuminate/Database/Eloquent/HasCollection.php"
+    },
+    "Illuminate\\Database\\Eloquent\\InvalidCastException": {
+      "hack": "src/Illuminate/Database/Eloquent/InvalidCastException.hack",
+      "php": "src/Illuminate/Database/Eloquent/InvalidCastException.php"
+    },
+    "Illuminate\\Database\\Eloquent\\MassPrunable": {
+      "hack": "src/Illuminate/Database/Eloquent/MassPrunable.hack",
+      "php": "src/Illuminate/Database/Eloquent/MassPrunable.php"
+    },
+    "Illuminate\\Database\\Eloquent\\ModelInfo": {
+      "hack": "src/Illuminate/Database/Eloquent/ModelInfo.hack",
+      "php": "src/Illuminate/Database/Eloquent/ModelInfo.php"
+    },
+    "Illuminate\\Database\\Eloquent\\ModelInspector": {
+      "hack": "src/Illuminate/Database/Eloquent/ModelInspector.hack",
+      "php": "src/Illuminate/Database/Eloquent/ModelInspector.php"
+    },
+    "Illuminate\\Database\\Eloquent\\PendingHasThroughRelationship": {
+      "hack": "src/Illuminate/Database/Eloquent/PendingHasThroughRelationship.hack",
+      "php": "src/Illuminate/Database/Eloquent/PendingHasThroughRelationship.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Prunable": {
+      "hack": "src/Illuminate/Database/Eloquent/Prunable.hack",
+      "php": "src/Illuminate/Database/Eloquent/Prunable.php"
+    },
+    "Illuminate\\Database\\Eloquent\\QueueEntityResolver": {
+      "hack": "src/Illuminate/Database/Eloquent/QueueEntityResolver.hack",
+      "php": "src/Illuminate/Database/Eloquent/QueueEntityResolver.php"
+    },
+    "Illuminate\\Database\\Eloquent\\RelationNotFoundException": {
+      "hack": "src/Illuminate/Database/Eloquent/RelationNotFoundException.hack",
+      "php": "src/Illuminate/Database/Eloquent/RelationNotFoundException.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Attributes\\Boot": {
+      "hack": "src/Illuminate/Database/Eloquent/Attributes/Boot.hack",
+      "php": "src/Illuminate/Database/Eloquent/Attributes/Boot.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Attributes\\CollectedBy": {
+      "hack": "src/Illuminate/Database/Eloquent/Attributes/CollectedBy.hack",
+      "php": "src/Illuminate/Database/Eloquent/Attributes/CollectedBy.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Attributes\\Connection": {
+      "hack": "src/Illuminate/Database/Eloquent/Attributes/Connection.hack",
+      "php": "src/Illuminate/Database/Eloquent/Attributes/Connection.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Attributes\\DateFormat": {
+      "hack": "src/Illuminate/Database/Eloquent/Attributes/DateFormat.hack",
+      "php": "src/Illuminate/Database/Eloquent/Attributes/DateFormat.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Attributes\\Fillable": {
+      "hack": "src/Illuminate/Database/Eloquent/Attributes/Fillable.hack",
+      "php": "src/Illuminate/Database/Eloquent/Attributes/Fillable.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Attributes\\Guarded": {
+      "hack": "src/Illuminate/Database/Eloquent/Attributes/Guarded.hack",
+      "php": "src/Illuminate/Database/Eloquent/Attributes/Guarded.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Attributes\\Hidden": {
+      "hack": "src/Illuminate/Database/Eloquent/Attributes/Hidden.hack",
+      "php": "src/Illuminate/Database/Eloquent/Attributes/Hidden.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Attributes\\Initialize": {
+      "hack": "src/Illuminate/Database/Eloquent/Attributes/Initialize.hack",
+      "php": "src/Illuminate/Database/Eloquent/Attributes/Initialize.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Attributes\\Refreshes": {
+      "hack": "src/Illuminate/Database/Eloquent/Attributes/Refreshes.hack",
+      "php": "src/Illuminate/Database/Eloquent/Attributes/Refreshes.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Attributes\\RouteKey": {
+      "hack": "src/Illuminate/Database/Eloquent/Attributes/RouteKey.hack",
+      "php": "src/Illuminate/Database/Eloquent/Attributes/RouteKey.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Attributes\\Table": {
+      "hack": "src/Illuminate/Database/Eloquent/Attributes/Table.hack",
+      "php": "src/Illuminate/Database/Eloquent/Attributes/Table.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Attributes\\Touches": {
+      "hack": "src/Illuminate/Database/Eloquent/Attributes/Touches.hack",
+      "php": "src/Illuminate/Database/Eloquent/Attributes/Touches.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Attributes\\Unguarded": {
+      "hack": "src/Illuminate/Database/Eloquent/Attributes/Unguarded.hack",
+      "php": "src/Illuminate/Database/Eloquent/Attributes/Unguarded.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Attributes\\UseEloquentBuilder": {
+      "hack": "src/Illuminate/Database/Eloquent/Attributes/UseEloquentBuilder.hack",
+      "php": "src/Illuminate/Database/Eloquent/Attributes/UseEloquentBuilder.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Attributes\\UseFactory": {
+      "hack": "src/Illuminate/Database/Eloquent/Attributes/UseFactory.hack",
+      "php": "src/Illuminate/Database/Eloquent/Attributes/UseFactory.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Attributes\\UsePolicy": {
+      "hack": "src/Illuminate/Database/Eloquent/Attributes/UsePolicy.hack",
+      "php": "src/Illuminate/Database/Eloquent/Attributes/UsePolicy.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Attributes\\UseResource": {
+      "hack": "src/Illuminate/Database/Eloquent/Attributes/UseResource.hack",
+      "php": "src/Illuminate/Database/Eloquent/Attributes/UseResource.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Attributes\\UseResourceCollection": {
+      "hack": "src/Illuminate/Database/Eloquent/Attributes/UseResourceCollection.hack",
+      "php": "src/Illuminate/Database/Eloquent/Attributes/UseResourceCollection.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Attributes\\Visible": {
+      "hack": "src/Illuminate/Database/Eloquent/Attributes/Visible.hack",
+      "php": "src/Illuminate/Database/Eloquent/Attributes/Visible.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Attributes\\WithoutIncrementing": {
+      "hack": "src/Illuminate/Database/Eloquent/Attributes/WithoutIncrementing.hack",
+      "php": "src/Illuminate/Database/Eloquent/Attributes/WithoutIncrementing.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Attributes\\WithoutTimestamps": {
+      "hack": "src/Illuminate/Database/Eloquent/Attributes/WithoutTimestamps.hack",
+      "php": "src/Illuminate/Database/Eloquent/Attributes/WithoutTimestamps.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Casts\\ArrayObject": {
+      "hack": "src/Illuminate/Database/Eloquent/Casts/ArrayObject.hack",
+      "php": "src/Illuminate/Database/Eloquent/Casts/ArrayObject.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Casts\\AsArrayObject": {
+      "hack": "src/Illuminate/Database/Eloquent/Casts/AsArrayObject.hack",
+      "php": "src/Illuminate/Database/Eloquent/Casts/AsArrayObject.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Casts\\AsBinary": {
+      "hack": "src/Illuminate/Database/Eloquent/Casts/AsBinary.hack",
+      "php": "src/Illuminate/Database/Eloquent/Casts/AsBinary.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Casts\\AsCollection": {
+      "hack": "src/Illuminate/Database/Eloquent/Casts/AsCollection.hack",
+      "php": "src/Illuminate/Database/Eloquent/Casts/AsCollection.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Casts\\AsEnumArrayObject": {
+      "hack": "src/Illuminate/Database/Eloquent/Casts/AsEnumArrayObject.hack",
+      "php": "src/Illuminate/Database/Eloquent/Casts/AsEnumArrayObject.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Casts\\AsEnumCollection": {
+      "hack": "src/Illuminate/Database/Eloquent/Casts/AsEnumCollection.hack",
+      "php": "src/Illuminate/Database/Eloquent/Casts/AsEnumCollection.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Casts\\AsFluent": {
+      "hack": "src/Illuminate/Database/Eloquent/Casts/AsFluent.hack",
+      "php": "src/Illuminate/Database/Eloquent/Casts/AsFluent.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Casts\\AsStringable": {
+      "hack": "src/Illuminate/Database/Eloquent/Casts/AsStringable.hack",
+      "php": "src/Illuminate/Database/Eloquent/Casts/AsStringable.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Casts\\AsUri": {
+      "hack": "src/Illuminate/Database/Eloquent/Casts/AsUri.hack",
+      "php": "src/Illuminate/Database/Eloquent/Casts/AsUri.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Casts\\AsVector": {
+      "hack": "src/Illuminate/Database/Eloquent/Casts/AsVector.hack",
+      "php": "src/Illuminate/Database/Eloquent/Casts/AsVector.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Casts\\Json": {
+      "hack": "src/Illuminate/Database/Eloquent/Casts/Json.hack",
+      "php": "src/Illuminate/Database/Eloquent/Casts/Json.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Concerns\\HasDefaultAttributes": {
+      "hack": "src/Illuminate/Database/Eloquent/Concerns/HasDefaultAttributes.hack",
+      "php": "src/Illuminate/Database/Eloquent/Concerns/HasDefaultAttributes.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Concerns\\HasUlids": {
+      "hack": "src/Illuminate/Database/Eloquent/Concerns/HasUlids.hack",
+      "php": "src/Illuminate/Database/Eloquent/Concerns/HasUlids.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Concerns\\HasUniqueIds": {
+      "hack": "src/Illuminate/Database/Eloquent/Concerns/HasUniqueIds.hack",
+      "php": "src/Illuminate/Database/Eloquent/Concerns/HasUniqueIds.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Concerns\\HasUniqueStringIds": {
+      "hack": "src/Illuminate/Database/Eloquent/Concerns/HasUniqueStringIds.hack",
+      "php": "src/Illuminate/Database/Eloquent/Concerns/HasUniqueStringIds.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Concerns\\HasUuids": {
+      "hack": "src/Illuminate/Database/Eloquent/Concerns/HasUuids.hack",
+      "php": "src/Illuminate/Database/Eloquent/Concerns/HasUuids.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Concerns\\HasVersion4Uuids": {
+      "hack": "src/Illuminate/Database/Eloquent/Concerns/HasVersion4Uuids.hack",
+      "php": "src/Illuminate/Database/Eloquent/Concerns/HasVersion4Uuids.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Concerns\\PreventsCircularRecursion": {
+      "hack": "src/Illuminate/Database/Eloquent/Concerns/PreventsCircularRecursion.hack",
+      "php": "src/Illuminate/Database/Eloquent/Concerns/PreventsCircularRecursion.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Concerns\\QueriesRelationships": {
+      "hack": "src/Illuminate/Database/Eloquent/Concerns/QueriesRelationships.hack",
+      "php": "src/Illuminate/Database/Eloquent/Concerns/QueriesRelationships.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Concerns\\TransformsToResource": {
+      "hack": "src/Illuminate/Database/Eloquent/Concerns/TransformsToResource.hack",
+      "php": "src/Illuminate/Database/Eloquent/Concerns/TransformsToResource.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Factories\\BelongsToManyRelationship": {
+      "hack": "src/Illuminate/Database/Eloquent/Factories/BelongsToManyRelationship.hack",
+      "php": "src/Illuminate/Database/Eloquent/Factories/BelongsToManyRelationship.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Factories\\BelongsToRelationship": {
+      "hack": "src/Illuminate/Database/Eloquent/Factories/BelongsToRelationship.hack",
+      "php": "src/Illuminate/Database/Eloquent/Factories/BelongsToRelationship.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Factories\\CrossJoinSequence": {
+      "hack": "src/Illuminate/Database/Eloquent/Factories/CrossJoinSequence.hack",
+      "php": "src/Illuminate/Database/Eloquent/Factories/CrossJoinSequence.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Factories\\HasFactory": {
+      "hack": "src/Illuminate/Database/Eloquent/Factories/HasFactory.hack",
+      "php": "src/Illuminate/Database/Eloquent/Factories/HasFactory.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Factories\\Relationship": {
+      "hack": "src/Illuminate/Database/Eloquent/Factories/Relationship.hack",
+      "php": "src/Illuminate/Database/Eloquent/Factories/Relationship.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Factories\\Sequence": {
+      "hack": "src/Illuminate/Database/Eloquent/Factories/Sequence.hack",
+      "php": "src/Illuminate/Database/Eloquent/Factories/Sequence.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Factories\\Attributes\\UseModel": {
+      "hack": "src/Illuminate/Database/Eloquent/Factories/Attributes/UseModel.hack",
+      "php": "src/Illuminate/Database/Eloquent/Factories/Attributes/UseModel.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\SupportsPivotInverseRelations": {
+      "hack": "src/Illuminate/Database/Eloquent/Relations/Concerns/SupportsPivotInverseRelations.hack",
+      "php": "src/Illuminate/Database/Eloquent/Relations/Concerns/SupportsPivotInverseRelations.php"
     }
   },
   "php_dependency_paths": {
@@ -5128,6 +5384,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "cb46b791e098dcc38c936602b060360da7631194a43ca29baae421579f37c953",
+  "upstream_snapshot_sha256": "9c422b54b49cfce4e28ec8916e991661a0a549020116509be94993e6973f3650",
   "baseline": "laravel-parity-baseline.json"
 }

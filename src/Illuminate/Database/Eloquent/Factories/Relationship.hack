@@ -1,0 +1,61 @@
+namespace Illuminate\Database\Eloquent\Factories;
+
+use type HackCompat\Database\EloquentModel;
+use type Hacklar\AggregateRelationLabel;
+
+/**
+ * Laravel's factory Relationship for has(): creates the related models for
+ * a parent. The relation is the parent's typed has-one or has-many label;
+ * the child's foreign key is set from the label's keys, where Laravel calls
+ * the relationship method by name. Morph relations are left out, since
+ * their type column lives in the label's query.
+ */
+final class Relationship<
+    TParent as EloquentModel,
+    TRelatedFields,
+    TChild as EloquentModel,
+    TResult,
+> {
+    public function __construct(
+        protected Factory<TChild> $factory,
+        protected AggregateRelationLabel<
+            TParent,
+            TRelatedFields,
+            TChild,
+            TResult,
+        > $relationship,
+    ) {}
+
+    public async function createFor(TParent $parent): Awaitable<void> {
+        $join = $this->relationship->getJoin();
+        $parentKey = $parent->getAttributeByName(
+            $this->relationship->getParentKeyName(),
+        );
+        if ($join is null) {
+            await $this->factory
+                ->set($this->relationship->getRelatedKeyName(), $parentKey)
+                ->create(dict[], $parent);
+            return;
+        }
+        // A belongs-to-many label: create the related models, then attach.
+        $related = await $this->factory->create(dict[], $parent);
+        await BelongsToManyRelationship::attach(
+            $parent,
+            $parentKey,
+            $join,
+            $this->relationship->getRelatedKeyName(),
+            vec($related),
+            dict[],
+        );
+    }
+
+    public function recycle(
+        Recycled $recycle,
+        ?\Hacklar\Executor $executor = null,
+    ): this {
+        $relationship = clone $this;
+        $relationship->factory =
+            $this->factory->recycle($recycle)->onExecutor($executor);
+        return $relationship;
+    }
+}

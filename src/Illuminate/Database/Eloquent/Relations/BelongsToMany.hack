@@ -29,6 +29,7 @@ class BelongsToMany<
     TPivot,
 > extends Relation<TFields, TModel, TParent, TQuery, vec<TModel>> {
     use Concerns\InteractsWithPivotTable<T, TPivot>;
+    use Concerns\SupportsPivotInverseRelations<TParent, TModel, TPivot>;
 
     private string $accessor = 'pivot';
     private dict<string, \HackCompat\Scalar> $pivotValues = dict[];
@@ -391,6 +392,7 @@ class BelongsToMany<
             );
             $pivot->setRelatedModel($this->getRelated());
         }
+        $this->applyChaperonesToPivot($pivot, $this->parent);
         return $pivot;
     }
 

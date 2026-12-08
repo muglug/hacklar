@@ -3,9 +3,14 @@ namespace App\Models;
 
 use namespace Hacklar;
 
-<<__ConsistentConstruct>>
+<<
+    __ConsistentConstruct,
+    \Illuminate\Database\Eloquent\Attributes\Table('rel_tags'),
+>>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
 class RelTag extends \Illuminate\Database\Eloquent\Model<RelTagFields, RelTagInsert, RelTagUpdate, RelTag> {
+    use \Illuminate\Database\Eloquent\HasCollection<RelTag>;
+
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
         'id' => 0,
         'name' => '',
@@ -212,6 +217,23 @@ class RelTag extends \Illuminate\Database\Eloquent\Model<RelTagFields, RelTagIns
                 }
             },
         );
+    }
+
+    <<__Override>>
+    public function newInstance(
+        dict<string, mixed> $attributes = dict[],
+        bool $exists = false,
+    ): this {
+        $model = new static($this->connection);
+        $model->exists = $exists;
+        $model->assignAttributes(
+            $attributes as shape(
+                ?'id' => int,
+                ?'name' => string,
+            ),
+        );
+        if ($exists) $model->syncOriginal();
+        return $model;
     }
 
     public function newQueryForRestoration(
@@ -655,5 +677,27 @@ class RelTag extends \Illuminate\Database\Eloquent\Model<RelTagFields, RelTagIns
     <<__Override>>
     protected function queueableRelationModel(mixed $model): ?RelTag {
         return $model is RelTag ? $model : null;
+    }
+
+    <<__Override>>
+    public function relationDefinitions(
+    ): vec<\Illuminate\Database\Eloquent\ModelRelationInfo> {
+        return vec[
+            shape(
+                'name' => 'posts',
+                'type' => 'BelongsToMany',
+                'related' => nameof RelPost,
+            ),
+            shape(
+                'name' => 'taggedPosts',
+                'type' => 'MorphToMany',
+                'related' => nameof RelPost,
+            ),
+            shape(
+                'name' => 'taggedImages',
+                'type' => 'MorphToMany',
+                'related' => nameof RelImage,
+            ),
+        ];
     }
 }

@@ -77,7 +77,7 @@ final class Fluent
         return $this->get($key, $default);
     }
 
-    public function getAttributes(): dict<arraykey, mixed> {
+    public function getAttributes()[]: dict<arraykey, mixed> {
         return $this->attributes;
     }
 

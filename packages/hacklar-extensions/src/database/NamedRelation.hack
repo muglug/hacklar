@@ -19,6 +19,14 @@ abstract class NamedRelation<TModel> implements EagerLoad<TModel> {
         return $this;
     }
 
+    // The related models of one parent, loaded lazily, for touching
+    // owners; relations without a lazy loader have none.
+    public async function relatedModelsFor(
+        TModel $_model,
+    ): Awaitable<vec<mixed>> {
+        return vec[];
+    }
+
     abstract public function loadEagerly(
         Executor $db,
         vec<TModel> $models,
