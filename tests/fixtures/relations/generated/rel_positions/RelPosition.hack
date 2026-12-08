@@ -548,4 +548,16 @@ class RelPosition extends \Illuminate\Database\Eloquent\Model<RelPositionFields,
     protected function queueableRelationModel(mixed $model): ?RelPosition {
         return $model is RelPosition ? $model : null;
     }
+
+    <<__Override>>
+    public function relationDefinitions(
+    ): vec<\Illuminate\Database\Eloquent\ModelRelationInfo> {
+        return vec[
+            shape(
+                'name' => 'contract',
+                'type' => 'HasOneThrough',
+                'related' => nameof RelContract,
+            ),
+        ];
+    }
 }

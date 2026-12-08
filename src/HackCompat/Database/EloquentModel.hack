@@ -17,6 +17,8 @@ interface EloquentModel extends \JsonSerializable {
     ): this;
     public function getKey(): mixed;
     public function getKeyName(): string;
+    public function getKeyType(): string;
+    public function getIncrementing(): bool;
     public function getQualifiedKeyName(): string;
     public function getTable(): string;
     public function getConnectionName(): ?string;
@@ -47,6 +49,22 @@ interface EloquentModel extends \JsonSerializable {
     public function withoutAppends()[write_props]: this;
     public function mergeAppends(vec<string> $appends)[write_props]: this;
     public function touch(): Awaitable<bool>;
+    // What ModelInspector reports.
+    public function newQuery(): nonnull;
+    public function isFillable(string $key): bool;
+    public function getHidden()[]: vec<string>;
+    public function getVisible()[]: vec<string>;
+    public function hasAppended(string $attribute)[]: bool;
+    public function getCasts(): dict<string, string>;
+    public function getDates(): vec<string>;
+    public function relationDefinitions(
+    ): vec<\Illuminate\Database\Eloquent\ModelRelationInfo>;
+    public function getDispatchedEventNames(): vec<string>;
+    public function getEventListenerCounts(): dict<string, int>;
+    public function toResource(
+        ?class<\Illuminate\Http\Resources\Json\JsonResource> $resourceClass =
+            null,
+    ): \Illuminate\Http\Resources\Json\JsonResource;
     public static function unguarded<T>((function(): T) $callback): T;
     public static function withoutEvents<T>((function(): T) $callback): T;
 }

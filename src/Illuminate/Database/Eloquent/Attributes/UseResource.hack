@@ -1,8 +1,10 @@
 namespace Illuminate\Database\Eloquent\Attributes;
 
-// The class is named as a string, as in Laravel. bin/models emits typed
-// code for the class named in a model's schema options; at runtime the
-// attribute is only read, never used to construct the class.
+// The model's JSON resource. Laravel names the class with a string; the
+// typed class lets toResource() call the resource's make() without
+// constructing a class from its name.
 final class UseResource implements \HH\ClassAttribute {
-    public function __construct(public string $class)[] {}
+    public function __construct(
+        public class<\Illuminate\Http\Resources\Json\JsonResource> $class,
+    )[] {}
 }

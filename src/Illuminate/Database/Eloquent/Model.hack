@@ -9,6 +9,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
     implements
         Arrayable<string, mixed>,
         \JsonSerializable,
+        \Illuminate\Contracts\Broadcasting\HasBroadcastChannel,
         \HackCompat\Database\EloquentModel {
     use \Illuminate\Database\Eloquent\Concerns\GuardsAttributes;
     use \Illuminate\Database\Eloquent\Concerns\HasAttributes<TFields>;
@@ -19,12 +20,14 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
     use \Illuminate\Database\Eloquent\Concerns\HidesAttributes;
     use \Illuminate\Database\Eloquent\Concerns\HasUniqueIds;
     use \Illuminate\Database\Eloquent\Concerns\PreventsCircularRecursion;
+    use \Illuminate\Database\Eloquent\Concerns\TransformsToResource;
     use \HackCompat\Database\ForwardsModelQueries<TFields, TModel>;
     use \Illuminate\Support\Traits\Conditionable;
 
     private static dict<string, ?\HH\ClassAttribute> $classAttributes = dict[];
     private static dict<string, bool> $usesDefaultAttributes = dict[];
     protected vec<string> $refreshes = vec[];
+    protected static bool $isBroadcasting = true;
 
     protected static bool $modelsShouldPreventSilentlyDiscardingAttributes =
         false;
@@ -536,6 +539,59 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
 
     public function getKey(): mixed {
         return $this->getAttributes()[$this->getKeyName()] ?? null;
+    }
+
+    // ModelInspector's relations; bin/models lists each generated
+    // relation, which Laravel finds by reflection.
+    public function relationDefinitions(): vec<ModelRelationInfo> {
+        return vec[];
+    }
+
+    // ModelInspector's events: the custom model events, which Laravel
+    // lists with their event classes.
+    public function getDispatchedEventNames(): vec<string> {
+        return Vec\keys($this->dispatchesEvents());
+    }
+
+    // ModelInspector's observers: the listeners per model event, which
+    // Laravel reads from the event dispatcher.
+    public function getEventListenerCounts(): dict<string, int> {
+        return Dict\map(
+            static::getModelEventListeners()[nameof static] ?? dict[],
+            $listeners ==> C\count($listeners),
+        );
+    }
+
+    // Whether BroadcastsEvents models broadcast their events.
+    public static function isBroadcasting(): bool {
+        return self::$isBroadcasting;
+    }
+
+    // Runs the callback without broadcasting model events. The callback is
+    // async, so the flag stays off until it finishes.
+    public static async function withoutBroadcasting<T>(
+        (function(): Awaitable<T>) $callback,
+    ): Awaitable<T> {
+        $isBroadcasting = self::$isBroadcasting;
+        self::$isBroadcasting = false;
+        try {
+            return await $callback();
+        } finally {
+            self::$isBroadcasting = $isBroadcasting;
+        }
+    }
+
+    public function broadcastChannelRoute(): string {
+        $class = \get_class($this);
+        return Str\replace($class, '\\', '.').'.{'.
+            \Illuminate\Support\Str::camel(Str\split($class, '\\') |> C\lastx($$)).
+            '}';
+    }
+
+    public function broadcastChannel(): string {
+        $key = $this->getKey();
+        return Str\replace(\get_class($this), '\\', '.').'.'.
+            ($key is arraykey ? (string)$key : '');
     }
 
     // The key the stored row had when loaded, so a changed key still

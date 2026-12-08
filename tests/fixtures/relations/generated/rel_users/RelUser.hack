@@ -681,4 +681,21 @@ class RelUser extends \Illuminate\Database\Eloquent\Model<RelUserFields, RelUser
     protected function queueableRelationModel(mixed $model): ?RelUser {
         return $model is RelUser ? $model : null;
     }
+
+    <<__Override>>
+    public function relationDefinitions(
+    ): vec<\Illuminate\Database\Eloquent\ModelRelationInfo> {
+        return vec[
+            shape(
+                'name' => 'posts',
+                'type' => 'HasMany',
+                'related' => nameof RelPost,
+            ),
+            shape(
+                'name' => 'contract',
+                'type' => 'HasOne',
+                'related' => nameof RelContract,
+            ),
+        ];
+    }
 }

@@ -895,4 +895,26 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
     protected function queueableRelationModel(mixed $model): ?Notes {
         return $model is Notes ? $model : null;
     }
+
+    <<__Override>>
+    public function relationDefinitions(
+    ): vec<\Illuminate\Database\Eloquent\ModelRelationInfo> {
+        return vec[
+            shape(
+                'name' => 'subject',
+                'type' => 'MorphTo',
+                'related' => nameof Notes,
+            ),
+            shape(
+                'name' => 'linkedPosts',
+                'type' => 'MorphToMany',
+                'related' => nameof Posts,
+            ),
+            shape(
+                'name' => 'linkedMembers',
+                'type' => 'MorphToMany',
+                'related' => nameof Users,
+            ),
+        ];
+    }
 }

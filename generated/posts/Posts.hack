@@ -843,4 +843,31 @@ class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert
     protected function queueableRelationModel(mixed $model): ?Posts {
         return $model is Posts ? $model : null;
     }
+
+    <<__Override>>
+    public function relationDefinitions(
+    ): vec<\Illuminate\Database\Eloquent\ModelRelationInfo> {
+        return vec[
+            shape(
+                'name' => 'author',
+                'type' => 'BelongsTo',
+                'related' => nameof Users,
+            ),
+            shape(
+                'name' => 'authorFollower',
+                'type' => 'HasOneThrough',
+                'related' => nameof Users,
+            ),
+            shape(
+                'name' => 'notes',
+                'type' => 'MorphMany',
+                'related' => nameof Notes,
+            ),
+            shape(
+                'name' => 'linkedNotes',
+                'type' => 'MorphToMany',
+                'related' => nameof Notes,
+            ),
+        ];
+    }
 }

@@ -550,4 +550,16 @@ class RelImage extends \Illuminate\Database\Eloquent\Model<RelImageFields, RelIm
     protected function queueableRelationModel(mixed $model): ?RelImage {
         return $model is RelImage ? $model : null;
     }
+
+    <<__Override>>
+    public function relationDefinitions(
+    ): vec<\Illuminate\Database\Eloquent\ModelRelationInfo> {
+        return vec[
+            shape(
+                'name' => 'tags',
+                'type' => 'MorphToMany',
+                'related' => nameof RelTag,
+            ),
+        ];
+    }
 }

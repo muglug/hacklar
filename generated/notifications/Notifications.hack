@@ -843,4 +843,16 @@ class Notifications extends \Illuminate\Notifications\DatabaseNotification<Notif
     protected function queueableRelationModel(mixed $model): ?Notifications {
         return $model is Notifications ? $model : null;
     }
+
+    <<__Override>>
+    public function relationDefinitions(
+    ): vec<\Illuminate\Database\Eloquent\ModelRelationInfo> {
+        return vec[
+            shape(
+                'name' => 'notifiable',
+                'type' => 'MorphTo',
+                'related' => nameof Notifications,
+            ),
+        ];
+    }
 }

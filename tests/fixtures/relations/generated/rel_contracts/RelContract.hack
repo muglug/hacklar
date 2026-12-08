@@ -579,4 +579,16 @@ class RelContract extends \Illuminate\Database\Eloquent\Model<RelContractFields,
     protected function queueableRelationModel(mixed $model): ?RelContract {
         return $model is RelContract ? $model : null;
     }
+
+    <<__Override>>
+    public function relationDefinitions(
+    ): vec<\Illuminate\Database\Eloquent\ModelRelationInfo> {
+        return vec[
+            shape(
+                'name' => 'user',
+                'type' => 'BelongsTo',
+                'related' => nameof RelUser,
+            ),
+        ];
+    }
 }

@@ -216,7 +216,8 @@ def model_attributes(config, table, columns, timestamps):
 
 
 def instance_api(cls, table, fields, columns, casts, pk, automatic, generated_key, encrypted, insert, update, skip,
-                 timestamps, timestamp_fields, fillable, guarded, create_type, deleted_at, builder=None):
+                 timestamps, timestamp_fields, fillable, guarded, create_type, deleted_at, builder=None,
+                 broadcasts=False):
     """Generate the typed implementation behind Laravel's instance model API."""
     lines = []
     def emit(*values):
@@ -264,16 +265,19 @@ def instance_api(cls, table, fields, columns, casts, pk, automatic, generated_ke
         writable = ', '.join(repr(name) for name in columns if name not in skip)
         emit(f"  const vec<string> INSTANCE_PRIMARY_KEY = vec[{keys}];",
              f"  const vec<string> INSTANCE_UPDATE_FIELDS = vec[{writable}];", "")
+    # Trait boots Laravel runs by name; the constructor calls them here.
+    boots = (["    static::bootSoftDeletes();"] if deleted_at else []) + \
+        (["    static::bootBroadcastsEvents();"] if broadcasts else [])
     if insert:
         emit(f"  public function __construct(Hacklar\\Executor $db, ?{create_type} $attributes = null) {{",
              "    parent::__construct($db);",
-             *(["    static::bootSoftDeletes();"] if deleted_at else []),
+             *boots,
              "    if ($attributes is nonnull) $this->assignAttributes($attributes);",
              "  }", "")
-    elif deleted_at:
+    elif boots:
         emit(r"  public function __construct(Hacklar\Executor $db) {",
              "    parent::__construct($db);",
-             "    static::bootSoftDeletes();", "  }", "")
+             *boots, "  }", "")
     if deleted_at:
         scope_type = rf"\Illuminate\Database\Eloquent\SoftDeletingScope<{cls}Fields, {cls}>"
         emit(f"  const string DELETED_AT = '{deleted_at}';", "",
@@ -497,7 +501,7 @@ def render(path):
         "searchable", "record_events", "encrypted", "generated_key", "timestamps", "fillable", "guarded", "soft_deletes",
         "database_notification", "connection", "hidden", "visible", "touches", "refreshes", "date_format",
         "unguarded", "incrementing", "route_key", "factory", "collection", "builder", "policy", "resource",
-        "resource_collection",
+        "resource_collection", "broadcasts",
     }
     if unknown:
         raise ValueError(f"unsupported model options: {sorted(unknown)}")
@@ -850,8 +854,15 @@ def render(path):
              "  <<__Override>>", "  protected function setReadAt(?string $value): void {", "    $this->read_at = $value;", "  }", "")
     if deleted_at:
         emit(rf"  use \Illuminate\Database\Eloquent\SoftDeletes<{cls}Fields, {insert_type}, {update_type}, {cls}>;", "")
+    broadcasts = config.get("broadcasts", False)
+    if broadcasts not in (False, True, "after_commit"):
+        raise ValueError('broadcasts must be true, false or "after_commit"')
+    if broadcasts:
+        trait = "BroadcastsEventsAfterCommit" if broadcasts == "after_commit" else "BroadcastsEvents"
+        emit(rf"  use \Illuminate\Database\Eloquent\{trait}<{cls}Fields, {insert_type}, {update_type}, {cls}>;", "")
     emit(*instance_api(cls, table, fields, columns, casts, pk, automatic, generated_key, encrypted, insert, update, skip,
-                       timestamps, timestamp_fields, fillable, guarded, create_type, deleted_at, config.get("builder")))
+                       timestamps, timestamp_fields, fillable, guarded, create_type, deleted_at, config.get("builder"),
+                       bool(broadcasts)))
     emit("  <<__NeedsConcrete>>",
          f"  public static function query(Hacklar\\Executor $db): {cls}Query {{",
          "    return (new static($db))->newQuery();", "  }")
@@ -1057,11 +1068,13 @@ def render(path):
              f"    $model->setAttribute(#{foreign}, $key);",
              "    return $model;", "  }")
     relation_labels = []
+    relation_modes = {}
     emit("", "  <<__Override>>", f"  protected function modelForRelations(): {cls} {{ return $this; }}")
     for mode in ("belongs_to", "has_many", "has_one", "has_one_of_many", "has_one_through", "has_many_through",
                  "belongs_to_many", "morph_one", "morph_many", "morph_to_many", "morphed_by_many"):
         for method, relation in config.get(mode, {}).items():
             ident(method)
+            relation_modes[method] = mode
             target = ident(relation["table"])
             target_path = path.with_name(target + ".sql")
             _, other_fields, target_pk = schema(target_path)
@@ -1331,6 +1344,19 @@ def render(path):
              "", "  <<__Override>>",
              f"  protected function queueableRelationModel(mixed $model): ?{cls} {{",
              f"    return $model is {cls} ? $model : null;", "  }")
+        # ModelInspector's relations: Laravel finds them by reflection.
+        kinds = {"belongs_to": "BelongsTo", "has_many": "HasMany", "has_one": "HasOne", "has_one_of_many": "HasOne",
+                 "has_one_through": "HasOneThrough", "has_many_through": "HasManyThrough",
+                 "belongs_to_many": "BelongsToMany", "morph_one": "MorphOne", "morph_many": "MorphMany",
+                 "morph_to_many": "MorphToMany", "morphed_by_many": "MorphToMany"}
+        infos = [(method, "MorphTo", cls) for method in morphs] + \
+            [(label[0], kinds[relation_modes[label[0]]], label[1]) for label in relation_labels]
+        emit("", "  <<__Override>>",
+             "  public function relationDefinitions(): vec<\\Illuminate\\Database\\Eloquent\\ModelRelationInfo> {",
+             "    return vec[",
+             *(f"      shape('name' => '{name}', 'type' => '{kind}', 'related' => nameof {target}),"
+               for name, kind, target in infos),
+             "    ];", "  }")
     emit("}", "")
     if relation_labels or morphs:
         lines = unit(cls + "Relations", "use namespace Hacklar;")

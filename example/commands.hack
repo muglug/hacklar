@@ -1219,6 +1219,19 @@ function databaseCommands(
     (new \Illuminate\Database\Console\TableCommand($connections))->register(
         $console,
     );
+    // model:show builds models on Model's connection resolver.
+    \Illuminate\Database\Eloquent\Model::setConnectionResolver($connections);
+    (
+        new \Illuminate\Database\Console\ShowModelCommand(
+            $connections,
+            dict[
+                'Users' => \App\Models\Users::class,
+                'Posts' => \App\Models\Posts::class,
+                'Notes' => \App\Models\Notes::class,
+                'Follows' => \App\Models\Follows::class,
+            ],
+        )
+    )->register($console);
     (new \Illuminate\Database\Console\MonitorCommand($connections))->register(
         $console,
     );

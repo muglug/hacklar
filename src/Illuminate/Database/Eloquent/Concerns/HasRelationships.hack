@@ -251,6 +251,37 @@ trait HasRelationships<TModel> {
     }
 
     // A key attribute for a relation, or null while it is unset.
+    // Laravel's through(): a has-many-through relation built from this
+    // relation and one on its related model, with has().
+    public function through<
+        TIntermediateFields,
+        TIntermediate as \HackCompat\Database\EloquentModel,
+        TValue,
+    >(
+        Hacklar\AggregateRelationLabel<
+            TModel,
+            TIntermediateFields,
+            TIntermediate,
+            TValue,
+        > $relationship,
+    ): \Illuminate\Database\Eloquent\PendingHasThroughRelationship<
+        TModel,
+        TIntermediateFields,
+        TIntermediate,
+        TValue,
+    > {
+        $model = $this->modelForRelations();
+        invariant(
+            $model is \HackCompat\Database\EloquentModel,
+            'Expected an Eloquent model',
+        );
+        return new \Illuminate\Database\Eloquent\PendingHasThroughRelationship(
+            $model,
+            $this->modelForRelations(),
+            $relationship,
+        );
+    }
+
     private function relationKey(string $name): ?arraykey {
         $value = $this->getAttributes()[$name] ?? null;
         invariant(

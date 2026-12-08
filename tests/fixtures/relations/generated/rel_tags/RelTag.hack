@@ -679,4 +679,26 @@ class RelTag extends \Illuminate\Database\Eloquent\Model<RelTagFields, RelTagIns
     protected function queueableRelationModel(mixed $model): ?RelTag {
         return $model is RelTag ? $model : null;
     }
+
+    <<__Override>>
+    public function relationDefinitions(
+    ): vec<\Illuminate\Database\Eloquent\ModelRelationInfo> {
+        return vec[
+            shape(
+                'name' => 'posts',
+                'type' => 'BelongsToMany',
+                'related' => nameof RelPost,
+            ),
+            shape(
+                'name' => 'taggedPosts',
+                'type' => 'MorphToMany',
+                'related' => nameof RelPost,
+            ),
+            shape(
+                'name' => 'taggedImages',
+                'type' => 'MorphToMany',
+                'related' => nameof RelImage,
+            ),
+        ];
+    }
 }

@@ -44,6 +44,11 @@ final class AggregateRelationLabel<TModel, TFields, TRelated, TValue>
         return $this->relatedKey;
     }
 
+    // A query for the related models, unconstrained by the relation.
+    public function newRelatedQuery(Executor $db): Builder<TFields, TRelated> {
+        return ($this->newQuery)($db);
+    }
+
     // The pivot or through table, for relations that join one.
     public function getJoin(): ?RelationAggregateJoin {
         return $this->join;

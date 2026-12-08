@@ -566,4 +566,16 @@ class RelCountry extends \Illuminate\Database\Eloquent\Model<RelCountryFields, R
     protected function queueableRelationModel(mixed $model): ?RelCountry {
         return $model is RelCountry ? $model : null;
     }
+
+    <<__Override>>
+    public function relationDefinitions(
+    ): vec<\Illuminate\Database\Eloquent\ModelRelationInfo> {
+        return vec[
+            shape(
+                'name' => 'posts',
+                'type' => 'HasManyThrough',
+                'related' => nameof RelPost,
+            ),
+        ];
+    }
 }

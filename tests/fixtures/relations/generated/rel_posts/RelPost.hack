@@ -701,4 +701,26 @@ class RelPost extends \Illuminate\Database\Eloquent\Model<RelPostFields, RelPost
     protected function queueableRelationModel(mixed $model): ?RelPost {
         return $model is RelPost ? $model : null;
     }
+
+    <<__Override>>
+    public function relationDefinitions(
+    ): vec<\Illuminate\Database\Eloquent\ModelRelationInfo> {
+        return vec[
+            shape(
+                'name' => 'user',
+                'type' => 'BelongsTo',
+                'related' => nameof RelUser,
+            ),
+            shape(
+                'name' => 'tags',
+                'type' => 'BelongsToMany',
+                'related' => nameof RelTag,
+            ),
+            shape(
+                'name' => 'morphTags',
+                'type' => 'MorphToMany',
+                'related' => nameof RelTag,
+            ),
+        ];
+    }
 }

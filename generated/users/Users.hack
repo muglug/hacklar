@@ -1115,4 +1115,46 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
     protected function queueableRelationModel(mixed $model): ?Users {
         return $model is Users ? $model : null;
     }
+
+    <<__Override>>
+    public function relationDefinitions(
+    ): vec<\Illuminate\Database\Eloquent\ModelRelationInfo> {
+        return vec[
+            shape(
+                'name' => 'posts',
+                'type' => 'HasMany',
+                'related' => nameof Posts,
+            ),
+            shape(
+                'name' => 'topPost',
+                'type' => 'HasOne',
+                'related' => nameof Posts,
+            ),
+            shape(
+                'name' => 'followingPosts',
+                'type' => 'HasManyThrough',
+                'related' => nameof Posts,
+            ),
+            shape(
+                'name' => 'following',
+                'type' => 'BelongsToMany',
+                'related' => nameof Users,
+            ),
+            shape(
+                'name' => 'profileNote',
+                'type' => 'MorphOne',
+                'related' => nameof Notes,
+            ),
+            shape(
+                'name' => 'notifications',
+                'type' => 'MorphMany',
+                'related' => nameof Notifications,
+            ),
+            shape(
+                'name' => 'linkedNotes',
+                'type' => 'MorphToMany',
+                'related' => nameof Notes,
+            ),
+        ];
+    }
 }
