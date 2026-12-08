@@ -17,7 +17,9 @@ type PaginatorArray<T> = shape(
     'to' => ?int,
 );
 
-final class Paginator<TItem> extends AbstractPaginator<TItem> {
+final class Paginator<TItem>
+    extends AbstractPaginator<TItem>
+    implements \JsonSerializable {
     private bool $hasMore;
 
     public function __construct(
@@ -82,6 +84,11 @@ final class Paginator<TItem> extends AbstractPaginator<TItem> {
             'prev_page_url' => $this->previousPageUrl(),
             'to' => $this->lastItem(),
         );
+    }
+
+    // The paginator's array form, which json_encode() serializes.
+    public function jsonSerialize(): PaginatorArray<mixed> {
+        return $this->toArray();
     }
 
     public function toJson(int $options = 0): string {

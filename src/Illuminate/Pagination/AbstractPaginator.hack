@@ -62,6 +62,39 @@ abstract class AbstractPaginator<TItem>
         PaginationLinks::defaultSimpleView($view);
     }
 
+    // Laravel's useTailwind(): Tailwind is Laravel's default view, so this
+    // restores the built-in views (plain, accessible markup here rather
+    // than Tailwind's classes).
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public static function useTailwind(): void {
+        self::defaultView(null);
+        self::defaultSimpleView(null);
+    }
+
+    // Use Bootstrap styling (Bootstrap 4) for the generated links.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public static function useBootstrap(): void {
+        self::useBootstrapFour();
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public static function useBootstrapThree(): void {
+        self::defaultView(\Hacklar\BootstrapPagination::view(false));
+        self::defaultSimpleView(
+            \Hacklar\BootstrapPagination::simpleView(false),
+        );
+    }
+
+    public static function useBootstrapFour(): void {
+        self::defaultView(\Hacklar\BootstrapPagination::view(true));
+        self::defaultSimpleView(\Hacklar\BootstrapPagination::simpleView(true));
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public static function useBootstrapFive(): void {
+        self::useBootstrapFour();
+    }
+
     public static function resolveCurrentPage(
         string $pageName = 'page',
         int $default = 1,
@@ -298,6 +331,28 @@ abstract class AbstractPaginator<TItem>
 
     public async function toHtml(): Awaitable<string> {
         return await $this->render()->toStringAsync();
+    }
+
+    // Whether __toString() escapes the rendered HTML.
+    private bool $escapeWhenCastingToString = false;
+
+    // Render the paginator's links. XHP renders asynchronously, so this
+    // joins toHtml().
+    public function __toString(): string {
+        $html = \HH\Asio\join($this->toHtml());
+        return $this->escapeWhenCastingToString
+            ? \htmlspecialchars($html, \ENT_QUOTES, 'UTF-8')
+            : $html;
+    }
+
+    // Escape the string representation when __toString() is called.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public function escapeWhenCastingToString(
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        bool $escape = true,
+    ): this {
+        $this->escapeWhenCastingToString = $escape;
+        return $this;
     }
 
     protected function appendArray(dict<arraykey, mixed> $keys): this {

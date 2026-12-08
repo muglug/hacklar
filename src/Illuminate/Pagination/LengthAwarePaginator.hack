@@ -31,7 +31,9 @@ type LengthAwarePaginatorArray<T> = shape(
 
 final class LengthAwarePaginator<TItem>
     extends AbstractPaginator<TItem>
-    implements \Illuminate\Contracts\Pagination\LengthAwarePaginator<TItem> {
+    implements
+        \Illuminate\Contracts\Pagination\LengthAwarePaginator<TItem>,
+        \JsonSerializable {
     private int $lastPage;
 
     public function __construct(
@@ -148,6 +150,11 @@ final class LengthAwarePaginator<TItem>
             'to' => $this->lastItem(),
             'total' => $this->total(),
         );
+    }
+
+    // The paginator's array form, which json_encode() serializes.
+    public function jsonSerialize(): LengthAwarePaginatorArray<mixed> {
+        return $this->toArray();
     }
 
     public function toJson(int $options = 0): string {
