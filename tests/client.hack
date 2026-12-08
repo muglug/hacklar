@@ -511,32 +511,6 @@ async function feature_client_tests(): Awaitable<void> {
             'Optional constrained route and override',
         );
         await catch_all_route_test();
-        $time = new Hacklar\Clock('UTC', 120);
-        $limit = new \Hacklar\RateLimiter($client->db, $time);
-        $guard = $limit->throttle($r ==> 'read:'.$r->path, 1, 60);
-        $request = new \Illuminate\Http\Request('GET', '/rate');
-        $ok = async (\Illuminate\Http\Request $_) ==>
-            new \Illuminate\Http\Response('', 200);
-        $granted = await $guard($request, $ok);
-        invariant(
-            ($granted->headers['X-RateLimit-Remaining'] ?? '') === '0',
-            'Quota response headers',
-        );
-        try {
-            await $guard($request, $ok);
-            invariant_violation('Limit unenforced');
-        } catch (Hacklar\HttpError $failure) {
-            invariant(
-                $failure->status === 429 &&
-                    ($failure->headers['Retry-After'] ?? '') === '60',
-                'Throttle reports next window',
-            );
-        }
-        $time->advance(60);
-        invariant(
-            await $limit->allow('read:/rate', 1, 60),
-            'Next window starts fresh',
-        );
         $factory = \App\userFactory()->state($row ==> {
             $row['name'] = 'Test user';
             return $row;

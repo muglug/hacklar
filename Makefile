@@ -126,7 +126,6 @@ test-sqlite: hhbc
 	DB_CONNECTION=sqlite LARA_GROUP_ROUTE_TRANSPORT=database "$(HHVM_BIN)" $(HHBC_FLAGS) tests/job_group_routes.hack
 	DB_CONNECTION=sqlite LARA_NESTED_MEMBER_TRANSPORT=database "$(HHVM_BIN)" $(HHBC_FLAGS) tests/nested_job_groups.hack
 	DB_CONNECTION=sqlite "$(HHVM_BIN)" $(HHBC_FLAGS) tests/cache.hack
-	DB_CONNECTION=sqlite "$(HHVM_BIN)" $(HHBC_FLAGS) tests/rate_buckets.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/head.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/vite_assets.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/features.hack
@@ -313,7 +312,6 @@ test-mysql: hhbc
 	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/model_upserts.hack
 	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/model_lookup.hack
 	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/cache.hack
-	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/rate_buckets.hack
 	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/schedule_lifecycle.hack
 	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/job_groups.hack
 	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/job_models.hack
@@ -339,7 +337,6 @@ test-redis: hhbc
 	DB_CONNECTION=sqlite TEST_QUEUE_TIMEOUT_REDIS=1 "$(HHVM_BIN)" $(HHBC_FLAGS) tests/queue_worker_timeouts.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/redis_throttle.hack
 	TEST_CACHE_REDIS=1 "$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/CacheRedisStoreTest.hack
-	TEST_RATE_BUCKETS_REDIS=1 "$(HHVM_BIN)" $(HHBC_FLAGS) tests/rate_buckets.hack
 	DB_CONNECTION=sqlite LARA_GROUP_ROUTE_TRANSPORT=redis "$(HHVM_BIN)" $(HHBC_FLAGS) tests/job_group_routes.hack
 	DB_CONNECTION=sqlite LARA_NESTED_MEMBER_TRANSPORT=redis "$(HHVM_BIN)" $(HHBC_FLAGS) tests/nested_job_groups.hack
 

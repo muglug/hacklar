@@ -1248,10 +1248,6 @@ function commands(
                 : "off\n",
         );
     });
-    $console->interactive('rate-limit:prune', 0, 0, async ($_, $io) ==> {
-        $removed = await (new \Hacklar\RateLimiter($db))->prune();
-        await $io->line((string)$removed);
-    });
     $console->command('auth:prune', 0, 0, async $_ ==> {
         foreach (
             vec[

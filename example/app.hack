@@ -105,12 +105,6 @@ function migrations(
                 ],
             ),
             shape(
-                'id' => '005_limits',
-                'statements' => vec[Hacklar\Sql::raw(
-                    'CREATE TABLE IF NOT EXISTS lara_limits (id CHAR(64) PRIMARY KEY, window_start BIGINT NOT NULL, hits BIGINT NOT NULL)',
-                )],
-            ),
-            shape(
                 'id' => '006_work',
                 'statements' => vec[
                     checkpointTable(),
@@ -568,11 +562,6 @@ function application(
                 $driver ==> $s->get<\Illuminate\Cache\CacheManager>()->driver($driver),
             ),
         );
-        $services->singleton<\Hacklar\RateLimiter>($s ==> {
-            $driver = setting('RATE_LIMIT_STORE', 'database');
-            invariant($driver === 'database' || $driver === 'redis', 'Unknown rate limit store');
-            return new \Hacklar\RateLimiter($driver === 'redis' ? redis() : $db, $s->get<Hacklar\Clock>());
-        });
         $services->singleton<\Illuminate\Cache\RateLimiter>(
             $s ==> new \Illuminate\Cache\RateLimiter(
                 $s->get<\Illuminate\Cache\Repository>(),

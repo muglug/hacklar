@@ -52,9 +52,7 @@ For asynchronous policies, define an `Ability<TUser, TResource>`. Its callback r
 
 ## Rate limiting
 
-Sign-in uses replenishing token buckets on SQL by default. Set `RATE_LIMIT_STORE=redis` to share buckets through Redis. Pass a vector of quotas shaped as `shape('maximum' => 15, 'seconds' => 300)` to `RateLimiter::check`, `consume`, `clear`, or `throttleBuckets`. Each quota refills steadily. A successful consume spends one token from every quota, and a rejected consume leaves the whole group intact. Checks read available capacity, and clear resets the selected key and quota set. Middleware returns remaining-quota headers and `Retry-After` on rejection.
-
-`RateLimiter::throttle`, `hit`, and `allow` retain the fixed-window counter API. Run `rate-limit:prune` to remove expired SQL token buckets. Redis expires full buckets automatically.
+Sign-in is throttled with Laravel's `Illuminate\Cache\RateLimiter` over the default cache store: 15 attempts per address every five minutes, after which the login route responds 429 with `Retry-After` and `X-RateLimit-*` headers. Account emails are limited to 20 requests per address every five minutes and 3 messages per address and action every 15 minutes. Point the cache at Redis (`CACHE_STORE=redis`) to share counters between servers; expired counters disappear with their cache entries, so there is nothing to prune. Routes can use Laravel's `ThrottleRequests` middleware with `RateLimiter::for()` named limits.
 
 Use `Illuminate\Routing\Middleware\ThrottleRequestsWithRedis` with the core `Illuminate\Cache\RateLimiter` and a `RedisManager` for atomic fixed-window route throttling. Use `using($name)` for a named limiter or `with($maxAttempts, $decayMinutes, $prefix)` for an inline limit.
 

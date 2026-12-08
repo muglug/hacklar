@@ -630,16 +630,6 @@ async function laravel_parity_tests(): Awaitable<void> {
         );
 
         $clock = new \Hacklar\Clock('UTC', 119);
-        $limiter = new \Hacklar\RateLimiter($db, $clock);
-        $first = await $limiter->hit('parity.window', 1, 60);
-        $clock->advance(1);
-        $second = await $limiter->hit('parity.window', 1, 60);
-        invariant(
-            $first->allowed() &&
-                !$second->allowed() &&
-                $second->retryAfter === 59,
-            'Rate limits decay from the first hit rather than an epoch boundary',
-        );
         $canonical = new Cache\RateLimiter(
             new Cache\Repository(new Cache\DatabaseStore($db, 'cache')),
             $clock,

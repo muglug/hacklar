@@ -75,13 +75,6 @@ async function redis_tests(): Awaitable<void> {
     );
     await cache_contract($cache);
     await cache_maintenance_contract($cache);
-    $clock = new Hacklar\Clock('UTC', 120);
-    $quota = new \Hacklar\RateLimiter($redis, $clock);
-    invariant(await $quota->allow('limited', 1, 1), 'First Redis quota slot');
-    invariant(!(await $quota->allow('limited', 1, 1)), 'Redis quota exhausted');
-    await \HH\Asio\usleep(1100000);
-    $clock->advance(1);
-    invariant(await $quota->allow('limited', 1, 1), 'New Redis quota window');
     $connections->add('session-fixture', $redis);
     $services = new \Illuminate\Container\Container();
     $services->instance<\Illuminate\Redis\RedisManager>($connections);

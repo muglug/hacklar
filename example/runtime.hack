@@ -457,14 +457,22 @@ function runtimeRoutes(
         if ($form) Hacklar\FormToken::verify($r);
         else if (($r->headers['x-lara-login'] ?? '') !== '1')
             throw new Hacklar\HttpError(403, 'Login header required');
-        $limiter = $services->get<\Hacklar\RateLimiter>();
-        $limit = await $limiter->consume(
-            'login:'.$r->remoteAddress,
-            vec[
-                shape('maximum' => 15, 'seconds' => 300),
-            ],
-        );
-        $limit->enforce('Too many login attempts');
+        $limiter = $services->get<\Illuminate\Cache\RateLimiter>();
+        $limitKey = 'login:'.$r->remoteAddress;
+        if (await $limiter->tooManyAttempts($limitKey, 15)) {
+            throw new \Illuminate\Http\Exceptions\ThrottleRequestsException(
+                'Too many login attempts',
+                null,
+                dict[
+                    'Retry-After' =>
+                        (string)(await $limiter->availableIn($limitKey)),
+                    'X-RateLimit-Limit' => '15',
+                    'X-RateLimit-Remaining' => '0',
+                ],
+            );
+        }
+        await $limiter->hit($limitKey, 300);
+        $remaining = await $limiter->remaining($limitKey, 15);
         $input = $r->array();
         $password = $input['password'] ?? null;
         $remember = ($input['remember'] ?? false) === true ||
@@ -500,8 +508,8 @@ function runtimeRoutes(
             $response->body = '';
             $response->headers['Location'] = $auth->intended($r, '/me');
         }
-        $response->headers =
-            \HH\Lib\Dict\merge($response->headers, $limit->headers());
+        $response->headers['X-RateLimit-Limit'] = '15';
+        $response->headers['X-RateLimit-Remaining'] = (string)$remaining;
         return $response;
     });
     $routes->addRoute(

@@ -73,6 +73,7 @@ function accountRoutes(
     \Illuminate\Session\Middleware\StartSession $sessions,
     (function(): Hacklar\JobQueue) $resolveQueue,
     (function(): Hacklar\MailDelivery) $resolveMail,
+    \Illuminate\Cache\RateLimiter $limiter,
 ): void {
     $accounts = new Hacklar\Accounts($db);
     $verification = new \Illuminate\Auth\Middleware\EnsureEmailIsVerified(
@@ -281,22 +282,13 @@ function accountRoutes(
                 else if (($request->headers['x-lara-login'] ?? '') !== '1')
                     throw new Hacklar\HttpError(403, 'Login header required');
                 $email = Hacklar\Accounts::email($request->input('email'));
-                $limiter = new \Hacklar\RateLimiter($db);
-                if (
-                    !await $limiter->allow(
-                        'account-request:'.$request->remoteAddress,
-                        20,
-                        300,
-                    )
-                )
+                $requestKey = 'account-request:'.$request->remoteAddress;
+                if (await $limiter->tooManyAttempts($requestKey, 20))
                     throw new Hacklar\HttpError(429, 'Too many requests');
-                if (
-                    await $limiter->allow(
-                        'account-email:'.(string)$action.':'.$email,
-                        3,
-                        900,
-                    )
-                ) {
+                await $limiter->hit($requestKey, 300);
+                $emailKey = 'account-email:'.(string)$action.':'.$email;
+                if (!await $limiter->tooManyAttempts($emailKey, 3)) {
+                    await $limiter->hit($emailKey, 900);
                     await $resolveQueue()->push(
                         'account.'.(string)$action,
                         $email,
