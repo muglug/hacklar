@@ -1,0 +1,43 @@
+namespace {{ namespace }};
+
+use type Illuminate\Container\Container;
+use type Illuminate\Contracts\Mail\Attachable;
+use type Illuminate\Mail\Mailable;
+use type Illuminate\Mail\Mailables\{Content, Envelope};
+use type Illuminate\View\Factory;
+
+final class {{ class }} extends Mailable {
+    // Create a new message instance.
+    public function __construct() {}
+
+    // Get the message envelope.
+    <<__Override>>
+    public function envelope(): Envelope {
+        return new Envelope(
+            null,
+            vec[],
+            vec[],
+            vec[],
+            vec[],
+            '{{ subject }}',
+        );
+    }
+
+    // Get the message content definition: the body is the named view,
+    // rendered through the view factory with the view data.
+    <<__Override>>
+    public function content(): Content {
+        return new Content(
+            async $data ==> await Container::getInstance()
+                ->get<Factory>()
+                ->make('{{ view }}', $data)
+                ->render(),
+        );
+    }
+
+    // Get the attachments for the message.
+    <<__Override>>
+    public function attachments(): vec<Attachable> {
+        return vec[];
+    }
+}

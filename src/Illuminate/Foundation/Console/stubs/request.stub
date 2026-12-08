@@ -1,0 +1,21 @@
+namespace {{ namespace }};
+
+use type Illuminate\Foundation\Http\FormRequest;
+use type Illuminate\Http\Request;
+
+// The type parameter is the validated input that validate() returns.
+final class {{ class }} extends FormRequest<dict<arraykey, mixed>> {
+    // Determine if the user is authorized to make this request.
+    <<__Override>>
+    public async function authorize(Request $request): Awaitable<bool> {
+        return false;
+    }
+
+    // Validate the request and return its input.
+    <<__Override>>
+    public function validate(Request $request): dict<arraykey, mixed> {
+        $validator = $this->getValidatorInstance($request);
+        // $validator->field('name', vec[Validator::required()]);
+        return $validator->validate();
+    }
+}

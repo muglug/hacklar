@@ -1,0 +1,22 @@
+namespace {{ namespace }};
+
+use type HackCompat\Validation\HasImplicitFlag;
+use type Illuminate\Contracts\Validation\{
+    ValidationFailCallback,
+    ValidationRule,
+};
+
+// An implicit rule: it runs even when the attribute is missing or empty.
+final class {{ class }} implements ValidationRule, HasImplicitFlag {
+    // Indicates whether the rule should be implicit.
+    public function implicit(): bool {
+        return true;
+    }
+
+    // Run the validation rule.
+    public function validate(
+        string $attribute,
+        mixed $value,
+        ValidationFailCallback $fail,
+    ): void {}
+}

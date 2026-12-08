@@ -1,0 +1,15 @@
+namespace {{ namespace }};
+
+use type Hacklar\JobHandler;
+
+// Job middleware: pass ($payload, $next) ==> (new {{ class }}())->handle(
+// $payload, $next) in the middleware list of JobQueue::register().
+final class {{ class }} {
+    // Process the queued job.
+    public async function handle(
+        string $payload,
+        JobHandler $next,
+    ): Awaitable<void> {
+        await $next($payload);
+    }
+}

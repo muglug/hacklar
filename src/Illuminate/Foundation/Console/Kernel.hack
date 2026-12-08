@@ -164,10 +164,29 @@ final class Kernel implements KernelContract {
     }
 
     // Laravel's closure command: any number of arguments.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function command(
         string $signature,
         (function(vec<string>): Awaitable<void>) $callback,
-    ): void {
-        $this->getArtisan()->command($signature, 0, \PHP_INT_MAX, $callback);
+    ): ClosureCommand {
+        $command = new ClosureCommand($signature, $callback);
+        $command->register($this->getArtisan());
+        return $command;
+    }
+
+    // Queue the given console command; resolves to the delivery ID. The
+    // worker must register QueuedCommand with its job queue.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function queue(
+        string $command,
+        vec<string> $parameters = vec[],
+    ): Awaitable<string> {
+        $app = $this->app;
+        invariant($app is nonnull, 'Queueing a command needs the application');
+        return $app->make<\Illuminate\Contracts\Bus\QueueingDispatcher>()
+            ->dispatchToQueue(
+                (new QueuedCommand(Vec\concat(vec[$command], $parameters)))
+                    ->toQueuedCommand(),
+            );
     }
 }

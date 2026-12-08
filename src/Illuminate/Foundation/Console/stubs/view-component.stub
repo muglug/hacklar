@@ -1,0 +1,15 @@
+namespace {{ namespace }};
+
+use type Illuminate\View\Component;
+use type Illuminate\View\Concerns\ComponentView;
+
+final class {{ class }} extends Component {
+    // Create a new component instance.
+    public function __construct() {}
+
+    // Get the view / contents that represent the component.
+    <<__Override>>
+    public function render(): ComponentView {
+        return '{{ view }}';
+    }
+}

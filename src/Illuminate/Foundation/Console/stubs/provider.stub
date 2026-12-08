@@ -1,0 +1,14 @@
+namespace {{ namespace }};
+
+use type Illuminate\Support\ServiceProvider;
+
+// Add it to the application's providers, such as withProviders().
+final class {{ class }} extends ServiceProvider {
+    // Register services.
+    <<__Override>>
+    public function register(): void {}
+
+    // Bootstrap services.
+    <<__Override>>
+    public function boot(): void {}
+}

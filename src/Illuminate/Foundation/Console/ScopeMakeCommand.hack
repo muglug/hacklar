@@ -1,0 +1,33 @@
+namespace Illuminate\Foundation\Console;
+
+use type Hacklar\OptionType;
+
+/**
+ * Laravel's make:scope. Scopes are generic over the model's field enum
+ * and class, so the stub keeps them as type parameters.
+ */
+final class ScopeMakeCommand extends \Illuminate\Console\GeneratorCommand {
+    protected string $type = 'Scope';
+
+    public function getName(): string {
+        return 'make:scope';
+    }
+
+    <<__Override>>
+    protected function getOptions(): dict<string, OptionType> {
+        return dict['force' => OptionType::FLAG];
+    }
+
+    // Get the stub file for the generator.
+    protected function getStub(): string {
+        return $this->resolveStubPath('/stubs/scope.stub');
+    }
+
+    // Get the default namespace for the class.
+    <<__Override>>
+    protected function getDefaultNamespace(string $rootNamespace): string {
+        return \is_dir($this->laravel->path('Models'))
+            ? $rootNamespace.'\\Models\\Scopes'
+            : $rootNamespace.'\\Scopes';
+    }
+}

@@ -1,0 +1,11 @@
+namespace {{ namespace }};
+
+// A job that runs synchronously: pass its handle() to the bus
+// dispatcher's dispatchNow() or call it directly.
+final class {{ class }} {
+    // Create a new job instance.
+    public function __construct() {}
+
+    // Execute the job.
+    public async function handle(): Awaitable<void> {}
+}

@@ -1,0 +1,8 @@
+namespace {{ namespace }};
+
+// A policy: implement HackCompat\Auth\Policy for the model it governs and
+// register it with the gate.
+final class {{ class }} {
+    // Create a new policy instance.
+    public function __construct() {}
+}

@@ -40,6 +40,7 @@ final class ApplicationBuilder {
 
     public function withPackageManifest(PackageManifest $manifest): this {
         $this->app->configurePackageProviders($manifest->providers());
+        $this->app->instance<PackageManifest>($manifest);
         return $this;
     }
 

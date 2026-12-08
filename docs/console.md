@@ -22,6 +22,28 @@ Subscribe through the console application's `events()` dispatcher to receive `Co
 
 Generate an application job with `bin/scaffold job SendInvoice` or a console command with `bin/scaffold command ImportPeople`. The CLI equivalents are `make:job CLASS` and `make:command CLASS`. Edit the generated handler and rebuild HHBC. Its registration lives in a generated manifest so a worker can resolve a new job in authoritative mode. After adding or removing classes manually, run `bin/scaffold --refresh`.
 
+## Framework commands
+
+The application registers Laravel's Foundation commands on its console application through `HackCompat\Foundation\FoundationCommands`, which stands in for `ArtisanServiceProvider`. Commands are constructed directly, as Hack cannot build them from class names. The example app replaces the console application with its own command registry.
+
+Operational commands: `about` (`--only`, `--json`; add sections with `AboutCommand::add`), `env`, `key:generate` (`--show`, `--force`), `storage:link` and `storage:unlink` (links from the `filesystems.links` config value, else `public/storage`), `optimize` and `optimize:clear` (they run the registered tasks, including providers' `optimizes()` entries), `config:clear`, `config:show`, `clear-compiled`, `view:clear`, `package:discover`, `stub:publish`, `lang:publish`, `route:list` and `serve`. `serve` starts HHVM's built-in server with `--host` and `--port`. `route:list` supports `--json`, the filters, `--sort` and `--reverse`. With `-v` it lists the middleware names and with `-vv` the resolved middleware classes. Its path column is always null, because closures are not reflected.
+
+Not available: `config:cache` and `config:publish` (configuration is typed per service, with no config files), `route:cache`/`route:clear` (routes are closures), `event:list`/`event:cache`/`event:clear` (events go through typed dispatchers, with no global listener map), `view:cache` (no Blade), `docs` and `channel:list`.
+
+`Kernel::command()` returns a `ClosureCommand` (`purpose()`, `describe()`, `schedule()`). `Kernel::queue()` dispatches a `QueuedCommand`, the job `illuminate.queued-command`, which runs the command on a worker. Register the job with `QueuedCommand::register($jobs, $kernel)`.
+
+### Generators
+
+`Illuminate\Console\GeneratorCommand` writes `.hack` files under the app path. The namespace comes from the `composer.json` PSR-4 map, or `App\` without one. Stubs are in `src/Illuminate/Foundation/Console/stubs`, and a `stubs/` directory in the application overrides them (`stub:publish` copies them there). Generators: `make:cast` (`--inbound`), `make:class` (`--invokable` adds `handle()`), `make:command` (`--command`), `make:component` (`--inline`, `--view`, `--path`), `make:enum` (`--string`, `--int`; string-backed by default), `make:event`, `make:exception` (`--render`, `--report`), `make:interface`, `make:job` (`--sync`), `make:job-middleware`, `make:listener` (`--event`, `--queued`), `make:mail` (`--view`), `make:model` (`--policy`), `make:observer` (`--model`), `make:policy` (`--model`), `make:provider`, `make:request`, `make:resource` (`--collection`), `make:rule` (`--implicit`), `make:scope`, `make:test` (`--unit`), `make:trait` and `make:view`. All accept `--force`, and most accept `--test`, which calls `make:test`.
+
+Hack differences:
+
+- Views are XHP classes. `make:view users.index` writes `resources/views/users/index.hack`, which declares `App\Views\Users\index`.
+- Queued jobs and listeners carry a `JOB` name for `JobQueue::register()`.
+- Policies take the gate's identity string as the user.
+- `make:model Post` writes the schema snapshot `database/schema/posts.sql` and a JSON sidecar that names the class, then runs `bin/models --table posts`. The process factory comes from the container when one is bound. Migration, factory, seeder, controller and pivot options are not ported.
+- Not ported: `make:notification` and `make:channel` (other areas), `make:config` (no config files), Markdown mail, and Pest.
+
 ## Testing commands
 
 `Testing\ConsoleCommand::run` executes the same command registry in process. Pass an argument vector and optional scripted input. The result captures stdout and stderr separately and supports exit-code and output assertions. Scripted secrets use HSL memory handles so tests can supply input without a terminal.

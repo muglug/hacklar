@@ -1,0 +1,29 @@
+namespace {{ namespace }};
+
+use type Illuminate\Console\{Application, Command, CommandInput};
+use type Hacklar\OptionType;
+
+final class {{ class }} extends Command {
+    // The console command name and its usage.
+    const string SIGNATURE = '{{ command }}';
+
+    // The console command description.
+    const string DESCRIPTION = 'Command description';
+
+    // Register the command with the console application.
+    public function register(Application $artisan): void {
+        $this->setApplication($artisan);
+        $artisan->options(
+            self::SIGNATURE,
+            0,
+            0,
+            dict<string, OptionType>[],
+            async $input ==> await $this->handle($input),
+        );
+    }
+
+    // Execute the console command.
+    public async function handle(CommandInput $input): Awaitable<void> {
+        $this->setInput($input);
+    }
+}

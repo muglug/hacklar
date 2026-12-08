@@ -1,0 +1,10 @@
+namespace {{ namespace }};
+
+// A unit test. Run its test_* methods from an entry point, or with the
+// application's test runner.
+final class {{ class }} {
+    // A basic unit test example.
+    public function test_example(): void {
+        invariant(true, 'The example test passes');
+    }
+}

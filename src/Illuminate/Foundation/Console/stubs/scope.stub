@@ -1,0 +1,14 @@
+namespace {{ namespace }};
+
+use type Illuminate\Database\Eloquent\{Builder, Scope};
+
+// A global scope. Add it with a model's addGlobalScope(new {{ class }}()),
+// or name the model's field enum and class in place of TFields and TModel
+// and implement Hacklar\ModelScopeProvider to use <<ScopedBy>>.
+final class {{ class }}<TFields, TModel> implements Scope<TFields, TModel> {
+    // Apply the scope to a given Eloquent query builder.
+    public function apply(
+        Builder<TFields, TModel> $builder,
+        TModel $model,
+    ): void {}
+}

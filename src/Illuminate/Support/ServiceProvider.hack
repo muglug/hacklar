@@ -141,4 +141,33 @@ abstract class ServiceProvider {
     public static function publishableGroups(): vec<string> {
         return Vec\keys(self::$publishGroups);
     }
+
+    // The commands optimize and optimize:clear run for packages, by key.
+    public static dict<string, string> $optimizeCommands = dict[];
+    public static dict<string, string> $optimizeClearCommands = dict[];
+
+    // Register commands that should run on "optimize" or "optimize:clear".
+    // The key defaults to the provider's class name without its namespace
+    // and "ServiceProvider", in kebab case.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function optimizes(
+        ?string $optimize = null,
+        ?string $clear = null,
+        ?string $key = null,
+    ): void {
+        if ($key is null) {
+            $class = \HH\Lib\Str\split(nameof static, '\\');
+            $base = $class[C\count($class) - 1];
+            $key = \HH\Lib\Str\trim(\HH\Lib\Str\lowercase(
+                Str::kebab(Str::before($base, 'ServiceProvider')),
+            ));
+            if ($key === '') $key = $base;
+        }
+
+        if ($optimize is nonnull && $optimize !== '')
+            self::$optimizeCommands[$key] = $optimize;
+
+        if ($clear is nonnull && $clear !== '')
+            self::$optimizeClearCommands[$key] = $clear;
+    }
 }

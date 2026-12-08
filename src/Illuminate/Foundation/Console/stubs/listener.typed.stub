@@ -1,0 +1,14 @@
+namespace {{ namespace }};
+
+use type {{ eventNamespace }};
+
+// Register it with $events->listen(
+//     $event ==> (new {{ class }}())->handle($event),
+// ) on the Illuminate\Events\Dispatcher<{{ event }}>.
+final class {{ class }} {
+    // Create the event listener.
+    public function __construct() {}
+
+    // Handle the event.
+    public async function handle({{ event }} $event): Awaitable<void> {}
+}

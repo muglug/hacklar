@@ -1,0 +1,14 @@
+namespace {{ namespace }};
+
+use type {{ namespacedView }};
+use type HackCompat\View\Engines\XhpEngine;
+
+// A test for the {{ name }} view.
+final class {{ class }} {
+    // The view renders.
+    public async function test_it_can_render(): Awaitable<void> {
+        $contents = await XhpEngine::renderNode(<{{ view }} />);
+
+        invariant($contents !== '', 'The view renders');
+    }
+}

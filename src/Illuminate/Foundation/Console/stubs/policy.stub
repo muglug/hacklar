@@ -1,0 +1,56 @@
+namespace {{ namespace }};
+
+use type {{ namespacedModel }};
+use type HackCompat\Auth\{Policy, PolicyDefaults};
+use type Illuminate\Auth\Access\AuthorizationDecision;
+
+// Register it with $gate->policy({{ model }}::class, new {{ class }}()).
+// The user is the identity string the gate resolves.
+final class {{ class }} implements Policy<{{ model }}> {
+    use PolicyDefaults;
+
+    // The policy methods by ability name.
+    public function abilities(
+    ): dict<string, (function(string, {{ model }}): AuthorizationDecision)> {
+        return dict[
+            'view' => (string $user, {{ model }} ${{ modelVariable }}) ==>
+                $this->view($user, ${{ modelVariable }}),
+            'update' => (string $user, {{ model }} ${{ modelVariable }}) ==>
+                $this->update($user, ${{ modelVariable }}),
+            'delete' => (string $user, {{ model }} ${{ modelVariable }}) ==>
+                $this->delete($user, ${{ modelVariable }}),
+            'restore' => (string $user, {{ model }} ${{ modelVariable }}) ==>
+                $this->restore($user, ${{ modelVariable }}),
+            'forceDelete' => (string $user, {{ model }} ${{ modelVariable }}) ==>
+                $this->forceDelete($user, ${{ modelVariable }}),
+        ];
+    }
+
+    // Determine whether the user can view the model.
+    public function view(string $user, {{ model }} ${{ modelVariable }}): bool {
+        return false;
+    }
+
+    // Determine whether the user can update the model.
+    public function update(string $user, {{ model }} ${{ modelVariable }}): bool {
+        return false;
+    }
+
+    // Determine whether the user can delete the model.
+    public function delete(string $user, {{ model }} ${{ modelVariable }}): bool {
+        return false;
+    }
+
+    // Determine whether the user can restore the model.
+    public function restore(string $user, {{ model }} ${{ modelVariable }}): bool {
+        return false;
+    }
+
+    // Determine whether the user can permanently delete the model.
+    public function forceDelete(
+        string $user,
+        {{ model }} ${{ modelVariable }},
+    ): bool {
+        return false;
+    }
+}

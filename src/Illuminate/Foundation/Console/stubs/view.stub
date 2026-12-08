@@ -1,0 +1,13 @@
+namespace {{ namespace }};
+
+use namespace Facebook\XHP\Core;
+use type Facebook\XHP\HTML\div;
+
+// The {{ name }} view. Register it with the view registry:
+// $views->xhp('{{ name }}', $data ==> <{{ class }} />);
+final xhp class {{ class }} extends Core\element {
+    <<__Override>>
+    protected async function renderAsync(): Awaitable<Core\node> {
+        return <div />;
+    }
+}

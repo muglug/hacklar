@@ -1,0 +1,15 @@
+namespace {{ namespace }};
+
+use type Illuminate\Http\Request;
+use type Illuminate\Http\Resources\Json\JsonResource;
+
+final class {{ class }} extends JsonResource {
+    // The type of the wrapped resource.
+    const type TResource = mixed;
+
+    // Transform the resource into an array.
+    <<__Override>>
+    public function toArray(Request $request): mixed {
+        return parent::toArray($request);
+    }
+}

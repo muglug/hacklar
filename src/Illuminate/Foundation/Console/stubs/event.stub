@@ -1,0 +1,7 @@
+namespace {{ namespace }};
+
+// Dispatch the event through an Illuminate\Events\Dispatcher<{{ class }}>.
+final class {{ class }} {
+    // Create a new event instance.
+    public function __construct() {}
+}

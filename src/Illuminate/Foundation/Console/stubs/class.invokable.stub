@@ -1,0 +1,10 @@
+namespace {{ namespace }};
+
+final class {{ class }} {
+    // Create a new class instance.
+    public function __construct() {}
+
+    // Invoke the class. Hack does not call objects, so the invokable
+    // method is handle().
+    public function handle(): void {}
+}

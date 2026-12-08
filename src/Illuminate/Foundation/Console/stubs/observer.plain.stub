@@ -1,0 +1,7 @@
+namespace {{ namespace }};
+
+// A model observer: implement Hacklar\ModelObserverProvider and attach it
+// to a model with <<ObservedBy({{ class }}::class)>>.
+final class {{ class }} {
+    //
+}

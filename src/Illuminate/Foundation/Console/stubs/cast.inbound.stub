@@ -1,0 +1,17 @@
+namespace {{ namespace }};
+
+use type Illuminate\Contracts\Database\Eloquent\CastsAttributes;
+
+// An inbound cast: it transforms values as they are set and leaves stored
+// values unchanged when they are read.
+final class {{ class }} implements CastsAttributes<string, string> {
+    // Read the stored value unchanged.
+    public function get(string $value): string {
+        return $value;
+    }
+
+    // Prepare the given value for storage.
+    public function set(string $value)[]: string {
+        return $value;
+    }
+}

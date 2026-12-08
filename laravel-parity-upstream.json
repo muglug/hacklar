@@ -427,6 +427,14 @@
       "git_blob": "f1b6b43f76026cf79f0506c0875cb7d0e78310d0",
       "sha256": "9a7d6af9548b86c148a14216ed4251831be448b34f714339c130ba6b1f09155e"
     },
+    "src/Illuminate/Console/Concerns/CreatesMatchingTest.php": {
+      "git_blob": "cf2f33f323c4a7e518278c70c5f5a679ea529a99",
+      "sha256": "16ffb9b2395e3a52b9039df15207c1e0ab5c57774c0e446430e1779712f23229"
+    },
+    "src/Illuminate/Console/Concerns/FindsAvailableModels.php": {
+      "git_blob": "e2a81e62b4f0e81328bc295354cdff3f55bf448a",
+      "sha256": "da99920728039fbf837cbe5893cc84efa91dafc9a7a237c9fcd5529dc736c44a"
+    },
     "src/Illuminate/Console/Concerns/HasParameters.php": {
       "git_blob": "70969d4b0711117f05f7326a59d2e993622b3f02",
       "sha256": "c742ab61aea375c877316a5570d1d44fb0c27a8d4e53c7795e2dcb6f3ff19bc3"
@@ -442,6 +450,10 @@
     "src/Illuminate/Console/Concerns/PromptsForMissingInput.php": {
       "git_blob": "790f11cbd8e0679a6e5b5d7f1dd0ee3198b529a5",
       "sha256": "8c0c476b208b3491c202d05f706a12d8c34d63d958bbdc53b5cad287fcf2368e"
+    },
+    "src/Illuminate/Console/ConfirmableTrait.php": {
+      "git_blob": "3a40cbb8436ae13f40c3e98ef42b8194461c4456",
+      "sha256": "263058bb8e912eed3f4b704031d0a12201d5ff4cc434921c24f8aa0fb747a25d"
     },
     "src/Illuminate/Console/Contracts/NewLineAware.php": {
       "git_blob": "0a21d27d5ff2ddf68b0e235ac0c3089b4a3c52ce",
@@ -482,6 +494,10 @@
     "src/Illuminate/Console/Events/ScheduledTaskStarting.php": {
       "git_blob": "52a34c7746b4a48c182d3d0b09f89ec6f47af30f",
       "sha256": "3e24d813a74ac1ed3a531c5c6bb08f3aa9223cf3bac4ac13357ef8ecf31c8c79"
+    },
+    "src/Illuminate/Console/GeneratorCommand.php": {
+      "git_blob": "eba3676bb1b4fe063ca9c4d83e2dbac1af88c2ae",
+      "sha256": "30602de746d33cf0e37f7e438e34953db5b7e6156dc4c6ddfe3573798a87462f"
     },
     "src/Illuminate/Console/OutputStyle.php": {
       "git_blob": "2b08d605e7b1d9a98d4c0a56d3b1641cd2d6a01a",
@@ -762,6 +778,10 @@
     "src/Illuminate/Contracts/Console/Kernel.php": {
       "git_blob": "842f5a6a954715033bfa0975a2e65316bca8024f",
       "sha256": "5fe2291c18ff52a202ac9a3124b7ac541b1d50363ece756a22c1639c20d9b697"
+    },
+    "src/Illuminate/Contracts/Console/PromptsForMissingInput.php": {
+      "git_blob": "ccac1edac9238044fbee2078d3537f007fea3615",
+      "sha256": "f7f3e5a64f1a7dde4dfb21a9ae8abb1b4cc941e4792f836e84c2616a5fa94d5d"
     },
     "src/Illuminate/Contracts/Container/Container.php": {
       "git_blob": "e09b4764786b35e25f04b5a942f643142b7d166c",
@@ -1487,13 +1507,169 @@
       "git_blob": "edf11b5bf4adc5676343575da803665a202e66ef",
       "sha256": "d68e340238f763a58e3087538765a38c72632a3ccf3ec60749f4ec473688640a"
     },
+    "src/Illuminate/Foundation/Console/AboutCommand.php": {
+      "git_blob": "9eb6f1324baf2b4c8c92abadec872effed31abcf",
+      "sha256": "31f27d0bb6debdbe6e0d6c98bfff48223746a6855b8bd54c4306f650635dbd8b"
+    },
+    "src/Illuminate/Foundation/Console/CastMakeCommand.php": {
+      "git_blob": "99ce44d4afe4bee04cb4d8a6e65ddc85536f463f",
+      "sha256": "a2905b1f7bb68585b9c9dc50a362ebcb676d32201b2dd18c347f661f27965bb2"
+    },
+    "src/Illuminate/Foundation/Console/ClassMakeCommand.php": {
+      "git_blob": "e62968d01d041508afb28535d2e810e6906a013e",
+      "sha256": "a14576c1fc2a68e4602a9623f7b8639113a2b061c841c8cff3c6d98c57f36e60"
+    },
+    "src/Illuminate/Foundation/Console/ClearCompiledCommand.php": {
+      "git_blob": "f9a8fe05ccd3f6032be16e05c83183436c4ffac3",
+      "sha256": "aee93d353c7e99ec1dd07963e902ad909cdd32c6def23cfeafbe8ed44f0ad005"
+    },
+    "src/Illuminate/Foundation/Console/ClosureCommand.php": {
+      "git_blob": "f781ba44d2eae8af913ff0e0e0420249a7e6918a",
+      "sha256": "fc397dfd892c580544611ff51f45d9dc4abbaf672ac6e149efcd70a77b666e0a"
+    },
+    "src/Illuminate/Foundation/Console/ComponentMakeCommand.php": {
+      "git_blob": "3494ec100c82d696f64c0e47109f2c2fcf281621",
+      "sha256": "ac05fdfba32cebd9f94468ebe1f1813f52c7a90e1afe0819c01504c4d12e89d4"
+    },
+    "src/Illuminate/Foundation/Console/ConfigClearCommand.php": {
+      "git_blob": "661de6ee4116c6e59ee43bcbb76ee0448c3b3d77",
+      "sha256": "f0a6b07ebd2e48791ebbdb6a487095a735940ec63bc533046aac44afcecc8c81"
+    },
+    "src/Illuminate/Foundation/Console/ConfigShowCommand.php": {
+      "git_blob": "445f7236bcc7d5e42fe542c7cb04bbb6deca5d85",
+      "sha256": "212c128df4b1f2f0d885bbbf7a65789786287dc46064cb05c26823c23a37cdb4"
+    },
+    "src/Illuminate/Foundation/Console/ConsoleMakeCommand.php": {
+      "git_blob": "af9aece2b164337710c514d6591c42c05e009fe8",
+      "sha256": "27c7ba9e097ef694e0e04687d2c8aac173d613b5e5f25b4022b25071abccabfe"
+    },
     "src/Illuminate/Foundation/Console/DownCommand.php": {
       "git_blob": "b0c0b4732ac69536a06b88d03740eca1e7b6d179",
       "sha256": "7eea01acc09dfba894e7210b7b69868f15c9912aa263e8c88a23606d3aedeb68"
     },
+    "src/Illuminate/Foundation/Console/EnumMakeCommand.php": {
+      "git_blob": "d4903314ca5f6d6d8abb00755bd458671b573869",
+      "sha256": "3e5d3cb5b81655b9ff30a23c5e6f82d5432c7c38538899e5a1a204eb26fa7696"
+    },
+    "src/Illuminate/Foundation/Console/EnvironmentCommand.php": {
+      "git_blob": "e08e04bc165a5d396b5d1e56e93c1f1e49a078bb",
+      "sha256": "bcedda18b4ba0ff3474684eb7245449233187f6fb62fcc6e722887ff0e35e02f"
+    },
+    "src/Illuminate/Foundation/Console/EventMakeCommand.php": {
+      "git_blob": "44c0244f460bd573125c0f4eae513e7bec7d440c",
+      "sha256": "1a964ad88e7ecfb020ed83a9308cb40ab8879f03994e2cc792775ac7cf1d0b09"
+    },
+    "src/Illuminate/Foundation/Console/ExceptionMakeCommand.php": {
+      "git_blob": "02f5b9e489ade8051b4918ef715d5e048df4588a",
+      "sha256": "eb9c731b8ac0f90d20e4f1687e559ce2c70fb77df00c5fef46464a1457d7d7f8"
+    },
+    "src/Illuminate/Foundation/Console/InterfaceMakeCommand.php": {
+      "git_blob": "8d7858da73f3c881143eef094393a60fd0d18eb9",
+      "sha256": "bd987ea753a033602e80d5cc63e961c4887ad853fa6a53d2c0ab7f972d78131c"
+    },
+    "src/Illuminate/Foundation/Console/JobMakeCommand.php": {
+      "git_blob": "d3de12fa38166c396c5af3e4661b8ea4875183b7",
+      "sha256": "cd71b48e3efb62acf35fb8300a5fd31d461eaee7b8662ba05361a484377e6c14"
+    },
+    "src/Illuminate/Foundation/Console/JobMiddlewareMakeCommand.php": {
+      "git_blob": "c2881da45c96754e782cc53c6ba8823819785cf0",
+      "sha256": "24efa642ebc63dcec4a6dfa63638572c8b6a593696b2394c16603b8d33152f6a"
+    },
     "src/Illuminate/Foundation/Console/Kernel.php": {
       "git_blob": "ba2671110d60b475ba861c3decd6853cb72758f6",
       "sha256": "f375ca95a332af4ab9d503e805d834249c7a1ff66437ef865d4c7caa36d2f84d"
+    },
+    "src/Illuminate/Foundation/Console/KeyGenerateCommand.php": {
+      "git_blob": "14b1b8eb7b8712f3569f78899f4654bcfe02344c",
+      "sha256": "ac3cc68a252994dbbd4dd2d3b575d6009a57847f1fe1b98fc0214185910e4650"
+    },
+    "src/Illuminate/Foundation/Console/LangPublishCommand.php": {
+      "git_blob": "83a1ca551a8b17e4f9879a1e8bf47d48b66731b1",
+      "sha256": "0d009e8c5530716a294fc1b919d6d5be81ecfec07af2c361dbf91bce71800806"
+    },
+    "src/Illuminate/Foundation/Console/ListenerMakeCommand.php": {
+      "git_blob": "718c27aad387831a14e113efbded5fed3c982ff0",
+      "sha256": "58bb9409bba340b09cbe15032714105569690600db14d844efc84dfe92e487ef"
+    },
+    "src/Illuminate/Foundation/Console/MailMakeCommand.php": {
+      "git_blob": "5f2aa92170299bb8cc941604a5762b641ef7a458",
+      "sha256": "ebfa6aa8227269dedeff749c1f17b196bb91bcb077e37dc728cb7038ec1253f8"
+    },
+    "src/Illuminate/Foundation/Console/ModelMakeCommand.php": {
+      "git_blob": "8f2e71fd938c2e51043a706278de5835d6a4db70",
+      "sha256": "4a1e76710265fcec3a239f98ad55467f45a98bd604a91b7132d3245b9b8539a0"
+    },
+    "src/Illuminate/Foundation/Console/ObserverMakeCommand.php": {
+      "git_blob": "20d8eaa91108211c2b7ce1fb27cabf39911caca4",
+      "sha256": "6dedbf189226447af6755ffa0185c180bd2282a328b4c621d646c4edb80c535f"
+    },
+    "src/Illuminate/Foundation/Console/OptimizeClearCommand.php": {
+      "git_blob": "8f50256604bcaa7fa88cbe20a6cc002f1ab727fc",
+      "sha256": "0b3dd0c003c8a45581aa324fb3d987dd9b7fa08efec20e9cc543f4ab351051a7"
+    },
+    "src/Illuminate/Foundation/Console/OptimizeCommand.php": {
+      "git_blob": "71b9c4a16b826125176d7b5e14f85a7f0d373653",
+      "sha256": "b55daf99dbf3fd698937186d51dabea36196257a3dd6f8ba2d855a55c287e11f"
+    },
+    "src/Illuminate/Foundation/Console/PackageDiscoverCommand.php": {
+      "git_blob": "2cf4a5f5669bd274261f4193fd8a2d35730f3e83",
+      "sha256": "03ff42ce7ad664de9de1c6f3bf353f51b9e09f228f28156bfc06b49588c22390"
+    },
+    "src/Illuminate/Foundation/Console/PolicyMakeCommand.php": {
+      "git_blob": "03c4a0bfde3e51e7f0aabb930315437437815cee",
+      "sha256": "4d7e190b7b1ab7a2fe77d4786fb5ff85b8a8f95975d5c2ccd3b3c21700d0dacb"
+    },
+    "src/Illuminate/Foundation/Console/ProviderMakeCommand.php": {
+      "git_blob": "ecba259bd86901b837c75d884dcd8232723c2758",
+      "sha256": "e18b988a03edd35d0334c1d17f15bf8bdcfa5a63248623bf9e53c5547cc20b86"
+    },
+    "src/Illuminate/Foundation/Console/QueuedCommand.php": {
+      "git_blob": "eef9cacc87541ead3e1ee957305ff0dcacd0b659",
+      "sha256": "41b11b2cf6644fdeb3662192a1bb4716009b9ac5c19e9e8d9d5514a7324cb04f"
+    },
+    "src/Illuminate/Foundation/Console/RequestMakeCommand.php": {
+      "git_blob": "d9bbea54ddbd6c2e9c47f2008d14b55270af628a",
+      "sha256": "4ae12221d2bd121b31512ffe18a4cc706ebf63755754dfe0d1fe7245ea332565"
+    },
+    "src/Illuminate/Foundation/Console/ResourceMakeCommand.php": {
+      "git_blob": "93802bff4685cf039905189df5443cb81c6dc742",
+      "sha256": "1094c8c199982f7f4684f8bab3242561d5beb0dd34ff810fed5c70b70b2d3464"
+    },
+    "src/Illuminate/Foundation/Console/RouteListCommand.php": {
+      "git_blob": "d0c222cc155a037cbab9c656f416a1f05e10a2f2",
+      "sha256": "67c163d224bed326051468a4ec3af1ffb4d7a073a9476aa7d7915e46eba48391"
+    },
+    "src/Illuminate/Foundation/Console/RuleMakeCommand.php": {
+      "git_blob": "5ff76d2e89490f9c1aa3c6fc8ec0c901b3572268",
+      "sha256": "c93387657c340c4aeace09d3bcf49f5d44dac939f54a8ef939686696fe759d03"
+    },
+    "src/Illuminate/Foundation/Console/ScopeMakeCommand.php": {
+      "git_blob": "15fed98522e9ba05219824f71e4c4fa0af587165",
+      "sha256": "0ad3144949d3463c6110dfd236bf3e80be0c17eef57dde9a28f94a516d4cfdfd"
+    },
+    "src/Illuminate/Foundation/Console/ServeCommand.php": {
+      "git_blob": "822edf8b2a113cdfb60ab1a462a560c227abe23e",
+      "sha256": "6089eb2cf1050368495e66860548d89221029154f1571e2b8d79a1ca228a1fcc"
+    },
+    "src/Illuminate/Foundation/Console/StorageLinkCommand.php": {
+      "git_blob": "2a216ebebcdb8fb42134d87e617b8137188529e5",
+      "sha256": "e396615d7c6491c0abf057240d5f0c9258d69a3a6b8b8878da259c147dcc7b1f"
+    },
+    "src/Illuminate/Foundation/Console/StorageUnlinkCommand.php": {
+      "git_blob": "504bc80ab0acf6e662da31e1afbafa031df171cb",
+      "sha256": "db76f211092f0ede12849edd8263a3dc98a0fbf9fa53f0949dfc2717e547bc79"
+    },
+    "src/Illuminate/Foundation/Console/StubPublishCommand.php": {
+      "git_blob": "d0ac0a8f74d50f52ff4735050a3fb902332f3306",
+      "sha256": "92bed4e3815aaeb109b831dfcf9d6a6a88d3b1a5f5d108488b27150e13f42344"
+    },
+    "src/Illuminate/Foundation/Console/TestMakeCommand.php": {
+      "git_blob": "ca93feb95c6cc26c84745e3da99325dbc155c1d8",
+      "sha256": "1d6c107535140e57bd777343fb37be86043743e54eab4e6ecbbe134706d78b8e"
+    },
+    "src/Illuminate/Foundation/Console/TraitMakeCommand.php": {
+      "git_blob": "9d0f4c2dff62cbbde6bacbebb0fe3488a05e3a8e",
+      "sha256": "c1b5a587e300382f13dfe3780599df833db4ffe77345a91ff3bab3dd893c0ec2"
     },
     "src/Illuminate/Foundation/Console/UpCommand.php": {
       "git_blob": "6236a858f9ba4e82e28fa23b232730c3d4becc5f",
@@ -1502,6 +1678,14 @@
     "src/Illuminate/Foundation/Console/VendorPublishCommand.php": {
       "git_blob": "cbb4f1b7797f5a4953b962a605c8df89c1a4586d",
       "sha256": "a57436e06bc82cabfbd850d2e92ced7ee14c6289dbce1387b1290397cd46c610"
+    },
+    "src/Illuminate/Foundation/Console/ViewClearCommand.php": {
+      "git_blob": "85698547801243eef38c94e0242b7f0f5e03cd58",
+      "sha256": "5aed996550353ef6d40136a1f3f680a0359871a95e49bc02c06d722ec7366b7f"
+    },
+    "src/Illuminate/Foundation/Console/ViewMakeCommand.php": {
+      "git_blob": "4641aba51db73162d3731f461ac5e15bf9e068fa",
+      "sha256": "1dada510b1b7684abb4c951ec1baabe72a7d77715d3a987c6ae018b2c226dd4d"
     },
     "src/Illuminate/Foundation/Events/DiagnosingHealth.php": {
       "git_blob": "3078bef4fd7cfc60ddb07fb7c7a2e3946d17d678",
@@ -26821,6 +27005,77 @@
         }
       }
     },
+    "Illuminate\\Console\\Concerns\\CreatesMatchingTest": {
+      "kind": "trait",
+      "path": "src/Illuminate/Console/Concerns/CreatesMatchingTest.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "addTestOptions": {
+          "origin": "Illuminate\\Console\\Concerns\\CreatesMatchingTest",
+          "path": "src/Illuminate/Console/Concerns/CreatesMatchingTest.php",
+          "line": 15,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function addTestOptions()"
+        },
+        "handleTestCreation": {
+          "origin": "Illuminate\\Console\\Concerns\\CreatesMatchingTest",
+          "path": "src/Illuminate/Console/Concerns/CreatesMatchingTest.php",
+          "line": 33,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function handleTestCreation($path)"
+        }
+      }
+    },
+    "Illuminate\\Console\\Concerns\\FindsAvailableModels": {
+      "kind": "trait",
+      "path": "src/Illuminate/Console/Concerns/FindsAvailableModels.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "findAvailableModels": {
+          "origin": "Illuminate\\Console\\Concerns\\FindsAvailableModels",
+          "path": "src/Illuminate/Console/Concerns/FindsAvailableModels.php",
+          "line": 15,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<int, string>",
+          "signature": "function findAvailableModels()"
+        }
+      }
+    },
     "Illuminate\\Console\\Concerns\\HasParameters": {
       "kind": "trait",
       "path": "src/Illuminate/Console/Concerns/HasParameters.php",
@@ -27923,6 +28178,62 @@
         }
       }
     },
+    "Illuminate\\Console\\ConfirmableTrait": {
+      "kind": "trait",
+      "path": "src/Illuminate/Console/ConfirmableTrait.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "confirmToProceed": {
+          "origin": "Illuminate\\Console\\ConfirmableTrait",
+          "path": "src/Illuminate/Console/ConfirmableTrait.php",
+          "line": 20,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "warning",
+              "type": "",
+              "optional": true,
+              "default": "'Application In Production'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "callback",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(\\Closure(): TReturn)|TReturn|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "(TReturn is false ? true : bool)",
+          "signature": "function confirmToProceed($warning = 'Application In Production', $callback = null)"
+        },
+        "getDefaultConfirmCallback": {
+          "origin": "Illuminate\\Console\\ConfirmableTrait",
+          "path": "src/Illuminate/Console/ConfirmableTrait.php",
+          "line": 50,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Closure(): bool",
+          "signature": "function getDefaultConfirmCallback()"
+        }
+      }
+    },
     "Illuminate\\Console\\Contracts\\NewLineAware": {
       "kind": "interface",
       "path": "src/Illuminate/Console/Contracts/NewLineAware.php",
@@ -28296,6 +28607,478 @@
           "return_type": "",
           "doc_return": null,
           "signature": "function __construct(\n        public Event $task,\n    )"
+        }
+      }
+    },
+    "Illuminate\\Console\\GeneratorCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Console/GeneratorCommand.php",
+      "line": 17,
+      "parents": [
+        "Illuminate\\Console\\Command"
+      ],
+      "interfaces": [
+        "Illuminate\\Contracts\\Console\\PromptsForMissingInput"
+      ],
+      "traits": [
+        "Illuminate\\Console\\Concerns\\FindsAvailableModels"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Console\\GeneratorCommand",
+          "path": "src/Illuminate/Console/GeneratorCommand.php",
+          "line": 129,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "files",
+              "type": "Illuminate\\Filesystem\\Filesystem",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(Filesystem $files)"
+        },
+        "getStub": {
+          "origin": "Illuminate\\Console\\GeneratorCommand",
+          "path": "src/Illuminate/Console/GeneratorCommand.php",
+          "line": 145,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getStub()"
+        },
+        "handle": {
+          "origin": "Illuminate\\Console\\GeneratorCommand",
+          "path": "src/Illuminate/Console/GeneratorCommand.php",
+          "line": 154,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool|null",
+          "signature": "function handle()"
+        },
+        "qualifyClass": {
+          "origin": "Illuminate\\Console\\GeneratorCommand",
+          "path": "src/Illuminate/Console/GeneratorCommand.php",
+          "line": 206,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function qualifyClass($name)"
+        },
+        "qualifyModel": {
+          "origin": "Illuminate\\Console\\GeneratorCommand",
+          "path": "src/Illuminate/Console/GeneratorCommand.php",
+          "line": 228,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "model",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "class-string",
+          "signature": "function qualifyModel(string $model)"
+        },
+        "possibleModels": {
+          "origin": "Illuminate\\Console\\GeneratorCommand",
+          "path": "src/Illuminate/Console/GeneratorCommand.php",
+          "line": 252,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<int, string>",
+          "signature": "function possibleModels()"
+        },
+        "possibleEvents": {
+          "origin": "Illuminate\\Console\\GeneratorCommand",
+          "path": "src/Illuminate/Console/GeneratorCommand.php",
+          "line": 262,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<int, string>",
+          "signature": "function possibleEvents()"
+        },
+        "getDefaultNamespace": {
+          "origin": "Illuminate\\Console\\GeneratorCommand",
+          "path": "src/Illuminate/Console/GeneratorCommand.php",
+          "line": 283,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "rootNamespace",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getDefaultNamespace($rootNamespace)"
+        },
+        "alreadyExists": {
+          "origin": "Illuminate\\Console\\GeneratorCommand",
+          "path": "src/Illuminate/Console/GeneratorCommand.php",
+          "line": 294,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "rawName",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function alreadyExists($rawName)"
+        },
+        "getPath": {
+          "origin": "Illuminate\\Console\\GeneratorCommand",
+          "path": "src/Illuminate/Console/GeneratorCommand.php",
+          "line": 305,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getPath($name)"
+        },
+        "makeDirectory": {
+          "origin": "Illuminate\\Console\\GeneratorCommand",
+          "path": "src/Illuminate/Console/GeneratorCommand.php",
+          "line": 318,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function makeDirectory($path)"
+        },
+        "buildClass": {
+          "origin": "Illuminate\\Console\\GeneratorCommand",
+          "path": "src/Illuminate/Console/GeneratorCommand.php",
+          "line": 335,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function buildClass($name)"
+        },
+        "replaceNamespace": {
+          "origin": "Illuminate\\Console\\GeneratorCommand",
+          "path": "src/Illuminate/Console/GeneratorCommand.php",
+          "line": 349,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "stub",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": true,
+              "doc_type": "string"
+            },
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function replaceNamespace(&$stub, $name)"
+        },
+        "getNamespace": {
+          "origin": "Illuminate\\Console\\GeneratorCommand",
+          "path": "src/Illuminate/Console/GeneratorCommand.php",
+          "line": 374,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getNamespace($name)"
+        },
+        "replaceClass": {
+          "origin": "Illuminate\\Console\\GeneratorCommand",
+          "path": "src/Illuminate/Console/GeneratorCommand.php",
+          "line": 386,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "stub",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function replaceClass($stub, $name)"
+        },
+        "sortImports": {
+          "origin": "Illuminate\\Console\\GeneratorCommand",
+          "path": "src/Illuminate/Console/GeneratorCommand.php",
+          "line": 399,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "stub",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function sortImports($stub)"
+        },
+        "getNameInput": {
+          "origin": "Illuminate\\Console\\GeneratorCommand",
+          "path": "src/Illuminate/Console/GeneratorCommand.php",
+          "line": 417,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getNameInput()"
+        },
+        "rootNamespace": {
+          "origin": "Illuminate\\Console\\GeneratorCommand",
+          "path": "src/Illuminate/Console/GeneratorCommand.php",
+          "line": 433,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function rootNamespace()"
+        },
+        "userProviderModel": {
+          "origin": "Illuminate\\Console\\GeneratorCommand",
+          "path": "src/Illuminate/Console/GeneratorCommand.php",
+          "line": 443,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|null",
+          "signature": "function userProviderModel()"
+        },
+        "isReservedName": {
+          "origin": "Illuminate\\Console\\GeneratorCommand",
+          "path": "src/Illuminate/Console/GeneratorCommand.php",
+          "line": 458,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isReservedName($name)"
+        },
+        "viewPath": {
+          "origin": "Illuminate\\Console\\GeneratorCommand",
+          "path": "src/Illuminate/Console/GeneratorCommand.php",
+          "line": 472,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": true,
+              "default": "''",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function viewPath($path = '')"
+        },
+        "getArguments": {
+          "origin": "Illuminate\\Console\\GeneratorCommand",
+          "path": "src/Illuminate/Console/GeneratorCommand.php",
+          "line": 490,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "(Symfony\\Component\\Console\\Input\\InputArgument|array{",
+          "signature": "function getArguments()"
+        },
+        "promptForMissingArgumentsUsing": {
+          "origin": "Illuminate\\Console\\GeneratorCommand",
+          "path": "src/Illuminate/Console/GeneratorCommand.php",
+          "line": 502,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<string, string|array{string, string}|\\Closure(): (array<int, string>|string|int|bool)>",
+          "signature": "function promptForMissingArgumentsUsing()"
         }
       }
     },
@@ -41186,6 +41969,16 @@
           "signature": "function terminate($input, $status)"
         }
       }
+    },
+    "Illuminate\\Contracts\\Console\\PromptsForMissingInput": {
+      "kind": "interface",
+      "path": "src/Illuminate/Contracts/Console/PromptsForMissingInput.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {}
     },
     "Illuminate\\Contracts\\Container\\Container": {
       "kind": "interface",
@@ -112620,6 +113413,1094 @@
         }
       }
     },
+    "Illuminate\\Foundation\\Console\\AboutCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Console/AboutCommand.php",
+      "line": 14,
+      "parents": [
+        "Illuminate\\Console\\Command"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Foundation\\Console\\AboutCommand",
+          "path": "src/Illuminate/Foundation/Console/AboutCommand.php",
+          "line": 57,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "composer",
+              "type": "Illuminate\\Support\\Composer",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Support\\Composer"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(Composer $composer)"
+        },
+        "handle": {
+          "origin": "Illuminate\\Foundation\\Console\\AboutCommand",
+          "path": "src/Illuminate/Foundation/Console/AboutCommand.php",
+          "line": 69,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function handle()"
+        },
+        "display": {
+          "origin": "Illuminate\\Foundation\\Console\\AboutCommand",
+          "path": "src/Illuminate/Foundation/Console/AboutCommand.php",
+          "line": 111,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "data",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Support\\Collection"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function display($data)"
+        },
+        "displayDetail": {
+          "origin": "Illuminate\\Foundation\\Console\\AboutCommand",
+          "path": "src/Illuminate/Foundation/Console/AboutCommand.php",
+          "line": 122,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "data",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Support\\Collection"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function displayDetail($data)"
+        },
+        "displayJson": {
+          "origin": "Illuminate\\Foundation\\Console\\AboutCommand",
+          "path": "src/Illuminate/Foundation/Console/AboutCommand.php",
+          "line": 143,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "data",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Support\\Collection"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function displayJson($data)"
+        },
+        "gatherApplicationInformation": {
+          "origin": "Illuminate\\Foundation\\Console\\AboutCommand",
+          "path": "src/Illuminate/Foundation/Console/AboutCommand.php",
+          "line": 161,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function gatherApplicationInformation()"
+        },
+        "determineStoragePathLinkStatus": {
+          "origin": "Illuminate\\Foundation\\Console\\AboutCommand",
+          "path": "src/Illuminate/Foundation/Console/AboutCommand.php",
+          "line": 272,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "formatStorageLinkedStatus",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": "array<string,mixed>",
+          "signature": "function determineStoragePathLinkStatus(callable $formatStorageLinkedStatus): array"
+        },
+        "hasPhpFiles": {
+          "origin": "Illuminate\\Foundation\\Console\\AboutCommand",
+          "path": "src/Illuminate/Foundation/Console/AboutCommand.php",
+          "line": 289,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": "bool",
+          "signature": "function hasPhpFiles(string $path): bool"
+        },
+        "add": {
+          "origin": "Illuminate\\Foundation\\Console\\AboutCommand",
+          "path": "src/Illuminate/Foundation/Console/AboutCommand.php",
+          "line": 302,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "section",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "data",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable|string|array"
+            },
+            {
+              "name": "value",
+              "type": "?string",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function add(string $section, $data, ?string $value = null)"
+        },
+        "addToSection": {
+          "origin": "Illuminate\\Foundation\\Console\\AboutCommand",
+          "path": "src/Illuminate/Foundation/Console/AboutCommand.php",
+          "line": 315,
+          "visibility": "protected",
+          "static": true,
+          "parameters": [
+            {
+              "name": "section",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "data",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable|string|array"
+            },
+            {
+              "name": "value",
+              "type": "?string",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function addToSection(string $section, $data, ?string $value = null)"
+        },
+        "sections": {
+          "origin": "Illuminate\\Foundation\\Console\\AboutCommand",
+          "path": "src/Illuminate/Foundation/Console/AboutCommand.php",
+          "line": 333,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function sections()"
+        },
+        "format": {
+          "origin": "Illuminate\\Foundation\\Console\\AboutCommand",
+          "path": "src/Illuminate/Foundation/Console/AboutCommand.php",
+          "line": 349,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "console",
+              "type": "?Closure",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(Closure(mixed):(mixed))|null"
+            },
+            {
+              "name": "json",
+              "type": "?Closure",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(Closure(mixed):(mixed))|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "Closure(bool):mixed",
+          "signature": "function format($value, ?Closure $console = null, ?Closure $json = null)"
+        },
+        "toSearchKeyword": {
+          "origin": "Illuminate\\Foundation\\Console\\AboutCommand",
+          "path": "src/Illuminate/Foundation/Console/AboutCommand.php",
+          "line": 368,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function toSearchKeyword(string $value)"
+        },
+        "flushState": {
+          "origin": "Illuminate\\Foundation\\Console\\AboutCommand",
+          "path": "src/Illuminate/Foundation/Console/AboutCommand.php",
+          "line": 378,
+          "visibility": "public",
+          "static": true,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function flushState()"
+        }
+      }
+    },
+    "Illuminate\\Foundation\\Console\\CastMakeCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Console/CastMakeCommand.php",
+      "line": 9,
+      "parents": [
+        "Illuminate\\Console\\GeneratorCommand"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "getStub": {
+          "origin": "Illuminate\\Foundation\\Console\\CastMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/CastMakeCommand.php",
+          "line": 40,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getStub()"
+        },
+        "resolveStubPath": {
+          "origin": "Illuminate\\Foundation\\Console\\CastMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/CastMakeCommand.php",
+          "line": 53,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "stub",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function resolveStubPath($stub)"
+        },
+        "getDefaultNamespace": {
+          "origin": "Illuminate\\Foundation\\Console\\CastMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/CastMakeCommand.php",
+          "line": 66,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "rootNamespace",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getDefaultNamespace($rootNamespace)"
+        }
+      }
+    },
+    "Illuminate\\Foundation\\Console\\ClassMakeCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Console/ClassMakeCommand.php",
+      "line": 9,
+      "parents": [
+        "Illuminate\\Console\\GeneratorCommand"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "getStub": {
+          "origin": "Illuminate\\Foundation\\Console\\ClassMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ClassMakeCommand.php",
+          "line": 40,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getStub()"
+        },
+        "resolveStubPath": {
+          "origin": "Illuminate\\Foundation\\Console\\ClassMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ClassMakeCommand.php",
+          "line": 53,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "stub",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function resolveStubPath($stub)"
+        }
+      }
+    },
+    "Illuminate\\Foundation\\Console\\ClearCompiledCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Console/ClearCompiledCommand.php",
+      "line": 9,
+      "parents": [
+        "Illuminate\\Console\\Command"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "handle": {
+          "origin": "Illuminate\\Foundation\\Console\\ClearCompiledCommand",
+          "path": "src/Illuminate/Foundation/Console/ClearCompiledCommand.php",
+          "line": 30,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function handle()"
+        }
+      }
+    },
+    "Illuminate\\Foundation\\Console\\ClosureCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Console/ClosureCommand.php",
+      "line": 17,
+      "parents": [
+        "Illuminate\\Console\\Command"
+      ],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Support\\Traits\\ForwardsCalls"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Foundation\\Console\\ClosureCommand",
+          "path": "src/Illuminate/Foundation/Console/ClosureCommand.php",
+          "line": 41,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "signature",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "callback",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct($signature, Closure $callback)"
+        },
+        "execute": {
+          "origin": "Illuminate\\Foundation\\Console\\ClosureCommand",
+          "path": "src/Illuminate/Foundation/Console/ClosureCommand.php",
+          "line": 56,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "input",
+              "type": "Symfony\\Component\\Console\\Input\\InputInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Console\\Input\\InputInterface"
+            },
+            {
+              "name": "output",
+              "type": "Symfony\\Component\\Console\\Output\\OutputInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Console\\Output\\OutputInterface"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "int",
+          "doc_return": "int",
+          "signature": "function execute(InputInterface $input, OutputInterface $output): int"
+        },
+        "purpose": {
+          "origin": "Illuminate\\Foundation\\Console\\ClosureCommand",
+          "path": "src/Illuminate/Foundation/Console/ClosureCommand.php",
+          "line": 85,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "description",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function purpose($description)"
+        },
+        "describe": {
+          "origin": "Illuminate\\Foundation\\Console\\ClosureCommand",
+          "path": "src/Illuminate/Foundation/Console/ClosureCommand.php",
+          "line": 96,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "description",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function describe($description)"
+        },
+        "schedule": {
+          "origin": "Illuminate\\Foundation\\Console\\ClosureCommand",
+          "path": "src/Illuminate/Foundation/Console/ClosureCommand.php",
+          "line": 109,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "parameters",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Console\\Scheduling\\Event",
+          "signature": "function schedule($parameters = [])"
+        },
+        "__call": {
+          "origin": "Illuminate\\Foundation\\Console\\ClosureCommand",
+          "path": "src/Illuminate/Foundation/Console/ClosureCommand.php",
+          "line": 123,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "method",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "parameters",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function __call($method, $parameters)"
+        }
+      },
+      "documented_methods": {},
+      "mixins": [
+        "Illuminate\\Console\\Scheduling\\Event"
+      ]
+    },
+    "Illuminate\\Foundation\\Console\\ComponentMakeCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Console/ComponentMakeCommand.php",
+      "line": 14,
+      "parents": [
+        "Illuminate\\Console\\GeneratorCommand"
+      ],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Console\\Concerns\\CreatesMatchingTest"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "handle": {
+          "origin": "Illuminate\\Foundation\\Console\\ComponentMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ComponentMakeCommand.php",
+          "line": 44,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function handle()"
+        },
+        "writeView": {
+          "origin": "Illuminate\\Foundation\\Console\\ComponentMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ComponentMakeCommand.php",
+          "line": 64,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function writeView()"
+        },
+        "buildClass": {
+          "origin": "Illuminate\\Foundation\\Console\\ComponentMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ComponentMakeCommand.php",
+          "line": 102,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function buildClass($name)"
+        },
+        "getView": {
+          "origin": "Illuminate\\Foundation\\Console\\ComponentMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ComponentMakeCommand.php",
+          "line": 124,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string view",
+          "signature": "function getView()"
+        },
+        "getStub": {
+          "origin": "Illuminate\\Foundation\\Console\\ComponentMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ComponentMakeCommand.php",
+          "line": 149,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getStub()"
+        },
+        "resolveStubPath": {
+          "origin": "Illuminate\\Foundation\\Console\\ComponentMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ComponentMakeCommand.php",
+          "line": 162,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "stub",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function resolveStubPath($stub)"
+        },
+        "getDefaultNamespace": {
+          "origin": "Illuminate\\Foundation\\Console\\ComponentMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ComponentMakeCommand.php",
+          "line": 175,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "rootNamespace",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getDefaultNamespace($rootNamespace)"
+        },
+        "getOptions": {
+          "origin": "Illuminate\\Foundation\\Console\\ComponentMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ComponentMakeCommand.php",
+          "line": 185,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function getOptions()"
+        }
+      }
+    },
+    "Illuminate\\Foundation\\Console\\ConfigClearCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Console/ConfigClearCommand.php",
+      "line": 10,
+      "parents": [
+        "Illuminate\\Console\\Command"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Foundation\\Console\\ConfigClearCommand",
+          "path": "src/Illuminate/Foundation/Console/ConfigClearCommand.php",
+          "line": 38,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "files",
+              "type": "Illuminate\\Filesystem\\Filesystem",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Filesystem\\Filesystem"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(Filesystem $files)"
+        },
+        "handle": {
+          "origin": "Illuminate\\Foundation\\Console\\ConfigClearCommand",
+          "path": "src/Illuminate/Foundation/Console/ConfigClearCommand.php",
+          "line": 50,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function handle()"
+        }
+      }
+    },
+    "Illuminate\\Foundation\\Console\\ConfigShowCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Console/ConfigShowCommand.php",
+      "line": 10,
+      "parents": [
+        "Illuminate\\Console\\Command"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "handle": {
+          "origin": "Illuminate\\Foundation\\Console\\ConfigShowCommand",
+          "path": "src/Illuminate/Foundation/Console/ConfigShowCommand.php",
+          "line": 31,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function handle()"
+        },
+        "render": {
+          "origin": "Illuminate\\Foundation\\Console\\ConfigShowCommand",
+          "path": "src/Illuminate/Foundation/Console/ConfigShowCommand.php",
+          "line": 52,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function render($name)"
+        },
+        "title": {
+          "origin": "Illuminate\\Foundation\\Console\\ConfigShowCommand",
+          "path": "src/Illuminate/Foundation/Console/ConfigShowCommand.php",
+          "line": 79,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "title",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "subtitle",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function title($title, $subtitle = null)"
+        },
+        "formatKey": {
+          "origin": "Illuminate\\Foundation\\Console\\ConfigShowCommand",
+          "path": "src/Illuminate/Foundation/Console/ConfigShowCommand.php",
+          "line": 93,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function formatKey($key)"
+        },
+        "formatValue": {
+          "origin": "Illuminate\\Foundation\\Console\\ConfigShowCommand",
+          "path": "src/Illuminate/Foundation/Console/ConfigShowCommand.php",
+          "line": 110,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function formatValue($value)"
+        }
+      }
+    },
+    "Illuminate\\Foundation\\Console\\ConsoleMakeCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Console/ConsoleMakeCommand.php",
+      "line": 11,
+      "parents": [
+        "Illuminate\\Console\\GeneratorCommand"
+      ],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Console\\Concerns\\CreatesMatchingTest"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "replaceClass": {
+          "origin": "Illuminate\\Foundation\\Console\\ConsoleMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ConsoleMakeCommand.php",
+          "line": 46,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "stub",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function replaceClass($stub, $name)"
+        },
+        "getStub": {
+          "origin": "Illuminate\\Foundation\\Console\\ConsoleMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ConsoleMakeCommand.php",
+          "line": 60,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getStub()"
+        },
+        "getDefaultNamespace": {
+          "origin": "Illuminate\\Foundation\\Console\\ConsoleMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ConsoleMakeCommand.php",
+          "line": 75,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "rootNamespace",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getDefaultNamespace($rootNamespace)"
+        }
+      }
+    },
     "Illuminate\\Foundation\\Console\\DownCommand": {
       "kind": "class",
       "path": "src/Illuminate/Foundation/Console/DownCommand.php",
@@ -112721,6 +114602,555 @@
           "return_type": "",
           "doc_return": "string|null",
           "signature": "function getSecret()"
+        }
+      }
+    },
+    "Illuminate\\Foundation\\Console\\EnumMakeCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Console/EnumMakeCommand.php",
+      "line": 13,
+      "parents": [
+        "Illuminate\\Console\\GeneratorCommand"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "getStub": {
+          "origin": "Illuminate\\Foundation\\Console\\EnumMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/EnumMakeCommand.php",
+          "line": 45,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getStub()"
+        },
+        "resolveStubPath": {
+          "origin": "Illuminate\\Foundation\\Console\\EnumMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/EnumMakeCommand.php",
+          "line": 60,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "stub",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function resolveStubPath($stub)"
+        },
+        "getDefaultNamespace": {
+          "origin": "Illuminate\\Foundation\\Console\\EnumMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/EnumMakeCommand.php",
+          "line": 73,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "rootNamespace",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getDefaultNamespace($rootNamespace)"
+        },
+        "buildClass": {
+          "origin": "Illuminate\\Foundation\\Console\\EnumMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/EnumMakeCommand.php",
+          "line": 90,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function buildClass($name)"
+        },
+        "afterPromptingForMissingArguments": {
+          "origin": "Illuminate\\Foundation\\Console\\EnumMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/EnumMakeCommand.php",
+          "line": 110,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "input",
+              "type": "Symfony\\Component\\Console\\Input\\InputInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Console\\Input\\InputInterface"
+            },
+            {
+              "name": "output",
+              "type": "Symfony\\Component\\Console\\Output\\OutputInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Console\\Output\\OutputInterface"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function afterPromptingForMissingArguments(InputInterface $input, OutputInterface $output)"
+        }
+      }
+    },
+    "Illuminate\\Foundation\\Console\\EnvironmentCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Console/EnvironmentCommand.php",
+      "line": 9,
+      "parents": [
+        "Illuminate\\Console\\Command"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "handle": {
+          "origin": "Illuminate\\Foundation\\Console\\EnvironmentCommand",
+          "path": "src/Illuminate/Foundation/Console/EnvironmentCommand.php",
+          "line": 30,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function handle()"
+        }
+      }
+    },
+    "Illuminate\\Foundation\\Console\\EventMakeCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Console/EventMakeCommand.php",
+      "line": 9,
+      "parents": [
+        "Illuminate\\Console\\GeneratorCommand"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "alreadyExists": {
+          "origin": "Illuminate\\Foundation\\Console\\EventMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/EventMakeCommand.php",
+          "line": 40,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "rawName",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function alreadyExists($rawName)"
+        },
+        "getStub": {
+          "origin": "Illuminate\\Foundation\\Console\\EventMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/EventMakeCommand.php",
+          "line": 51,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getStub()"
+        },
+        "resolveStubPath": {
+          "origin": "Illuminate\\Foundation\\Console\\EventMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/EventMakeCommand.php",
+          "line": 62,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "stub",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function resolveStubPath($stub)"
+        },
+        "getDefaultNamespace": {
+          "origin": "Illuminate\\Foundation\\Console\\EventMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/EventMakeCommand.php",
+          "line": 75,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "rootNamespace",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getDefaultNamespace($rootNamespace)"
+        }
+      }
+    },
+    "Illuminate\\Foundation\\Console\\ExceptionMakeCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Console/ExceptionMakeCommand.php",
+      "line": 13,
+      "parents": [
+        "Illuminate\\Console\\GeneratorCommand"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "getStub": {
+          "origin": "Illuminate\\Foundation\\Console\\ExceptionMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ExceptionMakeCommand.php",
+          "line": 45,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getStub()"
+        },
+        "alreadyExists": {
+          "origin": "Illuminate\\Foundation\\Console\\ExceptionMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ExceptionMakeCommand.php",
+          "line": 64,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "rawName",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function alreadyExists($rawName)"
+        },
+        "getDefaultNamespace": {
+          "origin": "Illuminate\\Foundation\\Console\\ExceptionMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ExceptionMakeCommand.php",
+          "line": 75,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "rootNamespace",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getDefaultNamespace($rootNamespace)"
+        },
+        "afterPromptingForMissingArguments": {
+          "origin": "Illuminate\\Foundation\\Console\\ExceptionMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ExceptionMakeCommand.php",
+          "line": 87,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "input",
+              "type": "Symfony\\Component\\Console\\Input\\InputInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Console\\Input\\InputInterface"
+            },
+            {
+              "name": "output",
+              "type": "Symfony\\Component\\Console\\Output\\OutputInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Console\\Output\\OutputInterface"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function afterPromptingForMissingArguments(InputInterface $input, OutputInterface $output)"
+        }
+      }
+    },
+    "Illuminate\\Foundation\\Console\\InterfaceMakeCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Console/InterfaceMakeCommand.php",
+      "line": 9,
+      "parents": [
+        "Illuminate\\Console\\GeneratorCommand"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "getStub": {
+          "origin": "Illuminate\\Foundation\\Console\\InterfaceMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/InterfaceMakeCommand.php",
+          "line": 39,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getStub()"
+        },
+        "getDefaultNamespace": {
+          "origin": "Illuminate\\Foundation\\Console\\InterfaceMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/InterfaceMakeCommand.php",
+          "line": 50,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "rootNamespace",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getDefaultNamespace($rootNamespace)"
+        }
+      }
+    },
+    "Illuminate\\Foundation\\Console\\JobMakeCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Console/JobMakeCommand.php",
+      "line": 10,
+      "parents": [
+        "Illuminate\\Console\\GeneratorCommand"
+      ],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Console\\Concerns\\CreatesMatchingTest"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "getStub": {
+          "origin": "Illuminate\\Foundation\\Console\\JobMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/JobMakeCommand.php",
+          "line": 44,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getStub()"
+        },
+        "resolveStubPath": {
+          "origin": "Illuminate\\Foundation\\Console\\JobMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/JobMakeCommand.php",
+          "line": 61,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "stub",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function resolveStubPath($stub)"
+        },
+        "getDefaultNamespace": {
+          "origin": "Illuminate\\Foundation\\Console\\JobMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/JobMakeCommand.php",
+          "line": 74,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "rootNamespace",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getDefaultNamespace($rootNamespace)"
+        }
+      }
+    },
+    "Illuminate\\Foundation\\Console\\JobMiddlewareMakeCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Console/JobMiddlewareMakeCommand.php",
+      "line": 10,
+      "parents": [
+        "Illuminate\\Console\\GeneratorCommand"
+      ],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Console\\Concerns\\CreatesMatchingTest"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "getStub": {
+          "origin": "Illuminate\\Foundation\\Console\\JobMiddlewareMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/JobMiddlewareMakeCommand.php",
+          "line": 42,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getStub()"
+        },
+        "resolveStubPath": {
+          "origin": "Illuminate\\Foundation\\Console\\JobMiddlewareMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/JobMiddlewareMakeCommand.php",
+          "line": 53,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "stub",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function resolveStubPath($stub)"
+        },
+        "getDefaultNamespace": {
+          "origin": "Illuminate\\Foundation\\Console\\JobMiddlewareMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/JobMiddlewareMakeCommand.php",
+          "line": 66,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "rootNamespace",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getDefaultNamespace($rootNamespace)"
         }
       }
     },
@@ -113461,6 +115891,2779 @@
         }
       }
     },
+    "Illuminate\\Foundation\\Console\\KeyGenerateCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Console/KeyGenerateCommand.php",
+      "line": 12,
+      "parents": [
+        "Illuminate\\Console\\Command"
+      ],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Console\\ConfirmableTrait",
+        "Illuminate\\Console\\Prohibitable"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "handle": {
+          "origin": "Illuminate\\Foundation\\Console\\KeyGenerateCommand",
+          "path": "src/Illuminate/Foundation/Console/KeyGenerateCommand.php",
+          "line": 37,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function handle()"
+        },
+        "generateRandomKey": {
+          "origin": "Illuminate\\Foundation\\Console\\KeyGenerateCommand",
+          "path": "src/Illuminate/Foundation/Console/KeyGenerateCommand.php",
+          "line": 66,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function generateRandomKey()"
+        },
+        "setKeyInEnvironmentFile": {
+          "origin": "Illuminate\\Foundation\\Console\\KeyGenerateCommand",
+          "path": "src/Illuminate/Foundation/Console/KeyGenerateCommand.php",
+          "line": 79,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function setKeyInEnvironmentFile($key)"
+        },
+        "writeNewEnvironmentFileWith": {
+          "origin": "Illuminate\\Foundation\\Console\\KeyGenerateCommand",
+          "path": "src/Illuminate/Foundation/Console/KeyGenerateCommand.php",
+          "line": 100,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function writeNewEnvironmentFileWith($key)"
+        },
+        "keyReplacementPattern": {
+          "origin": "Illuminate\\Foundation\\Console\\KeyGenerateCommand",
+          "path": "src/Illuminate/Foundation/Console/KeyGenerateCommand.php",
+          "line": 128,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function keyReplacementPattern()"
+        }
+      }
+    },
+    "Illuminate\\Foundation\\Console\\LangPublishCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Console/LangPublishCommand.php",
+      "line": 10,
+      "parents": [
+        "Illuminate\\Console\\Command"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "handle": {
+          "origin": "Illuminate\\Foundation\\Console\\LangPublishCommand",
+          "path": "src/Illuminate/Foundation/Console/LangPublishCommand.php",
+          "line": 33,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function handle()"
+        }
+      }
+    },
+    "Illuminate\\Foundation\\Console\\ListenerMakeCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Console/ListenerMakeCommand.php",
+      "line": 15,
+      "parents": [
+        "Illuminate\\Console\\GeneratorCommand"
+      ],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Console\\Concerns\\CreatesMatchingTest"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "buildClass": {
+          "origin": "Illuminate\\Foundation\\Console\\ListenerMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ListenerMakeCommand.php",
+          "line": 50,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function buildClass($name)"
+        },
+        "resolveStubPath": {
+          "origin": "Illuminate\\Foundation\\Console\\ListenerMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ListenerMakeCommand.php",
+          "line": 77,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "stub",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function resolveStubPath($stub)"
+        },
+        "getStub": {
+          "origin": "Illuminate\\Foundation\\Console\\ListenerMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ListenerMakeCommand.php",
+          "line": 89,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getStub()"
+        },
+        "alreadyExists": {
+          "origin": "Illuminate\\Foundation\\Console\\ListenerMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ListenerMakeCommand.php",
+          "line": 108,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "rawName",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function alreadyExists($rawName)"
+        },
+        "getDefaultNamespace": {
+          "origin": "Illuminate\\Foundation\\Console\\ListenerMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ListenerMakeCommand.php",
+          "line": 119,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "rootNamespace",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getDefaultNamespace($rootNamespace)"
+        },
+        "afterPromptingForMissingArguments": {
+          "origin": "Illuminate\\Foundation\\Console\\ListenerMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ListenerMakeCommand.php",
+          "line": 131,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "input",
+              "type": "Symfony\\Component\\Console\\Input\\InputInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Console\\Input\\InputInterface"
+            },
+            {
+              "name": "output",
+              "type": "Symfony\\Component\\Console\\Output\\OutputInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Console\\Output\\OutputInterface"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function afterPromptingForMissingArguments(InputInterface $input, OutputInterface $output)"
+        }
+      }
+    },
+    "Illuminate\\Foundation\\Console\\MailMakeCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Console/MailMakeCommand.php",
+      "line": 17,
+      "parents": [
+        "Illuminate\\Console\\GeneratorCommand"
+      ],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Console\\Concerns\\CreatesMatchingTest"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "configureDefaults": {
+          "origin": "Illuminate\\Foundation\\Console\\MailMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/MailMakeCommand.php",
+          "line": 47,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": null,
+          "signature": "function configureDefaults(): void"
+        },
+        "handle": {
+          "origin": "Illuminate\\Foundation\\Console\\MailMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/MailMakeCommand.php",
+          "line": 61,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function handle()"
+        },
+        "writeMarkdownTemplate": {
+          "origin": "Illuminate\\Foundation\\Console\\MailMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/MailMakeCommand.php",
+          "line": 81,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function writeMarkdownTemplate()"
+        },
+        "writeView": {
+          "origin": "Illuminate\\Foundation\\Console\\MailMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/MailMakeCommand.php",
+          "line": 109,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function writeView()"
+        },
+        "buildClass": {
+          "origin": "Illuminate\\Foundation\\Console\\MailMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/MailMakeCommand.php",
+          "line": 144,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function buildClass($name)"
+        },
+        "getView": {
+          "origin": "Illuminate\\Foundation\\Console\\MailMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/MailMakeCommand.php",
+          "line": 164,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getView()"
+        },
+        "getStub": {
+          "origin": "Illuminate\\Foundation\\Console\\MailMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/MailMakeCommand.php",
+          "line": 184,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getStub()"
+        },
+        "resolveStubPath": {
+          "origin": "Illuminate\\Foundation\\Console\\MailMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/MailMakeCommand.php",
+          "line": 203,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "stub",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function resolveStubPath($stub)"
+        },
+        "getDefaultNamespace": {
+          "origin": "Illuminate\\Foundation\\Console\\MailMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/MailMakeCommand.php",
+          "line": 216,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "rootNamespace",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getDefaultNamespace($rootNamespace)"
+        },
+        "afterPromptingForMissingArguments": {
+          "origin": "Illuminate\\Foundation\\Console\\MailMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/MailMakeCommand.php",
+          "line": 228,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "input",
+              "type": "Symfony\\Component\\Console\\Input\\InputInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Console\\Input\\InputInterface"
+            },
+            {
+              "name": "output",
+              "type": "Symfony\\Component\\Console\\Output\\OutputInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Console\\Output\\OutputInterface"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function afterPromptingForMissingArguments(InputInterface $input, OutputInterface $output)"
+        }
+      }
+    },
+    "Illuminate\\Foundation\\Console\\ModelMakeCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Console/ModelMakeCommand.php",
+      "line": 18,
+      "parents": [
+        "Illuminate\\Console\\GeneratorCommand"
+      ],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Console\\Concerns\\CreatesMatchingTest"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "handle": {
+          "origin": "Illuminate\\Foundation\\Console\\ModelMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ModelMakeCommand.php",
+          "line": 61,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool|null",
+          "signature": "function handle()"
+        },
+        "createFactory": {
+          "origin": "Illuminate\\Foundation\\Console\\ModelMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ModelMakeCommand.php",
+          "line": 112,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function createFactory()"
+        },
+        "createMigration": {
+          "origin": "Illuminate\\Foundation\\Console\\ModelMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ModelMakeCommand.php",
+          "line": 127,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function createMigration()"
+        },
+        "createSeeder": {
+          "origin": "Illuminate\\Foundation\\Console\\ModelMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ModelMakeCommand.php",
+          "line": 146,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function createSeeder()"
+        },
+        "createController": {
+          "origin": "Illuminate\\Foundation\\Console\\ModelMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ModelMakeCommand.php",
+          "line": 160,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function createController()"
+        },
+        "createFormRequests": {
+          "origin": "Illuminate\\Foundation\\Console\\ModelMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ModelMakeCommand.php",
+          "line": 181,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function createFormRequests()"
+        },
+        "createPolicy": {
+          "origin": "Illuminate\\Foundation\\Console\\ModelMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ModelMakeCommand.php",
+          "line": 199,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function createPolicy()"
+        },
+        "getStub": {
+          "origin": "Illuminate\\Foundation\\Console\\ModelMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ModelMakeCommand.php",
+          "line": 214,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getStub()"
+        },
+        "resolveStubPath": {
+          "origin": "Illuminate\\Foundation\\Console\\ModelMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ModelMakeCommand.php",
+          "line": 233,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "stub",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function resolveStubPath($stub)"
+        },
+        "getDefaultNamespace": {
+          "origin": "Illuminate\\Foundation\\Console\\ModelMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ModelMakeCommand.php",
+          "line": 246,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "rootNamespace",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getDefaultNamespace($rootNamespace)"
+        },
+        "buildClass": {
+          "origin": "Illuminate\\Foundation\\Console\\ModelMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ModelMakeCommand.php",
+          "line": 259,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function buildClass($name)"
+        },
+        "buildFactoryReplacements": {
+          "origin": "Illuminate\\Foundation\\Console\\ModelMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ModelMakeCommand.php",
+          "line": 273,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<string, string>",
+          "signature": "function buildFactoryReplacements()"
+        },
+        "afterPromptingForMissingArguments": {
+          "origin": "Illuminate\\Foundation\\Console\\ModelMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ModelMakeCommand.php",
+          "line": 305,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "input",
+              "type": "Symfony\\Component\\Console\\Input\\InputInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Console\\Input\\InputInterface"
+            },
+            {
+              "name": "output",
+              "type": "Symfony\\Component\\Console\\Output\\OutputInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Console\\Output\\OutputInterface"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function afterPromptingForMissingArguments(InputInterface $input, OutputInterface $output)"
+        }
+      }
+    },
+    "Illuminate\\Foundation\\Console\\ObserverMakeCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Console/ObserverMakeCommand.php",
+      "line": 14,
+      "parents": [
+        "Illuminate\\Console\\GeneratorCommand"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "buildClass": {
+          "origin": "Illuminate\\Foundation\\Console\\ObserverMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ObserverMakeCommand.php",
+          "line": 46,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function buildClass($name)"
+        },
+        "replaceModel": {
+          "origin": "Illuminate\\Foundation\\Console\\ObserverMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ObserverMakeCommand.php",
+          "line": 62,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "stub",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "model",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function replaceModel($stub, $model)"
+        },
+        "parseModel": {
+          "origin": "Illuminate\\Foundation\\Console\\ObserverMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ObserverMakeCommand.php",
+          "line": 91,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "model",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function parseModel($model)"
+        },
+        "getStub": {
+          "origin": "Illuminate\\Foundation\\Console\\ObserverMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ObserverMakeCommand.php",
+          "line": 105,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getStub()"
+        },
+        "resolveStubPath": {
+          "origin": "Illuminate\\Foundation\\Console\\ObserverMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ObserverMakeCommand.php",
+          "line": 118,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "stub",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function resolveStubPath($stub)"
+        },
+        "getDefaultNamespace": {
+          "origin": "Illuminate\\Foundation\\Console\\ObserverMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ObserverMakeCommand.php",
+          "line": 131,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "rootNamespace",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getDefaultNamespace($rootNamespace)"
+        },
+        "afterPromptingForMissingArguments": {
+          "origin": "Illuminate\\Foundation\\Console\\ObserverMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ObserverMakeCommand.php",
+          "line": 143,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "input",
+              "type": "Symfony\\Component\\Console\\Input\\InputInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Console\\Input\\InputInterface"
+            },
+            {
+              "name": "output",
+              "type": "Symfony\\Component\\Console\\Output\\OutputInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Console\\Output\\OutputInterface"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function afterPromptingForMissingArguments(InputInterface $input, OutputInterface $output)"
+        }
+      }
+    },
+    "Illuminate\\Foundation\\Console\\OptimizeClearCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Console/OptimizeClearCommand.php",
+      "line": 12,
+      "parents": [
+        "Illuminate\\Console\\Command"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "handle": {
+          "origin": "Illuminate\\Foundation\\Console\\OptimizeClearCommand",
+          "path": "src/Illuminate/Foundation/Console/OptimizeClearCommand.php",
+          "line": 33,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function handle()"
+        },
+        "getOptimizeClearTasks": {
+          "origin": "Illuminate\\Foundation\\Console\\OptimizeClearCommand",
+          "path": "src/Illuminate/Foundation/Console/OptimizeClearCommand.php",
+          "line": 59,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function getOptimizeClearTasks()"
+        }
+      }
+    },
+    "Illuminate\\Foundation\\Console\\OptimizeCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Console/OptimizeCommand.php",
+      "line": 12,
+      "parents": [
+        "Illuminate\\Console\\Command"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "handle": {
+          "origin": "Illuminate\\Foundation\\Console\\OptimizeCommand",
+          "path": "src/Illuminate/Foundation/Console/OptimizeCommand.php",
+          "line": 33,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function handle()"
+        },
+        "getOptimizeTasks": {
+          "origin": "Illuminate\\Foundation\\Console\\OptimizeCommand",
+          "path": "src/Illuminate/Foundation/Console/OptimizeCommand.php",
+          "line": 59,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function getOptimizeTasks()"
+        }
+      }
+    },
+    "Illuminate\\Foundation\\Console\\PackageDiscoverCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Console/PackageDiscoverCommand.php",
+      "line": 11,
+      "parents": [
+        "Illuminate\\Console\\Command"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "handle": {
+          "origin": "Illuminate\\Foundation\\Console\\PackageDiscoverCommand",
+          "path": "src/Illuminate/Foundation/Console/PackageDiscoverCommand.php",
+          "line": 33,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "manifest",
+              "type": "Illuminate\\Foundation\\PackageManifest",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Foundation\\PackageManifest"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function handle(PackageManifest $manifest)"
+        }
+      }
+    },
+    "Illuminate\\Foundation\\Console\\PolicyMakeCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Console/PolicyMakeCommand.php",
+      "line": 15,
+      "parents": [
+        "Illuminate\\Console\\GeneratorCommand"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "buildClass": {
+          "origin": "Illuminate\\Foundation\\Console\\PolicyMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/PolicyMakeCommand.php",
+          "line": 48,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function buildClass($name)"
+        },
+        "replaceUserNamespace": {
+          "origin": "Illuminate\\Foundation\\Console\\PolicyMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/PolicyMakeCommand.php",
+          "line": 65,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "stub",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function replaceUserNamespace($stub)"
+        },
+        "userProviderModel": {
+          "origin": "Illuminate\\Foundation\\Console\\PolicyMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/PolicyMakeCommand.php",
+          "line": 87,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|null",
+          "signature": "function userProviderModel()"
+        },
+        "replaceModel": {
+          "origin": "Illuminate\\Foundation\\Console\\PolicyMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/PolicyMakeCommand.php",
+          "line": 113,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "stub",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "model",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function replaceModel($stub, $model)"
+        },
+        "getStub": {
+          "origin": "Illuminate\\Foundation\\Console\\PolicyMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/PolicyMakeCommand.php",
+          "line": 164,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getStub()"
+        },
+        "resolveStubPath": {
+          "origin": "Illuminate\\Foundation\\Console\\PolicyMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/PolicyMakeCommand.php",
+          "line": 177,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "stub",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function resolveStubPath($stub)"
+        },
+        "getDefaultNamespace": {
+          "origin": "Illuminate\\Foundation\\Console\\PolicyMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/PolicyMakeCommand.php",
+          "line": 190,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "rootNamespace",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getDefaultNamespace($rootNamespace)"
+        },
+        "afterPromptingForMissingArguments": {
+          "origin": "Illuminate\\Foundation\\Console\\PolicyMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/PolicyMakeCommand.php",
+          "line": 202,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "input",
+              "type": "Symfony\\Component\\Console\\Input\\InputInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Console\\Input\\InputInterface"
+            },
+            {
+              "name": "output",
+              "type": "Symfony\\Component\\Console\\Output\\OutputInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Console\\Output\\OutputInterface"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function afterPromptingForMissingArguments(InputInterface $input, OutputInterface $output)"
+        }
+      }
+    },
+    "Illuminate\\Foundation\\Console\\ProviderMakeCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Console/ProviderMakeCommand.php",
+      "line": 10,
+      "parents": [
+        "Illuminate\\Console\\GeneratorCommand"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "handle": {
+          "origin": "Illuminate\\Foundation\\Console\\ProviderMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ProviderMakeCommand.php",
+          "line": 42,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool|null",
+          "signature": "function handle()"
+        },
+        "getStub": {
+          "origin": "Illuminate\\Foundation\\Console\\ProviderMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ProviderMakeCommand.php",
+          "line": 63,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getStub()"
+        },
+        "resolveStubPath": {
+          "origin": "Illuminate\\Foundation\\Console\\ProviderMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ProviderMakeCommand.php",
+          "line": 74,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "stub",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function resolveStubPath($stub)"
+        },
+        "getDefaultNamespace": {
+          "origin": "Illuminate\\Foundation\\Console\\ProviderMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ProviderMakeCommand.php",
+          "line": 87,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "rootNamespace",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getDefaultNamespace($rootNamespace)"
+        }
+      }
+    },
+    "Illuminate\\Foundation\\Console\\QueuedCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Console/QueuedCommand.php",
+      "line": 10,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Queue\\ShouldQueue"
+      ],
+      "traits": [
+        "Illuminate\\Foundation\\Bus\\Dispatchable",
+        "Illuminate\\Bus\\Queueable"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Foundation\\Console\\QueuedCommand",
+          "path": "src/Illuminate/Foundation/Console/QueuedCommand.php",
+          "line": 26,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "data",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct($data)"
+        },
+        "handle": {
+          "origin": "Illuminate\\Foundation\\Console\\QueuedCommand",
+          "path": "src/Illuminate/Foundation/Console/QueuedCommand.php",
+          "line": 37,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "kernel",
+              "type": "Illuminate\\Contracts\\Console\\Kernel",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Console\\Kernel"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function handle(KernelContract $kernel)"
+        },
+        "displayName": {
+          "origin": "Illuminate\\Foundation\\Console\\QueuedCommand",
+          "path": "src/Illuminate/Foundation/Console/QueuedCommand.php",
+          "line": 47,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function displayName()"
+        }
+      }
+    },
+    "Illuminate\\Foundation\\Console\\RequestMakeCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Console/RequestMakeCommand.php",
+      "line": 9,
+      "parents": [
+        "Illuminate\\Console\\GeneratorCommand"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "getStub": {
+          "origin": "Illuminate\\Foundation\\Console\\RequestMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/RequestMakeCommand.php",
+          "line": 39,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getStub()"
+        },
+        "resolveStubPath": {
+          "origin": "Illuminate\\Foundation\\Console\\RequestMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/RequestMakeCommand.php",
+          "line": 50,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "stub",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function resolveStubPath($stub)"
+        },
+        "getDefaultNamespace": {
+          "origin": "Illuminate\\Foundation\\Console\\RequestMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/RequestMakeCommand.php",
+          "line": 63,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "rootNamespace",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getDefaultNamespace($rootNamespace)"
+        }
+      }
+    },
+    "Illuminate\\Foundation\\Console\\ResourceMakeCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Console/ResourceMakeCommand.php",
+      "line": 9,
+      "parents": [
+        "Illuminate\\Console\\GeneratorCommand"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "handle": {
+          "origin": "Illuminate\\Foundation\\Console\\ResourceMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ResourceMakeCommand.php",
+          "line": 41,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function handle()"
+        },
+        "getStub": {
+          "origin": "Illuminate\\Foundation\\Console\\ResourceMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ResourceMakeCommand.php",
+          "line": 55,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getStub()"
+        },
+        "collection": {
+          "origin": "Illuminate\\Foundation\\Console\\ResourceMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ResourceMakeCommand.php",
+          "line": 69,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function collection()"
+        },
+        "resolveStubPath": {
+          "origin": "Illuminate\\Foundation\\Console\\ResourceMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ResourceMakeCommand.php",
+          "line": 81,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "stub",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function resolveStubPath($stub)"
+        },
+        "getDefaultNamespace": {
+          "origin": "Illuminate\\Foundation\\Console\\ResourceMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ResourceMakeCommand.php",
+          "line": 94,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "rootNamespace",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getDefaultNamespace($rootNamespace)"
+        }
+      }
+    },
+    "Illuminate\\Foundation\\Console\\RouteListCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Console/RouteListCommand.php",
+      "line": 21,
+      "parents": [
+        "Illuminate\\Console\\Command"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Foundation\\Console\\RouteListCommand",
+          "path": "src/Illuminate/Foundation/Console/RouteListCommand.php",
+          "line": 92,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "router",
+              "type": "Illuminate\\Routing\\Router",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Routing\\Router"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(Router $router)"
+        },
+        "handle": {
+          "origin": "Illuminate\\Foundation\\Console\\RouteListCommand",
+          "path": "src/Illuminate/Foundation/Console/RouteListCommand.php",
+          "line": 104,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function handle()"
+        },
+        "getRoutes": {
+          "origin": "Illuminate\\Foundation\\Console\\RouteListCommand",
+          "path": "src/Illuminate/Foundation/Console/RouteListCommand.php",
+          "line": 130,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function getRoutes()"
+        },
+        "getRouteInformation": {
+          "origin": "Illuminate\\Foundation\\Console\\RouteListCommand",
+          "path": "src/Illuminate/Foundation/Console/RouteListCommand.php",
+          "line": 156,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "route",
+              "type": "Illuminate\\Routing\\Route",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Routing\\Route"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function getRouteInformation(Route $route)"
+        },
+        "sortRoutes": {
+          "origin": "Illuminate\\Foundation\\Console\\RouteListCommand",
+          "path": "src/Illuminate/Foundation/Console/RouteListCommand.php",
+          "line": 177,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "sort",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "routes",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function sortRoutes($sort, array $routes)"
+        },
+        "pluckColumns": {
+          "origin": "Illuminate\\Foundation\\Console\\RouteListCommand",
+          "path": "src/Illuminate/Foundation/Console/RouteListCommand.php",
+          "line": 198,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "routes",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function pluckColumns(array $routes)"
+        },
+        "displayRoutes": {
+          "origin": "Illuminate\\Foundation\\Console\\RouteListCommand",
+          "path": "src/Illuminate/Foundation/Console/RouteListCommand.php",
+          "line": 211,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "routes",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function displayRoutes(array $routes)"
+        },
+        "resolveUri": {
+          "origin": "Illuminate\\Foundation\\Console\\RouteListCommand",
+          "path": "src/Illuminate/Foundation/Console/RouteListCommand.php",
+          "line": 226,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "route",
+              "type": "Illuminate\\Routing\\Route",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Routing\\Route"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function resolveUri(Route $route)"
+        },
+        "getMiddleware": {
+          "origin": "Illuminate\\Foundation\\Console\\RouteListCommand",
+          "path": "src/Illuminate/Foundation/Console/RouteListCommand.php",
+          "line": 245,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "route",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Routing\\Route"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getMiddleware($route)"
+        },
+        "getClosurePath": {
+          "origin": "Illuminate\\Foundation\\Console\\RouteListCommand",
+          "path": "src/Illuminate/Foundation/Console/RouteListCommand.php",
+          "line": 260,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "route",
+              "type": "Illuminate\\Routing\\Route",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Routing\\Route"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|null",
+          "signature": "function getClosurePath(Route $route)"
+        },
+        "isVendorRoute": {
+          "origin": "Illuminate\\Foundation\\Console\\RouteListCommand",
+          "path": "src/Illuminate/Foundation/Console/RouteListCommand.php",
+          "line": 279,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "route",
+              "type": "Illuminate\\Routing\\Route",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Routing\\Route"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isVendorRoute(Route $route)"
+        },
+        "isFrameworkController": {
+          "origin": "Illuminate\\Foundation\\Console\\RouteListCommand",
+          "path": "src/Illuminate/Foundation/Console/RouteListCommand.php",
+          "line": 307,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "route",
+              "type": "Illuminate\\Routing\\Route",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Routing\\Route"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isFrameworkController(Route $route)"
+        },
+        "filterRoute": {
+          "origin": "Illuminate\\Foundation\\Console\\RouteListCommand",
+          "path": "src/Illuminate/Foundation/Console/RouteListCommand.php",
+          "line": 321,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "route",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array|null",
+          "signature": "function filterRoute(array $route)"
+        },
+        "getHeaders": {
+          "origin": "Illuminate\\Foundation\\Console\\RouteListCommand",
+          "path": "src/Illuminate/Foundation/Console/RouteListCommand.php",
+          "line": 350,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function getHeaders()"
+        },
+        "getColumns": {
+          "origin": "Illuminate\\Foundation\\Console\\RouteListCommand",
+          "path": "src/Illuminate/Foundation/Console/RouteListCommand.php",
+          "line": 360,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function getColumns()"
+        },
+        "parseColumns": {
+          "origin": "Illuminate\\Foundation\\Console\\RouteListCommand",
+          "path": "src/Illuminate/Foundation/Console/RouteListCommand.php",
+          "line": 371,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "columns",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function parseColumns(array $columns)"
+        },
+        "asJson": {
+          "origin": "Illuminate\\Foundation\\Console\\RouteListCommand",
+          "path": "src/Illuminate/Foundation/Console/RouteListCommand.php",
+          "line": 392,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "routes",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Support\\Collection"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function asJson($routes)"
+        },
+        "forCli": {
+          "origin": "Illuminate\\Foundation\\Console\\RouteListCommand",
+          "path": "src/Illuminate/Foundation/Console/RouteListCommand.php",
+          "line": 410,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "routes",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Support\\Collection"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function forCli($routes)"
+        },
+        "formatActionForCli": {
+          "origin": "Illuminate\\Foundation\\Console\\RouteListCommand",
+          "path": "src/Illuminate/Foundation/Console/RouteListCommand.php",
+          "line": 479,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "route",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|null",
+          "signature": "function formatActionForCli($route)"
+        },
+        "determineRouteCountOutput": {
+          "origin": "Illuminate\\Foundation\\Console\\RouteListCommand",
+          "path": "src/Illuminate/Foundation/Console/RouteListCommand.php",
+          "line": 520,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "routes",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Support\\Collection"
+            },
+            {
+              "name": "terminalWidth",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function determineRouteCountOutput($routes, $terminalWidth)"
+        },
+        "getTerminalWidth": {
+          "origin": "Illuminate\\Foundation\\Console\\RouteListCommand",
+          "path": "src/Illuminate/Foundation/Console/RouteListCommand.php",
+          "line": 536,
+          "visibility": "public",
+          "static": true,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function getTerminalWidth()"
+        },
+        "resolveTerminalWidthUsing": {
+          "origin": "Illuminate\\Foundation\\Console\\RouteListCommand",
+          "path": "src/Illuminate/Foundation/Console/RouteListCommand.php",
+          "line": 549,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "resolver",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function resolveTerminalWidthUsing($resolver)"
+        }
+      }
+    },
+    "Illuminate\\Foundation\\Console\\RuleMakeCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Console/RuleMakeCommand.php",
+      "line": 9,
+      "parents": [
+        "Illuminate\\Console\\GeneratorCommand"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "buildClass": {
+          "origin": "Illuminate\\Foundation\\Console\\RuleMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/RuleMakeCommand.php",
+          "line": 43,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function buildClass($name)"
+        },
+        "getStub": {
+          "origin": "Illuminate\\Foundation\\Console\\RuleMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/RuleMakeCommand.php",
+          "line": 57,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getStub()"
+        },
+        "getDefaultNamespace": {
+          "origin": "Illuminate\\Foundation\\Console\\RuleMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/RuleMakeCommand.php",
+          "line": 74,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "rootNamespace",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getDefaultNamespace($rootNamespace)"
+        }
+      }
+    },
+    "Illuminate\\Foundation\\Console\\ScopeMakeCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Console/ScopeMakeCommand.php",
+      "line": 9,
+      "parents": [
+        "Illuminate\\Console\\GeneratorCommand"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "getStub": {
+          "origin": "Illuminate\\Foundation\\Console\\ScopeMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ScopeMakeCommand.php",
+          "line": 39,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getStub()"
+        },
+        "resolveStubPath": {
+          "origin": "Illuminate\\Foundation\\Console\\ScopeMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ScopeMakeCommand.php",
+          "line": 50,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "stub",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function resolveStubPath($stub)"
+        },
+        "getDefaultNamespace": {
+          "origin": "Illuminate\\Foundation\\Console\\ScopeMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ScopeMakeCommand.php",
+          "line": 63,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "rootNamespace",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getDefaultNamespace($rootNamespace)"
+        }
+      }
+    },
+    "Illuminate\\Foundation\\Console\\ServeCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Console/ServeCommand.php",
+      "line": 20,
+      "parents": [
+        "Illuminate\\Console\\Command"
+      ],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Support\\InteractsWithTime"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "configureDefaults": {
+          "origin": "Illuminate\\Foundation\\Console\\ServeCommand",
+          "path": "src/Illuminate/Foundation/Console/ServeCommand.php",
+          "line": 100,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": null,
+          "signature": "function configureDefaults(): void"
+        },
+        "initialize": {
+          "origin": "Illuminate\\Foundation\\Console\\ServeCommand",
+          "path": "src/Illuminate/Foundation/Console/ServeCommand.php",
+          "line": 110,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "input",
+              "type": "Symfony\\Component\\Console\\Input\\InputInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "output",
+              "type": "Symfony\\Component\\Console\\Output\\OutputInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": null,
+          "signature": "function initialize(InputInterface $input, OutputInterface $output): void"
+        },
+        "handle": {
+          "origin": "Illuminate\\Foundation\\Console\\ServeCommand",
+          "path": "src/Illuminate/Foundation/Console/ServeCommand.php",
+          "line": 138,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function handle()"
+        },
+        "startProcess": {
+          "origin": "Illuminate\\Foundation\\Console\\ServeCommand",
+          "path": "src/Illuminate/Foundation/Console/ServeCommand.php",
+          "line": 193,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "hasEnvironment",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Symfony\\Component\\Process\\Process",
+          "signature": "function startProcess($hasEnvironment)"
+        },
+        "serverCommand": {
+          "origin": "Illuminate\\Foundation\\Console\\ServeCommand",
+          "path": "src/Illuminate/Foundation/Console/ServeCommand.php",
+          "line": 221,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function serverCommand()"
+        },
+        "host": {
+          "origin": "Illuminate\\Foundation\\Console\\ServeCommand",
+          "path": "src/Illuminate/Foundation/Console/ServeCommand.php",
+          "line": 240,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function host()"
+        },
+        "port": {
+          "origin": "Illuminate\\Foundation\\Console\\ServeCommand",
+          "path": "src/Illuminate/Foundation/Console/ServeCommand.php",
+          "line": 252,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function port()"
+        },
+        "getHostAndPort": {
+          "origin": "Illuminate\\Foundation\\Console\\ServeCommand",
+          "path": "src/Illuminate/Foundation/Console/ServeCommand.php",
+          "line": 270,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function getHostAndPort()"
+        },
+        "canTryAnotherPort": {
+          "origin": "Illuminate\\Foundation\\Console\\ServeCommand",
+          "path": "src/Illuminate/Foundation/Console/ServeCommand.php",
+          "line": 292,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function canTryAnotherPort()"
+        },
+        "shouldPassThroughEnvironmentVariable": {
+          "origin": "Illuminate\\Foundation\\Console\\ServeCommand",
+          "path": "src/Illuminate/Foundation/Console/ServeCommand.php",
+          "line": 304,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function shouldPassThroughEnvironmentVariable($key)"
+        },
+        "handleProcessOutput": {
+          "origin": "Illuminate\\Foundation\\Console\\ServeCommand",
+          "path": "src/Illuminate/Foundation/Console/ServeCommand.php",
+          "line": 318,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "callable(string, string): void",
+          "signature": "function handleProcessOutput()"
+        },
+        "flushOutputBuffer": {
+          "origin": "Illuminate\\Foundation\\Console\\ServeCommand",
+          "path": "src/Illuminate/Foundation/Console/ServeCommand.php",
+          "line": 332,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function flushOutputBuffer()"
+        },
+        "getDateFromLine": {
+          "origin": "Illuminate\\Foundation\\Console\\ServeCommand",
+          "path": "src/Illuminate/Foundation/Console/ServeCommand.php",
+          "line": 420,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "line",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Support\\Carbon",
+          "signature": "function getDateFromLine($line)"
+        },
+        "getRequestPortFromLine": {
+          "origin": "Illuminate\\Foundation\\Console\\ServeCommand",
+          "path": "src/Illuminate/Foundation/Console/ServeCommand.php",
+          "line": 441,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "line",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function getRequestPortFromLine($line)"
+        }
+      }
+    },
+    "Illuminate\\Foundation\\Console\\StorageLinkCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Console/StorageLinkCommand.php",
+      "line": 9,
+      "parents": [
+        "Illuminate\\Console\\Command"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "handle": {
+          "origin": "Illuminate\\Foundation\\Console\\StorageLinkCommand",
+          "path": "src/Illuminate/Foundation/Console/StorageLinkCommand.php",
+          "line": 32,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function handle()"
+        },
+        "links": {
+          "origin": "Illuminate\\Foundation\\Console\\StorageLinkCommand",
+          "path": "src/Illuminate/Foundation/Console/StorageLinkCommand.php",
+          "line": 61,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function links()"
+        },
+        "isRemovableSymlink": {
+          "origin": "Illuminate\\Foundation\\Console\\StorageLinkCommand",
+          "path": "src/Illuminate/Foundation/Console/StorageLinkCommand.php",
+          "line": 74,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "link",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "force",
+              "type": "bool",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": "bool",
+          "signature": "function isRemovableSymlink(string $link, bool $force): bool"
+        }
+      }
+    },
+    "Illuminate\\Foundation\\Console\\StorageUnlinkCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Console/StorageUnlinkCommand.php",
+      "line": 9,
+      "parents": [
+        "Illuminate\\Console\\Command"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "handle": {
+          "origin": "Illuminate\\Foundation\\Console\\StorageUnlinkCommand",
+          "path": "src/Illuminate/Foundation/Console/StorageUnlinkCommand.php",
+          "line": 30,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function handle()"
+        },
+        "links": {
+          "origin": "Illuminate\\Foundation\\Console\\StorageUnlinkCommand",
+          "path": "src/Illuminate/Foundation/Console/StorageUnlinkCommand.php",
+          "line": 48,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function links()"
+        }
+      }
+    },
+    "Illuminate\\Foundation\\Console\\StubPublishCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Console/StubPublishCommand.php",
+      "line": 11,
+      "parents": [
+        "Illuminate\\Console\\Command"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "handle": {
+          "origin": "Illuminate\\Foundation\\Console\\StubPublishCommand",
+          "path": "src/Illuminate/Foundation/Console/StubPublishCommand.php",
+          "line": 34,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function handle()"
+        }
+      }
+    },
+    "Illuminate\\Foundation\\Console\\TestMakeCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Console/TestMakeCommand.php",
+      "line": 14,
+      "parents": [
+        "Illuminate\\Console\\GeneratorCommand"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "getStub": {
+          "origin": "Illuminate\\Foundation\\Console\\TestMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/TestMakeCommand.php",
+          "line": 47,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getStub()"
+        },
+        "resolveStubPath": {
+          "origin": "Illuminate\\Foundation\\Console\\TestMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/TestMakeCommand.php",
+          "line": 62,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "stub",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function resolveStubPath($stub)"
+        },
+        "getPath": {
+          "origin": "Illuminate\\Foundation\\Console\\TestMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/TestMakeCommand.php",
+          "line": 75,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getPath($name)"
+        },
+        "getDefaultNamespace": {
+          "origin": "Illuminate\\Foundation\\Console\\TestMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/TestMakeCommand.php",
+          "line": 88,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "rootNamespace",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getDefaultNamespace($rootNamespace)"
+        },
+        "rootNamespace": {
+          "origin": "Illuminate\\Foundation\\Console\\TestMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/TestMakeCommand.php",
+          "line": 102,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function rootNamespace()"
+        },
+        "afterPromptingForMissingArguments": {
+          "origin": "Illuminate\\Foundation\\Console\\TestMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/TestMakeCommand.php",
+          "line": 114,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "input",
+              "type": "Symfony\\Component\\Console\\Input\\InputInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Console\\Input\\InputInterface"
+            },
+            {
+              "name": "output",
+              "type": "Symfony\\Component\\Console\\Output\\OutputInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Console\\Output\\OutputInterface"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function afterPromptingForMissingArguments(InputInterface $input, OutputInterface $output)"
+        },
+        "usingPest": {
+          "origin": "Illuminate\\Foundation\\Console\\TestMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/TestMakeCommand.php",
+          "line": 136,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function usingPest()"
+        }
+      }
+    },
+    "Illuminate\\Foundation\\Console\\TraitMakeCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Console/TraitMakeCommand.php",
+      "line": 9,
+      "parents": [
+        "Illuminate\\Console\\GeneratorCommand"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "getStub": {
+          "origin": "Illuminate\\Foundation\\Console\\TraitMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/TraitMakeCommand.php",
+          "line": 39,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getStub()"
+        },
+        "resolveStubPath": {
+          "origin": "Illuminate\\Foundation\\Console\\TraitMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/TraitMakeCommand.php",
+          "line": 50,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "stub",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function resolveStubPath($stub)"
+        },
+        "getDefaultNamespace": {
+          "origin": "Illuminate\\Foundation\\Console\\TraitMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/TraitMakeCommand.php",
+          "line": 63,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "rootNamespace",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getDefaultNamespace($rootNamespace)"
+        }
+      }
+    },
     "Illuminate\\Foundation\\Console\\UpCommand": {
       "kind": "class",
       "path": "src/Illuminate/Foundation/Console/UpCommand.php",
@@ -113878,6 +119081,279 @@
           "return_type": "",
           "doc_return": "void",
           "signature": "function dontUpdateMigrationDates()"
+        }
+      }
+    },
+    "Illuminate\\Foundation\\Console\\ViewClearCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Console/ViewClearCommand.php",
+      "line": 11,
+      "parents": [
+        "Illuminate\\Console\\Command"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Foundation\\Console\\ViewClearCommand",
+          "path": "src/Illuminate/Foundation/Console/ViewClearCommand.php",
+          "line": 39,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "files",
+              "type": "Illuminate\\Filesystem\\Filesystem",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Filesystem\\Filesystem"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(Filesystem $files)"
+        },
+        "handle": {
+          "origin": "Illuminate\\Foundation\\Console\\ViewClearCommand",
+          "path": "src/Illuminate/Foundation/Console/ViewClearCommand.php",
+          "line": 53,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function handle()"
+        }
+      }
+    },
+    "Illuminate\\Foundation\\Console\\ViewMakeCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Console/ViewMakeCommand.php",
+      "line": 14,
+      "parents": [
+        "Illuminate\\Console\\GeneratorCommand"
+      ],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Console\\Concerns\\CreatesMatchingTest"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "buildClass": {
+          "origin": "Illuminate\\Foundation\\Console\\ViewMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ViewMakeCommand.php",
+          "line": 50,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function buildClass($name)"
+        },
+        "getPath": {
+          "origin": "Illuminate\\Foundation\\Console\\ViewMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ViewMakeCommand.php",
+          "line": 67,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getPath($name)"
+        },
+        "getNameInput": {
+          "origin": "Illuminate\\Foundation\\Console\\ViewMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ViewMakeCommand.php",
+          "line": 79,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getNameInput()"
+        },
+        "getStub": {
+          "origin": "Illuminate\\Foundation\\Console\\ViewMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ViewMakeCommand.php",
+          "line": 93,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getStub()"
+        },
+        "resolveStubPath": {
+          "origin": "Illuminate\\Foundation\\Console\\ViewMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ViewMakeCommand.php",
+          "line": 106,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "stub",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function resolveStubPath($stub)"
+        },
+        "getTestPath": {
+          "origin": "Illuminate\\Foundation\\Console\\ViewMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ViewMakeCommand.php",
+          "line": 118,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getTestPath()"
+        },
+        "handleTestCreation": {
+          "origin": "Illuminate\\Foundation\\Console\\ViewMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ViewMakeCommand.php",
+          "line": 134,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": null,
+          "signature": "function handleTestCreation($path): bool"
+        },
+        "testNamespace": {
+          "origin": "Illuminate\\Foundation\\Console\\ViewMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ViewMakeCommand.php",
+          "line": 160,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function testNamespace()"
+        },
+        "testClassName": {
+          "origin": "Illuminate\\Foundation\\Console\\ViewMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ViewMakeCommand.php",
+          "line": 172,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function testClassName()"
+        },
+        "testClassFullyQualifiedName": {
+          "origin": "Illuminate\\Foundation\\Console\\ViewMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ViewMakeCommand.php",
+          "line": 185,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function testClassFullyQualifiedName()"
+        },
+        "getTestStub": {
+          "origin": "Illuminate\\Foundation\\Console\\ViewMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ViewMakeCommand.php",
+          "line": 209,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getTestStub()"
+        },
+        "testViewName": {
+          "origin": "Illuminate\\Foundation\\Console\\ViewMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ViewMakeCommand.php",
+          "line": 223,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function testViewName()"
+        },
+        "usingPest": {
+          "origin": "Illuminate\\Foundation\\Console\\ViewMakeCommand",
+          "path": "src/Illuminate/Foundation/Console/ViewMakeCommand.php",
+          "line": 236,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function usingPest()"
         }
       }
     },

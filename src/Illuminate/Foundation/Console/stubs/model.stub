@@ -1,0 +1,5 @@
+CREATE TABLE {{ table }} (
+  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  created_at DATETIME,
+  updated_at DATETIME
+);

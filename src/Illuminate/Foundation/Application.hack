@@ -10,11 +10,6 @@ use type Illuminate\Foundation\Bootstrap\{BootProviders, RegisterProviders};
 use type Illuminate\Foundation\Configuration\ApplicationBuilder;
 use type Illuminate\Foundation\Configuration\Middleware;
 use type Illuminate\Console\CommandRouteLoader;
-use type Illuminate\Foundation\Console\{
-    DownCommand,
-    UpCommand,
-    VendorPublishCommand,
-};
 use type Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 use type Illuminate\Foundation\Http\Kernel;
 use type Illuminate\Foundation\Http\Middleware\PreventRequestsDuringMaintenance;
@@ -143,9 +138,11 @@ final class Application
             $view = $services->bound<MaintenanceModeView>()
                 ? $services->get<MaintenanceModeView>()
                 : null;
-            (new DownCommand($this, $view))->register($console);
-            (new UpCommand($this))->register($console);
-            (new VendorPublishCommand($this))->register($console);
+            \HackCompat\Foundation\FoundationCommands::register(
+                $this,
+                $console,
+                $view,
+            );
             if ($services->bound<\Illuminate\Cache\CacheManager>())
                 (
                     new \Illuminate\Cache\Console\ClearCommand(
@@ -431,7 +428,8 @@ final class Application
     public function getNamespace(): string {
         $namespace = $this->appNamespace;
         if ($namespace is nonnull) return $namespace;
-        $contents = \file_get_contents($this->basePath('composer.json'));
+        $file = $this->basePath('composer.json');
+        $contents = \is_file($file) ? \file_get_contents($file) : null;
         $composer = $contents is string
             ? \json_decode($contents, true, 512, \JSON_FB_HACK_ARRAYS)
             : null;

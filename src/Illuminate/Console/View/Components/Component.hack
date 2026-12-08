@@ -53,7 +53,17 @@ abstract class Component {
     // <fg=..;bg=..;options=..> opens a style and </> resets it. Undecorated
     // output drops the tags.
     protected function format(string $text): string {
-        $decorated = $this->output->isDecorated();
+        return self::formatFor($this->output, $text);
+    }
+
+    // Hack-only: format() for any output, so commands that write lines
+    // with style tags directly, as Symfony's writeln() formats them, get
+    // the same treatment.
+    public static function formatFor(
+        OutputStyle $output,
+        string $text,
+    ): string {
+        $decorated = $output->isDecorated();
         $text = Regex\replace_with(
             $text,
             re'/<((?:fg|bg|options)=[^>]+)>/',

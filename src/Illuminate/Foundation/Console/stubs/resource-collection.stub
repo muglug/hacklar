@@ -1,0 +1,12 @@
+namespace {{ namespace }};
+
+use type Illuminate\Http\Request;
+use type Illuminate\Http\Resources\Json\ResourceCollection;
+
+final class {{ class }} extends ResourceCollection {
+    // Transform the resource collection into an array.
+    <<__Override>>
+    public function toArray(Request $request): mixed {
+        return parent::toArray($request);
+    }
+}

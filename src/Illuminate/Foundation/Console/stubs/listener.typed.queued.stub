@@ -1,0 +1,18 @@
+namespace {{ namespace }};
+
+use type {{ eventNamespace }};
+use type Illuminate\Contracts\Queue\ShouldQueue;
+
+// Register it with the Illuminate\Events\Dispatcher<{{ event }}>'s
+// listenQueued(), which takes a job name and the event's encoder and
+// decoder, on both the sending and worker processes.
+final class {{ class }} implements ShouldQueue {
+    // The job name the queued listener runs under.
+    const string JOB = '{{ jobName }}';
+
+    // Create the event listener.
+    public function __construct() {}
+
+    // Handle the event.
+    public async function handle({{ event }} $event): Awaitable<void> {}
+}

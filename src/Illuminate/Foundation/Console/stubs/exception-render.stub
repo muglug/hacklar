@@ -1,0 +1,10 @@
+namespace {{ namespace }};
+
+use type Illuminate\Http\{Request, Response};
+
+final class {{ class }} extends \Exception {
+    // Render the exception as an HTTP response.
+    public function render(Request $request): Response {
+        return new Response($this->getMessage(), 500);
+    }
+}
