@@ -1,5 +1,7 @@
 namespace Illuminate\Foundation\Http;
 
+use namespace HH\Lib\{C, Dict, Str, Vec};
+
 use type Illuminate\Auth\Access\{
     AuthorizationDecision,
     AuthorizationException,
@@ -48,8 +50,9 @@ use type Illuminate\Validation\{
  * the validator is built, as Laravel's configureFromAttributes() does,
  * searching the class and its parents; an attribute wins over the
  * property it stands for, where Laravel lets the nearer class decide.
- * FailOnUnknownFields is not ported: rules here are code in
- * validate(), not a dict whose keys name the known fields.
+ * FailOnUnknownFields and failOnUnknownFields() check the input against
+ * the fields the validator has rules for when it runs, since rules here
+ * are code in validate() rather than a rules() dict.
  */
 abstract class FormRequest<+T>
     implements ValidatesWhenResolved<T>, \HackCompat\Support\InteractsWithData {
@@ -68,6 +71,10 @@ abstract class FormRequest<+T>
     protected ?string $redirectRoute = null;
     protected bool $stopOnFirstFailure = false;
     private bool $configuredFromAttributes = false;
+    // The validator getValidatorInstance() last built, which safe() and
+    // validationRules() read.
+    private ?Validator $currentValidator = null;
+    private static bool $globalFailOnUnknownFields = false;
 
     // Configure the form request from class attributes.
     protected function configureFromAttributes(): void {
@@ -90,15 +97,129 @@ abstract class FormRequest<+T>
     private function nearestAttribute<TAttribute as \HH\ClassAttribute>(
         class<TAttribute> $attribute,
     ): ?TAttribute {
+        /* HAKANA_IGNORE[InvalidArgument] TAttribute is bounded by ClassAttribute; hh checks the call. */
+        return $this->nearestClassWithAttribute(vec[$attribute])
+            ?->getAttributeClass($attribute);
+    }
+
+    // This request's class or its nearest parent declaring one of the
+    // given attributes. Laravel also stops at a class declaring one of the
+    // given properties; Hack properties carry no declaring-class lookup
+    // here, so attributes win over properties.
+    protected function nearestClassWithAttribute(
+        vec<class<\HH\ClassAttribute>> $attributes,
+    ): ?\ReflectionClass {
         $reflection = new \ReflectionClass(static::class);
         while (true) {
-            /* HAKANA_IGNORE[InvalidArgument] TAttribute is bounded by ClassAttribute; hh checks the call. */
-            $found = $reflection->getAttributeClass($attribute);
-            if ($found is nonnull) return $found;
+            foreach ($attributes as $attribute)
+                if ($reflection->getAttributeClass($attribute) is nonnull)
+                    return $reflection;
             $parent = $reflection->getParentClass();
             if (!($parent is \ReflectionClass)) return null;
             $reflection = $parent;
         }
+    }
+
+    // Make every form request reject input fields no rule names, unless
+    // its FailOnUnknownFields attribute says otherwise.
+    /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+    public static function failOnUnknownFields(bool $value = true): void {
+        self::$globalFailOnUnknownFields = $value;
+    }
+
+    public static function flushState(): void {
+        self::$globalFailOnUnknownFields = false;
+    }
+
+    protected function shouldFailOnUnknownFields(): bool {
+        $attribute =
+            $this->nearestAttribute(Attributes\FailOnUnknownFields::class);
+        return $attribute?->value ?? self::$globalFailOnUnknownFields;
+    }
+
+    // The rule paths validate() gave the validator, standing for the keys
+    // of Laravel's rules(); the rules themselves are the validator's.
+    protected function validationRules(): keyset<string> {
+        return $this->currentValidator?->rulePatterns() ?? keyset[];
+    }
+
+    // Adds a prohibited error for each request body field (the query
+    // string on GET requests is not checked) that no rule names.
+    protected function validateNoUnknownFields(Validator $validator): void {
+        $allowedKeys = vec($this->validationRules());
+        $request = $this->request();
+        $input = $request->isJson() ? $request->json() : $request->post();
+        $input = Dict\filter_keys(
+            $input is dict<_, _> ? dict($input) : dict[],
+            $key ==> $key !== '_token' && $key !== '_method',
+        );
+        foreach ($this->dotInputKeys($input) as $inputKey) {
+            if (!$this->isKnownField($inputKey, $allowedKeys)) {
+                $inputKey = Str\replace($inputKey, '\\.', '.');
+                $message = (string)$validator->getTranslator()
+                    ->get('validation.prohibited', dict[
+                        'attribute' => Str\replace($inputKey, '_', ' '),
+                    ]);
+                $validator->errors()->add($inputKey, $message);
+            }
+        }
+    }
+
+    // The input's keys in dot notation, with literal dots escaped.
+    protected function dotInputKeys(
+        dict<arraykey, mixed> $input,
+        string $prefix = '',
+    ): vec<string> {
+        $keys = vec[];
+        foreach ($input as $key => $value) {
+            $key = $prefix.Str\replace((string)$key, '.', '\\.');
+            if ($value is KeyedContainer<_, _> && !C\is_empty($value)) {
+                $keys = Vec\concat(
+                    $keys,
+                    $this->dotInputKeys(dict($value), $key.'.'),
+                );
+            } else {
+                $keys[] = $key;
+            }
+        }
+        return $keys;
+    }
+
+    protected function isKnownField(
+        string $inputKey,
+        vec<string> $allowedKeys,
+    ): bool {
+        foreach ($allowedKeys as $ruleKey) {
+            if ($ruleKey === $inputKey) return true;
+            if (
+                Str\ends_with($inputKey, '_confirmation') &&
+                $ruleKey === Str\slice($inputKey, 0, Str\length($inputKey) - 13)
+            ) return true;
+            if (Str\contains($ruleKey, '*')) {
+                $pattern = '/^'.
+                    Str\replace(
+                        (string)\preg_quote($ruleKey, '/'),
+                        '\\*',
+                        '(?:[^.\\\\]|\\\\.)+',
+                    ).
+                    '$/';
+                if (\preg_match($pattern, $inputKey) === 1) return true;
+            }
+        }
+        return false;
+    }
+
+    // The validated input, or only the given keys of it.
+    public function safe(
+        ?vec<string> $keys = null,
+    ): \Illuminate\Support\ValidatedInput {
+        $validator = $this->currentValidator;
+        if ($validator is null)
+            throw new \LogicException('The form request has not validated.');
+        $safe = $validator->safe();
+        return $keys is null
+            ? $safe
+            : new \Illuminate\Support\ValidatedInput($safe->only($keys));
     }
 
     // The request this form request wraps.
@@ -246,7 +367,10 @@ abstract class FormRequest<+T>
     // validate several requests, so each gets its own.
     protected function getValidatorInstance(Request $request): Validator {
         $validator = $this->validator;
-        if ($validator is nonnull) return $validator;
+        if ($validator is nonnull) {
+            $this->currentValidator = $validator;
+            return $validator;
+        }
         $this->configureFromAttributes();
         $precognitive = $request->isPrecognitive();
         $validator = $this->createDefaultValidator($request)
@@ -261,6 +385,12 @@ abstract class FormRequest<+T>
         if ($precognitive)
             $validator =
                 $validator->after(Precognition::afterValidationHook($request));
+        if ($this->shouldFailOnUnknownFields())
+            $validator = $validator->after(
+                (Validator $validator) ==>
+                    $this->validateNoUnknownFields($validator),
+            );
+        $this->currentValidator = $validator;
         return $validator;
     }
 

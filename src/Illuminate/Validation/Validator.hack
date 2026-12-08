@@ -53,6 +53,8 @@ final class Validator implements \Illuminate\Contracts\Validation\Validator {
     // typed rules after conditional, nested and string rules are expanded
     // against the current data. The prepared rules are checked on each run.
     private vec<(string, RuleSet)> $declaredRules = vec[];
+    // The paths given to field(), as written ("items.*", "profile\.name").
+    private keyset<string> $fieldPatterns = keyset[];
     private vec<(string, vec<\Hacklar\Rule>)> $preparedRules = vec[];
     private dict<string, dict<string, vec<string>>> $failedRules = dict[];
     private dict<string, dict<string, vec<string>>> $fieldFailedRules = dict[];
@@ -410,6 +412,7 @@ final class Validator implements \Illuminate\Contracts\Validation\Validator {
     // errors across later runs.
     public function field(string $path, RuleSet $rules): void {
         $this->checkedErrors = null;
+        $this->fieldPatterns[] = $path;
         foreach ($this->prepareRules($path, $rules) as list($path, $prepared)) {
             $segments = self::validationSegments($path);
             $this->walk(
@@ -1462,6 +1465,16 @@ final class Validator implements \Illuminate\Contracts\Validation\Validator {
         $this->implicitAttributes = dict[];
         $this->addRules($rules);
         return $this;
+    }
+
+    // The rule paths as written, before wildcards expand: the keys of
+    // Laravel's rules array, which a form request's FailOnUnknownFields
+    // compares the input with.
+    public function rulePatterns(): keyset<string> {
+        return Keyset\union(
+            $this->fieldPatterns,
+            Keyset\map($this->declaredRules, $declared ==> $declared[0]),
+        );
     }
 
     public function appendRules(dict<string, RuleSet> $rules): this {
