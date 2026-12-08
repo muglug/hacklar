@@ -1503,12 +1503,12 @@ trait HasAttributes<TFields> {
     }
 
     public function syncOriginalAttributes(
-        vec<string> $names,
+        vec<string> $attributes,
     )[write_props]: this {
-        $attributes = $this->getAttributes();
-        foreach ($names as $name) {
-            if (C\contains_key($attributes, $name)) {
-                $this->original[$name] = $attributes[$name];
+        $current = $this->getAttributes();
+        foreach ($attributes as $name) {
+            if (C\contains_key($current, $name)) {
+                $this->original[$name] = $current[$name];
             } else {
                 unset($this->original[$name]);
             }

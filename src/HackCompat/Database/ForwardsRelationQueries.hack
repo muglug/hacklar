@@ -36,9 +36,9 @@ trait ForwardsRelationQueries<
     }
 
     public function addSelect(
-        \HH\EnumClass\Label<TFields, \Hacklar\NamedColumn> ...$columns
+        \HH\EnumClass\Label<TFields, \Hacklar\NamedColumn> ...$column
     ): this {
-        $this->getQuery()->addSelect(...$columns);
+        $this->getQuery()->addSelect(...$column);
         return $this;
     }
 
@@ -73,9 +73,9 @@ trait ForwardsRelationQueries<
     }
 
     public function applyAfterQueryCallbacks(
-        vec<TModel> $models,
+        vec<TModel> $result,
     ): Awaitable<vec<TModel>> {
-        return $this->getQuery()->applyAfterQueryCallbacks($models);
+        return $this->getQuery()->applyAfterQueryCallbacks($result);
     }
 
     public function applyBeforeQueryCallbacks(): TQuery {
@@ -2965,9 +2965,9 @@ trait ForwardsRelationQueries<
     }
 
     public function withExists(
-        \Hacklar\AggregateRelation<TModel> ...$relations
+        \Hacklar\AggregateRelation<TModel> ...$relation
     ): this {
-        $this->getQuery()->withExists(...$relations);
+        $this->getQuery()->withExists(...$relation);
         return $this;
     }
 

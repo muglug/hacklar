@@ -289,7 +289,7 @@ abstract class Grammar extends \Illuminate\Database\Grammar {
         return $sql;
     }
 
-    protected static function foreignAction(string $action): Sql {
+    private static function foreignAction(string $action): Sql {
         switch (Str\lowercase($action)) {
             case 'cascade':
                 return Sql::raw('cascade');

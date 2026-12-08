@@ -117,7 +117,7 @@ abstract class HasOneOrManyThrough<
 
     // The related models of each far parent key, from getEager()'s
     // intermediate rows.
-    protected function buildFarParentDictionary(
+    private function buildFarParentDictionary(
         vec<TModel> $results,
     ): dict<arraykey, vec<TModel>> {
         $dictionary = dict[];

@@ -138,13 +138,13 @@ final class ShowCommand extends DatabaseInspectionCommand {
     }
 
     protected async function displayJson(
-        ShownPlatform $platform,
+        ShownPlatform $data,
         vec<ShownTable> $tables,
         ?vec<ShownView> $views,
     ): Awaitable<void> {
-        $data = dict['platform' => $platform, 'tables' => $tables];
-        if ($views is nonnull) $data['views'] = $views;
-        await $this->getOutput()->writeln((string)\json_encode($data));
+        $json = dict['platform' => $data, 'tables' => $tables];
+        if ($views is nonnull) $json['views'] = $views;
+        await $this->getOutput()->writeln((string)\json_encode($json));
     }
 
     protected async function displayForCli(

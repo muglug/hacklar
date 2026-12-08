@@ -422,12 +422,12 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
             static::isScopeMethodWithAttribute($scope);
     }
 
-    protected static function isScopeMethodWithAttribute(string $name): bool {
+    protected static function isScopeMethodWithAttribute(string $method): bool {
         $class = new \ReflectionClass(static::class);
-        if (!$class->hasMethod($name)) return false;
-        $method = $class->getMethod($name);
-        return !$method->isPrivate() &&
-            $method->getAttributeClass(LocalScope::class) is nonnull;
+        if (!$class->hasMethod($method)) return false;
+        $reflected = $class->getMethod($method);
+        return !$reflected->isPrivate() &&
+            $reflected->getAttributeClass(LocalScope::class) is nonnull;
     }
 
     public function registerGlobalScopes<TBuilder as Builder<TFields, TModel>>(

@@ -235,7 +235,7 @@ class Connection
     // The connection reads run on, as Laravel's getReadPdo() chooses: this
     // one inside a transaction, when reads are pinned to the write
     // connection, or when records were modified on a sticky connection.
-    protected function readConnection(): Connection {
+    private function readConnection(): Connection {
         $reader = $this->readPdo;
         if (
             $reader is null ||
@@ -641,7 +641,7 @@ class Connection
     }
 
     // A driver error as Laravel's exception; other errors pass through.
-    protected function toQueryException(
+    private function toQueryException(
         \Hacklar\Sql $sql,
         \Throwable $error,
     ): \Throwable {

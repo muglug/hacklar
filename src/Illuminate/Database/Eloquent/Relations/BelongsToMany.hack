@@ -942,7 +942,7 @@ class BelongsToMany<
     }
 
     // The parent's pivot rows with the withPivotValue() columns.
-    protected function valueScope(): Sql {
+    private function valueScope(): Sql {
         $clauses = vec[$this->ownerScope()];
         foreach ($this->pivotValues as $column => $value)
             $clauses[] = Sql::compare($column, Comparison::EQ, $value);

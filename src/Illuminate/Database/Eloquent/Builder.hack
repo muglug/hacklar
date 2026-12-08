@@ -996,14 +996,14 @@ abstract class Builder<TFields, TModel>
     }
 
     public async function applyAfterQueryCallbacks(
-        vec<TModel> $models,
+        vec<TModel> $result,
     ): Awaitable<vec<TModel>> {
         foreach ($this->afterQueryCallbacks as $callback) {
-            $result = $callback($models);
-            if ($result is Awaitable<_>) $result = await $result;
-            if ($result is nonnull) $models = $result;
+            $next = $callback($result);
+            if ($next is Awaitable<_>) $next = await $next;
+            if ($next is nonnull) $result = $next;
         }
-        return $models;
+        return $result;
     }
 
     public async function eagerLoadRelations(

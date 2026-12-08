@@ -62,7 +62,7 @@ class MySqlConnector extends Connector implements ConnectorInterface {
         return $driver;
     }
 
-    protected async function createMysqlConnection(
+    private async function createMysqlConnection(
         ConnectionConfig $config,
     ): Awaitable<\HackCompat\Database\MySqlDriver> {
         $host = $config['host'] ?? '127.0.0.1';

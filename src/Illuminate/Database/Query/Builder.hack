@@ -894,7 +894,7 @@ abstract class Builder<TFields>
     }
 
     // Each ORDER BY term, in order.
-    protected function orderTerms(): vec<\Hacklar\Sql> {
+    private function orderTerms(): vec<\Hacklar\Sql> {
         $orders = vec[];
         foreach ($this->orders as $column => $direction)
             $orders[] = tuple(
@@ -1003,7 +1003,7 @@ abstract class Builder<TFields>
         return $column->read(dict[$column->name() => $value]);
     }
 
-    protected function aggregateField<T>(
+    private function aggregateField<T>(
         Label<TFields, \Hacklar\Column<T>> $key,
         \Hacklar\Sql $function,
     ): \Hacklar\Sql {
@@ -1012,7 +1012,7 @@ abstract class Builder<TFields>
 
     // The first row's value of an aggregate expression; over the whole
     // union when the query has unions.
-    protected async function aggregateExpression(
+    private async function aggregateExpression(
         \Hacklar\Sql $expression,
     ): Awaitable<mixed> {
         $builder = $this->applyBeforeQueryCallbacks();
@@ -1374,7 +1374,7 @@ abstract class Builder<TFields>
     }
 
     // The GROUP BY and HAVING clauses, or nothing.
-    protected function groupingSql(): \Hacklar\Sql {
+    private function groupingSql(): \Hacklar\Sql {
         $grammar = $this->getGrammar();
         return $grammar->compileGroups($this->groups)
             ->then($grammar->compileHavings($this->havingClause()));
@@ -2412,7 +2412,7 @@ abstract class Builder<TFields>
         );
     }
 
-    protected function allColumns(): \Hacklar\Sql {
+    private function allColumns(): \Hacklar\Sql {
         return \Hacklar\Sql::join(
             Vec\map(static::FIELDS, $name ==> $this->columnSql($name)),
             \Hacklar\Sql::raw(', '),
@@ -2433,11 +2433,11 @@ abstract class Builder<TFields>
 
     // Adds columns to the selection, skipping ones already selected.
     public function addSelect(
-        Label<TFields, \Hacklar\NamedColumn> ...$columns
+        Label<TFields, \Hacklar\NamedColumn> ...$column
     ): this {
-        foreach ($columns as $column)
+        foreach ($column as $name)
             $this->addColumn(
-                shape('column' => $this->namedColumn($column)->name()),
+                shape('column' => $this->namedColumn($name)->name()),
             );
         return $this;
     }
@@ -2729,7 +2729,7 @@ abstract class Builder<TFields>
     }
 
     // This query's table reference for another query's join.
-    protected function joinedTable(): \Hacklar\Sql {
+    private function joinedTable(): \Hacklar\Sql {
         return
             $this->getGrammar()->compileTableAlias(static::TABLE, $this->alias);
     }
@@ -3046,7 +3046,7 @@ abstract class Builder<TFields>
 
     // Updates the matching rows, without Eloquent's timestamps or scopes'
     // write rules; returns the number changed.
-    protected async function updateRows(
+    private async function updateRows(
         dict<string, \HackCompat\Scalar> $values,
     ): Awaitable<int> {
         $builder = $this->applyBeforeQueryCallbacks();

@@ -35,27 +35,27 @@ final class ModelInspector {
     ) {}
 
     public async function inspect(
-        class<EloquentModel> $class,
+        class<EloquentModel> $model,
         ?string $connection = null,
     ): Awaitable<ModelInfo> {
-        $model = $class::newModelOn(Model::resolveConnection($connection));
-        if ($connection is null && $model->getConnectionName() is nonnull)
-            $model = $class::newModelOn(
-                Model::resolveConnection($model->getConnectionName()),
+        $instance = $model::newModelOn(Model::resolveConnection($connection));
+        if ($connection is null && $instance->getConnectionName() is nonnull)
+            $instance = $model::newModelOn(
+                Model::resolveConnection($instance->getConnectionName()),
             );
-        $db = self::connectionOf($model);
+        $db = self::connectionOf($instance);
         return new ModelInfo(
-            \get_class($model),
+            \get_class($instance),
             $db->getName(),
-            $model->getTable(),
-            $this->getPolicy($model),
-            await $this->getAttributes($model, $db),
-            $this->getRelations($model),
-            $this->getEvents($model),
-            $this->getObservers($model),
-            $this->getCollectedBy($model),
-            $this->getBuilder($model),
-            $this->getResource($model),
+            $instance->getTable(),
+            $this->getPolicy($instance),
+            await $this->getAttributes($instance, $db),
+            $this->getRelations($instance),
+            $this->getEvents($instance),
+            $this->getObservers($instance),
+            $this->getCollectedBy($instance),
+            $this->getBuilder($instance),
+            $this->getResource($instance),
         );
     }
 

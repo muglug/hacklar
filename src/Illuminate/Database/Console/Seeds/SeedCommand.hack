@@ -72,7 +72,7 @@ final class SeedCommand extends \Illuminate\Console\Command {
         }
     }
 
-    protected function requestedClass(): string {
+    private function requestedClass(): string {
         return $this->argument(0) ?? $this->option('class') ?? 'DatabaseSeeder';
     }
 

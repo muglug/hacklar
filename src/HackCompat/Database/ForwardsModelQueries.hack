@@ -33,9 +33,9 @@ trait ForwardsModelQueries<TFields, TModel, TInsert, TUpdate> {
 
     <<__NeedsConcrete>>
     public static function addSelect(
-        \HH\EnumClass\Label<TFields, \Hacklar\NamedColumn> ...$columns
+        \HH\EnumClass\Label<TFields, \Hacklar\NamedColumn> ...$column
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->addSelect(...$columns);
+        return static::forwardedQuery()->addSelect(...$column);
     }
 
     <<__NeedsConcrete>>
@@ -77,9 +77,9 @@ trait ForwardsModelQueries<TFields, TModel, TInsert, TUpdate> {
 
     <<__NeedsConcrete>>
     public static function applyAfterQueryCallbacks(
-        vec<TModel> $models,
+        vec<TModel> $result,
     ): Awaitable<vec<TModel>> {
-        return static::forwardedQuery()->applyAfterQueryCallbacks($models);
+        return static::forwardedQuery()->applyAfterQueryCallbacks($result);
     }
 
     <<__NeedsConcrete>>
@@ -3349,9 +3349,9 @@ trait ForwardsModelQueries<TFields, TModel, TInsert, TUpdate> {
 
     <<__NeedsConcrete>>
     public static function withExists(
-        \Hacklar\AggregateRelation<TModel> ...$relations
+        \Hacklar\AggregateRelation<TModel> ...$relation
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->withExists(...$relations);
+        return static::forwardedQuery()->withExists(...$relation);
     }
 
     <<__NeedsConcrete>>

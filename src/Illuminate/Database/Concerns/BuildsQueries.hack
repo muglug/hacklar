@@ -117,7 +117,7 @@ trait BuildsQueries<TFields, TModel> {
     }
 
     // The column paged by id: the given one, or the single primary key.
-    protected function idColumnName<T as arraykey>(
+    private function idColumnName<T as arraykey>(
         ?Label<TFields, \Hacklar\Column<T>> $column,
     ): string {
         return $column is null
@@ -127,7 +127,7 @@ trait BuildsQueries<TFields, TModel> {
 
     // One page of up to $count models after (or, descending, before) the
     // last id seen, ordered by that column alone.
-    protected function pageAfterId(
+    private function pageAfterId(
         string $name,
         int $count,
         ?arraykey $lastId,
