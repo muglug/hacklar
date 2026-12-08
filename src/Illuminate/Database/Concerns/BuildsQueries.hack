@@ -28,7 +28,7 @@ trait BuildsQueries<TFields, TModel> {
     ): TModel;
 
     public async function first(): Awaitable<?TModel> {
-        $models = await $this->limit(1, $this->skip ?? 0)->get();
+        $models = await $this->limit(1)->get();
         return $models[0] ?? null;
     }
 
@@ -37,7 +37,7 @@ trait BuildsQueries<TFields, TModel> {
     }
 
     public async function sole(): Awaitable<TModel> {
-        $models = await $this->limit(2, $this->skip ?? 0)->get();
+        $models = await $this->limit(2)->get();
         $count = C\count($models);
         if ($count > 1) throw new MultipleRecordsFoundException($count);
         return $this->requireModel(C\first($models));

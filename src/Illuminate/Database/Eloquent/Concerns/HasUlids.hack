@@ -6,7 +6,7 @@ use type Illuminate\Support\Str;
 trait HasUlids {
     use HasUniqueStringIds;
 
-    public function newUniqueId(): ?string {
+    public function newUniqueId(): string {
         return Text\lowercase(Str::ulid());
     }
 

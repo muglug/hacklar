@@ -2703,13 +2703,13 @@ final class JobQueue
         return SecureRandom\string(48, '0123456789abcdef');
     }
 
-    public async function clear(): Awaitable<?int> {
+    public async function clear(): Awaitable<int> {
         if ($this->immediate is nonnull) return 0;
         $transport = $this->transport;
         if ($transport is nonnull) {
             $removed = await $transport->clear();
             $staged = await $transport->outbox()->clear($this->db);
-            return $removed is null ? null : $removed + $staged;
+            return $removed + $staged;
         }
         $query = \Hacklar\Sql::raw(
             'DELETE FROM lara_jobs WHERE failed_at IS NULL AND (reserved = 0 OR available <= ',

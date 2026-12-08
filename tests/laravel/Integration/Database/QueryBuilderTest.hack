@@ -207,7 +207,7 @@ final class QueryBuilderTest extends TestCase {
         );
         self::assertSame(
             vec['Baz Post', 'Cy'],
-            await $union()->orderBy(#name)->limit(2, 2)->pluck(#name),
+            await $union()->orderBy(#name)->limit(2)->offset(2)->pluck(#name),
         );
         self::assertSame(
             6,

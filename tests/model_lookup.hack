@@ -63,12 +63,14 @@ async function model_lookup_queries(Executor $db): Awaitable<void> {
     $first = await LookupUser::query($db)->orderBy(#id)->firstOrFail();
     $offsetFirst = await LookupUser::query($db)
         ->orderBy(#id)
-        ->limit(10, 1)
+        ->limit(10)
+        ->offset(1)
         ->firstOrFail();
     $only = await LookupUser::query($db)->where(#score, 20)->sole();
     $offsetOnly = await LookupUser::query($db)
         ->orderBy(#id)
-        ->limit(10, 2)
+        ->limit(10)
+        ->offset(2)
         ->sole();
     invariant(
         $first is LookupUser &&
@@ -94,7 +96,10 @@ async function model_lookup_queries(Executor $db): Awaitable<void> {
     }
 
     try {
-        await LookupUser::query($db)->orderBy(#id)->limit(10, 3)->sole();
+        await LookupUser::query($db)->orderBy(#id)
+            ->limit(10)
+            ->offset(3)
+            ->sole();
         invariant_violation('Sole must fail if no row follows the offset');
     } catch (ModelNotFoundException $error) {
         invariant(
@@ -181,7 +186,7 @@ async function model_lookup_relations(Executor $db): Awaitable<void> {
     } catch (MultipleRecordsFoundException $error) {
         invariant($error->getCount() === 2, 'Relation sole checks ambiguity');
     }
-    $relation->getQuery()->orderBy(#id)->limit(10, 1);
+    $relation->getQuery()->orderBy(#id)->limit(10)->offset(1);
     $only = await $relation->sole();
     $author = await $only->author()->sole();
     invariant(

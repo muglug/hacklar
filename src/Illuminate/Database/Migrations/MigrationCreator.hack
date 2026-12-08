@@ -53,9 +53,7 @@ final class MigrationCreator {
         ?string $migrationPath = null,
     ): void {
         if ($migrationPath is null || $migrationPath === '') return;
-        foreach (
-            $this->files->glob($migrationPath.'/*.hack') ?? vec[] as $file
-        ) {
+        foreach ($this->files->glob($migrationPath.'/*.hack') as $file) {
             $id = \basename($file, '.hack');
             if (
                 Str\ends_with($id, '_'.$name) &&
@@ -137,8 +135,7 @@ final class MigrationCreator {
         if ($path is null) return self::stamp($time);
         while (
             !C\is_empty(
-                $this->files->glob($path.'/'.self::stamp($time).'_*.hack') ??
-                    vec[],
+                $this->files->glob($path.'/'.self::stamp($time).'_*.hack'),
             )
         )
             $time++;

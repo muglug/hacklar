@@ -777,7 +777,7 @@ abstract class Queue implements \Illuminate\Contracts\Queue\ClearableQueue {
         $sql = $sql->then(\Hacklar\Sql::raw(' AND '))->then($partition);
         return (await $db->execute($sql))['affected'];
     }
-    public async function clear(): Awaitable<?int> {
+    public async function clear(): Awaitable<int> {
         throw new \LogicException(
             'This queue transport does not support clearing',
         );

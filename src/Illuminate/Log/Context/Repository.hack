@@ -164,11 +164,12 @@ final class Repository {
         if ($hidden) $this->hidden[$key] = $value;
         else $this->visible[$key] = $value;
     }
-    public function forget(string $key): void {
+    public function forget(string $key): this {
         unset($this->visible[$key]);
         unset($this->hidden[$key]);
         unset($this->stacks[$key]);
         unset($this->hiddenStacks[$key]);
+        return $this;
     }
     public function get(string $key): \Hacklar\ContextValue {
         return $this->visible[$key] ?? null;

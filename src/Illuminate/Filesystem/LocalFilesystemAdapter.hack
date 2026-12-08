@@ -156,12 +156,13 @@ final class LocalFilesystemAdapter
         if (\is_link($location) || !\is_file($location)) return null;
         return File\open_read_only($location);
     }
-    public function writeStream(
+    public async function writeStream(
         string $path,
         IO\ReadHandle $resource,
         ?int $limit = null,
-    ): Awaitable<void> {
-        return $this->publishStream($path, $resource, $limit, false);
+    ): Awaitable<bool> {
+        await $this->publishStream($path, $resource, $limit, false);
+        return true;
     }
     public function writeMissingStream(
         string $key,
@@ -198,10 +199,11 @@ final class LocalFilesystemAdapter
     ): Awaitable<void> {
         $this->writeNow($key, $contents);
     }
-    public async function delete(string $paths): Awaitable<void> {
+    public async function delete(string $paths): Awaitable<bool> {
         $path = $this->location($paths);
         if (\is_file($path) || \is_link($path))
             invariant(\unlink($path), 'Cannot delete file');
+        return true;
     }
     public async function stat(string $key): Awaitable<?\Hacklar\FileMetadata> {
         $path = $this->location($key);
@@ -218,17 +220,17 @@ final class LocalFilesystemAdapter
         }
     }
     public async function files(
-        string $directory,
+        ?string $directory = null,
         bool $recursive = false,
     ): Awaitable<vec<string>> {
-        list($files, $_) = $this->entries($directory, $recursive);
+        list($files, $_) = $this->entries($directory ?? '', $recursive);
         return $files;
     }
     public async function directories(
-        string $directory,
+        ?string $directory = null,
         bool $recursive = false,
     ): Awaitable<vec<string>> {
-        list($_, $dirs) = $this->entries($directory, $recursive);
+        list($_, $dirs) = $this->entries($directory ?? '', $recursive);
         return $dirs;
     }
     private function entries(
@@ -265,7 +267,7 @@ final class LocalFilesystemAdapter
             $name ==> $name as string,
         );
     }
-    public async function makeDirectory(string $path): Awaitable<void> {
+    public async function makeDirectory(string $path): Awaitable<bool> {
         $location = $this->location($path, true);
         invariant(!\is_link($location), 'Invalid storage directory');
         if (!\is_dir($location))
@@ -273,15 +275,17 @@ final class LocalFilesystemAdapter
                 \mkdir($location, 0700) || \is_dir($location),
                 'Cannot create storage directory',
             );
+        return true;
     }
     public async function directoryExists(string $path): Awaitable<bool> {
         $location = $this->location($path);
         return !\is_link($location) && \is_dir($location);
     }
-    public async function deleteDirectory(string $directory): Awaitable<void> {
+    public async function deleteDirectory(string $directory): Awaitable<bool> {
         $path = $this->location($directory);
-        if (\is_link($path) || !\is_dir($path)) return;
+        if (\is_link($path) || !\is_dir($path)) return true;
         self::removeTree($path);
+        return true;
     }
     private static function removeTree(string $path): void {
         foreach (self::names($path) as $entry) {

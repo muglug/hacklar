@@ -400,12 +400,14 @@ final class Validator implements \Illuminate\Contracts\Validation\Validator {
         )
             $this->add($field, 'The two fields must match.');
     }
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent, as in Laravel. */
     public function sometimes(
         string $attribute,
         RuleSet $rules,
         (function(dict<arraykey, mixed>): bool) $callback,
-    ): void {
+    ): this {
         if ($callback($this->data)) $this->field($attribute, $rules);
+        return $this;
     }
 
     // Checks $rules against the attributes $path matches now, keeping the

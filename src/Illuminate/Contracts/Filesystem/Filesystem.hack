@@ -22,17 +22,17 @@ interface Filesystem {
 
     public function stat(string $key): Awaitable<?\Hacklar\FileMetadata>;
     public function files(
-        string $directory,
+        ?string $directory = null,
         bool $recursive = false,
     ): Awaitable<vec<string>>;
 
     public function directories(
-        string $directory,
+        ?string $directory = null,
         bool $recursive = false,
     ): Awaitable<vec<string>>;
-    public function makeDirectory(string $path): Awaitable<void>;
+    public function makeDirectory(string $path): Awaitable<bool>;
     public function directoryExists(string $path): Awaitable<bool>;
-    public function deleteDirectory(string $directory): Awaitable<void>;
+    public function deleteDirectory(string $directory): Awaitable<bool>;
     public function readStream(
         string $path,
     ): Awaitable<?IO\CloseableReadHandle>;
@@ -40,10 +40,10 @@ interface Filesystem {
         string $path,
         IO\ReadHandle $resource,
         ?int $limit = null,
-    ): Awaitable<void>;
+    ): Awaitable<bool>;
     public function read(string $key): Awaitable<?string>;
     public function write(string $key, string $contents): Awaitable<void>;
-    public function delete(string $key): Awaitable<void>;
+    public function delete(string $key): Awaitable<bool>;
 
     // Get the full path to the file at the given path.
     public function path(string $path): string;

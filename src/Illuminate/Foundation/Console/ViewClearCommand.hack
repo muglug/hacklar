@@ -32,7 +32,7 @@ final class ViewClearCommand extends \Illuminate\Console\Command {
         $this->setInput($input);
         $path = $this->laravel->storagePath('framework/views');
 
-        foreach ($this->files->glob($path.'/*') ?? vec[] as $view) {
+        foreach ($this->files->glob($path.'/*') as $view) {
             if ($this->files->isDirectory($view)) {
                 $this->files->deleteDirectory($view);
             } else {

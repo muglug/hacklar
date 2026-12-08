@@ -45,7 +45,7 @@ final class File extends Facade {
         string $path,
         string $data,
         bool $lock = false,
-    ): ?int {
+    ): int {
         return static::getFacadeRoot()->append($path, $data, $lock);
     }
 
@@ -141,7 +141,7 @@ final class File extends Facade {
         return static::getFacadeRoot()->get($path, $lock);
     }
 
-    public static function glob(string $pattern, int $flags = 0): ?vec<string> {
+    public static function glob(string $pattern, int $flags = 0): vec<string> {
         return static::getFacadeRoot()->glob($pattern, $flags);
     }
 
@@ -193,7 +193,7 @@ final class File extends Facade {
         return static::getFacadeRoot()->json($path, $flags, $lock);
     }
 
-    public static function lastModified(string $path): ?int {
+    public static function lastModified(string $path): int {
         return static::getFacadeRoot()->lastModified($path);
     }
 
@@ -245,7 +245,7 @@ final class File extends Facade {
         return static::getFacadeRoot()->name($path);
     }
 
-    public static function prepend(string $path, string $data): ?int {
+    public static function prepend(string $path, string $data): int {
         return static::getFacadeRoot()->prepend($path, $data);
     }
 
@@ -281,7 +281,7 @@ final class File extends Facade {
         return static::getFacadeRoot()->sharedGet($path);
     }
 
-    public static function size(string $path): ?int {
+    public static function size(string $path): int {
         return static::getFacadeRoot()->size($path);
     }
 

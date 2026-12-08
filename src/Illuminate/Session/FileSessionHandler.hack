@@ -28,8 +28,7 @@ final class FileSessionHandler implements SessionHandlerInterface {
         $path = $this->path.'/'.$sessionId;
         if (!$this->files->isFile($path)) return '';
         $modified = $this->files->lastModified($path);
-        return $modified is nonnull &&
-            $modified >= $this->clock->timestamp() - $this->minutes * 60
+        return $modified >= $this->clock->timestamp() - $this->minutes * 60
             ? $this->files->sharedGet($path)
             : '';
     }

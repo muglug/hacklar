@@ -41,8 +41,9 @@ trait InteractsWithAuthentication {
         TUser $user,
         Guard<TUser> $guard,
     ): this {
-        $this->actingAsCallback = (Request $request) ==>
-            $guard->setUser($request, $user);
+        $this->actingAsCallback = async (Request $request) ==> {
+            await $guard->setUser($request, $user);
+        };
         return $this;
     }
 

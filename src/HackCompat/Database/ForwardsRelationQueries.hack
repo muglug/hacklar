@@ -921,8 +921,8 @@ trait ForwardsRelationQueries<
         return $this;
     }
 
-    public function limit(int $value, int $offset = 0): this {
-        $this->getQuery()->limit($value, $offset);
+    public function limit(?int $value): this {
+        $this->getQuery()->limit($value);
         return $this;
     }
 
@@ -2025,7 +2025,7 @@ trait ForwardsRelationQueries<
         return $this->getQuery()->sum<T>($column);
     }
 
-    public function take(int $value): this {
+    public function take(?int $value): this {
         $this->getQuery()->take($value);
         return $this;
     }

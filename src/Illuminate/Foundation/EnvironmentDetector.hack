@@ -4,17 +4,16 @@ use namespace HH\Lib\{C, Str};
 
 /**
  * Laravel's environment detector: an --env console argument wins, else
- * the callback names the environment. Laravel takes a nullable array of
- * console arguments; an empty vec stands for none here.
+ * the callback names the environment.
  */
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Laravel's detector is extensible. */
 class EnvironmentDetector {
     // Detect the application's current environment.
     public function detect(
         (function(): string) $callback,
-        vec<string> $consoleArgs = vec[],
+        ?vec<string> $consoleArgs = null,
     ): string {
-        if ($consoleArgs !== vec[])
+        if ($consoleArgs is nonnull && $consoleArgs !== vec[])
             return $this->detectConsoleEnvironment($callback, $consoleArgs);
 
         return $this->detectWebEnvironment($callback);

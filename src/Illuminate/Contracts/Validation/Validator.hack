@@ -22,11 +22,12 @@ interface Validator extends \Illuminate\Contracts\Support\MessageProvider {
     public function failed(): dict<string, dict<string, vec<string>>>;
 
     // Add conditions to a given field based on a callback.
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent, as in Laravel. */
     public function sometimes(
         string $attribute,
         RuleSet $rules,
         (function(dict<arraykey, mixed>): bool) $callback,
-    ): void;
+    ): this;
 
     // Add an after validation callback.
     public function after(AfterValidationCallbacks $callback): this;

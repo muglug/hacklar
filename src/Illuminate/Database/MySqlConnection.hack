@@ -92,7 +92,7 @@ class MySqlConnection extends Connection {
     // The executed GTID set; it needs log_bin and gtid_mode on.
     /* HAKANA_IGNORE[UnusedInheritedMethod] Laravel API. */
     <<__Override>>
-    public async function getLastCommitId(): Awaitable<?string> {
+    public async function getLastCommitId(): Awaitable<string> {
         $gtid = await $this->selectOne(\Hacklar\Sql::raw(
             'select @@log_bin as log_bin, @@global.gtid_mode as mode, @@global.gtid_executed as executed',
         ));
@@ -107,7 +107,7 @@ class MySqlConnection extends Connection {
                 "The MySQL configuration 'log_bin = ON' and 'gtid_mode = ON' are required to retrieve the last commit ID.",
             );
         $executed = $gtid['executed'] ?? null;
-        return $executed is string ? $executed : null;
+        return $executed is string ? $executed : '';
     }
 
     /* HAKANA_IGNORE[UnusedInheritedMethod] Laravel API. */

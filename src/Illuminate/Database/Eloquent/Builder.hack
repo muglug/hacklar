@@ -1112,7 +1112,7 @@ abstract class Builder<TFields, TModel>
         $models = vec[];
         if ($total !== 0)
             $models = await $this->getModelsWithRelations(
-                $builder->limit($perPage, $offset),
+                $builder->limit($perPage)->offset($offset),
             );
         return new LengthAwarePaginator($models, $total, $perPage, $page, shape(
             'path' => Paginator::resolveCurrentPath(),
@@ -1130,10 +1130,8 @@ abstract class Builder<TFields, TModel>
         invariant($perPage < \PHP_INT_MAX, 'Page size too large');
         $builder = $this->applyScopes();
         $models = await $this->getModelsWithRelations(
-            $builder->limit(
-                $perPage + 1,
-                self::paginationOffset($page, $perPage),
-            ),
+            $builder->limit($perPage + 1)
+                ->offset(self::paginationOffset($page, $perPage)),
         );
         return new Paginator($models, $perPage, $page, shape(
             'path' => Paginator::resolveCurrentPath(),

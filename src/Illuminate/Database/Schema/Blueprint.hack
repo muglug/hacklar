@@ -953,7 +953,7 @@ final class Blueprint {
     /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
     public function ulid(
         string $column = 'ulid',
-        int $length = 26,
+        ?int $length = 26,
     ): ColumnDefinition {
         return $this->char($column, $length);
     }
@@ -961,10 +961,10 @@ final class Blueprint {
     /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
     public function foreignUlid(
         string $column,
-        int $length = 26,
+        ?int $length = 26,
     ): ForeignIdColumnDefinition {
         $definition = new ForeignIdColumnDefinition($this, 'char', $column);
-        $definition->length = $length;
+        $definition->length = $length ?? Builder::$defaultStringLength;
         $this->addColumnDefinition($definition);
         return $definition;
     }

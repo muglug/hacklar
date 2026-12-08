@@ -10,7 +10,7 @@ type PackageDefinition = shape(
     ?'dont_discover' => vec<string>,
     ?'schedule' => (function(\Illuminate\Console\Scheduling\Schedule): void),
     ?'errors' => (function(\Illuminate\Foundation\Exceptions\Handler): void),
-    ?'services' => (function(\Illuminate\Container\Container): void),
+    ?'services' => (function(\Illuminate\Container\Container): mixed),
     ?'routes' => (function(
         \Illuminate\Routing\Router,
         \Illuminate\Container\Container,

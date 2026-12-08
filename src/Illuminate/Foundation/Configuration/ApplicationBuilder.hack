@@ -52,7 +52,7 @@ final class ApplicationBuilder {
         return $this;
     }
 
-    public function withServices((function(Container): void) $register): this {
+    public function withServices((function(Container): mixed) $register): this {
         $this->app->withServices($register);
         return $this;
     }

@@ -14,5 +14,5 @@ interface Guard<TUser as nonnull> {
         dict<string, string> $credentials = dict[],
     ): Awaitable<bool>;
 
-    public function setUser(Request $request, TUser $user): Awaitable<void>;
+    public function setUser(Request $request, TUser $user): Awaitable<this>;
 }

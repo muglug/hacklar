@@ -105,7 +105,7 @@ final class NullQueue extends Queue {
     ): Awaitable<void> {}
 
     <<__Override>>
-    public async function clear(): Awaitable<?int> {
+    public async function clear(): Awaitable<int> {
         return 0;
     }
 

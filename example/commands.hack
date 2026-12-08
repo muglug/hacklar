@@ -324,7 +324,9 @@ function commands(
         'storage:mkdir DIRECTORY [DISK]',
         1,
         2,
-        $args ==> disk($args[1] ?? null)->makeDirectory($args[0]),
+        async $args ==> {
+            await disk($args[1] ?? null)->makeDirectory($args[0]);
+        },
     );
     $console->interactive(
         'storage:is-directory DIRECTORY [DISK]',
@@ -339,16 +341,20 @@ function commands(
         'storage:rmdir DIRECTORY [DISK]',
         1,
         2,
-        $args ==> disk($args[1] ?? null)->deleteDirectory($args[0]),
+        async $args ==> {
+            await disk($args[1] ?? null)->deleteDirectory($args[0]);
+        },
     );
     $console->command(
         'storage:write KEY [DISK]',
         1,
         2,
-        $args ==> disk($args[1] ?? null)->writeStream(
-            $args[0],
-            \HH\Lib\IO\request_input(),
-        ),
+        async $args ==> {
+            await disk($args[1] ?? null)->writeStream(
+                $args[0],
+                \HH\Lib\IO\request_input(),
+            );
+        },
     );
     $console->interactive('storage:get KEY [DISK]', 1, 2, async (
         $args,
@@ -367,7 +373,9 @@ function commands(
         'storage:delete KEY [DISK]',
         1,
         2,
-        $args ==> disk($args[1] ?? null)->delete($args[0]),
+        async $args ==> {
+            await disk($args[1] ?? null)->delete($args[0]);
+        },
     );
     // Laravel's scheduler. Its mutexes and signals use the cache; jobs go
     // through the bus to the queue; Artisan commands run in this process.

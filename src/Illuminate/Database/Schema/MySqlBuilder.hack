@@ -30,9 +30,9 @@ class MySqlBuilder extends Builder {
 
     // The connection's database, which Laravel reads from its config.
     <<__Override>>
-    public async function getCurrentSchemaListing(): Awaitable<?vec<string>> {
+    public async function getCurrentSchemaListing(): Awaitable<vec<string>> {
         $name = await $this->connection
             ->scalar(\Hacklar\Sql::raw('select database()'));
-        return $name is string ? vec[$name] : null;
+        return $name is string ? vec[$name] : vec[];
     }
 }

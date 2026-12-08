@@ -67,7 +67,7 @@ interface Container {
         (function(T, ServiceContainer): T) $extender,
     ): void;
 
-    public function instance<reify T as nonnull>(T $value): void;
+    public function instance<reify T as nonnull>(T $value): T;
 
     public function addContextualBinding<reify T as nonnull>(
         classname<nonnull> $consumer,

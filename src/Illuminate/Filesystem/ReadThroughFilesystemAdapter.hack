@@ -86,26 +86,27 @@ final class ReadThroughFilesystemAdapter extends FilesystemAdapter {
     }
 
     public function files(
-        string $directory,
+        ?string $directory = null,
         bool $recursive = false,
     ): Awaitable<vec<string>> {
-        return $this->listContents($directory, $recursive);
+        return $this->listContents($directory ?? '', $recursive);
     }
 
     public function directories(
-        string $directory,
+        ?string $directory = null,
         bool $recursive = false,
     ): Awaitable<vec<string>> {
         return $this->primary->directories($directory, $recursive);
     }
 
     // Create a directory on the primary disk.
-    public function createDirectory(string $path): Awaitable<void> {
-        return $this->primary->makeDirectory($path);
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public async function createDirectory(string $path): Awaitable<void> {
+        await $this->primary->makeDirectory($path);
     }
 
-    public function makeDirectory(string $key): Awaitable<void> {
-        return $this->createDirectory($key);
+    public function makeDirectory(string $key): Awaitable<bool> {
+        return $this->primary->makeDirectory($key);
     }
 
     public async function directoryExists(string $path): Awaitable<bool> {
@@ -114,10 +115,10 @@ final class ReadThroughFilesystemAdapter extends FilesystemAdapter {
     }
 
     // Delete a directory from both disks.
-    public async function deleteDirectory(string $path): Awaitable<void> {
+    public async function deleteDirectory(string $path): Awaitable<bool> {
         if (await $this->fallback->directoryExists($path))
             await $this->fallback->deleteDirectory($path);
-        await $this->primary->deleteDirectory($path);
+        return await $this->primary->deleteDirectory($path);
     }
 
     // Read a file stream, promoting it from the fallback disk when
@@ -149,7 +150,7 @@ final class ReadThroughFilesystemAdapter extends FilesystemAdapter {
         string $path,
         IO\ReadHandle $contents,
         ?int $limit = null,
-    ): Awaitable<void> {
+    ): Awaitable<bool> {
         return $this->primary->writeStream($path, $contents, $limit);
     }
 
@@ -159,10 +160,10 @@ final class ReadThroughFilesystemAdapter extends FilesystemAdapter {
     }
 
     // Delete a file from both disks.
-    public async function delete(string $path): Awaitable<void> {
+    public async function delete(string $path): Awaitable<bool> {
         if (await $this->fallback->stat($path) is nonnull)
             await $this->fallback->delete($path);
-        await $this->primary->delete($path);
+        return await $this->primary->delete($path);
     }
 
     // Move a file on the primary disk and remove its fallback source.

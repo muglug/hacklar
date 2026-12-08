@@ -268,12 +268,16 @@ class Filesystem {
     // Prepend to a file.
     /* HAKANA_IGNORE[UnusedReturnValue] Laravel returns the bytes written. */
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function prepend(string $path, string $data): ?int {
-        if ($this->exists($path)) {
-            return $this->put($path, $data.$this->get($path));
+    public function prepend(string $path, string $data): int {
+        $written = $this->exists($path)
+            ? $this->put($path, $data.$this->get($path))
+            : $this->put($path, $data);
+        if ($written is null) {
+            throw new \ErrorException(
+                'file_put_contents('.$path.'): Failed to open stream',
+            );
         }
-
-        return $this->put($path, $data);
+        return $written;
     }
 
     // Append to a file.
@@ -283,13 +287,18 @@ class Filesystem {
         string $data,
         /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         bool $lock = false,
-    ): ?int {
+    ): int {
         $written = \file_put_contents(
             $path,
             $data,
             \FILE_APPEND | ($lock ? \LOCK_EX : 0),
         );
-        return $written is int ? $written : null;
+        if (!($written is int)) {
+            throw new \ErrorException(
+                'file_put_contents('.$path.'): Failed to open stream',
+            );
+        }
+        return $written;
     }
 
     // Get or set UNIX mode of a file or directory: setting returns whether
@@ -458,16 +467,24 @@ class Filesystem {
 
     // Get the file size of a given file.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function size(string $path): ?int {
+    // PHP warns when the file is missing and Laravel's error handler turns
+    // the warning into an ErrorException; this throws the same.
+    public function size(string $path): int {
         $size = \filesize($path);
-        return $size is int ? $size : null;
+        if (!($size is int)) {
+            throw new \ErrorException('filesize(): stat failed for '.$path);
+        }
+        return $size;
     }
 
     // Get the file's last modification time.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function lastModified(string $path): ?int {
+    public function lastModified(string $path): int {
         $time = \filemtime($path);
-        return $time is int ? $time : null;
+        if (!($time is int)) {
+            throw new \ErrorException('filemtime(): stat failed for '.$path);
+        }
+        return $time;
     }
 
     // Determine if the given path is a directory.
@@ -535,10 +552,10 @@ class Filesystem {
         string $pattern,
         /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         int $flags = 0,
-    ): ?vec<string> {
+    ): vec<string> {
         $matches = \glob($pattern, $flags);
         if (!($matches is Traversable<_>)) {
-            return null;
+            return vec[];
         }
         $paths = vec[];
         foreach ($matches as $match) {

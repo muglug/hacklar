@@ -497,8 +497,8 @@ final class App extends Facade {
         return \Illuminate\Foundation\Application::inferBasePath();
     }
 
-    public static function instance<reify T as nonnull>(T $value): void {
-        static::getFacadeRoot()->instance<T>($value);
+    public static function instance<reify T as nonnull>(T $value): T {
+        return static::getFacadeRoot()->instance<T>($value);
     }
 
     public static function isAlias<reify T as nonnull>(): bool {
@@ -966,7 +966,7 @@ final class App extends Facade {
     }
 
     public static function withServices(
-        (function(\Illuminate\Container\Container): void) $register,
+        (function(\Illuminate\Container\Container): mixed) $register,
     ): \Illuminate\Foundation\Application {
         return static::getFacadeRoot()->withServices($register);
     }

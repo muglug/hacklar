@@ -638,8 +638,10 @@ final class Application
     }
 
     /* HAKANA_IGNORE[UnusedReturnValue] Preserve fluent reconfiguration on running applications. */
+    // The callback's result is ignored, so it may end in instance(), which
+    // returns the instance as in Laravel.
     public function withServices(
-        (function(\Illuminate\Container\Container): void) $register,
+        (function(\Illuminate\Container\Container): mixed) $register,
     ): this {
         $register($this);
         return $this;

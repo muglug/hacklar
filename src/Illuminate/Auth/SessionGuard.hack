@@ -504,8 +504,12 @@ final class SessionGuard<<<__Enforceable>> reify TUser as nonnull>
         await $this->fireAuthenticatedEvent($user);
     }
 
-    public function setUser(Request $request, TUser $user): Awaitable<void> {
-        return $this->assignUser($request, $this->identifier($user), $user);
+    public async function setUser(
+        Request $request,
+        TUser $user,
+    ): Awaitable<this> {
+        await $this->assignUser($request, $this->identifier($user), $user);
+        return $this;
     }
 
     public async function once(

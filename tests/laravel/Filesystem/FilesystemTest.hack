@@ -524,7 +524,7 @@ final class FilesystemTest extends TestCase {
         \file_put_contents($this->tempDir.'/foo.txt', 'foo');
         \file_put_contents($this->tempDir.'/bar.txt', 'bar');
         $files = new Filesystem();
-        $glob = $files->glob($this->tempDir.'/*.txt') as nonnull;
+        $glob = $files->glob($this->tempDir.'/*.txt');
         self::assertContains($this->tempDir.'/foo.txt', $glob);
         self::assertContains($this->tempDir.'/bar.txt', $glob);
     }
@@ -679,8 +679,7 @@ final class FilesystemTest extends TestCase {
         $filesystem = new Filesystem();
         $timestamp = $filesystem->lastModified($path);
 
-        self::assertTrue($timestamp is int);
-        self::assertGreaterThan(0, $timestamp as nonnull);
+        self::assertGreaterThan(0, $timestamp);
         self::assertEquals(\filemtime($path), $timestamp);
     }
 
