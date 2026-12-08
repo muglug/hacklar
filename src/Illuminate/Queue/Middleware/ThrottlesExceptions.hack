@@ -195,6 +195,7 @@ class ThrottlesExceptions implements \HackCompat\Queue\JobMiddleware {
     }
 
     // Report exceptions and optionally specify a callback that determines if the exception should be reported.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function report(
         ?ThrottlesExceptionsCallback $callback = null,
     ): this {

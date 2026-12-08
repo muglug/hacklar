@@ -16,12 +16,15 @@ interface Queue {
     public function size(): Awaitable<int>;
 
     // Get the number of pending jobs.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function pendingSize(): Awaitable<int>;
 
     // Get the number of delayed jobs.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function delayedSize(): Awaitable<int>;
 
     // Get the number of reserved jobs.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function reservedSize(): Awaitable<int>;
 
     // Get the creation timestamp of the oldest pending job, excluding delayed jobs.
@@ -31,6 +34,7 @@ interface Queue {
     public function push(string $job, string $data = ''): Awaitable<string>;
 
     // Push a new job onto the queue after (n) seconds.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function later(
         int $delay,
         string $job,
@@ -38,5 +42,6 @@ interface Queue {
     ): Awaitable<string>;
 
     // Get the connection name for the queue.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function getConnectionName(): string;
 }

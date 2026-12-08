@@ -29,11 +29,13 @@ final class RedisJob extends Job {
     }
 
     // Get the underlying Redis queue instance.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function getRedisQueue(): \Illuminate\Queue\RedisQueue {
         return $this->redis;
     }
 
     // Get the reserved job: the claimed delivery and its reservation token.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function getReservedJob(): \Hacklar\QueueJob {
         return $this->reserved;
     }

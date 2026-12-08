@@ -296,6 +296,7 @@ final class QueueManager
      * registers a driver's connector. A SyncConnector or NullConnector
      * connection runs in Hacklar\JobQueue's sync or discard mode.
      */
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function addConnector(
         string $name,
         Connectors\ConnectorInterface $connector,

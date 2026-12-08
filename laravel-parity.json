@@ -3422,6 +3422,306 @@
     "Illuminate\\Database\\Seeder": {
       "hack": "src/Illuminate/Database/Seeder.hack",
       "php": "src/Illuminate/Database/Seeder.php"
+    },
+    "Illuminate\\Contracts\\Queue\\ClearableQueue": {
+      "hack": "src/Illuminate/Contracts/Queue/ClearableQueue.hack",
+      "php": "src/Illuminate/Contracts/Queue/ClearableQueue.php"
+    },
+    "Illuminate\\Contracts\\Queue\\EntityNotFoundException": {
+      "hack": "src/Illuminate/Contracts/Queue/EntityNotFoundException.hack",
+      "php": "src/Illuminate/Contracts/Queue/EntityNotFoundException.php"
+    },
+    "Illuminate\\Contracts\\Queue\\EntityResolver": {
+      "hack": "src/Illuminate/Contracts/Queue/EntityResolver.hack",
+      "php": "src/Illuminate/Contracts/Queue/EntityResolver.php"
+    },
+    "Illuminate\\Contracts\\Queue\\Factory": {
+      "hack": "src/Illuminate/Contracts/Queue/Factory.hack",
+      "php": "src/Illuminate/Contracts/Queue/Factory.php"
+    },
+    "Illuminate\\Contracts\\Queue\\Interruptible": {
+      "hack": "src/Illuminate/Contracts/Queue/Interruptible.hack",
+      "php": "src/Illuminate/Contracts/Queue/Interruptible.php"
+    },
+    "Illuminate\\Contracts\\Queue\\Job": {
+      "hack": "src/Illuminate/Contracts/Queue/Job.hack",
+      "php": "src/Illuminate/Contracts/Queue/Job.php"
+    },
+    "Illuminate\\Contracts\\Queue\\Monitor": {
+      "hack": "src/Illuminate/Contracts/Queue/Monitor.hack",
+      "php": "src/Illuminate/Contracts/Queue/Monitor.php"
+    },
+    "Illuminate\\Contracts\\Queue\\PreparesForDispatch": {
+      "hack": "src/Illuminate/Contracts/Queue/PreparesForDispatch.hack",
+      "php": "src/Illuminate/Contracts/Queue/PreparesForDispatch.php"
+    },
+    "Illuminate\\Contracts\\Queue\\Queue": {
+      "hack": "src/Illuminate/Contracts/Queue/Queue.hack",
+      "php": "src/Illuminate/Contracts/Queue/Queue.php"
+    },
+    "Illuminate\\Contracts\\Queue\\QueueableCollection": {
+      "hack": "src/Illuminate/Contracts/Queue/QueueableCollection.hack",
+      "php": "src/Illuminate/Contracts/Queue/QueueableCollection.php"
+    },
+    "Illuminate\\Contracts\\Queue\\QueueableEntity": {
+      "hack": "src/Illuminate/Contracts/Queue/QueueableEntity.hack",
+      "php": "src/Illuminate/Contracts/Queue/QueueableEntity.php"
+    },
+    "Illuminate\\Contracts\\Queue\\ShouldBeEncrypted": {
+      "hack": "src/Illuminate/Contracts/Queue/ShouldBeEncrypted.hack",
+      "php": "src/Illuminate/Contracts/Queue/ShouldBeEncrypted.php"
+    },
+    "Illuminate\\Contracts\\Queue\\ShouldBeUnique": {
+      "hack": "src/Illuminate/Contracts/Queue/ShouldBeUnique.hack",
+      "php": "src/Illuminate/Contracts/Queue/ShouldBeUnique.php"
+    },
+    "Illuminate\\Contracts\\Queue\\ShouldBeUniqueUntilProcessing": {
+      "hack": "src/Illuminate/Contracts/Queue/ShouldBeUniqueUntilProcessing.hack",
+      "php": "src/Illuminate/Contracts/Queue/ShouldBeUniqueUntilProcessing.php"
+    },
+    "Illuminate\\Contracts\\Queue\\ShouldQueueAfterCommit": {
+      "hack": "src/Illuminate/Contracts/Queue/ShouldQueueAfterCommit.hack",
+      "php": "src/Illuminate/Contracts/Queue/ShouldQueueAfterCommit.php"
+    },
+    "Illuminate\\Queue\\Attributes\\Backoff": {
+      "hack": "src/Illuminate/Queue/Attributes/Backoff.hack",
+      "php": "src/Illuminate/Queue/Attributes/Backoff.php"
+    },
+    "Illuminate\\Queue\\Attributes\\Connection": {
+      "hack": "src/Illuminate/Queue/Attributes/Connection.hack",
+      "php": "src/Illuminate/Queue/Attributes/Connection.php"
+    },
+    "Illuminate\\Queue\\Attributes\\CountCrashesAsExceptions": {
+      "hack": "src/Illuminate/Queue/Attributes/CountCrashesAsExceptions.hack",
+      "php": "src/Illuminate/Queue/Attributes/CountCrashesAsExceptions.php"
+    },
+    "Illuminate\\Queue\\Attributes\\DebounceFor": {
+      "hack": "src/Illuminate/Queue/Attributes/DebounceFor.hack",
+      "php": "src/Illuminate/Queue/Attributes/DebounceFor.php"
+    },
+    "Illuminate\\Queue\\Attributes\\Delay": {
+      "hack": "src/Illuminate/Queue/Attributes/Delay.hack",
+      "php": "src/Illuminate/Queue/Attributes/Delay.php"
+    },
+    "Illuminate\\Queue\\Attributes\\DeleteWhenMissingModels": {
+      "hack": "src/Illuminate/Queue/Attributes/DeleteWhenMissingModels.hack",
+      "php": "src/Illuminate/Queue/Attributes/DeleteWhenMissingModels.php"
+    },
+    "Illuminate\\Queue\\Attributes\\FailOnTimeout": {
+      "hack": "src/Illuminate/Queue/Attributes/FailOnTimeout.hack",
+      "php": "src/Illuminate/Queue/Attributes/FailOnTimeout.php"
+    },
+    "Illuminate\\Queue\\Attributes\\MaxExceptions": {
+      "hack": "src/Illuminate/Queue/Attributes/MaxExceptions.hack",
+      "php": "src/Illuminate/Queue/Attributes/MaxExceptions.php"
+    },
+    "Illuminate\\Queue\\Attributes\\Queue": {
+      "hack": "src/Illuminate/Queue/Attributes/Queue.hack",
+      "php": "src/Illuminate/Queue/Attributes/Queue.php"
+    },
+    "Illuminate\\Queue\\Attributes\\ReadsQueueAttributes": {
+      "hack": "src/Illuminate/Queue/Attributes/ReadsQueueAttributes.hack",
+      "php": "src/Illuminate/Queue/Attributes/ReadsQueueAttributes.php"
+    },
+    "Illuminate\\Queue\\Attributes\\RetryFor": {
+      "hack": "src/Illuminate/Queue/Attributes/RetryFor.hack",
+      "php": "src/Illuminate/Queue/Attributes/RetryFor.php"
+    },
+    "Illuminate\\Queue\\Attributes\\Timeout": {
+      "hack": "src/Illuminate/Queue/Attributes/Timeout.hack",
+      "php": "src/Illuminate/Queue/Attributes/Timeout.php"
+    },
+    "Illuminate\\Queue\\Attributes\\Tries": {
+      "hack": "src/Illuminate/Queue/Attributes/Tries.hack",
+      "php": "src/Illuminate/Queue/Attributes/Tries.php"
+    },
+    "Illuminate\\Queue\\Attributes\\UniqueFor": {
+      "hack": "src/Illuminate/Queue/Attributes/UniqueFor.hack",
+      "php": "src/Illuminate/Queue/Attributes/UniqueFor.php"
+    },
+    "Illuminate\\Queue\\Attributes\\WithoutRelations": {
+      "hack": "src/Illuminate/Queue/Attributes/WithoutRelations.hack",
+      "php": "src/Illuminate/Queue/Attributes/WithoutRelations.php"
+    },
+    "Illuminate\\Queue\\Connectors\\ConnectorInterface": {
+      "hack": "src/Illuminate/Queue/Connectors/ConnectorInterface.hack",
+      "php": "src/Illuminate/Queue/Connectors/ConnectorInterface.php"
+    },
+    "Illuminate\\Queue\\Connectors\\DatabaseConnector": {
+      "hack": "src/Illuminate/Queue/Connectors/DatabaseConnector.hack",
+      "php": "src/Illuminate/Queue/Connectors/DatabaseConnector.php"
+    },
+    "Illuminate\\Queue\\Connectors\\FailoverConnector": {
+      "hack": "src/Illuminate/Queue/Connectors/FailoverConnector.hack",
+      "php": "src/Illuminate/Queue/Connectors/FailoverConnector.php"
+    },
+    "Illuminate\\Queue\\Connectors\\NullConnector": {
+      "hack": "src/Illuminate/Queue/Connectors/NullConnector.hack",
+      "php": "src/Illuminate/Queue/Connectors/NullConnector.php"
+    },
+    "Illuminate\\Queue\\Connectors\\RedisConnector": {
+      "hack": "src/Illuminate/Queue/Connectors/RedisConnector.hack",
+      "php": "src/Illuminate/Queue/Connectors/RedisConnector.php"
+    },
+    "Illuminate\\Queue\\Connectors\\SqsConnector": {
+      "hack": "src/Illuminate/Queue/Connectors/SqsConnector.hack",
+      "php": "src/Illuminate/Queue/Connectors/SqsConnector.php"
+    },
+    "Illuminate\\Queue\\Connectors\\SyncConnector": {
+      "hack": "src/Illuminate/Queue/Connectors/SyncConnector.hack",
+      "php": "src/Illuminate/Queue/Connectors/SyncConnector.php"
+    },
+    "Illuminate\\Queue\\Console\\ClearCommand": {
+      "hack": "src/Illuminate/Queue/Console/ClearCommand.hack",
+      "php": "src/Illuminate/Queue/Console/ClearCommand.php"
+    },
+    "Illuminate\\Queue\\Console\\Concerns\\ParsesQueue": {
+      "hack": "src/Illuminate/Queue/Console/Concerns/ParsesQueue.hack",
+      "php": "src/Illuminate/Queue/Console/Concerns/ParsesQueue.php"
+    },
+    "Illuminate\\Queue\\Console\\FlushFailedCommand": {
+      "hack": "src/Illuminate/Queue/Console/FlushFailedCommand.hack",
+      "php": "src/Illuminate/Queue/Console/FlushFailedCommand.php"
+    },
+    "Illuminate\\Queue\\Console\\ForgetFailedCommand": {
+      "hack": "src/Illuminate/Queue/Console/ForgetFailedCommand.hack",
+      "php": "src/Illuminate/Queue/Console/ForgetFailedCommand.php"
+    },
+    "Illuminate\\Queue\\Console\\ListFailedCommand": {
+      "hack": "src/Illuminate/Queue/Console/ListFailedCommand.hack",
+      "php": "src/Illuminate/Queue/Console/ListFailedCommand.php"
+    },
+    "Illuminate\\Queue\\Console\\MonitorCommand": {
+      "hack": "src/Illuminate/Queue/Console/MonitorCommand.hack",
+      "php": "src/Illuminate/Queue/Console/MonitorCommand.php"
+    },
+    "Illuminate\\Queue\\Console\\PauseCommand": {
+      "hack": "src/Illuminate/Queue/Console/PauseCommand.hack",
+      "php": "src/Illuminate/Queue/Console/PauseCommand.php"
+    },
+    "Illuminate\\Queue\\Console\\RestartCommand": {
+      "hack": "src/Illuminate/Queue/Console/RestartCommand.hack",
+      "php": "src/Illuminate/Queue/Console/RestartCommand.php"
+    },
+    "Illuminate\\Queue\\Console\\ResumeCommand": {
+      "hack": "src/Illuminate/Queue/Console/ResumeCommand.hack",
+      "php": "src/Illuminate/Queue/Console/ResumeCommand.php"
+    },
+    "Illuminate\\Queue\\Console\\RetryCommand": {
+      "hack": "src/Illuminate/Queue/Console/RetryCommand.hack",
+      "php": "src/Illuminate/Queue/Console/RetryCommand.php"
+    },
+    "Illuminate\\Queue\\Console\\WorkCommand": {
+      "hack": "src/Illuminate/Queue/Console/WorkCommand.hack",
+      "php": "src/Illuminate/Queue/Console/WorkCommand.php"
+    },
+    "Illuminate\\Queue\\Events\\QueueBusy": {
+      "hack": "src/Illuminate/Queue/Events/QueueBusy.hack",
+      "php": "src/Illuminate/Queue/Events/QueueBusy.php"
+    },
+    "Illuminate\\Queue\\Events\\QueueFailedOver": {
+      "hack": "src/Illuminate/Queue/Events/QueueFailedOver.hack",
+      "php": "src/Illuminate/Queue/Events/QueueFailedOver.php"
+    },
+    "Illuminate\\Queue\\FailoverQueue": {
+      "hack": "src/Illuminate/Queue/FailoverQueue.hack",
+      "php": "src/Illuminate/Queue/FailoverQueue.php"
+    },
+    "Illuminate\\Queue\\InteractsWithQueue": {
+      "hack": "src/Illuminate/Queue/InteractsWithQueue.hack",
+      "php": "src/Illuminate/Queue/InteractsWithQueue.php"
+    },
+    "Illuminate\\Queue\\InvalidPayloadException": {
+      "hack": "src/Illuminate/Queue/InvalidPayloadException.hack",
+      "php": "src/Illuminate/Queue/InvalidPayloadException.php"
+    },
+    "Illuminate\\Queue\\Jobs\\DatabaseJob": {
+      "hack": "src/Illuminate/Queue/Jobs/DatabaseJob.hack",
+      "php": "src/Illuminate/Queue/Jobs/DatabaseJob.php"
+    },
+    "Illuminate\\Queue\\Jobs\\DatabaseJobRecord": {
+      "hack": "src/Illuminate/Queue/Jobs/DatabaseJobRecord.hack",
+      "php": "src/Illuminate/Queue/Jobs/DatabaseJobRecord.php"
+    },
+    "Illuminate\\Queue\\Jobs\\FakeJob": {
+      "hack": "src/Illuminate/Queue/Jobs/FakeJob.hack",
+      "php": "src/Illuminate/Queue/Jobs/FakeJob.php"
+    },
+    "Illuminate\\Queue\\Jobs\\Job": {
+      "hack": "src/Illuminate/Queue/Jobs/Job.hack",
+      "php": "src/Illuminate/Queue/Jobs/Job.php"
+    },
+    "Illuminate\\Queue\\Jobs\\JobName": {
+      "hack": "src/Illuminate/Queue/Jobs/JobName.hack",
+      "php": "src/Illuminate/Queue/Jobs/JobName.php"
+    },
+    "Illuminate\\Queue\\Jobs\\RedisJob": {
+      "hack": "src/Illuminate/Queue/Jobs/RedisJob.hack",
+      "php": "src/Illuminate/Queue/Jobs/RedisJob.php"
+    },
+    "Illuminate\\Queue\\Jobs\\SqsJob": {
+      "hack": "src/Illuminate/Queue/Jobs/SqsJob.hack",
+      "php": "src/Illuminate/Queue/Jobs/SqsJob.php"
+    },
+    "Illuminate\\Queue\\Jobs\\SyncJob": {
+      "hack": "src/Illuminate/Queue/Jobs/SyncJob.hack",
+      "php": "src/Illuminate/Queue/Jobs/SyncJob.php"
+    },
+    "Illuminate\\Queue\\ManuallyFailedException": {
+      "hack": "src/Illuminate/Queue/ManuallyFailedException.hack",
+      "php": "src/Illuminate/Queue/ManuallyFailedException.php"
+    },
+    "Illuminate\\Queue\\MaxAttemptsExceededException": {
+      "hack": "src/Illuminate/Queue/MaxAttemptsExceededException.hack",
+      "php": "src/Illuminate/Queue/MaxAttemptsExceededException.php"
+    },
+    "Illuminate\\Queue\\Middleware\\FailOnException": {
+      "hack": "src/Illuminate/Queue/Middleware/FailOnException.hack",
+      "php": "src/Illuminate/Queue/Middleware/FailOnException.php"
+    },
+    "Illuminate\\Queue\\Middleware\\RateLimited": {
+      "hack": "src/Illuminate/Queue/Middleware/RateLimited.hack",
+      "php": "src/Illuminate/Queue/Middleware/RateLimited.php"
+    },
+    "Illuminate\\Queue\\Middleware\\RateLimitedWithRedis": {
+      "hack": "src/Illuminate/Queue/Middleware/RateLimitedWithRedis.hack",
+      "php": "src/Illuminate/Queue/Middleware/RateLimitedWithRedis.php"
+    },
+    "Illuminate\\Queue\\Middleware\\Release": {
+      "hack": "src/Illuminate/Queue/Middleware/Release.hack",
+      "php": "src/Illuminate/Queue/Middleware/Release.php"
+    },
+    "Illuminate\\Queue\\Middleware\\Skip": {
+      "hack": "src/Illuminate/Queue/Middleware/Skip.hack",
+      "php": "src/Illuminate/Queue/Middleware/Skip.php"
+    },
+    "Illuminate\\Queue\\Middleware\\SkipIfBatchCancelled": {
+      "hack": "src/Illuminate/Queue/Middleware/SkipIfBatchCancelled.hack",
+      "php": "src/Illuminate/Queue/Middleware/SkipIfBatchCancelled.php"
+    },
+    "Illuminate\\Queue\\Middleware\\ThrottlesExceptions": {
+      "hack": "src/Illuminate/Queue/Middleware/ThrottlesExceptions.hack",
+      "php": "src/Illuminate/Queue/Middleware/ThrottlesExceptions.php"
+    },
+    "Illuminate\\Queue\\Middleware\\ThrottlesExceptionsWithRedis": {
+      "hack": "src/Illuminate/Queue/Middleware/ThrottlesExceptionsWithRedis.hack",
+      "php": "src/Illuminate/Queue/Middleware/ThrottlesExceptionsWithRedis.php"
+    },
+    "Illuminate\\Queue\\Middleware\\WithoutOverlapping": {
+      "hack": "src/Illuminate/Queue/Middleware/WithoutOverlapping.hack",
+      "php": "src/Illuminate/Queue/Middleware/WithoutOverlapping.php"
+    },
+    "Illuminate\\Queue\\NullQueue": {
+      "hack": "src/Illuminate/Queue/NullQueue.hack",
+      "php": "src/Illuminate/Queue/NullQueue.php"
+    },
+    "Illuminate\\Queue\\Queue": {
+      "hack": "src/Illuminate/Queue/Queue.hack",
+      "php": "src/Illuminate/Queue/Queue.php"
+    },
+    "Illuminate\\Queue\\TimeoutExceededException": {
+      "hack": "src/Illuminate/Queue/TimeoutExceededException.hack",
+      "php": "src/Illuminate/Queue/TimeoutExceededException.php"
     }
   },
   "php_dependency_paths": {
@@ -3448,6 +3748,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "bbdc3930880abd602b5f4bdfc2523afd6c2d71d13a035f537679408e7102221d",
+  "upstream_snapshot_sha256": "dda08f83e4712965ca2a8ea4db471724d7a9987d2d936ced61536c8a40c7fcff",
   "baseline": "laravel-parity-baseline.json"
 }

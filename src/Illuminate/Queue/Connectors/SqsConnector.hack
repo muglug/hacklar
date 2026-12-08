@@ -9,6 +9,7 @@ use namespace HH\Lib\Str;
  * where Laravel builds an SqsClient from credentials, and an optional
  * cache for payloads over SQS's size limit.
  */
+/* HAKANA_IGNORE[UnusedClass] Laravel API. */
 final class SqsConnector implements ConnectorInterface {
     public function __construct(
         protected \Hacklar\HttpClient $http,

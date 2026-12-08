@@ -5,6 +5,7 @@ namespace Illuminate\Queue\Connectors;
  * Hacklar\JobQueue runs over the database connection itself, so there is
  * no driver queue object.
  */
+/* HAKANA_IGNORE[UnusedClass] Laravel API. */
 final class DatabaseConnector implements ConnectorInterface {
     // Establish a queue connection.
     public function connect(

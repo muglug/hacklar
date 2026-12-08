@@ -1,7 +1,5 @@
 namespace Illuminate\Queue\Middleware;
 
-use namespace HH\Lib\C;
-
 type FailOnExceptionCallback = (function(
     \Throwable,
     \Illuminate\Queue\Jobs\Job,
@@ -26,8 +24,16 @@ final class FailOnException implements \HackCompat\Queue\JobMiddleware {
     protected static function failForExceptions(
         vec<classname<\Throwable>> $exceptions,
     ): FailOnExceptionCallback {
-        return ($throwable, $_job) ==>
-            C\any($exceptions, $exception ==> \is_a($throwable, $exception));
+        return ($throwable, $_job) ==> {
+            $class = \get_class($throwable);
+            foreach ($exceptions as $exception) {
+                if (
+                    $class === $exception || \is_subclass_of($class, $exception)
+                )
+                    return true;
+            }
+            return false;
+        };
     }
 
     // Mark the job as failed if an exception is thrown that passes a truth-test callback.

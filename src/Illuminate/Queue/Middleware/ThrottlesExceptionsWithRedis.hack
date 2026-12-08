@@ -8,6 +8,7 @@ use type Illuminate\Redis\RedisManager;
  * ThrottlesExceptions over a Redis duration limiter, on a connection of
  * the container's RedisManager.
  */
+/* HAKANA_IGNORE[UnusedClass] Laravel API. */
 final class ThrottlesExceptionsWithRedis extends ThrottlesExceptions {
     use \Illuminate\Support\InteractsWithTime;
 

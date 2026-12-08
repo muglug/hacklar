@@ -31,6 +31,7 @@ final class DatabaseJob extends Job {
     }
 
     // Get the database job record. The reservation lasts until available_at.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function getJobRecord(): DatabaseJobRecord {
         $job = $this->job;
         return new DatabaseJobRecord(shape(

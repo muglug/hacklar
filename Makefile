@@ -290,6 +290,22 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Queue/PruneBatchesCommandTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Queue/RetryBatchCommandTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Queue/JobChainingTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Queue/InteractsWithQueueTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Queue/QueueExceptionTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Queue/QueueAttributesTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Queue/QueueRetryForAttributeTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Queue/FailoverQueueTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Queue/QueueClearCommandTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Queue/QueueForgetFailedCommandTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Queue/ListFailedCommandTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Queue/QueueRetryCommandTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Queue/SkipMiddlewareTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Queue/ReleaseMiddlewareTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Queue/FailOnExceptionMiddlewareTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Queue/RateLimitedTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Queue/WithoutOverlappingJobsTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Queue/ThrottlesExceptionsTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Queue/QueueRestartCommandTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Mail/MailResendTransportTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Mail/MailSesTransportTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Mail/MailSesV2TransportTest.hack

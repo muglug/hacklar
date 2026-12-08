@@ -54,11 +54,13 @@ abstract class Job implements \Illuminate\Contracts\Queue\Job {
     ) {}
 
     // Get the job identifier.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function getJobId(): string {
         return $this->id;
     }
 
     // Get the raw body of the job: its stored payload string.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function getRawBody(): string {
         return $this->rawBody;
     }
@@ -91,6 +93,7 @@ abstract class Job implements \Illuminate\Contracts\Queue\Job {
     }
 
     // Determine if the job has been deleted or released.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function isDeletedOrReleased(): bool {
         return $this->isDeleted() || $this->isReleased();
     }
@@ -195,16 +198,19 @@ abstract class Job implements \Illuminate\Contracts\Queue\Job {
     }
 
     // Get the class of the queued job.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function resolveQueuedJobClass(): string {
         return JobName::resolveClassName($this->getName(), $this->payload());
     }
 
     // Get the name of the connection the job belongs to.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function getConnectionName(): string {
         return $this->connection;
     }
 
     // Get the name of the queue the job belongs to.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function getQueue(): string {
         return $this->queue;
     }

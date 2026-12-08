@@ -25,6 +25,7 @@ trait InteractsWithQueue {
     }
 
     // Delete the job from the queue.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function delete(): void {
         $this->job?->delete();
     }
@@ -63,6 +64,7 @@ trait InteractsWithQueue {
     }
 
     // Assert that the job was deleted from the queue.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function assertDeleted(): this {
         invariant(
             $this->fakeJob()->isDeleted(),
@@ -72,6 +74,7 @@ trait InteractsWithQueue {
     }
 
     // Assert that the job was not deleted from the queue.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function assertNotDeleted(): this {
         invariant(
             !$this->fakeJob()->isDeleted(),
@@ -81,6 +84,7 @@ trait InteractsWithQueue {
     }
 
     // Assert that the job was manually failed.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function assertFailed(): this {
         invariant(
             $this->fakeJob()->hasFailed(),
@@ -94,6 +98,7 @@ trait InteractsWithQueue {
      * exception class, an exception with the same class, code and message,
      * or a message for a ManuallyFailedException.
      */
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function assertFailedWith(QueueFailure $exception): this {
         $this->assertFailed();
         $failed = $this->fakeJob()->failedWith;
@@ -132,6 +137,7 @@ trait InteractsWithQueue {
     }
 
     // Assert that the job was not manually failed.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function assertNotFailed(): this {
         invariant(
             !$this->fakeJob()->hasFailed(),
@@ -142,6 +148,7 @@ trait InteractsWithQueue {
 
     // Assert that the job was released back onto the queue, after $delay
     // seconds or a DateTime/DateInterval when one is given.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function assertReleased(mixed $delay = null): this {
         $job = $this->fakeJob();
         invariant(
@@ -161,6 +168,7 @@ trait InteractsWithQueue {
     }
 
     // Assert that the job was not released back onto the queue.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function assertNotReleased(): this {
         invariant(
             !$this->fakeJob()->isReleased(),
@@ -180,6 +188,7 @@ trait InteractsWithQueue {
     }
 
     // Set the base queue job instance.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function setJob(JobContract $job): this {
         $this->job = $job;
         return $this;

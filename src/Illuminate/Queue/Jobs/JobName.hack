@@ -6,6 +6,7 @@ namespace Illuminate\Queue\Jobs;
  */
 abstract final class JobName {
     // Parse the given job name into a class / method array.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public static function parse(string $job): (string, ?string) {
         return \Illuminate\Support\Str::parseCallback($job, 'fire');
     }

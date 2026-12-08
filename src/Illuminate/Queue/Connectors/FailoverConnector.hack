@@ -8,6 +8,7 @@ use type Illuminate\Queue\Events\QueueFailedOver;
  * each opened for the same queue name. Laravel reads the connection names
  * from the config array; here the connector takes them.
  */
+/* HAKANA_IGNORE[UnusedClass] Laravel API. */
 final class FailoverConnector implements ConnectorInterface {
     public function __construct(
         protected \Illuminate\Queue\QueueManager $manager,

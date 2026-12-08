@@ -29,11 +29,13 @@ final class SqsJob extends Job {
     }
 
     // Get the underlying SQS queue.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function getSqs(): \Illuminate\Queue\SqsQueue {
         return $this->sqs;
     }
 
     // Get the received message: the delivery and its receipt handle.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function getSqsJob(): \Hacklar\QueueJob {
         return $this->job;
     }

@@ -2710,6 +2710,7 @@ final class JobQueue
     }
 
     // Push a job onto the queue after $delay seconds.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function later(
         int $delay,
         string $name,
@@ -2720,6 +2721,7 @@ final class JobQueue
     }
 
     // The connection name of the queue.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function getConnectionName(): string {
         return $this->connection;
     }
@@ -2731,16 +2733,19 @@ final class JobQueue
     }
 
     // The jobs ready to run.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public async function pendingSize(): Awaitable<int> {
         return (await $this->status())['ready'];
     }
 
     // The jobs waiting for their delay.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public async function delayedSize(): Awaitable<int> {
         return (await $this->status())['delayed'];
     }
 
     // The jobs a worker has reserved.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public async function reservedSize(): Awaitable<int> {
         return (await $this->status())['reserved'];
     }

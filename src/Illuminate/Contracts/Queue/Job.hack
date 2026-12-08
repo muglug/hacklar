@@ -12,6 +12,7 @@ interface Job {
     public function uuid(): ?string;
 
     // Get the job identifier.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function getJobId(): string;
 
     // Get the decoded body of the job.
@@ -30,6 +31,7 @@ interface Job {
     public function isDeleted(): bool;
 
     // Determine if the job has been deleted or released.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function isDeletedOrReleased(): bool;
 
     // Get the number of times the job has been attempted.
@@ -63,14 +65,18 @@ interface Job {
     public function resolveName(): string;
 
     // Get the class of the queued job.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function resolveQueuedJobClass(): string;
 
     // Get the name of the connection the job belongs to.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function getConnectionName(): string;
 
     // Get the name of the queue the job belongs to.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function getQueue(): string;
 
     // Get the raw body string for the job.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function getRawBody(): string;
 }

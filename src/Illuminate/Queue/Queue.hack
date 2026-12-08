@@ -20,11 +20,13 @@ abstract class Queue implements \Illuminate\Contracts\Queue\ClearableQueue {
     protected string $connectionName = '';
 
     // Get the connection name for the queue.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function getConnectionName(): string {
         return $this->connectionName;
     }
 
     // Set the connection name for the queue.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function setConnectionName(string $name): this {
         $this->connectionName = $name;
         return $this;
@@ -37,16 +39,19 @@ abstract class Queue implements \Illuminate\Contracts\Queue\ClearableQueue {
     }
 
     // Get the number of pending jobs.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public async function pendingSize(): Awaitable<int> {
         return (await $this->status())['ready'];
     }
 
     // Get the number of delayed jobs.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public async function delayedSize(): Awaitable<int> {
         return (await $this->status())['delayed'];
     }
 
     // Get the number of reserved jobs.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public async function reservedSize(): Awaitable<int> {
         return (await $this->status())['reserved'];
     }

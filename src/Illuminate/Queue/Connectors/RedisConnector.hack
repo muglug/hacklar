@@ -5,6 +5,7 @@ namespace Illuminate\Queue\Connectors;
  * the Redis manager by connection name; here the connector takes the
  * client, and the queue connection name partitions its outbox.
  */
+/* HAKANA_IGNORE[UnusedClass] Laravel API. */
 final class RedisConnector implements ConnectorInterface {
     public function __construct(
         protected \Hacklar\Redis $redis,

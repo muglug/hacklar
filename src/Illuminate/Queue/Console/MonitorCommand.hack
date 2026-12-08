@@ -29,6 +29,7 @@ final class MonitorCommand extends \Illuminate\Console\Command {
     public function __construct(
         protected \Illuminate\Queue\QueueManager $manager,
         protected \Illuminate\Bus\QueueResolver $queues,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         protected ?Dispatcher<QueueBusy> $events = null,
     ) {}
 

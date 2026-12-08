@@ -5,9 +5,10 @@ use type Illuminate\Container\Container;
 
 /**
  * Prevents jobs that share a key from running at the same time, with a
- * lock from the container's cache repository. The lock key hashes the
- * job name with md5 where Laravel hashes the display name with xxh128,
- * which HHVM lacks. Durations are seconds or a DateTime/DateInterval.
+ * lock from the container's cache repository. The lock key holds the job
+ * name, as Laravel's holds the job class; Laravel hashes a display name
+ * with xxh128, but a Hack job's name is its only name. Durations are
+ * seconds or a DateTime/DateInterval.
  */
 final class WithoutOverlapping implements \HackCompat\Queue\JobMiddleware {
     use \Illuminate\Support\InteractsWithTime;
@@ -83,6 +84,6 @@ final class WithoutOverlapping implements \HackCompat\Queue\JobMiddleware {
     // Get the lock key for the given job.
     public function getLockKey(\Illuminate\Queue\Jobs\Job $job): string {
         if ($this->shareKey) return $this->prefix.$this->key;
-        return $this->prefix.\md5($job->resolveName()).':'.$this->key;
+        return $this->prefix.$job->resolveName().':'.$this->key;
     }
 }

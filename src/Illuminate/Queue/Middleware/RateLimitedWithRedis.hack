@@ -8,6 +8,7 @@ use type Illuminate\Redis\RedisManager;
  * RateLimited over Redis duration limiters, on a connection of the
  * container's RedisManager.
  */
+/* HAKANA_IGNORE[UnusedClass] Laravel API. */
 final class RateLimitedWithRedis extends RateLimited {
     use \Illuminate\Support\InteractsWithTime;
 
@@ -16,6 +17,7 @@ final class RateLimitedWithRedis extends RateLimited {
 
     public function __construct(
         string $limiterName,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         protected ?string $connectionName = null,
     ) {
         parent::__construct($limiterName);
