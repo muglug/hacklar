@@ -33,17 +33,17 @@ final class RedisQueue extends \Illuminate\Queue\Queue {
 
     public function __construct(
         private \Illuminate\Redis\Connections\Connection $redis,
-        string $queue = 'default',
+        string $default = 'default',
         string $connection = 'redis',
     ) {
-        \Hacklar\JobQueue::validateQueue($queue);
-        $this->default = $queue;
+        \Hacklar\JobQueue::validateQueue($default);
+        $this->default = $default;
         \Illuminate\Queue\QueueManager::validateName($connection);
         // The default connection retains its original rows. The colon reserves
         // named connection partitions outside the valid queue name space.
         $this->outboxPartition = $connection === 'redis'
-            ? $queue
-            : ':'.(\hash('sha256', $connection.':'.$queue) as string);
+            ? $default
+            : ':'.(\hash('sha256', $connection.':'.$default) as string);
         $this->connectionName = $connection;
     }
 

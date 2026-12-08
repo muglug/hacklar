@@ -792,9 +792,9 @@ final class LazyCollection<Tk as arraykey, Tv>
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function crossJoin(
-        Traversable<Tv> ...$lists
+        Traversable<Tv> ...$arrays
     ): LazyCollection<int, vec<Tv>> {
-        return self::passthru(() ==> $this->collect()->crossJoin(...$lists));
+        return self::passthru(() ==> $this->collect()->crossJoin(...$arrays));
     }
 
     // Rows of the items at each position, until every list runs out;

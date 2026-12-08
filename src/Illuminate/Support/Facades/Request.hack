@@ -171,9 +171,9 @@ final class Request extends Facade {
     }
 
     public static function dd(
-        \Illuminate\Http\Concerns\RequestInputKeys $keys = vec[],
+        \Illuminate\Http\Concerns\RequestInputKeys $args = vec[],
     ): noreturn {
-        static::getFacadeRoot()->dd($keys);
+        static::getFacadeRoot()->dd($args);
     }
 
     public static function decodedPath(): string {
@@ -188,9 +188,9 @@ final class Request extends Facade {
 
     public static function duplicate(
         ?dict<arraykey, mixed> $query = null,
-        ?dict<arraykey, mixed> $form = null,
+        ?dict<arraykey, mixed> $request = null,
     ): \Illuminate\Http\Request {
-        return static::getFacadeRoot()->duplicate($query, $form);
+        return static::getFacadeRoot()->duplicate($query, $request);
     }
 
     public static function enum<T as arraykey>(
@@ -501,8 +501,8 @@ final class Request extends Facade {
         return static::getFacadeRoot()->hasCookie($key);
     }
 
-    public static function hasFile(string $path): bool {
-        return static::getFacadeRoot()->hasFile($path);
+    public static function hasFile(string $key): bool {
+        return static::getFacadeRoot()->hasFile($key);
     }
 
     public static function hasHeader(string $key): bool {

@@ -31,18 +31,18 @@ final class RouteRegistrar {
         return $this;
     }
 
-    public function name(string $name): this {
-        $this->attributes['as'] = $name;
+    public function name(string $value): this {
+        $this->attributes['as'] = $value;
         return $this;
     }
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function as(string $name): this {
-        return $this->name($name);
+    public function as(string $value): this {
+        return $this->name($value);
     }
 
-    public function domain(string $domain): this {
-        $this->attributes['domain'] = $domain;
+    public function domain(string $value): this {
+        $this->attributes['domain'] = $value;
         return $this;
     }
 

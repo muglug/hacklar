@@ -302,11 +302,11 @@ final class QueueManager
     // Laravel's extend(): addConnector() under another name.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function extend(
-        string $name,
+        string $driver,
         Connectors\ConnectorInterface $connector,
         ?string $defaultQueue = null,
     ): void {
-        $this->addConnector($name, $connector, $defaultQueue);
+        $this->addConnector($driver, $connector, $defaultQueue);
     }
 
     /**
@@ -316,20 +316,20 @@ final class QueueManager
      */
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function addConnector(
-        string $name,
+        string $driver,
         Connectors\ConnectorInterface $connector,
         ?string $defaultQueue = null,
     ): void {
         $this->add(
-            $name,
+            $driver,
             ($db, $queue, $shortPoll) ==>
                 $connector->connect($db, $queue, $shortPoll),
             $defaultQueue,
         );
         if ($connector is Connectors\SyncConnector)
-            $this->immediate[$name] = \Hacklar\ImmediateQueue::SYNC;
+            $this->immediate[$driver] = \Hacklar\ImmediateQueue::SYNC;
         else if ($connector is Connectors\NullConnector)
-            $this->immediate[$name] = \Hacklar\ImmediateQueue::DISCARD;
+            $this->immediate[$driver] = \Hacklar\ImmediateQueue::DISCARD;
     }
 
     // Whether the named connection runs jobs at once or discards them,

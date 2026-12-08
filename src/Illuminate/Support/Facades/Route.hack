@@ -513,9 +513,9 @@ final class Route extends Facade {
     }
 
     public static function prefix(
-        string $prefix,
+        string $uri,
     ): \Illuminate\Routing\RouteRegistrar {
-        return static::getFacadeRoot()->prefix($prefix);
+        return static::getFacadeRoot()->prefix($uri);
     }
 
     public static function prepareResponse(

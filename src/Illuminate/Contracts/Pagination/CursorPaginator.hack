@@ -13,7 +13,7 @@ interface CursorPaginator<+TItem> {
     public function url(?Cursor $cursor): string;
 
     // Add a set of query string values to the paginator.
-    public function appends(dict<arraykey, mixed> $query): this;
+    public function appends(dict<arraykey, mixed> $key): this;
 
     // Set the URL fragment to be appended to URLs.
     public function fragment(?string $fragment): this;

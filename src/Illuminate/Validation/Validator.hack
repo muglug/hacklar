@@ -168,7 +168,7 @@ final class Validator implements \Illuminate\Contracts\Validation\Validator {
     // Laravel's English validation lines.
     public function __construct(
         ?Translator $translator,
-        private dict<arraykey, mixed> $input,
+        private dict<arraykey, mixed> $data,
         dict<string, RuleSet> $rules = dict[],
         dict<string, string> $messages = dict[],
         dict<string, string> $attributes = dict[],
@@ -210,7 +210,7 @@ final class Validator implements \Illuminate\Contracts\Validation\Validator {
     }
 
     public function getData(): dict<arraykey, mixed> {
-        return $this->input;
+        return $this->data;
     }
 
     public function after(AfterValidationCallbacks $callback): this {
@@ -394,18 +394,18 @@ final class Validator implements \Illuminate\Contracts\Validation\Validator {
             !$this->validatesAttribute(Str\replace($field, '.', '\\.'))
         ) return;
         if (
-            !C\contains_key($this->input, $field) ||
-            !C\contains_key($this->input, $other) ||
-            $this->input[$field] !== $this->input[$other]
+            !C\contains_key($this->data, $field) ||
+            !C\contains_key($this->data, $other) ||
+            $this->data[$field] !== $this->data[$other]
         )
             $this->add($field, 'The two fields must match.');
     }
     public function sometimes(
-        string $field,
+        string $attribute,
         (function(dict<arraykey, mixed>): bool) $when,
         RuleSet $rules,
     ): void {
-        if ($when($this->input)) $this->field($field, $rules);
+        if ($when($this->data)) $this->field($attribute, $rules);
     }
 
     // Checks $rules against the attributes $path matches now, keeping the
@@ -416,7 +416,7 @@ final class Validator implements \Illuminate\Contracts\Validation\Validator {
         foreach ($this->prepareRules($path, $rules) as list($path, $prepared)) {
             $segments = self::validationSegments($path);
             $this->walk(
-                $this->input,
+                $this->data,
                 $segments,
                 0,
                 vec[],
@@ -427,7 +427,7 @@ final class Validator implements \Illuminate\Contracts\Validation\Validator {
             );
             $this->fieldRules = $this->rules;
             $this->walk(
-                $this->input,
+                $this->data,
                 $segments,
                 0,
                 vec[],
@@ -451,9 +451,9 @@ final class Validator implements \Illuminate\Contracts\Validation\Validator {
     ): vec<(string, vec<\Hacklar\Rule>)> {
         $rules = ValidationRuleParser::filterConditionalRules(
             dict[$path => $rules],
-            $this->input,
+            $this->data,
         )[$path];
-        $parser = new ValidationRuleParser($this->input);
+        $parser = new ValidationRuleParser($this->data);
         $nested = $rules is vec<_>
             ? C\any(
                 $rules,
@@ -643,7 +643,7 @@ final class Validator implements \Illuminate\Contracts\Validation\Validator {
 
     public function validated(): dict<arraykey, mixed> {
         $this->check();
-        return $this->project($this->input, $this->selection);
+        return $this->project($this->data, $this->selection);
     }
 
     public function safe(): ValidatedInput {
@@ -782,8 +782,8 @@ final class Validator implements \Illuminate\Contracts\Validation\Validator {
     // Remove the given attribute from the data and the rules.
     /* HAKANA_IGNORE[UnusedPrivateMethod] Laravel API. */
     protected function removeAttribute(string $attribute): void {
-        $this->input = self::withoutPath(
-            $this->input,
+        $this->data = self::withoutPath(
+            $this->data,
             self::validationSegments($attribute),
         );
         unset($this->rules[$attribute]);
@@ -962,7 +962,7 @@ final class Validator implements \Illuminate\Contracts\Validation\Validator {
             foreach ($this->preparedRules as list($path, $rules)) {
                 if ($this->shouldStop()) break;
                 $this->walk(
-                    $this->input,
+                    $this->data,
                     self::validationSegments($path),
                     0,
                     vec[],
@@ -1095,7 +1095,7 @@ final class Validator implements \Illuminate\Contracts\Validation\Validator {
             $rule->setValidator($this);
 
         if ($rule is \Illuminate\Contracts\Validation\DataAwareRule)
-            $rule->setData($this->input);
+            $rule->setData($this->data);
 
         if ($rule->passes($attribute, $value)) return;
 
@@ -1279,7 +1279,7 @@ final class Validator implements \Illuminate\Contracts\Validation\Validator {
     // attributes are left out, as Laravel's passes() removes them.
     public function valid(): dict<arraykey, mixed> {
         $invalid = $this->attributesThatHaveMessages();
-        $input = $this->input;
+        $input = $this->data;
         \Illuminate\Support\Arr::forget(
             inout $input,
             vec($this->excludeAttributes),
@@ -1343,13 +1343,13 @@ final class Validator implements \Illuminate\Contracts\Validation\Validator {
     }
 
     public function attributes(): dict<arraykey, mixed> {
-        return $this->input;
+        return $this->data;
     }
 
     // Replaces the input and checks the rules from setRules() against it.
     // Rules passed to field() already ran against the old input.
     public function setData(dict<arraykey, mixed> $data): this {
-        $this->input = $data;
+        $this->data = $data;
         $this->rules = $this->fieldRules;
         $this->implicitAttributes = dict[];
         $declared = $this->declaredRules;
@@ -1369,25 +1369,25 @@ final class Validator implements \Illuminate\Contracts\Validation\Validator {
     // rules reached through keys holding dots is read by those keys.
     public function getValue(string $attribute): mixed {
         $keys = $this->attributeKeys[$attribute] ?? null;
-        if ($keys is nonnull) return self::lookupKeys($this->input, $keys)[1];
+        if ($keys is nonnull) return self::lookupKeys($this->data, $keys)[1];
         list($found, $value) =
-            self::lookup($this->input, self::validationSegments($attribute));
+            self::lookup($this->data, self::validationSegments($attribute));
         if (!$found && Str\contains($attribute, '\\'))
             list($_, $value) =
-                self::lookup($this->input, Str\split($attribute, '.'));
+                self::lookup($this->data, Str\split($attribute, '.'));
         return $value;
     }
 
     protected function hasValue(string $attribute): bool {
         $keys = $this->attributeKeys[$attribute] ?? null;
-        if ($keys is nonnull) return self::lookupKeys($this->input, $keys)[0];
+        if ($keys is nonnull) return self::lookupKeys($this->data, $keys)[0];
         return self::lookup(
-            $this->input,
+            $this->data,
             self::validationSegments($attribute),
         )[0] ||
             (
                 Str\contains($attribute, '\\') &&
-                self::lookup($this->input, Str\split($attribute, '.'))[0]
+                self::lookup($this->data, Str\split($attribute, '.'))[0]
             );
     }
 
@@ -1419,8 +1419,8 @@ final class Validator implements \Illuminate\Contracts\Validation\Validator {
     }
 
     public function setValue(string $attribute, mixed $value): void {
-        $this->input = self::withPath(
-            $this->input,
+        $this->data = self::withPath(
+            $this->data,
             self::validationSegments($attribute),
             $value,
         );
@@ -1499,7 +1499,7 @@ final class Validator implements \Illuminate\Contracts\Validation\Validator {
 
     private function register(string $path, vec<\Hacklar\Rule> $rules): void {
         $this->walk(
-            $this->input,
+            $this->data,
             self::validationSegments($path),
             0,
             vec[],

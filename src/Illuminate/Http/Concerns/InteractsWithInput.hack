@@ -189,11 +189,11 @@ trait InteractsWithInput {
         return $this->files($base)[$key] ?? $default;
     }
 
-    public function hasFile(string $path): bool {
-        $base = Str\split($path, '.', 2)[0];
+    public function hasFile(string $key): bool {
+        $base = Str\split($key, '.', 2)[0];
         $value = self::readInputPath(
             dict[$base => $this->convertedFile($base)],
-            $path,
+            $key,
             null,
         );
         return $this->isValidFile($value) ||
@@ -236,8 +236,8 @@ trait InteractsWithInput {
     }
 
     // Laravel's Dumpable dd(): dump and end the script.
-    public function dd(RequestInputKeys $keys = vec[]): noreturn {
-        $this->dump($keys);
+    public function dd(RequestInputKeys $args = vec[]): noreturn {
+        $this->dump($args);
         exit(1);
     }
 

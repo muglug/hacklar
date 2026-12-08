@@ -87,16 +87,16 @@ final class ExceptionHandlerFake implements Fake {
         return 500;
     }
 
-    public function shouldReport(\Throwable $error): bool {
+    public function shouldReport(\Throwable $e): bool {
         return $this->runningWithoutExceptionHandling() ||
-            ($this->handler?->shouldReport($error) ?? true);
+            ($this->handler?->shouldReport($e) ?? true);
     }
 
     public function render(
         Request $request,
-        \Throwable $error,
+        \Throwable $e,
     ): Awaitable<Response> {
-        return $this->requireHandler()->render($request, $error);
+        return $this->requireHandler()->render($request, $e);
     }
 
     // Render an exception to the console through the handler.
@@ -157,9 +157,9 @@ final class ExceptionHandlerFake implements Fake {
         return $this;
     }
 
-    protected function isFakedException(\Throwable $error): bool {
+    protected function isFakedException(\Throwable $e): bool {
         return C\is_empty($this->exceptions) ||
-            C\contains($this->exceptions, \get_class($error));
+            C\contains($this->exceptions, \get_class($e));
     }
 
     private function wasReported(ExpectedException $exception): bool {

@@ -186,8 +186,8 @@ abstract class AbstractCursorPaginator<TItem>
         return $cursor is null ? null : $this->url($cursor);
     }
 
-    public function appends(dict<arraykey, mixed> $query): this {
-        return $this->appendArray($query);
+    public function appends(dict<arraykey, mixed> $key): this {
+        return $this->appendArray($key);
     }
 
     public function withQueryString(): this {

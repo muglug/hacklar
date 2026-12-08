@@ -20,8 +20,8 @@ final class FakeJob extends Job {
 
     // Delete the job, call the "failed" method, and raise the failed job event.
     <<__Override>>
-    public function fail(?\Throwable $exception = null): void {
+    public function fail(?\Throwable $e = null): void {
         $this->markAsFailed();
-        $this->failedWith = $exception;
+        $this->failedWith = $e;
     }
 }

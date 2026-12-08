@@ -157,11 +157,11 @@ final class LocalFilesystemAdapter
         return File\open_read_only($location);
     }
     public function writeStream(
-        string $key,
-        IO\ReadHandle $source,
+        string $path,
+        IO\ReadHandle $resource,
         ?int $limit = null,
     ): Awaitable<void> {
-        return $this->publishStream($key, $source, $limit, false);
+        return $this->publishStream($path, $resource, $limit, false);
     }
     public function writeMissingStream(
         string $key,

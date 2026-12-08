@@ -180,8 +180,8 @@ final class Router
         return (new RouteRegistrar($this))->whereIn($parameters, $values);
     }
 
-    public function prefix(string $prefix): RouteRegistrar {
-        return (new RouteRegistrar($this))->prefix($prefix);
+    public function prefix(string $uri): RouteRegistrar {
+        return (new RouteRegistrar($this))->prefix($uri);
     }
 
     public function middleware(

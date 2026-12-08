@@ -150,13 +150,13 @@ class Repository implements \Illuminate\Contracts\Cache\Repository {
     }
 
     protected async function handleManyResult(
-        dict<string, mixed> $defaults,
+        dict<string, mixed> $keys,
         string $key,
         mixed $value,
     ): Awaitable<mixed> {
         if ($value is null) {
             await $this->event(new CacheMissed($this->getName(), $key));
-            return $defaults[$key] ?? null;
+            return $keys[$key] ?? null;
         }
         await $this->event(new CacheHit($this->getName(), $key, $value));
         return $value;

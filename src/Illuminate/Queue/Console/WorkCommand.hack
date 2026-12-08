@@ -132,8 +132,8 @@ final class WorkCommand extends \Illuminate\Console\Command {
 
     // Get the queue name for the worker: --queue's names, or the
     // connection's default queue.
-    protected function getQueue(string $default): string {
-        return Str\join($this->getQueues($default), ',');
+    protected function getQueue(string $connection): string {
+        return Str\join($this->getQueues($connection), ',');
     }
 
     // Determine if the worker should run in maintenance mode.

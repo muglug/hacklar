@@ -140,20 +140,20 @@ class Repository implements \Illuminate\Contracts\Config\Repository {
         return $this->items;
     }
 
-    public function offsetExists(arraykey $key): bool {
-        return $this->has($key);
+    public function offsetExists(arraykey $offset): bool {
+        return $this->has($offset);
     }
 
-    public function offsetGet(arraykey $key): mixed {
-        return $this->get($key);
+    public function offsetGet(arraykey $offset): mixed {
+        return $this->get($offset);
     }
 
-    public function offsetSet(arraykey $key, mixed $value): void {
-        $this->set($key, $value);
+    public function offsetSet(arraykey $offset, mixed $value): void {
+        $this->set($offset, $value);
     }
 
-    public function offsetUnset(arraykey $key): void {
-        $this->set($key, null);
+    public function offsetUnset(arraykey $offset): void {
+        $this->set($offset, null);
     }
 
     private static function typeError(

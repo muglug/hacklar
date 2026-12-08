@@ -597,23 +597,23 @@ final class App extends Facade {
         return static::getFacadeRoot()->makeWith<T>($parameters);
     }
 
-    public static function offsetExists(classname<nonnull> $key): bool {
-        return static::getFacadeRoot()->offsetExists($key);
+    public static function offsetExists(classname<nonnull> $offset): bool {
+        return static::getFacadeRoot()->offsetExists($offset);
     }
 
-    public static function offsetGet(classname<nonnull> $key): nonnull {
-        return static::getFacadeRoot()->offsetGet($key);
+    public static function offsetGet(classname<nonnull> $offset): nonnull {
+        return static::getFacadeRoot()->offsetGet($offset);
     }
 
     public static function offsetSet(
-        classname<nonnull> $key,
+        classname<nonnull> $offset,
         nonnull $value,
     ): void {
-        static::getFacadeRoot()->offsetSet($key, $value);
+        static::getFacadeRoot()->offsetSet($offset, $value);
     }
 
-    public static function offsetUnset(classname<nonnull> $key): void {
-        static::getFacadeRoot()->offsetUnset($key);
+    public static function offsetUnset(classname<nonnull> $offset): void {
+        static::getFacadeRoot()->offsetUnset($offset);
     }
 
     public static function path(string $path = ''): string {

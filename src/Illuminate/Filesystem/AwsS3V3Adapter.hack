@@ -348,18 +348,18 @@ final class AwsS3V3Adapter
     }
 
     public async function writeStream(
-        string $key,
-        IO\ReadHandle $source,
+        string $path,
+        IO\ReadHandle $resource,
         ?int $limit = null,
     ): Awaitable<void> {
-        $url = $this->url($key);
+        $url = $this->url($path);
         invariant($limit is null || $limit >= 0, 'Invalid storage size limit');
-        $first = await $source->readAllAsync(self::PART_SIZE);
+        $first = await $resource->readAllAsync(self::PART_SIZE);
         $size = Str\length($first);
         if ($limit is nonnull && $size > $limit)
             throw new \Hacklar\HttpError(413, 'File is too large');
         if ($size < self::PART_SIZE) {
-            await $this->write($key, $first);
+            await $this->write($path, $first);
             return;
         }
         $created = await $this->http->request(
@@ -396,7 +396,7 @@ final class AwsS3V3Adapter
                     '</PartNumber><ETag>'.
                     \htmlspecialchars($tag, \ENT_QUOTES, 'UTF-8').
                     '</ETag></Part>';
-                $part = await $source->readAllAsync(self::PART_SIZE);
+                $part = await $resource->readAllAsync(self::PART_SIZE);
                 $size += Str\length($part);
                 if ($limit is nonnull && $size > $limit)
                     throw new \Hacklar\HttpError(413, 'File is too large');
