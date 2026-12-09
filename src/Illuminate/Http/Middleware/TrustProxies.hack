@@ -194,13 +194,12 @@ final class TrustProxies {
                     (int)$port === $default ? $name : $name.':'.(int)$port;
         }
         if (($trust & Request::HEADER_X_FORWARDED_FOR) === 0) return;
+        $hops = Vec\reverse(
+            Str\split($request->headers['x-forwarded-for'] ?? '', ','),
+        )
+            |> Vec\map($$, $hop ==> Str\trim($hop));
         $client = $peer;
-        foreach (
-            Vec\reverse(
-                Str\split($request->headers['x-forwarded-for'] ?? '', ','),
-            ) as $hop
-        ) {
-            $hop = Str\trim($hop);
+        foreach ($hops as $hop) {
             if (
                 !self::trusted($networks, $client) ||
                 \filter_var($hop, \FILTER_VALIDATE_IP) === false
@@ -208,5 +207,14 @@ final class TrustProxies {
             $client = $hop;
         }
         $request->remoteAddress = $client;
+        // Laravel's ips(): the forwarded chain nearest first, without the
+        // trusted proxies, or the leftmost address when all are trusted.
+        $chain = Vec\filter(
+            $hops,
+            $hop ==> \filter_var($hop, \FILTER_VALIDATE_IP) !== false,
+        );
+        $untrusted =
+            Vec\filter($chain, $hop ==> !self::trusted($networks, $hop));
+        $request->clientIps = $untrusted === vec[] ? vec[$client] : $untrusted;
     }
 }

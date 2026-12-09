@@ -702,6 +702,14 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Support/ExceptionsFacadeTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/Configuration/MiddlewareTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Foundation/MaintenanceModeTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Auth/EnsureEmailIsVerifiedTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Auth/RedirectIfAuthenticatedMiddlewareTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Foundation/Configuration/PrefersJsonTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Foundation/Configuration/PrefersJsonDisabledTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Queue/UniqueJobTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Queue/JobEncryptionTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Http/Middleware/TrustProxiesTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Auth/AuthenticateMiddlewareTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/SupportHelpersTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Support/StorageFacadeTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Filesystem/StorageTest.hack

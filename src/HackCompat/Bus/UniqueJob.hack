@@ -6,17 +6,19 @@ namespace HackCompat\Bus;
  * displayName methods or properties, the UniqueFor attribute) and records
  * the lock owner on jobs that use Queueable. Hack jobs are named bus
  * commands, so the lock takes this descriptor, which always records the
- * owner.
+ * owner. $job is the job's class (or bus command name); $displayName is
+ * set only for jobs that have Laravel's displayName() method.
  */
 final class UniqueJob {
     // The owner of the unique job lock.
     public string $uniqueLockOwner = '';
 
     public function __construct(
-        public string $displayName,
+        public string $job,
         public string $uniqueId = '',
         public int $uniqueFor = 0,
         public ?\Illuminate\Cache\Repository $uniqueVia = null,
+        public ?string $displayName = null,
     ) {}
 
 }

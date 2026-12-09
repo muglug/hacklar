@@ -1715,10 +1715,16 @@ async function auth_manager_contract(Connection $db): Awaitable<void> {
     $configured = (new \Illuminate\Foundation\Configuration\Middleware())
         ->redirectGuestsTo($request ==> '/login?from='.$request->path());
     $fallback = new \Illuminate\Auth\Middleware\Authenticate($auth);
-    $guarded = await ($fallback->using('api'))(
-        new Request('GET', '/private', '', dict['accept' => 'text/html']),
-        async $_ ==> new Response('unreachable', 200),
-    );
+    $guardedRequest =
+        new Request('GET', '/private', '', dict['accept' => 'text/html']);
+    $redirect = null;
+    try {
+        await (
+            $fallback->using('api')
+        )($guardedRequest, async $_ ==> new Response('unreachable', 200));
+    } catch (\Illuminate\Auth\AuthenticationException $e) {
+        $redirect = $e->redirectTo($guardedRequest);
+    }
     $passed = await ($fallback->using('api'))(
         new Request('GET', '/private', '', $headers),
         async $_ ==> new Response('reached', 200),
@@ -1726,8 +1732,7 @@ async function auth_manager_contract(Connection $db): Awaitable<void> {
     $reset = $configured->redirectGuestsTo(null);
     invariant(
         $reset === $configured &&
-            $guarded->status === 303 &&
-            ($guarded->headers['Location'] ?? null) === '/login?from=private' &&
+            $redirect === '/login?from=private' &&
             $passed->body === 'reached',
         'Guard-specific middleware falls back to the shared redirect callback',
     );
@@ -1780,17 +1785,23 @@ async function auth_manager_contract(Connection $db): Awaitable<void> {
         new Request('GET', '/login', '', $headers),
         async $_ ==> new Response('unreachable', 200),
     );
-    $guarded = await ($fallback->using('api'))(
-        new Request('GET', '/private', '', dict['accept' => 'text/html']),
-        async $_ ==> new Response('unreachable', 200),
-    );
+    $guardedRequest =
+        new Request('GET', '/private', '', dict['accept' => 'text/html']);
+    $redirect = null;
+    try {
+        await (
+            $fallback->using('api')
+        )($guardedRequest, async $_ ==> new Response('unreachable', 200));
+    } catch (\Illuminate\Auth\AuthenticationException $e) {
+        $redirect = $e->redirectTo($guardedRequest);
+    }
     \Illuminate\Auth\Middleware\RedirectIfAuthenticated::redirectUsing(null);
     $configured->redirectGuestsTo(null);
     invariant(
         $usersOnly === $redirects &&
             ($custom->headers['Location'] ?? null) === '/back?from=login' &&
             ($account->headers['Location'] ?? null) === '/account' &&
-            ($guarded->headers['Location'] ?? null) === '/guest',
+            $redirect === '/guest',
         'Middleware configuration sets both guest and user redirects',
     );
     $verify = new \Illuminate\Auth\Middleware\EnsureEmailIsVerified(
