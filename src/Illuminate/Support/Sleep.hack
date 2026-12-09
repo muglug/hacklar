@@ -21,15 +21,17 @@ case type SleepCondition = bool | (function(Sleep): bool);
  * the statement ends. Hack has no dependable destructor and sleeping is
  * asynchronous, so the sleep happens when goodnight() or then() is awaited:
  * await Sleep::for(1)->second()->goodnight(). A faked sleep is recorded
- * there too. HHVM's DateInterval has no fractional seconds, so an interval
- * counts whole seconds, and its days, hours, minutes and seconds (not its
+ * there too, and whenFakingSleep() callbacks are async. HHVM's
+ * DateInterval has no fractional seconds, so an interval counts whole
+ * seconds, and its days, hours, minutes and seconds (not its
  * months or years). Laravel's Macroable and syncWithCarbon() are left out (no
  * __call, no Carbon); until() measures from microtime(). Failed assertions
  * throw PHPUnit-style AssertionFailedErrors, as Laravel's do.
  */
 final class Sleep {
     // Callbacks run with each faked sleep's duration in microseconds.
-    public static vec<(function(int): void)> $fakeSleepCallbacks = vec[];
+    public static vec<(function(int): Awaitable<void>)> $fakeSleepCallbacks =
+        vec[];
 
     // The duration in microseconds.
     public int $duration = 0;
@@ -175,7 +177,7 @@ final class Sleep {
         if (static::$fake) {
             static::$sequence[] = $this->duration;
             foreach (static::$fakeSleepCallbacks as $callback)
-                $callback($this->duration);
+                await $callback($this->duration);
             return;
         }
         $while = $this->while;
@@ -299,10 +301,10 @@ final class Sleep {
             $this->when(!($condition is bool ? $condition : $condition($this)));
     }
 
-    // Run the callback with each faked sleep's microseconds.
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    // Run the callback with each faked sleep's microseconds. The callback
+    // is async, so it can await the work a test does between sleeps.
     public static function whenFakingSleep(
-        (function(int): void) $callback,
+        (function(int): Awaitable<void>) $callback,
     ): void {
         static::$fakeSleepCallbacks[] = $callback;
     }

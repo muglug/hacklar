@@ -2,8 +2,8 @@ namespace HackCompat\Inflector;
 
 /**
  * Doctrine Inflector's pluralize and singularize, each through a cached
- * ruleset (its CachedWordInflector over a RulesetInflector). Only the
- * English rules are ported; see English.
+ * ruleset (its CachedWordInflector over a RulesetInflector). The English
+ * and Portuguese rules are ported; see English and Portuguese.
  */
 final class Inflector {
     private dict<string, string> $singularCache = dict[];

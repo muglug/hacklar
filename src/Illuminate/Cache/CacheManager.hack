@@ -264,7 +264,7 @@ final class CacheManager implements \Illuminate\Contracts\Cache\Factory {
         $named = shape();
         $name = $config['store'] ?? null;
         if ($name is nonnull) $named['store'] = $name;
-        $repository = new Repository($store, $named);
+        $repository = new Repository($store, $named, $this->clock);
         if ($config['events'] ?? true) $this->setEventDispatcher($repository);
         return $repository;
     }

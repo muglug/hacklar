@@ -5,7 +5,8 @@ use type Hacklar\OptionType;
 
 /**
  * Laravel's queue:pause: pauses a CONNECTION:QUEUE, or every queue with --all.
- * A missing queue name ends in a CommandFailed, the console's failure exit.
+ * A missing queue name, or pausing being disabled (Worker::$pausable), ends
+ * in a CommandFailed, the console's failure exit.
  */
 final class PauseCommand extends \Illuminate\Console\Command {
     use Concerns\ParsesQueue;
@@ -28,6 +29,11 @@ final class PauseCommand extends \Illuminate\Console\Command {
     // Execute the console command.
     public async function handle(CommandInput $input): Awaitable<void> {
         $this->setInput($input);
+        if (!\Illuminate\Queue\Worker::$pausable)
+            throw new \Hacklar\CommandFailed(
+                'Queue pausing is currently disabled.',
+                1,
+            );
         if ($input->flag('all')) {
             await $this->manager->pauseAll();
             await $this->components->info(

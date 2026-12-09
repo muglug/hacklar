@@ -1,7 +1,7 @@
 namespace Illuminate\Support;
 
 use namespace HH\Lib\{C, Math, Str as HStr};
-use type HackCompat\Inflector\{English, Inflector};
+use type HackCompat\Inflector\{English, Inflector, Portuguese};
 
 // Laravel's int|array|\Countable counts: an array or a Countable (such
 // as a Collection) counts its items.
@@ -9,12 +9,15 @@ case type PluralCount = int | AnyArray<arraykey, mixed> | \Countable;
 
 /**
  * Laravel's Illuminate\Support\Pluralizer. Doctrine's inflector is
- * HackCompat\Inflector, which ports only the English rules, so
- * useLanguage() accepts only 'english'.
+ * HackCompat\Inflector, which ports the English and Portuguese rules, so
+ * useLanguage() accepts 'english' and 'portuguese'.
  */
 final class Pluralizer {
     // The cached inflector instance.
     private static ?Inflector $inflector = null;
+
+    // The language that should be used by the inflector.
+    private static string $language = 'english';
 
     // Uncountable non-nouns word forms. Contains words supported by
     // Doctrine/Inflector/Rules/English/Uninflected.php.
@@ -80,10 +83,15 @@ final class Pluralizer {
     public static function inflector(): Inflector {
         $inflector = self::$inflector;
         if ($inflector is null) {
-            $inflector = new Inflector(
-                English::singularRuleset(),
-                English::pluralRuleset(),
-            );
+            $inflector = self::$language === 'portuguese'
+                ? new Inflector(
+                    Portuguese::singularRuleset(),
+                    Portuguese::pluralRuleset(),
+                )
+                : new Inflector(
+                    English::singularRuleset(),
+                    English::pluralRuleset(),
+                );
             self::$inflector = $inflector;
         }
 
@@ -91,15 +99,17 @@ final class Pluralizer {
     }
 
     // Specify the language that should be used by the inflector. Only
-    // English is ported.
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    // the English and Portuguese rules are ported.
     public static function useLanguage(string $language): void {
-        if ($language !== 'english') {
+        if ($language !== 'english' && $language !== 'portuguese') {
             throw new \InvalidArgumentException(
-                'Only the english inflector is ported, not '.$language.'.',
+                'Only the english and portuguese inflectors are ported, not '.
+                $language.
+                '.',
             );
         }
 
+        self::$language = $language;
         self::$inflector = null;
     }
 
