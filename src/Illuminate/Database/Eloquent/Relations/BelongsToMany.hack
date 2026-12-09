@@ -414,7 +414,9 @@ class BelongsToMany<
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public async function restoreOrCreate<TInsert, TUpdate>(
         TInsert $attributes,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         ?TUpdate $values = null,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         dict<string, \HackCompat\Scalar> $joining = dict[],
     ): Awaitable<TModel>
     where
@@ -441,6 +443,9 @@ class BelongsToMany<
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public async function createOrRestore<TInsert, TUpdate>(
         TInsert $attributes,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        ?TUpdate $values = null,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         dict<string, \HackCompat\Scalar> $joining = dict[],
     ): Awaitable<TModel>
     where

@@ -1,0 +1,5 @@
+CREATE TABLE dbt_ro_role_user (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  role_id INTEGER NOT NULL
+);

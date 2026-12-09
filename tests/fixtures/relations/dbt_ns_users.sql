@@ -1,0 +1,4 @@
+CREATE TABLE dbt_ns_users (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  email_verified_at DATETIME NULL
+);

@@ -895,11 +895,21 @@ class Connection
         return $this->escapeString($value);
     }
 
+    // Laravel quotes with PDO::quote(): MySQL's escapes with backslashes
+    // as mysql_real_escape_string() does, SQLite's doubles the quote.
     protected function escapeString(string $value): string {
-        $escaped = \HH\Lib\Str\replace($value, "'", "''");
         if ($this->dialect() === \Hacklar\Dialect::MYSQL)
-            $escaped = \HH\Lib\Str\replace($escaped, '\\', '\\\\');
-        return "'".$escaped."'";
+            return "'".
+                \HH\Lib\Str\replace_every($value, dict[
+                    '\\' => '\\\\',
+                    "'" => "\\'",
+                    '"' => '\\"',
+                    "\n" => '\\n',
+                    "\r" => '\\r',
+                    "\x1a" => '\\Z',
+                ]).
+                "'";
+        return "'".\HH\Lib\Str\replace($value, "'", "''")."'";
     }
 
     protected function escapeBool(bool $value): string {

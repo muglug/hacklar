@@ -1135,9 +1135,23 @@ trait HasAttributes<TFields> {
             );
     }
 
+    // Applies the "hashed" casts before a save. Laravel hashes in
+    // setAttribute(); public property writes cannot be intercepted here,
+    // so the new or changed values are hashed when the model is saved.
+    protected function hashCastAttributes(bool $dirtyOnly): void {
+        $uncast = $this->getUncastAttributes();
+        foreach ($this->getCasts() as $key => $cast) {
+            if ($cast !== 'hashed') continue;
+            if ($dirtyOnly && !$this->isDirty($key)) continue;
+            $value = $uncast[$key] ?? null;
+            if (!$value is string) continue;
+            $hashed = $this->castAttributeAsHashedString($key, $value);
+            if ($hashed !== $value) $this->writeRawAttribute($key, $hashed);
+        }
+    }
+
     // Laravel's "hashed" cast: hashes a plain value and checks that an
     // already hashed one matches the hasher's configuration.
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     protected function castAttributeAsHashedString(
         string $key,
         ?string $value,

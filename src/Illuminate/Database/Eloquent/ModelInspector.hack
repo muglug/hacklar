@@ -155,10 +155,7 @@ final class ModelInspector {
         EloquentModel $model,
     ): dict<string, string> {
         return Dict\merge(
-            Dict\fill_keys(
-                Vec\filter($model->getDates(), $date ==> $date !== ''),
-                'datetime',
-            ),
+            Dict\fill_keys(Vec\filter_nulls($model->getDates()), 'datetime'),
             $model->getCasts(),
         );
     }

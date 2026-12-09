@@ -439,8 +439,10 @@ final class SQLiteGrammar extends Grammar {
         return $this->pragma('foreign_keys', 0);
     }
 
-    // A pragma read, or a write when a value is given.
-    public function pragma(string $key, ?int $value = null): Sql {
+    // A pragma read, or a write when a value is given. Laravel splices
+    // the key and value in; other keys are quoted identifiers here and
+    // string values are quoted literals.
+    public function pragma(string $key, ?arraykey $value = null): Sql {
         switch ($key) {
             case 'foreign_keys':
                 $sql = Sql::raw('pragma foreign_keys');
@@ -461,12 +463,11 @@ final class SQLiteGrammar extends Grammar {
                 $sql = Sql::raw('pragma user_version');
                 break;
             default:
-                throw
-                    new \InvalidArgumentException('Unsupported pragma: '.$key);
+                $sql = Sql::raw('pragma ')->then(Sql::identifier($key));
         }
-        return $value is null
-            ? $sql
-            : $sql->then(Sql::raw(' = '))->then(Sql::integer($value));
+        if ($value is null) return $sql;
+        return $sql->then(Sql::raw(' = '))
+            ->then($value is int ? Sql::integer($value) : Sql::literal($value));
     }
 
     <<__Override>>
