@@ -240,9 +240,11 @@ class BroadcastEvent implements \Illuminate\Contracts\Queue\ShouldQueue {
                     ->get<\Illuminate\Cache\Repository>()
                 : $cache();
             $lock = new \HackCompat\Bus\UniqueJob(
-                $job->displayName(),
+                nameof UniqueBroadcastEvent,
                 $unique['id'],
                 $unique['for'],
+                null,
+                $job->displayName(),
             );
             $lock->uniqueLockOwner = $unique['owner'];
             await (new \Illuminate\Bus\UniqueLock($repository))->release($lock);

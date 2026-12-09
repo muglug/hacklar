@@ -42,10 +42,11 @@ final class UniqueBroadcastEvent
     // Hack-only: the lock descriptor for Illuminate\Bus\UniqueLock.
     public function uniqueJob(): \HackCompat\Bus\UniqueJob {
         return new \HackCompat\Bus\UniqueJob(
-            $this->displayName(),
+            nameof self,
             $this->uniqueId,
             $this->uniqueFor,
             $this->uniqueVia(),
+            $this->displayName(),
         );
     }
 

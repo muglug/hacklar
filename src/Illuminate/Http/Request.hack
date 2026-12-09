@@ -26,6 +26,8 @@ final class Request implements \HackCompat\Support\InteractsWithData {
     public \Illuminate\Log\Context\Repository $context;
     public \Hacklar\HttpMiddlewareStack $middlewareStack;
     public ?string $principal = null;
+    // Set by TrustProxies: the untrusted forwarded client addresses.
+    public vec<string> $clientIps = vec[];
     // Set by the HTTP kernel when it starts handling the request.
     public ?\DateTimeImmutable $startedAt = null;
     public int $startedNs = 0;
@@ -620,7 +622,10 @@ final class Request implements \HackCompat\Support\InteractsWithData {
         return $this->remoteAddress === '' ? null : $this->remoteAddress;
     }
 
+    // The client addresses, nearest first: the untrusted forwarded chain
+    // TrustProxies recorded, else the connecting address.
     public function ips(): vec<string> {
+        if ($this->clientIps !== vec[]) return $this->clientIps;
         $ip = $this->ip();
         return $ip is null ? vec[] : vec[$ip];
     }

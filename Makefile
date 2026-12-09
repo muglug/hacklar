@@ -702,6 +702,23 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Support/ExceptionsFacadeTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/Configuration/MiddlewareTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Foundation/MaintenanceModeTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Auth/EnsureEmailIsVerifiedTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Auth/RedirectIfAuthenticatedMiddlewareTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Foundation/Configuration/PrefersJsonTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Foundation/Configuration/PrefersJsonDisabledTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Queue/UniqueJobTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Queue/JobEncryptionTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Http/Middleware/TrustProxiesTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Auth/AuthenticateMiddlewareTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/FoundationHelpersTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Foundation/FoundationHelpersTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Http/Middleware/PreventRequestForgeryExceptTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Routing/RoutingRedirectorTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Testing/Console/ConfigShowCommandTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Foundation/Console/OptimizeCommandTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Foundation/Console/OptimizeClearCommandTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Foundation/Support/Providers/RouteServiceProviderHealthTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/Http/KernelTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/SupportHelpersTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Support/StorageFacadeTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Filesystem/StorageTest.hack

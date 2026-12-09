@@ -171,6 +171,25 @@ final class ApplicationBuilder {
         return $this;
     }
 
+    // Globally prefer JSON responses when the incoming Accept header is
+    // broad: once booted, PrefersJsonResponses runs before every other
+    // global middleware.
+    public function prefersJsonResponses(bool $prefer = true): this {
+        if (!$prefer) return $this;
+        $this->app->booted(
+            $app ==> {
+                $middleware =
+                    new \Illuminate\Http\Middleware\PrefersJsonResponses();
+                (new \Illuminate\Foundation\Http\Kernel($app))
+                    ->prependMiddleware(
+                        ($request, $next) ==>
+                            $middleware->handle($request, $next),
+                    );
+            },
+        );
+        return $this;
+    }
+
     public function withCors(HandleCors $cors): this {
         $this->app->withCors($cors);
         return $this;

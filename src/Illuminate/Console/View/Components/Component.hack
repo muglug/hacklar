@@ -168,7 +168,8 @@ abstract class Component {
     }
 
     // two-column-detail.php: the first value, a gray dotted leader and the
-    // second value, filling the terminal up to 150 columns.
+    // second value, filling the terminal up to 150 columns with the view's
+    // two-column margin on each side.
     private function twoColumnDetailView(
         string $first,
         string $second,
@@ -182,7 +183,8 @@ abstract class Component {
             $first.
             ' '.
             $this->style(Str\repeat('.', $dots), 'fg=gray').
-            ($second === '' ? '' : ' '.$second);
+            ($second === '' ? '' : ' '.$second).
+            '  ';
     }
 
     // Symfony's formatter for the subset of tags the components use: each

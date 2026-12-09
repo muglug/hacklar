@@ -1,0 +1,69 @@
+namespace Hacklar\Test\Laravel\Integration\Foundation\Console;
+
+use type Hacklar\Test\Laravel\Foundation\Testing\ApplicationTestCase;
+use type Illuminate\Foundation\Console\ClosureCommand;
+use type Illuminate\Support\ServiceProvider;
+
+/**
+ * Port of laravel/framework tests/Integration/Foundation/Console/OptimizeCommandTest.php.
+ *
+ * Hack differences: the package provider is registered on the test
+ * application rather than through getPackageProviders(), and its closure
+ * command is a ClosureCommand with an async callback. The registered
+ * optimize commands are reset after each case, since ServiceProvider
+ * keeps them statically as Laravel does.
+ */
+final class OptimizeCommandTest extends ApplicationTestCase {
+    <<__Override>>
+    protected function setUp(): void {
+        $this->app()->register(new ServiceProviderWithOptimize($this->app()));
+    }
+
+    <<__Override>>
+    protected function tearDown(): void {
+        ServiceProvider::$optimizeCommands = dict[];
+        ServiceProvider::$optimizeClearCommands = dict[];
+        \Illuminate\Console\Application::forgetBootstrappers();
+    }
+
+    public async function testCanListenToOptimizingEvent(): Awaitable<void> {
+        await $this->artisan('optimize')
+            ->assertSuccessful()
+            ->expectsOutputToContain('my package')
+            ->run();
+    }
+
+    public async function testCanExcludeCommandsByKey(): Awaitable<void> {
+        await $this->artisan('optimize', vec['--except=my package'])
+            ->assertSuccessful()
+            ->doesntExpectOutputToContain('my package')
+            ->run();
+    }
+
+    public async function testCanExcludeCommandsByCommand(): Awaitable<void> {
+        await $this->artisan('optimize', vec['--except=my_package:cache'])
+            ->assertSuccessful()
+            ->doesntExpectOutputToContain('my_package:cache')
+            ->run();
+    }
+}
+
+final class ServiceProviderWithOptimize extends ServiceProvider {
+    <<__Override>>
+    public function boot(): void {
+        $this->commands(vec[
+            new ClosureCommand('my_package:cache', async (
+                $_command,
+                $_arguments,
+            ) ==> {}),
+        ]);
+
+        $this->optimizes('my_package:cache', null, 'my package');
+    }
+}
+
+<<__EntryPoint>>
+async function laravel_integration_foundation_console_optimize_command_test(
+): Awaitable<void> {
+    await (new OptimizeCommandTest())->run();
+}

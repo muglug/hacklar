@@ -104,8 +104,4 @@ final class Mix {
         return Str\trim_right($this->publicPath, '/').$path;
     }
 
-    // Forget the cached manifests.
-    private static function flushState(): void {
-        self::$manifests = dict[];
-    }
 }

@@ -146,8 +146,9 @@ final class SampleImplementationDeferredServiceProvider
  * file for), testTerminationCallbacksCanAcceptAtNotation (no Class@method
  * strings), testGetNamespace (fixture apps), the cache path cases (covered
  * by the bootstrap tests), testMacroable, testMergingConfig (no config
- * file merge), the abort cases (Hacklar\HttpError, covered by the HTTP
- * tests), and the route and event cache cases.
+ * file merge), and the route and event cache cases. The abort cases
+ * catch Hacklar\HttpError, which carries the status and headers that
+ * NotFoundHttpException and HttpException do.
  */
 final class FoundationApplicationTest extends TestCase {
     public function testServiceProvidersAreCorrectlyRegistered(): void {
@@ -440,6 +441,35 @@ final class FoundationApplicationTest extends TestCase {
         self::assertTrue($app->shouldMergeFrameworkConfiguration());
         $app->dontMergeFrameworkConfiguration();
         self::assertFalse($app->shouldMergeFrameworkConfiguration());
+    }
+
+    public function testAbortThrowsNotFoundHttpException(): void {
+        $app = new Application('/base');
+        try {
+            $app->abort(404, 'Page was not found');
+        } catch (\Hacklar\HttpError $e) {
+            self::assertSame(404, $e->status);
+            self::assertSame('Page was not found', $e->getMessage());
+        }
+    }
+
+    public function testAbortThrowsHttpException(): void {
+        $app = new Application('/base');
+        try {
+            $app->abort(400, 'Request is bad');
+        } catch (\Hacklar\HttpError $e) {
+            self::assertSame(400, $e->status);
+            self::assertSame('Request is bad', $e->getMessage());
+        }
+    }
+
+    public function testAbortAcceptsHeaders(): void {
+        $app = new Application('/base');
+        try {
+            $app->abort(400, 'Bad request', dict['X-FOO' => 'BAR']);
+        } catch (\Hacklar\HttpError $e) {
+            self::assertSame(dict['X-FOO' => 'BAR'], $e->headers);
+        }
     }
 }
 

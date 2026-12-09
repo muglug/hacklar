@@ -6,8 +6,9 @@ use type Illuminate\Contracts\Cache\LockProvider;
 
 /**
  * Laravel's unique job lock manager. It takes a HackCompat\Bus\UniqueJob
- * descriptor where Laravel duck-types the job object, and the lock key
- * hashes the job's display name with md5, since HHVM has no xxh128.
+ * descriptor where Laravel duck-types the job object. As in Laravel, the
+ * lock key names the job's class unless it has a display name, which is
+ * hashed (with md5, since HHVM has no xxh128).
  * Acquiring and releasing are asynchronous.
  */
 final class UniqueLock {
@@ -48,6 +49,8 @@ final class UniqueLock {
 
     // Generate the lock key for the given job.
     public static function getKey(UniqueJob $job): string {
-        return 'laravel_unique_job:'.\md5($job->displayName).':'.$job->uniqueId;
+        $displayName = $job->displayName;
+        $jobName = $displayName is nonnull ? \md5($displayName) : $job->job;
+        return 'laravel_unique_job:'.$jobName.':'.$job->uniqueId;
     }
 }

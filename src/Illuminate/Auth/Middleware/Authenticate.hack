@@ -1,6 +1,5 @@
 namespace Illuminate\Auth\Middleware;
 
-use type Hacklar\{BrowserAuth};
 use type HackCompat\{Handler, Middleware};
 use type Illuminate\Contracts\Auth\Factory;
 use type Illuminate\Http\{Request, Response};
@@ -8,12 +7,10 @@ use type Illuminate\Http\{Request, Response};
 type AuthRedirect = (function(Request): ?string);
 
 /**
- * Laravel throws AuthenticationException from unauthenticated(); here it
- * returns the redirect or 401 response, and authenticate() reports whether
- * a guard passed. Laravel's static using() returns a middleware string;
- * here it is an instance method returning the middleware closure. The
- * response does not depend on which guards were tried, so
- * unauthenticated() takes only the request.
+ * As in Laravel, unauthenticated() throws AuthenticationException for the
+ * exception handler to render, and authenticate() reports whether a guard
+ * passed. Laravel's static using() returns a middleware string;
+ * here it is an instance method returning the middleware closure.
  */
 final class Authenticate<TUser as nonnull>
     implements \Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests {
@@ -39,7 +36,7 @@ final class Authenticate<TUser as nonnull>
             $names[] = $guard;
         if (await $this->authenticate($request, $names))
             return await $next($request);
-        return $this->unauthenticated($request);
+        $this->unauthenticated($request, $guards);
     }
 
     protected async function authenticate(
@@ -55,9 +52,13 @@ final class Authenticate<TUser as nonnull>
         return false;
     }
 
-    protected function unauthenticated(Request $request): Response {
-        return BrowserAuth::unauthenticated(
-            $request,
+    protected function unauthenticated(
+        Request $request,
+        vec<string> $guards,
+    ): noreturn {
+        throw new \Illuminate\Auth\AuthenticationException(
+            'Unauthenticated.',
+            $guards,
             $request->expectsJson() ? null : $this->redirectTo($request),
         );
     }
