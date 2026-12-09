@@ -123,11 +123,11 @@ function relative_signature_tests(Router $router, string $key): void {
             dict['invoice' => '1', 'signature' => 'user'],
         );
         invariant_violation('A reserved parameter should fail');
-    } catch (\HH\InvariantException $failure) {
+    } catch (\InvalidArgumentException $failure) {
         invariant(
             Str\contains(
                 $failure->getMessage(),
-                'parameter signature is reserved',
+                '"Signature" is a reserved parameter',
             ),
             'Signing rejects caller-supplied signatures',
         );

@@ -184,7 +184,9 @@ final class SupportTestingEventFakeTest extends TestCase {
         self::assertThrows(
             \HH\InvariantException::class,
             () ==> $this->fake->assertNothingDispatched(),
-            '2 unexpected events were dispatched',
+            "2 unexpected events were dispatched:\n\n- ".
+            nameof EventFakeEventStub.
+            " dispatched 2 times\n",
         );
     }
 }

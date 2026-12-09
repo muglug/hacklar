@@ -22,8 +22,9 @@ use type Hacklar\OptionType;
  * exits 0, as Laravel's does. Laravel's output components are plain lines
  * here: each task prints its start time, command, runtime and DONE or
  * FAIL. Repeating (sub-minute) events re-check every 100ms until the end
- * of the minute; with a frozen Hacklar\Clock the wait advances the clock
- * instead of sleeping, as Sleep::fake(syncWithCarbon: true) would.
+ * of the minute, sleeping through Sleep as Laravel does; tests with a
+ * frozen Hacklar\Clock fake Sleep and advance the clock in a
+ * whenFakingSleep() callback.
  */
 final class ScheduleRunCommand extends \Illuminate\Console\Command {
     protected ?\DateTimeImmutable $startedAt = null;
@@ -136,7 +137,14 @@ final class ScheduleRunCommand extends \Illuminate\Console\Command {
                 Math\round((float)\microtime(true) - $start, 2),
             ));
             $this->eventsRan = true;
-            if ($event->exitCode !== 0 && !$event->runInBackground)
+            // A task skipped as overlapping has no exit code, which
+            // Laravel's loose comparison treats as success.
+            $exitCode = $event->exitCode;
+            if (
+                $exitCode is nonnull &&
+                $exitCode !== 0 &&
+                !$event->runInBackground
+            )
                 throw new \Exception(
                     'Scheduled command ['.
                     ($event->command ?? '').
@@ -250,11 +258,6 @@ final class ScheduleRunCommand extends \Illuminate\Console\Command {
     }
 
     private async function sleep(int $microseconds): Awaitable<void> {
-        $clock = $this->clock;
-        if ($clock is nonnull && $clock->isFrozen()) {
-            $clock->advanceMicroseconds($microseconds);
-            return;
-        }
-        await \HH\Asio\usleep($microseconds);
+        await \Illuminate\Support\Sleep::usleep($microseconds)->goodnight();
     }
 }

@@ -175,10 +175,16 @@ final class StartSession {
     }
 
     // The cookie's Expires timestamp, or null for a browser-session cookie.
+    // The time is the container's Hacklar\Clock, when one is bound, where
+    // Laravel reads Carbon's (testable) now.
     protected function getCookieExpirationDate(): ?int {
-        return ($this->config()['expire_on_close'] ?? true)
-            ? null
-            : \time() + $this->getSessionLifetimeInSeconds();
+        if ($this->config()['expire_on_close'] ?? true) return null;
+        $source = $this->store;
+        $container = $source is SessionManager ? $source->getContainer() : null;
+        $now = $container is nonnull && $container->bound<\Hacklar\Clock>()
+            ? $container->get<\Hacklar\Clock>()->timestamp()
+            : \time();
+        return $now + $this->getSessionLifetimeInSeconds();
     }
 
     // Determine if the configured session driver is persistent. A bare

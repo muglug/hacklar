@@ -25,13 +25,28 @@ final class Kernel implements HttpKernel {
 
     public function __construct(private Application $app) {}
 
+    // Request lifecycles are timed with the application's bound clock, as
+    // Laravel's Carbon::now() is, so tests can freeze it; else with the
+    // monotonic system clock.
+    private function lifecycleClock(): ?\Hacklar\Clock {
+        return $this->app->bound<\Hacklar\Clock>()
+            ? $this->app->get<\Hacklar\Clock>()
+            : null;
+    }
+
     public function bootstrap(): void {
         $this->app->bootstrapHttp();
     }
 
     public function handle(Request $request): Awaitable<Response> {
-        $request->startedAt = new \DateTimeImmutable();
-        $request->startedNs = \clock_gettime_ns(\CLOCK_MONOTONIC);
+        $clock = $this->lifecycleClock();
+        if ($clock is nonnull) {
+            $request->startedAt = $clock->preciseNow();
+            $request->startedNs = $clock->microseconds() * 1000;
+        } else {
+            $request->startedAt = new \DateTimeImmutable();
+            $request->startedNs = \clock_gettime_ns(\CLOCK_MONOTONIC);
+        }
         return $this->app->runWithRequest($request, async () ==> {
             $response = await $this->app->handle($request);
             await $this->app
@@ -62,8 +77,11 @@ final class Kernel implements HttpKernel {
         );
         $started = $request->startedAt;
         if ($started is null) return;
-        $elapsed = (\clock_gettime_ns(\CLOCK_MONOTONIC) - $request->startedNs) /
-            1000000;
+        $clock = $this->lifecycleClock();
+        $nowNs = $clock is nonnull
+            ? $clock->microseconds() * 1000
+            : \clock_gettime_ns(\CLOCK_MONOTONIC);
+        $elapsed = ($nowNs - $request->startedNs) / 1000000;
         foreach ($this->requestLifecycleDurationHandlers as $entry) {
             if ($elapsed > $entry['threshold'])
                 ($entry['handler'])($started, $request, $response);

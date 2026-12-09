@@ -15,7 +15,7 @@ final class Ruleset {
     private vec<(string, string)> $regular;
 
     /**
-     * $regular lists Doctrine's patterns (without delimiters) with their
+     * $regular lists Doctrine's patterns (delimited or not) with their
      * replacements, $uninflected the patterns of words left alone, and
      * $irregular maps lowercase words to their inflections.
      */
@@ -24,8 +24,15 @@ final class Ruleset {
         vec<string> $uninflected,
         private dict<string, string> $irregular,
     ) {
-        $this->regular =
-            Vec\map($regular, $rule ==> tuple('/'.$rule[0].'/i', $rule[1]));
+        // Like Doctrine's Pattern, a pattern given with its delimiter is
+        // used as written; others are matched case-insensitively.
+        $this->regular = Vec\map(
+            $regular,
+            $rule ==> tuple(
+                Str\starts_with($rule[0], '/') ? $rule[0] : '/'.$rule[0].'/i',
+                $rule[1],
+            ),
+        );
         $this->uninflected = '/^(?:'.Str\join($uninflected, '|').')$/i';
     }
 

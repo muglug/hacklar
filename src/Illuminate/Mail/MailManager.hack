@@ -42,6 +42,8 @@ type MailerConfig = shape(
     ?'reply_to' => MailGlobalAddress,
     ?'to' => MailGlobalAddress,
     ?'return_path' => MailGlobalAddress,
+    // The log transport's log channel.
+    ?'channel' => string,
 );
 
 // Laravel's mail config: the default mailer, each mailer and the global
@@ -49,6 +51,8 @@ type MailerConfig = shape(
 type MailConfig = shape(
     ?'default' => string,
     ?'mailers' => dict<string, MailerConfig>,
+    // The log transport's default log channel.
+    ?'log_channel' => string,
     ?'from' => MailGlobalAddress,
     ?'reply_to' => MailGlobalAddress,
     ?'to' => MailGlobalAddress,
@@ -152,7 +156,7 @@ final class MailManager implements \Illuminate\Contracts\Mail\Factory {
             case 'roundrobin':
                 return $this->createRoundrobinTransport($config);
             case 'log':
-                return $this->createLogTransport();
+                return $this->createLogTransport($config);
             case 'array':
                 return $this->createArrayTransport();
             default:
@@ -310,7 +314,21 @@ final class MailManager implements \Illuminate\Contracts\Mail\Factory {
         return $class($transports, $config['retry_after'] ?? 60);
     }
 
-    protected function createLogTransport(): LogTransport {
+    // Logs to the mailer's channel, else mail.log_channel, through the
+    // bound LogManager; without a channel or a LogManager, to the bound
+    // logger.
+    protected function createLogTransport(MailerConfig $config): LogTransport {
+        $channel = $config['channel'] ?? $this->config['log_channel'] ?? null;
+        if (
+            $channel is nonnull &&
+            $this->app->bound<\Illuminate\Log\LogManager>()
+        ) {
+            return new LogTransport(
+                $this->app
+                    ->get<\Illuminate\Log\LogManager>()
+                    ->channel($channel),
+            );
+        }
         return new LogTransport($this->app->get<\Illuminate\Log\Logger>());
     }
 

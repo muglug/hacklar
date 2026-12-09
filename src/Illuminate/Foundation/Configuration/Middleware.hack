@@ -338,10 +338,12 @@ final class Middleware {
         return $this;
     }
 
-    // Paths every PreventRequestForgery instance skips, and whether it trusts
-    // same-site requests. Laravel's originOnly mode is not ported.
+    // Paths every PreventRequestForgery instance skips, whether it trusts
+    // only the request's origin, and whether it trusts same-site requests.
     public function preventRequestForgery(
         vec<string> $except = vec[],
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        bool $originOnly = false,
         bool $allowSameSite = false,
     ): this {
         if (!C\is_empty($except))
@@ -350,6 +352,9 @@ final class Middleware {
             );
         \Illuminate\Foundation\Http\Middleware\PreventRequestForgery::allowSameSite(
             $allowSameSite,
+        );
+        \Illuminate\Foundation\Http\Middleware\PreventRequestForgery::useOriginOnly(
+            $originOnly,
         );
         return $this;
     }

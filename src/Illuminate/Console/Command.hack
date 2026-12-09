@@ -423,11 +423,13 @@ abstract class Command {
         return $this;
     }
 
-    // Stops the command with a failure; the console prints the message.
+    // Stops the command with a ManuallyFailedException, as Laravel does
+    // for a string or null; the command prints the message and exits with
+    // 1. Hack has no Throwable|string union, so a command throws its own
+    // throwable rather than passing it here.
     public function fail(?string $exception = null): noreturn {
-        throw new \Hacklar\CommandFailed(
+        throw new ManuallyFailedException(
             $exception ?? 'Command failed manually.',
-            1,
         );
     }
 

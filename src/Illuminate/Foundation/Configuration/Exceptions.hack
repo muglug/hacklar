@@ -115,7 +115,7 @@ final class Exceptions {
     }
 
     // Register the callable that determines if the exception handler response should be JSON.
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent, as in Laravel. */
     public function shouldRenderJsonWhen(
         (function(\Illuminate\Http\Request, \Throwable): bool) $callback,
     ): this {

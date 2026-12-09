@@ -239,8 +239,10 @@ async function precognition_tests(): Awaitable<void> {
             $auth->status() === 403 &&
                 ($auth->baseResponse->headers['Precognition'] ?? null) ===
                     'true' &&
-                ($auth->baseResponse->headers['Vary'] ?? null) ===
-                    'Precognition' &&
+                \HH\Lib\Str\contains(
+                    $auth->baseResponse->headers['Vary'] ?? '',
+                    'Precognition',
+                ) &&
                 ($auth->baseResponse->headers['Precognition-Success'] ?? null)
                     is null,
             'Authorization still controls preview responses',

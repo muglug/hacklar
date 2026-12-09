@@ -212,10 +212,16 @@ async function redis_throttle_contract(
     $request->query['throw'] = true;
     $exception = await $app->handle($request);
     $afterException = await $redis->command(vec['PTTL', $afterRedisKey]);
+    // The routing pipeline renders the exception, so the middleware sees
+    // the 500 response and charges the matching deferred limiter, as in
+    // Laravel.
     invariant(
-        $exception->status === 500 && $afterException === -2,
-        'An exception also leaves the deferred limiter unopened',
+        $exception->status === 500 &&
+            $afterException is int &&
+            $afterException > 0,
+        'A rendered exception charges a matching deferred limiter',
     );
+    await $redis->command(vec['DEL', $afterRedisKey]);
     $request->query['throw'] = false;
     $request->query['fail'] = true;
     $failure = await $app->handle($request);

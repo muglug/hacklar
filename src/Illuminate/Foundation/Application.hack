@@ -1493,6 +1493,8 @@ final class Application
                         ValidationException $error,
                     ) ==> $this->errors
                         ->renderValidationRedirect($request, $error),
+                    ($request, $error) ==>
+                        $this->errors->handleAsync($request, $error),
                 );
             });
     }

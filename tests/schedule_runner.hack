@@ -5,8 +5,8 @@ use type HH\Lib\Ref;
 use type Illuminate\Console\Application as Artisan;
 use type Illuminate\Console\Scheduling\{Schedule, ScheduleInterruptCommand};
 
-// Sub-minute events in schedule:run, with a frozen clock that each 100ms
-// wait advances. Uses schedule_services and run_schedule from
+// Sub-minute events in schedule:run, with a frozen clock that each faked
+// 100ms sleep advances. Uses schedule_services and run_schedule from
 // tests/schedule.hack.
 <<__EntryPoint>>
 async function schedule_runner_tests(): Awaitable<void> {
@@ -18,6 +18,10 @@ async function schedule_runner_tests(): Awaitable<void> {
             \App\migrations(),
         );
         $clock = new Hacklar\Clock('UTC', 117);
+        \Illuminate\Support\Sleep::fake();
+        \Illuminate\Support\Sleep::whenFakingSleep(async $microseconds ==> {
+            $clock->advanceMicroseconds($microseconds);
+        });
         $services = schedule_services($db, $clock, new Artisan());
         $cache = $services->make<\Illuminate\Cache\Repository>();
         $interrupt = new ScheduleInterruptCommand($cache, $clock);

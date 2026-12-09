@@ -20,14 +20,10 @@ final class AnonymousNotifiable
     }
 
     // Send the given notification.
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public async function notify(
-        Notification $notification,
-        ?\Hacklar\Transaction $transaction = null,
-    ): Awaitable<void> {
+    public async function notify(Notification $notification): Awaitable<void> {
         await \Illuminate\Container\Container::getInstance()
             ->get<\Illuminate\Contracts\Notifications\Dispatcher>()
-            ->send($this, $notification, $transaction);
+            ->send($this, $notification);
     }
 
     // Send the given notification immediately.

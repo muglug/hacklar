@@ -221,7 +221,15 @@ async function middleware_pipeline_contract(): Awaitable<void> {
     $failed = await $app->handle(new Request('GET', '/throws'));
     invariant(
         $failed->status === 418 &&
-            $trace->value === vec['global before', 'route before', 'action'],
-        'Application renders an exception after both middleware stacks unwind',
+            $failed->exception is HttpError &&
+            $trace->value ===
+                vec[
+                    'global before',
+                    'route before',
+                    'action',
+                    'route after',
+                    'global after',
+                ],
+        'The routing pipeline renders an exception for the middleware around it',
     );
 }

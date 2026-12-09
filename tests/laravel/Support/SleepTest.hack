@@ -455,10 +455,10 @@ final class SleepTest extends TestCase {
         $countA = new \HH\Lib\Ref(0);
         $countB = new \HH\Lib\Ref(0);
         Sleep::fake();
-        Sleep::whenFakingSleep($duration ==> {
+        Sleep::whenFakingSleep(async $duration ==> {
             $countA->value += \HH\Lib\Math\int_div($duration, 1000);
         });
-        Sleep::whenFakingSleep($duration ==> {
+        Sleep::whenFakingSleep(async $duration ==> {
             $countB->value += \HH\Lib\Math\int_div($duration, 1000);
         });
 
@@ -476,7 +476,7 @@ final class SleepTest extends TestCase {
 
     public async function testItDoesntRunCallbacksWhenNotFaking(
     ): Awaitable<void> {
-        Sleep::whenFakingSleep($_ ==> {
+        Sleep::whenFakingSleep(async $_ ==> {
             throw new \Exception('Should not run without faking.');
         });
 

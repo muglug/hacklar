@@ -406,6 +406,17 @@ final class Validator implements \Illuminate\Contracts\Validation\Validator {
         RuleSet $rules,
         (function(dict<arraykey, mixed>): bool) $callback,
     ): this {
+        // As in Laravel, the attribute's wildcard expansion is registered
+        // ahead of the existing ones, so its pattern is the primary
+        // attribute of the keys it matches even when no rules are added.
+        $exploded = (new ValidationRuleParser($this->data))
+            ->explode(dict[$attribute => $rules]);
+        $implicit = dict[];
+        foreach ($exploded['implicitAttributes'] as $pattern => $attributes)
+            $implicit[$pattern] = keyset($attributes);
+        foreach ($this->implicitAttributes as $pattern => $attributes)
+            $implicit[$pattern] = $attributes;
+        $this->implicitAttributes = $implicit;
         if ($callback($this->data)) $this->field($attribute, $rules);
         return $this;
     }

@@ -28,12 +28,15 @@ type ResponseFinalizer = (function(
 final class Handler {
     private vec<classname<\Throwable>> $dontReport = vec[];
     private vec<classname<\Throwable>> $internalDontReport = vec[
+        \Hacklar\HttpError::class,
         HttpResponseException::class,
         AuthorizationException::class,
         \Illuminate\Auth\AuthenticationException::class,
         RecordsNotFoundException::class,
         ValidationException::class,
         ThrottleRequestsException::class,
+        \Illuminate\Http\Exceptions\OriginMismatchException::class,
+        \Illuminate\Session\TokenMismatchException::class,
     ];
     private vec<(function(\Throwable): bool)> $dontReportCallbacks = vec[];
     private vec<classname<\Throwable>> $dontRetry = vec[];
@@ -234,11 +237,19 @@ final class Handler {
             )
         )
             return true;
-        // Laravel ignores every HTTP exception; server errors still report.
-        if ($e is \Hacklar\HttpError && $e->status < 500) return true;
-        foreach (
-            Vec\concat($this->dontReport, $this->internalDontReport) as $type
-        )
+        // Laravel ignores every HTTP exception unless stopIgnoring() removes
+        // it; server errors still report here.
+        foreach ($this->internalDontReport as $type)
+            if (
+                self::isA($e, $type) &&
+                !(
+                    $type === nameof \Hacklar\HttpError &&
+                    $e is \Hacklar\HttpError &&
+                    $e->status >= 500
+                )
+            )
+                return true;
+        foreach ($this->dontReport as $type)
             if (self::isA($e, $type)) return true;
         foreach ($this->dontReportCallbacks as $callback)
             if ($callback($e)) return true;
@@ -470,6 +481,9 @@ final class Handler {
         if ($e is ValidationException)
             return $e->getResponse()?->status ?? $e->status;
         if ($e is ThrottleRequestsException) return $e->getStatusCode();
+        if ($e is \Illuminate\Http\Exceptions\OriginMismatchException)
+            return 403;
+        if ($e is \Illuminate\Session\TokenMismatchException) return 419;
         return $e is \Hacklar\HttpError ? $e->status : 500;
     }
 
@@ -486,6 +500,20 @@ final class Handler {
         if ($e is AuthorizationException)
             return new \Hacklar\HttpError(
                 $e->status() ?? 403,
+                $e->getMessage(),
+                dict[],
+                $previous,
+            );
+        if ($e is \Illuminate\Http\Exceptions\OriginMismatchException)
+            return new \Hacklar\HttpError(
+                403,
+                $e->getMessage(),
+                dict[],
+                $previous,
+            );
+        if ($e is \Illuminate\Session\TokenMismatchException)
+            return new \Hacklar\HttpError(
+                419,
                 $e->getMessage(),
                 dict[],
                 $previous,

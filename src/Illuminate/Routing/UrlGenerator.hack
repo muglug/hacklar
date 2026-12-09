@@ -459,13 +459,15 @@ final class UrlGenerator implements UrlGeneratorContract {
         bool $absolute = true,
         dict<string, string> $query = dict[],
     ): string {
-        foreach (Vec\keys(Dict\merge($parameters, $query)) as $key) {
-            invariant(
-                $key !== 'expires' && $key !== 'signature',
-                'Signed URL parameter %s is reserved',
-                $key,
+        $keys = Vec\keys(Dict\merge($parameters, $query));
+        if (C\contains($keys, 'signature'))
+            throw new \InvalidArgumentException(
+                '"Signature" is a reserved parameter when generating signed routes. Please rename your route parameter.',
             );
-        }
+        if (C\contains($keys, 'expires'))
+            throw new \InvalidArgumentException(
+                '"Expires" is a reserved parameter when generating signed routes. Please rename your route parameter.',
+            );
         if ($expiration is nonnull && $expiration !== 0)
             $query['expires'] = (string)$this->availableAt($expiration);
         $route = $router->getRoutes()->getByName($name);

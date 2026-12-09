@@ -1,7 +1,7 @@
 namespace Illuminate\Support\Testing\Fakes;
 
 use namespace Hacklar;
-use namespace HH\Lib\{C, Vec};
+use namespace HH\Lib\{C, Str, Vec};
 /**
  * Records the events it intercepts. Laravel's fake wraps the application
  * dispatcher; here the wrapped dispatcher is optional, and events the fake
@@ -24,6 +24,37 @@ final class EventFake<T>
     ) {
         parent::__construct();
     }
+    // Listeners and subscribers go to the wrapped dispatcher, as in
+    // Laravel, so events the fake lets through reach them.
+    <<__Override>>
+    public function listen(
+        \Illuminate\Events\EventCallback<T> ...$listeners
+    ): void {
+        if ($this->dispatcher is nonnull) {
+            $this->dispatcher->listen(...$listeners);
+            return;
+        }
+        parent::listen(...$listeners);
+    }
+
+    <<__Override>>
+    public function hasListeners(): bool {
+        return $this->dispatcher?->hasListeners() ?? parent::hasListeners();
+    }
+
+    <<__Override>>
+    public function subscribe(
+        (function(
+            \Illuminate\Events\Dispatcher<T>,
+        ): vec<\Illuminate\Events\EventCallback<T>>) $subscriber,
+    ): void {
+        if ($this->dispatcher is nonnull) {
+            $this->dispatcher->subscribe($subscriber);
+            return;
+        }
+        parent::subscribe($subscriber);
+    }
+
     <<__Override>>
     public async function dispatch(
         T $event,
@@ -174,8 +205,37 @@ final class EventFake<T>
         );
     }
 
+    // Fails listing each dispatched event's class and how many times it
+    // was dispatched, as Laravel's message does.
     public function assertNothingDispatched(): void {
         $count = C\count($this->recorded);
-        invariant($count === 0, '%d unexpected events were dispatched', $count);
+        if ($count === 0) return;
+        $counts = dict[];
+        foreach ($this->recorded as $event) {
+            $name = \is_object($event)
+                ? \get_class($event)
+                : (string)($event as arraykey);
+            $counts[$name] = ($counts[$name] ?? 0) + 1;
+        }
+        $eventNames = Str\join(
+            Vec\map_with_key(
+                $counts,
+                ($name, $times) ==> Str\format(
+                    '%s dispatched %d %s',
+                    $name,
+                    $times,
+                    \Illuminate\Support\Pluralizer::plural('time', $times),
+                ),
+            ),
+            "\n- ",
+        );
+        invariant_violation(
+            '%s',
+            $count.
+            ' unexpected events were dispatched:'.
+            "\n\n- ".
+            $eventNames.
+            "\n",
+        );
     }
 }

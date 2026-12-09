@@ -10,6 +10,9 @@ class PreventRequestForgery {
     // through the application's middleware settings.
     private static vec<string> $neverVerify = vec[];
     private static bool $sameSiteAllowed = false;
+    // Laravel's origin-only mode: only the Sec-Fetch-Site header is
+    // trusted, and requests without a same-origin one are rejected.
+    private static bool $originOnly = false;
 
     public function __construct(
         protected vec<string> $except = vec[],
@@ -22,25 +25,43 @@ class PreventRequestForgery {
     ): Awaitable<\Illuminate\Http\Response> {
         if ($this->inExceptArray($request)) return await $next($request);
 
-        $site = $request->headers['sec-fetch-site'] ?? '';
-        $trusted = $site === 'same-origin' ||
-            (
-                ($this->allowSameSite || self::$sameSiteAllowed) &&
-                $site === 'same-site'
-            );
-        if (!self::safe($request) && !$trusted) {
+        if (!self::safe($request) && !$this->hasValidOrigin($request)) {
             $token =
                 $request->csrfToken ?? \Hacklar\FormToken::current($request);
             if ($token is null || !self::matches($request, $token))
-                throw new \Hacklar\HttpError(419, 'Page expired');
+                throw new \Illuminate\Session\TokenMismatchException(
+                    'CSRF token mismatch.',
+                );
         }
         $response = await $next($request);
-        self::cookie(
-            $response,
-            $request->csrfToken ?? \Hacklar\FormToken::issue($request),
-        );
+        if (!self::$originOnly)
+            self::cookie(
+                $response,
+                $request->csrfToken ?? \Hacklar\FormToken::issue($request),
+            );
         $response->headers['Cache-Control'] = 'private, no-store';
         return $response;
+    }
+
+    // Whether the Sec-Fetch-Site header vouches for the request; in
+    // origin-only mode a request it does not vouch for is rejected.
+    protected function hasValidOrigin(\Illuminate\Http\Request $request): bool {
+        $site = $request->headers['sec-fetch-site'] ?? '';
+        if ($site === 'same-origin') return true;
+        if (
+            $site === 'same-site' &&
+            ($this->allowSameSite || self::$sameSiteAllowed)
+        )
+            return true;
+        if (self::$originOnly)
+            throw new \Illuminate\Http\Exceptions\OriginMismatchException(
+                'Origin mismatch.',
+            );
+        return false;
+    }
+
+    public static function useOriginOnly(bool $originOnly = true): void {
+        self::$originOnly = $originOnly;
     }
 
     public static function except(vec<string> $uris): void {
@@ -54,6 +75,7 @@ class PreventRequestForgery {
     public static function flushState(): void {
         self::$neverVerify = vec[];
         self::$sameSiteAllowed = false;
+        self::$originOnly = false;
     }
 
     public function getExcludedPaths(): vec<string> {
