@@ -64,18 +64,6 @@
     ],
     "PossiblyInvalidArgument": [
       "src/Illuminate/Support/Facades/Request.hack"
-    ],
-    "NonExistentMethod": [
-      "src/HackCompat/Queue/Codecs/**",
-      "tests/fixtures/job_codecs/generated/**"
-    ],
-    "NonExistentProperty": [
-      "src/HackCompat/Queue/Codecs/**",
-      "tests/fixtures/job_codecs/generated/**"
-    ],
-    "MixedAnyReturnStatement": [
-      "src/HackCompat/Queue/Codecs/**",
-      "tests/fixtures/job_codecs/generated/**"
     ]
   }
 }
