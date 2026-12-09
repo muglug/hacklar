@@ -55,6 +55,9 @@ function integration_tables(): vec<Sql> {
             'CREATE TABLE dbt_custom_events (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, custom_attribute BOOLEAN NULL, observer_attribute BOOLEAN NULL)',
         ),
         Sql::raw(
+            'CREATE TABLE dbt_dc_models (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, amount TEXT NULL, decimal_field_2 DECIMAL(8, 2) NULL, decimal_field_4 DECIMAL(8, 4) NULL)',
+        ),
+        Sql::raw(
             'CREATE TABLE dbt_event_models (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT)',
         ),
         Sql::raw(
