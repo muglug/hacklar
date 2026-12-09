@@ -1,0 +1,6 @@
+// expect: JobCodecFixtures\PendingJob::$pending has the type Awaitable<int>, which cannot be queued: Awaitables cannot be stored
+namespace JobCodecFixtures;
+
+final class PendingJob implements \Illuminate\Contracts\Queue\ShouldQueue, \HackCompat\Queue\Codable {
+    public function __construct(public Awaitable<int> $pending) {}
+}

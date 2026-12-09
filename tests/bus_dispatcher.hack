@@ -11,16 +11,21 @@ use type Illuminate\Contracts\Http\Kernel;
 use type Illuminate\Database\Connection;
 use type Illuminate\Http\{Request, Response};
 use type Illuminate\Support\Testing\Fakes\QueueFake;
-use type Hacklar\{
-    Executor,
-    JobPayload,
-    JobQueue,
-    QueueConnections,
-    QueuedCommand,
-    TypedJob,
-    TypedJobHandler,
-};
+use type Hacklar\{JobQueue, QueueConnections, QueuedCommand, TypedJobHandler};
 use type Laravel\Workflow\MemoryWorkflowDriver;
+
+// A typed bus job: its generated codec stores the message as typed JSON.
+final class BusTypedMessage
+    implements
+        \Illuminate\Contracts\Queue\ShouldQueue,
+        \HackCompat\Queue\Codable {
+    use \Illuminate\Bus\Queueable;
+    use \TestJobCodecs\Hacklar\Test\BusTypedMessageCodec;
+
+    const string JOB = 'bus.typed';
+
+    public function __construct(public string $message) {}
+}
 
 <<__EntryPoint>>
 async function bus_dispatcher_test(): Awaitable<void> {
@@ -374,16 +379,13 @@ async function application_bus_contract(Connection $db): Awaitable<void> {
 
     $queue = $app->get<JobQueue>();
     $delivered = new Ref<vec<(string, string, bool)>>(vec[]);
-    $job = new TypedJob('bus.typed', new JobPayload<string>(
-        $value ==> $value,
-        async (Executor $_db, mixed $wire) ==> $wire as string,
-    ));
+    $job = BusTypedMessage::jobCodec();
     $queue->manageTyped(
         $job,
         async ($attempt, $message) ==> {
             $delivered->value[] = tuple(
                 $attempt->connection,
-                $message,
+                $message->message,
                 $attempt->transaction is nonnull,
             );
         },
@@ -392,16 +394,24 @@ async function application_bus_contract(Connection $db): Awaitable<void> {
         vec[
             (
                 \Illuminate\Queue\Jobs\Job $attempt,
-                string $message,
-                TypedJobHandler<string> $next,
-            ) ==> $next($attempt, 'wrapped '.$message),
+                BusTypedMessage $message,
+                TypedJobHandler<BusTypedMessage> $next,
+            ) ==> $next(
+                $attempt,
+                new BusTypedMessage('wrapped '.$message->message),
+            ),
         ],
     );
 
     await $db->transaction(async $transaction ==> {
-        await $bus->dispatchSync($job->command('inline'), $transaction);
+        await $bus->dispatchSync(
+            (new BusTypedMessage('inline'))->toQueuedCommand(),
+            $transaction,
+        );
     });
-    $queued = await $bus->dispatch($job->command('queued'));
+    $queued = await $bus->dispatch(
+        (new BusTypedMessage('queued'))->toQueuedCommand(),
+    );
     $queueId = $queued['job_id'] ?? null;
     invariant(
         $queueId is string &&
@@ -424,14 +434,17 @@ async function application_bus_contract(Connection $db): Awaitable<void> {
 
     $fake = new QueueFake($queue);
     $captured = await $queueing->dispatchToQueue(
-        $job->command('capture', null, null, 12),
+        $job->command(new BusTypedMessage('capture'), null, null, 12),
     );
-    await $bus->dispatchSync($job->command('sync capture'));
+    await $bus->dispatchSync(
+        $job->command(new BusTypedMessage('sync capture')),
+    );
     $fake->assertPushed('bus.typed', 2);
     $messages = $fake->jobs('bus.typed');
     invariant(
         $messages[0]['id'] === $captured &&
-            $messages[0]['payload'] === '"capture"' &&
+            $messages[0]['payload'] ===
+                '{"commandName":"Hacklar\\\\Test\\\\BusTypedMessage","command":{"message":"capture"}}' &&
             $messages[0]['delay'] === 12 &&
             $messages[1]['connection'] === 'sync' &&
             \HH\Lib\C\count($delivered->value) === 2,

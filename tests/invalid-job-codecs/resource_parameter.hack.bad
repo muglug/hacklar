@@ -1,0 +1,6 @@
+// expect: JobCodecFixtures\ResourceJob::$handle has the type resource, which cannot be queued: resources cannot be stored
+namespace JobCodecFixtures;
+
+final class ResourceJob implements \Illuminate\Contracts\Queue\ShouldQueue, \HackCompat\Queue\Codable {
+    public function __construct(public resource $handle) {}
+}

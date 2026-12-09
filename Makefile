@@ -61,6 +61,9 @@ test-models:
 	bin/request-forwarding --check
 	bin/schedule-forwarding --check
 	bin/facades --check
+	bin/job-codecs --check
+	bin/job-codecs --check --source tests --output tests/fixtures/job_codecs/generated --namespace TestJobCodecs
+	bin/job-codecs --errors tests/invalid-job-codecs
 	python3 tests/models.py
 	python3 tests/parity_audit.py
 
@@ -537,7 +540,7 @@ test-sqlite: hhbc
 	DB_CONNECTION=sqlite "$(HHVM_BIN)" $(HHBC_FLAGS) tests/workflow_typed_tokens.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/cloud_dashboard.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/job_policy.hack
-	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/job_payload.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/job_codecs.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/bus_dispatcher.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/job_models.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/console_testing.hack

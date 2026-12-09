@@ -1,0 +1,6 @@
+// expect: JobCodecFixtures\ObjectJob::$at has the type \DateTimeImmutable, which cannot be queued: DateTimeImmutable is not a known enum, model or Codable class
+namespace JobCodecFixtures;
+
+final class ObjectJob implements \Illuminate\Contracts\Queue\ShouldQueue, \HackCompat\Queue\Codable {
+    public function __construct(public \DateTimeImmutable $at) {}
+}

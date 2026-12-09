@@ -124,8 +124,8 @@ async function model_soft_delete_lifecycle(
             \HH\Lib\C\first($trashedPage->items())?->getAttribute(#id) === 1,
         'Pagination counts and retrieves records under the same soft-delete scope',
     );
-    $codec = Models\SoftDeleteRecord::jobModel()->required();
-    $restoredReference = await $codec->hydrate($db, $codec->encode($model));
+    $codec = Models\SoftDeleteRecord::jobModel();
+    $restoredReference = await $codec->decode($db, $codec->encode($model));
     invariant(
         $restoredReference->exists &&
             $restoredReference->trashed() &&

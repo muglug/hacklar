@@ -445,6 +445,16 @@ async function route_objects_parity(): Awaitable<void> {
     );
 }
 
+// A queued job with a model: a missing model fails it by default.
+final class ParityMissingUserJob
+    implements
+        \Illuminate\Contracts\Queue\ShouldQueue,
+        \HackCompat\Queue\Codable {
+    use \TestJobCodecs\Hacklar\Test\ParityMissingUserJobCodec;
+
+    public function __construct(public \App\Models\Users $user) {}
+}
+
 <<__EntryPoint>>
 async function laravel_parity_tests(): Awaitable<void> {
     await application_builder_parity();
@@ -641,19 +651,19 @@ async function laravel_parity_tests(): Awaitable<void> {
         );
 
         $jobs = new \Hacklar\JobQueue($db);
-        $job = new \Hacklar\TypedJob(
-            'parity.missing',
-            \App\Models\Users::jobModel()->required(),
-        );
+        $job = ParityMissingUserJob::jobCodec();
         $jobs->manageTyped($job, async ($_attempt, $_user) ==> {
             invariant_violation('Missing model reached its handler');
         });
         $attempt = await $jobs->attempt(
             $job->name,
-            $job->input->encode(new \App\Models\Users($db, shape(
-                'id' => 99,
-                'name' => 'Gone',
-                'email' => 'gone@example.org',
+            $job->payload(new ParityMissingUserJob(new \App\Models\Users(
+                $db,
+                shape(
+                    'id' => 99,
+                    'name' => 'Gone',
+                    'email' => 'gone@example.org',
+                ),
             ))),
         );
         invariant(

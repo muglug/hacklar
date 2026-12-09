@@ -1,0 +1,6 @@
+// expect: JobCodecFixtures\ClosureJob::$callback has the type (function(): void), which cannot be queued: closures cannot be stored
+namespace JobCodecFixtures;
+
+final class ClosureJob implements \Illuminate\Contracts\Queue\ShouldQueue, \HackCompat\Queue\Codable {
+    public function __construct(public (function(): void) $callback) {}
+}

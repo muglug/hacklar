@@ -7,9 +7,11 @@ namespace Illuminate\Queue\Attributes;
  * Hacklar\JobOptions a job is registered with:
  *
  *   <<Tries(5), Backoff(10, 30), Timeout(20)>>
- *   final class SendInvoice { ... }
- *   $jobs->manageTyped($job, $handler, $_ ==>
- *       JobQueue::queueAttributeOptions(SendInvoice::class));
+ *   final class SendInvoice implements ShouldQueue, Codable { ... }
+ *   $jobs->manageTyped(SendInvoice::jobCodec(), $handler);
+ *
+ * (manageTyped reads a codec job's attributes through
+ * queueAttributeOptions() when no policy is given.)
  *
  * Attributes are read with ReflectionClass::getAttributeClass when the job
  * is registered, as Model reads ObservedBy, not on each delivery: the

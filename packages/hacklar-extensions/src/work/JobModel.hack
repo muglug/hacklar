@@ -147,51 +147,47 @@ final class JobModel<TModel as nonnull, TKey as nonnull> {
             await $restore($db, $models, $relations);
     }
 
-    public function required(
-        bool $withRelations = true,
-    ): \Hacklar\JobPayload<TModel> {
-        return new \Hacklar\JobPayload(
-            (TModel $model) ==> $this->encodeIdentifier(
-                'id',
-                ($this->key)($model),
-                vec[$model],
-                $withRelations,
-            ),
-            ($db, $input) ==> $this->loadRequired($db, $input),
+    // The model's queued identifier: its key, with the loaded relation
+    // paths when there are any and $withRelations is true.
+    public function encode(TModel $model, bool $withRelations = true): mixed {
+        return $this->encodeIdentifier(
+            'id',
+            ($this->key)($model),
+            vec[$model],
+            $withRelations,
         );
     }
 
-    public function optional(
+    // The model a queued identifier names, with its relations reloaded.
+    // Throws Hacklar\JobModelMissing when it no longer exists.
+    public function decode(
+        \Hacklar\Executor $db,
+        mixed $input,
+    ): Awaitable<TModel> {
+        return $this->loadRequired($db, $input);
+    }
+
+    // The queued identifier of a list of models: their keys, with the
+    // relation paths loaded on all of them.
+    public function encodeMany(
+        vec<TModel> $models,
         bool $withRelations = true,
-    ): \Hacklar\JobPayload<?TModel> {
-        return new \Hacklar\JobPayload(
-            (?TModel $model) ==> $model is null
-                ? null
-                : $this->encodeIdentifier(
-                    'id',
-                    ($this->key)($model),
-                    vec[$model],
-                    $withRelations,
-                ),
-            async ($db, $input) ==> {
-                if ($input is null) return null;
-                return await $this->loadRequired($db, $input);
-            },
+    ): mixed {
+        return $this->encodeIdentifier(
+            'ids',
+            Vec\map($models, $this->key),
+            $models,
+            $withRelations,
         );
     }
 
-    public function many(
-        bool $withRelations = true,
-    ): \Hacklar\JobPayload<vec<TModel>> {
-        return new \Hacklar\JobPayload(
-            (vec<TModel> $models) ==> $this->encodeIdentifier(
-                'ids',
-                Vec\map($models, $this->key),
-                $models,
-                $withRelations,
-            ),
-            ($db, $input) ==> $this->loadCollection($db, $input),
-        );
+    // The models a queued list identifier names, in key order and without
+    // the missing ones.
+    public function decodeMany(
+        \Hacklar\Executor $db,
+        mixed $input,
+    ): Awaitable<vec<TModel>> {
+        return $this->loadCollection($db, $input);
     }
 
     private async function loadCollection(

@@ -1,0 +1,10 @@
+// expect: JobCodecFixtures\UnpromotedJob::$count is not constructor-promoted
+namespace JobCodecFixtures;
+
+final class UnpromotedJob implements \Illuminate\Contracts\Queue\ShouldQueue, \HackCompat\Queue\Codable {
+    public int $total;
+
+    public function __construct(int $count) {
+        $this->total = $count;
+    }
+}

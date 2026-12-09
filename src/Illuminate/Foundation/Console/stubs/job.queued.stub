@@ -1,16 +1,20 @@
 namespace {{ namespace }};
 
-use type Hacklar\{JobQueue, QueuedCommand};
+use type HackCompat\Queue\Codable;
+use type Hacklar\JobQueue;
 use type Illuminate\Contracts\Queue\ShouldQueue;
 
 /**
- * A queued job. Workers find it by its JOB name, so call register() on
- * the JobQueue of both the dispatching and the worker process, and
- * dispatch toQueuedCommand() through the bus dispatcher. The payload is
- * the job's data as a string.
+ * A queued job. Its constructor-promoted parameters are stored as typed
+ * JSON by the codec trait bin/job-codecs generates, so run
+ * `bin/job-codecs --source app --output generated/job-codecs --namespace JobCodecs`
+ * after changing them. Workers find it by its JOB name, so call register()
+ * on the JobQueue of both the dispatching and the worker process, and
+ * dispatch toQueuedCommand() through the bus dispatcher.
  */
-final class {{ class }} implements ShouldQueue {
+final class {{ class }} implements ShouldQueue, Codable {
     use \Illuminate\Bus\Queueable;
+    use \JobCodecs\{{ namespace }}\{{ class }}Codec;
 
     // The job name workers resolve the job by.
     const string JOB = '{{ jobName }}';
@@ -20,20 +24,11 @@ final class {{ class }} implements ShouldQueue {
 
     // Register the job's handler with the queue.
     public static function register(JobQueue $jobs): void {
-        $jobs->register(self::JOB, async (string $_payload) ==> {
-            await (new self())->handle();
+        $jobs->manageTyped(self::jobCodec(), async ($_attempt, $job) ==> {
+            await $job->handle();
         });
     }
 
     // Execute the job.
     public async function handle(): Awaitable<void> {}
-
-    // The bus command that pushes this job.
-    public function toQueuedCommand(): QueuedCommand {
-        return $this->withJobOptions(new QueuedCommand(
-            shape('name' => self::JOB, 'payload' => ''),
-            $this->connection,
-            $this->queue,
-        ));
-    }
 }

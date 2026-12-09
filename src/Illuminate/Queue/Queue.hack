@@ -317,9 +317,16 @@ abstract class Queue implements \Illuminate\Contracts\Queue\ClearableQueue {
         string $queue,
     ): dict<string, mixed> {
         $entry = $job->toQueueEntry();
+        // A codec job's typed JSON goes in data as an object, as Laravel's
+        // command data does, and its display name is its class.
+        $data = \HackCompat\Queue\JobCodec::envelopeData($entry['payload']);
+        $commandName =
+            $data is dict<_, _> ? ($data['commandName'] ?? null) : null;
         return $this->withCreatePayloadHooks($queue, dict[
             'uuid' => self::newDeliveryId(),
-            'displayName' => $this->getDisplayName($job->entry['name']),
+            'displayName' => $commandName is string
+                ? $commandName
+                : $this->getDisplayName($job->entry['name']),
             'job' => $entry['name'],
             'maxTries' => null,
             'maxExceptions' => null,
@@ -329,7 +336,7 @@ abstract class Queue implements \Illuminate\Contracts\Queue\ClearableQueue {
             'timeout' => null,
             'retryUntil' => null,
             'deleteWhenMissingModels' => false,
-            'data' => $entry['payload'],
+            'data' => $data,
             'createdAt' => $this->currentTime(),
         ]);
     }

@@ -346,8 +346,11 @@ final class JobQueue
         if ($failed is nonnull) $this->onFailed[$name] = $failed;
     }
 
-    public function manageTyped<T as nonnull>(
-        \Hacklar\TypedJob<T> $job,
+    // Run a typed job: its codec (a Codable job class's generated
+    // jobCodec()) decodes each delivery before the handler runs. Without a
+    // policy, the job class's queue attributes give the options.
+    public function manageTyped<T>(
+        \HackCompat\Queue\JobCodec<T> $codec,
         \Hacklar\TypedJobHandler<T> $handler,
         ?(function(string): \Hacklar\JobOptions) $policy = null,
         ?\Hacklar\TypedJobFailed<T> $failed = null,
@@ -358,15 +361,19 @@ final class JobQueue
             $handler = (\Illuminate\Queue\Jobs\Job $attempt, T $input) ==>
                 $wrap($attempt, $input, $next);
         }
+        if ($policy is null) {
+            $options = $codec->options();
+            $policy = $_ ==> $options;
+        }
         $this->manage(
-            $job->name,
+            $codec->name,
             async ($attempt, $wire) ==> {
-                $input = await $job->input
-                    ->hydrate($attempt->transaction ?? $this->db, $wire);
+                $input = await $codec
+                    ->decode($attempt->transaction ?? $this->db, $wire);
                 $attempt->check();
                 await $handler($attempt, $input);
             },
-            $policy ?? ($_ ==> shape()),
+            $policy,
             $failed is null
                 ? null
                 : async (
@@ -375,11 +382,8 @@ final class JobQueue
                     \Throwable $failure,
                 ) ==> {
                     try {
-                        $input = await $job->input
-                            ->hydrate(
-                                $attempt->transaction ?? $this->db,
-                                $wire,
-                            );
+                        $input = await $codec
+                            ->decode($attempt->transaction ?? $this->db, $wire);
                     } catch (\Hacklar\JobModelMissing $_) {
                         return;
                     } catch (\Illuminate\Queue\InvalidPayloadException $_) {
@@ -388,7 +392,7 @@ final class JobQueue
                     await $failed($attempt, $input, $failure);
                 },
         );
-        $this->typed[] = $job->name;
+        $this->typed[] = $codec->name;
     }
 
     private function policy(
