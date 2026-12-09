@@ -160,10 +160,12 @@ final class Route extends Facade {
         \Illuminate\Http\Request $request,
         ?\Illuminate\Routing\ValidationRedirectRenderer
             $renderValidationRedirect = null,
+        ?\Illuminate\Routing\PipelineExceptionRenderer $renderException = null,
     ): Awaitable<\Illuminate\Http\Response> {
         return static::getFacadeRoot()->dispatch(
             $request,
             $renderValidationRedirect,
+            $renderException,
         );
     }
 

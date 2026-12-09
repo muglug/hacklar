@@ -1,7 +1,7 @@
 namespace Hacklar\Test\Laravel\Integration\Console\Scheduling;
 
 use namespace HH\Lib\{C, IO};
-use type Hacklar\CommandFailed;
+use type Illuminate\Console\ManuallyFailedException;
 use type Hacklar\Test\Laravel\TestCase;
 use type HH\Lib\Ref;
 use type Illuminate\Cache\{ArrayStore, Repository};
@@ -20,7 +20,7 @@ use type Illuminate\Events\Dispatcher;
  * The command is built over an array cache and a typed scheduling event
  * dispatcher, whose dispatched events a listener records where Laravel
  * fakes the Event facade. artisan('schedule:pause') is the command's
- * handle(); a failed command throws CommandFailed.
+ * handle(); a failed command throws ManuallyFailedException.
  */
 final class SchedulePauseCommandTest extends TestCase {
     <<__Override>>
@@ -41,7 +41,7 @@ final class SchedulePauseCommandTest extends TestCase {
         Schedule::$pausable = false;
 
         await self::assertThrowsAsync(
-            CommandFailed::class,
+            ManuallyFailedException::class,
             () ==> $command->handle(),
         );
         self::assertFalse(C\any($events->value, $e ==> $e is SchedulePaused));

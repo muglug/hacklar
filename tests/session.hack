@@ -882,7 +882,7 @@ async function csrf_contract(SessionHandlerInterface $store): Awaitable<void> {
     );
     $configuration = new \Illuminate\Foundation\Configuration\Middleware();
     $chained = $configuration->validateCsrfTokens(vec['/hooks/*'])
-        ->preventRequestForgery(vec[], true)
+        ->preventRequestForgery(vec[], false, true)
         ->trustProxies(null, null);
     $hooked = await $plain->handle(
         new \Illuminate\Http\Request('POST', '/hooks/a'),
@@ -898,8 +898,8 @@ async function csrf_contract(SessionHandlerInterface $store): Awaitable<void> {
             new \Illuminate\Http\Request('POST', '/hooks/a'),
             $r ==> $plain->handle($r, $ok),
         );
-    } catch (\Hacklar\HttpError $error) {
-        $rejected = $error->status;
+    } catch (\Illuminate\Session\TokenMismatchException $_) {
+        $rejected = 419;
     }
     invariant(
         $chained === $configuration &&

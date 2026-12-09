@@ -632,6 +632,15 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Support/FacadesTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/FoundationInteractsWithTimeTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Console/Concerns/InteractsWithIOTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Http/ThrottleRequestsTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Session/SessionPersistenceTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Cookie/CookieTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Routing/UrlSigningTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Http/Middleware/PreventRequestForgeryTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/Configuration/ExceptionsTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Session/CookieSessionHandlerTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Support/SupportMaintenanceModeTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Log/LoggingIntegrationTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Cache/ArrayCacheFunnelTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Cache/FileCacheFunnelTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Cache/FileCacheLockTest.hack

@@ -34,48 +34,60 @@ final class BrowserForm {
             return await $next($request);
         try {
             $response = await $next($request);
-            if ($response->status < 200 || $response->status >= 300)
-                return $response;
-            $response->status = 303;
-            $response->body = '';
-            $response->headers['Location'] = $this->page;
-            return $response;
         } catch (\Illuminate\Validation\ValidationException $error) {
-            $old = dict[];
-            $input = $request->array();
-            foreach ($this->remember as $name) {
-                $value = $input[$name] ?? null;
-                if (
-                    $value is int ||
-                    ($value is string && Str\length($value) <= 4096)
-                )
-                    $old[$name] = (string)$value;
-            }
-            $errors = dict[];
-            foreach ($error->errors() as $name => $messages)
-                $errors[$name] = $messages[0];
-            $token = SecureRandom\string(64, '0123456789abcdef');
-            $json = \json_encode(shape('errors' => $errors, 'old' => $old))
-                as string;
-            await \Hacklar\Writes::insert(
-                $this->db,
-                'lara_form_flash',
-                vec[dict[
-                    'id' => \hash('sha256', $token) as string,
-                    'page' => $this->page,
-                    'contents' => $json,
-                    'expires' => \time() + 300,
-                ]],
-            );
-            return new \Illuminate\Http\Response('', 303, dict[
-                'Location' => $this->page,
-                'Cache-Control' => 'no-store',
-                'Set-Cookie' => $this->cookie.
-                    '='.
-                    $token.
-                    '; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=300',
-            ]);
+            return await $this->failed($request, $error);
         }
+        // The routing pipeline renders a failed validation to a response
+        // that carries the exception.
+        $error = $response->exception;
+        if ($error is \Illuminate\Validation\ValidationException)
+            return await $this->failed($request, $error);
+        if ($response->status < 200 || $response->status >= 300)
+            return $response;
+        $response->status = 303;
+        $response->body = '';
+        $response->headers['Location'] = $this->page;
+        return $response;
+    }
+
+    private async function failed(
+        \Illuminate\Http\Request $request,
+        \Illuminate\Validation\ValidationException $error,
+    ): Awaitable<\Illuminate\Http\Response> {
+        $old = dict[];
+        $input = $request->array();
+        foreach ($this->remember as $name) {
+            $value = $input[$name] ?? null;
+            if (
+                $value is int ||
+                ($value is string && Str\length($value) <= 4096)
+            )
+                $old[$name] = (string)$value;
+        }
+        $errors = dict[];
+        foreach ($error->errors() as $name => $messages)
+            $errors[$name] = $messages[0];
+        $token = SecureRandom\string(64, '0123456789abcdef');
+        $json = \json_encode(shape('errors' => $errors, 'old' => $old))
+            as string;
+        await \Hacklar\Writes::insert(
+            $this->db,
+            'lara_form_flash',
+            vec[dict[
+                'id' => \hash('sha256', $token) as string,
+                'page' => $this->page,
+                'contents' => $json,
+                'expires' => \time() + 300,
+            ]],
+        );
+        return new \Illuminate\Http\Response('', 303, dict[
+            'Location' => $this->page,
+            'Cache-Control' => 'no-store',
+            'Set-Cookie' => $this->cookie.
+                '='.
+                $token.
+                '; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=300',
+        ]);
     }
 
     private static function fields(mixed $input): dict<string, string> {

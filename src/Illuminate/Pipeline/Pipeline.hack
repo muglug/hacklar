@@ -87,7 +87,7 @@ class Pipeline<TPassable, TResult>
             try {
                 return await $destination($passable);
             } catch (\Throwable $e) {
-                return $this->handleException($passable, $e);
+                return await $this->handleException($passable, $e);
             }
         };
     }
@@ -102,7 +102,7 @@ class Pipeline<TPassable, TResult>
             try {
                 return $this->handleCarry(await $pipe($passable, $stack));
             } catch (\Throwable $e) {
-                return $this->handleException($passable, $e);
+                return await $this->handleException($passable, $e);
             }
         };
     }
@@ -137,11 +137,12 @@ class Pipeline<TPassable, TResult>
         return $carry;
     }
 
-    // Handle the given exception.
-    protected function handleException(
+    // Handle the given exception. Async, unlike Laravel's, so a subclass
+    // can render it with an async handler.
+    protected async function handleException(
         TPassable $passable,
         \Throwable $e,
-    ): TResult {
+    ): Awaitable<TResult> {
         throw $e;
     }
 }

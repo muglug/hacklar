@@ -4,7 +4,6 @@ use namespace HH\Lib\{C, Dict, Str, Vec};
 use type HH\Lib\Ref;
 use type Illuminate\Foundation\Precognition;
 use type Illuminate\Http\Exceptions\HttpResponseException;
-use type Illuminate\Pipeline\Pipeline;
 use type Illuminate\Validation\ValidationException;
 use type HackCompat\Http\RoutePath;
 use type Hacklar\{
@@ -1159,6 +1158,7 @@ final class Router
     public async function dispatch(
         \Illuminate\Http\Request $request,
         ?ValidationRedirectRenderer $renderValidationRedirect = null,
+        ?PipelineExceptionRenderer $renderException = null,
     ): Awaitable<\Illuminate\Http\Response> {
         $request->setRouteResolver(() ==> null);
         $request->middlewareStack->selectRoute(vec[]);
@@ -1168,8 +1168,12 @@ final class Router
             if ($error->status !== 405) throw $error;
             return self::methodError($error->headers['Allow'] ?? '');
         }
-        return
-            await $this->runRoute($request, $route, $renderValidationRedirect);
+        return await $this->runRoute(
+            $request,
+            $route,
+            $renderValidationRedirect,
+            $renderException,
+        );
     }
 
     // Find the route matching a given request.
@@ -1188,6 +1192,7 @@ final class Router
         \Illuminate\Http\Request $request,
         Route $route,
         ?ValidationRedirectRenderer $renderValidationRedirect,
+        ?PipelineExceptionRenderer $renderException = null,
     ): Awaitable<\Illuminate\Http\Response> {
         $request->setRouteResolver(() ==> $route);
         await $this->routeMatched($route, $request);
@@ -1195,6 +1200,7 @@ final class Router
             $route,
             $request,
             $renderValidationRedirect,
+            $renderException,
         );
     }
 
@@ -1353,6 +1359,7 @@ final class Router
         Route $route,
         \Illuminate\Http\Request $request,
         ?ValidationRedirectRenderer $renderValidationRedirect,
+        ?PipelineExceptionRenderer $renderException = null,
     ): Awaitable<\Illuminate\Http\Response> {
         $this->current = $route;
         $this->currentRequest = $request;
@@ -1376,9 +1383,7 @@ final class Router
             ? vec[]
             : $this->gatherRouteMiddleware($route);
         $request->middlewareStack->selectRoute($middleware);
-        return (
-            new Pipeline<\Illuminate\Http\Request, \Illuminate\Http\Response>()
-        )
+        return (new Pipeline($this->container, $renderException))
             ->send($request)
             ->through(HttpMiddlewareStack::handlers($middleware))
             ->then($destination);

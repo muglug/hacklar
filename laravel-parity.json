@@ -187,6 +187,10 @@
       "hack": "src/Illuminate/Routing/UrlGenerator.hack",
       "php": "src/Illuminate/Routing/UrlGenerator.php"
     },
+    "Illuminate\\Routing\\Pipeline": {
+      "hack": "src/Illuminate/Routing/Pipeline.hack",
+      "php": "src/Illuminate/Routing/Pipeline.php"
+    },
     "Illuminate\\Routing\\Redirector": {
       "hack": "src/Illuminate/Routing/Redirector.hack",
       "php": "src/Illuminate/Routing/Redirector.php"
@@ -5780,6 +5784,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "42dd66b744d618d37ec6238f41ade23ba3d5aa39c19a1d5bed28628e2102956f",
+  "upstream_snapshot_sha256": "2ca84c6e7a464e949302c3afcc01a06d2bd10711f585eca9b3367e610b3fb216",
   "baseline": "laravel-parity-baseline.json"
 }

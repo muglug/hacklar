@@ -1,7 +1,8 @@
 namespace Hacklar\Test\Laravel\Integration\Console\Scheduling;
 
 use namespace HH\Lib\IO;
-use type Hacklar\{Clock, CommandFailed};
+use type Hacklar\Clock;
+use type Illuminate\Console\ManuallyFailedException;
 use type Hacklar\Test\Laravel\TestCase;
 use type Illuminate\Cache\{CacheManager, Repository};
 use type Illuminate\Console\OutputStyle;
@@ -14,7 +15,7 @@ use type Illuminate\Container\Container;
  * The schedule and the command share an array cache in a container, and a
  * frozen Hacklar\Clock stands in for Carbon's test clock.
  * artisan('schedule:interrupt') is the command's handle(); a failed
- * command throws CommandFailed carrying the message Laravel prints.
+ * command throws ManuallyFailedException carrying the message Laravel prints.
  */
 final class ScheduleInterruptCommandTest extends TestCase {
     private Clock $clock;
@@ -102,7 +103,7 @@ final class ScheduleInterruptCommandTest extends TestCase {
         Schedule::$interruptible = false;
 
         await self::assertThrowsAsync(
-            CommandFailed::class,
+            ManuallyFailedException::class,
             () ==> $this->command()->handle(),
             'Schedule interrupting is currently disabled.',
         );
