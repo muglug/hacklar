@@ -14,11 +14,13 @@ use type Hacklar\Test\Laravel\TestCase;
  * receives the queue job; the conditional case keys on the job's name
  * where Laravel calls a method on the job object. A job that is neither
  * run nor released is deleted by the queue's settlement, so "skipped"
- * checks it was not released.
+ * checks it was not released. testItCanLimitPerMinute/PerSecond use a
+ * frozen clock for Carbon's test time, starting on a minute boundary.
  *
  * Left out:
- * - testUnlimitedJobsAreExecutedUsingBackedEnum and UsingUnitEnum: the
- *   limiter name is a string; a Hack `as string` enum is its value.
+ * - testUnlimitedJobsAreExecutedUsingBackedEnum and
+ *   testUnlimitedJobsAreExecutedUsingUnitEnum: the limiter name is a
+ *   string; a Hack `as string` enum is its value.
  * - testRateLimitedJobsAreNotExecutedOnLimitReached2: it scripts a mocked
  *   cache repository's calls.
  * - testMiddlewareSerialization, testReleaseAfterIsSurvivedThroughSerialization
@@ -142,6 +144,51 @@ final class RateLimitedTest extends TestCase {
             1,
             await $rateLimiter->attempts(\hash('md5', 'testtenant') as string),
         );
+    }
+
+    public async function testItCanLimitPerMinute(): Awaitable<void> {
+        $clock = new \Hacklar\Clock('UTC', 946684800);
+        $rateLimiter = QueueMiddlewareFixture::container($clock);
+        $rateLimiter->for('test', (mixed ...$_args) ==> Limit::perMinute(3));
+        $middleware = new RateLimited('test');
+
+        for ($i = 0; $i < 3; $i++) {
+            await self::assertJobRanSuccessfully($middleware);
+            $clock->advance(1);
+        }
+
+        await self::assertJobWasReleased($middleware);
+
+        $clock->setTestNow(self::at('2000-01-01 00:00:59.999'));
+        await self::assertJobWasReleased($middleware);
+
+        $clock->setTestNow(self::at('2000-01-01 00:01:00.000'));
+        await self::assertJobRanSuccessfully($middleware);
+    }
+
+    public async function testItCanLimitPerSecond(): Awaitable<void> {
+        $clock = new \Hacklar\Clock('UTC', 946684800);
+        $rateLimiter = QueueMiddlewareFixture::container($clock);
+        $rateLimiter->for('test', (mixed ...$_args) ==> Limit::perSecond(3));
+        $middleware = new RateLimited('test');
+
+        foreach (vec['00.000', '00.100', '00.200'] as $time) {
+            $clock->setTestNow(self::at('2000-01-01 00:00:'.$time));
+            await self::assertJobRanSuccessfully($middleware);
+        }
+
+        $clock->setTestNow(self::at('2000-01-01 00:00:00.300'));
+        await self::assertJobWasReleased($middleware);
+
+        $clock->setTestNow(self::at('2000-01-01 00:00:00.999'));
+        await self::assertJobWasReleased($middleware);
+
+        $clock->setTestNow(self::at('2000-01-01 00:00:01.000'));
+        await self::assertJobRanSuccessfully($middleware);
+    }
+
+    private static function at(string $time): \DateTimeImmutable {
+        return new \DateTimeImmutable($time, new \DateTimeZone('UTC'));
     }
 
     private static async function assertJobRanSuccessfully(
