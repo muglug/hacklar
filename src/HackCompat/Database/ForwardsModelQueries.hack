@@ -631,6 +631,11 @@ trait ForwardsModelQueries<TFields, TModel, TInsert, TUpdate> {
     }
 
     <<__NeedsConcrete>>
+    public static function getWhereCondition(): ?\Hacklar\Sql {
+        return static::forwardedQuery()->getWhereCondition();
+    }
+
+    <<__NeedsConcrete>>
     public static function groupBy<T>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
@@ -1428,12 +1433,12 @@ trait ForwardsModelQueries<TFields, TModel, TInsert, TUpdate> {
     public static function orWhereFullText(
         vec<\HH\MemberOf<TFields, \Hacklar\NamedColumn>> $columns,
         string $value,
-        bool $booleanMode = false,
+        \Illuminate\Database\Query\FullTextOptions $options = shape(),
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
         return static::forwardedQuery()->orWhereFullText(
             $columns,
             $value,
-            $booleanMode,
+            $options,
         );
     }
 
@@ -2380,6 +2385,15 @@ trait ForwardsModelQueries<TFields, TModel, TInsert, TUpdate> {
     }
 
     <<__NeedsConcrete>>
+    public static function updateJsonPath<T as ?string>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        vec<arraykey> $path,
+        \Hacklar\JsonScalar $value,
+    ): Awaitable<int> {
+        return static::forwardedQuery()->updateJsonPath<T>($key, $path, $value);
+    }
+
+    <<__NeedsConcrete>>
     public static function updateOrCreate(
         TInsert $attributes,
         TUpdate $values,
@@ -2647,12 +2661,14 @@ trait ForwardsModelQueries<TFields, TModel, TInsert, TUpdate> {
     public static function whereFullText(
         vec<\HH\MemberOf<TFields, \Hacklar\NamedColumn>> $columns,
         string $value,
-        bool $booleanMode = false,
+        \Illuminate\Database\Query\FullTextOptions $options = shape(),
+        string $boolean = 'and',
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
         return static::forwardedQuery()->whereFullText(
             $columns,
             $value,
-            $booleanMode,
+            $options,
+            $boolean,
         );
     }
 
@@ -2831,6 +2847,22 @@ trait ForwardsModelQueries<TFields, TModel, TInsert, TUpdate> {
     }
 
     <<__NeedsConcrete>>
+    public static function whereJsonNotNull<T as ?string>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        vec<arraykey> $path,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->whereJsonNotNull<T>($key, $path);
+    }
+
+    <<__NeedsConcrete>>
+    public static function whereJsonNull<T as ?string>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        vec<arraykey> $path,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->whereJsonNull<T>($key, $path);
+    }
+
+    <<__NeedsConcrete>>
     public static function whereJsonOverlaps<T as ?string>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
         vec<arraykey> $path,
@@ -2842,6 +2874,21 @@ trait ForwardsModelQueries<TFields, TModel, TInsert, TUpdate> {
             $path,
             $values,
             $present,
+        );
+    }
+
+    <<__NeedsConcrete>>
+    public static function whereJsonPath<T as ?string>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        vec<arraykey> $path,
+        \Hacklar\JsonScalar $value,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->whereJsonPath<T>(
+            $key,
+            $path,
+            $value,
+            $operator,
         );
     }
 

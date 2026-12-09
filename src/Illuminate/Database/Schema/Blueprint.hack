@@ -300,7 +300,7 @@ final class Blueprint {
         return $command;
     }
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function renameColumn(string $from, string $to): SchemaCommand {
         $command = $this->addCommand('renameColumn');
         $command->from = $from;
@@ -771,7 +771,7 @@ final class Blueprint {
         return $this->addColumn('boolean', $column);
     }
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function enum(
         string $column,
         vec<string> $allowed,

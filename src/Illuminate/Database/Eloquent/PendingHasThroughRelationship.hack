@@ -14,8 +14,8 @@ use type Hacklar\{AggregateRelationLabel, Column};
  *   left out.
  * - has() always returns a HasManyThrough, since its type cannot depend
  *   on the relations; call one() on it for Laravel's HasOneThrough.
- * - Morph local relations are left out: their type constraint lives in
- *   the label's query.
+ * - A morph local relation's type constraint lives in the label's
+ *   query, so its where clauses constrain the intermediate rows.
  */
 final class PendingHasThroughRelationship<
     TRoot,
@@ -46,8 +46,8 @@ final class PendingHasThroughRelationship<
         arraykey,
     > {
         $db = $this->rootModel->getConnection();
-        $intermediate =
-            $this->localRelationship->newRelatedQuery($db)->getModel();
+        $intermediateQuery = $this->localRelationship->newRelatedQuery($db);
+        $intermediate = $intermediateQuery->getModel();
         $localKey = $this->localRelationship->getParentKeyName();
         $root = $this->rootModel;
         $secondKey = $callback->getRelatedKeyName();
@@ -69,6 +69,8 @@ final class PendingHasThroughRelationship<
                 $value = $root->getAttributes()[$localKey] ?? null;
                 return $value is arraykey ? $value : null;
             },
+            true,
+            $intermediateQuery->getWhereCondition(),
         );
     }
 }

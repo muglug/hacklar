@@ -1,0 +1,41 @@
+{
+  "class_name": "DbtRwaModel",
+  "unguarded": true,
+  "has_many": {
+    "children": {
+      "table": "dbt_rwa_models",
+      "local": "id",
+      "foreign": "parent_id"
+    }
+  },
+  "has_one": {
+    "child": {
+      "table": "dbt_rwa_models",
+      "local": "id",
+      "foreign": "parent_id"
+    }
+  },
+  "morph_many": {
+    "relatables": {
+      "table": "dbt_rwa_models",
+      "relation": "relatable",
+      "alias": "rwa"
+    }
+  },
+  "morph_one": {
+    "relatableOne": {
+      "table": "dbt_rwa_models",
+      "relation": "relatable",
+      "alias": "rwa"
+    }
+  },
+  "morph_to": {
+    "relatable": {
+      "type": "relatable_type",
+      "key": "relatable_id",
+      "targets": {
+        "rwa": "dbt_rwa_models"
+      }
+    }
+  }
+}

@@ -1,0 +1,2 @@
+{"class_name": "DbtClmPostSubRelation", "timestamps": false, "unguarded": true,
+  "has_many": {"postSubSubRelations": {"table": "dbt_clm_post_sub_sub_relations", "local": "id", "foreign": "post_sub_relation_id"}}}

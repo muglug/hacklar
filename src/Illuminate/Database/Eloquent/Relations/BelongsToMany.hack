@@ -354,6 +354,13 @@ class BelongsToMany<
         > {
         $instance = self::rows<TInsert, TUpdate>($this->newRelatedQuery())
             ->make($attributes);
+        // The relation query's withAttributes() values, under the given
+        // attributes, as Laravel's create() merges them.
+        $pending = $this->query->getPendingAttributes();
+        if (!C\is_empty($pending) && $instance is Model<_, _, _, _>)
+            $instance->setRawAttributes(
+                Dict\merge($pending, $instance->getAttributes()),
+            );
         return await $this->saveAndAttach($instance, $joining);
     }
 

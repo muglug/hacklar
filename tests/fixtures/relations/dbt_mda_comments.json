@@ -1,0 +1,2 @@
+{"class_name": "DbtMdaComment", "timestamps": false, "unguarded": true,
+  "has_many": {"tags": {"table": "dbt_mda_tags", "local": "id", "foreign": "comment_id"}}}

@@ -1,0 +1,3 @@
+{"class_name": "DbtClmComment", "timestamps": false, "unguarded": true,
+  "belongs_to": {"parent": {"table": "dbt_clm_comments", "local": "parent_id", "foreign": "id"}},
+  "has_many": {"revisions": {"table": "dbt_clm_revisions", "local": "id", "foreign": "comment_id"}}}

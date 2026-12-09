@@ -1,0 +1,17 @@
+{
+  "class_name": "DbtThComment",
+  "timestamps": false,
+  "unguarded": true,
+  "morph_to": {
+    "commentable": {
+      "type": "commentable_type", "key": "commentable_id",
+      "targets": {"post": "dbt_th_posts", "other": "dbt_th_other_commentables"}
+    }
+  },
+  "has_many": {
+    "likes": {"table": "dbt_th_likes", "local": "id", "foreign": "comment_id"}
+  },
+  "has_one": {
+    "profile": {"table": "dbt_th_profiles", "local": "id", "foreign": "comment_id"}
+  }
+}

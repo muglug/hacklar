@@ -1,0 +1,5 @@
+CREATE TABLE dbt_clm_activities (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  subject_type VARCHAR(255) NOT NULL,
+  subject_id INTEGER NOT NULL
+);

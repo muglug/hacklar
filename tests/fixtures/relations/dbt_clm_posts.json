@@ -1,0 +1,5 @@
+{"class_name": "DbtClmPost", "timestamps": false, "unguarded": true,
+  "has_many": {"comments": {"table": "dbt_clm_comments", "local": "id", "foreign": "post_id"}},
+  "belongs_to": {"user": {"table": "dbt_clm_users", "local": "user_id", "foreign": "id"}},
+  "has_one": {"postRelation": {"table": "dbt_clm_post_relations", "local": "id", "foreign": "post_id"}},
+  "morph_many": {"images": {"table": "dbt_clm_images", "relation": "imageable", "alias": "post"}}}

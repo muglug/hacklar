@@ -1,0 +1,4 @@
+CREATE TABLE dbt_clm_revisions (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  comment_id INTEGER NOT NULL
+);

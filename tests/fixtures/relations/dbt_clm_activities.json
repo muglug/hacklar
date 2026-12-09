@@ -1,0 +1,3 @@
+{"class_name": "DbtClmActivity", "timestamps": false, "unguarded": true,
+  "morph_to": {"subject": {"type": "subject_type", "key": "subject_id",
+    "targets": {"post": "dbt_clm_posts", "video": "dbt_clm_videos"}}}}

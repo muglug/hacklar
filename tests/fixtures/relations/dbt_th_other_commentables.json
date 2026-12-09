@@ -1,0 +1,8 @@
+{
+  "class_name": "DbtThOtherCommentable",
+  "timestamps": false,
+  "unguarded": true,
+  "morph_many": {
+    "comments": {"table": "dbt_th_comments", "relation": "commentable", "alias": "other"}
+  }
+}

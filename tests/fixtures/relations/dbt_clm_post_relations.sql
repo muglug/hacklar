@@ -1,0 +1,4 @@
+CREATE TABLE dbt_clm_post_relations (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  post_id INTEGER NOT NULL
+);

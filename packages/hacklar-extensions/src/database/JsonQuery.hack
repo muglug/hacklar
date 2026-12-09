@@ -255,21 +255,142 @@ abstract final class JsonQuery {
                 : \Hacklar\Sql::raw('JSON_ARRAY_LENGTH'),
             vec[$document, $path],
         );
-        $operators = dict[
-            \Hacklar\Comparison::EQ => \Hacklar\Sql::raw(' = '),
-            \Hacklar\Comparison::NE => \Hacklar\Sql::raw(' <> '),
-            \Hacklar\Comparison::GT => \Hacklar\Sql::raw(' > '),
-            \Hacklar\Comparison::LT => \Hacklar\Sql::raw(' < '),
-            \Hacklar\Comparison::GTE => \Hacklar\Sql::raw(' >= '),
-            \Hacklar\Comparison::LTE => \Hacklar\Sql::raw(' <= '),
-        ];
         return \Hacklar\Sql::allOf(vec[
             self::type($dialect, $document, $path)
                 ->then(\Hacklar\Sql::raw(' = '))
                 ->then(\Hacklar\Sql::value('array')),
-            $size->then($operators[$comparison])
+            $size->then(self::operator($comparison))
                 ->then(\Hacklar\Sql::value($length)),
         ]);
+    }
+
+    private static function operator(\Hacklar\Comparison $comparison): Sql {
+        switch ($comparison) {
+            case \Hacklar\Comparison::EQ:
+                return \Hacklar\Sql::raw(' = ');
+            case \Hacklar\Comparison::NE:
+                return \Hacklar\Sql::raw(' <> ');
+            case \Hacklar\Comparison::GT:
+                return \Hacklar\Sql::raw(' > ');
+            case \Hacklar\Comparison::LT:
+                return \Hacklar\Sql::raw(' < ');
+            case \Hacklar\Comparison::GTE:
+                return \Hacklar\Sql::raw(' >= ');
+            case \Hacklar\Comparison::LTE:
+                return \Hacklar\Sql::raw(' <= ');
+        }
+    }
+
+    // The value at the path compared with $value, as Laravel compiles
+    // where('column->path', $operator, $value). MySQL compares JSON values;
+    // SQLite compares a number with a JSON number and a string with a JSON
+    // string, and null and booleans only for (in)equality.
+    public static function compare(
+        \Hacklar\Dialect $dialect,
+        \Hacklar\Sql $document,
+        vec<arraykey> $segments,
+        \Hacklar\Comparison $comparison,
+        \Hacklar\JsonScalar $value,
+    ): \Hacklar\Sql {
+        $path = self::path($segments);
+        $extracted = self::pick($document, $path);
+        if ($dialect === \Hacklar\Dialect::MYSQL)
+            return $extracted->then(self::operator($comparison))
+                ->then(self::encoded($value));
+        if ($comparison === \Hacklar\Comparison::EQ)
+            return self::eq($dialect, $document, $segments, $value);
+        if ($comparison === \Hacklar\Comparison::NE)
+            return \Hacklar\Sql::raw('NOT COALESCE(')
+                ->then(self::eq($dialect, $document, $segments, $value))
+                ->then(\Hacklar\Sql::raw(', 0)'));
+        invariant(
+            $value is int || $value is float || $value is string,
+            'Only numbers and strings are ordered',
+        );
+        $type = self::type($dialect, $document, $path);
+        $kind = $value is string
+            ? $type->then(\Hacklar\Sql::raw(' = '))
+                ->then(\Hacklar\Sql::value('text'))
+            : $type->then(\Hacklar\Sql::raw(' IN '))
+                ->then(
+                    \Hacklar\Sql::join(
+                        vec[
+                            \Hacklar\Sql::value('integer'),
+                            \Hacklar\Sql::value('real'),
+                        ],
+                        \Hacklar\Sql::raw(', '),
+                    )->parens(),
+                );
+        return \Hacklar\Sql::allOf(vec[
+            $kind,
+            $extracted->then(self::operator($comparison))
+                ->then(\Hacklar\Sql::value($value)),
+        ]);
+    }
+
+    // Whether the path is missing or holds JSON null, as Laravel compiles
+    // whereNull('column->path'); $null false negates it.
+    public static function isNull(
+        \Hacklar\Dialect $dialect,
+        \Hacklar\Sql $document,
+        vec<arraykey> $segments,
+        bool $null,
+    ): \Hacklar\Sql {
+        $path = self::path($segments);
+        if ($dialect === \Hacklar\Dialect::MYSQL) {
+            // Laravel compares with json_type('null') so the comparison holds
+            // under any connection collation.
+            $value = self::pick($document, $path);
+            $type =
+                self::functionCall(\Hacklar\Sql::raw('JSON_TYPE'), vec[$value]);
+            $nullType = self::functionCall(
+                \Hacklar\Sql::raw('JSON_TYPE'),
+                vec[\Hacklar\Sql::value('null')],
+            );
+            return $null
+                ? \Hacklar\Sql::anyOf(vec[
+                    $value->then(\Hacklar\Sql::raw(' IS NULL')),
+                    $type->then(\Hacklar\Sql::raw(' = '))->then($nullType),
+                ])->parens()
+                : \Hacklar\Sql::allOf(vec[
+                    $value->then(\Hacklar\Sql::raw(' IS NOT NULL')),
+                    $type->then(\Hacklar\Sql::raw(' != '))->then($nullType),
+                ]);
+        }
+        $type = self::type($dialect, $document, $path);
+        return $null
+            ? \Hacklar\Sql::anyOf(vec[
+                $type->then(\Hacklar\Sql::raw(' IS NULL')),
+                $type->then(\Hacklar\Sql::raw(' = '))
+                    ->then(\Hacklar\Sql::value('null')),
+            ])->parens()
+            : \Hacklar\Sql::allOf(vec[
+                $type->then(\Hacklar\Sql::raw(' IS NOT NULL')),
+                $type->then(\Hacklar\Sql::raw(' <> '))
+                    ->then(\Hacklar\Sql::value('null')),
+            ]);
+    }
+
+    // The document with $value set at the path, as Laravel compiles an
+    // update of "column->path".
+    public static function set(
+        \Hacklar\Dialect $dialect,
+        \Hacklar\Sql $document,
+        vec<arraykey> $segments,
+        \Hacklar\JsonScalar $value,
+    ): \Hacklar\Sql {
+        $json = \json_encode($value, \JSON_PRESERVE_ZERO_FRACTION);
+        invariant($json is string, 'Invalid JSON value');
+        $encoded = $dialect === \Hacklar\Dialect::MYSQL
+            ? self::encoded($value)
+            : self::functionCall(
+                \Hacklar\Sql::raw('json'),
+                vec[\Hacklar\Sql::value($json)],
+            );
+        return self::functionCall(
+            \Hacklar\Sql::raw('JSON_SET'),
+            vec[$document, self::path($segments), $encoded],
+        );
     }
 
     public static function projection(

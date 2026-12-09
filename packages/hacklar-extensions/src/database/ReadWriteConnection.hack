@@ -17,6 +17,10 @@ final class ReadWriteConnection
     public function writer(): \Illuminate\Database\Connection {
         return $this->writer;
     }
+    // The read replica, if the pair has one.
+    public function reader(): ?\Illuminate\Database\Connection {
+        return $this->reader;
+    }
     public function dialect(): \Hacklar\Dialect {
         return $this->writer->dialect();
     }

@@ -1,0 +1,5 @@
+CREATE TABLE dbt_player (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  json_col JSON NULL,
+  float_col FLOAT NULL
+);

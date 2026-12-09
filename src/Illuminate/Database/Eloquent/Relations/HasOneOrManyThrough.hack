@@ -37,6 +37,9 @@ abstract class HasOneOrManyThrough<
         protected string $secondLocalKey,
         protected (function(): ?arraykey) $farParentKey,
         bool $constrain = true,
+        // A condition on the intermediate rows, such as a morph local
+        // relation's type column, which Laravel's join applies.
+        protected ?Sql $throughConstraint = null,
     ) {
         parent::__construct($query, $farParent);
         if ($constrain) $this->addConstraints();
@@ -57,6 +60,7 @@ abstract class HasOneOrManyThrough<
 
     // The related column in the intermediate keys of the matching rows.
     private function throughKeys(Sql $through): Sql {
+        $constraint = $this->throughConstraint;
         return Sql::column($this->relatedTable(), $this->secondKey->name())
             ->then(Sql::raw(' IN (SELECT '))
             ->then(Sql::identifier($this->secondLocalKey))
@@ -66,6 +70,11 @@ abstract class HasOneOrManyThrough<
             ->then($through)
             ->then(Sql::raw(' AND '))
             ->then(Sql::compare($this->firstKey, Comparison::NE, null))
+            ->then(
+                $constraint is null
+                    ? Sql::raw('')
+                    : Sql::raw(' AND ')->then($constraint->parens()),
+            )
             ->then(Sql::raw(')'));
     }
 
@@ -92,7 +101,7 @@ abstract class HasOneOrManyThrough<
         $results = await parent::getEager();
         $this->throughDictionary = dict[];
         if (C\is_empty($results)) return $results;
-        $rows = await (
+        $through = (
             new \HackCompat\Database\ReportQuery(
                 $this->throughTable,
                 vec[
@@ -101,8 +110,10 @@ abstract class HasOneOrManyThrough<
                 ],
             )
         )
-            ->where(self::inList($this->firstKey, $this->eagerKeys))
-            ->get($this->query->getConnection());
+            ->where(self::inList($this->firstKey, $this->eagerKeys));
+        if ($this->throughConstraint is nonnull)
+            $through = $through->where($this->throughConstraint);
+        $rows = await $through->get($this->query->getConnection());
         foreach ($rows as $row) {
             $first = $row[$this->firstKey] ?? null;
             $second = $row[$this->secondLocalKey] ?? null;

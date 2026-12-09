@@ -1,0 +1,13 @@
+{
+  "class_name": "DbtEncCast",
+  "timestamps": false,
+  "unguarded": true,
+  "encrypted": {
+    "secret": "string",
+    "secret_array": "object",
+    "secret_json": "object",
+    "secret_object": "object",
+    "secret_collection": "list",
+    "secret_array_object": "list"
+  }
+}

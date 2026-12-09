@@ -35,11 +35,12 @@ final class Transaction
     <<__Override>>
     public function execute(
         \Hacklar\Sql $sql,
+        bool $observe = true,
     ): Awaitable<\HackCompat\QueryResult> {
         $descendant = $this->activeDescendant();
-        if ($descendant is null) return parent::execute($sql);
+        if ($descendant is null) return parent::execute($sql, $observe);
         invariant($this->active, 'Transaction has finished');
-        return $descendant->execute($sql);
+        return $descendant->execute($sql, $observe);
     }
 
     public function withSavepointIfNeeded<T>(
@@ -89,6 +90,7 @@ final class Transaction
             $inner = new \Hacklar\Transaction($this->driver);
             $inner->parentSavepoint = $this;
             $inner->errorMapper = $this->errorMapper;
+            $inner->executed = $this->executed;
             try {
                 try {
                     $result = await \Hacklar\ConnectionContext::using(

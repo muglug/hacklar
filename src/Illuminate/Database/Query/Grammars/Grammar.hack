@@ -942,6 +942,7 @@ abstract class Grammar extends \Illuminate\Database\Grammar {
         vec<Sql> $_columns,
         string $_value,
         bool $_booleanMode,
+        bool $_expanded = false,
     ): Sql {
         throw new \RuntimeException(
             'This database engine does not support fulltext search operations.',
@@ -1181,6 +1182,46 @@ abstract class Grammar extends \Illuminate\Database\Grammar {
             $path,
             $expected,
         );
+    }
+
+    // The value at a JSON path compared with $value.
+    public function compileJsonComparison(
+        Sql $document,
+        vec<arraykey> $path,
+        \Hacklar\Comparison $comparison,
+        \Hacklar\JsonScalar $value,
+    ): Sql {
+        return \Hacklar\JsonQuery::compare(
+            $this->dialect(),
+            $document,
+            $path,
+            $comparison,
+            $value,
+        );
+    }
+
+    // [NOT] the JSON path is missing or holds null.
+    public function compileJsonNull(
+        Sql $document,
+        vec<arraykey> $path,
+        bool $null = true,
+    ): Sql {
+        return \Hacklar\JsonQuery::isNull(
+            $this->dialect(),
+            $document,
+            $path,
+            $null,
+        );
+    }
+
+    // The document with $value set at the JSON path, for an update.
+    public function compileJsonSet(
+        Sql $document,
+        vec<arraykey> $path,
+        \Hacklar\JsonScalar $value,
+    ): Sql {
+        return
+            \Hacklar\JsonQuery::set($this->dialect(), $document, $path, $value);
     }
 
     public function compileJsonContainsKey(
