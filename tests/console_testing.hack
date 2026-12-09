@@ -657,7 +657,7 @@ async function console_command_helpers(): Awaitable<void> {
     $seen = new \HH\Lib\Ref(vec[]);
     await $command->withProgressBar(
         vec[1, 2],
-        async $item ==> {
+        async ($item, $_bar, $_key) ==> {
             $seen->value[] = $item;
         },
     );

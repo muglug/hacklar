@@ -630,6 +630,8 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Notifications/SendingNotificationsViaAnonymousNotifiableTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Support/SupportMailTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Support/FacadesTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/FoundationInteractsWithTimeTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Console/Concerns/InteractsWithIOTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Cache/ArrayCacheFunnelTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Cache/FileCacheFunnelTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Cache/FileCacheLockTest.hack

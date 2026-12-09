@@ -66,7 +66,9 @@ final class RequestValidationTest extends TestCase {
         // The validation data should contain the file, not the empty
         // string, so the 'image' rule will properly validate it
         $validationData = $request->all();
-        self::assertInstanceOf(UploadedFile::class, $validationData['avatar']);
+        self::assertInstanceOf(UploadedFile::class, (
+            $validationData['avatar'] ?? null
+        ));
 
         // This should fail because the file is not a valid image
         self::assertThrows(
@@ -90,7 +92,7 @@ final class RequestValidationTest extends TestCase {
         $validationData = $request->all();
         self::assertInstanceOf(
             UploadedFile::class,
-            $validationData['document'],
+            ($validationData['document'] ?? null),
         );
 
         // Validation should check the actual file, not the empty string
@@ -107,11 +109,18 @@ final class RequestValidationTest extends TestCase {
 
     public function testValidateNullableFileWithNoInputAllowsFile(): void {
         $file = self::file('avatar.jpg');
-        $request =
-            Request::create('/', 'POST', dict[], dict[], dict['avatar' => $file]);
+        $request = Request::create(
+            '/',
+            'POST',
+            dict[],
+            dict[],
+            dict['avatar' => $file],
+        );
 
         $validationData = $request->all();
-        self::assertInstanceOf(UploadedFile::class, $validationData['avatar']);
+        self::assertInstanceOf(UploadedFile::class, (
+            $validationData['avatar'] ?? null
+        ));
     }
 
     public function testValidatePreservesNonEmptyInputOverFile(): void {
@@ -127,7 +136,7 @@ final class RequestValidationTest extends TestCase {
         $validationData = $request->all();
 
         // Non-empty text input should still win over files
-        self::assertSame('text-value', $validationData['field']);
+        self::assertSame('text-value', ($validationData['field'] ?? null));
 
         // But the file should still be accessible via file()
         self::assertInstanceOf(UploadedFile::class, $request->file('field'));

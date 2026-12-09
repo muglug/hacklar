@@ -225,14 +225,30 @@ trait InteractsWithIO {
             await $this->line($line);
     }
 
-    public function withProgressBar<T>(
-        vec<T> $totalSteps,
-        (function(T): Awaitable<void>) $callback,
-    ): Awaitable<void> {
-        return $this->getOutput()->progressEach(
-            $totalSteps,
-            '',
-            ($item, $_progress) ==> $callback($item),
-        );
+    // Laravel's withProgressBar() over an iterable: the callback gets each
+    // value, the bar and the key, and the steps are returned. Laravel's
+    // integer form has no Hack counterpart, as there is no int|iterable
+    // union; progress() gives a bar for a number of steps.
+    public async function withProgressBar<
+        Tk as arraykey,
+        Tv,
+        T as KeyedContainer<Tk, Tv>,
+    >(
+        T $totalSteps,
+        (function(Tv, \Hacklar\ConsoleProgress, Tk): Awaitable<void>) $callback,
+    ): Awaitable<T> {
+        $bar = await $this->getOutput()
+            ->progress(\HH\Lib\C\count($totalSteps), '');
+        try {
+            foreach ($totalSteps as $key => $value) {
+                await $callback($value, $bar, $key);
+                await $bar->advance(1);
+            }
+        } catch (\Throwable $error) {
+            await $bar->finish(' failed');
+            throw $error;
+        }
+        await $bar->finish(' complete');
+        return $totalSteps;
     }
 }

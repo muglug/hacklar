@@ -141,10 +141,10 @@ final class SendingNotificationsViaAnonymousNotifiableTest extends TestCase {
         );
         $sent = $fake->sentNotifications()[0];
         $sentTo = $sent['notifiable'] as AnonymousNotifiable;
-        self::assertSame('enzo', $sentTo->routes['testchannel']);
+        self::assertSame('enzo', ($sentTo->routes['testchannel'] ?? null));
         self::assertSame(
             'enzo@deepblue.com',
-            $sentTo->routes['anothertestchannel'],
+            ($sentTo->routes['anothertestchannel'] ?? null),
         );
         self::assertSame('it', $sent['locale']);
         self::assertEmpty($this->routes->value);
