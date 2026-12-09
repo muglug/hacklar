@@ -198,11 +198,10 @@ final class EleSoftPrunableQuery
     public function newModelInstance(
         ?EleSoftPrunableInsert $attributes = null,
     ): EleSoftPrunable {
-        $model = new EleSoftPrunable($this->db, $attributes);
-        $given = $attributes is null
-            ? keyset[]
-            : \HH\Lib\Keyset\keys(Shapes::toDict($attributes));
-        return $this->applyPendingAttributes($model, $given);
+        $given = $attributes is null ? dict[] : Shapes::toDict($attributes);
+        $model = $this->model->newInstance($given);
+        return
+            $this->applyPendingAttributes($model, \HH\Lib\Keyset\keys($given));
     }
 
     public function make(EleSoftPrunableInsert $attributes): EleSoftPrunable {

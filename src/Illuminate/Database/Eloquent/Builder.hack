@@ -289,14 +289,18 @@ abstract class Builder<TFields, TModel>
     }
 
     // Groups the scope's clauses, so an OR inside a scope stays inside it.
+    // A scope that opens with orWhere() joins the query with OR, as
+    // Laravel keeps the first clause's boolean.
     public function callScope((function(this): mixed) $scope): this {
         $original = $this->conditions();
         $this->setConditions(vec[]);
         $scope($this);
+        $opened = $this->openedWithOr;
         $added = $this->conditions();
         $this->setConditions($original);
         if (C\is_empty($added)) return $this;
-        return $this->condition(\Hacklar\Sql::allOf($added)->parens());
+        $group = \Hacklar\Sql::allOf($added)->parens();
+        return $opened ? $this->alternative($group) : $this->condition($group);
     }
 
     <<__Override>>
@@ -310,16 +314,25 @@ abstract class Builder<TFields, TModel>
         $builder = clone $self;
         $builder->applyingScopes = true;
         $original = $builder->conditions();
-        $builder->setConditions(vec[]);
+        // Each scope's clauses are grouped on their own, as Laravel's
+        // callScope nests them, so an OR inside one scope does not swallow
+        // the next scope's clauses.
+        $added = vec[];
         foreach ($self->scopes as $identifier => $scope) {
             if (!C\contains_key($builder->scopes, $identifier)) continue;
+            $builder->setConditions(vec[]);
             if ($scope is Scope<_, _>) {
                 $scope->apply($builder, $self->getModel());
             } else {
                 $scope($builder);
             }
+            $clauses = $builder->conditions();
+            if (C\count($clauses) === 1) {
+                $added[] = $clauses[0];
+            } else if (!C\is_empty($clauses)) {
+                $added[] = \Hacklar\Sql::allOf($clauses)->parens();
+            }
         }
-        $added = $builder->conditions();
         $builder->setConditions($original);
         // Global scopes constrain the candidates before the winner is selected.
         $winner = $builder->oneOfMany;

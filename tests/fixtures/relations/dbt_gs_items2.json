@@ -1,0 +1,8 @@
+{
+  "class_name": "DbtGsItem2",
+  "timestamps": false,
+  "unguarded": true,
+  "has_many": {
+    "related": {"table": "dbt_gs_items", "local": "id", "foreign": "related_id"}
+  }
+}

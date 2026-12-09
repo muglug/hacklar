@@ -1,0 +1,8 @@
+{
+  "class_name": "DbtMoAction",
+  "timestamps": false,
+  "unguarded": true,
+  "morph_to": {
+    "target": {"type": "target_type", "key": "target_id", "targets": {"video": "dbt_mo_videos", "user": "dbt_mo_users"}}
+  }
+}

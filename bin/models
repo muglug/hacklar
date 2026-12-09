@@ -397,6 +397,7 @@ def instance_api(cls, table, fields, columns, casts, pk, automatic, generated_ke
              "  public function newInstance(dict<string, mixed> $attributes = dict[], bool $exists = false): this {",
              "    $model = new static($this->connection);",
              "    $model->exists = $exists;",
+             "    $model->connectionName = $this->connectionName;",
              "    $model->assignAttributes($attributes as shape(",
              *(f"      ?'{name}' => {columns[name].replace('mixed', '_').replace('arraykey', '_')}," for name in assignable),
              "    ));",
@@ -742,7 +743,8 @@ def render(path):
         emit("  }", "", f"  public function doesntHave{name}(): this {{",
              f"    return $this->negate($q ==> $q->has{name}());", "  }")
         for alias, _, model, target_key in targets:
-            emit("", f"  public function where{name}{camel(alias)}(?(function({model}Query): {model}Query) $filter = null): this {{",
+            emit("", "  /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel's whereHasMorph callback is optional. */",
+                 f"  public function where{name}{camel(alias)}(?(function({model}Query): {model}Query) $filter = null): this {{",
                  f"    $target = {model}::query($this->db);",
                  "    if ($filter is nonnull) $target = $filter($target);",
                  f"    return $this->allOf($q ==> $q->where(#{kind}, '{alias}')->whereInSubquery(#{key}, $target->relatedKeys(#{target_key})));", "  }")
@@ -807,13 +809,15 @@ def render(path):
             emit("", f"  public function findMany(vec<{columns[pk[0]]}> $ids): Awaitable<vec<{cls}>> {{",
                  f"    return $this->whereIn(#{pk[0]}, $ids)->get();", "  }")
     if not insert:
+        # Laravel's newModelInstance is $this->model->newInstance(), so a
+        # query built from a subclass makes that subclass.
         emit("", f"  public function newModelInstance(): {cls} {{",
-             f"    return $this->applyPendingAttributes(new {cls}($this->db), keyset[]);", "  }")
+             "    return $this->applyPendingAttributes($this->model->newInstance(), keyset[]);", "  }")
     if insert:
         emit("", f"  public function newModelInstance(?{cls}Insert $attributes = null): {cls} {{",
-             f"    $model = new {cls}($this->db, $attributes);",
-             "    $given = $attributes is null ? keyset[] : \\HH\\Lib\\Keyset\\keys(Shapes::toDict($attributes));",
-             "    return $this->applyPendingAttributes($model, $given);", "  }",
+             "    $given = $attributes is null ? dict[] : Shapes::toDict($attributes);",
+             "    $model = $this->model->newInstance($given);",
+             "    return $this->applyPendingAttributes($model, \\HH\\Lib\\Keyset\\keys($given));", "  }",
              "", f"  public function make({cls}Insert $attributes): {cls} {{",
              "    return $this->newModelInstance($attributes);", "  }",
              "", f"  public async function create({cls}Insert $attributes): Awaitable<{cls}> {{",

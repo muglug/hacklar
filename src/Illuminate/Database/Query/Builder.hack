@@ -120,6 +120,7 @@ abstract class Builder<TFields>
     protected function setConditions(vec<\Hacklar\Sql> $conditions): void {
         $this->clauses = $conditions;
         $this->disjuncts = vec[];
+        $this->openedWithOr = false;
     }
 
     protected function fromWhere(): \Hacklar\Sql {
@@ -765,8 +766,15 @@ abstract class Builder<TFields>
         );
     }
 
+    // Whether the first clause since the conditions were last cleared was
+    // an OR alternative, for scopes that open with orWhere().
+    protected bool $openedWithOr = false;
+
     protected function alternative(\Hacklar\Sql $clause): this {
-        if (C\is_empty($this->clauses)) return $this->condition($clause);
+        if (C\is_empty($this->clauses)) {
+            if (C\is_empty($this->disjuncts)) $this->openedWithOr = true;
+            return $this->condition($clause);
+        }
         $this->disjuncts[] = \Hacklar\Sql::allOf($this->clauses)->parens();
         $this->clauses = vec[$clause];
         return $this;

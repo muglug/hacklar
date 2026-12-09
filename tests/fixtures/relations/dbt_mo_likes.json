@@ -1,0 +1,8 @@
+{
+  "class_name": "DbtMoLike",
+  "timestamps": false,
+  "unguarded": true,
+  "belongs_to": {
+    "post": {"table": "dbt_mo_posts", "local": "post_id", "foreign": "id"}
+  }
+}

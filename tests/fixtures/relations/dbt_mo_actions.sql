@@ -1,0 +1,5 @@
+CREATE TABLE dbt_mo_actions (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  target_type VARCHAR(255) NULL,
+  target_id INTEGER NULL
+);

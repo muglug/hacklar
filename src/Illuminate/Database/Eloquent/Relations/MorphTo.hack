@@ -412,9 +412,23 @@ final class MorphTo<
         list($currentType, $currentKey) = ($this->referenceOf)($this->parent);
         if ($type is null || $type !== $currentType) return false;
         if ($key is null || $currentKey is null) return false;
-        if ($key is int || $currentKey is int)
-            return (string)$key === (string)$currentKey;
-        return $key === $currentKey;
+        $same = ($key is int || $currentKey is int)
+            ? (string)$key === (string)$currentKey
+            : $key === $currentKey;
+        if (!$same) return false;
+        // As Laravel compares the related model's connection, which is the
+        // parent's unless the target names another.
+        if ($model is \Hacklar\MorphTarget) {
+            $related = $model->relatedModel();
+            $parent = $this->parent;
+            if (
+                $related is \Illuminate\Database\Eloquent\Model<_, _, _, _> &&
+                $parent is \Illuminate\Database\Eloquent\Model<_, _, _, _>
+            )
+                return $related->getConnectionName() ===
+                    $parent->getConnectionName();
+        }
+        return true;
     }
 
     public function isNot(?TTarget $model): bool {

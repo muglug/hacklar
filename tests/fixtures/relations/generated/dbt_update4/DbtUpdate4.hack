@@ -368,6 +368,7 @@ class DbtUpdate4 extends \Illuminate\Database\Eloquent\Model<DbtUpdate4Fields, D
     ): this {
         $model = new static($this->connection);
         $model->exists = $exists;
+        $model->connectionName = $this->connectionName;
         $model->assignAttributes(
             $attributes as shape(
                 ?'id' => int,

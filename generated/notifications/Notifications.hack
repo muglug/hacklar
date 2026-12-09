@@ -384,6 +384,7 @@ class Notifications extends \Illuminate\Notifications\DatabaseNotification<Notif
     ): this {
         $model = new static($this->connection);
         $model->exists = $exists;
+        $model->connectionName = $this->connectionName;
         $model->assignAttributes(
             $attributes as shape(
                 ?'id' => string,

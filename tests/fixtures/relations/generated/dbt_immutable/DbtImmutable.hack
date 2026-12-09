@@ -265,6 +265,7 @@ class DbtImmutable extends \Illuminate\Database\Eloquent\Model<DbtImmutableField
     ): this {
         $model = new static($this->connection);
         $model->exists = $exists;
+        $model->connectionName = $this->connectionName;
         $model->assignAttributes(
             $attributes as shape(
                 ?'id' => int,

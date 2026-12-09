@@ -238,6 +238,7 @@ class DbtLcComment extends \Illuminate\Database\Eloquent\Model<DbtLcCommentField
     ): this {
         $model = new static($this->connection);
         $model->exists = $exists;
+        $model->connectionName = $this->connectionName;
         $model->assignAttributes(
             $attributes as shape(
                 ?'id' => int,

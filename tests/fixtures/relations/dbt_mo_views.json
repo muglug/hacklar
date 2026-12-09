@@ -1,0 +1,8 @@
+{
+  "class_name": "DbtMoView",
+  "timestamps": false,
+  "unguarded": true,
+  "belongs_to": {
+    "video": {"table": "dbt_mo_videos", "local": "video_id", "foreign": "id"}
+  }
+}

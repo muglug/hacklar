@@ -67,6 +67,12 @@ function integration_tables(): vec<Sql> {
             'CREATE TABLE dbt_fresh_users (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, email VARCHAR(255) NOT NULL, created_at DATETIME NULL, updated_at DATETIME NULL)',
         ),
         Sql::raw(
+            'CREATE TABLE dbt_gs_items (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, name VARCHAR(255) NULL, active INTEGER NOT NULL DEFAULT 1, approved INTEGER NOT NULL DEFAULT 0, should_approve INTEGER NOT NULL DEFAULT 0, email VARCHAR(255) NULL, password VARCHAR(255) NULL, foo VARCHAR(255) NULL, bar VARCHAR(255) NULL, col1 VARCHAR(255) NULL, col2 VARCHAR(255) NULL, related_id INTEGER NULL)',
+        ),
+        Sql::raw(
+            'CREATE TABLE dbt_gs_items2 (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, name VARCHAR(255) NULL, active INTEGER NOT NULL DEFAULT 1, approved INTEGER NOT NULL DEFAULT 0, should_approve INTEGER NOT NULL DEFAULT 0, email VARCHAR(255) NULL, password VARCHAR(255) NULL, foo VARCHAR(255) NULL, bar VARCHAR(255) NULL, col1 VARCHAR(255) NULL, col2 VARCHAR(255) NULL, related_id INTEGER NULL)',
+        ),
+        Sql::raw(
             'CREATE TABLE dbt_hint_posts (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, status INTEGER NOT NULL)',
         ),
         Sql::raw(
@@ -110,6 +116,51 @@ function integration_tables(): vec<Sql> {
         ),
         Sql::raw(
             'CREATE TABLE dbt_lm_posts (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, first_comment_id INTEGER NULL, content VARCHAR(255) NULL)',
+        ),
+        Sql::raw(
+            'CREATE TABLE dbt_ls_items (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, active INTEGER NOT NULL DEFAULT 0, type VARCHAR(255) NULL, firstWhere INTEGER NOT NULL DEFAULT 0, secondWhere INTEGER NOT NULL DEFAULT 0)',
+        ),
+        Sql::raw(
+            'CREATE TABLE dbt_mc_comments (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, commentable_type VARCHAR(255) NOT NULL, commentable_id INTEGER NOT NULL)',
+        ),
+        Sql::raw(
+            'CREATE TABLE dbt_mc_posts (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, post_visible BOOLEAN NOT NULL)',
+        ),
+        Sql::raw(
+            'CREATE TABLE dbt_mc_videos (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, video_visible BOOLEAN NOT NULL)',
+        ),
+        Sql::raw(
+            'CREATE TABLE dbt_mo_actions (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, target_type VARCHAR(255) NULL, target_id INTEGER NULL)',
+        ),
+        Sql::raw(
+            'CREATE TABLE dbt_mo_articles (slug VARCHAR(255) NOT NULL PRIMARY KEY)',
+        ),
+        Sql::raw(
+            'CREATE TABLE dbt_mo_attachments (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, attachable_type VARCHAR(255) NULL, attachable_id INTEGER NULL)',
+        ),
+        Sql::raw(
+            'CREATE TABLE dbt_mo_comments (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, name VARCHAR(255) NULL, commentable_type VARCHAR(255) NULL, commentable_id INTEGER NULL, created_at DATETIME NULL, updated_at DATETIME NULL)',
+        ),
+        Sql::raw(
+            'CREATE TABLE dbt_mo_keyed_comments (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, commentable_type VARCHAR(255) NOT NULL, commentable_id VARCHAR(255) NOT NULL)',
+        ),
+        Sql::raw(
+            'CREATE TABLE dbt_mo_likes (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, post_id INTEGER NOT NULL)',
+        ),
+        Sql::raw(
+            'CREATE TABLE dbt_mo_posts (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, title VARCHAR(255) NULL, user_id INTEGER NULL, created_at DATETIME NULL, updated_at DATETIME NULL)',
+        ),
+        Sql::raw(
+            'CREATE TABLE dbt_mo_users (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, deleted_at DATETIME NULL)',
+        ),
+        Sql::raw(
+            'CREATE TABLE dbt_mo_uuid_videos (id VARCHAR(255) NOT NULL PRIMARY KEY)',
+        ),
+        Sql::raw(
+            'CREATE TABLE dbt_mo_videos (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, created_at DATETIME NULL, updated_at DATETIME NULL)',
+        ),
+        Sql::raw(
+            'CREATE TABLE dbt_mo_views (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, video_id INTEGER NOT NULL)',
         ),
         Sql::raw(
             'CREATE TABLE dbt_model1 (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, nullable_date TIMESTAMP NULL)',

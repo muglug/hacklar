@@ -1,0 +1,9 @@
+{
+  "class_name": "DbtMoAttachment",
+  "timestamps": false,
+  "unguarded": true,
+  "touches": ["attachable"],
+  "morph_to": {
+    "attachable": {"type": "attachable_type", "key": "attachable_id", "targets": {"post": "dbt_mo_posts"}}
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "class_name": "DbtMoKeyedComment",
+  "timestamps": false,
+  "unguarded": true,
+  "morph_to": {
+    "commentable": {
+      "type": "commentable_type", "key": "commentable_id",
+      "targets": {"article": "dbt_mo_articles", "video": "dbt_mo_uuid_videos"}
+    }
+  }
+}

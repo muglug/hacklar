@@ -19,6 +19,14 @@ use type Illuminate\Support\Str;
  *   query's create(), and the boolean is stored as 1.
  * - assertDatabaseHas becomes a query on the fixture, as these tests do not
  *   boot the application.
+ *
+ * Added:
+ * - testQueryCreateBuildsTheQueriedSubclass: the query's create() and
+ *   newModelInstance() use the query's model's newInstance(), as Laravel's
+ *   do, so a subclass's query makes the subclass.
+ * - testUnsetNullableAttributeReadsNull: an attribute the model never set
+ *   reads null when its column is nullable, as Laravel's getAttribute
+ *   returns null; a non-nullable one still fails.
  */
 final class EloquentModelTest extends TestCase {
     public async function testUserCanUpdateNullableDate(): Awaitable<void> {
@@ -128,7 +136,40 @@ final class EloquentModelTest extends TestCase {
                 ->count(),
         );
     }
+
+    public async function testQueryCreateBuildsTheQueriedSubclass(
+    ): Awaitable<void> {
+        $db = await integration_database();
+        $created = await SubclassedModel2::query($db)->create(
+            shape('name' => 'a', 'title' => 'b'),
+        );
+        self::assertInstanceOf(SubclassedModel2::class, $created);
+        self::assertTrue($created->exists);
+        self::assertInstanceOf(
+            SubclassedModel2::class,
+            SubclassedModel2::query($db)->newModelInstance(),
+        );
+        self::assertInstanceOf(
+            SubclassedModel2::class,
+            await SubclassedModel2::query($db)
+                ->firstOrCreate(shape('name' => 'c', 'title' => 'd')),
+        );
+    }
+
+    public async function testUnsetNullableAttributeReadsNull(
+    ): Awaitable<void> {
+        $db = await integration_database();
+        $model = new Models\DbtModel1($db);
+        self::assertNull($model->getAttribute(#nullable_date));
+        self::assertNull($model->getOriginal(#nullable_date));
+        self::assertThrows(
+            \HH\InvariantException::class,
+            () ==> $model->getAttribute(#id),
+        );
+    }
 }
+
+final class SubclassedModel2 extends Models\DbtModel2 {}
 
 <<__EntryPoint>>
 async function laravel_integration_eloquent_model_test(): Awaitable<void> {

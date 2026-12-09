@@ -266,6 +266,7 @@ class RelPostTag extends \Illuminate\Database\Eloquent\Relations\Pivot<RelPostTa
     ): this {
         $model = new static($this->connection);
         $model->exists = $exists;
+        $model->connectionName = $this->connectionName;
         $model->assignAttributes(
             $attributes as shape(
                 ?'post_id' => int,

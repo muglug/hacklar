@@ -95,9 +95,8 @@ final class NotesQuery
         return $this->negate($q ==> $q->hasSubject());
     }
 
-    public function whereSubjectPost(
-        ?(function(PostsQuery): PostsQuery) $filter = null,
-    ): this {
+    /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel's whereHasMorph callback is optional. */
+    public function whereSubjectPost(?(function(PostsQuery): PostsQuery) $filter = null): this {
         $target = Posts::query($this->db);
         if ($filter is nonnull) $target = $filter($target);
         return $this->allOf(
@@ -106,9 +105,8 @@ final class NotesQuery
         );
     }
 
-    public function whereSubjectMember(
-        ?(function(UsersQuery): UsersQuery) $filter = null,
-    ): this {
+    /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel's whereHasMorph callback is optional. */
+    public function whereSubjectMember(?(function(UsersQuery): UsersQuery) $filter = null): this {
         $target = Users::query($this->db);
         if ($filter is nonnull) $target = $filter($target);
         return $this->allOf(
@@ -162,11 +160,10 @@ final class NotesQuery
     }
 
     public function newModelInstance(?NotesInsert $attributes = null): Notes {
-        $model = new Notes($this->db, $attributes);
-        $given = $attributes is null
-            ? keyset[]
-            : \HH\Lib\Keyset\keys(Shapes::toDict($attributes));
-        return $this->applyPendingAttributes($model, $given);
+        $given = $attributes is null ? dict[] : Shapes::toDict($attributes);
+        $model = $this->model->newInstance($given);
+        return
+            $this->applyPendingAttributes($model, \HH\Lib\Keyset\keys($given));
     }
 
     public function make(NotesInsert $attributes): Notes {

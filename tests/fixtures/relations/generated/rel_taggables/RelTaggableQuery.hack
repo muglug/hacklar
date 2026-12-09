@@ -119,11 +119,10 @@ final class RelTaggableQuery
     public function newModelInstance(
         ?RelTaggableInsert $attributes = null,
     ): RelTaggable {
-        $model = new RelTaggable($this->db, $attributes);
-        $given = $attributes is null
-            ? keyset[]
-            : \HH\Lib\Keyset\keys(Shapes::toDict($attributes));
-        return $this->applyPendingAttributes($model, $given);
+        $given = $attributes is null ? dict[] : Shapes::toDict($attributes);
+        $model = $this->model->newInstance($given);
+        return
+            $this->applyPendingAttributes($model, \HH\Lib\Keyset\keys($given));
     }
 
     public function make(RelTaggableInsert $attributes): RelTaggable {

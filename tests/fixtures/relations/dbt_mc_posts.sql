@@ -1,0 +1,4 @@
+CREATE TABLE dbt_mc_posts (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  post_visible BOOLEAN NOT NULL
+);
