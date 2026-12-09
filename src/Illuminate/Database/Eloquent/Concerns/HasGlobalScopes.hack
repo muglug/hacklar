@@ -14,12 +14,23 @@ use type Hacklar\ModelScopeProvider;
 trait HasGlobalScopes<TFields, TModel> {
     private static keyset<string> $bootedScopedModels = keyset[];
     private static keyset<string> $bootingScopedModels = keyset[];
+    // Each generated class keeps its own typed scope registry, so the
+    // classes that registered scopes leave a reset for clearBootedModels().
+    private static dict<string, (function(): void)> $globalScopeResets = dict[];
 
     abstract public static function getAllGlobalScopes(
     ): dict<string, dict<string, GlobalScope<TFields, TModel>>>;
     abstract public static function setAllGlobalScopes(
         dict<string, dict<string, GlobalScope<TFields, TModel>>> $scopes,
     ): void;
+
+    // Laravel's clearBootedModels() empties static::$globalScopes.
+    protected static function clearGlobalScopes(): void {
+        foreach (self::$globalScopeResets as $reset)
+            $reset();
+        self::$globalScopeResets = dict[];
+        self::$bootedScopedModels = keyset[];
+    }
 
     protected function bootHasGlobalScopes(): void {
         $model = nameof static;
@@ -104,6 +115,8 @@ trait HasGlobalScopes<TFields, TModel> {
         $scopes[$identifier] = $implementation;
         $registry[nameof static] = $scopes;
         static::setAllGlobalScopes($registry);
+        self::$globalScopeResets[nameof static] = () ==>
+            static::setAllGlobalScopes(dict[]);
         return $implementation;
     }
 

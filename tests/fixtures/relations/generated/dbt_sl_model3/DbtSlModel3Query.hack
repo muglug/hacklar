@@ -175,26 +175,33 @@ final class DbtSlModel3Query
         return $model;
     }
 
+    public function makeWith(
+        DbtSlModel3Insert $attributes,
+        ?DbtSlModel3Update $values = null,
+    ): DbtSlModel3 {
+        $model = $this->newModelInstance($attributes);
+        if ($values is nonnull) $model->fill($values);
+        return $model;
+    }
+
     public async function firstOrCreate(
         DbtSlModel3Insert $attributes,
         ?DbtSlModel3Update $values = null,
     ): Awaitable<DbtSlModel3> {
         $found = await $this->whereAttributes($attributes)->first();
         if ($found is nonnull) return $found;
-        $model = $this->newModelInstance($attributes);
-        if ($values is nonnull) $model->fill($values);
-        await $model->save();
-        return $model;
+        return await $this->createOrFirst($attributes, $values);
     }
 
     public async function updateOrCreate(
         DbtSlModel3Insert $attributes,
         DbtSlModel3Update $values,
     ): Awaitable<DbtSlModel3> {
-        $model = await $this->whereAttributes($attributes)->first() ??
-            $this->newModelInstance($attributes);
-        $model->fill($values);
-        await $model->save();
+        $model = await $this->firstOrCreate($attributes, $values);
+        if (!$model->wasRecentlyCreated) {
+            $model->fill($values);
+            await $model->save();
+        }
         return $model;
     }
 }

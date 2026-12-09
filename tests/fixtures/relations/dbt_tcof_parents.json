@@ -1,0 +1,11 @@
+{
+  "class_name": "DbtTcofParent",
+  "timestamps": false,
+  "unguarded": true,
+  "has_many_through": {
+    "children": {
+      "table": "dbt_tcof_children", "local": "id", "foreign": "pivot_id",
+      "through": "dbt_tcof_pivots", "through_local": "parent_id", "through_foreign": "id"
+    }
+  }
+}

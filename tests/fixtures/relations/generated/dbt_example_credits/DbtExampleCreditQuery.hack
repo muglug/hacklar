@@ -177,26 +177,33 @@ final class DbtExampleCreditQuery
         return $model;
     }
 
+    public function makeWith(
+        DbtExampleCreditInsert $attributes,
+        ?DbtExampleCreditUpdate $values = null,
+    ): DbtExampleCredit {
+        $model = $this->newModelInstance($attributes);
+        if ($values is nonnull) $model->fill($values);
+        return $model;
+    }
+
     public async function firstOrCreate(
         DbtExampleCreditInsert $attributes,
         ?DbtExampleCreditUpdate $values = null,
     ): Awaitable<DbtExampleCredit> {
         $found = await $this->whereAttributes($attributes)->first();
         if ($found is nonnull) return $found;
-        $model = $this->newModelInstance($attributes);
-        if ($values is nonnull) $model->fill($values);
-        await $model->save();
-        return $model;
+        return await $this->createOrFirst($attributes, $values);
     }
 
     public async function updateOrCreate(
         DbtExampleCreditInsert $attributes,
         DbtExampleCreditUpdate $values,
     ): Awaitable<DbtExampleCredit> {
-        $model = await $this->whereAttributes($attributes)->first() ??
-            $this->newModelInstance($attributes);
-        $model->fill($values);
-        await $model->save();
+        $model = await $this->firstOrCreate($attributes, $values);
+        if (!$model->wasRecentlyCreated) {
+            $model->fill($values);
+            await $model->save();
+        }
         return $model;
     }
 }

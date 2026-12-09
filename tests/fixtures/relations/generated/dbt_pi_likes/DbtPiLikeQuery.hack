@@ -215,26 +215,33 @@ final class DbtPiLikeQuery
         return $model;
     }
 
+    public function makeWith(
+        DbtPiLikeInsert $attributes,
+        ?DbtPiLikeUpdate $values = null,
+    ): DbtPiLike {
+        $model = $this->newModelInstance($attributes);
+        if ($values is nonnull) $model->fill($values);
+        return $model;
+    }
+
     public async function firstOrCreate(
         DbtPiLikeInsert $attributes,
         ?DbtPiLikeUpdate $values = null,
     ): Awaitable<DbtPiLike> {
         $found = await $this->whereAttributes($attributes)->first();
         if ($found is nonnull) return $found;
-        $model = $this->newModelInstance($attributes);
-        if ($values is nonnull) $model->fill($values);
-        await $model->save();
-        return $model;
+        return await $this->createOrFirst($attributes, $values);
     }
 
     public async function updateOrCreate(
         DbtPiLikeInsert $attributes,
         DbtPiLikeUpdate $values,
     ): Awaitable<DbtPiLike> {
-        $model = await $this->whereAttributes($attributes)->first() ??
-            $this->newModelInstance($attributes);
-        $model->fill($values);
-        await $model->save();
+        $model = await $this->firstOrCreate($attributes, $values);
+        if (!$model->wasRecentlyCreated) {
+            $model->fill($values);
+            await $model->save();
+        }
         return $model;
     }
 }

@@ -1,0 +1,4 @@
+CREATE TABLE dbt_sv_articles (
+  id VARCHAR(255) NOT NULL PRIMARY KEY,
+  title VARCHAR(255) NOT NULL
+);

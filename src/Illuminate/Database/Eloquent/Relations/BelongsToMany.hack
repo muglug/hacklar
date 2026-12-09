@@ -453,8 +453,11 @@ class BelongsToMany<
         TQuery as \HackCompat\Database\SoftDeletingQuery,
         TModel as \HackCompat\Database\Restorable {
         self::includeTrashed($this->query);
-        $instance =
-            await $this->createOrFirst<TInsert, TUpdate>($attributes, $joining);
+        $instance = await $this->createOrFirst<TInsert, TUpdate>(
+            $attributes,
+            null,
+            $joining,
+        );
         await $instance->restore();
         return $instance;
     }
@@ -573,6 +576,7 @@ class BelongsToMany<
     <<__Override>>
     public async function createOrFirst<TInsert, TUpdate>(
         TInsert $attributes,
+        ?TUpdate $values = null,
         dict<string, \HackCompat\Scalar> $joining = dict[],
     ): Awaitable<TModel>
     where
@@ -584,7 +588,7 @@ class BelongsToMany<
         > {
         return await $this->createOrFirstModel<TInsert, TUpdate>(
             self::rows<TInsert, TUpdate>($this->newRelatedQuery())
-                ->make($attributes),
+                ->makeWith($attributes, $values),
             $attributes,
             $joining,
         );
@@ -1053,36 +1057,55 @@ class BelongsToMany<
         );
     }
 
+    // The IN test of a pivot column or of an expression over the pivot
+    // table, which the pivot filter subquery reads from.
+    private function pivotColumnIn(
+        \HackCompat\Database\PivotColumn $column,
+        vec<\HackCompat\Scalar> $values,
+    ): Sql {
+        if ($column is string) return Sql::inList($column, $values);
+        $list = C\is_empty($values)
+            ? Sql::raw('NULL')
+            : Sql::join(Vec\map($values, Sql::value<>), Sql::raw(', '));
+        return $column->getValue($this->query->getGrammar())
+            ->parens()
+            ->then(Sql::raw(' IN ('))
+            ->then($list)
+            ->then(Sql::raw(')'));
+    }
+
     public function wherePivotIn(
-        string $column,
+        \HackCompat\Database\PivotColumn $column,
         vec<\HackCompat\Scalar> $values,
     ): this {
-        return $this->addPivotWhere(Sql::inList($column, $values), false);
+        return
+            $this->addPivotWhere($this->pivotColumnIn($column, $values), false);
     }
 
     public function orWherePivotIn(
-        string $column,
+        \HackCompat\Database\PivotColumn $column,
         vec<\HackCompat\Scalar> $values,
     ): this {
-        return $this->addPivotWhere(Sql::inList($column, $values), true);
+        return
+            $this->addPivotWhere($this->pivotColumnIn($column, $values), true);
     }
 
     public function wherePivotNotIn(
-        string $column,
+        \HackCompat\Database\PivotColumn $column,
         vec<\HackCompat\Scalar> $values,
     ): this {
         return $this->addPivotWhere(
-            Sql::raw('NOT ')->then(Sql::inList($column, $values)),
+            Sql::raw('NOT ')->then($this->pivotColumnIn($column, $values)),
             false,
         );
     }
 
     public function orWherePivotNotIn(
-        string $column,
+        \HackCompat\Database\PivotColumn $column,
         vec<\HackCompat\Scalar> $values,
     ): this {
         return $this->addPivotWhere(
-            Sql::raw('NOT ')->then(Sql::inList($column, $values)),
+            Sql::raw('NOT ')->then($this->pivotColumnIn($column, $values)),
             true,
         );
     }

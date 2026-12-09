@@ -183,6 +183,7 @@ trait ForwardsRelationQueries<
 
     public function createOrFirst<TInsert, TUpdate>(
         TInsert $attributes,
+        ?TUpdate $values = null,
     ): Awaitable<TModel>
     where
         TQuery as \HackCompat\Database\RowWrites<
@@ -192,7 +193,7 @@ trait ForwardsRelationQueries<
             TUpdate,
         > {
         return self::rowWrites<TInsert, TUpdate>($this->getQuery())
-            ->createOrFirst($attributes);
+            ->createOrFirst($attributes, $values);
     }
 
     public function crossJoin<TJoined>(
@@ -950,6 +951,23 @@ trait ForwardsRelationQueries<
     public function lockForUpdate(): this {
         $this->getQuery()->lockForUpdate();
         return $this;
+    }
+
+    public function makeWith<TInsert, TUpdate>(
+        TInsert $attributes,
+        ?TUpdate $values = null,
+    ): TModel
+    where
+        TQuery as \HackCompat\Database\RowWrites<
+            TFields,
+            TModel,
+            TInsert,
+            TUpdate,
+        > {
+        return self::rowWrites<TInsert, TUpdate>($this->getQuery())->makeWith(
+            $attributes,
+            $values,
+        );
     }
 
     public function max<T as \HackCompat\Scalar>(

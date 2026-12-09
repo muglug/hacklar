@@ -222,8 +222,9 @@ trait ForwardsModelQueries<TFields, TModel, TInsert, TUpdate> {
     <<__NeedsConcrete>>
     public static function createOrFirst(
         TInsert $attributes,
+        ?TUpdate $values = null,
     ): Awaitable<TModel> {
-        return static::forwardedRows()->createOrFirst($attributes);
+        return static::forwardedRows()->createOrFirst($attributes, $values);
     }
 
     <<__NeedsConcrete>>
@@ -1024,6 +1025,14 @@ trait ForwardsModelQueries<TFields, TModel, TInsert, TUpdate> {
     <<__NeedsConcrete>>
     public static function make(TInsert $attributes): TModel {
         return static::forwardedRows()->make($attributes);
+    }
+
+    <<__NeedsConcrete>>
+    public static function makeWith(
+        TInsert $attributes,
+        ?TUpdate $values = null,
+    ): TModel {
+        return static::forwardedRows()->makeWith($attributes, $values);
     }
 
     <<__NeedsConcrete>>

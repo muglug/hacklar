@@ -205,26 +205,33 @@ final class DbtOomStateQuery
         return $model;
     }
 
+    public function makeWith(
+        DbtOomStateInsert $attributes,
+        ?DbtOomStateUpdate $values = null,
+    ): DbtOomState {
+        $model = $this->newModelInstance($attributes);
+        if ($values is nonnull) $model->fill($values);
+        return $model;
+    }
+
     public async function firstOrCreate(
         DbtOomStateInsert $attributes,
         ?DbtOomStateUpdate $values = null,
     ): Awaitable<DbtOomState> {
         $found = await $this->whereAttributes($attributes)->first();
         if ($found is nonnull) return $found;
-        $model = $this->newModelInstance($attributes);
-        if ($values is nonnull) $model->fill($values);
-        await $model->save();
-        return $model;
+        return await $this->createOrFirst($attributes, $values);
     }
 
     public async function updateOrCreate(
         DbtOomStateInsert $attributes,
         DbtOomStateUpdate $values,
     ): Awaitable<DbtOomState> {
-        $model = await $this->whereAttributes($attributes)->first() ??
-            $this->newModelInstance($attributes);
-        $model->fill($values);
-        await $model->save();
+        $model = await $this->firstOrCreate($attributes, $values);
+        if (!$model->wasRecentlyCreated) {
+            $model->fill($values);
+            await $model->save();
+        }
         return $model;
     }
 }

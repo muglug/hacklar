@@ -174,26 +174,33 @@ final class RelCountryQuery
         return $model;
     }
 
+    public function makeWith(
+        RelCountryInsert $attributes,
+        ?RelCountryUpdate $values = null,
+    ): RelCountry {
+        $model = $this->newModelInstance($attributes);
+        if ($values is nonnull) $model->fill($values);
+        return $model;
+    }
+
     public async function firstOrCreate(
         RelCountryInsert $attributes,
         ?RelCountryUpdate $values = null,
     ): Awaitable<RelCountry> {
         $found = await $this->whereAttributes($attributes)->first();
         if ($found is nonnull) return $found;
-        $model = $this->newModelInstance($attributes);
-        if ($values is nonnull) $model->fill($values);
-        await $model->save();
-        return $model;
+        return await $this->createOrFirst($attributes, $values);
     }
 
     public async function updateOrCreate(
         RelCountryInsert $attributes,
         RelCountryUpdate $values,
     ): Awaitable<RelCountry> {
-        $model = await $this->whereAttributes($attributes)->first() ??
-            $this->newModelInstance($attributes);
-        $model->fill($values);
-        await $model->save();
+        $model = await $this->firstOrCreate($attributes, $values);
+        if (!$model->wasRecentlyCreated) {
+            $model->fill($values);
+            await $model->save();
+        }
         return $model;
     }
 }

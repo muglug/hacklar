@@ -220,26 +220,33 @@ final class DbtPiCommentQuery
         return $model;
     }
 
+    public function makeWith(
+        DbtPiCommentInsert $attributes,
+        ?DbtPiCommentUpdate $values = null,
+    ): DbtPiComment {
+        $model = $this->newModelInstance($attributes);
+        if ($values is nonnull) $model->fill($values);
+        return $model;
+    }
+
     public async function firstOrCreate(
         DbtPiCommentInsert $attributes,
         ?DbtPiCommentUpdate $values = null,
     ): Awaitable<DbtPiComment> {
         $found = await $this->whereAttributes($attributes)->first();
         if ($found is nonnull) return $found;
-        $model = $this->newModelInstance($attributes);
-        if ($values is nonnull) $model->fill($values);
-        await $model->save();
-        return $model;
+        return await $this->createOrFirst($attributes, $values);
     }
 
     public async function updateOrCreate(
         DbtPiCommentInsert $attributes,
         DbtPiCommentUpdate $values,
     ): Awaitable<DbtPiComment> {
-        $model = await $this->whereAttributes($attributes)->first() ??
-            $this->newModelInstance($attributes);
-        $model->fill($values);
-        await $model->save();
+        $model = await $this->firstOrCreate($attributes, $values);
+        if (!$model->wasRecentlyCreated) {
+            $model->fill($values);
+            await $model->save();
+        }
         return $model;
     }
 }

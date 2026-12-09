@@ -176,26 +176,33 @@ final class DbtTouchPostQuery
         return $model;
     }
 
+    public function makeWith(
+        DbtTouchPostInsert $attributes,
+        ?DbtTouchPostUpdate $values = null,
+    ): DbtTouchPost {
+        $model = $this->newModelInstance($attributes);
+        if ($values is nonnull) $model->fill($values);
+        return $model;
+    }
+
     public async function firstOrCreate(
         DbtTouchPostInsert $attributes,
         ?DbtTouchPostUpdate $values = null,
     ): Awaitable<DbtTouchPost> {
         $found = await $this->whereAttributes($attributes)->first();
         if ($found is nonnull) return $found;
-        $model = $this->newModelInstance($attributes);
-        if ($values is nonnull) $model->fill($values);
-        await $model->save();
-        return $model;
+        return await $this->createOrFirst($attributes, $values);
     }
 
     public async function updateOrCreate(
         DbtTouchPostInsert $attributes,
         DbtTouchPostUpdate $values,
     ): Awaitable<DbtTouchPost> {
-        $model = await $this->whereAttributes($attributes)->first() ??
-            $this->newModelInstance($attributes);
-        $model->fill($values);
-        await $model->save();
+        $model = await $this->firstOrCreate($attributes, $values);
+        if (!$model->wasRecentlyCreated) {
+            $model->fill($values);
+            await $model->save();
+        }
         return $model;
     }
 }

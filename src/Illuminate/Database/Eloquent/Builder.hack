@@ -842,15 +842,17 @@ abstract class Builder<TFields, TModel>
         return Model::withoutEvents(() ==> $this->forceCreate($attributes));
     }
 
-    // Laravel's createOrFirst: insert the row, and on a unique constraint
-    // violation read the existing row from the writer. Laravel merges a
-    // values array into the insert; fill the typed row instead.
+    // Laravel's createOrFirst: insert the row with the values merged in,
+    // and on a unique constraint violation read the row matching the
+    // attributes alone from the writer.
     public async function createOrFirst(
         this::TInsert $attributes,
+        ?this::TUpdate $values = null,
     ): Awaitable<TModel> {
+        $model = $this->makeWith($attributes, $values);
         try {
             return await $this->withSavepointIfNeeded(
-                () ==> $this->create($attributes),
+                () ==> self::saveNewModel($model),
             );
         } catch (\Illuminate\Database\UniqueConstraintViolationException $e) {
             $model = await $this->useWritePdo()->firstOrNew($attributes);
@@ -861,6 +863,31 @@ abstract class Builder<TFields, TModel>
             if (!$model->exists) throw $e;
             return $model;
         }
+    }
+
+    private static async function saveNewModel(
+        TModel $model,
+    ): Awaitable<TModel> {
+        $saving = $model;
+        invariant($saving is Model<_, _, _, _>, 'Expected an Eloquent model');
+        await $saving->save();
+        return $model;
+    }
+
+    /*
+     * make(array_merge($attributes, $values)) in Laravel, which the
+     * creation helpers use: a new model from the typed insert row with the
+     * typed values filled over it. Generated queries override it.
+     */
+    public function makeWith(
+        this::TInsert $attributes,
+        ?this::TUpdate $values = null,
+    ): TModel {
+        if ($values is nonnull)
+            throw new \LogicException(
+                \get_class($this).' has no typed rows for this method',
+            );
+        return $this->make($attributes);
     }
 
     public function firstOrNew(

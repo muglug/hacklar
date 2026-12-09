@@ -1476,6 +1476,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
         self::$booted = keyset[];
         self::$bootedCallbacks = dict[];
         self::$classAttributes = dict[];
+        static::clearGlobalScopes();
     }
 
     // Laravel's resolveRelationUsing: a relation defined at runtime. The

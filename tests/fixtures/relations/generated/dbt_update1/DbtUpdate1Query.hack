@@ -174,26 +174,33 @@ final class DbtUpdate1Query
         return $model;
     }
 
+    public function makeWith(
+        DbtUpdate1Insert $attributes,
+        ?DbtUpdate1Update $values = null,
+    ): DbtUpdate1 {
+        $model = $this->newModelInstance($attributes);
+        if ($values is nonnull) $model->fill($values);
+        return $model;
+    }
+
     public async function firstOrCreate(
         DbtUpdate1Insert $attributes,
         ?DbtUpdate1Update $values = null,
     ): Awaitable<DbtUpdate1> {
         $found = await $this->whereAttributes($attributes)->first();
         if ($found is nonnull) return $found;
-        $model = $this->newModelInstance($attributes);
-        if ($values is nonnull) $model->fill($values);
-        await $model->save();
-        return $model;
+        return await $this->createOrFirst($attributes, $values);
     }
 
     public async function updateOrCreate(
         DbtUpdate1Insert $attributes,
         DbtUpdate1Update $values,
     ): Awaitable<DbtUpdate1> {
-        $model = await $this->whereAttributes($attributes)->first() ??
-            $this->newModelInstance($attributes);
-        $model->fill($values);
-        await $model->save();
+        $model = await $this->firstOrCreate($attributes, $values);
+        if (!$model->wasRecentlyCreated) {
+            $model->fill($values);
+            await $model->save();
+        }
         return $model;
     }
 }

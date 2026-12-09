@@ -9,7 +9,10 @@ namespace HackCompat\Database;
 interface RowWrites<TFields, TModel, TInsert, TUpdate> {
     public function create(TInsert $attributes): Awaitable<TModel>;
 
-    public function createOrFirst(TInsert $attributes): Awaitable<TModel>;
+    public function createOrFirst(
+        TInsert $attributes,
+        ?TUpdate $values = null,
+    ): Awaitable<TModel>;
 
     public function createQuietly(TInsert $attributes): Awaitable<TModel>;
 
@@ -61,6 +64,11 @@ interface RowWrites<TFields, TModel, TInsert, TUpdate> {
     ): Awaitable<vec<\HackCompat\RawRow>>;
 
     public function make(TInsert $attributes): TModel;
+
+    public function makeWith(
+        TInsert $attributes,
+        ?TUpdate $values = null,
+    ): TModel;
 
     public function update(TUpdate $values): Awaitable<int>;
 

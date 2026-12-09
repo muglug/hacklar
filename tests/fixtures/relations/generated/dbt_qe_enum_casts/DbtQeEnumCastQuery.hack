@@ -178,26 +178,33 @@ final class DbtQeEnumCastQuery
         return $model;
     }
 
+    public function makeWith(
+        DbtQeEnumCastInsert $attributes,
+        ?DbtQeEnumCastUpdate $values = null,
+    ): DbtQeEnumCast {
+        $model = $this->newModelInstance($attributes);
+        if ($values is nonnull) $model->fill($values);
+        return $model;
+    }
+
     public async function firstOrCreate(
         DbtQeEnumCastInsert $attributes,
         ?DbtQeEnumCastUpdate $values = null,
     ): Awaitable<DbtQeEnumCast> {
         $found = await $this->whereAttributes($attributes)->first();
         if ($found is nonnull) return $found;
-        $model = $this->newModelInstance($attributes);
-        if ($values is nonnull) $model->fill($values);
-        await $model->save();
-        return $model;
+        return await $this->createOrFirst($attributes, $values);
     }
 
     public async function updateOrCreate(
         DbtQeEnumCastInsert $attributes,
         DbtQeEnumCastUpdate $values,
     ): Awaitable<DbtQeEnumCast> {
-        $model = await $this->whereAttributes($attributes)->first() ??
-            $this->newModelInstance($attributes);
-        $model->fill($values);
-        await $model->save();
+        $model = await $this->firstOrCreate($attributes, $values);
+        if (!$model->wasRecentlyCreated) {
+            $model->fill($values);
+            await $model->save();
+        }
         return $model;
     }
 }

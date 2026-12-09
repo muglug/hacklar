@@ -166,14 +166,20 @@ final class NoteLinksQuery
         return $model;
     }
 
+    public function makeWith(
+        NoteLinksInsert $attributes,
+        ?nothing $_values = null,
+    ): NoteLinks {
+        $model = $this->newModelInstance($attributes);
+        return $model;
+    }
+
     public async function firstOrCreate(
         NoteLinksInsert $attributes,
         ?nothing $_values = null,
     ): Awaitable<NoteLinks> {
         $found = await $this->whereAttributes($attributes)->first();
         if ($found is nonnull) return $found;
-        $model = $this->newModelInstance($attributes);
-        await $model->save();
-        return $model;
+        return await $this->createOrFirst($attributes, null);
     }
 }

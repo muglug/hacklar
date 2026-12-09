@@ -158,14 +158,20 @@ final class RelPostTagQuery
         return $model;
     }
 
+    public function makeWith(
+        RelPostTagInsert $attributes,
+        ?nothing $_values = null,
+    ): RelPostTag {
+        $model = $this->newModelInstance($attributes);
+        return $model;
+    }
+
     public async function firstOrCreate(
         RelPostTagInsert $attributes,
         ?nothing $_values = null,
     ): Awaitable<RelPostTag> {
         $found = await $this->whereAttributes($attributes)->first();
         if ($found is nonnull) return $found;
-        $model = $this->newModelInstance($attributes);
-        await $model->save();
-        return $model;
+        return await $this->createOrFirst($attributes, null);
     }
 }
