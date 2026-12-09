@@ -1,0 +1,5 @@
+CREATE TABLE dbt_hmt_categories (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  parent_id INTEGER NULL,
+  deleted_at DATETIME NULL
+);

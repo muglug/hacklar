@@ -137,11 +137,13 @@ def options(path):
     return json.loads(config.read_text()) if config.exists() else {}
 
 
-def timestamp_columns(configured, columns, primary, encrypted):
+def timestamp_columns(configured, columns, primary, encrypted, date_format=None):
     names = ("created_at", "updated_at")
+    # Unix timestamps (date_format "U") may be stored in integer columns.
+    kinds = {"string", "?string"} | ({"int", "?int"} if date_format == "U" else set())
 
     def supported(column):
-        return (isinstance(column, str) and columns.get(column) in {"string", "?string"}
+        return (isinstance(column, str) and columns.get(column) in kinds
                 and column not in primary and column not in encrypted)
 
     if isinstance(configured, bool):
@@ -151,7 +153,7 @@ def timestamp_columns(configured, columns, primary, encrypted):
         raise ValueError("timestamps must be a boolean or map created_at and updated_at to column names")
     selected = tuple(configured.get(name) for name in names)
     if not any(selected) or any(column is not None and not supported(column) for column in selected):
-        raise ValueError("timestamps must name at least one non-key, non-encrypted string column")
+        raise ValueError("timestamps must name at least one non-key, non-encrypted string (or, with date_format U, int) column")
     if selected[0] == selected[1]:
         raise ValueError("timestamps must name distinct creation and update columns")
     return True, selected
@@ -250,7 +252,10 @@ def instance_api(cls, table, fields, columns, casts, pk, automatic, generated_ke
         "usesUniqueIds", "touches", "refreshes", "classAttributes", "traitInitializers", "usesDefaultAttributes",
         "recursionCache", "incrementing", "keyType", "connectionName",
     }
-    public_attributes = [name for name in columns if name not in encrypted and name not in reserved_properties]
+    # Enum columns read through getAttribute(#column) only: their public
+    # property would need a default for rows that have not loaded them.
+    public_attributes = [name for name in columns if name not in encrypted and name not in reserved_properties
+                         and columns[name].lstrip("?") in {"int", "float", "string"}]
     if public_attributes:
         empty = {"int": "0", "float": "0.0", "string": "''"}
         emit("  const dict<string, \\HackCompat\\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[")
@@ -521,7 +526,7 @@ def render(path):
         "searchable", "record_events", "encrypted", "generated_key", "timestamps", "fillable", "guarded", "soft_deletes",
         "database_notification", "connection", "hidden", "visible", "touches", "refreshes", "date_format",
         "unguarded", "incrementing", "route_key", "factory", "collection", "builder", "policy", "resource",
-        "resource_collection", "broadcasts",
+        "resource_collection", "broadcasts", "enums",
     }
     if unknown:
         raise ValueError(f"unsupported model options: {sorted(unknown)}")
@@ -552,7 +557,7 @@ def render(path):
         or n in pk or n in searchable for n, fmt in encrypted.items()
     ):
         raise ValueError("encrypted must map non-key, non-searchable text columns to string, list or object")
-    timestamps, timestamp_fields = timestamp_columns(config.get("timestamps", True), columns, pk, encrypted)
+    timestamps, timestamp_fields = timestamp_columns(config.get("timestamps", True), columns, pk, encrypted, config.get("date_format"))
     soft_deletes = config.get("soft_deletes", False)
     if isinstance(soft_deletes, bool):
         deleted_at = "deleted_at" if soft_deletes else None
@@ -567,6 +572,18 @@ def render(path):
         raise ValueError("soft_deletes requires a nullable, unencrypted string column and keyed updates")
     for name, fmt in encrypted.items():
         columns[name] = ("?" if columns[name].startswith("?") else "") + formats[fmt]
+    # Laravel's enum casts: the column reads as the named Hack enum, which
+    # stores its backing value as is.
+    enums = config.get("enums", {})
+    if not isinstance(enums, dict) or any(
+        columns.get(n, "").lstrip("?") not in {"string", "int"} or not isinstance(e, str)
+        or not re.fullmatch(r"(\\[A-Za-z_][A-Za-z0-9_]*)+", e) or n in pk or n in encrypted
+        for n, e in enums.items()
+    ):
+        raise ValueError("enums must map non-key string or int columns to fully qualified enum names")
+    for name, enum in enums.items():
+        columns[name] = ("?" if columns[name].startswith("?") else "") + enum
+        casts[name] = enum.lstrip("\\")
     def encode(value, allowed):
         args = f"Shapes::toDict(${value}), {allowed}"
         if encrypted:
@@ -662,6 +679,8 @@ def render(path):
             decode = "\\Illuminate\\Database\\Eloquent\\Model::currentEncrypter()->decryptString($v as string)"
             if encrypted[name] != "string":
                 decode = f"Hacklar\\EncryptedColumns::json({decode}) as {formats[encrypted[name]].replace('mixed', '_').replace('arraykey', '_')}"
+        if name in enums:
+            decode = f"{enums[name]}::assert({decode})"
         if nullable:
             decode = "$v is null ? null : " + decode
         argument = "($v)[defaults]" if name in encrypted else "$v"
@@ -1217,10 +1236,17 @@ def render(path):
                 if pivot_local in pivot_encrypted or pivot_foreign in pivot_encrypted:
                     raise ValueError(f"{method} cannot join encrypted pivot columns")
                 pivot_types = {n: (t, null) for n, t, null, _ in pivot_fields}
-                if (columns.get(local) not in {"int", "string"} or
-                        pivot_types.get(pivot_local) != (columns[local], False) or
-                        foreign not in other or other[foreign] not in {("int", False), ("string", False)} or
-                        pivot_types.get(pivot_foreign) != other[foreign]):
+                # Through keys may be nullable, as in Laravel: rows with a null
+                # key join nothing. Pivot keys stay non-null.
+                nullable_keys = through and (
+                    columns.get(local, "").startswith("?") or pivot_types.get(pivot_local, ("", False))[1]
+                    or other.get(foreign, ("", False))[1] or pivot_types.get(pivot_foreign, ("", False))[1])
+                def base(entry):
+                    return (entry[0], False) if through and entry else entry
+                if (columns.get(local, "").lstrip("?" if through else "") not in {"int", "string"} or
+                        base(pivot_types.get(pivot_local)) != (columns[local].lstrip("?"), False) or
+                        foreign not in other or base(other[foreign]) not in {("int", False), ("string", False)} or
+                        base(pivot_types.get(pivot_foreign)) != base(other[foreign])):
                     raise ValueError(f"{method} needs matching non-null pivot keys")
                 pivot_keys = {pivot_local, pivot_foreign}
                 discriminator = ""
@@ -1236,10 +1262,13 @@ def render(path):
                 pivot_shape = f"shape('table' => '{pivot}', 'local' => '{pivot_local}', 'foreign' => '{pivot_foreign}'"
                 if discriminator:
                     pivot_shape += f", 'discriminator' => tuple('{kind}', '{alias}')"
+                through_deleted = pivot_options.get("soft_deletes", False)
+                if through and through_deleted:
+                    pivot_shape += f", 'deleted_at' => '{'deleted_at' if through_deleted is True else ident(through_deleted)}'"
                 pivot_shape += ")"
                 relation_labels.append((method, target_cls, local, not one, "getResults", foreign, "", pivot_shape))
                 pivot_cls = ident(pivot_options.get("class_name", camel(pivot)))
-                target_key = other[foreign][0]
+                target_key = ("?" if other[foreign][1] else "") + other[foreign][0]
                 related = f"{target_cls}::query($this->getConnection())"
                 generics = f"{target_cls}Fields, {target_cls}, {target_cls}Relations, {cls}, {target_cls}Query, {target_key}"
                 if through:
@@ -1264,27 +1293,33 @@ def render(path):
                         builder = "belongsToMany"
                         args = (f"{related}, '{pivot}', '{pivot_local}', '{pivot_foreign}', '{local}', {target_cls}Fields::{foreign},"
                                 f" {factory}, '{method}'")
+                    # Laravel's using(CustomPivot::class): writes go through pivot models.
+                    using = f"->using({factory})" if relation.get("using") else ""
                     emit("", f"  public function {method}(): {signature} {{",
-                         f"    return $this->{builder}({args});", "  }")
+                         f"    return $this->{builder}({args}){using};", "  }")
                 eager_type = f"?{target_cls}" if one else f"vec<{target_cls}>"
                 empty = "null" if one else "vec[]"
                 emit("", f"  public static async function load{camel(method)}(Hacklar\\Executor $db, vec<{cls}> $parents, {constraint_param(target_cls)}):",
-                     f"    Awaitable<dict<{columns[local]}, {eager_type}>> {{",
+                     f"    Awaitable<dict<{columns[local].lstrip('?')}, {eager_type}>> {{",
                      *constrained_query(target_cls),
                      "    $groups = dict[];",
                      *([
                          "    foreach ($parents as $parent) {",
-                         f"      if (($parent->getAttributes()['{local}'] ?? null) is nonnull) $groups[$parent->getAttribute(#{local})] = {empty};",
+                         f"      if (($parent->getAttributes()['{local}'] ?? null) is nonnull) $groups[$parent->getAttribute(#{local}){' as nonnull' if columns[local].startswith('?') else ''}] = {empty};",
                          "    }",
-                     ] if discriminator else [f"    foreach ($parents as $parent) $groups[$parent->getAttribute(#{local})] = {empty};"]),
+                     ] if discriminator or nullable_keys else [f"    foreach ($parents as $parent) $groups[$parent->getAttribute(#{local})] = {empty};"]),
                      "    $links = vec[]; $keys = keyset[];",
                      "    foreach (\\HH\\Lib\\Vec\\chunk(\\HH\\Lib\\Vec\\keys($groups), 250) as $batch) {",
                      f"      foreach (await {pivot_cls}::query($db){filter_query}->whereIn(#{pivot_local}, $batch)->get() as $link) {{",
+                     *([f"        $owner = $link->getAttribute(#{pivot_local}); $key = $link->getAttribute(#{pivot_foreign});",
+                        "        if (" + " || ".join(c for c, null in (("$owner is null", pivot_types[pivot_local][1]), ("$key is null", pivot_types[pivot_foreign][1])) if null) + ") continue;"
+                        if pivot_types[pivot_local][1] or pivot_types[pivot_foreign][1] else "",
+                        "        $links[] = tuple($owner, $key); $keys[] = $key;"] if nullable_keys else [
                      f"        $key = $link->getAttribute(#{pivot_foreign});",
-                     f"        $links[] = tuple($link->getAttribute(#{pivot_local}), $key); $keys[] = $key;",
+                     f"        $links[] = tuple($link->getAttribute(#{pivot_local}), $key); $keys[] = $key;"]),
                      "      }", "    }", "    $related = dict[];",
                      "    foreach (\\HH\\Lib\\Vec\\chunk(vec($keys), 250) as $batch)",
-                     f"      foreach (await (clone $query)->whereIn(#{foreign}, $batch)->get() as $item) {{ $key = $item->getAttribute(#{foreign}); $related[$key] ??= vec[]; $related[$key][] = $item; }}",
+                     f"      foreach (await (clone $query)->whereIn(#{foreign}, $batch)->get() as $item) {{ $key = $item->getAttribute(#{foreign});{' if ($key is null) continue;' if through and other[foreign][1] else ''} $related[$key] ??= vec[]; $related[$key][] = $item; }}",
                      "    foreach ($links as list($owner, $key)) {",
                      ("      if ($groups[$owner] is null) $groups[$owner] = $related[$key][0] ?? null;" if one else
                       "      foreach ($related[$key] ?? vec[] as $item) $groups[$owner][] = $item;"),

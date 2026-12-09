@@ -1070,7 +1070,12 @@ trait HasAttributes<TFields> {
         if ($cast is null) return false;
         $class = $this->parseCasterClass($cast);
         if (C\contains(static::PRIMITIVE_CAST_TYPES, $class)) return false;
-        if (\class_exists($class) || \interface_exists($class)) return true;
+        if (
+            \class_exists($class) ||
+            \interface_exists($class) ||
+            \enum_exists($class)
+        )
+            return true;
         throw new \Illuminate\Database\Eloquent\InvalidCastException(
             $this,
             $key,

@@ -4,6 +4,7 @@ use namespace HH\Lib\{C, Dict, Keyset, Vec};
 use type HackCompat\Database\{PivotChanges, ReportQuery};
 use type Hacklar\{Comparison, Dialect, Sql, Transaction, Writes};
 use type Illuminate\Database\Connection;
+use type Illuminate\Database\Eloquent\Model;
 
 /**
  * Pivot writes for BelongsToMany.
@@ -30,6 +31,8 @@ trait InteractsWithPivotTable<T as arraykey, TPivot> {
     abstract protected function pivotConnection(): Connection;
     // The pivot rows that belong to the parent, as a WHERE predicate.
     abstract protected function pivotScope(): Sql;
+    // Whether pivot writes go through pivot models, as Laravel's using().
+    abstract protected function usesCustomPivotClass(): bool;
     // The column values every new pivot row of the parent carries.
     abstract protected function basePivotRow(
     ): dict<string, \HackCompat\Scalar>;
@@ -162,6 +165,8 @@ trait InteractsWithPivotTable<T as arraykey, TPivot> {
         return await $db->transaction(
             async $tx ==> {
                 await $this->lockParent($tx);
+                if ($ids is null && $this->usesCustomPivotClass())
+                    return await $this->deletePivotRows($tx, null);
                 if ($ids is null)
                     return (
                         await $tx->execute(
@@ -241,6 +246,20 @@ trait InteractsWithPivotTable<T as arraykey, TPivot> {
         dict<string, \HackCompat\Scalar> $attributes = dict[],
     ): Awaitable<vec<T>> {
         $attached = Vec\filter($ids, $id ==> !C\contains($current, $id));
+        if ($this->usesCustomPivotClass()) {
+            // Laravel's attachUsingCustomClass(): save a pivot model per id.
+            foreach (
+                $this->formatAttachRecords($attached, $attributes) as $record
+            ) {
+                $pivot = $this->newPivot($record, false);
+                invariant(
+                    $pivot is Model<_, _, _, _, _>,
+                    'Expected a pivot model',
+                );
+                await $pivot->save();
+            }
+            return $attached;
+        }
         foreach (
             Vec\chunk(
                 $this->formatAttachRecords($attached, $attributes),
@@ -363,8 +382,22 @@ trait InteractsWithPivotTable<T as arraykey, TPivot> {
 
     private async function deletePivotRows(
         Transaction $tx,
-        vec<T> $ids,
+        ?vec<T> $ids,
     ): Awaitable<int> {
+        if ($this->usesCustomPivotClass()) {
+            // Laravel's detachUsingCustomClass(): delete a pivot model per id.
+            $deleted = 0;
+            foreach (await $this->currentPivotRows($tx, $ids) as $row) {
+                $pivot = $this->newPivot($row, true);
+                invariant(
+                    $pivot is Model<_, _, _, _, _>,
+                    'Expected a pivot model',
+                );
+                if (await $pivot->delete() === true) $deleted++;
+            }
+            return $deleted;
+        }
+        invariant($ids is nonnull, 'Pass the ids to delete');
         return (
             await $tx->execute(
                 $this->pivotDelete()
@@ -376,11 +409,39 @@ trait InteractsWithPivotTable<T as arraykey, TPivot> {
         )['affected'];
     }
 
+    // The pivot rows of the parent for the related ids.
+    // Laravel's getCurrentlyAttachedPivotsForIds(), as raw rows.
+    private async function currentPivotRows(
+        Transaction $tx,
+        ?vec<T> $ids,
+    ): Awaitable<vec<\HackCompat\RawRow>> {
+        $sql = Sql::raw('SELECT * FROM ')
+            ->then(Sql::identifier($this->getTable()))
+            ->then(Sql::raw(' WHERE '))
+            ->then($this->pivotScope());
+        if ($ids is nonnull)
+            $sql = $sql->then(Sql::raw(' AND '))
+                ->then(Sql::inList($this->getRelatedPivotKeyName(), $ids));
+        return (await $tx->execute($sql))['rows'];
+    }
+
     private async function updatePivotRow(
         Transaction $tx,
         T $id,
         dict<string, \HackCompat\Scalar> $values,
     ): Awaitable<int> {
+        if ($this->usesCustomPivotClass()) {
+            // Laravel's updateExistingPivotUsingCustomClass(): fill the
+            // attached pivot model and save it when that changes it.
+            $row = C\first(await $this->currentPivotRows($tx, vec[$id]));
+            if ($row is null) return 0;
+            $pivot = $this->newPivot($row, true);
+            invariant($pivot is Model<_, _, _, _, _>, 'Expected a pivot model');
+            $pivot->setRawAttributes(Dict\merge($row, $values));
+            if (!$pivot->isDirty()) return 0;
+            await $pivot->save();
+            return 1;
+        }
         return (
             await $tx->execute(
                 Sql::raw('UPDATE ')

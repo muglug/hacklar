@@ -1,0 +1,22 @@
+{
+  "class_name": "DbtHmtUser",
+  "timestamps": false,
+  "unguarded": true,
+  "has_many_through": {
+    "teamMates": {
+      "table": "dbt_hmt_users", "local": "id", "foreign": "team_id",
+      "through": "dbt_hmt_teams", "through_local": "owner_id", "through_foreign": "id"
+    },
+    "teamMatesBySlug": {
+      "table": "dbt_hmt_users", "local": "slug", "foreign": "team_id",
+      "through": "dbt_hmt_teams", "through_local": "owner_slug", "through_foreign": "id"
+    }
+  },
+  "has_many": {
+    "ownedTeams": {"table": "dbt_hmt_teams", "local": "id", "foreign": "owner_id"},
+    "articles": {"table": "dbt_hmt_articles", "local": "id", "foreign": "user_id"}
+  },
+  "belongs_to": {
+    "team": {"table": "dbt_hmt_teams", "local": "team_id", "foreign": "id"}
+  }
+}

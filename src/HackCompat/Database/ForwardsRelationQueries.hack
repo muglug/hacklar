@@ -1959,6 +1959,7 @@ trait ForwardsRelationQueries<
         string $parentKey,
         string $relatedKey,
         ?\Hacklar\RelationAggregateJoin $join,
+        bool $fieldOnPivot = false,
     ): \Hacklar\Sql {
         return $this->getQuery()->relationAggregateSql(
             $function,
@@ -1967,6 +1968,7 @@ trait ForwardsRelationQueries<
             $parentKey,
             $relatedKey,
             $join,
+            $fieldOnPivot,
         );
     }
 

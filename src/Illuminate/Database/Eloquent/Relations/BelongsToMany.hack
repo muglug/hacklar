@@ -33,6 +33,8 @@ class BelongsToMany<
     use Concerns\InteractsWithPivotTable<T, TPivot>;
     use Concerns\SupportsPivotInverseRelations<TParent, TModel, TPivot>;
 
+    private bool $usesCustomPivot = false;
+
     private string $accessor = 'pivot';
     private dict<string, \HackCompat\Scalar> $pivotValues = dict[];
     // Pivot filters with whether each joins the previous ones with OR.
@@ -773,11 +775,21 @@ class BelongsToMany<
     // rows. Laravel names a class to instantiate; here the factory builds
     // the relation's typed pivot from the row and whether it exists.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    // Laravel's using(): the pivot model the relation writes through.
+    // Every relation here builds its generated pivot model; using() also
+    // makes attach, detach and updateExistingPivot save and delete pivot
+    // models, firing their events, as Laravel does for a custom pivot class.
     public function using(
         (function(\HackCompat\RawRow, bool): TPivot) $factory,
     ): this {
         $this->pivotFactory = $factory;
+        $this->usesCustomPivot = true;
         return $this;
+    }
+
+    <<__Override>>
+    protected function usesCustomPivotClass(): bool {
+        return $this->usesCustomPivot;
     }
 
     public function getPivotClass(): string {

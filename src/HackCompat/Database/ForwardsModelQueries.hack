@@ -2147,6 +2147,7 @@ trait ForwardsModelQueries<TFields, TModel, TRelations, TInsert, TUpdate> {
         string $parentKey,
         string $relatedKey,
         ?\Hacklar\RelationAggregateJoin $join,
+        bool $fieldOnPivot = false,
     ): \Hacklar\Sql {
         return static::forwardedQuery()->relationAggregateSql(
             $function,
@@ -2155,6 +2156,7 @@ trait ForwardsModelQueries<TFields, TModel, TRelations, TInsert, TUpdate> {
             $parentKey,
             $relatedKey,
             $join,
+            $fieldOnPivot,
         );
     }
 

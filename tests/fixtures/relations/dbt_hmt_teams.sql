@@ -1,0 +1,5 @@
+CREATE TABLE dbt_hmt_teams (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  owner_id INTEGER NULL,
+  owner_slug VARCHAR(255) NULL
+);

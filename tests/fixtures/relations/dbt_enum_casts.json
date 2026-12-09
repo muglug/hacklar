@@ -1,0 +1,1 @@
+{"class_name": "DbtEnumCast", "timestamps": false, "guarded": [], "enums": {"string_status": "\\Hacklar\\Test\\Laravel\\Integration\\Database\\EnumCastingStringStatus", "integer_status": "\\Hacklar\\Test\\Laravel\\Integration\\Database\\EnumCastingIntegerStatus"}}
