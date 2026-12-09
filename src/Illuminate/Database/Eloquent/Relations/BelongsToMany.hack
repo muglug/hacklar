@@ -36,7 +36,7 @@ class BelongsToMany<
     private dict<string, \HackCompat\Scalar> $pivotValues = dict[];
     // Pivot filters with whether each joins the previous ones with OR.
     private vec<(Sql, bool)> $pivotWheres = vec[];
-    private ?(string, string) $pivotTimestampColumns = null;
+    private ?(?string, ?string) $pivotTimestampColumns = null;
 
     public function __construct(
         TQuery $query,
@@ -769,17 +769,26 @@ class BelongsToMany<
     // the columns are the parent's timestamp columns.
     /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
     public function withTimestamps(
-        ?string $createdAt = null,
-        ?string $updatedAt = null,
+        ?\HackCompat\Database\PivotTimestampColumn $createdAt = null,
+        ?\HackCompat\Database\PivotTimestampColumn $updatedAt = null,
     ): this {
-        $this->pivotTimestampColumns = tuple(
-            $createdAt ?? parent::createdAt() ?? 'created_at',
-            $updatedAt ?? parent::updatedAt() ?? 'updated_at',
-        );
-        return $this->withPivot(
-            $this->pivotTimestampColumns[0],
-            $this->pivotTimestampColumns[1],
-        );
+        $created = $createdAt === false
+            ? null
+            : (
+                $createdAt is string
+                    ? $createdAt
+                    : parent::createdAt() ?? 'created_at'
+            );
+        $updated = $updatedAt === false
+            ? null
+            : (
+                $updatedAt is string
+                    ? $updatedAt
+                    : parent::updatedAt() ?? 'updated_at'
+            );
+        if ($created is null && $updated is null) return $this;
+        $this->pivotTimestampColumns = tuple($created, $updated);
+        return $this->withPivot(...Vec\filter_nulls(vec[$created, $updated]));
     }
 
     // The pivot's creation timestamp column.
@@ -997,9 +1006,10 @@ class BelongsToMany<
         );
         $now = $parent->freshTimestampString();
         list($createdAt, $updatedAt) = $columns;
-        return $creating
-            ? dict[$createdAt => $now, $updatedAt => $now]
-            : dict[$updatedAt => $now];
+        $timestamps = dict[];
+        if ($creating && $createdAt is nonnull) $timestamps[$createdAt] = $now;
+        if ($updatedAt is nonnull) $timestamps[$updatedAt] = $now;
+        return $timestamps;
     }
 
     protected function newPivotInstance(
