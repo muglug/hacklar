@@ -731,8 +731,8 @@ async function global_scope_restoration(Hacklar\Executor $db): Awaitable<void> {
         $changed && $hidden->getAttribute(#name) === 'Still hidden',
         'An attached model can save and refresh without global scopes',
     );
-    $codec = Models\Users::jobModel()->required();
-    $restored = await $codec->hydrate($db, $codec->encode($hidden));
+    $codec = Models\Users::jobModel();
+    $restored = await $codec->decode($db, $codec->encode($hidden));
     $many = await $hidden->newQueryForRestoration(vec[2, 3])
         ->orderBy(#id)
         ->pluck(#id);

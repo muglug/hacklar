@@ -7,7 +7,8 @@ namespace Illuminate\Queue;
  * has no typed way to set a property by name. A job using this trait
  * stores its models explicitly with getSerializedPropertyValue() and
  * restores them with getRestoredPropertyValue() and the model's generated
- * jobModel(), or declares a Hacklar\JobPayload for the queue to do both.
+ * jobModel(), or implements HackCompat\Queue\Codable so its generated codec
+ * (bin/job-codecs) does both.
  */
 trait SerializesModels {
     use SerializesAndRestoresModelIdentifiers;

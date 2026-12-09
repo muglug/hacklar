@@ -19,6 +19,35 @@ function worker_reference_model(
     );
 }
 
+// A typed job of one user, through the given model codec, so a test can
+// swap the lookup.
+function user_codec(
+    string $name,
+    Hacklar\JobModel<Models\Users, int> $model,
+): \HackCompat\Queue\JobCodec<Models\Users> {
+    return new \HackCompat\Queue\JobCodec(
+        $name,
+        (Models\Users $user) ==> $model->encode($user),
+        (\HackCompat\Queue\JobDecoder $decoder, mixed $data) ==>
+            $model->decode($decoder->db, $data),
+    );
+}
+
+// A job whose user may be deleted before it runs: the attribute deletes
+// the job instead of failing it, as Laravel's deleteWhenMissingModels does.
+<<\Illuminate\Queue\Attributes\DeleteWhenMissingModels>>
+final class ProviderModelJob
+    implements
+        \Illuminate\Contracts\Queue\ShouldQueue,
+        \HackCompat\Queue\Codable {
+    use \Illuminate\Bus\Queueable;
+    use \TestJobCodecs\Hacklar\Test\ProviderModelJobCodec;
+
+    const string JOB = 'typed.provider.model';
+
+    public function __construct(public Models\Users $user) {}
+}
+
 <<__EntryPoint>>
 async function job_model_queue_tests(): Awaitable<void> {
     $mysql = \App\setting('DB_CONNECTION', 'sqlite') === 'mysql';
@@ -76,7 +105,7 @@ async function typed_model_worker_contract(
             throw new ModelLookupUnavailable('Database busy');
         return await Models\Users::find($id, $executor);
     });
-    $job = new Hacklar\TypedJob($jobName, $model->required());
+    $job = user_codec($jobName, $model);
     $handled = new Ref<vec<(int, string)>>(vec[]);
     $middleware = new Ref<vec<string>>(vec[]);
     $reported = new Ref<vec<(string, string)>>(vec[]);
@@ -116,7 +145,8 @@ async function typed_model_worker_contract(
             ->then(Hacklar\Sql::value($id)),
     );
     invariant(
-        ($stored['rows'][0]['payload'] ?? null) === '85001',
+        ($stored['rows'][0]['payload'] ?? null) ===
+            '{"commandName":"typed.users.refresh","command":85001}',
         'The persisted payload contains only the model key',
     );
     await Models\Users::query($db)->where(#id, $user->getAttribute(#id))
@@ -168,7 +198,7 @@ async function typed_model_worker_contract(
     );
     await $job->dispatchSync($jobs, $user);
     $failed = await $jobs->failed();
-    $attempt = await $jobs->attempt($jobName, $job->input->encode($user));
+    $attempt = await $jobs->attempt($jobName, $job->payload($user));
     invariant(
         C\last($phases->value) === 'deleted' &&
             $failed === vec[] &&
@@ -177,7 +207,10 @@ async function typed_model_worker_contract(
         'Missing records are acknowledged in workers, dispatchSync, and test attempts',
     );
 
-    await $jobs->push($jobName, '[]');
+    await $jobs->push(
+        $jobName,
+        '{"commandName":"typed.users.refresh","command":[]}',
+    );
     await expect_job_failure<\Illuminate\Queue\InvalidPayloadException>($jobs);
     invariant(
         ((await $jobs->failed())[0]['attempts'] ?? null) === 1 &&
@@ -186,7 +219,7 @@ async function typed_model_worker_contract(
     );
 
     $bad = await created_worker_user($db, 85004, 'Fail intentionally');
-    $failing = new Hacklar\TypedJob('typed.users.failure', $model->required());
+    $failing = user_codec('typed.users.failure', $model);
     $jobs->manageTyped(
         $failing,
         async ($_attempt, $input) ==> {
@@ -212,8 +245,7 @@ async function typed_model_worker_contract(
     );
 
     $sync = new Hacklar\JobQueue($db, null, null, Hacklar\ImmediateQueue::SYNC);
-    $syncJob =
-        new Hacklar\TypedJob($jobName, Models\Users::jobModel()->required());
+    $syncJob = user_codec($jobName, Models\Users::jobModel());
     $sync->manageTyped(
         $syncJob,
         async ($_attempt, $input) ==> {
@@ -296,7 +328,7 @@ async function typed_model_relation_restoration(
     await $other->load($posts->with($author));
 
     $factory = Models\Users::jobModel();
-    $job = new Hacklar\TypedJob('typed.models.relations', $factory->required());
+    $job = user_codec('typed.models.relations', $factory);
     $jobs = new Hacklar\JobQueue($db, null, null, null, 'restored_relations');
     $observed = new Ref(false);
     $jobs->manageTyped($job, async ($_attempt, $user) ==> {
@@ -318,10 +350,9 @@ async function typed_model_relation_restoration(
     );
     invariant(
         ($stored['rows'][0]['payload'] ?? null) ===
-            '{"id":85201,"relations":["posts","posts.author","topPost"]}' &&
-            $factory->required(false)->encode($owner) === '85201' &&
-            $factory->optional(false)->encode($owner) === '85201' &&
-            $factory->many(false)->encode(vec[$owner]) === '[85201]',
+            '{"commandName":"typed.models.relations","command":{"id":85201,"relations":["posts","posts.author","topPost"]}}' &&
+            $factory->encode($owner, false) === 85201 &&
+            $factory->encodeMany(vec[$owner], false) === vec[85201],
         'Queued identifiers retain loaded paths while omitting model data',
     );
     await $owner->update(shape('name' => 'Fresh author'));
@@ -332,15 +363,19 @@ async function typed_model_relation_restoration(
     );
 
     await $removed->setRelation($posts, $owner->getRelation($posts))->delete();
-    $collection = $factory->many();
-    $payload = $collection->encode(vec[$other, $removed, $owner, $other]);
+    $payload = Hacklar\QueuedCommand::encodeJson(
+        $factory->encodeMany(vec[$other, $removed, $owner, $other]),
+    );
     invariant(
         $payload ===
             '{"ids":[85202,85203,85201,85202],"relations":["posts","posts.author"]}',
         'A collection identifier carries only paths loaded on every model',
     );
     $probe = new QueuedModelQueryProbe($db);
-    $restored = await $collection->hydrate($probe, $payload);
+    $restored = await $factory->decodeMany(
+        $probe,
+        Hacklar\QueuedCommand::decodeJson($payload),
+    );
     invariant(
         Vec\map($restored, $user ==> $user->id) === vec[85202, 85201, 85202] &&
             !$restored[1]->relationLoaded($top) &&
@@ -351,7 +386,7 @@ async function typed_model_relation_restoration(
         'Batched collections preserve order and duplicate survivors with nested encounters loaded once',
     );
     $probe->queries = 0;
-    $empty = await $collection->hydrate($probe, '[]');
+    $empty = await $factory->decodeMany($probe, vec[]);
     invariant(
         $empty === vec[] && $probe->queries === 0,
         'Empty payloads skip querying',
@@ -365,9 +400,12 @@ async function typed_model_relation_restoration(
             $author,
         ),
     );
-    $morph = Models\Notes::jobModel()->optional();
-    $reference = $morph->encode($note);
-    $fresh = (await $morph->hydrate($db, $reference)) as nonnull;
+    $morph = Models\Notes::jobModel();
+    $reference = Hacklar\QueuedCommand::encodeJson($morph->encode($note));
+    $fresh = await $morph->decode(
+        $db,
+        Hacklar\QueuedCommand::decodeJson($reference),
+    );
     $target = $fresh->getRelation($subject);
     invariant(
         $reference ===
@@ -387,11 +425,11 @@ async function typed_model_relation_restoration(
     );
     $first = await Models\Follows::findOrFail($owner->id, $other->id, $db);
     $second = await Models\Follows::findOrFail($other->id, $owner->id, $db);
-    $combined = Models\Follows::jobModel()->many();
+    $combined = Models\Follows::jobModel();
     $probe->queries = 0;
-    $pairs = await $combined->hydrate(
+    $pairs = await $combined->decodeMany(
         $probe,
-        $combined->encode(vec[$second, $first, $second]),
+        $combined->encodeMany(vec[$second, $first, $second]),
     );
     invariant(
         Vec\map($pairs, $pair ==> $pair->follower_id) ===
@@ -422,16 +460,12 @@ async function typed_job_missing_provider_contract(
 ): Awaitable<void> {
     $user = await created_worker_user($db, 85101, 'Provider fixture');
     await $user->delete();
-    $job = new Hacklar\TypedJob(
-        'typed.provider.model',
-        Models\Users::jobModel()->required(),
-    );
+    // The job class's DeleteWhenMissingModels attribute gives the policy.
     $jobs->manageTyped(
-        $job,
+        ProviderModelJob::jobCodec(),
         async ($_attempt, $_input) ==> {
             invariant_violation('A deleted model reached the job handler');
         },
-        $_ ==> shape('fail_when_missing_models' => false),
     );
     $bus = bind_test_batches($db, $jobs);
     $seen = new Ref<vec<string>>(vec[]);
@@ -453,7 +487,10 @@ async function typed_job_missing_provider_contract(
         );
     $observe = (string $value) ==>
         test_command('typed.provider.observe', $value);
-    await $bus->chain(vec[$job->command($user), $observe('chain tail')])
+    await $bus->chain(vec[
+        (new ProviderModelJob($user))->toQueuedCommand(),
+        $observe('chain tail'),
+    ])
         ->catch('test.missing-chain-catch')
         ->dispatch();
     invariant(await $jobs->workOne(), 'Consume the skipped chain head');
@@ -463,7 +500,7 @@ async function typed_job_missing_provider_contract(
         'The chain stops without invoking its tail or catch callback',
     );
     $batch = await $bus->batch(vec[
-        $job->command($user),
+        (new ProviderModelJob($user))->toQueuedCommand(),
         $observe('batch sibling'),
     ])
         ->then('test.missing-batch-then')

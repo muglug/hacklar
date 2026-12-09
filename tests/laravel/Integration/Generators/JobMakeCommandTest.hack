@@ -3,7 +3,8 @@ namespace Hacklar\Test\Laravel\Integration\Generators;
 /**
  * Port of laravel/framework tests/Integration/Generators/JobMakeCommandTest.php.
  *
- * A queued job carries a JOB name for JobQueue::register() and uses
+ * A queued job carries a JOB name and a generated codec trait
+ * (bin/job-codecs) for JobQueue::manageTyped(), and uses
  * Illuminate\Bus\Queueable, since jobs are not serialized objects. A
  * --sync job is a plain class with an async handle(), as Hack has no
  * Dispatchable trait.

@@ -1,0 +1,6 @@
+// expect: JobCodecFixtures\ConnectionJob::$db has the type \Illuminate\Database\Connection, which cannot be queued: Illuminate\Database\Connection is neither a generated model nor Codable
+namespace JobCodecFixtures;
+
+final class ConnectionJob implements \Illuminate\Contracts\Queue\ShouldQueue, \HackCompat\Queue\Codable {
+    public function __construct(public \Illuminate\Database\Connection $db) {}
+}

@@ -1,0 +1,6 @@
+// expect: JobCodecFixtures\OpenShapeJob::$options has the type shape(...), which cannot be queued: open shapes have unchecked fields
+namespace JobCodecFixtures;
+
+final class OpenShapeJob implements \Illuminate\Contracts\Queue\ShouldQueue, \HackCompat\Queue\Codable {
+    public function __construct(public shape(...) $options) {}
+}

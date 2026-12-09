@@ -1,0 +1,6 @@
+// expect: JobCodecFixtures\OpenJob must be final
+namespace JobCodecFixtures;
+
+class OpenJob implements \Illuminate\Contracts\Queue\ShouldQueue, \HackCompat\Queue\Codable {
+    public function __construct(public int $count) {}
+}

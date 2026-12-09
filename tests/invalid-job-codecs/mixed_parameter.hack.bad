@@ -1,0 +1,6 @@
+// expect: JobCodecFixtures\MixedJob::$value has the type ?mixed, which cannot be queued: mixed values have no checked type
+namespace JobCodecFixtures;
+
+final class MixedJob implements \Illuminate\Contracts\Queue\ShouldQueue, \HackCompat\Queue\Codable {
+    public function __construct(public ?mixed $value) {}
+}
