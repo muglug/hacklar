@@ -117,7 +117,14 @@ async function form_request_parity(): Awaitable<void> {
         ->create();
     $valid = new Http\Request('POST', '/form');
     $valid->form = dict['permission' => 'allow', 'name' => 'Ada'];
-    $invalid = new Http\Request('POST', '/form');
+    // Laravel answers a failed validation with JSON only when the client
+    // expects JSON; otherwise it redirects back.
+    $invalid = new Http\Request(
+        'POST',
+        '/form',
+        '',
+        dict['Accept' => 'application/json'],
+    );
     $invalid->form = dict['permission' => 'allow'];
     $denied = new Http\Request('POST', '/form');
     $hidden = new Http\Request('POST', '/form');

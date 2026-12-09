@@ -221,11 +221,15 @@ async function model_lookup_http(Executor $db): Awaitable<void> {
             );
         })
         ->create();
-    $missing = await $app->handle(new Request('GET', '/api/lookup/missing'));
-    $ambiguous =
-        await $app->handle(new Request('GET', '/api/lookup/ambiguous'));
+    $json = dict['Accept' => 'application/json'];
+    $missing = await $app->handle(
+        new Request('GET', '/api/lookup/missing', '', $json),
+    );
+    $ambiguous = await $app->handle(
+        new Request('GET', '/api/lookup/ambiguous', '', $json),
+    );
     $generic = (new Handler())->handle(
-        new Request('GET', '/api/lookup/missing'),
+        new Request('GET', '/api/lookup/missing', '', $json),
         new RecordsNotFoundException('Internal details'),
     );
     invariant(

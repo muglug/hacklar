@@ -200,7 +200,12 @@ async function form_request_access_response(): Awaitable<void> {
         ->create();
     $allowed = new Request('POST', '/documents');
     $allowed->form['allow'] = 'yes';
-    $denied = new Request('POST', '/documents');
+    $denied = new Request(
+        'POST',
+        '/documents',
+        '',
+        dict['Accept' => 'application/json'],
+    );
     concurrent {
         $success = await $app->handle($allowed);
         $failure = await $app->handle($denied);

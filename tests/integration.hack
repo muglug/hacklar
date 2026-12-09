@@ -954,7 +954,12 @@ async function integration(
         ] as list($method, $path, $body, $status)
     ) {
         $response = await $app->handle(
-            new \Illuminate\Http\Request($method, $path, $body),
+            new \Illuminate\Http\Request(
+                $method,
+                $path,
+                $body,
+                dict['Accept' => 'application/json'],
+            ),
         );
         check(
             $response->status === $status,

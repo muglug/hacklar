@@ -680,7 +680,7 @@ with tempfile.TemporaryDirectory() as directory:
         server = subprocess.Popen(command, cwd=root, env=env, stdout=log, stderr=log)
         def request(path, data=None):
             req = Request(f"http://127.0.0.1:{port}{path}", data=json.dumps(data).encode() if data else None,
-                          headers={"Content-Type": "application/json"})
+                          headers={"Content-Type": "application/json", "Accept": "application/json"})
             try:
                 response = urlopen(req, timeout=3)
             except HTTPError as error:
@@ -856,7 +856,7 @@ with tempfile.TemporaryDirectory() as directory:
             callback = artisan("workflow:resume-url", webhook_run, "decision", "120").decode().strip()
             for value in ("first", "duplicate"):
                 with urlopen(Request(callback, data=json.dumps({"value": value}).encode(),
-                                     headers={"Content-Type": "application/json"})) as accepted:
+                                     headers={"Content-Type": "application/json", "Accept": "application/json"})) as accepted:
                     assert accepted.status == 204
             try:
                 urlopen(Request(callback.replace("/decision?", "/other?"), data=b'{"value":"tampered"}'))
@@ -875,7 +875,7 @@ with tempfile.TemporaryDirectory() as directory:
 
             def post_token_response(url, value):
                 req = Request(url, data=json.dumps({"value": value}).encode(),
-                              headers={"Content-Type": "application/json"})
+                              headers={"Content-Type": "application/json", "Accept": "application/json"})
                 try:
                     response = urlopen(req)
                 except HTTPError as error:
@@ -903,7 +903,7 @@ with tempfile.TemporaryDirectory() as directory:
 
             def send_receipt(url, data=None, method="POST"):
                 request = Request(url, data=data, method=method,
-                                  headers={"Content-Type": "application/json"})
+                                  headers={"Content-Type": "application/json", "Accept": "application/json"})
                 try:
                     response = urlopen(request)
                 except HTTPError as error:
@@ -938,7 +938,7 @@ with tempfile.TemporaryDirectory() as directory:
             artisan("queue:work", "--max-jobs=2", "--stop-when-empty")
             exercise_accounts(base, env["DB_DATABASE"], mailbox, artisan)
             login = Request(base + "/login", data=b'{"password":"fixture-password"}',
-                            headers={"Content-Type": "application/json", "X-Lara-Login": "1"})
+                            headers={"Content-Type": "application/json", "Accept": "application/json", "X-Lara-Login": "1"})
             with urlopen(login) as response:
                 cookie = response.headers["Set-Cookie"].split(";")[0]
                 csrf = json.load(response)["csrf"]
@@ -1019,7 +1019,7 @@ with tempfile.TemporaryDirectory() as directory:
             with urlopen(logout) as response:
                 assert response.status == 204
             try:
-                urlopen(Request(base + "/me", headers={"Cookie": cookie}))
+                urlopen(Request(base + "/me", headers={"Cookie": cookie, "Accept": "application/json"}))
                 raise AssertionError("Logged-out session still works")
             except HTTPError as error:
                 assert error.code == 401

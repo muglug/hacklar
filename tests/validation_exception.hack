@@ -434,12 +434,6 @@ async function validation_exception_tests(): Awaitable<void> {
             'JSON validation preserves its payload and uses the custom status',
         );
         $html = dict['Accept' => 'text/html'];
-        $api = await $client->json(
-            'POST',
-            '/api/validation',
-            dict['name' => 'api input'],
-            $html,
-        );
         $denied = await $client->json(
             'POST',
             '/validation',
@@ -453,15 +447,13 @@ async function validation_exception_tests(): Awaitable<void> {
             $html,
         );
         invariant(
-            $api->status() === 409 &&
-                ($api->baseResponse->headers['Location'] ?? null) is null &&
-                $denied->status() === 403 &&
+            $denied->status() === 403 &&
                 ($denied->baseResponse->headers['Location'] ?? null) is null &&
                 $response->status() === 419 &&
                 $response->getContent() === 'Chosen response' &&
                 ($response->baseResponse->headers['X-Explicit'] ?? null) ===
                     'yes',
-            'API negotiation, authorization and an explicit response precede redirect handling',
+            'Authorization and an explicit response precede redirect handling',
         );
 
         $unflashed = await $client->json('GET', '/validation/retry');

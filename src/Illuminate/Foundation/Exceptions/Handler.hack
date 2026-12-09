@@ -1,6 +1,6 @@
 namespace Illuminate\Foundation\Exceptions;
 
-use namespace HH\Lib\{C, Dict, Keyset, Str, Vec};
+use namespace HH\Lib\{C, Dict, Keyset, Vec};
 use type Facebook\XHP\HTML\{h1, main, p};
 use type Illuminate\Auth\Access\AuthorizationException;
 use type Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -337,7 +337,7 @@ final class Handler {
         $callback = $this->shouldRenderJsonWhenCallback;
         return $callback is nonnull
             ? $callback($request, $e)
-            : !self::rendersHtml($request);
+            : $request->expectsJson();
     }
 
     // The JSON body of an error response.
@@ -622,19 +622,10 @@ final class Handler {
         if (
             $error->getResponse() is nonnull ||
             $error->redirectTo is null ||
-            !self::rendersHtml($request) ||
             $request->expectsJson()
         ) return null;
 
         return await $this->handleAsync($request, $error);
-    }
-
-    private static function rendersHtml(
-        \Illuminate\Http\Request $request,
-    ): bool {
-        return $request->prefers(vec['application/json', 'text/html']) ===
-            'text/html' &&
-            !Str\starts_with($request->path, '/api/');
     }
 
     private async function renderDefault(
