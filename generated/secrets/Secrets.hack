@@ -287,26 +287,29 @@ class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, Secrets
 
     <<__NeedsConcrete>>
     public static async function create(
-        Hacklar\Executor $db,
         SecretsInsert $attributes,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<Secrets> {
-        $model = new static($db, $attributes);
+        $model = new static(
+            ($db ?? static::resolveConnection(static::connectionFor())),
+            $attributes,
+        );
         await $model->save();
         return $model;
     }
 
     <<__NeedsConcrete>>
     public static function find(
-        Hacklar\Executor $db,
         string $secret_key,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<?Secrets> {
         return static::query($db)->find($secret_key);
     }
 
     <<__NeedsConcrete>>
     public static function findOrFail(
-        Hacklar\Executor $db,
         string $secret_key,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<Secrets> {
         return static::query($db)->findOrFail($secret_key);
     }
@@ -397,8 +400,8 @@ class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, Secrets
 
     <<__NeedsConcrete>>
     public static function findRow(
-        Hacklar\Executor $db,
         string $secret_key,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<?SecretsRow> {
         return Hacklar\EloquentRows::first(
             static::query($db)->where(#secret_key, $secret_key),
@@ -459,31 +462,38 @@ class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, Secrets
         );
     }
 
+    <<__NeedsConcrete>>
     public static function insert(
-        Hacklar\Executor $db,
         SecretsInsert $row,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<int> {
         return Hacklar\Writes::insert(
-            $db,
+            ($db ?? static::resolveConnection(static::connectionFor())),
             SecretsQuery::TABLE,
             vec[self::fields($row)],
         );
     }
 
+    <<__NeedsConcrete>>
     public static function insertMany(
-        Hacklar\Executor $db,
         vec<SecretsInsert> $rows,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<int> {
         $values = vec[];
         foreach ($rows as $row)
             $values[] = self::fields($row);
-        return Hacklar\Writes::insert($db, SecretsQuery::TABLE, $values);
+        return Hacklar\Writes::insert(
+            ($db ?? static::resolveConnection(static::connectionFor())),
+            SecretsQuery::TABLE,
+            $values,
+        );
     }
 
+    <<__NeedsConcrete>>
     public static function upsert(
-        Hacklar\Executor $db,
         SecretsInsert $row,
         SecretsUpdate $changes,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<int> {
         $update = Hacklar\EncryptedColumns::fields(
             Shapes::toDict($changes),
@@ -492,7 +502,7 @@ class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, Secrets
             \Illuminate\Database\Eloquent\Model::currentEncrypter(),
         );
         return Hacklar\Writes::insert(
-            $db,
+            ($db ?? static::resolveConnection(static::connectionFor())),
             SecretsQuery::TABLE,
             vec[self::fields($row)],
             $update,
@@ -501,14 +511,17 @@ class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, Secrets
 
     <<__NeedsConcrete>>
     public static async function upsertMany(
-        Hacklar\Executor $db,
         vec<SecretsInsert> $rows,
         vec<\Hacklar\UpsertColumn<SecretsFields>> $uniqueBy,
         ?vec<\Hacklar\UpsertColumn<SecretsFields>> $update = null,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<int> {
         if (\HH\Lib\C\is_empty($rows)) return 0;
-        return await (new static($db))->newModelQuery()
-            ->upsert($rows, $uniqueBy, $update);
+        return await (
+            new static((
+                $db ?? static::resolveConnection(static::connectionFor())
+            ))
+        )->newModelQuery()->upsert($rows, $uniqueBy, $update);
     }
 
     public async function upsertRowsForQuery(

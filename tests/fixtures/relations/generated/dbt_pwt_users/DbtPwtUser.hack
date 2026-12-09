@@ -254,26 +254,29 @@ class DbtPwtUser extends \Illuminate\Database\Eloquent\Model<DbtPwtUserFields, D
 
     <<__NeedsConcrete>>
     public static async function create(
-        Hacklar\Executor $db,
         DbtPwtUserInsert $attributes,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<DbtPwtUser> {
-        $model = new static($db, $attributes);
+        $model = new static(
+            ($db ?? static::resolveConnection(static::connectionFor())),
+            $attributes,
+        );
         await $model->save();
         return $model;
     }
 
     <<__NeedsConcrete>>
     public static function find(
-        Hacklar\Executor $db,
         int $id,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<?DbtPwtUser> {
         return static::query($db)->find($id);
     }
 
     <<__NeedsConcrete>>
     public static function findOrFail(
-        Hacklar\Executor $db,
         int $id,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<DbtPwtUser> {
         return static::query($db)->findOrFail($id);
     }
@@ -377,8 +380,8 @@ class DbtPwtUser extends \Illuminate\Database\Eloquent\Model<DbtPwtUserFields, D
 
     <<__NeedsConcrete>>
     public static function findRow(
-        Hacklar\Executor $db,
         int $id,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<?DbtPwtUserRow> {
         return Hacklar\EloquentRows::first(
             static::query($db)->where(#id, $id),
@@ -423,38 +426,45 @@ class DbtPwtUser extends \Illuminate\Database\Eloquent\Model<DbtPwtUserFields, D
         );
     }
 
+    <<__NeedsConcrete>>
     public static function insert(
-        Hacklar\Executor $db,
         DbtPwtUserInsert $row,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<int> {
         return Hacklar\Writes::insert(
-            $db,
+            ($db ?? static::resolveConnection(static::connectionFor())),
             DbtPwtUserQuery::TABLE,
             vec[self::fields($row)],
         );
     }
 
+    <<__NeedsConcrete>>
     public static function insertMany(
-        Hacklar\Executor $db,
         vec<DbtPwtUserInsert> $rows,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<int> {
         $values = vec[];
         foreach ($rows as $row)
             $values[] = self::fields($row);
-        return Hacklar\Writes::insert($db, DbtPwtUserQuery::TABLE, $values);
+        return Hacklar\Writes::insert(
+            ($db ?? static::resolveConnection(static::connectionFor())),
+            DbtPwtUserQuery::TABLE,
+            $values,
+        );
     }
 
+    <<__NeedsConcrete>>
     public static function upsert(
-        Hacklar\Executor $db,
         DbtPwtUserInsert $row,
         DbtPwtUserUpdate $changes,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<int> {
         $update = Hacklar\Writes::fields(
             Shapes::toDict($changes),
             DbtPwtUserQuery::UPDATE_FIELDS,
         );
         return Hacklar\Writes::insert(
-            $db,
+            ($db ?? static::resolveConnection(static::connectionFor())),
             DbtPwtUserQuery::TABLE,
             vec[self::fields($row)],
             $update,
@@ -463,14 +473,17 @@ class DbtPwtUser extends \Illuminate\Database\Eloquent\Model<DbtPwtUserFields, D
 
     <<__NeedsConcrete>>
     public static async function upsertMany(
-        Hacklar\Executor $db,
         vec<DbtPwtUserInsert> $rows,
         vec<\Hacklar\UpsertColumn<DbtPwtUserFields>> $uniqueBy,
         ?vec<\Hacklar\UpsertColumn<DbtPwtUserFields>> $update = null,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<int> {
         if (\HH\Lib\C\is_empty($rows)) return 0;
-        return await (new static($db))->newModelQuery()
-            ->upsert($rows, $uniqueBy, $update);
+        return await (
+            new static((
+                $db ?? static::resolveConnection(static::connectionFor())
+            ))
+        )->newModelQuery()->upsert($rows, $uniqueBy, $update);
     }
 
     public async function upsertRowsForQuery(

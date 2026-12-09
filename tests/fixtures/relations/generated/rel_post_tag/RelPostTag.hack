@@ -311,28 +311,31 @@ class RelPostTag extends \Illuminate\Database\Eloquent\Relations\Pivot<RelPostTa
 
     <<__NeedsConcrete>>
     public static async function create(
-        Hacklar\Executor $db,
         RelPostTagInsert $attributes,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<RelPostTag> {
-        $model = new static($db, $attributes);
+        $model = new static(
+            ($db ?? static::resolveConnection(static::connectionFor())),
+            $attributes,
+        );
         await $model->save();
         return $model;
     }
 
     <<__NeedsConcrete>>
     public static function find(
-        Hacklar\Executor $db,
         int $post_id,
         int $tag_id,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<?RelPostTag> {
         return static::query($db)->find($post_id, $tag_id);
     }
 
     <<__NeedsConcrete>>
     public static function findOrFail(
-        Hacklar\Executor $db,
         int $post_id,
         int $tag_id,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<RelPostTag> {
         return static::query($db)->findOrFail($post_id, $tag_id);
     }
@@ -404,9 +407,9 @@ class RelPostTag extends \Illuminate\Database\Eloquent\Relations\Pivot<RelPostTa
 
     <<__NeedsConcrete>>
     public static function findRow(
-        Hacklar\Executor $db,
         int $post_id,
         int $tag_id,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<?RelPostTagRow> {
         return Hacklar\EloquentRows::first(
             static::query($db)->where(#post_id, $post_id)
@@ -463,25 +466,31 @@ class RelPostTag extends \Illuminate\Database\Eloquent\Relations\Pivot<RelPostTa
         );
     }
 
+    <<__NeedsConcrete>>
     public static function insert(
-        Hacklar\Executor $db,
         RelPostTagInsert $row,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<int> {
         return Hacklar\Writes::insert(
-            $db,
+            ($db ?? static::resolveConnection(static::connectionFor())),
             RelPostTagQuery::TABLE,
             vec[self::fields($row)],
         );
     }
 
+    <<__NeedsConcrete>>
     public static function insertMany(
-        Hacklar\Executor $db,
         vec<RelPostTagInsert> $rows,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<int> {
         $values = vec[];
         foreach ($rows as $row)
             $values[] = self::fields($row);
-        return Hacklar\Writes::insert($db, RelPostTagQuery::TABLE, $values);
+        return Hacklar\Writes::insert(
+            ($db ?? static::resolveConnection(static::connectionFor())),
+            RelPostTagQuery::TABLE,
+            $values,
+        );
     }
 
     <<__Override>>

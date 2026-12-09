@@ -260,26 +260,29 @@ class EleUlidItem extends \Illuminate\Database\Eloquent\Model<EleUlidItemFields,
 
     <<__NeedsConcrete>>
     public static async function create(
-        Hacklar\Executor $db,
         EleUlidItemInsert $attributes,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<EleUlidItem> {
-        $model = new static($db, $attributes);
+        $model = new static(
+            ($db ?? static::resolveConnection(static::connectionFor())),
+            $attributes,
+        );
         await $model->save();
         return $model;
     }
 
     <<__NeedsConcrete>>
     public static function find(
-        Hacklar\Executor $db,
         string $id,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<?EleUlidItem> {
         return static::query($db)->find($id);
     }
 
     <<__NeedsConcrete>>
     public static function findOrFail(
-        Hacklar\Executor $db,
         string $id,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<EleUlidItem> {
         return static::query($db)->findOrFail($id);
     }
@@ -372,8 +375,8 @@ class EleUlidItem extends \Illuminate\Database\Eloquent\Model<EleUlidItemFields,
 
     <<__NeedsConcrete>>
     public static function findRow(
-        Hacklar\Executor $db,
         string $id,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<?EleUlidItemRow> {
         return Hacklar\EloquentRows::first(
             static::query($db)->where(#id, $id),
@@ -419,38 +422,45 @@ class EleUlidItem extends \Illuminate\Database\Eloquent\Model<EleUlidItemFields,
         );
     }
 
+    <<__NeedsConcrete>>
     public static function insert(
-        Hacklar\Executor $db,
         EleUlidItemInsert $row,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<int> {
         return Hacklar\Writes::insert(
-            $db,
+            ($db ?? static::resolveConnection(static::connectionFor())),
             EleUlidItemQuery::TABLE,
             vec[self::fields($row)],
         );
     }
 
+    <<__NeedsConcrete>>
     public static function insertMany(
-        Hacklar\Executor $db,
         vec<EleUlidItemInsert> $rows,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<int> {
         $values = vec[];
         foreach ($rows as $row)
             $values[] = self::fields($row);
-        return Hacklar\Writes::insert($db, EleUlidItemQuery::TABLE, $values);
+        return Hacklar\Writes::insert(
+            ($db ?? static::resolveConnection(static::connectionFor())),
+            EleUlidItemQuery::TABLE,
+            $values,
+        );
     }
 
+    <<__NeedsConcrete>>
     public static function upsert(
-        Hacklar\Executor $db,
         EleUlidItemInsert $row,
         EleUlidItemUpdate $changes,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<int> {
         $update = Hacklar\Writes::fields(
             Shapes::toDict($changes),
             EleUlidItemQuery::UPDATE_FIELDS,
         );
         return Hacklar\Writes::insert(
-            $db,
+            ($db ?? static::resolveConnection(static::connectionFor())),
             EleUlidItemQuery::TABLE,
             vec[self::fields($row)],
             $update,
@@ -459,14 +469,17 @@ class EleUlidItem extends \Illuminate\Database\Eloquent\Model<EleUlidItemFields,
 
     <<__NeedsConcrete>>
     public static async function upsertMany(
-        Hacklar\Executor $db,
         vec<EleUlidItemInsert> $rows,
         vec<\Hacklar\UpsertColumn<EleUlidItemFields>> $uniqueBy,
         ?vec<\Hacklar\UpsertColumn<EleUlidItemFields>> $update = null,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<int> {
         if (\HH\Lib\C\is_empty($rows)) return 0;
-        return await (new static($db))->newModelQuery()
-            ->upsert($rows, $uniqueBy, $update);
+        return await (
+            new static((
+                $db ?? static::resolveConnection(static::connectionFor())
+            ))
+        )->newModelQuery()->upsert($rows, $uniqueBy, $update);
     }
 
     public async function upsertRowsForQuery(

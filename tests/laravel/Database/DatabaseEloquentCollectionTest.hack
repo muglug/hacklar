@@ -125,15 +125,18 @@ final class DatabaseEloquentCollectionTest extends TestCase {
     public async function testLoadMethodEagerLoadsGivenRelationships(
     ): Awaitable<void> {
         $db = await relation_database();
-        $user = await Models\RelUser::create($db, shape(
-            'id' => 1,
-            'email' => 'a@example.com',
-            'country_id' => 0,
-            'position_id' => 0,
-        ));
+        $user = await Models\RelUser::create(
+            shape(
+                'id' => 1,
+                'email' => 'a@example.com',
+                'country_id' => 0,
+                'position_id' => 0,
+            ),
+            $db,
+        );
         await $user->posts()->create(shape('id' => 1, 'title' => 'One'));
         $collection = new Collection(vec[
-            (await Models\RelUser::find($db, 1)) as nonnull,
+            (await Models\RelUser::find(1, $db)) as nonnull,
         ]);
         await $collection->load(Models\RelUserRelations::posts);
         $loaded = $collection->offsetGet(0);
@@ -323,8 +326,8 @@ final class DatabaseEloquentCollectionTest extends TestCase {
         foreach ($users as $user)
             await $user->save();
         await Models\RelPost::create(
-            $db,
             shape('id' => 1, 'user_id' => 1, 'title' => 'Post'),
+            $db,
         );
         $collection = new Collection($users);
         await $collection->loadExists(Models\RelUserRelations::posts);

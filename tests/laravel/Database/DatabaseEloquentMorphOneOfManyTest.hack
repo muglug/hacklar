@@ -31,7 +31,7 @@ use function Hacklar\Test\Laravel\Integration\Database\integration_database;
 final class DatabaseEloquentMorphOneOfManyTest extends TestCase {
     public async function testReceivingModel(): Awaitable<void> {
         $db = await integration_database();
-        $product = await Models\DbtOomProduct::create($db, shape());
+        $product = await Models\DbtOomProduct::create(shape(), $db);
         await $product->statesRelation()->create(shape('state' => 'draft'));
         await $product->statesRelation()->create(shape('state' => 'active'));
 
@@ -42,7 +42,7 @@ final class DatabaseEloquentMorphOneOfManyTest extends TestCase {
 
     public async function testMorphType(): Awaitable<void> {
         $db = await integration_database();
-        $product = await Models\DbtOomProduct::create($db, shape());
+        $product = await Models\DbtOomProduct::create(shape(), $db);
         await $product->statesRelation()->create(shape('state' => 'draft'));
         await $product->statesRelation()->create(shape('state' => 'active'));
         $state = $product->statesRelation()->make(shape('state' => 'foo'));
@@ -64,7 +64,7 @@ final class DatabaseEloquentMorphOneOfManyTest extends TestCase {
 
     public async function testForceCreateMorphType(): Awaitable<void> {
         $db = await integration_database();
-        $product = await Models\DbtOomProduct::create($db, shape());
+        $product = await Models\DbtOomProduct::create(shape(), $db);
         $state = await $product->statesRelation()
             ->forceCreate(shape('state' => 'active'));
 
@@ -77,7 +77,7 @@ final class DatabaseEloquentMorphOneOfManyTest extends TestCase {
 
     public async function testExists(): Awaitable<void> {
         $db = await integration_database();
-        $product = await Models\DbtOomProduct::create($db, shape());
+        $product = await Models\DbtOomProduct::create(shape(), $db);
         $previousState = await $product->statesRelation()
             ->create(shape('state' => 'draft'));
         $currentState = await $product->statesRelation()
@@ -103,7 +103,7 @@ final class DatabaseEloquentMorphOneOfManyTest extends TestCase {
 
     public async function testWithWhereHas(): Awaitable<void> {
         $db = await integration_database();
-        $product = await Models\DbtOomProduct::create($db, shape());
+        $product = await Models\DbtOomProduct::create(shape(), $db);
         $previousState = await $product->statesRelation()
             ->create(shape('state' => 'draft'));
         $currentState = await $product->statesRelation()
@@ -138,7 +138,7 @@ final class DatabaseEloquentMorphOneOfManyTest extends TestCase {
 
     public async function testWithWhereRelation(): Awaitable<void> {
         $db = await integration_database();
-        $product = await Models\DbtOomProduct::create($db, shape());
+        $product = await Models\DbtOomProduct::create(shape(), $db);
         $currentState = await $product->statesRelation()
             ->create(shape('state' => 'active'));
 
@@ -173,7 +173,7 @@ final class DatabaseEloquentMorphOneOfManyTest extends TestCase {
 
     public async function testWithExists(): Awaitable<void> {
         $db = await integration_database();
-        await Models\DbtOomProduct::create($db, shape());
+        await Models\DbtOomProduct::create(shape(), $db);
         $exists = Models\DbtOomProductRelations::currentState->exists();
 
         $product = await Models\DbtOomProduct::query($db)
@@ -191,8 +191,8 @@ final class DatabaseEloquentMorphOneOfManyTest extends TestCase {
     public async function testExistenceQueriesOnSelfReferencingRelation(
     ): Awaitable<void> {
         $db = await integration_database();
-        $first = await Models\DbtOomComment::create($db, shape());
-        $second = await Models\DbtOomComment::create($db, shape());
+        $first = await Models\DbtOomComment::create(shape(), $db);
+        $second = await Models\DbtOomComment::create(shape(), $db);
         await $first->repliesRelation()->create(shape('score' => 5));
         await $first->repliesRelation()->create(shape('score' => 3));
         await $second->repliesRelation()->create(shape('score' => 1));

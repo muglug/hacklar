@@ -299,7 +299,7 @@ async function model_attribute_accessors(
 
     $model->name = 'Grace';
     await $model->save();
-    $reloaded = await Models\Users::findOrFail($db, 1981);
+    $reloaded = await Models\Users::findOrFail(1981, $db);
     invariant(
         ($model->toArray()['label'] ?? null) === 'GRACE #1981' &&
             $reloaded->name === 'Grace' &&
@@ -371,7 +371,7 @@ async function model_accessor_cache(Hacklar\Executor $db): Awaitable<void> {
 
     await $model->update(shape('name' => 'Grace'));
     $partial = $model->attributesToArray();
-    $stored = await Models\Users::findOrFail($db, 1982);
+    $stored = await Models\Users::findOrFail(1982, $db);
     invariant(
         ($partial['name'] ?? null) === 'GRACE' &&
             ($partial['contact'] ?? null) ===
@@ -442,7 +442,7 @@ async function model_cast_writeback(Hacklar\Executor $db): Awaitable<void> {
     );
 
     await $user->update(shape('name' => '  Grace  '));
-    $stored = await Models\Users::findOrFail($db, 1983);
+    $stored = await Models\Users::findOrFail(1983, $db);
     invariant(
         $stored->name === 'Grace' &&
             $stored->bio === 'Initial bio' &&
@@ -451,7 +451,7 @@ async function model_cast_writeback(Hacklar\Executor $db): Awaitable<void> {
         'Partial updates normalize their selected fields and keep unselected object edits pending',
     );
     await $user->save();
-    $stored = await Models\Users::findOrFail($db, 1983);
+    $stored = await Models\Users::findOrFail(1983, $db);
     invariant(
         $stored->bio === 'Pending edit' &&
             $user->bio === 'Pending edit' &&
@@ -531,7 +531,7 @@ async function model_multi_column_casts(Hacklar\Executor $db): Awaitable<void> {
     );
 
     await $user->update(shape('name' => 'Selected name'));
-    $stored = await Models\Users::findOrFail($db, 1984);
+    $stored = await Models\Users::findOrFail(1984, $db);
     invariant(
         $stored->name === 'Selected name' &&
             $stored->bio === 'Initial bio' &&
@@ -622,7 +622,7 @@ async function model_standard_casts(Hacklar\Executor $db): Awaitable<void> {
         'Equivalent scaled decimals and instants compare clean',
     );
     await $user->update(shape('score' => 0));
-    $stored = await Models\Users::findOrFail($db, 1985);
+    $stored = await Models\Users::findOrFail(1985, $db);
     invariant(
         ($user->toArray()['score'] ?? null) === false &&
             $stored->name === '9007199254740993.995' &&
@@ -658,12 +658,15 @@ async function model_standard_casts(Hacklar\Executor $db): Awaitable<void> {
     );
 
     $source = '{"visible":true,"items":[1,null]}';
-    $post = await Models\Posts::create($db, shape(
-        'id' => 1985,
-        'user_id' => 1985,
-        'title' => 'Schema JSON cast',
-        'metadata' => $source,
-    ));
+    $post = await Models\Posts::create(
+        shape(
+            'id' => 1985,
+            'user_id' => 1985,
+            'title' => 'Schema JSON cast',
+            'metadata' => $source,
+        ),
+        $db,
+    );
     invariant(
         $post->hasCast('metadata', 'array') &&
             ($post->toArray()['metadata'] ?? null) ===
@@ -784,15 +787,21 @@ async function model_instance_tests(): Awaitable<void> {
         await model_cast_writeback($db);
         await model_multi_column_casts($db);
         await model_standard_casts($db);
-        $post = await Models\Posts::create($db, shape(
-            'id' => 1,
-            'user_id' => 1,
-            'title' => 'Typed post',
-        ));
-        $note = await Models\Notes::create($db, shape(
-            'id' => 1,
-            'body' => 'Typed note',
-        ));
+        $post = await Models\Posts::create(
+            shape(
+                'id' => 1,
+                'user_id' => 1,
+                'title' => 'Typed post',
+            ),
+            $db,
+        );
+        $note = await Models\Notes::create(
+            shape(
+                'id' => 1,
+                'body' => 'Typed note',
+            ),
+            $db,
+        );
         invariant(
             $post->getAttribute(#title) === 'Typed post' &&
                 $note->getAttribute(#body) === 'Typed note' &&
@@ -906,7 +915,7 @@ async function model_instance_tests(): Awaitable<void> {
                 ($user->getRawOriginal()['name'] ?? null) === 'Changed',
             'Readonly inspection returns a value snapshot without exposing model mutation',
         );
-        $loaded = (await Models\Users::find($db, 1)) as nonnull;
+        $loaded = (await Models\Users::find(1, $db)) as nonnull;
         invariant(
             $loaded->getAttribute(#score) === 0 &&
                 $loaded->getAttribute(#name) === 'Changed' &&
@@ -921,7 +930,7 @@ async function model_instance_tests(): Awaitable<void> {
                 $user->events === vec['saving', 'updating', 'updated', 'saved'],
             'Query hydration retrieves a fresh subclass instance and fires its event',
         );
-        $subclass = await ObservedUser::find($db, 1);
+        $subclass = await ObservedUser::find(1, $db);
         invariant(
             $subclass is ObservedUser && $subclass->events === vec['retrieved'],
             'Static queries hydrate the model subclass through late binding',
@@ -972,8 +981,8 @@ async function model_instance_tests(): Awaitable<void> {
             await $user->save(),
             'An attempted identity change still saves the original row',
         );
-        $oldKey = await Models\Users::find($db, 1);
-        $newKey = await Models\Users::find($db, 2);
+        $oldKey = await Models\Users::find(1, $db);
+        $newKey = await Models\Users::find(2, $db);
         invariant(
             $oldKey is nonnull && $newKey is null && $user->id === 1,
             'Save uses and reloads the original identity without writing it',
@@ -982,7 +991,7 @@ async function model_instance_tests(): Awaitable<void> {
         $user->veto = 'updating';
         $user->setAttribute(#name, 'Vetoed');
         $saved = await $user->save();
-        $persisted = (await Models\Users::find($db, 1)) as nonnull;
+        $persisted = (await Models\Users::find(1, $db)) as nonnull;
         invariant(
             !$saved &&
                 $user->isDirty() &&
@@ -1000,11 +1009,14 @@ async function model_instance_tests(): Awaitable<void> {
             'discardChanges restores originals and clears saved change history',
         );
         await $user->refresh();
-        $other = await Models\Users::create($db, shape(
-            'id' => 3,
-            'name' => 'Factory',
-            'email' => 'factory@example.test',
-        ));
+        $other = await Models\Users::create(
+            shape(
+                'id' => 3,
+                'name' => 'Factory',
+                'email' => 'factory@example.test',
+            ),
+            $db,
+        );
         invariant(
             $other->exists && $other->getAttribute(#name) === 'Factory',
             'create returns a persistent model instance',
@@ -1085,7 +1097,7 @@ async function model_instance_tests(): Awaitable<void> {
         );
         $user->events = vec[];
         $deleted = await $user->delete();
-        $missing = await Models\Users::find($db, 1);
+        $missing = await Models\Users::find(1, $db);
         invariant(
             $deleted === true &&
                 !$user->exists &&
@@ -1106,12 +1118,15 @@ async function model_instance_tests(): Awaitable<void> {
                 ));
                 $connections =
                     new Hacklar\ReadWriteConnection($db, $replica, false);
-                $written = await Models\Users::create($connections, shape(
-                    'id' => 5,
-                    'name' => 'Primary',
-                    'email' => 'primary@example.test',
-                ));
-                $lagging = await Models\Users::find($connections, 5);
+                $written = await Models\Users::create(
+                    shape(
+                        'id' => 5,
+                        'name' => 'Primary',
+                        'email' => 'primary@example.test',
+                    ),
+                    $connections,
+                );
+                $lagging = await Models\Users::find(5, $connections);
                 $current = await $written->fresh();
                 invariant(
                     $written->getAttribute(#score) === 0 &&

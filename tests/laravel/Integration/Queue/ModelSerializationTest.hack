@@ -103,12 +103,15 @@ final class ModelSerializationTest extends TestCase {
     public async function testItCanUnserializeACollectionInCorrectOrderAndHandleDeletedModels(
     ): Awaitable<void> {
         $db = await self::seed();
-        await Models\RelUser::create($db, shape(
-            'id' => 3,
-            'email' => 'third@laravel.com',
-            'country_id' => 0,
-            'position_id' => 0,
-        ));
+        await Models\RelUser::create(
+            shape(
+                'id' => 3,
+                'email' => 'third@laravel.com',
+                'country_id' => 0,
+                'position_id' => 0,
+            ),
+            $db,
+        );
         $job = new ModelSerializationJob();
         $stored = $job->store(new Collection(
             await Models\RelUser::query($db)->orderByDesc(#id)->get(),
@@ -162,16 +165,19 @@ final class ModelSerializationTest extends TestCase {
                 tuple(2, 'taylor@laravel.com'),
             ] as list($id, $email)
         )
-            await Models\RelUser::create($db, shape(
-                'id' => $id,
-                'email' => $email,
-                'country_id' => 0,
-                'position_id' => 0,
-            ));
+            await Models\RelUser::create(
+                shape(
+                    'id' => $id,
+                    'email' => $email,
+                    'country_id' => 0,
+                    'position_id' => 0,
+                ),
+                $db,
+            );
         foreach (vec[1, 2] as $id)
             await Models\RelPost::create(
-                $db,
                 shape('id' => $id, 'user_id' => 1, 'title' => 'Post '.$id),
+                $db,
             );
         return $db;
     }

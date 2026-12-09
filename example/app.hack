@@ -720,7 +720,7 @@ function application(
             });
             $routes->getModel(
                 '/users/{id}',
-                $id ==> Models\Users::find($models, $id),
+                $id ==> Models\Users::find($id, $models),
                 async ($request, $user) ==> (new UserResource($user))->toResponse($request),
             );
             $form = $services->get<Hacklar\BrowserForm>();

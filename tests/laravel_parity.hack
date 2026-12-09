@@ -566,22 +566,25 @@ async function laravel_parity_tests(): Awaitable<void> {
     try {
         await Database\Migrations\Migrator::run($db, \App\migrations());
         await \App\Models\Users::insert(
-            $db,
             shape(
                 'id' => 1,
                 'name' => 'Original',
                 'email' => 'parity@example.org',
             ),
+            $db,
         );
         await $db->transaction(async $_tx ==> {
             await \App\Models\Users::query($db)->where(#id, 1)
                 ->update(shape('score' => 7));
             try {
-                await \App\Models\Users::insert($db, shape(
-                    'id' => 1,
-                    'name' => 'Duplicate',
-                    'email' => 'duplicate@example.org',
-                ));
+                await \App\Models\Users::insert(
+                    shape(
+                        'id' => 1,
+                        'name' => 'Duplicate',
+                        'email' => 'duplicate@example.org',
+                    ),
+                    $db,
+                );
             } catch (\Exception $_) {
             }
             await $db->transaction(async $_nested ==> {
@@ -589,7 +592,7 @@ async function laravel_parity_tests(): Awaitable<void> {
                     ->update(shape('name' => 'Nested'));
             });
         });
-        $user = await \App\Models\Users::find($db, 1);
+        $user = await \App\Models\Users::find(1, $db);
         invariant(
             $user is nonnull &&
                 $user->getAttribute(#score) === 7 &&

@@ -17,7 +17,7 @@ async function seedUsers(Hacklar\Transaction $tx): Awaitable<void> {
         ))
         ->make();
     foreach ($users as $user) {
-        if (await Models\Users::find($tx, $user->id) is null)
+        if (await Models\Users::find($user->id, $tx) is null)
             await $user->save();
     }
 }

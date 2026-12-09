@@ -19,7 +19,7 @@ final class EloquentModelWithoutEventsTest extends TestCase {
         });
         try {
             $model = await Models\DbtAutoFilledModel::withoutEvents(
-                () ==> Models\DbtAutoFilledModel::create($db, shape()),
+                () ==> Models\DbtAutoFilledModel::create(shape(), $db),
             );
 
             self::assertNull($model->project);

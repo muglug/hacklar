@@ -68,12 +68,12 @@ final class EloquentMorphToEagerLoadTest extends TestCase {
     private static async function seed(): Awaitable<Connection> {
         $db = await integration_database();
         $article = await Models\DbtMoArticle::create(
-            $db,
             shape('slug' => ArticleSlug::Review),
+            $db,
         );
         $video = await Models\DbtMoUuidVideo::create(
-            $db,
             shape('id' => '550e8400-e29b-41d4-a716-446655440000'),
+            $db,
         );
         $comment = new Models\DbtMoKeyedComment($db);
         await $comment->commentableRelation()

@@ -122,11 +122,11 @@ final class DatabaseEloquentPivotTest extends TestCase {
     ): Awaitable<void> {
         $db = await relation_database();
         $post = await Models\RelPost::create(
-            $db,
             shape('id' => 1, 'user_id' => 1, 'title' => 'Post'),
+            $db,
         );
         await $post->tags()->attach($db, keyset[1, 2]);
-        $pivot = await Models\RelPostTag::find($db, 1, 1);
+        $pivot = await Models\RelPostTag::find(1, 1, $db);
         invariant($pivot is nonnull, 'Attached pivot row');
         $pivot->setPivotKeys('post_id', 'tag_id');
 

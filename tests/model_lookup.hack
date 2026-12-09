@@ -120,13 +120,13 @@ async function model_lookup_queries(Executor $db): Awaitable<void> {
 }
 
 async function model_find_or_fail(Executor $db): Awaitable<void> {
-    $found = await LookupUser::findOrFail($db, 4);
+    $found = await LookupUser::findOrFail(4, $db);
     invariant(
         $found is LookupUser && $found->exists && $found->id === 4,
         'The static lookup attaches the concrete model',
     );
     try {
-        await LookupUser::findOrFail($db, 1);
+        await LookupUser::findOrFail(1, $db);
         invariant_violation('The static lookup must honor model scopes');
     } catch (ModelNotFoundException $error) {
         invariant(
@@ -146,10 +146,10 @@ async function model_find_or_fail(Executor $db): Awaitable<void> {
     }
 
     await NoteLinks::insert(
-        $db,
         shape('note_id' => 7, 'linked_type' => '007', 'linked_id' => 11),
+        $db,
     );
-    $link = await NoteLinks::findOrFail($db, 7, '007', 11);
+    $link = await NoteLinks::findOrFail(7, '007', 11, $db);
     invariant(
         $link->exists &&
             $link->linked_type === '007' &&
@@ -254,7 +254,7 @@ async function model_lookup_route_bindings(Executor $db): Awaitable<void> {
             );
             $id = \filter_var($key, \FILTER_VALIDATE_INT);
             if (!($id is int)) return null;
-            return await Users::find($db, $id);
+            return await Users::find($id, $db);
         },
     );
     $posts = RouteModelBinding::forChild<Users, Posts>(
@@ -263,7 +263,7 @@ async function model_lookup_route_bindings(Executor $db): Awaitable<void> {
                 return await Posts::query($db)->where(#title, $key)->first();
             $id = \filter_var($key, \FILTER_VALIDATE_INT);
             if (!($id is int)) return null;
-            return await Posts::find($db, $id);
+            return await Posts::find($id, $db);
         },
         async (
             Users $user,
@@ -428,7 +428,7 @@ async function model_lookup_route_bindings(Executor $db): Awaitable<void> {
                     ) ==> {
                         $id = \filter_var($key, \FILTER_VALIDATE_INT);
                         if (!($id is int)) return null;
-                        return await Posts::find($db, $id);
+                        return await Posts::find($id, $db);
                     }),
                     'user' => $users,
                 ])
@@ -594,7 +594,7 @@ async function model_static_queries(Executor $db): Awaitable<void> {
         invariant(await Users::count() === 4, 'Static count');
         $last = await Users::orderByDesc(#id)->first();
         invariant($last?->getKey() === 4, 'Static orderByDesc');
-        $user = await Users::findOrFail($db, 1);
+        $user = await Users::findOrFail(1, $db);
         invariant($user->getConnectionName() === null, 'No connection name');
         invariant(
             $user->setConnection('other')->getConnectionName() === 'other',
@@ -620,9 +620,9 @@ function url_routable_key(
 }
 
 async function model_identity(Executor $db): Awaitable<void> {
-    $user = await Users::findOrFail($db, 1);
-    $again = await Users::findOrFail($db, 1);
-    $other = await Users::findOrFail($db, 2);
+    $user = await Users::findOrFail(1, $db);
+    $again = await Users::findOrFail(1, $db);
+    $other = await Users::findOrFail(2, $db);
     invariant(
         $user->getKeyName() === 'id' &&
             $user->getKey() === 1 &&
@@ -697,7 +697,7 @@ async function model_identity(Executor $db): Awaitable<void> {
     );
 
     invariant(await $other->updateOrFail(shape('score' => 15)), 'updateOrFail');
-    $reloaded = await Users::findOrFail($db, 2);
+    $reloaded = await Users::findOrFail(2, $db);
     invariant($reloaded->getAttribute(#score) === 15, 'updateOrFail writes');
     $created = new Users($db, shape(
         'id' => 9,
@@ -711,7 +711,7 @@ async function model_identity(Executor $db): Awaitable<void> {
     invariant(await $created->saveOrFail(), 'saveOrFail');
     invariant(await $created->deleteOrFail() === true, 'deleteOrFail');
     invariant(
-        await Users::find($db, 9) is null,
+        await Users::find(9, $db) is null,
         'deleteOrFail removes the row',
     );
 }
@@ -784,12 +784,12 @@ async function model_query_creation(Executor $db): Awaitable<void> {
 
 async function model_attribute_helpers(Executor $db): Awaitable<void> {
     $user = await Users::create(
-        $db,
         shape(
             'id' => 700,
             'name' => 'Counter',
             'email' => 'counter@example.test',
         ),
+        $db,
     );
     $up = await $user->increment(#score, 5);
     $down = await $user->decrement(#score);
@@ -978,19 +978,25 @@ async function test_model_lookup(): Awaitable<void> {
         ));
         foreach (vec[0, 10, 10, 20] as $index => $score) {
             $id = $index + 1;
-            await Users::insert($db, shape(
-                'id' => $id,
-                'name' => 'User '.$id,
-                'email' => 'user'.$id.'@example.org',
-                'score' => $score,
-            ));
+            await Users::insert(
+                shape(
+                    'id' => $id,
+                    'name' => 'User '.$id,
+                    'email' => 'user'.$id.'@example.org',
+                    'score' => $score,
+                ),
+                $db,
+            );
         }
-        await Posts::insertMany($db, vec[
-            shape('id' => 11, 'user_id' => 1, 'title' => 'First'),
-            shape('id' => 12, 'user_id' => 1, 'title' => 'Second'),
-            shape('id' => 13, 'user_id' => 3, 'title' => 'Other'),
-            shape('id' => 14, 'user_id' => 4, 'title' => 'A / B?'),
-        ]);
+        await Posts::insertMany(
+            vec[
+                shape('id' => 11, 'user_id' => 1, 'title' => 'First'),
+                shape('id' => 12, 'user_id' => 1, 'title' => 'Second'),
+                shape('id' => 13, 'user_id' => 3, 'title' => 'Other'),
+                shape('id' => 14, 'user_id' => 4, 'title' => 'A / B?'),
+            ],
+            $db,
+        );
 
         model_lookup_exception_metadata();
         await model_lookup_queries($db);

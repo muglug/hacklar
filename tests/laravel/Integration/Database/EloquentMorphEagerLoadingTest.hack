@@ -115,8 +115,8 @@ final class EloquentMorphEagerLoadingTest extends TestCase {
     ): Awaitable<void> {
         $db = await self::seed();
         $deletedUser = await Models\DbtMoUser::create(
-            $db,
             shape('deleted_at' => '2024-01-01 00:00:00'),
+            $db,
         );
         $action = new Models\DbtMoAction($db);
         await $action->targetRelation()
@@ -145,14 +145,14 @@ final class EloquentMorphEagerLoadingTest extends TestCase {
 
     private static async function seed(): Awaitable<Connection> {
         $db = await integration_database();
-        $user = await Models\DbtMoUser::create($db, shape());
+        $user = await Models\DbtMoUser::create(shape(), $db);
         $user2 = await Models\DbtMoUser::create(
-            $db,
             shape('deleted_at' => '2024-01-01 00:00:00'),
+            $db,
         );
         $post = new Models\DbtMoPost($db);
         await $post->user()->associate($user)->save();
-        $video = await Models\DbtMoVideo::create($db, shape());
+        $video = await Models\DbtMoVideo::create(shape(), $db);
         await (new Models\DbtMoComment($db))->commentableRelation()
             ->associate(new Models\DbtMoCommentCommentablePost($post))
             ->save();

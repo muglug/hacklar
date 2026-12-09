@@ -54,8 +54,8 @@ final class EloquentRelationRestoreOrCreateTest extends TestCase {
 
     public async function testRestoreOrCreateOnHasMany(): Awaitable<void> {
         $db = await self::database();
-        $user = await Models\DbtRoUser::create($db, shape());
-        $other = await Models\DbtRoUser::create($db, shape());
+        $user = await Models\DbtRoUser::create(shape(), $db);
+        $other = await Models\DbtRoUser::create(shape(), $db);
 
         $post = await $user->posts()->create(shape('title' => 'Draft'));
         await $post->delete();
@@ -85,7 +85,7 @@ final class EloquentRelationRestoreOrCreateTest extends TestCase {
 
     public async function testCreateOrRestoreOnHasMany(): Awaitable<void> {
         $db = await self::database();
-        $user = await Models\DbtRoUser::create($db, shape());
+        $user = await Models\DbtRoUser::create(shape(), $db);
 
         $created = await $user->posts()
             ->createOrRestore(
@@ -104,15 +104,15 @@ final class EloquentRelationRestoreOrCreateTest extends TestCase {
     public async function testRestoreOrCreateOnHasManyThrough(
     ): Awaitable<void> {
         $db = await self::database();
-        $country = await Models\DbtRoCountry::create($db, shape());
-        $otherCountry = await Models\DbtRoCountry::create($db, shape());
+        $country = await Models\DbtRoCountry::create(shape(), $db);
+        $otherCountry = await Models\DbtRoCountry::create(shape(), $db);
         $otherUser = await Models\DbtRoUser::create(
-            $db,
             shape('country_id' => $otherCountry->id),
+            $db,
         );
         $user = await Models\DbtRoUser::create(
-            $db,
             shape('country_id' => $country->id),
+            $db,
         );
 
         await (await $otherUser->posts()->create(shape('title' => 'Other')))
@@ -139,15 +139,15 @@ final class EloquentRelationRestoreOrCreateTest extends TestCase {
     public async function testCreateOrRestoreOnHasManyThrough(
     ): Awaitable<void> {
         $db = await self::database();
-        $country = await Models\DbtRoCountry::create($db, shape());
-        $otherCountry = await Models\DbtRoCountry::create($db, shape());
+        $country = await Models\DbtRoCountry::create(shape(), $db);
+        $otherCountry = await Models\DbtRoCountry::create(shape(), $db);
         $otherUser = await Models\DbtRoUser::create(
-            $db,
             shape('country_id' => $otherCountry->id),
+            $db,
         );
         $user = await Models\DbtRoUser::create(
-            $db,
             shape('country_id' => $country->id),
+            $db,
         );
 
         await (await $otherUser->comments()->create(shape('body' => 'First')))
@@ -171,13 +171,13 @@ final class EloquentRelationRestoreOrCreateTest extends TestCase {
     public async function testRestoreOrCreateOnBelongsToMany(
     ): Awaitable<void> {
         $db = await self::database();
-        $user = await Models\DbtRoUser::create($db, shape());
+        $user = await Models\DbtRoUser::create(shape(), $db);
 
-        $other = await Models\DbtRoRole::create($db, shape('name' => 'other'));
+        $other = await Models\DbtRoRole::create(shape('name' => 'other'), $db);
         await $other->delete();
 
         $editor =
-            await Models\DbtRoRole::create($db, shape('name' => 'editor'));
+            await Models\DbtRoRole::create(shape('name' => 'editor'), $db);
         await $user->roles()->attach($db, keyset[$editor->id]);
         await $editor->delete();
 
@@ -199,9 +199,9 @@ final class EloquentRelationRestoreOrCreateTest extends TestCase {
     public async function testRestoreOrCreateOnBelongsToManyRestoresUnattachedModel(
     ): Awaitable<void> {
         $db = await self::database();
-        $user = await Models\DbtRoUser::create($db, shape());
+        $user = await Models\DbtRoUser::create(shape(), $db);
 
-        $role = await Models\DbtRoRole::create($db, shape('name' => 'admin'));
+        $role = await Models\DbtRoRole::create(shape('name' => 'admin'), $db);
         await $role->delete();
 
         $restored = await $user->roles()
@@ -219,7 +219,7 @@ final class EloquentRelationRestoreOrCreateTest extends TestCase {
     public async function testCreateOrRestoreOnBelongsToMany(
     ): Awaitable<void> {
         $db = await self::database();
-        $user = await Models\DbtRoUser::create($db, shape());
+        $user = await Models\DbtRoUser::create(shape(), $db);
 
         $created = await $user->roles()
             ->createOrRestore(shape('name' => 'admin'));

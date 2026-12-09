@@ -162,38 +162,48 @@ async function integration(
   )'));
     $alice =
         shape('id' => 1, 'name' => "O'Brien", 'email' => 'one@example.org');
-    check(await Models\Users::insert($db, $alice) === 1, 'Insert');
+    check(await Models\Users::insert($alice, $db) === 1, 'Insert');
     check(
-        await Models\Users::insertMany($db, vec[
-            shape('id' => 2, 'name' => 'Two', 'email' => 'two@example.org'),
-            shape('email' => 'three@example.org', 'id' => 3, 'name' => 'Three'),
-        ]) ===
+        await Models\Users::insertMany(
+            vec[
+                shape('id' => 2, 'name' => 'Two', 'email' => 'two@example.org'),
+                shape(
+                    'email' => 'three@example.org',
+                    'id' => 3,
+                    'name' => 'Three',
+                ),
+            ],
+            $db,
+        ) ===
             2,
         'Bulk insert',
     );
     await $db->transaction(async $outer ==> {
         try {
             await $outer->savepoint(async $inner ==> {
-                await Models\Users::insert($inner, shape(
-                    'id' => 91,
-                    'name' => 'Rollback',
-                    'email' => 'rollback@example.test',
-                ));
+                await Models\Users::insert(
+                    shape(
+                        'id' => 91,
+                        'name' => 'Rollback',
+                        'email' => 'rollback@example.test',
+                    ),
+                    $inner,
+                );
                 throw new \DomainException('rollback to savepoint');
             });
         } catch (\DomainException $_) {
         }
         check(
-            (await Models\Users::findRow($outer, 91)) is null,
+            (await Models\Users::findRow(91, $outer)) is null,
             'Rolled back inner transaction',
         );
         check(
-            (await Models\Users::findRow($outer, 1)) is nonnull,
+            (await Models\Users::findRow(1, $outer)) is nonnull,
             'Outer transaction remains usable',
         );
     });
     $users = Models\Users::query($db);
-    $row = await Models\Users::findRow($db, 1);
+    $row = await Models\Users::findRow(1, $db);
     check(
         $row is nonnull &&
             $row['name'] === "O'Brien" &&
@@ -256,7 +266,7 @@ async function integration(
     } catch (\DomainException $_) {
     }
     check(
-        await Models\Users::findRow($db, 9) === $created,
+        await Models\Users::findRow(9, $db) === $created,
         'After-write listener failure rolls back',
     );
     $updated = await $records->update(9, shape('name' => 'Revised'));
@@ -277,7 +287,7 @@ async function integration(
         }
     });
     check(
-        await Models\Users::findRow($db, 9) is nonnull,
+        await Models\Users::findRow(9, $db) is nonnull,
         'Caught listener exception permits the outer transaction to commit',
     );
     await Models\Users::query($db)->where(#id, 9)->delete();
@@ -287,7 +297,7 @@ async function integration(
         'title' => 'First post',
         'rating' => 1.25,
     );
-    check(await Models\Posts::insert($db, $post) === 1, 'Post insert');
+    check(await Models\Posts::insert($post, $db) === 1, 'Post insert');
     $owner = \Hacklar\Sql::column('users', 'id');
     $report = (
         new \HackCompat\Database\ReportQuery(
@@ -328,8 +338,8 @@ async function integration(
             Hacklar\Value::integer($summary[1]['id'] ?? null) === 2,
         'Joined, grouped and unioned report',
     );
-    $postModel = await Models\Posts::find($db, 21);
-    $member = await Models\Users::find($db, 1);
+    $postModel = await Models\Posts::find(21, $db);
+    $member = await Models\Users::find(1, $db);
     invariant(
         $postModel is nonnull && $member is nonnull,
         'Expected both related models',
@@ -341,15 +351,15 @@ async function integration(
         'CREATE TABLE follows (follower_id BIGINT NOT NULL, followed_id BIGINT NOT NULL, PRIMARY KEY (follower_id,followed_id))',
     ));
     $link = shape('follower_id' => 1, 'followed_id' => 2);
-    check(await Models\Follows::insert($db, $link) === 1, 'Insert link');
+    check(await Models\Follows::insert($link, $db) === 1, 'Insert link');
     check(
-        await Models\Follows::findRow($db, 1, 2) === $link,
+        await Models\Follows::findRow(1, 2, $db) === $link,
         'Find link by composite key',
     );
     check(
         await Models\Follows::insertMany(
-            $db,
             vec[shape('follower_id' => 2, 'followed_id' => 1)],
+            $db,
         ) ===
             1,
         'Bulk insert link',
@@ -506,7 +516,7 @@ async function integration(
         'Belongs-to has no result without a foreign key',
     );
     await $db->transaction(async $tx ==> {
-        $postInTransaction = await Models\Posts::find($tx, 21);
+        $postInTransaction = await Models\Posts::find(21, $tx);
         invariant(
             $postInTransaction is nonnull,
             'Expected the transaction post',
@@ -554,11 +564,11 @@ async function integration(
     });
     check(vec($postChunks) === vec[21], 'Post keyset iteration');
     check(
-        await Models\Posts::insertMany($db, vec[]) === 0,
+        await Models\Posts::insertMany(vec[], $db) === 0,
         'Empty bulk insert',
     );
     check(
-        await Models\Posts::upsert($db, $post, shape('title' => 'Revised')) > 0,
+        await Models\Posts::upsert($post, shape('title' => 'Revised'), $db) > 0,
         'Post upsert',
     );
     check(
@@ -793,7 +803,7 @@ async function integration(
         'Update',
     );
     check(
-        await Models\Users::upsert($db, $alice, shape('score' => 9)) > 0,
+        await Models\Users::upsert($alice, shape('score' => 9), $db) > 0,
         'Upsert',
     );
     check(
@@ -830,7 +840,7 @@ async function integration(
             await Models\Users::query($tx)->where(#id, 1)
                 ->update(shape('score' => 99));
             try {
-                await Models\Users::insert($tx, $alice);
+                await Models\Users::insert($alice, $tx);
             } catch (\Exception $_) {
             }
         });
@@ -845,22 +855,29 @@ async function integration(
     await Models\Users::query($db)->where(#id, 1)->update(shape('score' => 9));
     $expired = await $db->transaction(async $tx ==> $tx);
     try {
-        await Models\Users::findRow($expired, 1);
+        await Models\Users::findRow(1, $expired);
         throw new \LogicException(
             'Expected an expired transaction to reject queries',
         );
     } catch (\HH\InvariantException $_) {
     }
     try {
-        await Models\Users::insertMany($db, vec[
-            shape('id' => 5, 'name' => 'Five', 'email' => 'five@example.org'),
-            shape(
-                'id' => 6,
-                'name' => 'Six',
-                'email' => 'six@example.org',
-                'score' => 3,
-            ),
-        ]);
+        await Models\Users::insertMany(
+            vec[
+                shape(
+                    'id' => 5,
+                    'name' => 'Five',
+                    'email' => 'five@example.org',
+                ),
+                shape(
+                    'id' => 6,
+                    'name' => 'Six',
+                    'email' => 'six@example.org',
+                    'score' => 3,
+                ),
+            ],
+            $db,
+        );
         throw new \LogicException('Expected bulk field mismatch');
     } catch (\HH\InvariantException $_) {
     }
@@ -1079,7 +1096,6 @@ async function morph_contract(
     ));
     check(
         await Models\Posts::insertMany(
-            $db,
             vec[
                 shape(
                     'id' => 2,
@@ -1100,25 +1116,26 @@ async function morph_contract(
                     'rating' => 4.5,
                 ),
             ],
+            $db,
         ) ===
             3,
         'Insert polymorphic post parents',
     );
-    $post = await Models\Posts::find($db, 2);
-    $user = await Models\Users::find($db, 2);
-    $author = await Models\Users::find($db, 1);
+    $post = await Models\Posts::find(2, $db);
+    $user = await Models\Users::find(2, $db);
+    $author = await Models\Users::find(1, $db);
     invariant(
         $post is nonnull && $user is nonnull && $author is nonnull,
         'Morph parents',
     );
     await Models\Posts::insert(
-        $db,
         shape(
             'id' => 23,
             'user_id' => 2,
             'title' => 'Unrated',
             'rating' => null,
         ),
+        $db,
     );
     $top_post = await $author->topPost()->getResults();
     $unrated = await $user->topPost()->getResults();
@@ -1191,33 +1208,36 @@ async function morph_contract(
         'Create related sets the member alias and key',
     );
     check(
-        await Models\Notes::insertMany($db, vec[
-            shape(
-                'id' => 3,
-                'body' => 'Orphan',
-                'subject_type' => 'post',
-                'subject_id' => 999,
-            ),
-            shape(
-                'id' => 4,
-                'body' => 'Unassigned',
-                'subject_type' => null,
-                'subject_id' => null,
-            ),
-        ]) ===
+        await Models\Notes::insertMany(
+            vec[
+                shape(
+                    'id' => 3,
+                    'body' => 'Orphan',
+                    'subject_type' => 'post',
+                    'subject_id' => 999,
+                ),
+                shape(
+                    'id' => 4,
+                    'body' => 'Unassigned',
+                    'subject_type' => null,
+                    'subject_id' => null,
+                ),
+            ],
+            $db,
+        ) ===
             2,
         'Bulk insert notes',
     );
     check(
         await Models\Notes::upsert(
-            $db,
             shape('id' => 4, 'body' => 'Unassigned'),
             shape('body' => 'Revised'),
+            $db,
         ) >
             0,
         'Update with note upsert',
     );
-    $note = await Models\Notes::find($db, 1);
+    $note = await Models\Notes::find(1, $db);
     invariant($note is nonnull, 'Created note');
     await morph_links($db, $note, $post, $user);
     $parent = await $note->subject();
@@ -1313,7 +1333,7 @@ async function morph_contract(
             1,
         'Dissociate note',
     );
-    $detached = await Models\Notes::find($db, 2);
+    $detached = await Models\Notes::find(2, $db);
     invariant($detached is nonnull, 'Dissociated note');
     check(
         await $detached->subject() is null,
@@ -1348,17 +1368,24 @@ async function morph_links(
     $existing =
         shape('note_id' => 1, 'linked_type' => 'post', 'linked_id' => 2);
     check(
-        await Models\NoteLinks::insert($db, $existing) === 1,
+        await Models\NoteLinks::insert($existing, $db) === 1,
         'Insert direct pivot record',
     );
     check(
-        await Models\NoteLinks::findRow($db, 1, 'post', 2) === $existing,
+        await Models\NoteLinks::findRow(1, 'post', 2, $db) === $existing,
         'Find complete pivot key',
     );
     check(
-        await Models\NoteLinks::insertMany($db, vec[
-            shape('note_id' => 2, 'linked_type' => 'post', 'linked_id' => 2),
-        ]) ===
+        await Models\NoteLinks::insertMany(
+            vec[
+                shape(
+                    'note_id' => 2,
+                    'linked_type' => 'post',
+                    'linked_id' => 2,
+                ),
+            ],
+            $db,
+        ) ===
             1,
         'Insert pivot records in bulk',
     );

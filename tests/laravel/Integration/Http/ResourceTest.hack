@@ -1598,19 +1598,22 @@ final class ResourceTest extends TestCase {
 
     private static async function seed(): Awaitable<Connection> {
         $db = await relation_database();
-        await Models\RelUser::create($db, shape(
-            'id' => 1,
-            'email' => 'jrrmartin@example.com',
-            'country_id' => 0,
-            'position_id' => 0,
-        ));
-        await Models\RelPost::create(
+        await Models\RelUser::create(
+            shape(
+                'id' => 1,
+                'email' => 'jrrmartin@example.com',
+                'country_id' => 0,
+                'position_id' => 0,
+            ),
             $db,
-            shape('id' => 5, 'user_id' => 1, 'title' => 'Test Title'),
         );
         await Models\RelPost::create(
+            shape('id' => 5, 'user_id' => 1, 'title' => 'Test Title'),
             $db,
+        );
+        await Models\RelPost::create(
             shape('id' => 6, 'user_id' => 1, 'title' => 'Hello'),
+            $db,
         );
         return $db;
     }

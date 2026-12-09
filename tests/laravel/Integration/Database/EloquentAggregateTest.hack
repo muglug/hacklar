@@ -96,11 +96,14 @@ final class EloquentAggregateTest extends TestCase {
     ): Awaitable<Connection> {
         $db = await integration_database();
         foreach ($balances as $i => $balance) {
-            await Models\DbtAggregateUser::create($db, shape(
-                'c' => $i + 1,
-                'name' => 'test-name'.($i + 1),
-                'balance' => $balance,
-            ));
+            await Models\DbtAggregateUser::create(
+                shape(
+                    'c' => $i + 1,
+                    'name' => 'test-name'.($i + 1),
+                    'balance' => $balance,
+                ),
+                $db,
+            );
         }
         return $db;
     }

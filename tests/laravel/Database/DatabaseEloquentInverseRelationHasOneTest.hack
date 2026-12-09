@@ -22,12 +22,15 @@ final class DatabaseEloquentInverseRelationHasOneTest extends TestCase {
         Connection $db,
         int $id,
     ): Awaitable<Models\RelUser> {
-        return await Models\RelUser::create($db, shape(
-            'id' => $id,
-            'email' => 'user'.$id.'@laravel.com',
-            'country_id' => 0,
-            'position_id' => 0,
-        ));
+        return await Models\RelUser::create(
+            shape(
+                'id' => $id,
+                'email' => 'user'.$id.'@laravel.com',
+                'country_id' => 0,
+                'position_id' => 0,
+            ),
+            $db,
+        );
     }
 
     private static function assertInverse(
@@ -49,8 +52,8 @@ final class DatabaseEloquentInverseRelationHasOneTest extends TestCase {
         for ($i = 1; $i <= 5; $i++) {
             $user = await self::user($db, $i);
             await Models\RelContract::create(
-                $db,
                 shape('id' => $i, 'user_id' => $user->id, 'title' => 'C'.$i),
+                $db,
             );
         }
 
@@ -159,8 +162,8 @@ final class DatabaseEloquentInverseRelationHasOneTest extends TestCase {
         $parent = await self::user($db, 1);
         $other = await self::user($db, 2);
         $child = await Models\RelContract::create(
-            $db,
             shape('id' => 1, 'user_id' => $other->id, 'title' => 'C'),
+            $db,
         );
 
         self::assertTrue($parent->isNot(await $child->user()->getResults()));

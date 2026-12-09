@@ -56,6 +56,7 @@ test-models:
 	bin/migration --check
 	bin/models --check
 	bin/models --check --source tests/fixtures/relations --output tests/fixtures/relations/generated
+	bin/models --check --source tests/fixtures/soft_deletes --output tests/fixtures/soft_deletes/generated
 	bin/relation-forwarding --check
 	bin/request-forwarding --check
 	bin/schedule-forwarding --check

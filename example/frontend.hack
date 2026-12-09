@@ -91,8 +91,8 @@ function frontendRoutes(
                 $user = null;
                 if ((string)(int)$id === $id)
                     $user = await Models\Users::find(
-                        \Laravel\Tracing\TracedExecutor::wrap($db, $r->span),
                         (int)$id,
+                        \Laravel\Tracing\TracedExecutor::wrap($db, $r->span),
                     );
                 if ($user is null)
                     throw new Hacklar\HttpError(404, 'User not found');

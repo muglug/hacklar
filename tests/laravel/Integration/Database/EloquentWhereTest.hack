@@ -332,8 +332,8 @@ final class EloquentWhereTest extends TestCase {
         string $address,
     ): Awaitable<Models\DbtUser> {
         return Models\DbtUser::create(
-            $db,
             shape('name' => $name, 'email' => $email, 'address' => $address),
+            $db,
         );
     }
 }

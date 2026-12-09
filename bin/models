@@ -429,15 +429,15 @@ def instance_api(cls, table, fields, columns, casts, pk, automatic, generated_ke
     if insert:
         emit("",
              "  <<__NeedsConcrete>>",
-             f"  public static async function create(Hacklar\\Executor $db, {create_type} $attributes): Awaitable<{cls}> {{",
-             "    $model = new static($db, $attributes);",
+             f"  public static async function create({create_type} $attributes, ?Hacklar\\Executor $db = null): Awaitable<{cls}> {{",
+             "    $model = new static(($db ?? static::resolveConnection(static::connectionFor())), $attributes);",
              "    await $model->save();", "    return $model;", "  }")
     emit("",
          "  <<__NeedsConcrete>>",
-         f"  public static function find(Hacklar\\Executor $db, {args}): Awaitable<?{cls}> {{",
+         f"  public static function find({args}, ?Hacklar\\Executor $db = null): Awaitable<?{cls}> {{",
          f"    return static::query($db)->find({values});", "  }", "",
          "  <<__NeedsConcrete>>",
-         rf"  public static function findOrFail(Hacklar\Executor $db, {args}): Awaitable<{cls}> {{",
+         rf"  public static function findOrFail({args}, ?Hacklar\Executor $db = null): Awaitable<{cls}> {{",
          f"    return static::query($db)->findOrFail({values});", "  }", "",
          "  protected function setKeysForSaveQuery(): Hacklar\\Sql {",
          "    return $this->keysForAttributes($this->getRawOriginal());", "  }", "",
@@ -786,7 +786,7 @@ def render(path):
                  "    return Hacklar\\SoftDeleteCreation::run(",
                  "      $findFirst,",
                  f"      $write ==> ($write ? $this->useWritePdo() : clone $this)->find({keys}),",
-                 "      () ==> $this->withSavepointIfNeeded(() ==> $prototype::create($this->db, $attributes)),",
+                 "      () ==> $this->withSavepointIfNeeded(() ==> $prototype::create($attributes, $this->db)),",
                  "      $model ==> $model->restore(),",
                  "    );", "  }")
     if len(pk) == 1 and columns[pk[0]] in {"int", "string"}:
@@ -929,7 +929,7 @@ def render(path):
         filters = "".join(f"->where(#{k}, ${k})" for k in pk)
         emit("",
              "  <<__NeedsConcrete>>",
-             f"  public static function findRow(Hacklar\\Executor $db, {args}): Awaitable<?{cls}Row> {{",
+             f"  public static function findRow({args}, ?Hacklar\\Executor $db = null): Awaitable<?{cls}Row> {{",
              f"    return Hacklar\\EloquentRows::first(static::query($db){filters}, $model ==> $model->toRow());", "  }")
         if len(pk) == 1:
             key = pk[0]
@@ -977,22 +977,22 @@ def render(path):
         emit("", f"  private static function fields({cls}Insert $row): dict<string, \\HackCompat\\Scalar> {{",
              *([f"    $row['{pk[0]}'] ??= {KEY_GENERATORS[generated_key]};"] if generated_key else []),
              f"    return {encode('row', cls+'Query::FIELDS')};", "  }",
-             "", f"  public static function insert(Hacklar\\Executor $db, {cls}Insert $row): Awaitable<int> {{",
-             f"    return Hacklar\\Writes::insert($db, {cls}Query::TABLE, vec[self::fields($row)]);", "  }", "",
-             f"  public static function insertMany(Hacklar\\Executor $db, vec<{cls}Insert> $rows): Awaitable<int> {{",
+             "", "  <<__NeedsConcrete>>", f"  public static function insert({cls}Insert $row, ?Hacklar\\Executor $db = null): Awaitable<int> {{",
+             f"    return Hacklar\\Writes::insert(($db ?? static::resolveConnection(static::connectionFor())), {cls}Query::TABLE, vec[self::fields($row)]);", "  }", "",
+             "  <<__NeedsConcrete>>", f"  public static function insertMany(vec<{cls}Insert> $rows, ?Hacklar\\Executor $db = null): Awaitable<int> {{",
              "    $values = vec[];", "    foreach ($rows as $row) $values[] = self::fields($row);",
-             f"    return Hacklar\\Writes::insert($db, {cls}Query::TABLE, $values);", "  }")
+             f"    return Hacklar\\Writes::insert(($db ?? static::resolveConnection(static::connectionFor())), {cls}Query::TABLE, $values);", "  }")
         if update:
-            upsert = (f"return (new static($db))->upsertWithTimestamps({cls}Query::class, self::fields($row), $update);"
-                      if timestamps else f"return Hacklar\\Writes::insert($db, {cls}Query::TABLE, vec[self::fields($row)], $update);")
-            emit("", *(["  <<__NeedsConcrete>>"] if timestamps else []),
-                 f"  public static function upsert(Hacklar\\Executor $db, {cls}Insert $row, {cls}Update $changes): Awaitable<int> {{",
+            upsert = (f"return (new static(($db ?? static::resolveConnection(static::connectionFor()))))->upsertWithTimestamps({cls}Query::class, self::fields($row), $update);"
+                      if timestamps else f"return Hacklar\\Writes::insert(($db ?? static::resolveConnection(static::connectionFor())), {cls}Query::TABLE, vec[self::fields($row)], $update);")
+            emit("", "  <<__NeedsConcrete>>",
+                 f"  public static function upsert({cls}Insert $row, {cls}Update $changes, ?Hacklar\\Executor $db = null): Awaitable<int> {{",
                  f"    $update = {encode('changes', cls+'Query::UPDATE_FIELDS')};",
                  f"    {upsert}", "  }")
             emit("", "  <<__NeedsConcrete>>",
-                 f"  public static async function upsertMany(Hacklar\\Executor $db, {upsert_args}): Awaitable<int> {{",
+                 f"  public static async function upsertMany({upsert_args}, ?Hacklar\\Executor $db = null): Awaitable<int> {{",
                  "    if (\\HH\\Lib\\C\\is_empty($rows)) return 0;",
-                 "    return await (new static($db))->newModelQuery()->upsert($rows, $uniqueBy, $update);", "  }",
+                 "    return await (new static(($db ?? static::resolveConnection(static::connectionFor()))))->newModelQuery()->upsert($rows, $uniqueBy, $update);", "  }",
                  "", f"  public async function upsertRowsForQuery({upsert_args}): Awaitable<int> {{",
                  "    $first = \\HH\\Lib\\C\\first($rows);",
                  "    if ($first is null) return 0;",
@@ -1182,7 +1182,7 @@ def render(path):
                 if not target_options.get("skip_insert"):
                     parent_family = target_cls + camel(inverse)
                     emit("", f"  public function create{camel(method)}({parent_family}Insert $child): Awaitable<int> {{",
-                         f"    return {target_cls}::insert($this->getConnection(), {target_cls}::with{camel(inverse)}($child, new {parent_family}{camel(alias)}($this)));", "  }")
+                         f"    return {target_cls}::insert({target_cls}::with{camel(inverse)}($child, new {parent_family}{camel(alias)}($this)), $this->getConnection());", "  }")
             else:
                 local, foreign = ident(relation["local"]), ident(relation["foreign"])
             one_of_many = mode == "has_one_of_many"
@@ -1527,7 +1527,7 @@ def render(path):
         emit(f"final class {cls}Records extends Hacklar\\RecordRepository<{key_type}, {cls}Row, {cls}Insert, {cls}Update> {{",
              f"  protected async function insertRecord(Hacklar\\Transaction $tx, {cls}Insert $values): Awaitable<{key_type}> {{",
              *([f"    $values['{pk[0]}'] ??= {KEY_GENERATORS[generated_key]};"] if generated_key else []),
-             f"    await {cls}::insert($tx, $values);")
+             f"    await {cls}::insert($values, $tx);")
         inserted = []
         defaults = {n for n, _, _, default in fields if default}
         for k in pk:

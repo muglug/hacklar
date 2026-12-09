@@ -51,10 +51,13 @@ final class DatabaseSqliteIndexHintTest extends TestCase {
                 $table->integer('status')->index();
             },
         );
-        await Models\DbtHintPost::insertMany($db, vec[
-            shape('user_id' => 1, 'status' => 1),
-            shape('user_id' => 2, 'status' => 1),
-        ]);
+        await Models\DbtHintPost::insertMany(
+            vec[
+                shape('user_id' => 1, 'status' => 1),
+                shape('user_id' => 2, 'status' => 1),
+            ],
+            $db,
+        );
         return $db;
     }
 }

@@ -9,7 +9,7 @@ final class UsersRecords
         Hacklar\Transaction $tx,
         UsersInsert $values,
     ): Awaitable<int> {
-        await Users::insert($tx, $values);
+        await Users::insert($values, $tx);
         return $values['id'];
     }
     protected async function fetch(

@@ -263,26 +263,29 @@ class DbtBmLazyArticle extends \Illuminate\Database\Eloquent\Model<DbtBmLazyArti
 
     <<__NeedsConcrete>>
     public static async function create(
-        Hacklar\Executor $db,
         DbtBmLazyArticleInsert $attributes,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<DbtBmLazyArticle> {
-        $model = new static($db, $attributes);
+        $model = new static(
+            ($db ?? static::resolveConnection(static::connectionFor())),
+            $attributes,
+        );
         await $model->save();
         return $model;
     }
 
     <<__NeedsConcrete>>
     public static function find(
-        Hacklar\Executor $db,
         int $aid,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<?DbtBmLazyArticle> {
         return static::query($db)->find($aid);
     }
 
     <<__NeedsConcrete>>
     public static function findOrFail(
-        Hacklar\Executor $db,
         int $aid,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<DbtBmLazyArticle> {
         return static::query($db)->findOrFail($aid);
     }
@@ -386,8 +389,8 @@ class DbtBmLazyArticle extends \Illuminate\Database\Eloquent\Model<DbtBmLazyArti
 
     <<__NeedsConcrete>>
     public static function findRow(
-        Hacklar\Executor $db,
         int $aid,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<?DbtBmLazyArticleRow> {
         return Hacklar\EloquentRows::first(
             static::query($db)->where(#aid, $aid),
@@ -432,39 +435,45 @@ class DbtBmLazyArticle extends \Illuminate\Database\Eloquent\Model<DbtBmLazyArti
         );
     }
 
+    <<__NeedsConcrete>>
     public static function insert(
-        Hacklar\Executor $db,
         DbtBmLazyArticleInsert $row,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<int> {
         return Hacklar\Writes::insert(
-            $db,
+            ($db ?? static::resolveConnection(static::connectionFor())),
             DbtBmLazyArticleQuery::TABLE,
             vec[self::fields($row)],
         );
     }
 
+    <<__NeedsConcrete>>
     public static function insertMany(
-        Hacklar\Executor $db,
         vec<DbtBmLazyArticleInsert> $rows,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<int> {
         $values = vec[];
         foreach ($rows as $row)
             $values[] = self::fields($row);
-        return
-            Hacklar\Writes::insert($db, DbtBmLazyArticleQuery::TABLE, $values);
+        return Hacklar\Writes::insert(
+            ($db ?? static::resolveConnection(static::connectionFor())),
+            DbtBmLazyArticleQuery::TABLE,
+            $values,
+        );
     }
 
+    <<__NeedsConcrete>>
     public static function upsert(
-        Hacklar\Executor $db,
         DbtBmLazyArticleInsert $row,
         DbtBmLazyArticleUpdate $changes,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<int> {
         $update = Hacklar\Writes::fields(
             Shapes::toDict($changes),
             DbtBmLazyArticleQuery::UPDATE_FIELDS,
         );
         return Hacklar\Writes::insert(
-            $db,
+            ($db ?? static::resolveConnection(static::connectionFor())),
             DbtBmLazyArticleQuery::TABLE,
             vec[self::fields($row)],
             $update,
@@ -473,14 +482,17 @@ class DbtBmLazyArticle extends \Illuminate\Database\Eloquent\Model<DbtBmLazyArti
 
     <<__NeedsConcrete>>
     public static async function upsertMany(
-        Hacklar\Executor $db,
         vec<DbtBmLazyArticleInsert> $rows,
         vec<\Hacklar\UpsertColumn<DbtBmLazyArticleFields>> $uniqueBy,
         ?vec<\Hacklar\UpsertColumn<DbtBmLazyArticleFields>> $update = null,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<int> {
         if (\HH\Lib\C\is_empty($rows)) return 0;
-        return await (new static($db))->newModelQuery()
-            ->upsert($rows, $uniqueBy, $update);
+        return await (
+            new static((
+                $db ?? static::resolveConnection(static::connectionFor())
+            ))
+        )->newModelQuery()->upsert($rows, $uniqueBy, $update);
     }
 
     public async function upsertRowsForQuery(

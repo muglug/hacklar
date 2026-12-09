@@ -54,12 +54,12 @@ final class EloquentPrunableTest extends TestCase {
     public async function testPrunesSoftDeletedRecords(): Awaitable<void> {
         $db = await eloquent_database();
         await Models\EleSoftPrunable::insertMany(
-            $db,
             Vec\map(
                 Vec\range(1, 500),
                 $id ==>
                     shape('id' => $id, 'deleted_at' => '2024-01-01 00:00:00'),
             ),
+            $db,
         );
         $events = new \HH\Lib\Ref(vec<int>[]);
         $count = await (new PrunableSoftDeleteTestModel($db))
@@ -121,11 +121,11 @@ final class EloquentPrunableTest extends TestCase {
 
     private static async function seed(Connection $db): Awaitable<void> {
         await Models\ElePrunable::insertMany(
-            $db,
             Vec\map(
                 Vec\range(1, 500),
                 $id ==> shape('id' => $id, 'name' => 'foo'),
             ),
+            $db,
         );
     }
 }

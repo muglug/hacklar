@@ -97,10 +97,13 @@ final class EloquentModelDecimalCastingTest extends TestCase {
 
     public async function testDecimalsAreCastable(): Awaitable<void> {
         $db = await integration_database();
-        $user = await DcTestModel1::create($db, shape(
-            'decimal_field_2' => '12',
-            'decimal_field_4' => '1234',
-        ));
+        $user = await DcTestModel1::create(
+            shape(
+                'decimal_field_2' => '12',
+                'decimal_field_4' => '1234',
+            ),
+            $db,
+        );
 
         self::assertSame('12.00', $user->toArray()['decimal_field_2'] ?? null);
         self::assertSame(

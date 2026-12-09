@@ -66,7 +66,7 @@ final class EloquentModelHashedCastingTest extends TestCase {
 
     private static async function assertKept(string $hash): Awaitable<void> {
         $db = await self::database();
-        $subject = await HashedCast::create($db, shape('password' => $hash));
+        $subject = await HashedCast::create(shape('password' => $hash), $db);
         self::assertSame($hash, $subject->password);
         self::assertSame($hash, await self::stored($db, $subject->id));
     }
@@ -77,7 +77,7 @@ final class EloquentModelHashedCastingTest extends TestCase {
         $db = await self::database();
         await self::assertThrowsAsync(
             \RuntimeException::class,
-            () ==> HashedCast::create($db, shape('password' => $hash)),
+            () ==> HashedCast::create(shape('password' => $hash), $db),
             "Could not verify the hashed value's configuration.",
         );
     }
@@ -88,7 +88,7 @@ final class EloquentModelHashedCastingTest extends TestCase {
         );
         $db = await self::database();
         $subject =
-            await HashedCast::create($db, shape('password' => 'password'));
+            await HashedCast::create(shape('password' => 'password'), $db);
         $hash = (string)$subject->password;
 
         self::assertTrue(\password_verify('password', $hash));
@@ -116,7 +116,7 @@ final class EloquentModelHashedCastingTest extends TestCase {
             dict['driver' => 'bcrypt', 'bcrypt' => dict['rounds' => 13]],
         );
         $db = await self::database();
-        $subject = await HashedCast::create($db, shape('password' => null));
+        $subject = await HashedCast::create(shape('password' => null), $db);
         self::assertNull($subject->password);
         self::assertSame(null, await self::stored($db, $subject->id));
     }
@@ -151,7 +151,7 @@ final class EloquentModelHashedCastingTest extends TestCase {
         $db = await self::database();
         await self::assertThrowsAsync(
             \RuntimeException::class,
-            () ==> HashedCast::create($db, shape('password' => 'password')),
+            () ==> HashedCast::create(shape('password' => 'password'), $db),
             'Argon2 hashing not supported.',
         );
     }
@@ -162,7 +162,7 @@ final class EloquentModelHashedCastingTest extends TestCase {
             'argon' => dict['memory' => 1234, 'threads' => 2, 'time' => 7],
         ]);
         $db = await self::database();
-        $subject = await HashedCast::create($db, shape('password' => null));
+        $subject = await HashedCast::create(shape('password' => null), $db);
         self::assertNull($subject->password);
         self::assertSame(null, await self::stored($db, $subject->id));
     }

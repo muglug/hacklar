@@ -34,8 +34,8 @@ final class EloquentModelRefreshTest extends TestCase {
     ): Awaitable<void> {
         $db = await integration_database();
         $post = await Models\DbtRefreshPost::create(
-            $db,
             shape('title' => 'mohamed'),
+            $db,
         );
 
         await $post->refresh();
@@ -46,7 +46,7 @@ final class EloquentModelRefreshTest extends TestCase {
     public async function testItRefreshesASoftDeletedModel(): Awaitable<void> {
         $db = await integration_database();
         $post =
-            await Models\DbtRefreshPost::create($db, shape('title' => 'said'));
+            await Models\DbtRefreshPost::create(shape('title' => 'said'), $db);
 
         await (await Models\DbtRefreshPost::query($db)->findOrFail($post->id))
             ->delete();
@@ -61,7 +61,7 @@ final class EloquentModelRefreshTest extends TestCase {
     public async function testItSyncsOriginalOnRefresh(): Awaitable<void> {
         $db = await integration_database();
         $post =
-            await Models\DbtRefreshPost::create($db, shape('title' => 'pat'));
+            await Models\DbtRefreshPost::create(shape('title' => 'pat'), $db);
 
         await (await Models\DbtRefreshPost::query($db)->findOrFail($post->id))
             ->update(shape('title' => 'patrick'));
@@ -76,7 +76,7 @@ final class EloquentModelRefreshTest extends TestCase {
     ): Awaitable<void> {
         $db = await integration_database();
         $post =
-            await Models\DbtRefreshPost::create($db, shape('title' => 'pat'));
+            await Models\DbtRefreshPost::create(shape('title' => 'pat'), $db);
 
         await (await Models\DbtRefreshPost::query($db)->findOrFail($post->id))
             ->update(shape('title' => 'patrick'));
@@ -90,7 +90,7 @@ final class EloquentModelRefreshTest extends TestCase {
     public async function testItRefreshesModelForUpdate(): Awaitable<void> {
         $db = await integration_database();
         $post =
-            await Models\DbtRefreshPost::create($db, shape('title' => 'pat'));
+            await Models\DbtRefreshPost::create(shape('title' => 'pat'), $db);
 
         await Models\DbtRefreshPost::query($db)
             ->whereKey($post->id)
@@ -108,11 +108,11 @@ final class EloquentModelRefreshTest extends TestCase {
     public async function testAsPivot(): Awaitable<void> {
         $db = await integration_database();
         $post = await Models\DbtRefreshPost::create(
-            $db,
             shape('title' => 'parent'),
+            $db,
         );
         $child =
-            await Models\DbtRefreshPost::create($db, shape('title' => 'child'));
+            await Models\DbtRefreshPost::create(shape('title' => 'child'), $db);
 
         await $post->children()->attach($db, keyset[$child->id]);
 

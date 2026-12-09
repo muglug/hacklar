@@ -39,7 +39,7 @@ final class EloquentHasOneOfManyTest extends TestCase {
         });
 
         for ($i = 0; $i < 2; $i++) {
-            $user = await Models\DbtOoUser::create($db, shape());
+            $user = await Models\DbtOoUser::create(shape(), $db);
             await $user->latestLogin()->create(shape());
             await $user->latestLogin()->create(shape());
         }
@@ -54,7 +54,7 @@ final class EloquentHasOneOfManyTest extends TestCase {
     public async function testItGetsCorrectResultUsingAtLeastTwoAggregatesDistinctFromId(
     ): Awaitable<void> {
         $db = await integration_database();
-        $user = await Models\DbtOoUser::create($db, shape());
+        $user = await Models\DbtOoUser::create(shape(), $db);
         $latestState = await $user->states()->create(shape(
             'state' => 'state',
             'type' => 'type',

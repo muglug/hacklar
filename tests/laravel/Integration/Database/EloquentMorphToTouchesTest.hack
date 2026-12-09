@@ -20,7 +20,7 @@ use type Hacklar\Test\Laravel\TestCase;
 final class EloquentMorphToTouchesTest extends TestCase {
     public async function testNotNull(): Awaitable<void> {
         $db = await integration_database();
-        await Models\DbtMoPost::create($db, shape());
+        await Models\DbtMoPost::create(shape(), $db);
         $post = await Models\DbtMoPost::query($db)->firstOrFail();
         $comment = (new Models\DbtMoAttachment($db))->attachableRelation()
             ->associate(new Models\DbtMoAttachmentAttachablePost($post));
@@ -40,7 +40,7 @@ final class EloquentMorphToTouchesTest extends TestCase {
     public async function testNull(): Awaitable<void> {
         $db = await integration_database();
         $db->enableQueryLog();
-        await Models\DbtMoAttachment::create($db, shape());
+        await Models\DbtMoAttachment::create(shape(), $db);
 
         // The insert and its two reads; no parent to touch.
         self::assertCount(3, $db->getQueryLog());

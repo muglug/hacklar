@@ -60,8 +60,8 @@ final class AfterQueryTest extends TestCase {
 
     public async function testAfterQueryOnEloquentBuilder(): Awaitable<void> {
         $db = await self::database();
-        await Models\DbtAqUser::create($db, shape());
-        await Models\DbtAqUser::create($db, shape());
+        await Models\DbtAqUser::create(shape(), $db);
+        await Models\DbtAqUser::create(shape(), $db);
 
         $afterQueryIds = new Ref(vec[]);
         $users = await Models\DbtAqUser::query($db)
@@ -85,8 +85,8 @@ final class AfterQueryTest extends TestCase {
 
     public async function testAfterQueryOnEloquentCursor(): Awaitable<void> {
         $db = await self::database();
-        await Models\DbtAqUser::create($db, shape());
-        await Models\DbtAqUser::create($db, shape());
+        await Models\DbtAqUser::create(shape(), $db);
+        await Models\DbtAqUser::create(shape(), $db);
 
         $afterQueryIds = new Ref(vec[]);
         $cursor = Models\DbtAqUser::query($db)
@@ -110,9 +110,9 @@ final class AfterQueryTest extends TestCase {
     public async function testAfterQueryHookOnBelongsToManyRelationship(
     ): Awaitable<void> {
         $db = await self::database();
-        $user = await Models\DbtAqUser::create($db, shape());
-        $firstPost = await Models\DbtAqPost::create($db, shape());
-        $secondPost = await Models\DbtAqPost::create($db, shape());
+        $user = await Models\DbtAqUser::create(shape(), $db);
+        $firstPost = await Models\DbtAqPost::create(shape(), $db);
+        $secondPost = await Models\DbtAqPost::create(shape(), $db);
         await $user->posts()->attach($db, keyset[$firstPost->id]);
         await $user->posts()->attach($db, keyset[$secondPost->id]);
 
@@ -141,11 +141,11 @@ final class AfterQueryTest extends TestCase {
     public async function testAfterQueryHookOnHasManyThroughRelationship(
     ): Awaitable<void> {
         $db = await self::database();
-        $user = await Models\DbtAqUser::create($db, shape());
+        $user = await Models\DbtAqUser::create(shape(), $db);
         $team =
-            await Models\DbtAqTeam::create($db, shape('owner_id' => $user->id));
-        await Models\DbtAqUser::create($db, shape('team_id' => $team->id));
-        await Models\DbtAqUser::create($db, shape('team_id' => $team->id));
+            await Models\DbtAqTeam::create(shape('owner_id' => $user->id), $db);
+        await Models\DbtAqUser::create(shape('team_id' => $team->id), $db);
+        await Models\DbtAqUser::create(shape('team_id' => $team->id), $db);
 
         $afterQueryIds = new Ref(vec[]);
         $teamMates = await $user->teamMates()
@@ -170,8 +170,8 @@ final class AfterQueryTest extends TestCase {
     public async function testAfterQueryOnEloquentBuilderCanAlterReturnedResult(
     ): Awaitable<void> {
         $db = await self::database();
-        $firstUser = await Models\DbtAqUser::create($db, shape());
-        $secondUser = await Models\DbtAqUser::create($db, shape());
+        $firstUser = await Models\DbtAqUser::create(shape(), $db);
+        $secondUser = await Models\DbtAqUser::create(shape(), $db);
 
         $users = await Models\DbtAqUser::query($db)
             ->afterQuery($users ==> vec[C\firstx($users)])
@@ -188,8 +188,8 @@ final class AfterQueryTest extends TestCase {
             $remaining[] = $user->id;
         self::assertSame(vec[$secondUser->id], $remaining);
 
-        $firstPost = await Models\DbtAqPost::create($db, shape());
-        $secondPost = await Models\DbtAqPost::create($db, shape());
+        $firstPost = await Models\DbtAqPost::create(shape(), $db);
+        $secondPost = await Models\DbtAqPost::create(shape(), $db);
         await $firstUser->posts()
             ->attach($db, keyset[$firstPost->id, $secondPost->id]);
         $posts = await $firstUser->posts()
@@ -198,10 +198,10 @@ final class AfterQueryTest extends TestCase {
         self::assertSame(vec[$secondPost->id], Vec\map($posts, $p ==> $p->id));
 
         $team = await Models\DbtAqTeam::create(
-            $db,
             shape('owner_id' => $firstUser->id),
+            $db,
         );
-        await Models\DbtAqUser::create($db, shape('team_id' => $team->id));
+        await Models\DbtAqUser::create(shape('team_id' => $team->id), $db);
         $teamMates = await $firstUser->teamMates()
             ->afterQuery($_teamMates ==> vec[])
             ->get();

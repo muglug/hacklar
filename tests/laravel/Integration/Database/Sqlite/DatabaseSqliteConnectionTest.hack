@@ -48,13 +48,16 @@ final class DatabaseSqliteConnectionTest extends TestCase {
                 $table->json('json_col')->nullable();
             },
         );
-        await Models\DbtJsonRow::insertMany($db, vec[
-            shape('json_col' => '{"foo":{"bar":["baz"]}}'),
-            shape('json_col' => '{"foo":{"bar":false}}'),
-            shape('json_col' => '{"foo":{}}'),
-            shape('json_col' => '{"foo":[{"bar":"bar"},{"baz":"baz"}]}'),
-            shape('json_col' => '{"bar":null}'),
-        ]);
+        await Models\DbtJsonRow::insertMany(
+            vec[
+                shape('json_col' => '{"foo":{"bar":["baz"]}}'),
+                shape('json_col' => '{"foo":{"bar":false}}'),
+                shape('json_col' => '{"foo":{}}'),
+                shape('json_col' => '{"foo":[{"bar":"bar"},{"baz":"baz"}]}'),
+                shape('json_col' => '{"bar":null}'),
+            ],
+            $db,
+        );
         return $db;
     }
 }

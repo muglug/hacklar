@@ -39,7 +39,7 @@ final class DatabaseEloquentBuilderCreateOrFirstTest extends TestCase {
     public async function testCreateOrFirstMethodRetrievesExistingRecord(
     ): Awaitable<void> {
         $db = await relation_database();
-        await Models\RelTag::create($db, shape('id' => 1, 'name' => 'foo'));
+        await Models\RelTag::create(shape('id' => 1, 'name' => 'foo'), $db);
 
         $tag = await Models\RelTag::query($db)
             ->createOrFirst(shape('id' => 1, 'name' => 'foo'));
@@ -52,7 +52,7 @@ final class DatabaseEloquentBuilderCreateOrFirstTest extends TestCase {
     public async function testCreateOrFirstRethrowsViolationsOfOtherRows(
     ): Awaitable<void> {
         $db = await relation_database();
-        await Models\RelTag::create($db, shape('id' => 1, 'name' => 'foo'));
+        await Models\RelTag::create(shape('id' => 1, 'name' => 'foo'), $db);
 
         await self::assertThrowsAsync(
             \Illuminate\Database\UniqueConstraintViolationException::class,
@@ -90,8 +90,8 @@ final class DatabaseEloquentBuilderCreateOrFirstTest extends TestCase {
 
     public async function testFromQueryHydratesModels(): Awaitable<void> {
         $db = await relation_database();
-        await Models\RelTag::create($db, shape('id' => 1, 'name' => 'foo'));
-        await Models\RelTag::create($db, shape('id' => 2, 'name' => 'bar'));
+        await Models\RelTag::create(shape('id' => 1, 'name' => 'foo'), $db);
+        await Models\RelTag::create(shape('id' => 2, 'name' => 'bar'), $db);
 
         $tags = await Models\RelTag::query($db)
             ->fromQuery(Sql::raw('SELECT * FROM rel_tags WHERE id = 2'));

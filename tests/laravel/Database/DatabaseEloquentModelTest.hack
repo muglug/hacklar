@@ -365,7 +365,7 @@ final class DatabaseEloquentModelTest extends TestCase {
 
     public async function testSaveOrIgnore(): Awaitable<void> {
         $db = await relation_database();
-        await Models\RelTag::create($db, shape('id' => 1, 'name' => 'First'));
+        await Models\RelTag::create(shape('id' => 1, 'name' => 'First'), $db);
 
         $duplicate = new Models\RelTag($db, shape('id' => 1, 'name' => 'Dup'));
         self::assertFalse(await $duplicate->saveOrIgnore());
@@ -412,8 +412,8 @@ final class DatabaseEloquentModelTest extends TestCase {
     public async function testStaticQueriesUseTheResolvedConnection(
     ): Awaitable<void> {
         $db = await eloquent_database();
-        await Models\RelTag::create($db, shape('id' => 1, 'name' => 'One'));
-        await Models\RelTag::create($db, shape('id' => 2, 'name' => 'Two'));
+        await Models\RelTag::create(shape('id' => 1, 'name' => 'One'), $db);
+        await Models\RelTag::create(shape('id' => 2, 'name' => 'Two'), $db);
         self::assertSame(2, C\count(await Models\RelTag::all()));
         self::assertSame(2, await Models\RelTag::query()->count());
         self::assertSame(2, await Models\RelTag::on('default')->count());
@@ -443,8 +443,8 @@ final class DatabaseEloquentModelTest extends TestCase {
     public async function testRefreshReloadsSavedAttributes(): Awaitable<void> {
         $db = await relation_database();
         $tag = await Models\RelTag::create(
-            $db,
             shape('id' => 1, 'name' => 'Stored'),
+            $db,
         );
         await $db->execute(
             \Hacklar\Sql::raw("UPDATE rel_tags SET name = 'Changed'"),
@@ -458,12 +458,15 @@ final class DatabaseEloquentModelTest extends TestCase {
     private static async function user(
         \Hacklar\Executor $db,
     ): Awaitable<Models\RelUser> {
-        return await Models\RelUser::create($db, shape(
-            'id' => 1,
-            'email' => 'user1@example.com',
-            'country_id' => 0,
-            'position_id' => 0,
-        ));
+        return await Models\RelUser::create(
+            shape(
+                'id' => 1,
+                'email' => 'user1@example.com',
+                'country_id' => 0,
+                'position_id' => 0,
+            ),
+            $db,
+        );
     }
 }
 

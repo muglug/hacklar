@@ -21,8 +21,8 @@ final class DatabaseEloquentBelongsToManySyncReturnValueTypeTest
     extends TestCase {
     private static async function seedData(Connection $db): Awaitable<void> {
         await Models\DbtOfUser::create(
-            $db,
             shape('id' => 1, 'email' => 'taylorotwell@gmail.com'),
+            $db,
         );
         await Models\DbtSvArticle::query($db)->insert(vec[
             shape(

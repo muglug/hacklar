@@ -203,7 +203,7 @@ async function model_timestamp_tests(): Awaitable<void> {
             await $user->touch(),
             'Touch persists an update without other changes',
         );
-        $persisted = await TimestampedUser::find($db, 1);
+        $persisted = await TimestampedUser::find(1, $db);
         invariant(
             $persisted is nonnull &&
                 $persisted->getAttribute(#bio) === $initial &&
@@ -369,10 +369,13 @@ async function relation_timestamped_updates(
     await $db->execute(Hacklar\Sql::raw(
         'CREATE TEMPORARY TABLE posts (id BIGINT PRIMARY KEY, user_id BIGINT NOT NULL, title VARCHAR(200) NOT NULL, rating DOUBLE, metadata TEXT)',
     ));
-    await Models\Posts::insertMany($db, vec[
-        shape('id' => 1, 'user_id' => 1, 'title' => 'First'),
-        shape('id' => 2, 'user_id' => 2, 'title' => 'Second'),
-    ]);
+    await Models\Posts::insertMany(
+        vec[
+            shape('id' => 1, 'user_id' => 1, 'title' => 'First'),
+            shape('id' => 2, 'user_id' => 2, 'title' => 'Second'),
+        ],
+        $db,
+    );
     $related = new TimestampedPost($db);
     $relation = new HasMany<
         Models\PostsFields,

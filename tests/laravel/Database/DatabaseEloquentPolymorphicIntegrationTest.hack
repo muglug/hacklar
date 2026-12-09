@@ -223,12 +223,15 @@ final class DatabaseEloquentPolymorphicIntegrationTest extends TestCase {
     ): Awaitable<void> {
         $db = await integration_database();
         $post = await self::createPost($db);
-        await Models\DbtPiComment::insert($db, shape(
-            'commentable_id' => $post->id,
-            'commentable_type' => 'other',
-            'body' => 'foo',
-            'user_id' => 1,
-        ));
+        await Models\DbtPiComment::insert(
+            shape(
+                'commentable_id' => $post->id,
+                'commentable_type' => 'other',
+                'body' => 'foo',
+                'user_id' => 1,
+            ),
+            $db,
+        );
 
         $comment = await $post->commentsRelation()
             ->firstOrCreate(self::attributes($post), shape('user_id' => 1));
@@ -321,16 +324,16 @@ final class DatabaseEloquentPolymorphicIntegrationTest extends TestCase {
         Connection $db,
     ): Awaitable<Models\DbtPiPost> {
         return Models\DbtPiPost::create(
-            $db,
             shape('user_id' => 1, 'title' => 'Title', 'body' => 'Body'),
+            $db,
         );
     }
 
     private static async function seed(): Awaitable<Connection> {
         $db = await integration_database();
         $taylor = await Models\DbtPiUser::create(
-            $db,
             shape('id' => 1, 'email' => 'taylorotwell@gmail.com'),
+            $db,
         );
         $post = await $taylor->posts()
             ->create(shape('title' => 'A title', 'body' => 'A body'));

@@ -31,8 +31,8 @@ final class EloquentStrictLoadingTest extends TestCase {
     public async function testStrictModeThrowsAnExceptionOnLazyLoading(
     ): Awaitable<void> {
         $db = await self::strict();
-        await Models\DbtSlModel1::create($db, shape());
-        await Models\DbtSlModel1::create($db, shape());
+        await Models\DbtSlModel1::create(shape(), $db);
+        await Models\DbtSlModel1::create(shape(), $db);
         $models = await Models\DbtSlModel1::query($db)->get();
 
         await self::expectViolation(
@@ -45,7 +45,7 @@ final class EloquentStrictLoadingTest extends TestCase {
     public async function testStrictModeDoesntThrowAnExceptionOnLazyLoadingWithSingleModel(
     ): Awaitable<void> {
         $db = await self::strict();
-        await Models\DbtSlModel1::create($db, shape());
+        await Models\DbtSlModel1::create(shape(), $db);
         $models = await Models\DbtSlModel1::query($db)->get();
 
         self::assertSame(
@@ -61,7 +61,7 @@ final class EloquentStrictLoadingTest extends TestCase {
     public async function testStrictModeDoesntThrowAnExceptionOnAttributes(
     ): Awaitable<void> {
         $db = await self::strict();
-        await Models\DbtSlModel1::create($db, shape());
+        await Models\DbtSlModel1::create(shape(), $db);
         $models = await self::lenient(
             () ==> Models\DbtSlModel1::query($db)->select(#id)->get(),
         );
@@ -72,8 +72,8 @@ final class EloquentStrictLoadingTest extends TestCase {
     public async function testStrictModeDoesntThrowAnExceptionOnEagerLoading(
     ): Awaitable<void> {
         $db = await self::strict();
-        await Models\DbtSlModel1::create($db, shape());
-        await Models\DbtSlModel1::create($db, shape());
+        await Models\DbtSlModel1::create(shape(), $db);
+        await Models\DbtSlModel1::create(shape(), $db);
         $models = await Models\DbtSlModel1::query($db)
             ->with(Models\DbtSlModel1Relations::modelTwos)
             ->get();
@@ -91,8 +91,8 @@ final class EloquentStrictLoadingTest extends TestCase {
     public async function testStrictModeDoesntThrowAnExceptionOnLazyEagerLoading(
     ): Awaitable<void> {
         $db = await self::strict();
-        await Models\DbtSlModel1::create($db, shape());
-        await Models\DbtSlModel1::create($db, shape());
+        await Models\DbtSlModel1::create(shape(), $db);
+        await Models\DbtSlModel1::create(shape(), $db);
         $models = await Models\DbtSlModel1::query($db)->get();
         await (new \Illuminate\Database\Eloquent\Collection($models))
             ->load(Models\DbtSlModel1Relations::modelTwos);
@@ -110,8 +110,8 @@ final class EloquentStrictLoadingTest extends TestCase {
     public async function testStrictModeDoesntThrowAnExceptionOnSingleModelLoading(
     ): Awaitable<void> {
         $db = await self::strict();
-        $model = await Models\DbtSlModel1::create($db, shape());
-        $model = await Models\DbtSlModel1::findOrFail($db, $model->id);
+        $model = await Models\DbtSlModel1::create(shape(), $db);
+        $model = await Models\DbtSlModel1::findOrFail($model->id, $db);
 
         self::assertSame(
             vec[],
@@ -126,14 +126,14 @@ final class EloquentStrictLoadingTest extends TestCase {
     public async function testStrictModeThrowsAnExceptionOnLazyLoadingInRelations(
     ): Awaitable<void> {
         $db = await self::strict();
-        $model1 = await Models\DbtSlModel1::create($db, shape());
+        $model1 = await Models\DbtSlModel1::create(shape(), $db);
         await Models\DbtSlModel2::create(
-            $db,
             shape('model_1_id' => $model1->id),
+            $db,
         );
         await Models\DbtSlModel2::create(
-            $db,
             shape('model_1_id' => $model1->id),
+            $db,
         );
         $models = await Models\DbtSlModel1::query($db)
             ->with(Models\DbtSlModel1Relations::modelTwos)
@@ -157,8 +157,8 @@ final class EloquentStrictLoadingTest extends TestCase {
             },
         );
         try {
-            await Models\DbtSlModel1::create($db, shape());
-            await Models\DbtSlModel1::create($db, shape());
+            await Models\DbtSlModel1::create(shape(), $db);
+            await Models\DbtSlModel1::create(shape(), $db);
             $models = await Models\DbtSlModel1::query($db)->get();
             await $models[0]->getRelationValue(
                 Models\DbtSlModel1Relations::modelTwos,
@@ -177,8 +177,8 @@ final class EloquentStrictLoadingTest extends TestCase {
     public async function testStrictModeWithOverriddenHandlerOnLazyLoading(
     ): Awaitable<void> {
         $db = await self::strict();
-        await SlModelWithCustomHandler::create($db, shape());
-        await SlModelWithCustomHandler::create($db, shape());
+        await SlModelWithCustomHandler::create(shape(), $db);
+        await SlModelWithCustomHandler::create(shape(), $db);
         $models = await SlModelWithCustomHandler::query($db)->get();
 
         $message = null;
@@ -218,7 +218,7 @@ final class EloquentStrictLoadingTest extends TestCase {
     public async function testStrictModeDoesntThrowAnExceptionOnRecentlyCreatedModel(
     ): Awaitable<void> {
         $db = await self::strict();
-        $model1 = await Models\DbtSlModel1::create($db, shape());
+        $model1 = await Models\DbtSlModel1::create(shape(), $db);
 
         self::assertSame(
             vec[],
@@ -233,7 +233,7 @@ final class EloquentStrictLoadingTest extends TestCase {
     public async function testStrictModeThrowsAnExceptionOnLazyLoadingWithCursor(
     ): Awaitable<void> {
         $db = await self::strict();
-        await Models\DbtSlModel1::create($db, shape());
+        await Models\DbtSlModel1::create(shape(), $db);
 
         await self::expectViolation(async () ==> {
             foreach (Models\DbtSlModel1::query($db)->cursor() await as $model) {

@@ -19,22 +19,31 @@ async function model_relationship_tests(): Awaitable<void> {
         await $db->execute(Hacklar\Sql::raw(
             'CREATE TEMPORARY TABLE posts (id BIGINT PRIMARY KEY, user_id BIGINT NOT NULL, title VARCHAR(200) NOT NULL, rating DOUBLE, metadata TEXT)',
         ));
-        $owner = await Models\Users::create($db, shape(
-            'id' => 1,
-            'name' => 'Ada',
-            'email' => 'related@example.test',
-        ));
-        $post = await Models\Posts::create($db, shape(
-            'id' => 1,
-            'user_id' => 1,
-            'title' => 'First',
-            'rating' => 1.0,
-        ));
-        $orphan = await Models\Posts::create($db, shape(
-            'id' => 2,
-            'user_id' => 99,
-            'title' => 'Unmatched',
-        ));
+        $owner = await Models\Users::create(
+            shape(
+                'id' => 1,
+                'name' => 'Ada',
+                'email' => 'related@example.test',
+            ),
+            $db,
+        );
+        $post = await Models\Posts::create(
+            shape(
+                'id' => 1,
+                'user_id' => 1,
+                'title' => 'First',
+                'rating' => 1.0,
+            ),
+            $db,
+        );
+        $orphan = await Models\Posts::create(
+            shape(
+                'id' => 2,
+                'user_id' => 99,
+                'title' => 'Unmatched',
+            ),
+            $db,
+        );
 
         $author = Models\PostsRelations::author;
         invariant(
@@ -120,12 +129,15 @@ async function model_relationship_tests(): Awaitable<void> {
             'Hydration starts with an empty relation cache',
         );
 
-        await Models\Posts::insert($db, shape(
-            'id' => 3,
-            'user_id' => 1,
-            'title' => 'Highest rated',
-            'rating' => 5.0,
-        ));
+        await Models\Posts::insert(
+            shape(
+                'id' => 3,
+                'user_id' => 1,
+                'title' => 'Highest rated',
+                'rating' => 5.0,
+            ),
+            $db,
+        );
         $owner->unsetRelation($posts);
         $refreshed = await $owner->refresh();
         invariant(
@@ -290,65 +302,75 @@ function belongs_to_relation_writes(
 async function one_of_many_relationships(
     Hacklar\Executor $connection,
 ): Awaitable<void> {
-    await Models\Users::insertMany($connection, vec[
-        shape('id' => 80, 'name' => 'Rated', 'email' => 'rated@example.test'),
-        shape(
-            'id' => 81,
-            'name' => 'Unrated',
-            'email' => 'unrated@example.test',
-        ),
-    ]);
-    await Models\Posts::insertMany($connection, vec[
-        shape(
-            'id' => 80,
-            'user_id' => 80,
-            'title' => 'First low',
-            'rating' => 1.0,
-            'metadata' => null,
-        ),
-        shape(
-            'id' => 81,
-            'user_id' => 80,
-            'title' => 'Second low',
-            'rating' => 1.0,
-            'metadata' => null,
-        ),
-        shape(
-            'id' => 82,
-            'user_id' => 80,
-            'title' => 'Middle',
-            'rating' => 4.0,
-            'metadata' => 'tier-middle',
-        ),
-        shape(
-            'id' => 83,
-            'user_id' => 80,
-            'title' => 'First high',
-            'rating' => 5.0,
-            'metadata' => null,
-        ),
-        shape(
-            'id' => 84,
-            'user_id' => 80,
-            'title' => 'Second high',
-            'rating' => 5.0,
-            'metadata' => 'rated',
-        ),
-        shape(
-            'id' => 85,
-            'user_id' => 80,
-            'title' => 'Unrated with rated',
-            'rating' => null,
-            'metadata' => null,
-        ),
-        shape(
-            'id' => 86,
-            'user_id' => 81,
-            'title' => 'Unrated alone',
-            'rating' => null,
-            'metadata' => null,
-        ),
-    ]);
+    await Models\Users::insertMany(
+        vec[
+            shape(
+                'id' => 80,
+                'name' => 'Rated',
+                'email' => 'rated@example.test',
+            ),
+            shape(
+                'id' => 81,
+                'name' => 'Unrated',
+                'email' => 'unrated@example.test',
+            ),
+        ],
+        $connection,
+    );
+    await Models\Posts::insertMany(
+        vec[
+            shape(
+                'id' => 80,
+                'user_id' => 80,
+                'title' => 'First low',
+                'rating' => 1.0,
+                'metadata' => null,
+            ),
+            shape(
+                'id' => 81,
+                'user_id' => 80,
+                'title' => 'Second low',
+                'rating' => 1.0,
+                'metadata' => null,
+            ),
+            shape(
+                'id' => 82,
+                'user_id' => 80,
+                'title' => 'Middle',
+                'rating' => 4.0,
+                'metadata' => 'tier-middle',
+            ),
+            shape(
+                'id' => 83,
+                'user_id' => 80,
+                'title' => 'First high',
+                'rating' => 5.0,
+                'metadata' => null,
+            ),
+            shape(
+                'id' => 84,
+                'user_id' => 80,
+                'title' => 'Second high',
+                'rating' => 5.0,
+                'metadata' => 'rated',
+            ),
+            shape(
+                'id' => 85,
+                'user_id' => 80,
+                'title' => 'Unrated with rated',
+                'rating' => null,
+                'metadata' => null,
+            ),
+            shape(
+                'id' => 86,
+                'user_id' => 81,
+                'title' => 'Unrated alone',
+                'rating' => null,
+                'metadata' => null,
+            ),
+        ],
+        $connection,
+    );
     $db = new EagerQueryCounter($connection);
     $parent = await Models\Users::query($db)->findOrFail(80);
     $unrated = await Models\Users::query($db)->findOrFail(81);
@@ -547,52 +569,68 @@ async function polymorphic_relationship_loads(
     await $connection->execute(Hacklar\Sql::raw(
         'CREATE TEMPORARY TABLE note_links (note_id BIGINT NOT NULL, linked_type VARCHAR(40) NOT NULL, linked_id BIGINT NOT NULL, PRIMARY KEY (note_id, linked_type, linked_id))',
     ));
-    await Models\Users::insert($connection, shape(
-        'id' => 101,
-        'name' => 'Member',
-        'email' => 'morph-member@example.test',
-    ));
-    await Models\Posts::insert($connection, shape(
-        'id' => 101,
-        'user_id' => 101,
-        'title' => 'Post',
-    ));
-    await Models\Notes::insertMany($connection, vec[
+    await Models\Users::insert(
         shape(
-            'id' => 1,
-            'body' => 'post',
-            'subject_type' => 'post',
-            'subject_id' => 101,
+            'id' => 101,
+            'name' => 'Member',
+            'email' => 'morph-member@example.test',
         ),
+        $connection,
+    );
+    await Models\Posts::insert(
         shape(
-            'id' => 2,
-            'body' => 'member',
-            'subject_type' => 'member',
-            'subject_id' => 101,
+            'id' => 101,
+            'user_id' => 101,
+            'title' => 'Post',
         ),
-        shape(
-            'id' => 3,
-            'body' => 'same post',
-            'subject_type' => 'post',
-            'subject_id' => 101,
-        ),
-        shape(
-            'id' => 4,
-            'body' => 'orphan',
-            'subject_type' => 'post',
-            'subject_id' => 199,
-        ),
-        shape(
-            'id' => 5,
-            'body' => 'empty',
-            'subject_type' => null,
-            'subject_id' => null,
-        ),
-    ]);
-    await Models\NoteLinks::insertMany($connection, vec[
-        shape('note_id' => 1, 'linked_type' => 'post', 'linked_id' => 101),
-        shape('note_id' => 2, 'linked_type' => 'member', 'linked_id' => 101),
-    ]);
+        $connection,
+    );
+    await Models\Notes::insertMany(
+        vec[
+            shape(
+                'id' => 1,
+                'body' => 'post',
+                'subject_type' => 'post',
+                'subject_id' => 101,
+            ),
+            shape(
+                'id' => 2,
+                'body' => 'member',
+                'subject_type' => 'member',
+                'subject_id' => 101,
+            ),
+            shape(
+                'id' => 3,
+                'body' => 'same post',
+                'subject_type' => 'post',
+                'subject_id' => 101,
+            ),
+            shape(
+                'id' => 4,
+                'body' => 'orphan',
+                'subject_type' => 'post',
+                'subject_id' => 199,
+            ),
+            shape(
+                'id' => 5,
+                'body' => 'empty',
+                'subject_type' => null,
+                'subject_id' => null,
+            ),
+        ],
+        $connection,
+    );
+    await Models\NoteLinks::insertMany(
+        vec[
+            shape('note_id' => 1, 'linked_type' => 'post', 'linked_id' => 101),
+            shape(
+                'note_id' => 2,
+                'linked_type' => 'member',
+                'linked_id' => 101,
+            ),
+        ],
+        $connection,
+    );
 
     $db = new EagerQueryCounter($connection);
     $subject = Models\NotesRelations::subject;
@@ -695,70 +733,76 @@ async function polymorphic_relationship_loads(
 
 async function polymorphic_one_of_many(EagerQueryCounter $db): Awaitable<void> {
     $post = await Models\Posts::create(
-        $db,
         shape('id' => 170, 'user_id' => 101, 'title' => 'Ranked morph'),
+        $db,
     );
-    $member = await Models\Users::create($db, shape(
-        'id' => 170,
-        'name' => 'Ranked morph',
-        'email' => 'ranked-morph@example.test',
-    ));
-    await Models\Notes::insertMany($db, vec[
+    $member = await Models\Users::create(
         shape(
-            'id' => 319,
-            'body' => 'aaa-foreign',
-            'subject_type' => 'member',
-            'subject_id' => 170,
+            'id' => 170,
+            'name' => 'Ranked morph',
+            'email' => 'ranked-morph@example.test',
         ),
-        shape(
-            'id' => 320,
-            'body' => 'alpha',
-            'subject_type' => 'post',
-            'subject_id' => 170,
-        ),
-        shape(
-            'id' => 321,
-            'body' => 'alpha',
-            'subject_type' => 'post',
-            'subject_id' => 170,
-        ),
-        shape(
-            'id' => 322,
-            'body' => 'middle',
-            'subject_type' => 'post',
-            'subject_id' => 170,
-        ),
-        shape(
-            'id' => 323,
-            'body' => 'omega',
-            'subject_type' => 'post',
-            'subject_id' => 170,
-        ),
-        shape(
-            'id' => 324,
-            'body' => 'omega',
-            'subject_type' => 'post',
-            'subject_id' => 170,
-        ),
-        shape(
-            'id' => 325,
-            'body' => 'zz-hidden',
-            'subject_type' => 'post',
-            'subject_id' => 170,
-        ),
-        shape(
-            'id' => 326,
-            'body' => 'zzz-foreign',
-            'subject_type' => 'member',
-            'subject_id' => 170,
-        ),
-        shape(
-            'id' => 327,
-            'body' => 'zzzz-other-key',
-            'subject_type' => 'post',
-            'subject_id' => 171,
-        ),
-    ]);
+        $db,
+    );
+    await Models\Notes::insertMany(
+        vec[
+            shape(
+                'id' => 319,
+                'body' => 'aaa-foreign',
+                'subject_type' => 'member',
+                'subject_id' => 170,
+            ),
+            shape(
+                'id' => 320,
+                'body' => 'alpha',
+                'subject_type' => 'post',
+                'subject_id' => 170,
+            ),
+            shape(
+                'id' => 321,
+                'body' => 'alpha',
+                'subject_type' => 'post',
+                'subject_id' => 170,
+            ),
+            shape(
+                'id' => 322,
+                'body' => 'middle',
+                'subject_type' => 'post',
+                'subject_id' => 170,
+            ),
+            shape(
+                'id' => 323,
+                'body' => 'omega',
+                'subject_type' => 'post',
+                'subject_id' => 170,
+            ),
+            shape(
+                'id' => 324,
+                'body' => 'omega',
+                'subject_type' => 'post',
+                'subject_id' => 170,
+            ),
+            shape(
+                'id' => 325,
+                'body' => 'zz-hidden',
+                'subject_type' => 'post',
+                'subject_id' => 170,
+            ),
+            shape(
+                'id' => 326,
+                'body' => 'zzz-foreign',
+                'subject_type' => 'member',
+                'subject_id' => 170,
+            ),
+            shape(
+                'id' => 327,
+                'body' => 'zzzz-other-key',
+                'subject_type' => 'post',
+                'subject_id' => 171,
+            ),
+        ],
+        $db,
+    );
     $registered = Models\Notes::getAllGlobalScopes();
     $calls = new \HH\Lib\Ref(0);
     Models\Notes::addGlobalScope('rank-visible', $query ==> {
@@ -866,8 +910,8 @@ async function polymorphic_one_of_many(EagerQueryCounter $db): Awaitable<void> {
             await $latest->save(),
             'A ranked result uses normal whole-model save',
         );
-        $stored = await Models\Notes::findOrFail($db, 324);
-        $competing = await Models\Notes::findOrFail($db, 326);
+        $stored = await Models\Notes::findOrFail(324, $db);
+        $competing = await Models\Notes::findOrFail(326, $db);
         invariant(
             $stored->body === 'edited winner' &&
                 $stored->subject_type === 'post' &&
@@ -965,7 +1009,7 @@ async function reverse_morph_relations(
         'Saving a related child performs a model insert',
     );
     $moved = await $relation->save($made);
-    $stored = await Models\Notes::findOrFail($db, 201);
+    $stored = await Models\Notes::findOrFail(201, $db);
     invariant(
         $moved is nonnull &&
             \spl_object_hash($moved) === \spl_object_hash($made) &&
@@ -1158,7 +1202,7 @@ async function direct_morph_to_relation(
                 \spl_object_hash($target),
         'Association replaces the type and caches the exact target even when IDs overlap',
     );
-    $stored = await Models\Notes::findOrFail($db, $note->id);
+    $stored = await Models\Notes::findOrFail($note->id, $db);
     invariant($stored->subject_type === 'post', 'Association waits for save');
     invariant(await $note->save(), 'Saving persists the association');
     await $stored->refresh();
@@ -1208,7 +1252,7 @@ async function direct_morph_to_relation(
         await $new->save(),
         'An inserted child persists its associated pair',
     );
-    $loaded = await Models\Notes::findOrFail($db, 6);
+    $loaded = await Models\Notes::findOrFail(6, $db);
     invariant(
         (await $loaded->subject()) is Models\NotesSubjectPost,
         'Legacy async relation still resolves after insert',
@@ -1260,11 +1304,14 @@ async function direct_morph_to_relation(
 async function builder_relationship_loads(
     Hacklar\Executor $db,
 ): Awaitable<void> {
-    await Models\Users::insert($db, shape(
-        'id' => 2,
-        'name' => 'No posts',
-        'email' => 'no-posts@example.test',
-    ));
+    await Models\Users::insert(
+        shape(
+            'id' => 2,
+            'name' => 'No posts',
+            'email' => 'no-posts@example.test',
+        ),
+        $db,
+    );
     $db = new EagerQueryCounter($db);
     $author = Models\PostsRelations::author;
     $query = Models\Posts::query($db)->orderBy(#id)->with($author, $author);

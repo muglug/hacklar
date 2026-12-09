@@ -260,26 +260,29 @@ class DbtSvArticle extends \Illuminate\Database\Eloquent\Model<DbtSvArticleField
 
     <<__NeedsConcrete>>
     public static async function create(
-        Hacklar\Executor $db,
         DbtSvArticleInsert $attributes,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<DbtSvArticle> {
-        $model = new static($db, $attributes);
+        $model = new static(
+            ($db ?? static::resolveConnection(static::connectionFor())),
+            $attributes,
+        );
         await $model->save();
         return $model;
     }
 
     <<__NeedsConcrete>>
     public static function find(
-        Hacklar\Executor $db,
         string $id,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<?DbtSvArticle> {
         return static::query($db)->find($id);
     }
 
     <<__NeedsConcrete>>
     public static function findOrFail(
-        Hacklar\Executor $db,
         string $id,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<DbtSvArticle> {
         return static::query($db)->findOrFail($id);
     }
@@ -372,8 +375,8 @@ class DbtSvArticle extends \Illuminate\Database\Eloquent\Model<DbtSvArticleField
 
     <<__NeedsConcrete>>
     public static function findRow(
-        Hacklar\Executor $db,
         string $id,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<?DbtSvArticleRow> {
         return Hacklar\EloquentRows::first(
             static::query($db)->where(#id, $id),
@@ -418,38 +421,45 @@ class DbtSvArticle extends \Illuminate\Database\Eloquent\Model<DbtSvArticleField
         );
     }
 
+    <<__NeedsConcrete>>
     public static function insert(
-        Hacklar\Executor $db,
         DbtSvArticleInsert $row,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<int> {
         return Hacklar\Writes::insert(
-            $db,
+            ($db ?? static::resolveConnection(static::connectionFor())),
             DbtSvArticleQuery::TABLE,
             vec[self::fields($row)],
         );
     }
 
+    <<__NeedsConcrete>>
     public static function insertMany(
-        Hacklar\Executor $db,
         vec<DbtSvArticleInsert> $rows,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<int> {
         $values = vec[];
         foreach ($rows as $row)
             $values[] = self::fields($row);
-        return Hacklar\Writes::insert($db, DbtSvArticleQuery::TABLE, $values);
+        return Hacklar\Writes::insert(
+            ($db ?? static::resolveConnection(static::connectionFor())),
+            DbtSvArticleQuery::TABLE,
+            $values,
+        );
     }
 
+    <<__NeedsConcrete>>
     public static function upsert(
-        Hacklar\Executor $db,
         DbtSvArticleInsert $row,
         DbtSvArticleUpdate $changes,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<int> {
         $update = Hacklar\Writes::fields(
             Shapes::toDict($changes),
             DbtSvArticleQuery::UPDATE_FIELDS,
         );
         return Hacklar\Writes::insert(
-            $db,
+            ($db ?? static::resolveConnection(static::connectionFor())),
             DbtSvArticleQuery::TABLE,
             vec[self::fields($row)],
             $update,
@@ -458,14 +468,17 @@ class DbtSvArticle extends \Illuminate\Database\Eloquent\Model<DbtSvArticleField
 
     <<__NeedsConcrete>>
     public static async function upsertMany(
-        Hacklar\Executor $db,
         vec<DbtSvArticleInsert> $rows,
         vec<\Hacklar\UpsertColumn<DbtSvArticleFields>> $uniqueBy,
         ?vec<\Hacklar\UpsertColumn<DbtSvArticleFields>> $update = null,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<int> {
         if (\HH\Lib\C\is_empty($rows)) return 0;
-        return await (new static($db))->newModelQuery()
-            ->upsert($rows, $uniqueBy, $update);
+        return await (
+            new static((
+                $db ?? static::resolveConnection(static::connectionFor())
+            ))
+        )->newModelQuery()->upsert($rows, $uniqueBy, $update);
     }
 
     public async function upsertRowsForQuery(

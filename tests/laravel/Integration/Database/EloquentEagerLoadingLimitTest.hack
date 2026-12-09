@@ -76,18 +76,24 @@ final class EloquentEagerLoadingLimitTest extends TestCase {
     private static async function seeded(): Awaitable<Connection> {
         $db = await \Hacklar\Test\Laravel\Database\relation_database();
         foreach (vec[1, 2] as $id)
-            await Models\RelUser::create($db, shape(
-                'id' => $id,
-                'email' => 'user'.$id.'@example.com',
-                'country_id' => 0,
-                'position_id' => 0,
-            ));
+            await Models\RelUser::create(
+                shape(
+                    'id' => $id,
+                    'email' => 'user'.$id.'@example.com',
+                    'country_id' => 0,
+                    'position_id' => 0,
+                ),
+                $db,
+            );
         foreach (vec[1, 2, 3, 4, 5, 6] as $id)
-            await Models\RelPost::create($db, shape(
-                'id' => $id,
-                'user_id' => $id <= 3 ? 1 : 2,
-                'title' => 'Post',
-            ));
+            await Models\RelPost::create(
+                shape(
+                    'id' => $id,
+                    'user_id' => $id <= 3 ? 1 : 2,
+                    'title' => 'Post',
+                ),
+                $db,
+            );
         return $db;
     }
 }

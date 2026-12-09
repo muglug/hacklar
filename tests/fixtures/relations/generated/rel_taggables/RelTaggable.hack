@@ -286,30 +286,33 @@ class RelTaggable extends \Illuminate\Database\Eloquent\Relations\MorphPivot<Rel
 
     <<__NeedsConcrete>>
     public static async function create(
-        Hacklar\Executor $db,
         RelTaggableInsert $attributes,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<RelTaggable> {
-        $model = new static($db, $attributes);
+        $model = new static(
+            ($db ?? static::resolveConnection(static::connectionFor())),
+            $attributes,
+        );
         await $model->save();
         return $model;
     }
 
     <<__NeedsConcrete>>
     public static function find(
-        Hacklar\Executor $db,
         int $tag_id,
         string $taggable_type,
         int $taggable_id,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<?RelTaggable> {
         return static::query($db)->find($tag_id, $taggable_type, $taggable_id);
     }
 
     <<__NeedsConcrete>>
     public static function findOrFail(
-        Hacklar\Executor $db,
         int $tag_id,
         string $taggable_type,
         int $taggable_id,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<RelTaggable> {
         return static::query($db)->findOrFail(
             $tag_id,
@@ -392,10 +395,10 @@ class RelTaggable extends \Illuminate\Database\Eloquent\Relations\MorphPivot<Rel
 
     <<__NeedsConcrete>>
     public static function findRow(
-        Hacklar\Executor $db,
         int $tag_id,
         string $taggable_type,
         int $taggable_id,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<?RelTaggableRow> {
         return Hacklar\EloquentRows::first(
             static::query($db)->where(#tag_id, $tag_id)
@@ -458,25 +461,31 @@ class RelTaggable extends \Illuminate\Database\Eloquent\Relations\MorphPivot<Rel
         );
     }
 
+    <<__NeedsConcrete>>
     public static function insert(
-        Hacklar\Executor $db,
         RelTaggableInsert $row,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<int> {
         return Hacklar\Writes::insert(
-            $db,
+            ($db ?? static::resolveConnection(static::connectionFor())),
             RelTaggableQuery::TABLE,
             vec[self::fields($row)],
         );
     }
 
+    <<__NeedsConcrete>>
     public static function insertMany(
-        Hacklar\Executor $db,
         vec<RelTaggableInsert> $rows,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<int> {
         $values = vec[];
         foreach ($rows as $row)
             $values[] = self::fields($row);
-        return Hacklar\Writes::insert($db, RelTaggableQuery::TABLE, $values);
+        return Hacklar\Writes::insert(
+            ($db ?? static::resolveConnection(static::connectionFor())),
+            RelTaggableQuery::TABLE,
+            $values,
+        );
     }
 
     <<__Override>>

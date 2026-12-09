@@ -21,11 +21,16 @@ final class EloquentModelStringCastingTest extends TestCase {
     public async function testSavingCastedAttributesToDatabase(
     ): Awaitable<void> {
         $db = await integration_database();
-        $model = await StringCasts::create($db, shape(
-            'array_attributes' => self::json(dict['key1' => 'value1']),
-            'json_attributes' => self::json(dict['json_key' => 'json_value']),
-            'object_attributes' => self::json(dict['json_key' => 'json_value']),
-        ));
+        $model = await StringCasts::create(
+            shape(
+                'array_attributes' => self::json(dict['key1' => 'value1']),
+                'json_attributes' =>
+                    self::json(dict['json_key' => 'json_value']),
+                'object_attributes' =>
+                    self::json(dict['json_key' => 'json_value']),
+            ),
+            $db,
+        );
 
         self::assertSame(
             '{"key1":"value1"}',
@@ -57,11 +62,14 @@ final class EloquentModelStringCastingTest extends TestCase {
     public async function testSavingCastedEmptyAttributesToDatabase(
     ): Awaitable<void> {
         $db = await integration_database();
-        $model = await StringCasts::create($db, shape(
-            'array_attributes' => '[]',
-            'json_attributes' => '[]',
-            'object_attributes' => '[]',
-        ));
+        $model = await StringCasts::create(
+            shape(
+                'array_attributes' => '[]',
+                'json_attributes' => '[]',
+                'object_attributes' => '[]',
+            ),
+            $db,
+        );
 
         self::assertSame('[]', $model->getOriginal(#array_attributes));
         $array = $model->toArray();

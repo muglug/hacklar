@@ -25,8 +25,8 @@ final class DatabaseEloquentTimestampsTest extends TestCase {
         $db = await integration_database();
         $before = \time();
         $user = await Models\DbtTsUser::create(
-            $db,
             shape('email' => 'test@test.com'),
+            $db,
         );
         $after = \time();
 
@@ -38,8 +38,8 @@ final class DatabaseEloquentTimestampsTest extends TestCase {
         $db = await integration_database();
         $before = \time();
         $user = await Models\DbtTsUserCreated::create(
-            $db,
             shape('email' => 'test@test.com'),
+            $db,
         );
         $after = \time();
 
@@ -53,8 +53,8 @@ final class DatabaseEloquentTimestampsTest extends TestCase {
         $db = await integration_database();
         $before = \time();
         $user = await Models\DbtTsUserUpdated::create(
-            $db,
             shape('email' => 'test@test.com'),
+            $db,
         );
         $after = \time();
 
@@ -109,8 +109,8 @@ final class DatabaseEloquentTimestampsTest extends TestCase {
     ): Awaitable<void> {
         $db = await integration_database();
         $user = await Models\DbtTsUser::create(
-            $db,
             shape('email' => 'foo@example.com'),
+            $db,
         );
 
         $user->timestamps = true;

@@ -61,12 +61,15 @@ final class EloquentHasOneIsTest extends TestCase {
 
     private static async function seed(): Awaitable<Connection> {
         $db = await relation_database();
-        $user = await Models\RelUser::create($db, shape(
-            'id' => 1,
-            'email' => 'taylor@laravel.com',
-            'country_id' => 0,
-            'position_id' => 0,
-        ));
+        $user = await Models\RelUser::create(
+            shape(
+                'id' => 1,
+                'email' => 'taylor@laravel.com',
+                'country_id' => 0,
+                'position_id' => 0,
+            ),
+            $db,
+        );
         await $user->contract()->create(shape('id' => 1, 'title' => 'A'));
         return $db;
     }

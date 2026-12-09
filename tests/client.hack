@@ -571,7 +571,7 @@ async function feature_client_tests(): Awaitable<void> {
         );
         $ability = new Hacklar\Ability<string, int>(
             async ($user, $id) ==> {
-                $model = await \App\Models\Users::find($client->db, $id);
+                $model = await \App\Models\Users::find($id, $client->db);
                 return
                     $model is nonnull && $user === $model->getAttribute(#name)
                         ? null

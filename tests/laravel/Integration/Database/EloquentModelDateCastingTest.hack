@@ -38,10 +38,13 @@ final class EloquentModelDateCastingTest extends TestCase {
 
     public async function testDatesAreCustomCastable(): Awaitable<void> {
         $db = await self::database();
-        $user = await DbtDcTestModel1::create($db, shape(
-            'date_field' => '2019-10-01',
-            'datetime_field' => '2019-10-01 10:15:20',
-        ));
+        $user = await DbtDcTestModel1::create(
+            shape(
+                'date_field' => '2019-10-01',
+                'datetime_field' => '2019-10-01 10:15:20',
+            ),
+            $db,
+        );
 
         self::assertSame('2019-10', $user->toArray()['date_field'] ?? null);
         self::assertSame(
@@ -59,12 +62,15 @@ final class EloquentModelDateCastingTest extends TestCase {
                 $bindings->value = $query->bindings;
         });
 
-        await DbtDcTestModel1::create($db, shape(
-            'date_field' => '2019-10-01',
-            'datetime_field' => '2019-10-01 10:15:20',
-            'immutable_date_field' => '2019-10-01',
-            'immutable_datetime_field' => '2019-10-01 10:15',
-        ));
+        await DbtDcTestModel1::create(
+            shape(
+                'date_field' => '2019-10-01',
+                'datetime_field' => '2019-10-01 10:15:20',
+                'immutable_date_field' => '2019-10-01',
+                'immutable_datetime_field' => '2019-10-01 10:15',
+            ),
+            $db,
+        );
 
         self::assertSame(
             vec[
@@ -79,12 +85,15 @@ final class EloquentModelDateCastingTest extends TestCase {
 
     public async function testDatesFormattedArrayAndJson(): Awaitable<void> {
         $db = await self::database();
-        $user = await DbtDcTestModel1::create($db, shape(
-            'date_field' => '2019-10-01',
-            'datetime_field' => '2019-10-01 10:15:20',
-            'immutable_date_field' => '2019-10-01',
-            'immutable_datetime_field' => '2019-10-01 10:15',
-        ));
+        $user = await DbtDcTestModel1::create(
+            shape(
+                'date_field' => '2019-10-01',
+                'datetime_field' => '2019-10-01 10:15:20',
+                'immutable_date_field' => '2019-10-01',
+                'immutable_datetime_field' => '2019-10-01 10:15',
+            ),
+            $db,
+        );
 
         $expected = dict[
             'date_field' => '2019-10',
@@ -100,12 +109,15 @@ final class EloquentModelDateCastingTest extends TestCase {
     public async function testCustomDateCastsAreComparedAsDatesForStringValues(
     ): Awaitable<void> {
         $db = await self::database();
-        $user = await DbtDcTestModel1::create($db, shape(
-            'date_field' => '2019-10-01',
-            'datetime_field' => '2019-10-01 10:15:20',
-            'immutable_date_field' => '2019-10-01',
-            'immutable_datetime_field' => '2019-10-01 10:15:20',
-        ));
+        $user = await DbtDcTestModel1::create(
+            shape(
+                'date_field' => '2019-10-01',
+                'datetime_field' => '2019-10-01 10:15:20',
+                'immutable_date_field' => '2019-10-01',
+                'immutable_datetime_field' => '2019-10-01 10:15:20',
+            ),
+            $db,
+        );
 
         $user->date_field = '2019-10-01';
         $user->datetime_field = '2019-10-01 10:15:20';
@@ -121,12 +133,15 @@ final class EloquentModelDateCastingTest extends TestCase {
 
     public async function testDatesCanBeSerializedToArray(): Awaitable<void> {
         $db = await self::database();
-        $user = await DbtDcTestModel2::create($db, shape(
-            'date_field' => '2019-10-01',
-            'datetime_field' => '2019-10-01 10:15:20',
-            'immutable_date_field' => '2019-10-01',
-            'immutable_datetime_field' => '2019-10-01 10:15:20',
-        ));
+        $user = await DbtDcTestModel2::create(
+            shape(
+                'date_field' => '2019-10-01',
+                'datetime_field' => '2019-10-01 10:15:20',
+                'immutable_date_field' => '2019-10-01',
+                'immutable_datetime_field' => '2019-10-01 10:15:20',
+            ),
+            $db,
+        );
 
         self::assertSame(vec['created_at', null], $user->getDates());
         await $user->refresh();

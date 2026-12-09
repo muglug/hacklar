@@ -111,16 +111,22 @@ final class EloquentMorphLazyEagerLoadingTest extends TestCase {
         await $db->execute(Sql::raw(
             'CREATE TABLE notes (id BIGINT PRIMARY KEY, body TEXT NOT NULL, subject_type VARCHAR(40), subject_id BIGINT)',
         ));
-        await Models\Users::create($db, shape(
-            'id' => 1,
-            'name' => 'Ada',
-            'email' => 'ada@example.test',
-        ));
-        await Models\Posts::create($db, shape(
-            'id' => 1,
-            'user_id' => 1,
-            'title' => 'First',
-        ));
+        await Models\Users::create(
+            shape(
+                'id' => 1,
+                'name' => 'Ada',
+                'email' => 'ada@example.test',
+            ),
+            $db,
+        );
+        await Models\Posts::create(
+            shape(
+                'id' => 1,
+                'user_id' => 1,
+                'title' => 'First',
+            ),
+            $db,
+        );
         foreach (
             vec[tuple(1, 'post'), tuple(2, 'member')] as list($id, $type)
         ) {

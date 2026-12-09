@@ -40,36 +40,39 @@ async function query_builder_tests(): Awaitable<void> {
         'CREATE TEMPORARY TABLE posts (id BIGINT PRIMARY KEY, user_id BIGINT NOT NULL, title VARCHAR(255) NOT NULL, rating DOUBLE, metadata TEXT)',
     ));
     // bio holds timestamps so the date-based wheres have text to compare.
-    await Models\Users::insertMany($db, vec[
-        shape(
-            'id' => 1,
-            'name' => 'Ada',
-            'email' => 'ada@example.org',
-            'bio' => '2024-03-05 10:20:30',
-            'score' => 20,
-        ),
-        shape(
-            'id' => 2,
-            'name' => 'Bea',
-            'email' => 'bea@example.org',
-            'bio' => '2099-01-01 00:00:00',
-            'score' => 0,
-        ),
-        shape(
-            'id' => 3,
-            'name' => 'Cy',
-            'email' => 'Cy',
-            'bio' => null,
-            'score' => 0,
-        ),
-        shape(
-            'id' => 4,
-            'name' => 'Dee',
-            'email' => 'dee@example.org',
-            'bio' => '2000-12-25 08:00:00',
-            'score' => 5,
-        ),
-    ]);
+    await Models\Users::insertMany(
+        vec[
+            shape(
+                'id' => 1,
+                'name' => 'Ada',
+                'email' => 'ada@example.org',
+                'bio' => '2024-03-05 10:20:30',
+                'score' => 20,
+            ),
+            shape(
+                'id' => 2,
+                'name' => 'Bea',
+                'email' => 'bea@example.org',
+                'bio' => '2099-01-01 00:00:00',
+                'score' => 0,
+            ),
+            shape(
+                'id' => 3,
+                'name' => 'Cy',
+                'email' => 'Cy',
+                'bio' => null,
+                'score' => 0,
+            ),
+            shape(
+                'id' => 4,
+                'name' => 'Dee',
+                'email' => 'dee@example.org',
+                'bio' => '2000-12-25 08:00:00',
+                'score' => 5,
+            ),
+        ],
+        $db,
+    );
     $q = () ==> Models\Users::query($db);
 
     // OR follows SQL precedence: a and b or c and d.
@@ -255,15 +258,18 @@ async function query_builder_tests(): Awaitable<void> {
         'orWhereNone',
     );
 
-    await Models\Posts::insertMany($db, vec[
-        shape(
-            'id' => 1,
-            'user_id' => 1,
-            'title' => 'Hello',
-            'rating' => null,
-            'metadata' => null,
-        ),
-    ]);
+    await Models\Posts::insertMany(
+        vec[
+            shape(
+                'id' => 1,
+                'user_id' => 1,
+                'title' => 'Hello',
+                'rating' => null,
+                'metadata' => null,
+            ),
+        ],
+        $db,
+    );
     $hello = Models\Posts::query($db)->where(#title, 'Hello');
     $missing = Models\Posts::query($db)->where(#title, 'Missing');
     await expect_ids(
@@ -538,22 +544,25 @@ async function query_builder_round_two(Hacklar\Executor $db): Awaitable<void> {
         'orWhereIntegerNotInRaw',
     );
 
-    await Models\Posts::insertMany($db, vec[
-        shape(
-            'id' => 2,
-            'user_id' => 1,
-            'title' => 'Tagged',
-            'rating' => null,
-            'metadata' => '{"tags":["a","b"],"meta":{"k":1}}',
-        ),
-        shape(
-            'id' => 3,
-            'user_id' => 2,
-            'title' => 'Other',
-            'rating' => null,
-            'metadata' => '{"tags":["c"]}',
-        ),
-    ]);
+    await Models\Posts::insertMany(
+        vec[
+            shape(
+                'id' => 2,
+                'user_id' => 1,
+                'title' => 'Tagged',
+                'rating' => null,
+                'metadata' => '{"tags":["a","b"],"meta":{"k":1}}',
+            ),
+            shape(
+                'id' => 3,
+                'user_id' => 2,
+                'title' => 'Other',
+                'rating' => null,
+                'metadata' => '{"tags":["c"]}',
+            ),
+        ],
+        $db,
+    );
     invariant(
         await post_ids(
             $p()->where(#id, 1)

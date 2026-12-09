@@ -113,7 +113,7 @@ final class DatabaseEloquentHasManyThroughIntegrationTest extends TestCase {
     ): Awaitable<void> {
         $db = await self::seedData();
         await self::seedDataExtended($db);
-        $country = await Models\RelCountry::find($db, 2);
+        $country = await Models\RelCountry::find(2, $db);
         invariant($country is nonnull, 'Seeded country');
 
         $post = await $country->posts()->findOrNew(5);
@@ -163,7 +163,7 @@ final class DatabaseEloquentHasManyThroughIntegrationTest extends TestCase {
     public async function testChunkReturnsCorrectModels(): Awaitable<void> {
         $db = await self::seedData();
         await self::seedDataExtended($db);
-        $country = await Models\RelCountry::find($db, 2);
+        $country = await Models\RelCountry::find(2, $db);
         invariant($country is nonnull, 'Seeded country');
 
         $chunks = new Ref(0);
@@ -181,7 +181,7 @@ final class DatabaseEloquentHasManyThroughIntegrationTest extends TestCase {
     public async function testChunkMapReturnsCorrectModels(): Awaitable<void> {
         $db = await self::seedData();
         await self::seedDataExtended($db);
-        $country = await Models\RelCountry::find($db, 2);
+        $country = await Models\RelCountry::find(2, $db);
         invariant($country is nonnull, 'Seeded country');
 
         $posts = await $country->posts()
@@ -203,7 +203,7 @@ final class DatabaseEloquentHasManyThroughIntegrationTest extends TestCase {
     public async function testChunkById(): Awaitable<void> {
         $db = await self::seedData();
         await self::seedDataExtended($db);
-        $country = await Models\RelCountry::find($db, 2);
+        $country = await Models\RelCountry::find(2, $db);
         invariant($country is nonnull, 'Seeded country');
 
         $i = new Ref(0);
@@ -225,7 +225,7 @@ final class DatabaseEloquentHasManyThroughIntegrationTest extends TestCase {
     public async function testCursorReturnsCorrectModels(): Awaitable<void> {
         $db = await self::seedData();
         await self::seedDataExtended($db);
-        $country = await Models\RelCountry::find($db, 2);
+        $country = await Models\RelCountry::find(2, $db);
         invariant($country is nonnull, 'Seeded country');
 
         $titles = vec[];
@@ -242,7 +242,7 @@ final class DatabaseEloquentHasManyThroughIntegrationTest extends TestCase {
     public async function testEachReturnsCorrectModels(): Awaitable<void> {
         $db = await self::seedData();
         await self::seedDataExtended($db);
-        $country = await Models\RelCountry::find($db, 2);
+        $country = await Models\RelCountry::find(2, $db);
         invariant($country is nonnull, 'Seeded country');
 
         $seen = new Ref(0);
@@ -260,7 +260,7 @@ final class DatabaseEloquentHasManyThroughIntegrationTest extends TestCase {
     public async function testEachByIdReturnsCorrectModels(): Awaitable<void> {
         $db = await self::seedData();
         await self::seedDataExtended($db);
-        $country = await Models\RelCountry::find($db, 2);
+        $country = await Models\RelCountry::find(2, $db);
         invariant($country is nonnull, 'Seeded country');
 
         $ids = new Ref(vec[]);
@@ -278,7 +278,7 @@ final class DatabaseEloquentHasManyThroughIntegrationTest extends TestCase {
     public async function testLazyReturnsCorrectModels(): Awaitable<void> {
         $db = await self::seedData();
         await self::seedDataExtended($db);
-        $country = await Models\RelCountry::find($db, 2);
+        $country = await Models\RelCountry::find(2, $db);
         invariant($country is nonnull, 'Seeded country');
 
         $seen = 0;
@@ -295,7 +295,7 @@ final class DatabaseEloquentHasManyThroughIntegrationTest extends TestCase {
     public async function testLazyById(): Awaitable<void> {
         $db = await self::seedData();
         await self::seedDataExtended($db);
-        $country = await Models\RelCountry::find($db, 2);
+        $country = await Models\RelCountry::find(2, $db);
         invariant($country is nonnull, 'Seeded country');
 
         $i = 0;
@@ -380,8 +380,8 @@ final class DatabaseEloquentHasManyThroughIntegrationTest extends TestCase {
         string $shortname,
     ): Awaitable<Models\RelCountry> {
         return await Models\RelCountry::create(
-            $db,
             shape('id' => $id, 'name' => $name, 'shortname' => $shortname),
+            $db,
         );
     }
 
@@ -391,12 +391,15 @@ final class DatabaseEloquentHasManyThroughIntegrationTest extends TestCase {
         int $country,
         string $email,
     ): Awaitable<Models\RelUser> {
-        return await Models\RelUser::create($db, shape(
-            'id' => $id,
-            'email' => $email,
-            'country_id' => $country,
-            'position_id' => 0,
-        ));
+        return await Models\RelUser::create(
+            shape(
+                'id' => $id,
+                'email' => $email,
+                'country_id' => $country,
+                'position_id' => 0,
+            ),
+            $db,
+        );
     }
 
     private static async function seedData(): Awaitable<Connection> {

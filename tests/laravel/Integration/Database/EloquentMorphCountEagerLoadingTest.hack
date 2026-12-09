@@ -84,8 +84,8 @@ final class EloquentMorphCountEagerLoadingTest extends TestCase {
 
     private static async function seed(): Awaitable<Connection> {
         $db = await integration_database();
-        $post = await Models\DbtMoPost::create($db, shape());
-        $video = await Models\DbtMoVideo::create($db, shape());
+        $post = await Models\DbtMoPost::create(shape(), $db);
+        $video = await Models\DbtMoVideo::create(shape(), $db);
         await (new Models\DbtMoLike($db))->post()->associate($post)->save();
         await (new Models\DbtMoLike($db))->post()->associate($post)->save();
         await (new Models\DbtMoView($db))->video()->associate($video)->save();

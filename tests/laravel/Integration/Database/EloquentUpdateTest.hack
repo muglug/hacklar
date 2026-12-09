@@ -28,8 +28,8 @@ final class EloquentUpdateTest extends TestCase {
     public async function testBasicUpdate(): Awaitable<void> {
         $db = await integration_database();
         await Models\DbtUpdate1::create(
-            $db,
             shape('name' => 'x', 'title' => 'Ms.'),
+            $db,
         );
 
         await Models\DbtUpdate1::query($db)->where(#title, 'Ms.')->delete();
@@ -40,7 +40,7 @@ final class EloquentUpdateTest extends TestCase {
     public async function testUpdateWithLimitsAndOrders(): Awaitable<void> {
         $db = await integration_database();
         for ($i = 1; $i <= 10; $i++) {
-            await Models\DbtUpdate1::create($db, shape());
+            await Models\DbtUpdate1::create(shape(), $db);
         }
 
         await Models\DbtUpdate1::query($db)
@@ -61,10 +61,10 @@ final class EloquentUpdateTest extends TestCase {
     public async function testUpdatedAtWithJoins(): Awaitable<void> {
         $db = await integration_database();
         await Models\DbtUpdate1::create(
-            $db,
             shape('name' => 'Abdul', 'title' => 'Mr.'),
+            $db,
         );
-        await Models\DbtUpdate2::create($db, shape('name' => 'x'));
+        await Models\DbtUpdate2::create(shape('name' => 'x'), $db);
 
         await Models\DbtUpdate2::query($db)
             ->join(
@@ -108,10 +108,10 @@ final class EloquentUpdateTest extends TestCase {
     public async function testSoftDeleteWithJoins(): Awaitable<void> {
         $db = await integration_database();
         await Models\DbtUpdate1::create(
-            $db,
             shape('name' => 'x', 'title' => 'Mr.'),
+            $db,
         );
-        await Models\DbtUpdate2::create($db, shape('name' => 'x'));
+        await Models\DbtUpdate2::create(shape('name' => 'x'), $db);
 
         await Models\DbtUpdate2::query($db)
             ->join(
@@ -125,8 +125,8 @@ final class EloquentUpdateTest extends TestCase {
 
     public async function testIncrement(): Awaitable<void> {
         $db = await integration_database();
-        await Models\DbtUpdate3::create($db, shape('counter' => 0));
-        $deleted = await Models\DbtUpdate3::create($db, shape('counter' => 0));
+        await Models\DbtUpdate3::create(shape('counter' => 0), $db);
+        $deleted = await Models\DbtUpdate3::create(shape('counter' => 0), $db);
         await $deleted->delete();
 
         await Models\DbtUpdate3::query($db)->increment(#counter);
@@ -143,7 +143,7 @@ final class EloquentUpdateTest extends TestCase {
     ): Awaitable<void> {
         $db = await integration_database();
         $deletedModel =
-            await Models\DbtUpdate3::create($db, shape('counter' => 0));
+            await Models\DbtUpdate3::create(shape('counter' => 0), $db);
         await $deletedModel->delete();
 
         await $deletedModel->increment(#counter);
@@ -158,8 +158,8 @@ final class EloquentUpdateTest extends TestCase {
     public async function testUpdateSyncsPrevious(): Awaitable<void> {
         $db = await integration_database();
         $model = await Models\DbtUpdate1::create(
-            $db,
             shape('name' => 'x', 'title' => 'Ms.'),
+            $db,
         );
 
         await $model->update(shape('title' => 'Dr.'));
@@ -173,8 +173,8 @@ final class EloquentUpdateTest extends TestCase {
     public async function testSaveSyncsPrevious(): Awaitable<void> {
         $db = await integration_database();
         $model = await Models\DbtUpdate1::create(
-            $db,
             shape('name' => 'x', 'title' => 'Ms.'),
+            $db,
         );
 
         $model->title = 'Dr.';
@@ -188,7 +188,7 @@ final class EloquentUpdateTest extends TestCase {
 
     public async function testIncrementSyncsPrevious(): Awaitable<void> {
         $db = await integration_database();
-        $model = await Models\DbtUpdate3::create($db, shape('counter' => 0));
+        $model = await Models\DbtUpdate3::create(shape('counter' => 0), $db);
 
         await $model->increment(#counter);
 
@@ -296,8 +296,8 @@ final class EloquentUpdateTest extends TestCase {
     ): Awaitable<void> {
         $db = await integration_database();
         $post = await Models\DbtUpdate4::create(
-            $db,
             shape('views' => 10, 'likes' => 5, 'name' => 'Original'),
+            $db,
         );
 
         $post->name = 'Changed';
@@ -331,8 +331,8 @@ final class EloquentUpdateTest extends TestCase {
         int $likes,
     ): Awaitable<Models\DbtUpdate4> {
         return Models\DbtUpdate4::create(
-            $db,
             shape('views' => $views, 'likes' => $likes),
+            $db,
         );
     }
 }

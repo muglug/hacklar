@@ -31,11 +31,11 @@ final class EloquentMassPrunableTest extends TestCase {
     public async function testPrunesRecords(): Awaitable<void> {
         $db = await eloquent_database();
         await Models\ElePrunable::insertMany(
-            $db,
             Vec\map(
                 Vec\range(1, 500),
                 $id ==> shape('id' => $id, 'name' => 'foo'),
             ),
+            $db,
         );
         $events = new \HH\Lib\Ref(vec<int>[]);
         $count = await (new MassPrunableTestModel($db))
@@ -50,12 +50,12 @@ final class EloquentMassPrunableTest extends TestCase {
     public async function testPrunesSoftDeletedRecords(): Awaitable<void> {
         $db = await eloquent_database();
         await Models\EleSoftPrunable::insertMany(
-            $db,
             Vec\map(
                 Vec\range(1, 500),
                 $id ==>
                     shape('id' => $id, 'deleted_at' => '2024-01-01 00:00:00'),
             ),
+            $db,
         );
         $events = new \HH\Lib\Ref(vec<int>[]);
         $count = await (new MassPrunableSoftDeleteTestModel($db))

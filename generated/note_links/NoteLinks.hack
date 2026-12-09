@@ -282,30 +282,33 @@ class NoteLinks extends \Illuminate\Database\Eloquent\Relations\MorphPivot<NoteL
 
     <<__NeedsConcrete>>
     public static async function create(
-        Hacklar\Executor $db,
         NoteLinksInsert $attributes,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<NoteLinks> {
-        $model = new static($db, $attributes);
+        $model = new static(
+            ($db ?? static::resolveConnection(static::connectionFor())),
+            $attributes,
+        );
         await $model->save();
         return $model;
     }
 
     <<__NeedsConcrete>>
     public static function find(
-        Hacklar\Executor $db,
         int $note_id,
         string $linked_type,
         int $linked_id,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<?NoteLinks> {
         return static::query($db)->find($note_id, $linked_type, $linked_id);
     }
 
     <<__NeedsConcrete>>
     public static function findOrFail(
-        Hacklar\Executor $db,
         int $note_id,
         string $linked_type,
         int $linked_id,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<NoteLinks> {
         return
             static::query($db)->findOrFail($note_id, $linked_type, $linked_id);
@@ -381,10 +384,10 @@ class NoteLinks extends \Illuminate\Database\Eloquent\Relations\MorphPivot<NoteL
 
     <<__NeedsConcrete>>
     public static function findRow(
-        Hacklar\Executor $db,
         int $note_id,
         string $linked_type,
         int $linked_id,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<?NoteLinksRow> {
         return Hacklar\EloquentRows::first(
             static::query($db)->where(#note_id, $note_id)
@@ -447,25 +450,31 @@ class NoteLinks extends \Illuminate\Database\Eloquent\Relations\MorphPivot<NoteL
         );
     }
 
+    <<__NeedsConcrete>>
     public static function insert(
-        Hacklar\Executor $db,
         NoteLinksInsert $row,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<int> {
         return Hacklar\Writes::insert(
-            $db,
+            ($db ?? static::resolveConnection(static::connectionFor())),
             NoteLinksQuery::TABLE,
             vec[self::fields($row)],
         );
     }
 
+    <<__NeedsConcrete>>
     public static function insertMany(
-        Hacklar\Executor $db,
         vec<NoteLinksInsert> $rows,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<int> {
         $values = vec[];
         foreach ($rows as $row)
             $values[] = self::fields($row);
-        return Hacklar\Writes::insert($db, NoteLinksQuery::TABLE, $values);
+        return Hacklar\Writes::insert(
+            ($db ?? static::resolveConnection(static::connectionFor())),
+            NoteLinksQuery::TABLE,
+            $values,
+        );
     }
 
     <<__Override>>

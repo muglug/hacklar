@@ -1007,8 +1007,8 @@ final class EloquentBelongsToManyTest extends TestCase {
         int $id,
     ): Awaitable<Models\RelPost> {
         return await Models\RelPost::create(
-            $db,
             shape('id' => $id, 'user_id' => 1, 'title' => 'Post '.$id),
+            $db,
         );
     }
 
@@ -1018,8 +1018,8 @@ final class EloquentBelongsToManyTest extends TestCase {
         string $name,
     ): Awaitable<Models\RelTag> {
         return await Models\RelTag::create(
-            $db,
             shape('id' => $id, 'name' => $name),
+            $db,
         );
     }
 
@@ -1030,8 +1030,8 @@ final class EloquentBelongsToManyTest extends TestCase {
         ?string $flag,
     ): Awaitable<void> {
         await Models\RelPostTag::insert(
-            $db,
             shape('post_id' => $post, 'tag_id' => $tag, 'flag' => $flag),
+            $db,
         );
     }
 

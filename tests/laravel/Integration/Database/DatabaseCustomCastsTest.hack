@@ -55,7 +55,7 @@ final class DatabaseCustomCastsTest extends TestCase {
         $model->setStringable(new Stringable('Taylor'));
         await $model->save();
 
-        $model = (await CastItem::find($db, 1)) as CastItem;
+        $model = (await CastItem::find(1, $db)) as CastItem;
         self::assertSame(
             dict['name' => 'Taylor'],
             $model->arrayObject()->toArray(),
@@ -69,7 +69,7 @@ final class DatabaseCustomCastsTest extends TestCase {
         $model->setArrayObject($object);
         await $model->save();
 
-        $model = (await CastItem::find($db, 1)) as CastItem;
+        $model = (await CastItem::find(1, $db)) as CastItem;
         self::assertEquals(
             dict[
                 'name' => 'Taylor',
@@ -87,7 +87,7 @@ final class DatabaseCustomCastsTest extends TestCase {
         $model->id = 2;
         await $model->save();
 
-        $model = (await CastItem::find($db, 2)) as CastItem;
+        $model = (await CastItem::find(2, $db)) as CastItem;
         self::assertCount(0, $model->arrayObject());
         self::assertCount(0, $model->collection());
         self::assertSame('', $model->stringable()->toString());
@@ -119,7 +119,7 @@ final class DatabaseCustomCastsTest extends TestCase {
         $model->setEmbedding(vec[0.5, -1.25, 3.0]);
         await $model->save();
 
-        $model = (await CastItem::find($db, 4)) as CastItem;
+        $model = (await CastItem::find(4, $db)) as CastItem;
         self::assertSame('Taylor', $model->fluent()->get('name'));
         self::assertSame('laravel.com', $model->uri()->host());
         self::assertSame(vec[0.5, -1.25, 3.0], $model->embedding());

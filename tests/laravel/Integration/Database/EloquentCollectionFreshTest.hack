@@ -14,10 +14,13 @@ use type Illuminate\Database\Eloquent\Collection as EloquentCollection;
 final class EloquentCollectionFreshTest extends TestCase {
     public async function testEloquentCollectionFresh(): Awaitable<void> {
         $db = await integration_database();
-        await Models\DbtFreshUser::insertMany($db, vec[
-            shape('email' => 'laravel@framework.com'),
-            shape('email' => 'laravel@laravel.com'),
-        ]);
+        await Models\DbtFreshUser::insertMany(
+            vec[
+                shape('email' => 'laravel@framework.com'),
+                shape('email' => 'laravel@laravel.com'),
+            ],
+            $db,
+        );
 
         $collection = new EloquentCollection(
             await Models\DbtFreshUser::query($db)->get(),
