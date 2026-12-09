@@ -9,7 +9,8 @@ use type Illuminate\Database\Eloquent\Relations\Relation;
 /**
  * Laravel's inverse() takes an optional relation name and guesses one from
  * the parent's class when it is missing. Here it takes the related model's
- * typed relation label, whose value type must accept the parent, so there
+ * relation label (a label of its relations enum), whose value type must
+ * accept the parent, so there
  * is nothing to guess. The label sets the relation on each model the
  * relation query returns.
  */
@@ -37,8 +38,10 @@ trait SupportsInverseRelations<
     private bool $inverseHooked = false;
 
     public function inverse<TValue super TParent>(
-        RelationLabel<TModel, TValue> $relation,
+        \HH\EnumClass\Label<TRelations, RelationLabel<TModel, TValue>>
+            $relation,
     ): this {
+        $relation = $this->getQuery()->relation($relation);
         $this->inverseRelationship = $relation->name();
         $this->inverseAssignment = (TModel $model, TParent $parent) ==> {
             $relation->assign($model, $parent);
@@ -54,7 +57,8 @@ trait SupportsInverseRelations<
     }
 
     public function chaperone<TValue super TParent>(
-        RelationLabel<TModel, TValue> $relation,
+        \HH\EnumClass\Label<TRelations, RelationLabel<TModel, TValue>>
+            $relation,
     ): this {
         return $this->inverse($relation);
     }

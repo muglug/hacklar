@@ -29,7 +29,7 @@ final class DatabaseEloquentInverseRelationHasManyTest extends TestCase {
         await self::posts($db, $user);
 
         $posts = await $user->posts()
-            ->inverse(Models\RelPost::relation(#user))
+            ->inverse(#user)
             ->getResults();
 
         self::assertCount(3, $posts);
@@ -46,7 +46,7 @@ final class DatabaseEloquentInverseRelationHasManyTest extends TestCase {
         await self::posts($db, $user);
 
         $relation = $user->posts()
-            ->inverse(Models\RelPost::relation(#user))
+            ->inverse(#user)
             ->withoutInverse();
         $posts = await $relation->getResults();
 
@@ -62,7 +62,7 @@ final class DatabaseEloquentInverseRelationHasManyTest extends TestCase {
         $user = await self::user($db);
 
         $posts = $user->posts()
-            ->inverse(Models\RelPost::relation(#user))
+            ->inverse(#user)
             ->makeMany(vec[
                 shape('id' => 1, 'title' => 'one'),
                 shape('id' => 2, 'title' => 'two'),
@@ -79,7 +79,7 @@ final class DatabaseEloquentInverseRelationHasManyTest extends TestCase {
         $user = await self::user($db);
 
         $posts = await $user->posts()
-            ->inverse(Models\RelPost::relation(#user))
+            ->inverse(#user)
             ->createMany(vec[
                 shape('id' => 1, 'title' => 'one'),
                 shape('id' => 2, 'title' => 'two'),
@@ -97,7 +97,7 @@ final class DatabaseEloquentInverseRelationHasManyTest extends TestCase {
         $user = await self::user($db);
 
         $posts = await $user->posts()
-            ->chaperone(Models\RelPost::relation(#user))
+            ->chaperone(#user)
             ->createManyQuietly(vec[shape('id' => 1, 'title' => 'one')]);
 
         self::assertSame($user, $posts[0]->getRelation(#user));
@@ -119,7 +119,7 @@ final class DatabaseEloquentInverseRelationHasManyTest extends TestCase {
         ];
 
         await $user->posts()
-            ->inverse(Models\RelPost::relation(#user))
+            ->inverse(#user)
             ->saveMany($posts);
 
         foreach ($posts as $post) {
@@ -135,7 +135,7 @@ final class DatabaseEloquentInverseRelationHasManyTest extends TestCase {
         self::assertSame(
             'user',
             $user->posts()
-                ->inverse(Models\RelPost::relation(#user))
+                ->inverse(#user)
                 ->getInverseRelationship(),
         );
         self::assertNull($user->posts()->getInverseRelationship());
