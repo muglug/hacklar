@@ -677,15 +677,15 @@ async function console_command_helpers(): Awaitable<void> {
     );
     try {
         $command->fail('Stopped');
-    } catch (\Hacklar\CommandFailed $failure) {
+    } catch (\Illuminate\Console\ManuallyFailedException $failure) {
         invariant(
             $failure->getMessage() === 'Stopped',
-            'fail throws CommandFailed',
+            'fail throws ManuallyFailedException',
         );
     }
     try {
         $command->fail();
-    } catch (\Hacklar\CommandFailed $failure) {
+    } catch (\Illuminate\Console\ManuallyFailedException $failure) {
         invariant(
             $failure->getMessage() === 'Command failed manually.',
             'fail has a default message',

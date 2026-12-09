@@ -34,7 +34,20 @@ final class Kernel implements KernelContract {
         private ?(function(vec<string>, int): Awaitable<void>) $terminator =
             null,
         private ?Application $app = null,
+        // Times command lifecycles, as Laravel's Carbon::now() does, so
+        // tests can freeze it; else the application's bound clock, else
+        // the monotonic system clock.
+        private ?\Hacklar\Clock $clock = null,
     ) {}
+
+    private function lifecycleClock(): ?\Hacklar\Clock {
+        $clock = $this->clock;
+        if ($clock is nonnull) return $clock;
+        $app = $this->app;
+        return $app is nonnull && $app->bound<\Hacklar\Clock>()
+            ? $app->get<\Hacklar\Clock>()
+            : null;
+    }
 
     public function bootstrap(): void {
         if ($this->bootstrapping) return;
@@ -74,8 +87,14 @@ final class Kernel implements KernelContract {
         vec<string> $input,
         ?OutputStyle $output = null,
     ): Awaitable<int> {
-        $this->commandStartedAt = new \DateTimeImmutable();
-        $this->commandStartedNs = \clock_gettime_ns(\CLOCK_MONOTONIC);
+        $clock = $this->lifecycleClock();
+        if ($clock is nonnull) {
+            $this->commandStartedAt = $clock->preciseNow();
+            $this->commandStartedNs = $clock->microseconds() * 1000;
+        } else {
+            $this->commandStartedAt = new \DateTimeImmutable();
+            $this->commandStartedNs = \clock_gettime_ns(\CLOCK_MONOTONIC);
+        }
         $run = () ==> {
             $this->bootstrap();
             return ($this->artisan as nonnull)->run($input, $output);
@@ -101,10 +120,11 @@ final class Kernel implements KernelContract {
         }
         $started = $this->commandStartedAt;
         if ($started is null) return;
-        $elapsed = (
-            \clock_gettime_ns(\CLOCK_MONOTONIC) - $this->commandStartedNs
-        ) /
-            1000000;
+        $clock = $this->lifecycleClock();
+        $nowNs = $clock is nonnull
+            ? $clock->microseconds() * 1000
+            : \clock_gettime_ns(\CLOCK_MONOTONIC);
+        $elapsed = ($nowNs - $this->commandStartedNs) / 1000000;
         foreach ($this->commandLifecycleDurationHandlers as $entry) {
             if ($elapsed > $entry['threshold'])
                 ($entry['handler'])($started, $input, $status);
