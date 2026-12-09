@@ -1,7 +1,6 @@
 namespace Illuminate\Queue\Middleware;
 
 // Skips a batched job whose batch has been cancelled.
-/* HAKANA_IGNORE[UnusedClass] Laravel API. */
 final class SkipIfBatchCancelled
     implements \HackCompat\Queue\QueueableMiddleware {
     // Hack-only: the settings a queued through() list carries.

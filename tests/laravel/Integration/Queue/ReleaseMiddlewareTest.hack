@@ -13,6 +13,13 @@ use type Hacklar\Test\Laravel\TestCase;
  * value, so the "UsingClosure" cases are left out. A job that ran is
  * settled by the queue rather than deleted by CallQueuedHandler, so it is
  * checked to be neither released nor deleted by the middleware.
+ *
+ * Left out (the "UsingClosure" cases; a SerializableClosure condition
+ * cannot be stored with the queued middleware):
+ * testJobIsReleasedWhenConditionIsTrueUsingClosure,
+ * testJobRunsWhenConditionIsFalseUsingClosure,
+ * testJobRunsWhenConditionIsTrueWithUnlessUsingClosure,
+ * testJobIsReleasedWhenConditionIsFalseWithUnlessUsingClosure.
  */
 final class ReleaseMiddlewareTest extends TestCase {
     public async function testJobIsReleasedWhenConditionIsTrue(

@@ -19,15 +19,35 @@ use type Hacklar\Test\Laravel\TestCase;
  *
  * Left out:
  * - testRetriesSingleJobByPushingItsRawPayloadWithOptions,
- *   testPassesQueueableOptionsToTheQueueWhenRetryingASingleJob and the
- *   retryUntil/RetryFor refresh cases: the stored delivery keeps its own
- *   options and its policy computes the retry window when it runs.
- * - The collection, lazy collection and missing-model cases: a failed
+ *   testPassesQueueableOptionsToTheQueueWhenRetryingASingleJob,
+ *   testRefreshesTheRetryUntilTimestampWhenTheJobDefinesRetryUntil and
+ *   testRefreshesTheRetryUntilTimestampWhenTheJobDefinesRetryForAttribute:
+ *   the stored delivery keeps its own options and its policy computes the
+ *   retry window when it runs.
+ * - The collection, lazy collection and missing-model cases
+ *   (testRetriesCollectionOfJobs,
+ *   testRetriesALazyCollectionOfJobsAndDoesNotResolveThemAllEagerly,
+ *   testItResetsAttemptsCountWhenRetryingACollectionOfJobs,
+ *   testRefreshesTheRetryUntilTimestampWhenRetryingACollectionOfJobs,
+ *   testDisplaysErrorWhenTheGivenIdResolvesToAnEmptyCollection,
+ *   testDisplaysErrorWhenTheGivenIdResolvesToAnEmptyLazyCollection,
+ *   testContinuesRetryingRemainingJobsAfterAnIdResolvesToAnEmptyCollection,
+ *   testRetriesAMixtureOfSingleJobsAndCollectionsOfJobs,
+ *   testForgetsJobsUsingTheCollectionKeyRatherThanTheJobId,
+ *   testForgetsJobsUsingTheCollectionKeyWhenTheCollectionIsNotKeyed,
+ *   testDispatchesRetryRequestedEventForEveryJobInACollection,
+ *   testStopsRetryingWhenAJobInACollectionFailsToBePushed,
+ *   testRetriesRemainingJobsWhenAJobsModelNoLongerExists,
+ *   testRetriesJobWithoutQueueableOptionsWhenItsModelNoLongerExists,
+ *   testOutputsAnEntryForEveryJobInACollection,
+ *   testRetriesCollectionsOfJobsWhenRetryingAllFailedJobs and
+ *   testRetriesTheSameJobTwiceWhenItAppearsInTwoCollections): a failed
  *   job ID names one stored delivery; a provider never returns a
- *   collection of jobs.
- * - testDispatchesRetryRequestedEventWhenRetryingASingleJob and the event
- *   ordering case: JobRetryRequested goes to the queue's delivery events,
- *   which tests/failed_job_provider.hack covers.
+ *   collection of jobs, and a payload carries no serialized model.
+ * - testDispatchesRetryRequestedEventWhenRetryingASingleJob and
+ *   testDispatchesTheEventBeforePushingAndForgetsTheJobAfterwards:
+ *   JobRetryRequested goes to the queue's delivery events, which
+ *   tests/failed_job_provider.hack covers.
  */
 final class QueueRetryCommandTest extends TestCase {
     public async function testRetriesSingleJobByPushingItsRawPayload(

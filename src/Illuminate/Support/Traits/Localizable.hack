@@ -9,7 +9,6 @@ use type Illuminate\Foundation\Application;
  * is synchronous: an async callback's awaitable would finish after the
  * locale is restored.
  */
-/* HAKANA_IGNORE[UnusedTrait] Laravel API. */
 trait Localizable {
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function withLocale<T>(
@@ -22,6 +21,27 @@ trait Localizable {
         try {
             $app->setLocale($locale);
             return $callback();
+        } finally {
+            $app->setLocale($original);
+        }
+    }
+
+    // Hack-only: withLocale() for an async callback. The locale stays
+    // switched until the callback's awaitable finishes, so work running
+    // concurrently in the meantime sees it too. Without an application
+    // bound there is no locale to switch, and the callback runs as is.
+    public async function withLocaleAsync<T>(
+        ?string $locale,
+        (function(): Awaitable<T>) $callback,
+    ): Awaitable<T> {
+        if ($locale is null || $locale === '') return await $callback();
+        $container = Container::getInstance();
+        if (!$container->bound<Application>()) return await $callback();
+        $app = $container->make<Application>();
+        $original = $app->getLocale();
+        try {
+            $app->setLocale($locale);
+            return await $callback();
         } finally {
             $app->setLocale($original);
         }

@@ -14,6 +14,13 @@ use type Hacklar\Test\Laravel\TestCase;
  * "UsingClosure" cases are left out. CallQueuedHandler's deletion of the
  * finished job is the queue's settlement here, so the job is checked to be
  * neither released nor failed.
+ *
+ * Left out (the "UsingClosure" cases; a SerializableClosure condition
+ * cannot be stored with the queued middleware):
+ * testJobIsSkippedWhenConditionIsTrueUsingClosure,
+ * testJobIsNotSkippedWhenConditionIsFalseUsingClosure,
+ * testJobIsNotSkippedWhenConditionIsTrueWithUnlessUsingClosure,
+ * testJobIsSkippedWhenConditionIsFalseWithUnlessUsingClosure.
  */
 final class SkipMiddlewareTest extends TestCase {
     public async function testJobIsSkippedWhenConditionIsTrue(

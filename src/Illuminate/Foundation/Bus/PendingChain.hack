@@ -1,7 +1,7 @@
 namespace Illuminate\Foundation\Bus;
 
-use namespace HH\Lib\Vec;
-use type Illuminate\Bus\{Chainable, ChainedBatch};
+use namespace HH\Lib\{C, Vec};
+use type Illuminate\Bus\{Chainable, ChainedBatch, ChainJobs};
 use type Illuminate\Contracts\Bus\{DispatchResult, Dispatcher};
 
 /**
@@ -55,28 +55,39 @@ class PendingChain {
         return $this;
     }
 
-    // Prepend a job to the chain.
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function prepend(Chainable $job): this {
+    // Prepend a job, or a list of jobs, to the chain.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public function prepend(ChainJobs $job): this {
+        $jobs = ChainedBatch::prepareNestedChain(self::wrap($job));
+        if (C\is_empty($jobs)) return $this;
+
         $current = $this->job;
         if ($current is nonnull)
             $this->chain = Vec\concat(vec[$current], $this->chain);
 
-        $this->job = ChainedBatch::prepareNestedJob($job);
+        $this->job = $jobs[0];
+        $this->chain = Vec\concat(Vec\drop($jobs, 1), $this->chain);
 
         return $this;
     }
 
-    // Append a job to the chain.
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function append(Chainable $job): this {
-        if ($this->job is null) {
-            $this->job = ChainedBatch::prepareNestedJob($job);
-        } else {
-            $this->chain[] = ChainedBatch::prepareNestedJob($job);
+    // Append a job, or a list of jobs, to the chain.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public function append(ChainJobs $job): this {
+        $jobs = ChainedBatch::prepareNestedChain(self::wrap($job));
+        if ($this->job is null && !C\is_empty($jobs)) {
+            $this->job = $jobs[0];
+            $jobs = Vec\drop($jobs, 1);
         }
+        $this->chain = Vec\concat($this->chain, $jobs);
 
         return $this;
+    }
+
+    // Laravel's Collection::wrap() for the jobs prepend() and append() take.
+    private static function wrap(ChainJobs $job): vec<Chainable> {
+        if ($job is vec<_>) return $job;
+        return vec[$job];
     }
 
     // Set the desired delay in seconds for the chain.
@@ -127,7 +138,7 @@ class PendingChain {
     }
 
     // Dispatch the job chain if the given truth test passes.
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public async function dispatchIf(
         bool $boolean,
     ): Awaitable<?DispatchResult<mixed>> {
@@ -136,7 +147,7 @@ class PendingChain {
     }
 
     // Dispatch the job chain unless the given truth test passes.
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public async function dispatchUnless(
         bool $boolean,
     ): Awaitable<?DispatchResult<mixed>> {

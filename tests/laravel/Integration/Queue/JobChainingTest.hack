@@ -12,9 +12,11 @@ use type Illuminate\Bus\{
     Dispatcher,
 };
 use type Illuminate\Container\Container;
+use type Illuminate\Foundation\Bus\{PendingChain, PendingDispatch};
+use type Illuminate\Support\Facades\{Bus, Facade};
 
 /**
- * Port of the batch cases of laravel/framework
+ * Port of laravel/framework
  * tests/Integration/Queue/JobChainingTest.php.
  *
  * Each test runs a database queue over the example migrations in an
@@ -36,9 +38,28 @@ use type Illuminate\Container\Container;
  * the outer batch's later jobs or after c3, so only c3 following the
  * outer batch's own jobs is checked.
  *
- * Left out: the chain cases without batches (outside this port's batch
- * scope), the sync-driver orderings, and testChainConditionable and
- * testBatchConditionable, since the Conditionable trait is not ported.
+ * The chain cases dispatch bus commands through PendingDispatch (Laravel's
+ * Job::dispatch()->chain()), PendingChain (withChain()), the Bus facade
+ * and the dispatcher, where Laravel also pushes a job object onto the
+ * Queue facade; testJobsCanBeChainedViaQueue dispatches the chained command
+ * on the bus. The ran flags become the recorded job IDs. The config cases
+ * check the queue each job ran on (Laravel's sync1/sync2 connections are
+ * not configured here, so only the queue is checked), and a job with no
+ * queue runs on "default" where Laravel's job property stays null. The
+ * releasing job releases itself for 30 seconds, as Laravel's does, so the
+ * chain does not continue (it allows two tries, since this queue fails a
+ * job that releases itself on its last try). testChainJobsCanBePrepended/Appended check the
+ * order of the recorded IDs where Laravel compares run timestamps.
+ *
+ * Left out: testJobsCanBeChainedOnSuccessUsingBusFacadeAsArguments
+ * (variadic func_get_args form; Bus::dispatchChain takes a vec),
+ * testJobsCanBeChainedOnSuccessUsingHelper (no global dispatch() helper
+ * for bus commands), the falsy-removal cases (testChainJobRemovesFalsy,
+ * testChainRemovesFalsy, testChainAppendRemovesFalsy and
+ * testChainPrependRemovesFalsy: a vec<Chainable> cannot hold null, '', 0
+ * or []), the sync-driver orderings, and testChainConditionable and
+ * testBatchConditionable, since PendingChain and PendingBatch do not use
+ * the Conditionable trait.
  */
 final class JobChainingTest extends TestCase {
     public static vec<string> $results = vec[];
@@ -66,8 +87,354 @@ final class JobChainingTest extends TestCase {
 
     <<__Override>>
     protected function tearDown(): void {
+        Bus::clearResolvedInstance();
+        Facade::setFacadeApplication(null);
         Container::setInstance(null);
         BatchCallbacks::flush();
+    }
+
+    public async function testJobsCanBeChainedOnSuccess(): Awaitable<void> {
+        await $this->bus();
+        await (new ChainingTestJob('first'))
+            ->dispatch()
+            ->chain(vec[self::named('second')])
+            ->dispatch();
+
+        await $this->runQueueWorker();
+
+        self::assertEquals(vec['first', 'second'], self::$results);
+    }
+
+    public async function testJobsCanBeChainedOnSuccessUsingPendingChain(
+    ): Awaitable<void> {
+        await $this->bus();
+        await (new ChainingTestJob('first'))
+            ->withChain(vec[self::named('second')])
+            ->dispatch();
+
+        await $this->runQueueWorker();
+
+        self::assertEquals(vec['first', 'second'], self::$results);
+    }
+
+    public async function testJobsCanBeChainedOnSuccessUsingBusFacade(
+    ): Awaitable<void> {
+        await $this->bus();
+        await Bus::dispatchChain(
+            vec[self::named('first'), self::named('second')],
+        );
+
+        await $this->runQueueWorker();
+
+        self::assertEquals(vec['first', 'second'], self::$results);
+    }
+
+    public async function testJobsChainedOnExplicitDelete(): Awaitable<void> {
+        await $this->bus();
+        await (new PendingDispatch(self::job('chaining.deleting', 'deleting')))
+            ->chain(vec[self::named('second')])
+            ->dispatch();
+
+        await $this->runQueueWorker();
+
+        self::assertEquals(vec['deleting', 'second'], self::$results);
+    }
+
+    public async function testJobsCanBeChainedOnSuccessWithSeveralJobs(
+    ): Awaitable<void> {
+        await $this->bus();
+        await (new ChainingTestJob('first'))
+            ->dispatch()
+            ->chain(vec[self::named('second'), self::named('third')])
+            ->dispatch();
+
+        await $this->runQueueWorker();
+
+        self::assertEquals(vec['first', 'second', 'third'], self::$results);
+    }
+
+    public async function testJobsCanBeChainedViaQueue(): Awaitable<void> {
+        $bus = await $this->bus();
+        await $bus->dispatch(
+            self::named('first')->chain(vec[self::named('second')]),
+        );
+
+        await $this->runQueueWorker();
+
+        self::assertEquals(vec['first', 'second'], self::$results);
+    }
+
+    public async function testSecondJobIsNotFiredIfFirstFailed(
+    ): Awaitable<void> {
+        $bus = await $this->bus();
+        await $bus->dispatch(
+            self::job('chaining.failing', 'failing')
+                ->chain(vec[self::named('second')]),
+        );
+
+        await $this->runQueueWorker();
+
+        self::assertEquals(vec[], self::$results);
+    }
+
+    public async function testSecondJobIsNotFiredIfFirstReleased(
+    ): Awaitable<void> {
+        $bus = await $this->bus();
+        await $bus->dispatch(
+            self::job('chaining.releasing', 'releasing')
+                ->chain(vec[self::named('second')]),
+        );
+
+        await $this->runQueueWorker();
+
+        self::assertEquals(vec['releasing'], self::$results);
+    }
+
+    public async function testThirdJobIsNotFiredIfSecondFails(
+    ): Awaitable<void> {
+        $bus = await $this->bus();
+        await $bus->dispatch(
+            self::named('first')->chain(vec[
+                self::job('chaining.failing', 'failing'),
+                self::named('third'),
+            ]),
+        );
+
+        await $this->runQueueWorker();
+
+        self::assertEquals(vec['first'], self::$results);
+    }
+
+    public async function testCatchCallbackIsCalledOnFailure(
+    ): Awaitable<void> {
+        $bus = await $this->bus();
+        await $bus->chain(vec[
+            self::named('first'),
+            self::job('chaining.failing', 'failing'),
+            self::named('second'),
+        ])
+            ->catch('JobChainingTest@chainFailed')
+            ->dispatch();
+
+        await $this->runQueueWorker();
+
+        self::assertEquals(vec['first'], self::$results);
+        self::assertEquals(vec['chain failed'], self::$failures);
+    }
+
+    public async function testChainJobsUseSameConfig(): Awaitable<void> {
+        await $this->bus();
+        await (new PendingDispatch(self::job('chaining.queue', 'first')))
+            ->allOnQueue('some_queue')
+            ->chain(vec[
+                self::job('chaining.queue', 'second'),
+                self::job('chaining.queue', 'third'),
+            ])
+            ->dispatch();
+
+        await $this->runQueueWorkers(vec['some_queue']);
+
+        self::assertEquals(
+            vec['first@some_queue', 'second@some_queue', 'third@some_queue'],
+            self::$results,
+        );
+    }
+
+    public async function testChainJobsUseOwnConfig(): Awaitable<void> {
+        await $this->bus();
+        await (new PendingDispatch(self::job('chaining.queue', 'first')))
+            ->allOnQueue('some_queue')
+            ->chain(vec[
+                self::job('chaining.queue', 'second')->onQueue('another_queue'),
+                self::job('chaining.queue', 'third'),
+            ])
+            ->dispatch();
+
+        await $this->runQueueWorkers(vec['some_queue', 'another_queue']);
+
+        self::assertEquals(
+            vec['first@some_queue', 'second@another_queue', 'third@some_queue'],
+            self::$results,
+        );
+    }
+
+    public async function testChainJobsUseDefaultConfig(): Awaitable<void> {
+        await $this->bus();
+        await (new PendingDispatch(self::job('chaining.queue', 'first')))
+            ->onQueue('some_queue')
+            ->chain(vec[
+                self::job('chaining.queue', 'second')->onQueue('another_queue'),
+                self::job('chaining.queue', 'third'),
+            ])
+            ->dispatch();
+
+        await $this->runQueueWorkers(
+            vec['some_queue', 'another_queue', 'default'],
+        );
+
+        self::assertEquals(
+            vec['first@some_queue', 'second@another_queue', 'third@default'],
+            self::$results,
+        );
+    }
+
+    public async function testChainJobsCanBePrepended(): Awaitable<void> {
+        await $this->bus();
+        await (
+            new PendingChain(
+                self::job('chaining.prepend', 'prepending'),
+                vec[self::named('existing')],
+            )
+        )
+            ->dispatch();
+
+        await $this->runQueueWorker();
+
+        self::assertEquals(
+            vec['prepending', 'added', 'existing'],
+            self::$results,
+        );
+    }
+
+    public async function testChainJobsCanBePrependedWithoutExistingChain(
+    ): Awaitable<void> {
+        $bus = await $this->bus();
+        await $bus->dispatch(self::job('chaining.prepend', 'prepending'));
+
+        await $this->runQueueWorker();
+
+        self::assertEquals(vec['prepending', 'added'], self::$results);
+    }
+
+    public async function testChainJobsCanBeAppended(): Awaitable<void> {
+        await $this->bus();
+        await (
+            new PendingChain(
+                self::job('chaining.append', 'appending'),
+                vec[self::named('existing')],
+            )
+        )
+            ->dispatch();
+
+        await $this->runQueueWorker();
+
+        self::assertEquals(
+            vec['appending', 'existing', 'added'],
+            self::$results,
+        );
+    }
+
+    public async function testChainJobsCanBeAppendedWithoutExistingChain(
+    ): Awaitable<void> {
+        $bus = await $this->bus();
+        await $bus->dispatch(self::job('chaining.append', 'appending'));
+
+        await $this->runQueueWorker();
+
+        self::assertEquals(vec['appending', 'added'], self::$results);
+    }
+
+    public async function testChainCanBeAppended(): Awaitable<void> {
+        $bus = await $this->bus();
+        $first = self::named('j1');
+        $second = self::named('j2');
+        $third = self::named('j3');
+        $chain = $bus->chain();
+        $chain->append($first);
+        $chain->append($second);
+        $chain->append($third);
+
+        self::assertSame($first, $chain->job);
+        self::assertSame(vec[$second, $third], $chain->chain);
+    }
+
+    public async function testChainCanBeAppendedWithInitialJob(
+    ): Awaitable<void> {
+        $bus = await $this->bus();
+        $first = self::named('j1');
+        $second = self::named('j2');
+        $third = self::named('j3');
+        $chain = $bus->chain(vec[$first]);
+        $chain->append(vec[$second, $third]);
+
+        self::assertSame($first, $chain->job);
+        self::assertSame(vec[$second, $third], $chain->chain);
+    }
+
+    public async function testChainCanBePrepended(): Awaitable<void> {
+        $bus = await $this->bus();
+        $first = self::named('j1');
+        $second = self::named('j2');
+        $third = self::named('j3');
+        $chain = $bus->chain();
+        $chain->prepend($first);
+        $chain->prepend($second);
+        $chain->prepend($third);
+
+        self::assertSame($third, $chain->job);
+        self::assertSame(vec[$second, $first], $chain->chain);
+    }
+
+    public async function testChainCanBePrependedWithInitialJob(
+    ): Awaitable<void> {
+        $bus = await $this->bus();
+        $first = self::named('j4');
+        $second = self::named('j1');
+        $third = self::named('j2');
+        $fourth = self::named('j3');
+        $chain = $bus->chain(vec[$first]);
+        $chain->prepend(vec[$second, $third, $fourth]);
+
+        self::assertSame($second, $chain->job);
+        self::assertSame(vec[$third, $fourth, $first], $chain->chain);
+    }
+
+    public async function testJobsAreChainedWhenDispatchIfIsTrue(
+    ): Awaitable<void> {
+        await $this->bus();
+        await (new ChainingTestJob('first'))
+            ->withChain(vec[self::named('second')])
+            ->dispatchIf(true);
+
+        await $this->runQueueWorker();
+
+        self::assertEquals(vec['first', 'second'], self::$results);
+    }
+
+    public async function testJobsAreNotChainedWhenDispatchIfIsFalse(
+    ): Awaitable<void> {
+        await $this->bus();
+        await (new ChainingTestJob('first'))
+            ->withChain(vec[self::named('second')])
+            ->dispatchIf(false);
+
+        await $this->runQueueWorker();
+
+        self::assertEquals(vec[], self::$results);
+    }
+
+    public async function testJobsAreChainedWhenDispatchUnlessIsFalse(
+    ): Awaitable<void> {
+        await $this->bus();
+        await (new ChainingTestJob('first'))
+            ->withChain(vec[self::named('second')])
+            ->dispatchUnless(false);
+
+        await $this->runQueueWorker();
+
+        self::assertEquals(vec['first', 'second'], self::$results);
+    }
+
+    public async function testJobsAreNotChainedWhenDispatchUnlessIsTrue(
+    ): Awaitable<void> {
+        await $this->bus();
+        await (new ChainingTestJob('first'))
+            ->withChain(vec[self::named('second')])
+            ->dispatchUnless(true);
+
+        await $this->runQueueWorker();
+
+        self::assertEquals(vec[], self::$results);
     }
 
     public async function testChainJobsCanBePrependedBatch(): Awaitable<void> {
@@ -386,10 +753,51 @@ final class JobChainingTest extends TestCase {
             'job_batches',
         ));
         $container->instance<\Illuminate\Contracts\Bus\Dispatcher>($bus);
+        $container->instance<Dispatcher>($bus);
+        Facade::setFacadeApplication($container);
         $record = async (Job $_, string $id) ==> {
             self::$results[] = $id;
         };
         $queue->manage('chaining.named', $record, $_ ==> shape('tries' => 1));
+        $queue->manage(
+            'chaining.deleting',
+            async ($attempt, $id) ==> {
+                $attempt->delete();
+                self::$results[] = $id;
+            },
+            $_ ==> shape('tries' => 1),
+        );
+        $queue->manage(
+            'chaining.releasing',
+            async ($attempt, $id) ==> {
+                $attempt->release(30);
+                self::$results[] = $id;
+            },
+            $_ ==> shape('tries' => 2),
+        );
+        $queue->manage(
+            'chaining.queue',
+            async ($attempt, $id) ==> {
+                self::$results[] = $id.'@'.$attempt->getQueue();
+            },
+            $_ ==> shape('tries' => 1),
+        );
+        $queue->manage(
+            'chaining.prepend',
+            async ($attempt, $id) ==> {
+                $attempt->prependToChain(self::named('added'));
+                self::$results[] = $id;
+            },
+            $_ ==> shape('tries' => 1),
+        );
+        $queue->manage(
+            'chaining.append',
+            async ($attempt, $id) ==> {
+                $attempt->appendToChain(self::named('added'));
+                self::$results[] = $id;
+            },
+            $_ ==> shape('tries' => 1),
+        );
         $queue->manage(
             'chaining.batched',
             async ($attempt, $payload) ==> {
@@ -448,6 +856,25 @@ final class JobChainingTest extends TestCase {
         }
     }
 
+    // queue:work over several queues, until none has a job ready.
+    private async function runQueueWorkers(
+        vec<string> $lanes,
+    ): Awaitable<void> {
+        $queue = $this->queue as nonnull;
+        $worked = true;
+        while ($worked) {
+            $worked = false;
+            foreach ($lanes as $lane) {
+                try {
+                    if (await $queue->forRoute('database', $lane)->workOne())
+                        $worked = true;
+                } catch (\Illuminate\Queue\ManuallyFailedException $_) {
+                    $worked = true;
+                }
+            }
+        }
+    }
+
     private static function job(string $name, string $payload): QueuedCommand {
         return new QueuedCommand(shape('name' => $name, 'payload' => $payload));
     }
@@ -458,6 +885,20 @@ final class JobChainingTest extends TestCase {
 
     private static function batched(string $id, int $times = 0): QueuedCommand {
         return self::job('chaining.batched', $id.':'.(string)$times);
+    }
+}
+
+// A Dispatchable job: Laravel's JobChainingTestFirstJob, sent as the
+// recording job named by its ID.
+final class ChainingTestJob {
+    use \Illuminate\Foundation\Bus\Dispatchable;
+
+    public function __construct(private string $id) {}
+
+    public function toQueuedCommand(): QueuedCommand {
+        return new QueuedCommand(
+            shape('name' => 'chaining.named', 'payload' => $this->id),
+        );
     }
 }
 

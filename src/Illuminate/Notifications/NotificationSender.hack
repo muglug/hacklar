@@ -21,7 +21,8 @@ case type NotificationEvent = NotificationSending
  * - Sending is asynchronous; the bus is the queueing dispatcher, needed
  *   only for ShouldQueue notifications, and send() takes a transaction
  *   that queued notifications wait for (they are pushed once it commits).
- * - Locales are recorded but not applied (no Localizable).
+ * - The preferred locale is applied around sending with
+ *   withLocaleAsync() (Localizable's withLocale() for async work).
  * - A queued notification is one SendQueuedNotifications job per notifiable
  *   and channel, rebuilt on the worker through the ChannelManager's
  *   QueuedNotifications registry. Message groups, deduplicators and
@@ -30,6 +31,8 @@ case type NotificationEvent = NotificationSending
  *   Queueable properties.
  */
 final class NotificationSender {
+    use \Illuminate\Support\Traits\Localizable;
+
     // Indicates whether a NotificationFailed event has been dispatched.
     protected bool $failedEventWasDispatched = false;
 
@@ -76,26 +79,30 @@ final class NotificationSender {
                 ? $channels
                 : $original->via($notifiable);
             if (C\is_empty($viaChannels)) continue;
-            $notificationId = \Illuminate\Support\Str::uuid();
-            foreach ($viaChannels as $channel) {
-                if (
-                    !(
-                        $notifiable is AnonymousNotifiable &&
-                        $channel === 'database'
-                    )
-                )
-                    await $this->sendToNotifiable(
-                        $notifiable,
-                        $notificationId,
-                        clone $original,
-                        $channel,
-                    );
-            }
+            await $this->withLocaleAsync(
+                $this->preferredLocale($notifiable, $notification),
+                async () ==> {
+                    $notificationId = \Illuminate\Support\Str::uuid();
+                    foreach ($viaChannels as $channel) {
+                        if (
+                            !(
+                                $notifiable is AnonymousNotifiable &&
+                                $channel === 'database'
+                            )
+                        )
+                            await $this->sendToNotifiable(
+                                $notifiable,
+                                $notificationId,
+                                clone $original,
+                                $channel,
+                            );
+                    }
+                },
+            );
         }
     }
 
     // Get the notifiable's preferred locale for the notification.
-    /* HAKANA_IGNORE[UnusedPrivateMethod] Laravel API; locales are not applied. */
     protected function preferredLocale(
         NotifiableEntity $notifiable,
         Notification $notification,

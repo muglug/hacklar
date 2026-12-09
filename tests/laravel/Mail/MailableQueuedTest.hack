@@ -31,7 +31,7 @@ enum MailableQueuedTestQueue: string as string {
  *
  * Left out:
  * - testQueuedMailableForwardsMessageGroupFromMethodToQueueJob,
- *   ...FromPropertyOverridingMethodToQueueJob,
+ *   testQueuedMailableForwardsMessageGroupFromPropertyOverridingMethodToQueueJob,
  *   testQueuedMailableForwardsDeduplicatorToQueueJob and
  *   testQueuedMailableForwardsDeduplicationIdMethodToQueueJob: message
  *   groups and deduplicators are not ported to SendQueuedMailable, and a
@@ -42,8 +42,8 @@ enum MailableQueuedTestQueue: string as string {
  *   mailable does not read the Delay attribute, so the delay is its delay
  *   property. testQueuedMailableDelayPropertyOverridesAttribute keeps its
  *   delay property half.
- * - testQueuedMailableRespectsDeleteWhenMissingModelsAndFailOnTimeout-
- *   Properties and the property half of
+ * - testQueuedMailableRespectsDeleteWhenMissingModelsAndFailOnTimeoutProperties
+ *   and the property half of
  *   testQueuedMailableRespectsCountCrashesAsExceptions: a Hack mailable
  *   declares no such properties, so the attributes are the only source.
  */

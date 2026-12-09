@@ -223,9 +223,10 @@ final class Bus extends Facade {
     public static function assertDispatchedAfterResponseTimes(
         string $command,
         int $times = 1,
+        ?\Illuminate\Support\Testing\Fakes\BusCommandFilter $callback = null,
     ): void {
         static::fakeInstance<\Illuminate\Support\Testing\Fakes\BusFake>()
-            ->assertDispatchedAfterResponseTimes($command, $times);
+            ->assertDispatchedAfterResponseTimes($command, $times, $callback);
     }
 
     public static function assertDispatchedOnce(string $command): void {
@@ -244,17 +245,19 @@ final class Bus extends Facade {
     public static function assertDispatchedSyncTimes(
         string $command,
         int $times = 1,
+        ?\Illuminate\Support\Testing\Fakes\BusCommandFilter $callback = null,
     ): void {
         static::fakeInstance<\Illuminate\Support\Testing\Fakes\BusFake>()
-            ->assertDispatchedSyncTimes($command, $times);
+            ->assertDispatchedSyncTimes($command, $times, $callback);
     }
 
     public static function assertDispatchedTimes(
         string $command,
         int $times = 1,
+        ?\Illuminate\Support\Testing\Fakes\BusCommandFilter $callback = null,
     ): void {
         static::fakeInstance<\Illuminate\Support\Testing\Fakes\BusFake>()
-            ->assertDispatchedTimes($command, $times);
+            ->assertDispatchedTimes($command, $times, $callback);
     }
 
     public static function assertDispatchedWithoutChain(

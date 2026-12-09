@@ -180,19 +180,24 @@ class Mailable implements MailableContract {
     public async function send(
         MailerContract $mailer,
     ): Awaitable<?SentMessage> {
-        await $this->prepareMailableForDelivery();
-        $this->storageData = await $this->readDiskAttachments();
-        return await $mailer->send(
-            $this->buildView(),
-            $this->buildViewData(),
-            $message ==> {
-                $this->buildFrom($message)
-                    ->buildRecipients($message)
-                    ->buildSubject($message)
-                    ->buildTags($message)
-                    ->buildMetadata($message)
-                    ->runCallbacks($message)
-                    ->buildAttachments($message);
+        return await $this->withLocaleAsync(
+            $this->locale,
+            async () ==> {
+                await $this->prepareMailableForDelivery();
+                $this->storageData = await $this->readDiskAttachments();
+                return await $mailer->send(
+                    $this->buildView(),
+                    $this->buildViewData(),
+                    $message ==> {
+                        $this->buildFrom($message)
+                            ->buildRecipients($message)
+                            ->buildSubject($message)
+                            ->buildTags($message)
+                            ->buildMetadata($message)
+                            ->runCallbacks($message)
+                            ->buildAttachments($message);
+                    },
+                );
             },
         );
     }
@@ -222,10 +227,15 @@ class Mailable implements MailableContract {
 
     // Render the mailable into a view.
     public async function render(): Awaitable<string> {
-        await $this->prepareMailableForDelivery();
-        return await self::renderer()->render(
-            $this->buildView(),
-            $this->buildViewData(),
+        return await $this->withLocaleAsync(
+            $this->locale,
+            async () ==> {
+                await $this->prepareMailableForDelivery();
+                return await self::renderer()->render(
+                    $this->buildView(),
+                    $this->buildViewData(),
+                );
+            },
         );
     }
 
