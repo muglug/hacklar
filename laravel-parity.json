@@ -219,6 +219,10 @@
       "hack": "src/Illuminate/Http/UploadedFile.hack",
       "php": "src/Illuminate/Http/UploadedFile.php"
     },
+    "Illuminate\\Http\\StreamedEvent": {
+      "hack": "src/Illuminate/Http/StreamedEvent.hack",
+      "php": "src/Illuminate/Http/StreamedEvent.php"
+    },
     "Illuminate\\Http\\JsonResponse": {
       "hack": "src/Illuminate/Http/JsonResponse.hack",
       "php": "src/Illuminate/Http/JsonResponse.php"
@@ -5784,6 +5788,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "2ca84c6e7a464e949302c3afcc01a06d2bd10711f585eca9b3367e610b3fb216",
+  "upstream_snapshot_sha256": "9f140f6eca9033dae43e134e2d710fedf6df39962f19d59e5e670926e90a6f63",
   "baseline": "laravel-parity-baseline.json"
 }

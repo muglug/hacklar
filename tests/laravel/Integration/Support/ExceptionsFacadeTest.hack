@@ -57,10 +57,8 @@ final class ExceptionsFacadeTest extends ApplicationTestCase {
         classname<\Throwable> $class,
         string $message,
     ): (function(\Throwable): bool) {
-        return (\Throwable $e) ==> (
-            \get_class($e) === $class || \is_subclass_of($e, $class)
-        ) &&
-            $e->getMessage() === $message;
+        return (\Throwable $e) ==>
+            \is_a($e, $class) && $e->getMessage() === $message;
     }
 
     private static function assertFails(

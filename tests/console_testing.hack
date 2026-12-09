@@ -257,7 +257,7 @@ async function configured_console_routes_contract(): Awaitable<void> {
 
 async function console_kernel_calls(): Awaitable<void> {
     $kernel = new Kernel(() ==> new ConsoleApplication());
-    $kernel->command('greet NAME', async $args ==> {
+    $kernel->command('greet NAME', async ($_, $args) ==> {
         invariant($args === vec['Ada'], 'Arguments reach the closure command');
     });
     $kernel->getArtisan()->interactive('echo TEXT', 1, 1, ($args, $io) ==> {

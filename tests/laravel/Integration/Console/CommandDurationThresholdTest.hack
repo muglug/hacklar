@@ -130,7 +130,7 @@ final class CommandDurationThresholdTest extends TestCase {
     private static function kernel(string $timezone = 'UTC'): (Kernel, Clock) {
         $clock = new Clock($timezone, 1704725100);
         $kernel = new Kernel(() ==> new Artisan(), null, null, $clock);
-        $kernel->command('foo', async $_ ==> {});
+        $kernel->command('foo', async ($_, $_) ==> {});
         return tuple($kernel, $clock);
     }
 

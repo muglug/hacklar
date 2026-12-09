@@ -63,7 +63,7 @@ final class Artisan extends Facade {
 
     public static function command(
         string $signature,
-        (function(vec<string>): Awaitable<void>) $callback,
+        \Illuminate\Foundation\Console\ClosureCommandCallback $callback,
     ): \Illuminate\Foundation\Console\ClosureCommand {
         return static::getFacadeRoot()->command($signature, $callback);
     }
