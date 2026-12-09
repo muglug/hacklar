@@ -1,0 +1,8 @@
+CREATE TABLE dbt_pi_posts (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  title VARCHAR(255) NOT NULL,
+  body TEXT NOT NULL,
+  created_at DATETIME NULL,
+  updated_at DATETIME NULL
+);

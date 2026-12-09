@@ -241,6 +241,7 @@ class DbtAutoFilledModel extends \Illuminate\Database\Eloquent\Model<DbtAutoFill
     ): this {
         $model = new static($this->connection);
         $model->exists = $exists;
+        $model->connectionName = $this->connectionName;
         $model->assignAttributes(
             $attributes as shape(
                 ?'id' => int,

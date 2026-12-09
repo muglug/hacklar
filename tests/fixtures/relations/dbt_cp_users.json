@@ -1,0 +1,7 @@
+{
+  "class_name": "DbtCpUser",
+  "unguarded": true,
+  "has_many": {
+    "posts": {"table": "dbt_cp_posts", "local": "id", "foreign": "user_id"}
+  }
+}

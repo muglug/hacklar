@@ -273,6 +273,7 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
     ): this {
         $model = new static($this->connection);
         $model->exists = $exists;
+        $model->connectionName = $this->connectionName;
         $model->assignAttributes(
             $attributes as shape(
                 ?'id' => int,
@@ -616,7 +617,7 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
             $model ==> $model->subjectReference(),
             $target ==> $target is null
                 ? tuple(null, null)
-                : self::subjectKeys($target),
+                : self::subjectTargetKeys($target),
             ($relation, $type, $id) ==> self::findSubjectWithConstraints(
                 $this->getConnection(),
                 $type,
@@ -807,6 +808,24 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
         if ($parent is NotesSubjectPost)
             return tuple('post', $parent->model->getAttribute(#id));
         return tuple('member', $parent->model->getAttribute(#id));
+    }
+
+    private static function subjectTargetKeys(
+        NotesSubject $parent,
+    ): (?string, ?int) {
+        if ($parent is NotesSubjectPost)
+            return tuple(
+                'post',
+                ($parent->model->getAttributes()['id'] ?? null) is null
+                    ? null
+                    : $parent->model->getAttribute(#id),
+            );
+        return tuple(
+            'member',
+            ($parent->model->getAttributes()['id'] ?? null) is null
+                ? null
+                : $parent->model->getAttribute(#id),
+        );
     }
 
     public static function withSubject(

@@ -384,6 +384,7 @@ class Notifications extends \Illuminate\Notifications\DatabaseNotification<Notif
     ): this {
         $model = new static($this->connection);
         $model->exists = $exists;
+        $model->connectionName = $this->connectionName;
         $model->assignAttributes(
             $attributes as shape(
                 ?'id' => string,
@@ -718,7 +719,7 @@ class Notifications extends \Illuminate\Notifications\DatabaseNotification<Notif
             $model ==> $model->notifiableReference(),
             $target ==> $target is null
                 ? tuple(null, null)
-                : self::notifiableKeys($target),
+                : self::notifiableTargetKeys($target),
             ($relation, $type, $id) ==> self::findNotifiableWithConstraints(
                 $this->getConnection(),
                 $type,
@@ -882,6 +883,17 @@ class Notifications extends \Illuminate\Notifications\DatabaseNotification<Notif
         NotificationsNotifiable $parent,
     ): (string, int) {
         return tuple('user', $parent->model->getAttribute(#id));
+    }
+
+    private static function notifiableTargetKeys(
+        NotificationsNotifiable $parent,
+    ): (?string, ?int) {
+        return tuple(
+            'user',
+            ($parent->model->getAttributes()['id'] ?? null) is null
+                ? null
+                : $parent->model->getAttribute(#id),
+        );
     }
 
     public static function withNotifiable(

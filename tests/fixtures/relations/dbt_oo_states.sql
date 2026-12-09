@@ -1,0 +1,8 @@
+CREATE TABLE dbt_oo_states (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  state VARCHAR(255) NOT NULL,
+  type VARCHAR(255) NOT NULL,
+  user_id INTEGER NOT NULL,
+  created_at DATETIME NULL,
+  updated_at DATETIME NULL
+);

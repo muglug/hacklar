@@ -1,0 +1,10 @@
+{
+  "class_name": "DbtMcComment",
+  "timestamps": false,
+  "morph_to": {
+    "commentable": {
+      "type": "commentable_type", "key": "commentable_id",
+      "targets": {"post": "dbt_mc_posts", "video": "dbt_mc_videos"}
+    }
+  }
+}

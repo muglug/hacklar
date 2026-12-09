@@ -255,6 +255,7 @@ class DbtLmPost extends \Illuminate\Database\Eloquent\Model<DbtLmPostFields, Dbt
     ): this {
         $model = new static($this->connection);
         $model->exists = $exists;
+        $model->connectionName = $this->connectionName;
         $model->assignAttributes(
             $attributes as shape(
                 ?'id' => int,

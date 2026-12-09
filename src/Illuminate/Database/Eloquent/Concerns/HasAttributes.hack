@@ -564,6 +564,11 @@ trait HasAttributes<TFields> {
             case 'json':
             case 'json:unicode':
                 return $this->fromJson($value as string);
+            case 'collection':
+                $decoded = $this->fromJson($value as string);
+                return new \Illuminate\Support\Collection(
+                    $decoded is KeyedContainer<_, _> ? $decoded : dict[],
+                );
             case 'date':
             case 'immutable_date':
                 return $this->asDate($value);
@@ -661,12 +666,17 @@ trait HasAttributes<TFields> {
             (string)$value,
             re'/^([+-]?)([0-9]+(?:\.[0-9]*)?|\.[0-9]+)((?:[Ee][+-]?[0-9]+)?)$/D',
         );
-        invariant($match is nonnull, 'Unable to cast value to a decimal');
+        // As Laravel's asDecimal(), an invalid or out-of-range value throws
+        // MathException.
+        if ($match is null)
+            throw new \Illuminate\Support\Exceptions\MathException(
+                'Unable to cast value to a decimal.',
+            );
         $exponent = (int)Str\trim_left($match[3], 'Ee');
-        invariant(
-            $exponent >= -1000 && $exponent <= 1000,
-            'Unable to cast value to a decimal',
-        );
+        if ($exponent < -1000 || $exponent > 1000)
+            throw new \Illuminate\Support\Exceptions\MathException(
+                'Unable to cast value to a decimal.',
+            );
         $parts = Str\split($match[2], '.', 2);
         $point = Str\length($parts[0]) + $exponent;
         $digits = $parts[0].($parts[1] ?? '');

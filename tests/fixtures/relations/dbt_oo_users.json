@@ -1,0 +1,14 @@
+{
+  "class_name": "DbtOoUser",
+  "timestamps": false,
+  "unguarded": true,
+  "has_many": {
+    "logins": {"table": "dbt_oo_logins", "local": "id", "foreign": "user_id"},
+    "states": {"table": "dbt_oo_states", "local": "id", "foreign": "user_id"}
+  },
+  "has_one_of_many": {
+    "latestLogin": {"table": "dbt_oo_logins", "local": "id", "foreign": "user_id", "order_by": "id", "direction": "desc"},
+    "latestUpdatedState": {"table": "dbt_oo_states", "local": "id", "foreign": "user_id", "order_by": "updated_at", "direction": "desc"},
+    "oldestUpdatedState": {"table": "dbt_oo_states", "local": "id", "foreign": "user_id", "order_by": "updated_at", "direction": "asc"}
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "class_name": "DbtOomState",
+  "timestamps": false,
+  "fillable": ["state", "type"],
+  "morph_to": {
+    "stateful": {"type": "stateful_type", "key": "stateful_id", "targets": {"product": "dbt_oom_products"}}
+  }
+}

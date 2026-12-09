@@ -1287,11 +1287,27 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
                     $relation = $this->queueableRelation($name);
                     if ($relation is null)
                         throw RelationNotFoundException::make($this, $name);
-                    foreach (
-                        await $relation->relatedModelsFor(
+                    // A loaded relation is touched as loaded, as Laravel
+                    // reads $this->$relation; a morphTo target is unwrapped
+                    // to its model.
+                    $loaded = $this->relations[$name] ?? null;
+                    if ($loaded is nonnull) {
+                        $value = $loaded['value'];
+                        $models = $value is null
+                            ? vec[]
+                            : (
+                                $value is Traversable<_>
+                                    ? vec($value)
+                                    : vec[$value]
+                            );
+                    } else {
+                        $models = await $relation->relatedModelsFor(
                             $this->modelForRelations(),
-                        ) as $related
-                    ) {
+                        );
+                    }
+                    foreach ($models as $related) {
+                        if ($related is \Hacklar\MorphTarget)
+                            $related = $related->relatedModel();
                         if (!$related is Model<_, _, _, _>) continue;
                         if (!$related->usesTimestamps()) continue;
                         if (static::isIgnoringTouch(\get_class($related)))

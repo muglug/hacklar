@@ -11,13 +11,18 @@ final class Column<T> extends \Hacklar\NamedColumn {
     public function name(): string {
         return $this->field;
     }
+    // An attribute the row does not have reads as null, as Laravel's
+    // getAttribute returns null for an unset attribute, when the column's
+    // type admits null. A non-nullable column has no value to give, so it
+    // still fails.
     public function read(\HackCompat\RawRow $row): T {
-        invariant(
-            C\contains_key($row, $this->field),
-            'Missing database field %s',
-            $this->field,
-        );
-        return ($this->decode)($row[$this->field]);
+        if (C\contains_key($row, $this->field))
+            return ($this->decode)($row[$this->field]);
+        try {
+            return ($this->decode)(null);
+        } catch (\Exception $_) {
+            invariant_violation('Missing database field %s', $this->field);
+        }
     }
     public function write(T $value): \HackCompat\Scalar {
         $encode = $this->encode;

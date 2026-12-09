@@ -232,6 +232,7 @@ class DbtLazyTwo extends \Illuminate\Database\Eloquent\Model<DbtLazyTwoFields, D
     ): this {
         $model = new static($this->connection);
         $model->exists = $exists;
+        $model->connectionName = $this->connectionName;
         $model->assignAttributes(
             $attributes as shape(
                 ?'id' => int,

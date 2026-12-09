@@ -257,6 +257,7 @@ class DbtHintPost extends \Illuminate\Database\Eloquent\Model<DbtHintPostFields,
     ): this {
         $model = new static($this->connection);
         $model->exists = $exists;
+        $model->connectionName = $this->connectionName;
         $model->assignAttributes(
             $attributes as shape(
                 ?'id' => int,

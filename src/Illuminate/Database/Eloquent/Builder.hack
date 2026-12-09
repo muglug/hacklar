@@ -289,14 +289,18 @@ abstract class Builder<TFields, TModel>
     }
 
     // Groups the scope's clauses, so an OR inside a scope stays inside it.
+    // A scope that opens with orWhere() joins the query with OR, as
+    // Laravel keeps the first clause's boolean.
     public function callScope((function(this): mixed) $scope): this {
         $original = $this->conditions();
         $this->setConditions(vec[]);
         $scope($this);
+        $opened = $this->openedWithOr;
         $added = $this->conditions();
         $this->setConditions($original);
         if (C\is_empty($added)) return $this;
-        return $this->condition(\Hacklar\Sql::allOf($added)->parens());
+        $group = \Hacklar\Sql::allOf($added)->parens();
+        return $opened ? $this->alternative($group) : $this->condition($group);
     }
 
     <<__Override>>
@@ -310,16 +314,25 @@ abstract class Builder<TFields, TModel>
         $builder = clone $self;
         $builder->applyingScopes = true;
         $original = $builder->conditions();
-        $builder->setConditions(vec[]);
+        // Each scope's clauses are grouped on their own, as Laravel's
+        // callScope nests them, so an OR inside one scope does not swallow
+        // the next scope's clauses.
+        $added = vec[];
         foreach ($self->scopes as $identifier => $scope) {
             if (!C\contains_key($builder->scopes, $identifier)) continue;
+            $builder->setConditions(vec[]);
             if ($scope is Scope<_, _>) {
                 $scope->apply($builder, $self->getModel());
             } else {
                 $scope($builder);
             }
+            $clauses = $builder->conditions();
+            if (C\count($clauses) === 1) {
+                $added[] = $clauses[0];
+            } else if (!C\is_empty($clauses)) {
+                $added[] = \Hacklar\Sql::allOf($clauses)->parens();
+            }
         }
-        $added = $builder->conditions();
         $builder->setConditions($original);
         // Global scopes constrain the candidates before the winner is selected.
         $winner = $builder->oneOfMany;
@@ -1172,6 +1185,37 @@ abstract class Builder<TFields, TModel>
             : $perPage;
     }
 
+    // Laravel's Eloquent latest(): without a column, the model's created_at.
+    <<__Override>>
+    public function latest<T>(
+        ?Label<TFields, \Hacklar\Column<T>> $column = null,
+    ): this {
+        if ($column is nonnull) return parent::latest($column);
+        $this->orders[$this->createdAtForOrdering()] = \Hacklar\Direction::DESC;
+        return $this;
+    }
+
+    // Laravel's Eloquent oldest(): without a column, the model's created_at.
+    <<__Override>>
+    public function oldest<T>(
+        ?Label<TFields, \Hacklar\Column<T>> $column = null,
+    ): this {
+        if ($column is nonnull) return parent::oldest($column);
+        $this->orders[$this->createdAtForOrdering()] = \Hacklar\Direction::ASC;
+        return $this;
+    }
+
+    private function createdAtForOrdering(): string {
+        $model = $this->getModel();
+        $column =
+            $model is Model<_, _, _, _> ? $model->getCreatedAtColumn() : null;
+        invariant(
+            $column is nonnull,
+            'latest() and oldest() without a column need a created_at column',
+        );
+        return $column;
+    }
+
     // Finish the order with a unique column so equal sort values page consistently.
     public async function cursorPaginate(
         ?int $perPage = null,
@@ -1209,7 +1253,9 @@ abstract class Builder<TFields, TModel>
                 $value = $values[C\count($equal)];
                 invariant($value is nonnull, 'Cursor columns must be non-null');
                 $clause = $equal;
-                $clause[] = \Hacklar\Sql::compare(
+                // Qualified like the ORDER BY, so a joined query's cursor
+                // column is not ambiguous.
+                $clause[] = $builder->compareColumn(
                     $column,
                     $ascending
                         ? \Hacklar\Comparison::GT
@@ -1217,7 +1263,7 @@ abstract class Builder<TFields, TModel>
                     $value,
                 );
                 $alternatives[] = \Hacklar\Sql::allOf($clause);
-                $equal[] = \Hacklar\Sql::compare(
+                $equal[] = $builder->compareColumn(
                     $column,
                     \Hacklar\Comparison::EQ,
                     $value,
@@ -1608,8 +1654,14 @@ abstract class Builder<TFields, TModel>
 
     // Streams every model of one query.
     public async function cursor(): AsyncGenerator<int, TModel, void> {
-        foreach (await $this->get() as $index => $model)
+        $prevent = \Illuminate\Database\Eloquent\Model::preventsLazyLoading();
+        foreach (await $this->get() as $index => $model) {
+            // As Laravel's cursor(): each model is hydrated alone, so strict
+            // mode applies to it even when there is only one.
+            if ($model is \Illuminate\Database\Eloquent\Model<_, _, _, _>)
+                $model->preventsLazyLoading = $prevent;
             yield $index => $model;
+        }
     }
 
     private function step<T as ?num>(

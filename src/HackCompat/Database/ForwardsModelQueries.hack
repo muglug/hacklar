@@ -908,7 +908,7 @@ trait ForwardsModelQueries<TFields, TModel, TInsert, TUpdate> {
 
     <<__NeedsConcrete>>
     public static function latest<T>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        ?\HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column = null,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
         return static::forwardedQuery()->latest<T>($column);
     }
@@ -1096,7 +1096,7 @@ trait ForwardsModelQueries<TFields, TModel, TInsert, TUpdate> {
 
     <<__NeedsConcrete>>
     public static function oldest<T>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        ?\HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column = null,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
         return static::forwardedQuery()->oldest<T>($column);
     }

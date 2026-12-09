@@ -1,0 +1,18 @@
+{
+  "class_name": "DbtMoVideo",
+  "unguarded": true,
+  "morph_many": {
+    "comments": {
+      "table": "dbt_mo_comments",
+      "relation": "commentable",
+      "alias": "video"
+    }
+  },
+  "has_many": {
+    "views": {
+      "table": "dbt_mo_views",
+      "local": "id",
+      "foreign": "video_id"
+    }
+  }
+}

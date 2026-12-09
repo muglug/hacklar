@@ -1,0 +1,13 @@
+{
+  "class_name": "DbtMoComment",
+  "unguarded": true,
+  "morph_to": {
+    "commentable": {
+      "type": "commentable_type", "key": "commentable_id",
+      "targets": {"post": "dbt_mo_posts", "video": "dbt_mo_videos", "comment": "dbt_mo_comments"}
+    }
+  },
+  "morph_many": {
+    "replies": {"table": "dbt_mo_comments", "relation": "commentable", "alias": "comment"}
+  }
+}

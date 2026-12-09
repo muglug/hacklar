@@ -1,0 +1,6 @@
+CREATE TABLE dbt_oom_comments (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  commentable_type VARCHAR(255) NULL,
+  commentable_id INTEGER NULL,
+  score INTEGER NOT NULL DEFAULT 0
+);

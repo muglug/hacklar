@@ -1,0 +1,32 @@
+{
+  "class_name": "DbtMoPost",
+  "unguarded": true,
+  "belongs_to": {
+    "user": {
+      "table": "dbt_mo_users",
+      "local": "user_id",
+      "foreign": "id"
+    }
+  },
+  "morph_one": {
+    "attachment": {
+      "table": "dbt_mo_attachments",
+      "relation": "attachable",
+      "alias": "post"
+    }
+  },
+  "morph_many": {
+    "comments": {
+      "table": "dbt_mo_comments",
+      "relation": "commentable",
+      "alias": "post"
+    }
+  },
+  "has_many": {
+    "likes": {
+      "table": "dbt_mo_likes",
+      "local": "id",
+      "foreign": "post_id"
+    }
+  }
+}

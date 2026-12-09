@@ -128,11 +128,10 @@ final class DbtModel1Query
     public function newModelInstance(
         ?DbtModel1Insert $attributes = null,
     ): DbtModel1 {
-        $model = new DbtModel1($this->db, $attributes);
-        $given = $attributes is null
-            ? keyset[]
-            : \HH\Lib\Keyset\keys(Shapes::toDict($attributes));
-        return $this->applyPendingAttributes($model, $given);
+        $given = $attributes is null ? dict[] : Shapes::toDict($attributes);
+        $model = $this->model->newInstance($given);
+        return
+            $this->applyPendingAttributes($model, \HH\Lib\Keyset\keys($given));
     }
 
     public function make(DbtModel1Insert $attributes): DbtModel1 {

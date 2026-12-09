@@ -263,6 +263,7 @@ class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, Secrets
     ): this {
         $model = new static($this->connection);
         $model->exists = $exists;
+        $model->connectionName = $this->connectionName;
         $model->assignAttributes(
             $attributes as shape(
                 ?'secret_key' => string,

@@ -241,6 +241,7 @@ class EleOrderedUuidItem extends \Illuminate\Database\Eloquent\Model<EleOrderedU
     ): this {
         $model = new static($this->connection);
         $model->exists = $exists;
+        $model->connectionName = $this->connectionName;
         $model->assignAttributes(
             $attributes as shape(
                 ?'id' => string,

@@ -1,0 +1,11 @@
+{
+  "class_name": "DbtPiPost",
+  "unguarded": true,
+  "belongs_to": {
+    "owner": {"table": "dbt_pi_users", "local": "user_id", "foreign": "id"}
+  },
+  "morph_many": {
+    "comments": {"table": "dbt_pi_comments", "relation": "commentable", "alias": "post"},
+    "likes": {"table": "dbt_pi_likes", "relation": "likeable", "alias": "post"}
+  }
+}

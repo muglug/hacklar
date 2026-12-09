@@ -236,6 +236,7 @@ class RelTaggable extends \Illuminate\Database\Eloquent\Relations\MorphPivot<Rel
     ): this {
         $model = new static($this->connection);
         $model->exists = $exists;
+        $model->connectionName = $this->connectionName;
         $model->assignAttributes(
             $attributes as shape(
                 ?'tag_id' => int,

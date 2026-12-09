@@ -228,6 +228,7 @@ class NoteLinks extends \Illuminate\Database\Eloquent\Relations\MorphPivot<NoteL
     ): this {
         $model = new static($this->connection);
         $model->exists = $exists;
+        $model->connectionName = $this->connectionName;
         $model->assignAttributes(
             $attributes as shape(
                 ?'note_id' => int,

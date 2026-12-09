@@ -1,0 +1,3 @@
+CREATE TABLE dbt_mo_articles (
+  slug VARCHAR(255) NOT NULL PRIMARY KEY
+);

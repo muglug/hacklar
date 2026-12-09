@@ -1,0 +1,7 @@
+CREATE TABLE dbt_oom_states (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  stateful_type VARCHAR(255) NOT NULL,
+  stateful_id INTEGER NOT NULL,
+  state VARCHAR(255) NOT NULL,
+  type VARCHAR(255) NULL
+);

@@ -208,6 +208,7 @@ class Follows extends \Illuminate\Database\Eloquent\Relations\Pivot<FollowsField
     ): this {
         $model = new static($this->connection);
         $model->exists = $exists;
+        $model->connectionName = $this->connectionName;
         $model->assignAttributes(
             $attributes as shape(
                 ?'follower_id' => int,

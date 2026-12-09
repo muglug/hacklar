@@ -1,0 +1,11 @@
+{
+  "class_name": "DbtOomProduct",
+  "timestamps": false,
+  "unguarded": true,
+  "morph_many": {
+    "states": {"table": "dbt_oom_states", "relation": "stateful", "alias": "product"}
+  },
+  "morph_one": {
+    "currentState": {"table": "dbt_oom_states", "relation": "stateful", "alias": "product", "order_by": "id", "direction": "desc"}
+  }
+}
