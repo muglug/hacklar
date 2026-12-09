@@ -72,6 +72,8 @@ class MailServiceProvider extends ServiceProvider implements DeferrableProvider 
         if (!($config is KeyedContainer<_, _>)) return $result;
         $default = $config['default'] ?? null;
         if ($default is string) $result['default'] = $default;
+        $logChannel = $config['log_channel'] ?? null;
+        if ($logChannel is string) $result['log_channel'] = $logChannel;
         $mailers = $config['mailers'] ?? null;
         if ($mailers is KeyedContainer<_, _>) {
             $result['mailers'] = dict[];
@@ -127,6 +129,9 @@ class MailServiceProvider extends ServiceProvider implements DeferrableProvider 
                     break;
                 case 'account_id':
                     $result['account_id'] = $value as string;
+                    break;
+                case 'channel':
+                    $result['channel'] = $value as string;
                     break;
                 case 'options':
                     $options = dict[];
