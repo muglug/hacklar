@@ -7,10 +7,12 @@ final class DbtBcofRelatedQuery
     extends \Illuminate\Database\Eloquent\Builder<
         DbtBcofRelatedFields,
         DbtBcofRelated,
+        DbtBcofRelatedRelations,
     >
     implements \HackCompat\Database\RowWrites<
         DbtBcofRelatedFields,
         DbtBcofRelated,
+        DbtBcofRelatedRelations,
         DbtBcofRelatedInsert,
         DbtBcofRelatedUpdate,
     > {
@@ -70,6 +72,12 @@ final class DbtBcofRelatedQuery
         \HH\EnumClass\Label<DbtBcofRelatedFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtBcofRelatedFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtBcofRelatedRelations, T> $label,
+    ): T {
+        return DbtBcofRelatedRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

@@ -4,10 +4,15 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class DbtLazyTwoQuery
-    extends \Illuminate\Database\Eloquent\Builder<DbtLazyTwoFields, DbtLazyTwo>
+    extends \Illuminate\Database\Eloquent\Builder<
+        DbtLazyTwoFields,
+        DbtLazyTwo,
+        DbtLazyTwoRelations,
+    >
     implements \HackCompat\Database\RowWrites<
         DbtLazyTwoFields,
         DbtLazyTwo,
+        DbtLazyTwoRelations,
         DbtLazyTwoInsert,
         DbtLazyTwoUpdate,
     > {
@@ -65,6 +70,12 @@ final class DbtLazyTwoQuery
         \HH\EnumClass\Label<DbtLazyTwoFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtLazyTwoFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtLazyTwoRelations, T> $label,
+    ): T {
+        return DbtLazyTwoRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

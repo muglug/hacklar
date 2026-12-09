@@ -8,11 +8,13 @@ enum class DbtMoPostRelations: Hacklar\NamedRelation<DbtMoPost> {
         DbtMoPost,
         DbtMoUserFields,
         DbtMoUser,
+        DbtMoUserRelations,
         ?DbtMoUser,
     > user = new Hacklar\AggregateRelationLabel<
         DbtMoPost,
         DbtMoUserFields,
         DbtMoUser,
+        DbtMoUserRelations,
         ?DbtMoUser,
     >(
         'user',
@@ -27,11 +29,11 @@ enum class DbtMoPostRelations: Hacklar\NamedRelation<DbtMoPost> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==> $value as ?DbtMoUser,
         ($model, $relation)[defaults] ==> {
-            $related = $model->getRelation($relation);
+            $related = $model->relationValue($relation);
             return $related is null ? vec[] : vec[$related];
         },
         ($db)[defaults] ==> DbtMoUser::query($db),
@@ -42,11 +44,13 @@ enum class DbtMoPostRelations: Hacklar\NamedRelation<DbtMoPost> {
         DbtMoPost,
         DbtMoLikeFields,
         DbtMoLike,
+        DbtMoLikeRelations,
         vec<DbtMoLike>,
     > likes = new Hacklar\AggregateRelationLabel<
         DbtMoPost,
         DbtMoLikeFields,
         DbtMoLike,
+        DbtMoLikeRelations,
         vec<DbtMoLike>,
     >(
         'likes',
@@ -60,11 +64,11 @@ enum class DbtMoPostRelations: Hacklar\NamedRelation<DbtMoPost> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==>
             \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as DbtMoLike),
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
         ($db)[defaults] ==> DbtMoLike::query($db),
         'id',
         'post_id',
@@ -73,11 +77,13 @@ enum class DbtMoPostRelations: Hacklar\NamedRelation<DbtMoPost> {
         DbtMoPost,
         DbtMoAttachmentFields,
         DbtMoAttachment,
+        DbtMoAttachmentRelations,
         ?DbtMoAttachment,
     > attachment = new Hacklar\AggregateRelationLabel<
         DbtMoPost,
         DbtMoAttachmentFields,
         DbtMoAttachment,
+        DbtMoAttachmentRelations,
         ?DbtMoAttachment,
     >(
         'attachment',
@@ -92,11 +98,11 @@ enum class DbtMoPostRelations: Hacklar\NamedRelation<DbtMoPost> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==> $value as ?DbtMoAttachment,
         ($model, $relation)[defaults] ==> {
-            $related = $model->getRelation($relation);
+            $related = $model->relationValue($relation);
             return $related is null ? vec[] : vec[$related];
         },
         ($db)[defaults] ==>
@@ -108,11 +114,13 @@ enum class DbtMoPostRelations: Hacklar\NamedRelation<DbtMoPost> {
         DbtMoPost,
         DbtMoCommentFields,
         DbtMoComment,
+        DbtMoCommentRelations,
         vec<DbtMoComment>,
     > comments = new Hacklar\AggregateRelationLabel<
         DbtMoPost,
         DbtMoCommentFields,
         DbtMoComment,
+        DbtMoCommentRelations,
         vec<DbtMoComment>,
     >(
         'comments',
@@ -126,11 +134,11 @@ enum class DbtMoPostRelations: Hacklar\NamedRelation<DbtMoPost> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==>
             \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as DbtMoComment),
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
         ($db)[defaults] ==>
             DbtMoComment::query($db)->where(#commentable_type, 'post'),
         'id',

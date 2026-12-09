@@ -20,16 +20,13 @@ final class EloquentModelLoadSumTest extends TestCase {
         $model = await Models\RelUser::query($db)->firstOrFail();
         $db->enableQueryLog();
 
-        await $model->loadSum(
-            Models\RelUserRelations::posts,
-            Models\RelPostFields::id,
-        );
+        await $model->loadSum(#posts, Models\RelPostFields::id);
 
         self::assertCount(1, $db->getQueryLog());
         self::assertEquals(
             21,
             $model->getAggregate(
-                Models\RelUserRelations::posts->sum(Models\RelPostFields::id),
+                Models\RelUser::relation(#posts)->sum(Models\RelPostFields::id),
             ),
         );
     }
@@ -40,8 +37,8 @@ final class EloquentModelLoadSumTest extends TestCase {
         $db->enableQueryLog();
 
         await $model->loadAggregate(
-            Models\RelUserRelations::posts->sum(Models\RelPostFields::id),
-            Models\RelUserRelations::contract->sum(
+            Models\RelUser::relation(#posts)->sum(Models\RelPostFields::id),
+            Models\RelUser::relation(#contract)->sum(
                 Models\RelContractFields::id,
             ),
         );
@@ -50,13 +47,13 @@ final class EloquentModelLoadSumTest extends TestCase {
         self::assertEquals(
             21,
             $model->getAggregate(
-                Models\RelUserRelations::posts->sum(Models\RelPostFields::id),
+                Models\RelUser::relation(#posts)->sum(Models\RelPostFields::id),
             ),
         );
         self::assertEquals(
             12,
             $model->getAggregate(
-                Models\RelUserRelations::contract->sum(
+                Models\RelUser::relation(#contract)->sum(
                     Models\RelContractFields::id,
                 ),
             ),

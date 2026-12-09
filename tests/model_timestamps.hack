@@ -380,6 +380,7 @@ async function relation_timestamped_updates(
     $relation = new HasMany<
         Models\PostsFields,
         Models\Posts,
+        Models\PostsRelations,
         TimestampedUser,
         Models\PostsQuery,
         int,

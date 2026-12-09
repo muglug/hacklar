@@ -9,7 +9,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class EleCastItem extends \Illuminate\Database\Eloquent\Model<EleCastItemFields, EleCastItemInsert, EleCastItemUpdate, EleCastItem> {
+class EleCastItem extends \Illuminate\Database\Eloquent\Model<EleCastItemFields, EleCastItemInsert, EleCastItemUpdate, EleCastItem, EleCastItemRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<EleCastItem>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -194,6 +194,7 @@ class EleCastItem extends \Illuminate\Database\Eloquent\Model<EleCastItemFields,
         \Illuminate\Database\Eloquent\GlobalScope<
             EleCastItemFields,
             EleCastItem,
+            EleCastItemRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -203,6 +204,7 @@ class EleCastItem extends \Illuminate\Database\Eloquent\Model<EleCastItemFields,
         \Illuminate\Database\Eloquent\GlobalScope<
             EleCastItemFields,
             EleCastItem,
+            EleCastItemRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -213,6 +215,7 @@ class EleCastItem extends \Illuminate\Database\Eloquent\Model<EleCastItemFields,
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             EleCastItemFields,
             EleCastItem,
+            EleCastItemRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -234,6 +237,7 @@ class EleCastItem extends \Illuminate\Database\Eloquent\Model<EleCastItemFields,
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             EleCastItemFields,
             EleCastItem,
+            EleCastItemRelations,
         > $scope,
     ): EleCastItemQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -657,5 +661,12 @@ class EleCastItem extends \Illuminate\Database\Eloquent\Model<EleCastItemFields,
     <<__Override>>
     protected function modelForRelations(): EleCastItem {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<EleCastItemRelations, T> $label,
+    ): T {
+        return EleCastItemRelations::valueOf($label);
     }
 }

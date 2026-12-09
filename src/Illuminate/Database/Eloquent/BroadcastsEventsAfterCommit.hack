@@ -7,8 +7,9 @@ trait BroadcastsEventsAfterCommit<
     TInsert,
     TUpdate,
     TModel as \HackCompat\Database\BroadcastableModel,
+    TRelations,
 > {
-    use BroadcastsEvents<TFields, TInsert, TUpdate, TModel>;
+    use BroadcastsEvents<TFields, TInsert, TUpdate, TModel, TRelations>;
 
     <<__Override>>
     public function broadcastAfterCommit(): bool {

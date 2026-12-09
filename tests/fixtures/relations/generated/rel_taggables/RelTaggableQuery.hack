@@ -4,11 +4,15 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class RelTaggableQuery
-    extends
-        \Illuminate\Database\Eloquent\Builder<RelTaggableFields, RelTaggable>
+    extends \Illuminate\Database\Eloquent\Builder<
+        RelTaggableFields,
+        RelTaggable,
+        RelTaggableRelations,
+    >
     implements \HackCompat\Database\RowWrites<
         RelTaggableFields,
         RelTaggable,
+        RelTaggableRelations,
         RelTaggableInsert,
         nothing,
     > {
@@ -67,6 +71,12 @@ final class RelTaggableQuery
         \HH\EnumClass\Label<RelTaggableFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return RelTaggableFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<RelTaggableRelations, T> $label,
+    ): T {
+        return RelTaggableRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

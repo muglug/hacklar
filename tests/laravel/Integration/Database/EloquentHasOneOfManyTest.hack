@@ -45,7 +45,7 @@ final class EloquentHasOneOfManyTest extends TestCase {
         }
         self::$retrievedLogins = 0;
         await Models\DbtOoUser::query($db)
-            ->with(Models\DbtOoUserRelations::latestLogin)
+            ->with(#latestLogin)
             ->get();
 
         self::assertSame(2, self::$retrievedLogins);
@@ -91,12 +91,12 @@ final class EloquentHasOneOfManyTest extends TestCase {
         );
 
         $users = await Models\DbtOoUser::query($db)
-            ->with(Models\DbtOoUserRelations::latestUpdatedState)
+            ->with(#latestUpdatedState)
             ->get();
         self::assertSame(
             $latestState->id,
             $users[0]
-                ->getRelation(Models\DbtOoUserRelations::latestUpdatedState)
+                ->getRelation(#latestUpdatedState)
                 ?->id,
         );
         self::assertSame(

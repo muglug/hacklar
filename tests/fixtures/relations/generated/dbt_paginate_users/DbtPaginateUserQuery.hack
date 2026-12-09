@@ -7,10 +7,12 @@ final class DbtPaginateUserQuery
     extends \Illuminate\Database\Eloquent\Builder<
         DbtPaginateUserFields,
         DbtPaginateUser,
+        DbtPaginateUserRelations,
     >
     implements \HackCompat\Database\RowWrites<
         DbtPaginateUserFields,
         DbtPaginateUser,
+        DbtPaginateUserRelations,
         DbtPaginateUserInsert,
         DbtPaginateUserUpdate,
     > {
@@ -68,6 +70,12 @@ final class DbtPaginateUserQuery
         \HH\EnumClass\Label<DbtPaginateUserFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtPaginateUserFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtPaginateUserRelations, T> $label,
+    ): T {
+        return DbtPaginateUserRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

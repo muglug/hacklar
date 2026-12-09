@@ -9,7 +9,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\Unguarded(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtRefreshPost extends \Illuminate\Database\Eloquent\Model<DbtRefreshPostFields, DbtRefreshPostInsert, DbtRefreshPostUpdate, DbtRefreshPost> {
+class DbtRefreshPost extends \Illuminate\Database\Eloquent\Model<DbtRefreshPostFields, DbtRefreshPostInsert, DbtRefreshPostUpdate, DbtRefreshPost, DbtRefreshPostRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtRefreshPost>;
 
     use \Illuminate\Database\Eloquent\SoftDeletes<
@@ -17,6 +17,7 @@ class DbtRefreshPost extends \Illuminate\Database\Eloquent\Model<DbtRefreshPostF
         DbtRefreshPostInsert,
         DbtRefreshPostUpdate,
         DbtRefreshPost,
+        DbtRefreshPostRelations,
     >;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -104,10 +105,12 @@ class DbtRefreshPost extends \Illuminate\Database\Eloquent\Model<DbtRefreshPostF
     ): \Illuminate\Database\Eloquent\SoftDeletingScope<
         DbtRefreshPostFields,
         DbtRefreshPost,
+        DbtRefreshPostRelations,
     > {
         return new \Illuminate\Database\Eloquent\SoftDeletingScope<
             DbtRefreshPostFields,
             DbtRefreshPost,
+            DbtRefreshPostRelations,
         >(#deleted_at, $model ==> $model->softDeleteColumns());
     }
 
@@ -174,6 +177,7 @@ class DbtRefreshPost extends \Illuminate\Database\Eloquent\Model<DbtRefreshPostF
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtRefreshPostFields,
             DbtRefreshPost,
+            DbtRefreshPostRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -183,6 +187,7 @@ class DbtRefreshPost extends \Illuminate\Database\Eloquent\Model<DbtRefreshPostF
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtRefreshPostFields,
             DbtRefreshPost,
+            DbtRefreshPostRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -193,6 +198,7 @@ class DbtRefreshPost extends \Illuminate\Database\Eloquent\Model<DbtRefreshPostF
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtRefreshPostFields,
             DbtRefreshPost,
+            DbtRefreshPostRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -214,6 +220,7 @@ class DbtRefreshPost extends \Illuminate\Database\Eloquent\Model<DbtRefreshPostF
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtRefreshPostFields,
             DbtRefreshPost,
+            DbtRefreshPostRelations,
         > $scope,
     ): DbtRefreshPostQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -627,10 +634,18 @@ class DbtRefreshPost extends \Illuminate\Database\Eloquent\Model<DbtRefreshPostF
         return $this;
     }
 
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtRefreshPostRelations, T> $label,
+    ): T {
+        return DbtRefreshPostRelations::valueOf($label);
+    }
+
     public function children(
     ): \Illuminate\Database\Eloquent\Relations\BelongsToMany<
         DbtRefreshPostFields,
         DbtRefreshPost,
+        DbtRefreshPostRelations,
         DbtRefreshPost,
         DbtRefreshPostQuery,
         int,
@@ -656,8 +671,11 @@ class DbtRefreshPost extends \Illuminate\Database\Eloquent\Model<DbtRefreshPostF
     public static async function loadChildren(
         Hacklar\Executor $db,
         vec<DbtRefreshPost> $parents,
-        ?Hacklar\EagerConstraint<DbtRefreshPostFields, DbtRefreshPost>
-            $constraint = null,
+        ?Hacklar\EagerConstraint<
+            DbtRefreshPostFields,
+            DbtRefreshPost,
+            DbtRefreshPostRelations,
+        > $constraint = null,
     ): Awaitable<dict<int, vec<DbtRefreshPost>>> {
         $query = DbtRefreshPost::query($db);
         if ($constraint is nonnull) $query = $query->callScope($constraint);

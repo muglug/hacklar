@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtLmComment extends \Illuminate\Database\Eloquent\Model<DbtLmCommentFields, DbtLmCommentInsert, DbtLmCommentUpdate, DbtLmComment> {
+class DbtLmComment extends \Illuminate\Database\Eloquent\Model<DbtLmCommentFields, DbtLmCommentInsert, DbtLmCommentUpdate, DbtLmComment, DbtLmCommentRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtLmComment>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -144,6 +144,7 @@ class DbtLmComment extends \Illuminate\Database\Eloquent\Model<DbtLmCommentField
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtLmCommentFields,
             DbtLmComment,
+            DbtLmCommentRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -153,6 +154,7 @@ class DbtLmComment extends \Illuminate\Database\Eloquent\Model<DbtLmCommentField
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtLmCommentFields,
             DbtLmComment,
+            DbtLmCommentRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -163,6 +165,7 @@ class DbtLmComment extends \Illuminate\Database\Eloquent\Model<DbtLmCommentField
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtLmCommentFields,
             DbtLmComment,
+            DbtLmCommentRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -184,6 +187,7 @@ class DbtLmComment extends \Illuminate\Database\Eloquent\Model<DbtLmCommentField
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtLmCommentFields,
             DbtLmComment,
+            DbtLmCommentRelations,
         > $scope,
     ): DbtLmCommentQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -574,9 +578,17 @@ class DbtLmComment extends \Illuminate\Database\Eloquent\Model<DbtLmCommentField
         return $this;
     }
 
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtLmCommentRelations, T> $label,
+    ): T {
+        return DbtLmCommentRelations::valueOf($label);
+    }
+
     public function parent(): \Illuminate\Database\Eloquent\Relations\BelongsTo<
         DbtLmCommentFields,
         DbtLmComment,
+        DbtLmCommentRelations,
         DbtLmComment,
         DbtLmCommentQuery,
         int,
@@ -584,6 +596,7 @@ class DbtLmComment extends \Illuminate\Database\Eloquent\Model<DbtLmCommentField
         return $this->belongsTo<
             DbtLmCommentFields,
             DbtLmComment,
+            DbtLmCommentRelations,
             DbtLmCommentQuery,
             int,
         >(
@@ -599,7 +612,7 @@ class DbtLmComment extends \Illuminate\Database\Eloquent\Model<DbtLmCommentField
                     #parent_id,
                     $owner is null ? null : $owner->getAttribute(#id),
                 );
-                $this->setRelation(DbtLmCommentRelations::parent, $owner);
+                $this->setRelation(#parent, $owner);
             },
         );
     }
@@ -607,8 +620,11 @@ class DbtLmComment extends \Illuminate\Database\Eloquent\Model<DbtLmCommentField
     public static async function loadParent(
         Hacklar\Executor $db,
         vec<DbtLmComment> $parents,
-        ?Hacklar\EagerConstraint<DbtLmCommentFields, DbtLmComment> $constraint =
-            null,
+        ?Hacklar\EagerConstraint<
+            DbtLmCommentFields,
+            DbtLmComment,
+            DbtLmCommentRelations,
+        > $constraint = null,
     ): Awaitable<dict<int, ?DbtLmComment>> {
         $query = DbtLmComment::query($db);
         if ($constraint is nonnull) $query = $query->callScope($constraint);

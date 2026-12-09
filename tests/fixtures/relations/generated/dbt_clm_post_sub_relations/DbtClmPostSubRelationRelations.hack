@@ -9,11 +9,13 @@ enum class DbtClmPostSubRelationRelations:
         DbtClmPostSubRelation,
         DbtClmPostSubSubRelationFields,
         DbtClmPostSubSubRelation,
+        DbtClmPostSubSubRelationRelations,
         vec<DbtClmPostSubSubRelation>,
     > postSubSubRelations = new Hacklar\AggregateRelationLabel<
         DbtClmPostSubRelation,
         DbtClmPostSubSubRelationFields,
         DbtClmPostSubSubRelation,
+        DbtClmPostSubSubRelationRelations,
         vec<DbtClmPostSubSubRelation>,
     >(
         'postSubSubRelations',
@@ -31,13 +33,13 @@ enum class DbtClmPostSubRelationRelations:
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==> \HH\Lib\Vec\map(
             $value as vec<_>,
             $item ==> $item as DbtClmPostSubSubRelation,
         ),
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
         ($db)[defaults] ==> DbtClmPostSubSubRelation::query($db),
         'id',
         'post_sub_relation_id',

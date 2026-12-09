@@ -33,10 +33,7 @@ final class EloquentBelongsToTest extends TestCase {
         $post->user()->associate($user);
 
         self::assertSame(1, $post->user_id);
-        self::assertSame(
-            $user,
-            $post->getRelation(Models\RelPostRelations::user),
-        );
+        self::assertSame($user, $post->getRelation(#user));
     }
 
     public async function testParentIsNotNull(): Awaitable<void> {

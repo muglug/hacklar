@@ -54,10 +54,7 @@ final class DatabaseEloquentMorphOneOfManyTest extends TestCase {
         self::assertSame('active', $current?->state);
         self::assertTrue(
             await Models\DbtOomProduct::query($db)
-                ->whereHas(
-                    Models\DbtOomProductRelations::currentState,
-                    $q ==> $q->where(#state, 'active'),
-                )
+                ->whereHas(#currentState, $q ==> $q->where(#state, 'active'))
                 ->exists(),
         );
     }
@@ -86,7 +83,7 @@ final class DatabaseEloquentMorphOneOfManyTest extends TestCase {
         self::assertFalse(
             await Models\DbtOomProduct::query($db)
                 ->whereHas(
-                    Models\DbtOomProductRelations::currentState,
+                    #currentState,
                     $q ==> $q->whereKey($previousState->id),
                 )
                 ->exists(),
@@ -94,7 +91,7 @@ final class DatabaseEloquentMorphOneOfManyTest extends TestCase {
         self::assertTrue(
             await Models\DbtOomProduct::query($db)
                 ->whereHas(
-                    Models\DbtOomProductRelations::currentState,
+                    #currentState,
                     $q ==> $q->whereKey($currentState->id),
                 )
                 ->exists(),
@@ -112,26 +109,22 @@ final class DatabaseEloquentMorphOneOfManyTest extends TestCase {
         self::assertFalse(
             await Models\DbtOomProduct::query($db)
                 ->withWhereHas(
-                    Models\DbtOomProductRelations::currentState,
+                    #currentState,
                     $q ==> $q->whereKey($previousState->id),
                 )
                 ->exists(),
         );
         $found = await Models\DbtOomProduct::query($db)
             ->withWhereHas(
-                Models\DbtOomProductRelations::currentState,
+                #currentState,
                 $q ==> $q->whereKey($currentState->id),
             )
             ->get();
         self::assertCount(1, $found);
-        self::assertTrue(
-            $found[0]->relationLoaded(
-                Models\DbtOomProductRelations::currentState,
-            ),
-        );
+        self::assertTrue($found[0]->relationLoaded(#currentState));
         self::assertSame(
             $currentState->state,
-            $found[0]->getRelation(Models\DbtOomProductRelations::currentState)
+            $found[0]->getRelation(#currentState)
                 ?->state,
         );
     }
@@ -144,29 +137,17 @@ final class DatabaseEloquentMorphOneOfManyTest extends TestCase {
 
         self::assertTrue(
             await Models\DbtOomProduct::query($db)
-                ->withWhereRelation(
-                    Models\DbtOomProductRelations::currentState,
-                    #state,
-                    'active',
-                )
+                ->withWhereRelation(#currentState, #state, 'active')
                 ->exists(),
         );
         $found = await Models\DbtOomProduct::query($db)
-            ->withWhereRelation(
-                Models\DbtOomProductRelations::currentState,
-                #state,
-                'active',
-            )
+            ->withWhereRelation(#currentState, #state, 'active')
             ->get();
         self::assertCount(1, $found);
-        self::assertTrue(
-            $found[0]->relationLoaded(
-                Models\DbtOomProductRelations::currentState,
-            ),
-        );
+        self::assertTrue($found[0]->relationLoaded(#currentState));
         self::assertSame(
             $currentState->state,
-            $found[0]->getRelation(Models\DbtOomProductRelations::currentState)
+            $found[0]->getRelation(#currentState)
                 ?->state,
         );
     }
@@ -174,16 +155,16 @@ final class DatabaseEloquentMorphOneOfManyTest extends TestCase {
     public async function testWithExists(): Awaitable<void> {
         $db = await integration_database();
         await Models\DbtOomProduct::create(shape(), $db);
-        $exists = Models\DbtOomProductRelations::currentState->exists();
+        $exists = Models\DbtOomProduct::relation(#currentState)->exists();
 
         $product = await Models\DbtOomProduct::query($db)
-            ->withExists(Models\DbtOomProductRelations::currentState)
+            ->withExists(#currentState)
             ->firstOrFail();
         self::assertFalse($product->getAggregate($exists));
 
         await $product->statesRelation()->create(shape('state' => 'draft'));
         $product = await Models\DbtOomProduct::query($db)
-            ->withExists(Models\DbtOomProductRelations::currentState)
+            ->withExists(#currentState)
             ->firstOrFail();
         self::assertTrue($product->getAggregate($exists));
     }
@@ -200,19 +181,16 @@ final class DatabaseEloquentMorphOneOfManyTest extends TestCase {
         self::assertSame(
             vec[$first->id, $second->id],
             await Models\DbtOomComment::query($db)
-                ->has(Models\DbtOomCommentRelations::latestReply)
+                ->has(#latestReply)
                 ->pluck(#id),
         );
         self::assertSame(
             vec[$first->id],
             await Models\DbtOomComment::query($db)
-                ->whereHas(
-                    Models\DbtOomCommentRelations::topReply,
-                    $q ==> $q->where(#score, 5),
-                )
+                ->whereHas(#topReply, $q ==> $q->where(#score, 5))
                 ->pluck(#id),
         );
-        $count = Models\DbtOomCommentRelations::latestReply->count();
+        $count = Models\DbtOomComment::relation(#latestReply)->count();
         self::assertSame(
             vec[1, 1, 0, 0, 0],
             Vec\map(

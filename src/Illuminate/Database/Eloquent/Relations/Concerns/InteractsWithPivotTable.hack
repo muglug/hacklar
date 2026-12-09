@@ -314,7 +314,7 @@ trait InteractsWithPivotTable<T as arraykey, TPivot> {
     }
 
     protected function parseId(mixed $value): T {
-        return $value is \Illuminate\Database\Eloquent\Model<_, _, _, _>
+        return $value is \Illuminate\Database\Eloquent\Model<_, _, _, _, _>
             ? $this->castKey(
                 $value->getAttributes()[$this->getRelatedKeyName()] ?? null,
             )

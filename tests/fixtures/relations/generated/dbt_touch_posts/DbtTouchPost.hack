@@ -9,7 +9,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\Unguarded(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtTouchPost extends \Illuminate\Database\Eloquent\Model<DbtTouchPostFields, DbtTouchPostInsert, DbtTouchPostUpdate, DbtTouchPost> {
+class DbtTouchPost extends \Illuminate\Database\Eloquent\Model<DbtTouchPostFields, DbtTouchPostInsert, DbtTouchPostUpdate, DbtTouchPost, DbtTouchPostRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtTouchPost>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -138,6 +138,7 @@ class DbtTouchPost extends \Illuminate\Database\Eloquent\Model<DbtTouchPostField
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtTouchPostFields,
             DbtTouchPost,
+            DbtTouchPostRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -147,6 +148,7 @@ class DbtTouchPost extends \Illuminate\Database\Eloquent\Model<DbtTouchPostField
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtTouchPostFields,
             DbtTouchPost,
+            DbtTouchPostRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -157,6 +159,7 @@ class DbtTouchPost extends \Illuminate\Database\Eloquent\Model<DbtTouchPostField
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtTouchPostFields,
             DbtTouchPost,
+            DbtTouchPostRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -178,6 +181,7 @@ class DbtTouchPost extends \Illuminate\Database\Eloquent\Model<DbtTouchPostField
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtTouchPostFields,
             DbtTouchPost,
+            DbtTouchPostRelations,
         > $scope,
     ): DbtTouchPostQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -562,9 +566,17 @@ class DbtTouchPost extends \Illuminate\Database\Eloquent\Model<DbtTouchPostField
         return $this;
     }
 
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtTouchPostRelations, T> $label,
+    ): T {
+        return DbtTouchPostRelations::valueOf($label);
+    }
+
     public function comments(): \Illuminate\Database\Eloquent\Relations\HasMany<
         DbtTouchCommentFields,
         DbtTouchComment,
+        DbtTouchCommentRelations,
         DbtTouchPost,
         DbtTouchCommentQuery,
         int,
@@ -573,6 +585,7 @@ class DbtTouchPost extends \Illuminate\Database\Eloquent\Model<DbtTouchPostField
         return $this->hasMany<
             DbtTouchCommentFields,
             DbtTouchComment,
+            DbtTouchCommentRelations,
             DbtTouchCommentQuery,
             int,
             DbtTouchCommentPostIdCreateAttributes,
@@ -604,8 +617,11 @@ class DbtTouchPost extends \Illuminate\Database\Eloquent\Model<DbtTouchPostField
     public static async function loadComments(
         Hacklar\Executor $db,
         vec<DbtTouchPost> $parents,
-        ?Hacklar\EagerConstraint<DbtTouchCommentFields, DbtTouchComment>
-            $constraint = null,
+        ?Hacklar\EagerConstraint<
+            DbtTouchCommentFields,
+            DbtTouchComment,
+            DbtTouchCommentRelations,
+        > $constraint = null,
     ): Awaitable<dict<int, vec<DbtTouchComment>>> {
         $query = DbtTouchComment::query($db);
         if ($constraint is nonnull)

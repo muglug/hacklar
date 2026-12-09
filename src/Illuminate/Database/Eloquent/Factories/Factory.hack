@@ -351,10 +351,20 @@ abstract class Factory<TModel as EloquentModel> {
 
     // Creates related models through the parent's has-one, has-many or
     // belongs-to-many label after each model is created.
-    public function has<TRelatedFields, TRelated as EloquentModel, TResult>(
+    public function has<
+        TRelatedFields,
+        TRelated as EloquentModel,
+        TRelatedRelations,
+        TResult,
+    >(
         Factory<TRelated> $factory,
-        AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
-            $relationship,
+        AggregateRelationLabel<
+            TModel,
+            TRelatedFields,
+            TRelated,
+            TRelatedRelations,
+            TResult,
+        > $relationship,
     ): this {
         $relation = new Relationship($factory, $relationship);
         $copy = clone $this;
@@ -369,11 +379,17 @@ abstract class Factory<TModel as EloquentModel> {
     public function hasAttached<
         TRelatedFields,
         TRelated as EloquentModel,
+        TRelatedRelations,
         TResult,
     >(
         Factory<TRelated> $factory,
-        AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
-            $relationship,
+        AggregateRelationLabel<
+            TModel,
+            TRelatedFields,
+            TRelated,
+            TRelatedRelations,
+            TResult,
+        > $relationship,
         dict<string, mixed> $pivot = dict[],
     ): this {
         return $this->hasAttachedUsing($factory, $relationship, $_ ==> $pivot);
@@ -382,11 +398,17 @@ abstract class Factory<TModel as EloquentModel> {
     public function hasAttachedUsing<
         TRelatedFields,
         TRelated as EloquentModel,
+        TRelatedRelations,
         TResult,
     >(
         Factory<TRelated> $factory,
-        AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
-            $relationship,
+        AggregateRelationLabel<
+            TModel,
+            TRelatedFields,
+            TRelated,
+            TRelatedRelations,
+            TResult,
+        > $relationship,
         (function(TModel): dict<string, mixed>) $pivot,
         vec<TRelated> $models = vec[],
     ): this {
@@ -405,10 +427,20 @@ abstract class Factory<TModel as EloquentModel> {
 
     // Sets the foreign key of the model's belongs-to label from a parent
     // created by the factory, or the given parent.
-    public function for<TRelatedFields, TParent as EloquentModel, TResult>(
+    public function for<
+        TRelatedFields,
+        TParent as EloquentModel,
+        TParentRelations,
+        TResult,
+    >(
         Factory<TParent> $factory,
-        AggregateRelationLabel<TModel, TRelatedFields, TParent, TResult>
-            $relationship,
+        AggregateRelationLabel<
+            TModel,
+            TRelatedFields,
+            TParent,
+            TParentRelations,
+            TResult,
+        > $relationship,
         ?TParent $model = null,
     ): this {
         $relation = new BelongsToRelationship($factory, $relationship, $model);

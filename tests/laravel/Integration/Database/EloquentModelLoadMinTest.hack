@@ -20,16 +20,13 @@ final class EloquentModelLoadMinTest extends TestCase {
         $model = await Models\RelUser::query($db)->firstOrFail();
         $db->enableQueryLog();
 
-        await $model->loadMin(
-            Models\RelUserRelations::posts,
-            Models\RelPostFields::id,
-        );
+        await $model->loadMin(#posts, Models\RelPostFields::id);
 
         self::assertCount(1, $db->getQueryLog());
         self::assertEquals(
             10,
             $model->getAggregate(
-                Models\RelUserRelations::posts->min(Models\RelPostFields::id),
+                Models\RelUser::relation(#posts)->min(Models\RelPostFields::id),
             ),
         );
     }
@@ -40,8 +37,8 @@ final class EloquentModelLoadMinTest extends TestCase {
         $db->enableQueryLog();
 
         await $model->loadAggregate(
-            Models\RelUserRelations::posts->min(Models\RelPostFields::id),
-            Models\RelUserRelations::contract->min(
+            Models\RelUser::relation(#posts)->min(Models\RelPostFields::id),
+            Models\RelUser::relation(#contract)->min(
                 Models\RelContractFields::id,
             ),
         );
@@ -50,13 +47,13 @@ final class EloquentModelLoadMinTest extends TestCase {
         self::assertEquals(
             10,
             $model->getAggregate(
-                Models\RelUserRelations::posts->min(Models\RelPostFields::id),
+                Models\RelUser::relation(#posts)->min(Models\RelPostFields::id),
             ),
         );
         self::assertEquals(
             12,
             $model->getAggregate(
-                Models\RelUserRelations::contract->min(
+                Models\RelUser::relation(#contract)->min(
                     Models\RelContractFields::id,
                 ),
             ),

@@ -8,7 +8,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\Table('rel_taggables'),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class RelTaggable extends \Illuminate\Database\Eloquent\Relations\MorphPivot<RelTaggableFields, RelTaggableInsert, nothing, RelTaggable> {
+class RelTaggable extends \Illuminate\Database\Eloquent\Relations\MorphPivot<RelTaggableFields, RelTaggableInsert, nothing, RelTaggable, RelTaggableRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<RelTaggable>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -115,6 +115,7 @@ class RelTaggable extends \Illuminate\Database\Eloquent\Relations\MorphPivot<Rel
         \Illuminate\Database\Eloquent\GlobalScope<
             RelTaggableFields,
             RelTaggable,
+            RelTaggableRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -124,6 +125,7 @@ class RelTaggable extends \Illuminate\Database\Eloquent\Relations\MorphPivot<Rel
         \Illuminate\Database\Eloquent\GlobalScope<
             RelTaggableFields,
             RelTaggable,
+            RelTaggableRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -134,6 +136,7 @@ class RelTaggable extends \Illuminate\Database\Eloquent\Relations\MorphPivot<Rel
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             RelTaggableFields,
             RelTaggable,
+            RelTaggableRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -155,6 +158,7 @@ class RelTaggable extends \Illuminate\Database\Eloquent\Relations\MorphPivot<Rel
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             RelTaggableFields,
             RelTaggable,
+            RelTaggableRelations,
         > $scope,
     ): RelTaggableQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -491,5 +495,12 @@ class RelTaggable extends \Illuminate\Database\Eloquent\Relations\MorphPivot<Rel
     <<__Override>>
     protected function modelForRelations(): RelTaggable {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<RelTaggableRelations, T> $label,
+    ): T {
+        return RelTaggableRelations::valueOf($label);
     }
 }

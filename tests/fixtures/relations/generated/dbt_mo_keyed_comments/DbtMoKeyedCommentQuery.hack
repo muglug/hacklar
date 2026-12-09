@@ -7,10 +7,12 @@ final class DbtMoKeyedCommentQuery
     extends \Illuminate\Database\Eloquent\Builder<
         DbtMoKeyedCommentFields,
         DbtMoKeyedComment,
+        DbtMoKeyedCommentRelations,
     >
     implements \HackCompat\Database\RowWrites<
         DbtMoKeyedCommentFields,
         DbtMoKeyedComment,
+        DbtMoKeyedCommentRelations,
         DbtMoKeyedCommentInsert,
         DbtMoKeyedCommentUpdate,
     > {
@@ -69,6 +71,12 @@ final class DbtMoKeyedCommentQuery
         \HH\EnumClass\Label<DbtMoKeyedCommentFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtMoKeyedCommentFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtMoKeyedCommentRelations, T> $label,
+    ): T {
+        return DbtMoKeyedCommentRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

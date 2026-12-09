@@ -15,7 +15,7 @@ trait DelegatesToResource {
     public function getRouteKey(): mixed {
         $resource = ($this as JsonResource)->resource;
         invariant(
-            $resource is Model<_, _, _, _>,
+            $resource is Model<_, _, _, _, _>,
             'Only model resources have route keys',
         );
         return $resource->getRouteKey();
@@ -26,7 +26,7 @@ trait DelegatesToResource {
     public function getRouteKeyName(): string {
         $resource = ($this as JsonResource)->resource;
         invariant(
-            $resource is Model<_, _, _, _>,
+            $resource is Model<_, _, _, _, _>,
             'Only model resources have route keys',
         );
         return $resource->getRouteKeyName();

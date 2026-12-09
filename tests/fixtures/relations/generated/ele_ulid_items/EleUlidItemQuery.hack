@@ -4,11 +4,15 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class EleUlidItemQuery
-    extends
-        \Illuminate\Database\Eloquent\Builder<EleUlidItemFields, EleUlidItem>
+    extends \Illuminate\Database\Eloquent\Builder<
+        EleUlidItemFields,
+        EleUlidItem,
+        EleUlidItemRelations,
+    >
     implements \HackCompat\Database\RowWrites<
         EleUlidItemFields,
         EleUlidItem,
+        EleUlidItemRelations,
         EleUlidItemInsert,
         EleUlidItemUpdate,
     > {
@@ -66,6 +70,12 @@ final class EleUlidItemQuery
         \HH\EnumClass\Label<EleUlidItemFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return EleUlidItemFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<EleUlidItemRelations, T> $label,
+    ): T {
+        return EleUlidItemRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

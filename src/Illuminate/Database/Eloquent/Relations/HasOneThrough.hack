@@ -19,10 +19,20 @@ use type HackCompat\Scalar;
 final class HasOneThrough<
     TFields,
     TModel,
+    TRelations,
     TParent,
-    TQuery as Builder<TFields, TModel>,
+    TQuery as Builder<TFields, TModel, TRelations>,
     TKey as arraykey,
-> extends HasOneOrManyThrough<TFields, TModel, TParent, TQuery, TKey, ?TModel> {
+>
+    extends HasOneOrManyThrough<
+        TFields,
+        TModel,
+        TRelations,
+        TParent,
+        TQuery,
+        TKey,
+        ?TModel,
+    > {
     use Concerns\SupportsDefaultModels<TModel, TParent>;
 
     private bool $isOneOfMany = false;
@@ -119,7 +129,7 @@ final class HasOneThrough<
         if ($model is null || $this->getParentKey() is null) return false;
         $related = $this->getRelated();
         invariant(
-            $related is Model<_, _, _, _> && $model is Model<_, _, _, _>,
+            $related is Model<_, _, _, _, _> && $model is Model<_, _, _, _, _>,
             'Expected related Eloquent models',
         );
         if (

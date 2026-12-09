@@ -7,10 +7,12 @@ final class EleBroadcastCommitQuery
     extends \Illuminate\Database\Eloquent\Builder<
         EleBroadcastCommitFields,
         EleBroadcastCommit,
+        EleBroadcastCommitRelations,
     >
     implements \HackCompat\Database\RowWrites<
         EleBroadcastCommitFields,
         EleBroadcastCommit,
+        EleBroadcastCommitRelations,
         EleBroadcastCommitInsert,
         EleBroadcastCommitUpdate,
     > {
@@ -68,6 +70,12 @@ final class EleBroadcastCommitQuery
         \HH\EnumClass\Label<EleBroadcastCommitFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return EleBroadcastCommitFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<EleBroadcastCommitRelations, T> $label,
+    ): T {
+        return EleBroadcastCommitRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

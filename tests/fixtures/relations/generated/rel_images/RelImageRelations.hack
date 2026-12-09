@@ -8,11 +8,13 @@ enum class RelImageRelations: Hacklar\NamedRelation<RelImage> {
         RelImage,
         RelTagFields,
         RelTag,
+        RelTagRelations,
         vec<RelTag>,
     > tags = new Hacklar\AggregateRelationLabel<
         RelImage,
         RelTagFields,
         RelTag,
+        RelTagRelations,
         vec<RelTag>,
     >(
         'tags',
@@ -26,10 +28,10 @@ enum class RelImageRelations: Hacklar\NamedRelation<RelImage> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==> \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as RelTag),
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
         ($db)[defaults] ==> RelTag::query($db),
         'id',
         'id',

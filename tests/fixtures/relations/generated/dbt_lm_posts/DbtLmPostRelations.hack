@@ -8,11 +8,13 @@ enum class DbtLmPostRelations: Hacklar\NamedRelation<DbtLmPost> {
         DbtLmPost,
         DbtLmCommentFields,
         DbtLmComment,
+        DbtLmCommentRelations,
         ?DbtLmComment,
     > firstComment = new Hacklar\AggregateRelationLabel<
         DbtLmPost,
         DbtLmCommentFields,
         DbtLmComment,
+        DbtLmCommentRelations,
         ?DbtLmComment,
     >(
         'firstComment',
@@ -32,11 +34,11 @@ enum class DbtLmPostRelations: Hacklar\NamedRelation<DbtLmPost> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==> $value as ?DbtLmComment,
         ($model, $relation)[defaults] ==> {
-            $related = $model->getRelation($relation);
+            $related = $model->relationValue($relation);
             return $related is null ? vec[] : vec[$related];
         },
         ($db)[defaults] ==> DbtLmComment::query($db),
@@ -47,11 +49,13 @@ enum class DbtLmPostRelations: Hacklar\NamedRelation<DbtLmPost> {
         DbtLmPost,
         DbtLmCommentFields,
         DbtLmComment,
+        DbtLmCommentRelations,
         vec<DbtLmComment>,
     > comments = new Hacklar\AggregateRelationLabel<
         DbtLmPost,
         DbtLmCommentFields,
         DbtLmComment,
+        DbtLmCommentRelations,
         vec<DbtLmComment>,
     >(
         'comments',
@@ -65,11 +69,11 @@ enum class DbtLmPostRelations: Hacklar\NamedRelation<DbtLmPost> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==>
             \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as DbtLmComment),
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
         ($db)[defaults] ==> DbtLmComment::query($db),
         'id',
         'post_id',

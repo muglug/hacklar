@@ -9,7 +9,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\Unguarded(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtTcofChild extends \Illuminate\Database\Eloquent\Model<DbtTcofChildFields, DbtTcofChildInsert, DbtTcofChildUpdate, DbtTcofChild> {
+class DbtTcofChild extends \Illuminate\Database\Eloquent\Model<DbtTcofChildFields, DbtTcofChildInsert, DbtTcofChildUpdate, DbtTcofChild, DbtTcofChildRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtTcofChild>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -160,6 +160,7 @@ class DbtTcofChild extends \Illuminate\Database\Eloquent\Model<DbtTcofChildField
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtTcofChildFields,
             DbtTcofChild,
+            DbtTcofChildRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -169,6 +170,7 @@ class DbtTcofChild extends \Illuminate\Database\Eloquent\Model<DbtTcofChildField
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtTcofChildFields,
             DbtTcofChild,
+            DbtTcofChildRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -179,6 +181,7 @@ class DbtTcofChild extends \Illuminate\Database\Eloquent\Model<DbtTcofChildField
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtTcofChildFields,
             DbtTcofChild,
+            DbtTcofChildRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -200,6 +203,7 @@ class DbtTcofChild extends \Illuminate\Database\Eloquent\Model<DbtTcofChildField
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtTcofChildFields,
             DbtTcofChild,
+            DbtTcofChildRelations,
         > $scope,
     ): DbtTcofChildQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -602,5 +606,12 @@ class DbtTcofChild extends \Illuminate\Database\Eloquent\Model<DbtTcofChildField
     <<__Override>>
     protected function modelForRelations(): DbtTcofChild {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtTcofChildRelations, T> $label,
+    ): T {
+        return DbtTcofChildRelations::valueOf($label);
     }
 }

@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtOomProduct extends \Illuminate\Database\Eloquent\Model<DbtOomProductFields, DbtOomProductInsert, DbtOomProductUpdate, DbtOomProduct> {
+class DbtOomProduct extends \Illuminate\Database\Eloquent\Model<DbtOomProductFields, DbtOomProductInsert, DbtOomProductUpdate, DbtOomProduct, DbtOomProductRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtOomProduct>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -111,6 +111,7 @@ class DbtOomProduct extends \Illuminate\Database\Eloquent\Model<DbtOomProductFie
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtOomProductFields,
             DbtOomProduct,
+            DbtOomProductRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -120,6 +121,7 @@ class DbtOomProduct extends \Illuminate\Database\Eloquent\Model<DbtOomProductFie
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtOomProductFields,
             DbtOomProduct,
+            DbtOomProductRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -130,6 +132,7 @@ class DbtOomProduct extends \Illuminate\Database\Eloquent\Model<DbtOomProductFie
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtOomProductFields,
             DbtOomProduct,
+            DbtOomProductRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -151,6 +154,7 @@ class DbtOomProduct extends \Illuminate\Database\Eloquent\Model<DbtOomProductFie
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtOomProductFields,
             DbtOomProduct,
+            DbtOomProductRelations,
         > $scope,
     ): DbtOomProductQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -496,6 +500,13 @@ class DbtOomProduct extends \Illuminate\Database\Eloquent\Model<DbtOomProductFie
         return $this;
     }
 
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtOomProductRelations, T> $label,
+    ): T {
+        return DbtOomProductRelations::valueOf($label);
+    }
+
     public function createCurrentState(
         DbtOomStateStatefulInsert $child,
     ): Awaitable<int> {
@@ -516,6 +527,7 @@ class DbtOomProduct extends \Illuminate\Database\Eloquent\Model<DbtOomProductFie
     ): \Illuminate\Database\Eloquent\Relations\MorphOne<
         DbtOomStateFields,
         DbtOomState,
+        DbtOomStateRelations,
         DbtOomProduct,
         DbtOomStateQuery,
         int,
@@ -524,6 +536,7 @@ class DbtOomProduct extends \Illuminate\Database\Eloquent\Model<DbtOomProductFie
         return $this->morphOne<
             DbtOomStateFields,
             DbtOomState,
+            DbtOomStateRelations,
             DbtOomStateQuery,
             int,
             DbtOomStateStatefulCreateAttributes,
@@ -561,8 +574,11 @@ class DbtOomProduct extends \Illuminate\Database\Eloquent\Model<DbtOomProductFie
     public static async function loadCurrentState(
         Hacklar\Executor $db,
         vec<DbtOomProduct> $parents,
-        ?Hacklar\EagerConstraint<DbtOomStateFields, DbtOomState> $constraint =
-            null,
+        ?Hacklar\EagerConstraint<
+            DbtOomStateFields,
+            DbtOomState,
+            DbtOomStateRelations,
+        > $constraint = null,
     ): Awaitable<dict<int, ?DbtOomState>> {
         $query = DbtOomState::query($db);
         if ($constraint is nonnull) $query = $query->callScope($constraint);
@@ -604,6 +620,7 @@ class DbtOomProduct extends \Illuminate\Database\Eloquent\Model<DbtOomProductFie
     ): \Illuminate\Database\Eloquent\Relations\MorphMany<
         DbtOomStateFields,
         DbtOomState,
+        DbtOomStateRelations,
         DbtOomProduct,
         DbtOomStateQuery,
         int,
@@ -612,6 +629,7 @@ class DbtOomProduct extends \Illuminate\Database\Eloquent\Model<DbtOomProductFie
         return $this->morphMany<
             DbtOomStateFields,
             DbtOomState,
+            DbtOomStateRelations,
             DbtOomStateQuery,
             int,
             DbtOomStateStatefulCreateAttributes,
@@ -646,8 +664,11 @@ class DbtOomProduct extends \Illuminate\Database\Eloquent\Model<DbtOomProductFie
     public static async function loadStates(
         Hacklar\Executor $db,
         vec<DbtOomProduct> $parents,
-        ?Hacklar\EagerConstraint<DbtOomStateFields, DbtOomState> $constraint =
-            null,
+        ?Hacklar\EagerConstraint<
+            DbtOomStateFields,
+            DbtOomState,
+            DbtOomStateRelations,
+        > $constraint = null,
     ): Awaitable<dict<int, vec<DbtOomState>>> {
         $query = DbtOomState::query($db);
         if (

@@ -5,14 +5,16 @@ use type Illuminate\Database\Eloquent\Builder;
 final class HasMany<
     TFields,
     TModel,
+    TRelations,
     TParent,
-    TQuery as Builder<TFields, TModel>,
+    TQuery as Builder<TFields, TModel, TRelations>,
     TKey as ?arraykey,
     TCreate,
 >
     extends HasOneOrMany<
         TFields,
         TModel,
+        TRelations,
         TParent,
         TQuery,
         TKey,
@@ -42,8 +44,16 @@ final class HasMany<
     }
 
     public function one(
-    ): HasOne<TFields, TModel, TParent, TQuery, TKey, TCreate> {
-        return new HasOne<TFields, TModel, TParent, TQuery, TKey, TCreate>(
+    ): HasOne<TFields, TModel, TRelations, TParent, TQuery, TKey, TCreate> {
+        return new HasOne<
+            TFields,
+            TModel,
+            TRelations,
+            TParent,
+            TQuery,
+            TKey,
+            TCreate,
+        >(
             $this->query,
             $this->parent,
             $this->foreignKey,

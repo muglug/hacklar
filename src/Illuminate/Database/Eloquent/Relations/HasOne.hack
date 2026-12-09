@@ -5,19 +5,29 @@ use type Illuminate\Database\Eloquent\{Builder, Model};
 final class HasOne<
     TFields,
     TModel,
+    TRelations,
     TParent,
-    TQuery as Builder<TFields, TModel>,
+    TQuery as Builder<TFields, TModel, TRelations>,
     TKey as ?arraykey,
     TCreate,
 >
-    extends
-        HasOneOrMany<TFields, TModel, TParent, TQuery, TKey, TCreate, ?TModel>
+    extends HasOneOrMany<
+        TFields,
+        TModel,
+        TRelations,
+        TParent,
+        TQuery,
+        TKey,
+        TCreate,
+        ?TModel,
+    >
     implements \Illuminate\Contracts\Database\Eloquent\SupportsPartialRelations<
         TFields,
     > {
     use Concerns\CanBeOneOfMany<
         TFields,
         TModel,
+        TRelations,
         TParent,
         TQuery,
         TKey,
@@ -35,7 +45,7 @@ final class HasOne<
 
     protected function getRelatedKeyFrom(TModel $model): mixed {
         invariant(
-            $model is Model<_, _, _, _>,
+            $model is Model<_, _, _, _, _>,
             'Expected a related Eloquent model',
         );
         return $model->getAttributes()[$this->getForeignKeyName()] ?? null;

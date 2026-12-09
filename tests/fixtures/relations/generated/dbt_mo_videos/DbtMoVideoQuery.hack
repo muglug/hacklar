@@ -4,10 +4,15 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class DbtMoVideoQuery
-    extends \Illuminate\Database\Eloquent\Builder<DbtMoVideoFields, DbtMoVideo>
+    extends \Illuminate\Database\Eloquent\Builder<
+        DbtMoVideoFields,
+        DbtMoVideo,
+        DbtMoVideoRelations,
+    >
     implements \HackCompat\Database\RowWrites<
         DbtMoVideoFields,
         DbtMoVideo,
+        DbtMoVideoRelations,
         DbtMoVideoInsert,
         DbtMoVideoUpdate,
     > {
@@ -65,6 +70,12 @@ final class DbtMoVideoQuery
         \HH\EnumClass\Label<DbtMoVideoFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtMoVideoFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtMoVideoRelations, T> $label,
+    ): T {
+        return DbtMoVideoRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

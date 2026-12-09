@@ -24,14 +24,14 @@ final class EloquentMorphManyTest extends TestCase {
         $created =
             await Models\DbtMoPost::create(shape('title' => 'Random'), $db);
         $post = await Models\DbtMoPost::query($db)
-            ->withCount(Models\DbtMoPostRelations::comments)
+            ->withCount(#comments)
             ->findOrFail($created->id);
         await $post->update(shape('title' => 'new name'));
 
         self::assertSame('new name', $post->title);
         self::assertSame(
             0,
-            $post->getAggregate(Models\DbtMoPostRelations::comments->count()),
+            $post->getAggregate(Models\DbtMoPost::relation(#comments)->count()),
         );
     }
 
@@ -49,7 +49,7 @@ final class EloquentMorphManyTest extends TestCase {
         await $reply->save();
 
         $comments = await Models\DbtMoComment::query($db)
-            ->has(Models\DbtMoCommentRelations::replies)
+            ->has(#replies)
             ->get();
 
         self::assertSame(vec[1], \HH\Lib\Vec\map($comments, $c ==> $c->id));

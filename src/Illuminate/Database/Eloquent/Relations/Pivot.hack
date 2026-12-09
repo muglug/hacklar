@@ -7,9 +7,9 @@ use type Illuminate\Database\Eloquent\Model;
  * each table that a belongs_to_many relation uses as its pivot extend this
  * class, or MorphPivot for a polymorphic pivot.
  */
-abstract class Pivot<TFields, TInsert, TUpdate, TModel>
-    extends Model<TFields, TInsert, TUpdate, TModel> {
-    use Concerns\AsPivot<TFields, TInsert, TUpdate, TModel>;
+abstract class Pivot<TFields, TInsert, TUpdate, TModel, TRelations>
+    extends Model<TFields, TInsert, TUpdate, TModel, TRelations> {
+    use Concerns\AsPivot<TFields, TInsert, TUpdate, TModel, TRelations>;
 
     protected bool $incrementing = false;
 }

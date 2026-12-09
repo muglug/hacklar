@@ -20,11 +20,12 @@ use type Hacklar\{Column, Comparison, Sql};
 abstract class HasOneOrManyThrough<
     TFields,
     TModel,
+    TRelations,
     TParent,
-    TQuery as Builder<TFields, TModel>,
+    TQuery as Builder<TFields, TModel, TRelations>,
     TKey as arraykey,
     TResult,
-> extends Relation<TFields, TModel, TParent, TQuery, TResult> {
+> extends Relation<TFields, TModel, TRelations, TParent, TQuery, TResult> {
     use Concerns\InteractsWithDictionary;
 
     public function __construct(
@@ -151,7 +152,7 @@ abstract class HasOneOrManyThrough<
         $dictionary = $this->buildFarParentDictionary($results);
         foreach ($models as $model) {
             invariant(
-                $model is Model<_, _, _, _>,
+                $model is Model<_, _, _, _, _>,
                 'Expected a parent Eloquent model',
             );
             $value = $model->getAttributes()[$this->localKey] ?? null;
@@ -250,7 +251,7 @@ abstract class HasOneOrManyThrough<
     public function getQualifiedLocalKeyName(): string {
         $parent = $this->parent;
         invariant(
-            $parent is Model<_, _, _, _>,
+            $parent is Model<_, _, _, _, _>,
             'Expected a parent Eloquent model',
         );
         return $parent->getTable().'.'.$this->localKey;
@@ -266,7 +267,7 @@ abstract class HasOneOrManyThrough<
             await $this->get(),
             $model ==> {
                 invariant(
-                    $model is Model<_, _, _, _>,
+                    $model is Model<_, _, _, _, _>,
                     'Expected a related Eloquent model',
                 );
                 return $model->getKey();
@@ -282,7 +283,7 @@ abstract class HasOneOrManyThrough<
         $name = $this->secondKey->name();
         foreach ($results as $result) {
             invariant(
-                $result is Model<_, _, _, _>,
+                $result is Model<_, _, _, _, _>,
                 'Expected a related Eloquent model',
             );
             $key = $this->getDictionaryKey(
@@ -297,7 +298,7 @@ abstract class HasOneOrManyThrough<
     protected function relatedTable(): string {
         $related = $this->getRelated();
         invariant(
-            $related is Model<_, _, _, _>,
+            $related is Model<_, _, _, _, _>,
             'Expected a related Eloquent model',
         );
         return $related->getTable();
@@ -313,6 +314,7 @@ abstract class HasOneOrManyThrough<
         TQuery as \HackCompat\Database\RowWrites<
             TFields,
             TModel,
+            TRelations,
             TInsert,
             TUpdate,
         > {
@@ -327,6 +329,7 @@ abstract class HasOneOrManyThrough<
         TQuery as \HackCompat\Database\RowWrites<
             TFields,
             TModel,
+            TRelations,
             TInsert,
             TUpdate,
         > {
@@ -341,6 +344,7 @@ abstract class HasOneOrManyThrough<
         TQuery as \HackCompat\Database\RowWrites<
             TFields,
             TModel,
+            TRelations,
             TInsert,
             TUpdate,
         > {
@@ -355,6 +359,7 @@ abstract class HasOneOrManyThrough<
         TQuery as \HackCompat\Database\RowWrites<
             TFields,
             TModel,
+            TRelations,
             TInsert,
             TUpdate,
         > {
@@ -369,6 +374,7 @@ abstract class HasOneOrManyThrough<
         TQuery as \HackCompat\Database\RowWrites<
             TFields,
             TModel,
+            TRelations,
             TInsert,
             TUpdate,
         > {
@@ -377,9 +383,20 @@ abstract class HasOneOrManyThrough<
     }
 
     private static function throughRows<TInsert, TUpdate>(
-        \HackCompat\Database\RowWrites<TFields, TModel, TInsert, TUpdate>
-            $query,
-    ): \HackCompat\Database\RowWrites<TFields, TModel, TInsert, TUpdate> {
+        \HackCompat\Database\RowWrites<
+            TFields,
+            TModel,
+            TRelations,
+            TInsert,
+            TUpdate,
+        > $query,
+    ): \HackCompat\Database\RowWrites<
+        TFields,
+        TModel,
+        TRelations,
+        TInsert,
+        TUpdate,
+    > {
         return $query;
     }
 
@@ -395,6 +412,7 @@ abstract class HasOneOrManyThrough<
         TQuery as \HackCompat\Database\RowWrites<
             TFields,
             TModel,
+            TRelations,
             TInsert,
             TUpdate,
         >,
@@ -419,6 +437,7 @@ abstract class HasOneOrManyThrough<
         TQuery as \HackCompat\Database\RowWrites<
             TFields,
             TModel,
+            TRelations,
             TInsert,
             TUpdate,
         >,

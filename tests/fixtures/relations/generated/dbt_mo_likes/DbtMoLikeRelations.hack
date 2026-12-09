@@ -8,11 +8,13 @@ enum class DbtMoLikeRelations: Hacklar\NamedRelation<DbtMoLike> {
         DbtMoLike,
         DbtMoPostFields,
         DbtMoPost,
+        DbtMoPostRelations,
         ?DbtMoPost,
     > post = new Hacklar\AggregateRelationLabel<
         DbtMoLike,
         DbtMoPostFields,
         DbtMoPost,
+        DbtMoPostRelations,
         ?DbtMoPost,
     >(
         'post',
@@ -26,11 +28,11 @@ enum class DbtMoLikeRelations: Hacklar\NamedRelation<DbtMoLike> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==> $value as ?DbtMoPost,
         ($model, $relation)[defaults] ==> {
-            $related = $model->getRelation($relation);
+            $related = $model->relationValue($relation);
             return $related is null ? vec[] : vec[$related];
         },
         ($db)[defaults] ==> DbtMoPost::query($db),

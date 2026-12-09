@@ -4,10 +4,15 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class PostsQuery
-    extends \Illuminate\Database\Eloquent\Builder<PostsFields, Posts>
+    extends \Illuminate\Database\Eloquent\Builder<
+        PostsFields,
+        Posts,
+        PostsRelations,
+    >
     implements \HackCompat\Database\RowWrites<
         PostsFields,
         Posts,
+        PostsRelations,
         PostsInsert,
         PostsUpdate,
     > {
@@ -61,6 +66,12 @@ final class PostsQuery
         \HH\EnumClass\Label<PostsFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return PostsFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<PostsRelations, T> $label,
+    ): T {
+        return PostsRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

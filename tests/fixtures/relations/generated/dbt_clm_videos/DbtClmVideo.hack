@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtClmVideo extends \Illuminate\Database\Eloquent\Model<DbtClmVideoFields, DbtClmVideoInsert, DbtClmVideoUpdate, DbtClmVideo> {
+class DbtClmVideo extends \Illuminate\Database\Eloquent\Model<DbtClmVideoFields, DbtClmVideoInsert, DbtClmVideoUpdate, DbtClmVideo, DbtClmVideoRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtClmVideo>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -109,6 +109,7 @@ class DbtClmVideo extends \Illuminate\Database\Eloquent\Model<DbtClmVideoFields,
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtClmVideoFields,
             DbtClmVideo,
+            DbtClmVideoRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -118,6 +119,7 @@ class DbtClmVideo extends \Illuminate\Database\Eloquent\Model<DbtClmVideoFields,
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtClmVideoFields,
             DbtClmVideo,
+            DbtClmVideoRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -128,6 +130,7 @@ class DbtClmVideo extends \Illuminate\Database\Eloquent\Model<DbtClmVideoFields,
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtClmVideoFields,
             DbtClmVideo,
+            DbtClmVideoRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -149,6 +152,7 @@ class DbtClmVideo extends \Illuminate\Database\Eloquent\Model<DbtClmVideoFields,
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtClmVideoFields,
             DbtClmVideo,
+            DbtClmVideoRelations,
         > $scope,
     ): DbtClmVideoQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -494,6 +498,13 @@ class DbtClmVideo extends \Illuminate\Database\Eloquent\Model<DbtClmVideoFields,
         return $this;
     }
 
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtClmVideoRelations, T> $label,
+    ): T {
+        return DbtClmVideoRelations::valueOf($label);
+    }
+
     public function createImages(
         DbtClmImageImageableInsert $child,
     ): Awaitable<int> {
@@ -514,6 +525,7 @@ class DbtClmVideo extends \Illuminate\Database\Eloquent\Model<DbtClmVideoFields,
     ): \Illuminate\Database\Eloquent\Relations\MorphMany<
         DbtClmImageFields,
         DbtClmImage,
+        DbtClmImageRelations,
         DbtClmVideo,
         DbtClmImageQuery,
         int,
@@ -522,6 +534,7 @@ class DbtClmVideo extends \Illuminate\Database\Eloquent\Model<DbtClmVideoFields,
         return $this->morphMany<
             DbtClmImageFields,
             DbtClmImage,
+            DbtClmImageRelations,
             DbtClmImageQuery,
             int,
             DbtClmImageImageableCreateAttributes,
@@ -556,8 +569,11 @@ class DbtClmVideo extends \Illuminate\Database\Eloquent\Model<DbtClmVideoFields,
     public static async function loadImages(
         Hacklar\Executor $db,
         vec<DbtClmVideo> $parents,
-        ?Hacklar\EagerConstraint<DbtClmImageFields, DbtClmImage> $constraint =
-            null,
+        ?Hacklar\EagerConstraint<
+            DbtClmImageFields,
+            DbtClmImage,
+            DbtClmImageRelations,
+        > $constraint = null,
     ): Awaitable<dict<int, vec<DbtClmImage>>> {
         $query = DbtClmImage::query($db);
         if (

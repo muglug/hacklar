@@ -6,7 +6,7 @@ namespace HackCompat\Database;
 // cannot name TQuery::TInsert; generated queries implement this with
 // their TInsert and TUpdate, and the relation's forwarders bind them
 // with a where constraint on the relation's query.
-interface RowWrites<TFields, TModel, TInsert, TUpdate> {
+interface RowWrites<TFields, TModel, TRelations, TInsert, TUpdate> {
     public function create(TInsert $attributes): Awaitable<TModel>;
 
     public function createOrFirst(

@@ -8,11 +8,13 @@ enum class DbtExPostRelations: Hacklar\NamedRelation<DbtExPost> {
         DbtExPost,
         DbtExTagFields,
         DbtExTag,
+        DbtExTagRelations,
         vec<DbtExTag>,
     > tags = new Hacklar\AggregateRelationLabel<
         DbtExPost,
         DbtExTagFields,
         DbtExTag,
+        DbtExTagRelations,
         vec<DbtExTag>,
     >(
         'tags',
@@ -26,11 +28,11 @@ enum class DbtExPostRelations: Hacklar\NamedRelation<DbtExPost> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==>
             \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as DbtExTag),
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
         ($db)[defaults] ==> DbtExTag::query($db),
         'id',
         'id',

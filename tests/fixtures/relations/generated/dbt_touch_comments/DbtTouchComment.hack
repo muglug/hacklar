@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\Unguarded(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtTouchComment extends \Illuminate\Database\Eloquent\Model<DbtTouchCommentFields, DbtTouchCommentInsert, DbtTouchCommentUpdate, DbtTouchComment> {
+class DbtTouchComment extends \Illuminate\Database\Eloquent\Model<DbtTouchCommentFields, DbtTouchCommentInsert, DbtTouchCommentUpdate, DbtTouchComment, DbtTouchCommentRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtTouchComment>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -153,6 +153,7 @@ class DbtTouchComment extends \Illuminate\Database\Eloquent\Model<DbtTouchCommen
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtTouchCommentFields,
             DbtTouchComment,
+            DbtTouchCommentRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -162,6 +163,7 @@ class DbtTouchComment extends \Illuminate\Database\Eloquent\Model<DbtTouchCommen
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtTouchCommentFields,
             DbtTouchComment,
+            DbtTouchCommentRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -172,6 +174,7 @@ class DbtTouchComment extends \Illuminate\Database\Eloquent\Model<DbtTouchCommen
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtTouchCommentFields,
             DbtTouchComment,
+            DbtTouchCommentRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -193,6 +196,7 @@ class DbtTouchComment extends \Illuminate\Database\Eloquent\Model<DbtTouchCommen
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtTouchCommentFields,
             DbtTouchComment,
+            DbtTouchCommentRelations,
         > $scope,
     ): DbtTouchCommentQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -599,9 +603,17 @@ class DbtTouchComment extends \Illuminate\Database\Eloquent\Model<DbtTouchCommen
         return $this;
     }
 
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtTouchCommentRelations, T> $label,
+    ): T {
+        return DbtTouchCommentRelations::valueOf($label);
+    }
+
     public function post(): \Illuminate\Database\Eloquent\Relations\BelongsTo<
         DbtTouchPostFields,
         DbtTouchPost,
+        DbtTouchPostRelations,
         DbtTouchComment,
         DbtTouchPostQuery,
         int,
@@ -609,6 +621,7 @@ class DbtTouchComment extends \Illuminate\Database\Eloquent\Model<DbtTouchCommen
         return $this->belongsTo<
             DbtTouchPostFields,
             DbtTouchPost,
+            DbtTouchPostRelations,
             DbtTouchPostQuery,
             int,
         >(
@@ -625,7 +638,7 @@ class DbtTouchComment extends \Illuminate\Database\Eloquent\Model<DbtTouchCommen
                     'A required foreign key cannot be dissociated',
                 );
                 $this->setAttribute(#post_id, $owner->getAttribute(#id));
-                $this->setRelation(DbtTouchCommentRelations::post, $owner);
+                $this->setRelation(#post, $owner);
             },
         );
     }
@@ -633,8 +646,11 @@ class DbtTouchComment extends \Illuminate\Database\Eloquent\Model<DbtTouchCommen
     public static async function loadPost(
         Hacklar\Executor $db,
         vec<DbtTouchComment> $parents,
-        ?Hacklar\EagerConstraint<DbtTouchPostFields, DbtTouchPost> $constraint =
-            null,
+        ?Hacklar\EagerConstraint<
+            DbtTouchPostFields,
+            DbtTouchPost,
+            DbtTouchPostRelations,
+        > $constraint = null,
     ): Awaitable<dict<int, ?DbtTouchPost>> {
         $query = DbtTouchPost::query($db);
         if ($constraint is nonnull) $query = $query->callScope($constraint);

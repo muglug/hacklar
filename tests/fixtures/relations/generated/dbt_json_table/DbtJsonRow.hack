@@ -9,7 +9,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtJsonRow extends \Illuminate\Database\Eloquent\Model<DbtJsonRowFields, DbtJsonRowInsert, DbtJsonRowUpdate, DbtJsonRow> {
+class DbtJsonRow extends \Illuminate\Database\Eloquent\Model<DbtJsonRowFields, DbtJsonRowInsert, DbtJsonRowUpdate, DbtJsonRow, DbtJsonRowRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtJsonRow>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -116,13 +116,21 @@ class DbtJsonRow extends \Illuminate\Database\Eloquent\Model<DbtJsonRowFields, D
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtJsonRowFields, DbtJsonRow>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtJsonRowFields,
+            DbtJsonRow,
+            DbtJsonRowRelations,
+        >,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtJsonRowFields, DbtJsonRow>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtJsonRowFields,
+            DbtJsonRow,
+            DbtJsonRowRelations,
+        >,
     >> {
         return static::$globalScopes;
     }
@@ -132,6 +140,7 @@ class DbtJsonRow extends \Illuminate\Database\Eloquent\Model<DbtJsonRowFields, D
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtJsonRowFields,
             DbtJsonRow,
+            DbtJsonRowRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -153,6 +162,7 @@ class DbtJsonRow extends \Illuminate\Database\Eloquent\Model<DbtJsonRowFields, D
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtJsonRowFields,
             DbtJsonRow,
+            DbtJsonRowRelations,
         > $scope,
     ): DbtJsonRowQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -506,5 +516,12 @@ class DbtJsonRow extends \Illuminate\Database\Eloquent\Model<DbtJsonRowFields, D
     <<__Override>>
     protected function modelForRelations(): DbtJsonRow {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtJsonRowRelations, T> $label,
+    ): T {
+        return DbtJsonRowRelations::valueOf($label);
     }
 }

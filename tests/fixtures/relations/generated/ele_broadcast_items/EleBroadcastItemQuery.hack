@@ -7,11 +7,13 @@ final class EleBroadcastItemQuery
     extends \Illuminate\Database\Eloquent\Builder<
         EleBroadcastItemFields,
         EleBroadcastItem,
+        EleBroadcastItemRelations,
     >
     implements
         \HackCompat\Database\RowWrites<
             EleBroadcastItemFields,
             EleBroadcastItem,
+            EleBroadcastItemRelations,
             EleBroadcastItemInsert,
             EleBroadcastItemUpdate,
         >,
@@ -70,6 +72,12 @@ final class EleBroadcastItemQuery
         \HH\EnumClass\Label<EleBroadcastItemFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return EleBroadcastItemFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<EleBroadcastItemRelations, T> $label,
+    ): T {
+        return EleBroadcastItemRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

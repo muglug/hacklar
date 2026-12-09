@@ -34,8 +34,7 @@ final class DatabaseEloquentHasManyThroughIntegrationTest extends TestCase {
     ): Awaitable<void> {
         $db = await self::seedData();
         $country = await Models\RelCountry::query($db)->firstOrFail();
-        $posts =
-            await $country->getRelationValue(Models\RelCountryRelations::posts);
+        $posts = await $country->getRelationValue(#posts);
 
         self::assertSame('A title', $posts[0]->title);
         self::assertCount(2, $posts);
@@ -45,9 +44,9 @@ final class DatabaseEloquentHasManyThroughIntegrationTest extends TestCase {
     ): Awaitable<void> {
         $db = await self::seedData();
         $country = await Models\RelCountry::query($db)
-            ->with(Models\RelCountryRelations::posts)
+            ->with(#posts)
             ->firstOrFail();
-        $posts = $country->getRelation(Models\RelCountryRelations::posts);
+        $posts = $country->getRelation(#posts);
 
         self::assertSame('A title', $posts[0]->title);
         self::assertCount(2, $posts);
@@ -57,10 +56,7 @@ final class DatabaseEloquentHasManyThroughIntegrationTest extends TestCase {
     ): Awaitable<void> {
         $db = await self::seedData();
         $country = await Models\RelCountry::query($db)
-            ->whereHas(
-                Models\RelCountryRelations::posts,
-                $query ==> $query->where(#title, 'A title'),
-            )
+            ->whereHas(#posts, $query ==> $query->where(#title, 'A title'))
             ->get();
 
         self::assertCount(1, $country);
@@ -309,9 +305,9 @@ final class DatabaseEloquentHasManyThroughIntegrationTest extends TestCase {
     ): Awaitable<void> {
         $db = await self::seedData();
         $country = await Models\RelCountry::query($db)
-            ->with(Models\RelCountryRelations::posts)
+            ->with(#posts)
             ->firstOrFail();
-        $posts = $country->getRelation(Models\RelCountryRelations::posts);
+        $posts = $country->getRelation(#posts);
 
         self::assertSame('us', $country->shortname);
         self::assertSame('A title', $posts[0]->title);

@@ -9,7 +9,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\Unguarded(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtTacUser extends \Illuminate\Database\Eloquent\Model<DbtTacUserFields, DbtTacUserInsert, DbtTacUserUpdate, DbtTacUser> {
+class DbtTacUser extends \Illuminate\Database\Eloquent\Model<DbtTacUserFields, DbtTacUserInsert, DbtTacUserUpdate, DbtTacUser, DbtTacUserRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtTacUser>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -146,13 +146,21 @@ class DbtTacUser extends \Illuminate\Database\Eloquent\Model<DbtTacUserFields, D
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtTacUserFields, DbtTacUser>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtTacUserFields,
+            DbtTacUser,
+            DbtTacUserRelations,
+        >,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtTacUserFields, DbtTacUser>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtTacUserFields,
+            DbtTacUser,
+            DbtTacUserRelations,
+        >,
     >> {
         return static::$globalScopes;
     }
@@ -162,6 +170,7 @@ class DbtTacUser extends \Illuminate\Database\Eloquent\Model<DbtTacUserFields, D
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtTacUserFields,
             DbtTacUser,
+            DbtTacUserRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -183,6 +192,7 @@ class DbtTacUser extends \Illuminate\Database\Eloquent\Model<DbtTacUserFields, D
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtTacUserFields,
             DbtTacUser,
+            DbtTacUserRelations,
         > $scope,
     ): DbtTacUserQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -575,5 +585,12 @@ class DbtTacUser extends \Illuminate\Database\Eloquent\Model<DbtTacUserFields, D
     <<__Override>>
     protected function modelForRelations(): DbtTacUser {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtTacUserRelations, T> $label,
+    ): T {
+        return DbtTacUserRelations::valueOf($label);
     }
 }

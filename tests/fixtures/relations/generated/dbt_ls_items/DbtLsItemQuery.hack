@@ -4,10 +4,15 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class DbtLsItemQuery
-    extends \Illuminate\Database\Eloquent\Builder<DbtLsItemFields, DbtLsItem>
+    extends \Illuminate\Database\Eloquent\Builder<
+        DbtLsItemFields,
+        DbtLsItem,
+        DbtLsItemRelations,
+    >
     implements \HackCompat\Database\RowWrites<
         DbtLsItemFields,
         DbtLsItem,
+        DbtLsItemRelations,
         DbtLsItemInsert,
         DbtLsItemUpdate,
     > {
@@ -67,6 +72,12 @@ final class DbtLsItemQuery
         \HH\EnumClass\Label<DbtLsItemFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtLsItemFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtLsItemRelations, T> $label,
+    ): T {
+        return DbtLsItemRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtWaPivot extends \Illuminate\Database\Eloquent\Relations\Pivot<DbtWaPivotFields, DbtWaPivotInsert, DbtWaPivotUpdate, DbtWaPivot> {
+class DbtWaPivot extends \Illuminate\Database\Eloquent\Relations\Pivot<DbtWaPivotFields, DbtWaPivotInsert, DbtWaPivotUpdate, DbtWaPivot, DbtWaPivotRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtWaPivot>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -117,13 +117,21 @@ class DbtWaPivot extends \Illuminate\Database\Eloquent\Relations\Pivot<DbtWaPivo
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtWaPivotFields, DbtWaPivot>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtWaPivotFields,
+            DbtWaPivot,
+            DbtWaPivotRelations,
+        >,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtWaPivotFields, DbtWaPivot>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtWaPivotFields,
+            DbtWaPivot,
+            DbtWaPivotRelations,
+        >,
     >> {
         return static::$globalScopes;
     }
@@ -133,6 +141,7 @@ class DbtWaPivot extends \Illuminate\Database\Eloquent\Relations\Pivot<DbtWaPivo
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtWaPivotFields,
             DbtWaPivot,
+            DbtWaPivotRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -154,6 +163,7 @@ class DbtWaPivot extends \Illuminate\Database\Eloquent\Relations\Pivot<DbtWaPivo
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtWaPivotFields,
             DbtWaPivot,
+            DbtWaPivotRelations,
         > $scope,
     ): DbtWaPivotQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -546,5 +556,12 @@ class DbtWaPivot extends \Illuminate\Database\Eloquent\Relations\Pivot<DbtWaPivo
     <<__Override>>
     protected function modelForRelations(): DbtWaPivot {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtWaPivotRelations, T> $label,
+    ): T {
+        return DbtWaPivotRelations::valueOf($label);
     }
 }

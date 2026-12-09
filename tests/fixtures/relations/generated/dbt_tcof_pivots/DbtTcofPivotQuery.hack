@@ -4,11 +4,15 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class DbtTcofPivotQuery
-    extends
-        \Illuminate\Database\Eloquent\Builder<DbtTcofPivotFields, DbtTcofPivot>
+    extends \Illuminate\Database\Eloquent\Builder<
+        DbtTcofPivotFields,
+        DbtTcofPivot,
+        DbtTcofPivotRelations,
+    >
     implements \HackCompat\Database\RowWrites<
         DbtTcofPivotFields,
         DbtTcofPivot,
+        DbtTcofPivotRelations,
         DbtTcofPivotInsert,
         DbtTcofPivotUpdate,
     > {
@@ -66,6 +70,12 @@ final class DbtTcofPivotQuery
         \HH\EnumClass\Label<DbtTcofPivotFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtTcofPivotFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtTcofPivotRelations, T> $label,
+    ): T {
+        return DbtTcofPivotRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

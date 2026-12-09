@@ -8,7 +8,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\Table('ele_ordered_uuid_items'),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class EleOrderedUuidItem extends \Illuminate\Database\Eloquent\Model<EleOrderedUuidItemFields, EleOrderedUuidItemInsert, EleOrderedUuidItemUpdate, EleOrderedUuidItem> {
+class EleOrderedUuidItem extends \Illuminate\Database\Eloquent\Model<EleOrderedUuidItemFields, EleOrderedUuidItemInsert, EleOrderedUuidItemUpdate, EleOrderedUuidItem, EleOrderedUuidItemRelations> {
     use \Illuminate\Database\Eloquent\Concerns\HasVersion4Uuids;
 
     use \Illuminate\Database\Eloquent\HasCollection<EleOrderedUuidItem>;
@@ -123,6 +123,7 @@ class EleOrderedUuidItem extends \Illuminate\Database\Eloquent\Model<EleOrderedU
         \Illuminate\Database\Eloquent\GlobalScope<
             EleOrderedUuidItemFields,
             EleOrderedUuidItem,
+            EleOrderedUuidItemRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -132,6 +133,7 @@ class EleOrderedUuidItem extends \Illuminate\Database\Eloquent\Model<EleOrderedU
         \Illuminate\Database\Eloquent\GlobalScope<
             EleOrderedUuidItemFields,
             EleOrderedUuidItem,
+            EleOrderedUuidItemRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -142,6 +144,7 @@ class EleOrderedUuidItem extends \Illuminate\Database\Eloquent\Model<EleOrderedU
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             EleOrderedUuidItemFields,
             EleOrderedUuidItem,
+            EleOrderedUuidItemRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -163,6 +166,7 @@ class EleOrderedUuidItem extends \Illuminate\Database\Eloquent\Model<EleOrderedU
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             EleOrderedUuidItemFields,
             EleOrderedUuidItem,
+            EleOrderedUuidItemRelations,
         > $scope,
     ): EleOrderedUuidItemQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -507,5 +511,12 @@ class EleOrderedUuidItem extends \Illuminate\Database\Eloquent\Model<EleOrderedU
     <<__Override>>
     protected function modelForRelations(): EleOrderedUuidItem {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<EleOrderedUuidItemRelations, T> $label,
+    ): T {
+        return EleOrderedUuidItemRelations::valueOf($label);
     }
 }

@@ -209,7 +209,9 @@ abstract class AbstractPaginator<TItem>
             TRelatedInsert,
             TRelatedUpdate,
             TRelated,
+            TRelatedRelations,
         >,
+        TRelatedRelations,
     >(
         \Hacklar\MorphToRelationLabel<TItem, TValue> $relation,
         (function(TValue): ?TRelated) $target,
@@ -225,7 +227,9 @@ abstract class AbstractPaginator<TItem>
                 $target,
             ) as $model
         )
-            await $model->loadCount(...$relations);
+            await $model->loadAggregate(
+                ...\HH\Lib\Vec\map($relations, $relation ==> $relation->count())
+            );
         return $this;
     }
 

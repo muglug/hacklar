@@ -15,28 +15,30 @@ use type Illuminate\Contracts\Auth\UserProvider;
 use type Illuminate\Contracts\Hashing\Hasher;
 use type Illuminate\Database\Eloquent\{Builder, Model};
 
-type EloquentUserProviderConfig<TFields, TUser> = shape(
-    'query' => (function(Executor): Builder<TFields, TUser>),
+type EloquentUserProviderConfig<TFields, TUser, TUserRelations> = shape(
+    'query' => (function(Executor): Builder<TFields, TUser, TUserRelations>),
     'password' => MemberOf<TFields, Column<string>>,
     'lookup' => vec<MemberOf<TFields, NamedColumn>>,
 );
 
-final class EloquentUserProvider<TFields, TUser as nonnull>
+final class EloquentUserProvider<TFields, TUser as nonnull, TUserRelations>
     implements UserProvider<TUser> {
     private string $identifierColumn;
     private string $passwordColumn;
     private keyset<string> $lookupColumns = keyset[];
-    private ?(function(Builder<TFields, TUser>): void) $queryCallback = null;
+    private ?(function(Builder<TFields, TUser, TUserRelations>): void)
+        $queryCallback = null;
 
     public function __construct(
         private Executor $connection,
         private Hasher $hasher,
-        private EloquentUserProviderConfig<TFields, TUser> $config,
+        private EloquentUserProviderConfig<TFields, TUser, TUserRelations>
+            $config,
     ) {
         $query = $this->baseQuery();
         $model = $query->getModel();
         invariant(
-            $model is Model<_, _, _, _>,
+            $model is Model<_, _, _, _, _>,
             'The auth query must return an Eloquent model',
         );
         $keys = $model->getPersistenceKeyColumns();
@@ -66,12 +68,12 @@ final class EloquentUserProvider<TFields, TUser as nonnull>
         }
     }
 
-    private function baseQuery(): Builder<TFields, TUser> {
+    private function baseQuery(): Builder<TFields, TUser, TUserRelations> {
         $factory = $this->config['query'];
         $query = $factory($this->connection);
         $model = $query->getModel();
         invariant(
-            $model is Model<_, _, _, _>,
+            $model is Model<_, _, _, _, _>,
             'The auth query must return an Eloquent model',
         );
         /* HAKANA_IGNORE[StrictObjectEquality] Auth writes and commit callbacks must use the same executor. */
@@ -83,7 +85,7 @@ final class EloquentUserProvider<TFields, TUser as nonnull>
         return $query;
     }
 
-    private function newModelQuery(): Builder<TFields, TUser> {
+    private function newModelQuery(): Builder<TFields, TUser, TUserRelations> {
         $query = $this->baseQuery()->useWritePdo();
         $callback = $this->queryCallback;
         if ($callback is nonnull) $callback($query);
@@ -108,13 +110,15 @@ final class EloquentUserProvider<TFields, TUser as nonnull>
     }
 
     public function getQueryCallback(): ?(function(
-        Builder<TFields, TUser>,
+        Builder<TFields, TUser, TUserRelations>,
     ): void) {
         return $this->queryCallback;
     }
 
     public function withQuery(
-        ?(function(Builder<TFields, TUser>): void) $queryCallback = null,
+        ?(function(
+            Builder<TFields, TUser, TUserRelations>,
+        ): void) $queryCallback = null,
     ): this {
         $this->queryCallback = $queryCallback;
         return $this;
@@ -122,7 +126,7 @@ final class EloquentUserProvider<TFields, TUser as nonnull>
 
     public static function identifier(TUser $user): string {
         invariant(
-            $user is Model<_, _, _, _>,
+            $user is Model<_, _, _, _, _>,
             'An Eloquent user must be a model',
         );
         $keys = $user->getPersistenceKeyColumns();
@@ -170,7 +174,7 @@ final class EloquentUserProvider<TFields, TUser as nonnull>
     }
 
     private function storedPassword(TUser $user): ?string {
-        if (!($user is Model<_, _, _, _>) || !$user->exists) return null;
+        if (!($user is Model<_, _, _, _, _>) || !$user->exists) return null;
         $value = $user->getRawOriginal()[$this->passwordColumn] ?? null;
         return $value is string ? $value : null;
     }
@@ -195,7 +199,7 @@ final class EloquentUserProvider<TFields, TUser as nonnull>
         $hashed = $this->storedPassword($user);
         $hasher = $this->getHasher();
         if (
-            !($user is Model<_, _, _, _>) ||
+            !($user is Model<_, _, _, _, _>) ||
             $plain is null ||
             $hashed is null ||
             (!$force && !$hasher->needsRehash($hashed)) ||

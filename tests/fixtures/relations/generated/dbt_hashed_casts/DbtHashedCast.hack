@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtHashedCast extends \Illuminate\Database\Eloquent\Model<DbtHashedCastFields, DbtHashedCastInsert, DbtHashedCastUpdate, DbtHashedCast> {
+class DbtHashedCast extends \Illuminate\Database\Eloquent\Model<DbtHashedCastFields, DbtHashedCastInsert, DbtHashedCastUpdate, DbtHashedCast, DbtHashedCastRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtHashedCast>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -122,6 +122,7 @@ class DbtHashedCast extends \Illuminate\Database\Eloquent\Model<DbtHashedCastFie
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtHashedCastFields,
             DbtHashedCast,
+            DbtHashedCastRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -131,6 +132,7 @@ class DbtHashedCast extends \Illuminate\Database\Eloquent\Model<DbtHashedCastFie
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtHashedCastFields,
             DbtHashedCast,
+            DbtHashedCastRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -141,6 +143,7 @@ class DbtHashedCast extends \Illuminate\Database\Eloquent\Model<DbtHashedCastFie
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtHashedCastFields,
             DbtHashedCast,
+            DbtHashedCastRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -162,6 +165,7 @@ class DbtHashedCast extends \Illuminate\Database\Eloquent\Model<DbtHashedCastFie
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtHashedCastFields,
             DbtHashedCast,
+            DbtHashedCastRelations,
         > $scope,
     ): DbtHashedCastQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -515,5 +519,12 @@ class DbtHashedCast extends \Illuminate\Database\Eloquent\Model<DbtHashedCastFie
     <<__Override>>
     protected function modelForRelations(): DbtHashedCast {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtHashedCastRelations, T> $label,
+    ): T {
+        return DbtHashedCastRelations::valueOf($label);
     }
 }

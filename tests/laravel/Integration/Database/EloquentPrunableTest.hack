@@ -131,30 +131,51 @@ final class EloquentPrunableTest extends TestCase {
 }
 
 final class PrunableTestModel extends Models\ElePrunable {
-    use Prunable<Models\ElePrunableFields, Models\ElePrunable>;
+    use Prunable<
+        Models\ElePrunableFields,
+        Models\ElePrunable,
+        Models\ElePrunableRelations,
+    >;
 
-    public function prunable(
-    ): Builder<Models\ElePrunableFields, Models\ElePrunable> {
+    public function prunable(): Builder<
+        Models\ElePrunableFields,
+        Models\ElePrunable,
+        Models\ElePrunableRelations,
+    > {
         return Models\ElePrunable::query($this->getConnection())
             ->where(#id, 150, Comparison::LTE);
     }
 }
 
 final class PrunableSoftDeleteTestModel extends Models\EleSoftPrunable {
-    use Prunable<Models\EleSoftPrunableFields, Models\EleSoftPrunable>;
+    use Prunable<
+        Models\EleSoftPrunableFields,
+        Models\EleSoftPrunable,
+        Models\EleSoftPrunableRelations,
+    >;
 
-    public function prunable(
-    ): Builder<Models\EleSoftPrunableFields, Models\EleSoftPrunable> {
+    public function prunable(): Builder<
+        Models\EleSoftPrunableFields,
+        Models\EleSoftPrunable,
+        Models\EleSoftPrunableRelations,
+    > {
         return Models\EleSoftPrunable::query($this->getConnection())
             ->where(#id, 300, Comparison::LTE);
     }
 }
 
 final class PrunableWithCustomPruneMethodTestModel extends Models\ElePrunable {
-    use Prunable<Models\ElePrunableFields, Models\ElePrunable>;
+    use Prunable<
+        Models\ElePrunableFields,
+        Models\ElePrunable,
+        Models\ElePrunableRelations,
+    >;
 
-    public function prunable(
-    ): Builder<Models\ElePrunableFields, Models\ElePrunable> {
+    public function prunable(): Builder<
+        Models\ElePrunableFields,
+        Models\ElePrunable,
+        Models\ElePrunableRelations,
+    > {
         return Models\ElePrunable::query($this->getConnection())
             ->where(#id, 100, Comparison::LTE);
     }
@@ -168,12 +189,19 @@ final class PrunableWithCustomPruneMethodTestModel extends Models\ElePrunable {
 }
 
 final class PrunableWithException extends Models\ElePrunable {
-    use Prunable<Models\ElePrunableFields, Models\ElePrunable>;
+    use Prunable<
+        Models\ElePrunableFields,
+        Models\ElePrunable,
+        Models\ElePrunableRelations,
+    >;
 
     public int $prunedCount = 0;
 
-    public function prunable(
-    ): Builder<Models\ElePrunableFields, Models\ElePrunable> {
+    public function prunable(): Builder<
+        Models\ElePrunableFields,
+        Models\ElePrunable,
+        Models\ElePrunableRelations,
+    > {
         return Models\ElePrunable::query($this->getConnection())
             ->where(#id, 100, Comparison::LTE);
     }
@@ -187,7 +215,11 @@ final class PrunableWithException extends Models\ElePrunable {
 }
 
 final class PrunableTestModelMissingPrunableMethod extends Models\ElePrunable {
-    use Prunable<Models\ElePrunableFields, Models\ElePrunable>;
+    use Prunable<
+        Models\ElePrunableFields,
+        Models\ElePrunable,
+        Models\ElePrunableRelations,
+    >;
 }
 
 <<__EntryPoint>>

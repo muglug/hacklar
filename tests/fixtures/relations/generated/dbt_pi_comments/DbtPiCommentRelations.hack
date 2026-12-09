@@ -25,23 +25,25 @@ enum class DbtPiCommentRelations: Hacklar\NamedRelation<DbtPiComment> {
                 $constraints,
             ),
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==> {
             if ($value is null) return null;
             return $value as DbtPiCommentCommentablePost;
         },
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
     );
     Hacklar\AggregateRelationLabel<
         DbtPiComment,
         DbtPiUserFields,
         DbtPiUser,
+        DbtPiUserRelations,
         ?DbtPiUser,
     > owner = new Hacklar\AggregateRelationLabel<
         DbtPiComment,
         DbtPiUserFields,
         DbtPiUser,
+        DbtPiUserRelations,
         ?DbtPiUser,
     >(
         'owner',
@@ -55,11 +57,11 @@ enum class DbtPiCommentRelations: Hacklar\NamedRelation<DbtPiComment> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==> $value as ?DbtPiUser,
         ($model, $relation)[defaults] ==> {
-            $related = $model->getRelation($relation);
+            $related = $model->relationValue($relation);
             return $related is null ? vec[] : vec[$related];
         },
         ($db)[defaults] ==> DbtPiUser::query($db),
@@ -70,11 +72,13 @@ enum class DbtPiCommentRelations: Hacklar\NamedRelation<DbtPiComment> {
         DbtPiComment,
         DbtPiLikeFields,
         DbtPiLike,
+        DbtPiLikeRelations,
         vec<DbtPiLike>,
     > likes = new Hacklar\AggregateRelationLabel<
         DbtPiComment,
         DbtPiLikeFields,
         DbtPiLike,
+        DbtPiLikeRelations,
         vec<DbtPiLike>,
     >(
         'likes',
@@ -88,11 +92,11 @@ enum class DbtPiCommentRelations: Hacklar\NamedRelation<DbtPiComment> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==>
             \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as DbtPiLike),
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
         ($db)[defaults] ==>
             DbtPiLike::query($db)->where(#likeable_type, 'comment'),
         'id',

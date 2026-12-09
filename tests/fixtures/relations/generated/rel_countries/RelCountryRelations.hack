@@ -8,11 +8,13 @@ enum class RelCountryRelations: Hacklar\NamedRelation<RelCountry> {
         RelCountry,
         RelPostFields,
         RelPost,
+        RelPostRelations,
         vec<RelPost>,
     > posts = new Hacklar\AggregateRelationLabel<
         RelCountry,
         RelPostFields,
         RelPost,
+        RelPostRelations,
         vec<RelPost>,
     >(
         'posts',
@@ -26,11 +28,11 @@ enum class RelCountryRelations: Hacklar\NamedRelation<RelCountry> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==>
             \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as RelPost),
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
         ($db)[defaults] ==> RelPost::query($db),
         'id',
         'user_id',

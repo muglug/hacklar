@@ -21,12 +21,12 @@ final class EloquentModelLoadCountTest extends TestCase {
         $model = await Models\RelUser::query($db)->firstOrFail();
         $db->enableQueryLog();
 
-        await $model->loadCount(Models\RelUserRelations::posts);
+        await $model->loadCount(#posts);
 
         self::assertCount(1, $db->getQueryLog());
         self::assertSame(
             2,
-            $model->getAggregate(Models\RelUserRelations::posts->count()),
+            $model->getAggregate(Models\RelUser::relation(#posts)->count()),
         );
     }
 
@@ -35,19 +35,16 @@ final class EloquentModelLoadCountTest extends TestCase {
         $model = await Models\RelUser::query($db)->firstOrFail();
         $db->enableQueryLog();
 
-        await $model->loadCount(
-            Models\RelUserRelations::posts,
-            Models\RelUserRelations::contract,
-        );
+        await $model->loadCount(#posts, #contract);
 
         self::assertCount(1, $db->getQueryLog());
         self::assertSame(
             2,
-            $model->getAggregate(Models\RelUserRelations::posts->count()),
+            $model->getAggregate(Models\RelUser::relation(#posts)->count()),
         );
         self::assertSame(
             1,
-            $model->getAggregate(Models\RelUserRelations::contract->count()),
+            $model->getAggregate(Models\RelUser::relation(#contract)->count()),
         );
     }
 
@@ -55,10 +52,10 @@ final class EloquentModelLoadCountTest extends TestCase {
         $db = await load_aggregate_database();
         $model = await Models\RelUser::query($db)->firstOrFail();
 
-        await $model->loadExists(Models\RelUserRelations::posts);
+        await $model->loadExists(#posts);
 
         self::assertTrue(
-            $model->getAggregate(Models\RelUserRelations::posts->exists()),
+            $model->getAggregate(Models\RelUser::relation(#posts)->exists()),
         );
     }
 }

@@ -4,10 +4,15 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class SecretsQuery
-    extends \Illuminate\Database\Eloquent\Builder<SecretsFields, Secrets>
+    extends \Illuminate\Database\Eloquent\Builder<
+        SecretsFields,
+        Secrets,
+        SecretsRelations,
+    >
     implements \HackCompat\Database\RowWrites<
         SecretsFields,
         Secrets,
+        SecretsRelations,
         SecretsInsert,
         SecretsUpdate,
     > {
@@ -66,6 +71,12 @@ final class SecretsQuery
         \HH\EnumClass\Label<SecretsFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return SecretsFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<SecretsRelations, T> $label,
+    ): T {
+        return SecretsRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

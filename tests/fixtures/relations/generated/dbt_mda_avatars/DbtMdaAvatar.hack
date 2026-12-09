@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtMdaAvatar extends \Illuminate\Database\Eloquent\Model<DbtMdaAvatarFields, DbtMdaAvatarInsert, DbtMdaAvatarUpdate, DbtMdaAvatar> {
+class DbtMdaAvatar extends \Illuminate\Database\Eloquent\Model<DbtMdaAvatarFields, DbtMdaAvatarInsert, DbtMdaAvatarUpdate, DbtMdaAvatar, DbtMdaAvatarRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtMdaAvatar>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -120,6 +120,7 @@ class DbtMdaAvatar extends \Illuminate\Database\Eloquent\Model<DbtMdaAvatarField
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtMdaAvatarFields,
             DbtMdaAvatar,
+            DbtMdaAvatarRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -129,6 +130,7 @@ class DbtMdaAvatar extends \Illuminate\Database\Eloquent\Model<DbtMdaAvatarField
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtMdaAvatarFields,
             DbtMdaAvatar,
+            DbtMdaAvatarRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -139,6 +141,7 @@ class DbtMdaAvatar extends \Illuminate\Database\Eloquent\Model<DbtMdaAvatarField
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtMdaAvatarFields,
             DbtMdaAvatar,
+            DbtMdaAvatarRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -160,6 +163,7 @@ class DbtMdaAvatar extends \Illuminate\Database\Eloquent\Model<DbtMdaAvatarField
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtMdaAvatarFields,
             DbtMdaAvatar,
+            DbtMdaAvatarRelations,
         > $scope,
     ): DbtMdaAvatarQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -525,5 +529,12 @@ class DbtMdaAvatar extends \Illuminate\Database\Eloquent\Model<DbtMdaAvatarField
     <<__Override>>
     protected function modelForRelations(): DbtMdaAvatar {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtMdaAvatarRelations, T> $label,
+    ): T {
+        return DbtMdaAvatarRelations::valueOf($label);
     }
 }

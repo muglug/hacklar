@@ -7,10 +7,12 @@ final class DbtEventModelQuery
     extends \Illuminate\Database\Eloquent\Builder<
         DbtEventModelFields,
         DbtEventModel,
+        DbtEventModelRelations,
     >
     implements \HackCompat\Database\RowWrites<
         DbtEventModelFields,
         DbtEventModel,
+        DbtEventModelRelations,
         DbtEventModelInsert,
         DbtEventModelUpdate,
     > {
@@ -68,6 +70,12 @@ final class DbtEventModelQuery
         \HH\EnumClass\Label<DbtEventModelFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtEventModelFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtEventModelRelations, T> $label,
+    ): T {
+        return DbtEventModelRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

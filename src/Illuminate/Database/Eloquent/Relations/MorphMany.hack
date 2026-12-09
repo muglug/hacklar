@@ -5,14 +5,16 @@ use type Illuminate\Database\Eloquent\Builder;
 final class MorphMany<
     TFields,
     TModel,
+    TRelations,
     TParent,
-    TQuery as Builder<TFields, TModel>,
+    TQuery as Builder<TFields, TModel, TRelations>,
     TKey as ?arraykey,
     TCreate,
 >
     extends MorphOneOrMany<
         TFields,
         TModel,
+        TRelations,
         TParent,
         TQuery,
         TKey,
@@ -44,8 +46,16 @@ final class MorphMany<
     }
 
     public function one(
-    ): MorphOne<TFields, TModel, TParent, TQuery, TKey, TCreate> {
-        return new MorphOne<TFields, TModel, TParent, TQuery, TKey, TCreate>(
+    ): MorphOne<TFields, TModel, TRelations, TParent, TQuery, TKey, TCreate> {
+        return new MorphOne<
+            TFields,
+            TModel,
+            TRelations,
+            TParent,
+            TQuery,
+            TKey,
+            TCreate,
+        >(
             $this->query,
             $this->parent,
             $this->foreignKey,

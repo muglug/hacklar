@@ -7,10 +7,12 @@ final class DbtBmLazyArticleUserQuery
     extends \Illuminate\Database\Eloquent\Builder<
         DbtBmLazyArticleUserFields,
         DbtBmLazyArticleUser,
+        DbtBmLazyArticleUserRelations,
     >
     implements \HackCompat\Database\RowWrites<
         DbtBmLazyArticleUserFields,
         DbtBmLazyArticleUser,
+        DbtBmLazyArticleUserRelations,
         DbtBmLazyArticleUserInsert,
         DbtBmLazyArticleUserUpdate,
     > {
@@ -69,6 +71,12 @@ final class DbtBmLazyArticleUserQuery
             $key,
     ): Hacklar\NamedColumn {
         return DbtBmLazyArticleUserFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtBmLazyArticleUserRelations, T> $label,
+    ): T {
+        return DbtBmLazyArticleUserRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

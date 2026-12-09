@@ -45,72 +45,69 @@ async function model_relationship_tests(): Awaitable<void> {
             $db,
         );
 
-        $author = Models\PostsRelations::author;
         invariant(
-            !$post->relationLoaded($author),
+            !$post->relationLoaded(#author),
             'A new instance has an empty cache',
         );
-        $ada = await $post->getRelationValue($author);
+        $ada = await $post->getRelationValue(#author);
         invariant(
-            $ada?->name === 'Ada' && $post->getRelation($author) === $ada,
+            $ada?->name === 'Ada' && $post->getRelation(#author) === $ada,
             'Lazy loading caches the typed attached model',
         );
         await Models\Users::query($db)->where(#id, 1)
             ->update(shape('name' => 'Bea'));
         invariant(
-            (await $post->getRelationValue($author)) === $ada,
+            (await $post->getRelationValue(#author)) === $ada,
             'Lazy access reuses the cached relation after a database change',
         );
-        $reloaded = await $post->load($author);
+        $reloaded = await $post->load(#author);
         invariant(
             \spl_object_hash($reloaded) === \spl_object_hash($post) &&
-                $post->getRelation($author)?->name === 'Bea',
+                $post->getRelation(#author)?->name === 'Bea',
             'Explicit load refreshes the relation on the same instance',
         );
 
         invariant(
-            (await $orphan->getRelationValue($author)) is null &&
-                $orphan->relationLoaded($author) &&
+            (await $orphan->getRelationValue(#author)) is null &&
+                $orphan->relationLoaded(#author) &&
                 C\contains_key($orphan->getRelations(), 'author'),
             'A missing belongs-to row is a loaded null',
         );
-        $post->setRelation($author, null);
-        await $post->loadMissing($author);
+        $post->setRelation(#author, null);
+        await $post->loadMissing(#author);
         invariant(
-            $post->getRelation($author) is null,
+            $post->getRelation(#author) is null,
             'Load-missing preserves a cached null even when a related row exists',
         );
-        $post->unsetRelation($author);
+        $post->unsetRelation(#author);
         invariant(
-            !$post->relationLoaded($author),
+            !$post->relationLoaded(#author),
             'Unset evicts a single relation',
         );
-        await $post->loadMissing($author);
+        await $post->loadMissing(#author);
         invariant(
-            $post->getRelation($author)?->name === 'Bea',
+            $post->getRelation(#author)?->name === 'Bea',
             'Missing is reloaded',
         );
 
-        $posts = Models\UsersRelations::posts;
-        $top = Models\UsersRelations::topPost;
-        $owner->setRelation($posts, vec[]);
-        $loaded = await $owner->loadMissing($posts, $top);
+        $owner->setRelation(#posts, vec[]);
+        $loaded = await $owner->loadMissing(#posts, #topPost);
         invariant(
             \spl_object_hash($loaded) === \spl_object_hash($owner) &&
-                $owner->getRelation($posts) === vec[] &&
-                $owner->getRelation($top)?->id === 1,
+                $owner->getRelation(#posts) === vec[] &&
+                $owner->getRelation(#topPost)?->id === 1,
             'Load-missing preserves an empty to-many cache and loads a missing to-one relation',
         );
-        await $owner->load($posts);
+        await $owner->load(#posts);
         invariant(
-            C\count($owner->getRelation($posts)) === 1,
+            C\count($owner->getRelation(#posts)) === 1,
             'Explicit load replaces a cached collection with matching attached models',
         );
         $new = new Models\Users($db);
-        await $new->load($posts, $top);
+        await $new->load(#posts, #topPost);
         invariant(
-            $new->getRelation($posts) === vec[] &&
-                $new->getRelation($top) is null,
+            $new->getRelation(#posts) === vec[] &&
+                $new->getRelation(#topPost) is null,
             'Eager loading handles a model whose local key is unset',
         );
 
@@ -119,8 +116,8 @@ async function model_relationship_tests(): Awaitable<void> {
             \spl_object_hash($copy) !== \spl_object_hash($owner) &&
                 $copy->id === $owner->id &&
                 $copy->getRelations() === dict[] &&
-                $owner->relationLoaded($posts) &&
-                $owner->relationLoaded($top),
+                $owner->relationLoaded(#posts) &&
+                $owner->relationLoaded(#topPost),
             'Without-relations clears only the returned model copy',
         );
         $fresh = await $owner->fresh();
@@ -138,17 +135,17 @@ async function model_relationship_tests(): Awaitable<void> {
             ),
             $db,
         );
-        $owner->unsetRelation($posts);
+        $owner->unsetRelation(#posts);
         $refreshed = await $owner->refresh();
         invariant(
             \spl_object_hash($refreshed) === \spl_object_hash($owner) &&
                 $owner->name === 'Bea' &&
-                $owner->getRelation($top)?->id === 3 &&
-                !$owner->relationLoaded($posts),
+                $owner->getRelation(#topPost)?->id === 3 &&
+                !$owner->relationLoaded(#posts),
             'Refresh updates attributes and re-eager-loads only cached relationships',
         );
         invariant(
-            C\count(await $owner->getRelationValue($posts)) === 2,
+            C\count(await $owner->getRelationValue(#posts)) === 2,
             'A lazy to-many result contains the matching attached models',
         );
         $owner->unsetRelations();
@@ -278,7 +275,7 @@ function belongs_to_relation_writes(
     invariant(
         $returned === $post &&
             $post->user_id === 1 &&
-            $post->getRelation(Models\PostsRelations::author) === $owner,
+            $post->getRelation(#author) === $owner,
         'Associate sets the foreign key and caches the owner',
     );
     $failed = false;
@@ -443,26 +440,28 @@ async function one_of_many_relationships(
     $registered = Models\Posts::getAllGlobalScopes();
     $calls = new \HH\Lib\Ref(0);
     Models\Posts::addGlobalScope('exclude-highest', (
-        \Illuminate\Database\Eloquent\Builder<Models\PostsFields, Models\Posts>
-            $query,
+        \Illuminate\Database\Eloquent\Builder<
+            Models\PostsFields,
+            Models\Posts,
+            Models\PostsRelations,
+        > $query,
     ) ==> {
         $calls->value++;
         $query->where(#id, 84, Hacklar\Comparison::NE);
     });
     try {
         $scoped = await $parent->topPost()->getResults();
-        $top = Models\UsersRelations::topPost;
         $beforeBatch = $db->queries;
         $models = await Models\Users::query($db)->whereIn(#id, vec[80, 81])
             ->orderBy(#id)
-            ->with($top)
+            ->with(#topPost)
             ->get();
         invariant(
             $db->queries === $beforeBatch + 2 &&
                 $scoped?->id === 83 &&
-                $models[0]->getRelation($top)?->id === 83 &&
-                $models[1]->relationLoaded($top) &&
-                $models[1]->getRelation($top) is null,
+                $models[0]->getRelation(#topPost)?->id === 83 &&
+                $models[1]->relationLoaded(#topPost) &&
+                $models[1]->getRelation(#topPost) is null,
             'Global scopes constrain candidates once per query and eager loading batches parents',
         );
         $unscoped = await $parent->topPost()
@@ -633,50 +632,52 @@ async function polymorphic_relationship_loads(
     );
 
     $db = new EagerQueryCounter($connection);
-    $subject = Models\NotesRelations::subject;
-    $author = Models\PostsRelations::author;
-    $profile = Models\UsersRelations::profileNote;
-    $notes = Models\PostsRelations::notes;
+    $subject = Models\Notes::relation(#subject);
+    $author = Models\Posts::relation(#author);
+    $profile = Models\Users::relation(#profileNote);
+    $notes = Models\Posts::relation(#notes);
     $postTarget = (?Models\NotesSubject $value) ==>
         $value is Models\NotesSubjectPost ? $value->model : null;
     $memberTarget = (?Models\NotesSubject $value) ==>
         $value is Models\NotesSubjectMember ? $value->model : null;
     $loaded = await Models\Notes::query($db)->orderBy(#id)
-        ->with(
+        ->withEager(
             $subject,
             $subject->morphWith($postTarget, $author),
             $subject->morphWith($memberTarget, $profile),
         )
         ->get();
-    $post = $postTarget($loaded[0]->getRelation($subject)) as nonnull;
-    $member = $memberTarget($loaded[1]->getRelation($subject)) as nonnull;
-    $samePost = $postTarget($loaded[2]->getRelation($subject)) as nonnull;
+    $post = $postTarget($loaded[0]->getRelation(#subject)) as nonnull;
+    $member = $memberTarget($loaded[1]->getRelation(#subject)) as nonnull;
+    $samePost = $postTarget($loaded[2]->getRelation(#subject)) as nonnull;
     invariant(
         $db->queries === 5 &&
             $post->title === 'Post' &&
-            $post->getRelation($author)?->name === 'Member' &&
+            $post->getRelation(#author)?->name === 'Member' &&
             \spl_object_hash($post) === \spl_object_hash($samePost) &&
             \spl_object_hash($post->getConnection()) ===
                 \spl_object_hash($db) &&
             $member->name === 'Member' &&
-            $member->getRelation($profile)?->id === 2 &&
-            $loaded[3]->relationLoaded($subject) &&
-            $loaded[3]->getRelation($subject) is null &&
-            $loaded[4]->relationLoaded($subject) &&
-            $loaded[4]->getRelation($subject) is null,
+            $member->getRelation(#profileNote)?->id === 2 &&
+            $loaded[3]->relationLoaded(#subject) &&
+            $loaded[3]->getRelation(#subject) is null &&
+            $loaded[4]->relationLoaded(#subject) &&
+            $loaded[4]->getRelation(#subject) is null,
         'Polymorphic loading batches by discriminator, shares targets and applies typed nesting independently',
     );
 
-    await $loaded[0]->loadMissing($subject->morphWith($postTarget, $notes));
+    await $loaded[0]->loadMissingEager(
+        $subject->morphWith($postTarget, $notes),
+    );
     invariant(
         $db->queries === 6 &&
             Vec\sort(
-                Vec\map($post->getRelation($notes), $note ==> $note->id),
+                Vec\map($post->getRelation(#notes), $note ==> $note->id),
             ) ===
                 vec[1, 3],
         'Missing nested loads traverse the cached morph and retain reverse alias filtering',
     );
-    $post->setRelation($notes, vec[$loaded[0]]);
+    $post->setRelation(#notes, vec[$loaded[0]]);
     $array = $loaded[0]->toArray();
     $subjectArray = ($array['subject'] ?? null) as dict<_, _>;
     $reverseArray = ($subjectArray['notes'] ?? null) as vec<_>;
@@ -690,25 +691,27 @@ async function polymorphic_relationship_loads(
     );
 
     $record = await Models\Notes::query($db)->findOrFail(1);
-    $linkedPosts = Models\NotesRelations::linkedPosts;
-    $linkedMembers = Models\NotesRelations::linkedMembers;
+    $linkedPosts = Models\Notes::relation(#linkedPosts);
     $pivots = await Models\Notes::query($db)->orderBy(#id)
-        ->with($linkedPosts->with($author), $linkedMembers)
+        ->withEager(
+            $linkedPosts->with($author),
+            Models\Notes::relation(#linkedMembers),
+        )
         ->get();
-    $pivotPost = $pivots[0]->getRelation($linkedPosts)[0];
+    $pivotPost = $pivots[0]->getRelation(#linkedPosts)[0];
     invariant(
         $db->queries === 13 &&
             $pivotPost->id === 101 &&
-            $pivotPost->getRelation($author)?->name === 'Member' &&
-            $pivots[0]->getRelation($linkedMembers) === vec[] &&
-            $pivots[1]->getRelation($linkedPosts) === vec[] &&
-            $pivots[1]->getRelation($linkedMembers)[0]->id === 101,
+            $pivotPost->getRelation(#author)?->name === 'Member' &&
+            $pivots[0]->getRelation(#linkedMembers) === vec[] &&
+            $pivots[1]->getRelation(#linkedPosts) === vec[] &&
+            $pivots[1]->getRelation(#linkedMembers)[0]->id === 101,
         'Polymorphic pivot batches isolate shared target keys and support nested loading',
     );
 
-    $lazy = await $record->getRelationValue($subject);
-    $same = await $record->getRelationValue($subject);
-    $empty = await (new Models\Posts($db))->getRelationValue($notes);
+    $lazy = await $record->getRelationValue(#subject);
+    $same = await $record->getRelationValue(#subject);
+    $empty = await (new Models\Posts($db))->getRelationValue(#notes);
     invariant(
         $db->queries === 14 &&
             $lazy is Models\NotesSubjectPost &&
@@ -720,9 +723,9 @@ async function polymorphic_relationship_loads(
     $unsaved = new Models\Notes($db);
     $unsaved->subject_type = 'member';
     $unsaved->subject_id = 101;
-    await $unsaved->load($subject);
+    await $unsaved->loadEager($subject);
     invariant(
-        $memberTarget($unsaved->getRelation($subject))?->id === 101 &&
+        $memberTarget($unsaved->getRelation(#subject))?->id === 101 &&
             $db->queries === 15,
         'Morph matching uses the references of an unsaved declaring model',
     );
@@ -991,9 +994,8 @@ async function reverse_morph_relations(
     }
 
     $profile = $member->profileNoteRelation();
-    $subject = Models\NotesRelations::subject;
     $made = $profile->make(shape('id' => 201, 'body' => 'Made for member'));
-    $inverse = $made->getRelation($subject);
+    $inverse = $made->getRelation(#subject);
     invariant(
         !$made->exists &&
             $db->queries === $before &&
@@ -1015,7 +1017,7 @@ async function reverse_morph_relations(
             \spl_object_hash($moved) === \spl_object_hash($made) &&
             $stored->subject_type === 'post' &&
             $stored->subject_id === 101 &&
-            $made->getRelation($subject) is Models\NotesSubjectPost,
+            $made->getRelation(#subject) is Models\NotesSubjectPost,
         'Saving an existing child rewrites the discriminator at an overlapping key',
     );
 
@@ -1130,7 +1132,6 @@ async function direct_morph_to_relation(
     Models\Posts $post,
     Models\Users $member,
 ): Awaitable<void> {
-    $label = Models\NotesRelations::subject;
     $relation = $note->subjectRelation();
     $child = $relation->getChild();
     invariant(
@@ -1169,14 +1170,14 @@ async function direct_morph_to_relation(
             'post' => (Models\PostsQuery $query) ==> $query
                 ->withoutGlobalScope('hidden-morph-test')
                 ->where(#title, 'Post')
-                ->with(Models\PostsRelations::author),
+                ->with(#author),
         ));
         $loaded = await $scoped->getResults();
         $ordinary = await $note->subject();
         invariant(
             $loaded is Models\NotesSubjectPost &&
                 $loaded->model
-                    ->getRelation(Models\PostsRelations::author)
+                    ->getRelation(#author)
                     ?->id ===
                     101 &&
                 \spl_object_hash($loaded->model->getConnection()) ===
@@ -1198,7 +1199,7 @@ async function direct_morph_to_relation(
             !$note->isDirty('subject_id') &&
             $note->subject_type === 'member' &&
             $note->subject_id === 101 &&
-            \spl_object_hash($note->getRelation($label) as nonnull) ===
+            \spl_object_hash($note->getRelation(#subject) as nonnull) ===
                 \spl_object_hash($target),
         'Association replaces the type and caches the exact target even when IDs overlap',
     );
@@ -1206,11 +1207,11 @@ async function direct_morph_to_relation(
     invariant($stored->subject_type === 'post', 'Association waits for save');
     invariant(await $note->save(), 'Saving persists the association');
     await $stored->refresh();
-    await $stored->load($label);
+    await $stored->load(#subject);
     invariant(
         $stored->subject_type === 'member' &&
             $stored->subject_id === 101 &&
-            $stored->getRelation($label) is Models\NotesSubjectMember,
+            $stored->getRelation(#subject) is Models\NotesSubjectMember,
         'The batched loader reads the persisted discriminator and key',
     );
     $before = $db->queries;
@@ -1222,8 +1223,8 @@ async function direct_morph_to_relation(
             $note->subject_id is null &&
             $relation->getParentKey() is null &&
             $relation->getOwnerKeyName() is null &&
-            $note->relationLoaded($label) &&
-            $note->getRelation($label) is null &&
+            $note->relationLoaded(#subject) &&
+            $note->getRelation(#subject) is null &&
             $empty is null &&
             $db->queries === $before,
         'Dissociation clears both writable attributes and caches a related null without looking up a target',
@@ -1242,9 +1243,9 @@ async function direct_morph_to_relation(
         (await $birth->getResults()) is null,
         'An unsaved blank child has no target',
     );
-    await $new->load($label);
+    await $new->load(#subject);
     invariant(
-        $db->queries === $before && $new->getRelation($label) is null,
+        $db->queries === $before && $new->getRelation(#subject) is null,
         'Eager loading also skips blank children',
     );
     $new = $birth->associate(new Models\NotesSubjectPost($post));
@@ -1313,11 +1314,10 @@ async function builder_relationship_loads(
         $db,
     );
     $db = new EagerQueryCounter($db);
-    $author = Models\PostsRelations::author;
-    $query = Models\Posts::query($db)->orderBy(#id)->with($author, $author);
+    $query = Models\Posts::query($db)->orderBy(#id)->with(#author, #author);
     $loaded = await $query->get();
-    $firstAuthor = $loaded[0]->getRelation($author);
-    $lastAuthor = $loaded[2]->getRelation($author);
+    $firstAuthor = $loaded[0]->getRelation(#author);
+    $lastAuthor = $loaded[2]->getRelation(#author);
     invariant(
         $db->queries === 2 &&
             C\count($loaded) === 3 &&
@@ -1327,21 +1327,21 @@ async function builder_relationship_loads(
             \spl_object_hash($firstAuthor) === \spl_object_hash($lastAuthor) &&
             \spl_object_hash($lastAuthor->getConnection()) ===
                 \spl_object_hash($db) &&
-            $loaded[1]->relationLoaded($author) &&
-            $loaded[1]->getRelation($author) is null,
+            $loaded[1]->relationLoaded(#author) &&
+            $loaded[1]->getRelation(#author) is null,
         'Duplicate labels and shared foreign keys use one batch and attach typed results and null to the queried models',
     );
 
     $models = await $query->getModels();
     invariant(
-        $db->queries === 3 && !$models[0]->relationLoaded($author),
+        $db->queries === 3 && !$models[0]->relationLoaded(#author),
         'Get-models hydrates without eager loading',
     );
     $matched = await $query->eagerLoadRelations($models);
     invariant(
         $db->queries === 4 &&
             \spl_object_hash($models[0]) === \spl_object_hash($matched[0]) &&
-            $models[0]->relationLoaded($author),
+            $models[0]->relationLoaded(#author),
         'Eager loading attaches results to the original hydrated objects',
     );
     $empty = await (clone $query)->where(#id, -1)->get();
@@ -1353,35 +1353,33 @@ async function builder_relationship_loads(
         'Empty get and count pagination skip relationship queries',
     );
 
-    $posts = Models\UsersRelations::posts;
-    $top = Models\UsersRelations::topPost;
-    $users = Models\Users::query($db)->orderBy(#id)->with($posts, $top);
-    $onlyTop = await (clone $users)->without($posts)->first();
-    $onlyPosts = await (clone $users)->withOnly($posts)->get();
+    $users = Models\Users::query($db)->orderBy(#id)->with(#posts, #topPost);
+    $onlyTop = await (clone $users)->without(#posts)->first();
+    $onlyPosts = await (clone $users)->withOnly(#posts)->get();
     $all = await $users->get();
     invariant(
         $onlyTop is nonnull &&
-            !$onlyTop->relationLoaded($posts) &&
-            $onlyTop->getRelation($top)?->id === 3 &&
-            !$onlyPosts[0]->relationLoaded($top) &&
-            C\count($onlyPosts[0]->getRelation($posts)) === 2 &&
-            $onlyPosts[1]->getRelation($posts) === vec[] &&
-            $all[0]->relationLoaded($posts) &&
-            $all[0]->relationLoaded($top),
+            !$onlyTop->relationLoaded(#posts) &&
+            $onlyTop->getRelation(#topPost)?->id === 3 &&
+            !$onlyPosts[0]->relationLoaded(#topPost) &&
+            C\count($onlyPosts[0]->getRelation(#posts)) === 2 &&
+            $onlyPosts[1]->getRelation(#posts) === vec[] &&
+            $all[0]->relationLoaded(#posts) &&
+            $all[0]->relationLoaded(#topPost),
         'Clones keep independent relation selections and eagerly match to-many and ordered single results',
     );
     $calls = new \HH\Lib\Ref(0);
-    $scoped = await (clone $users)->withOnly($posts)
+    $scoped = await (clone $users)->withOnly(#posts)
         ->withGlobalScope('eager-test', $builder ==> {
             $calls->value++;
-            $builder->where(#id, 1)->with($top);
+            $builder->where(#id, 1)->with(#topPost);
         })
         ->paginate(1);
     invariant(
         $calls->value === 1 &&
             $scoped->total() === 1 &&
-            $scoped->items()[0]->relationLoaded($posts) &&
-            $scoped->items()[0]->relationLoaded($top),
+            $scoped->items()[0]->relationLoaded(#posts) &&
+            $scoped->items()[0]->relationLoaded(#topPost),
         'Count pagination scopes apply once and keep eager selections made by the scope',
     );
 
@@ -1389,9 +1387,9 @@ async function builder_relationship_loads(
     $cursor = await (clone $query)->cursorPaginate(1);
     $grouped = await (clone $query)->firstPerGroup(#user_id);
     invariant(
-        $simple->items()[0]->getRelation($author)?->id === 1 &&
-            $cursor->items()[0]->getRelation($author)?->id === 1 &&
-            Vec\map($grouped, $model ==> $model->relationLoaded($author)) ===
+        $simple->items()[0]->getRelation(#author)?->id === 1 &&
+            $cursor->items()[0]->getRelation(#author)?->id === 1 &&
+            Vec\map($grouped, $model ==> $model->relationLoaded(#author)) ===
                 vec[true, true],
         'Simple and cursor pagination and grouped model reads eager load their attached results',
     );
@@ -1401,26 +1399,26 @@ async function nested_builder_relationship_loads(
     Hacklar\Executor $connection,
 ): Awaitable<void> {
     $db = new EagerQueryCounter($connection);
-    $posts = Models\UsersRelations::posts;
-    $top = Models\UsersRelations::topPost;
-    $author = Models\PostsRelations::author;
+    $posts = Models\Users::relation(#posts);
+    $top = Models\Users::relation(#topPost);
+    $author = Models\Posts::relation(#author);
     $query = Models\Users::query($db)->orderBy(#id)
-        ->with($posts->with($author))
-        ->with($posts->with($author->with($top)), $posts)
-        ->with($posts->with($author->with($posts)));
+        ->withEager($posts->with($author))
+        ->withEager($posts->with($author->with($top)), $posts)
+        ->withEager($posts->with($author->with($posts)));
     $users = await $query->get();
-    $loadedPosts = $users[0]->getRelation($posts);
-    $firstAuthor = $loadedPosts[0]->getRelation($author);
-    $sameAuthor = $loadedPosts[1]->getRelation($author);
+    $loadedPosts = $users[0]->getRelation(#posts);
+    $firstAuthor = $loadedPosts[0]->getRelation(#author);
+    $sameAuthor = $loadedPosts[1]->getRelation(#author);
     invariant(
         $db->queries === 5 &&
             C\count($loadedPosts) === 2 &&
-            $users[1]->getRelation($posts) === vec[] &&
+            $users[1]->getRelation(#posts) === vec[] &&
             $firstAuthor is nonnull &&
             $sameAuthor is nonnull &&
             \spl_object_hash($firstAuthor) === \spl_object_hash($sameAuthor) &&
-            $sameAuthor->getRelation($top)?->id === 3 &&
-            C\count($sameAuthor->getRelation($posts)) === 2,
+            $sameAuthor->getRelation(#topPost)?->id === 3 &&
+            C\count($sameAuthor->getRelation(#posts)) === 2,
         'Nested paths batch shared prefixes and retain the same related objects',
     );
 
@@ -1439,31 +1437,32 @@ async function nested_builder_relationship_loads(
         'The loaded graph serializes shared nested instances and empty relations without queries',
     );
 
-    $removed = await (clone $query)->without($posts)->get();
+    $removed = await (clone $query)->without(#posts)->get();
     invariant(
-        $db->queries === 6 && !$removed[0]->relationLoaded($posts),
+        $db->queries === 6 && !$removed[0]->relationLoaded(#posts),
         'Removing a parent label clears its nested paths on the cloned query',
     );
-    $page = await (clone $query)->withOnly($posts->with($author))
+    $page = await (clone $query)->withoutEagerLoads()
+        ->withEager($posts->with($author))
         ->simplePaginate(1);
-    $pagedAuthor = $page->items()[0]->getRelation($posts)[0]
-        ->getRelation($author);
+    $pagedAuthor = $page->items()[0]->getRelation(#posts)[0]
+        ->getRelation(#author);
     invariant(
         $db->queries === 9 &&
             $pagedAuthor is nonnull &&
             $pagedAuthor->id === 1 &&
-            !$pagedAuthor->relationLoaded($top),
+            !$pagedAuthor->relationLoaded(#topPost),
         'Pagination matches nested relations using the replacement selection',
     );
 
     $orphan = await Models\Posts::query($db)->where(#id, 2)
-        ->with($author->with($posts))
+        ->withEager($author->with($posts))
         ->first();
     invariant(
         $db->queries === 11 &&
             $orphan is nonnull &&
-            $orphan->relationLoaded($author) &&
-            $orphan->getRelation($author) is null,
+            $orphan->relationLoaded(#author) &&
+            $orphan->getRelation(#author) is null,
         'A null nested parent is cached and skips its child query',
     );
     await one_of_many_relationships($connection);
@@ -1484,9 +1483,9 @@ function model_relation_array_cycles(Hacklar\Executor $connection): void {
         'rating' => 1.5,
     ));
     $owner->setVisible(vec['id', 'name', 'bio', 'posts', 'topPost']);
-    $owner->setRelation(Models\UsersRelations::posts, vec[$post]);
-    $owner->setRelation(Models\UsersRelations::topPost, $post);
-    $post->setRelation(Models\PostsRelations::author, $owner);
+    $owner->setRelation(#posts, vec[$post]);
+    $owner->setRelation(#topPost, $post);
+    $post->setRelation(#author, $owner);
     $post->setHidden(vec['user_id']);
 
     $attributes = dict['id' => 40, 'name' => 'Owner', 'bio' => null];
@@ -1525,10 +1524,10 @@ function model_relation_array_cycles(Hacklar\Executor $connection): void {
     $unloaded = new Models\Posts($db);
     invariant(
         !C\contains_key($unloaded->toArray(), 'author') &&
-            !$unloaded->relationLoaded(Models\PostsRelations::author),
+            !$unloaded->relationLoaded(#author),
         'Serializing a model does not lazy load an absent relation',
     );
-    $unloaded->setRelation(Models\PostsRelations::author, null);
+    $unloaded->setRelation(#author, null);
     invariant(
         $unloaded->relationsToArray() === dict['author' => null] &&
             $db->queries === 0,
@@ -1540,73 +1539,74 @@ async function nested_instance_relationship_loads(
     Hacklar\Executor $connection,
 ): Awaitable<void> {
     $db = new EagerQueryCounter($connection);
-    $posts = Models\UsersRelations::posts;
-    $top = Models\UsersRelations::topPost;
-    $author = Models\PostsRelations::author;
+    $posts = Models\Users::relation(#posts);
+    $top = Models\Users::relation(#topPost);
+    $author = Models\Posts::relation(#author);
 
     $owner = await Models\Users::query($db)->findOrFail(1);
-    await $owner->load($posts);
-    $originalPosts = $owner->getRelation($posts);
+    await $owner->loadEager($posts);
+    $originalPosts = $owner->getRelation(#posts);
     $cachedAuthor = new Models\Users($db, shape(
         'id' => 1,
         'name' => 'Cached author',
         'email' => 'cached-author@example.test',
     ));
-    $originalPosts[0]->setRelation($author, $cachedAuthor);
-    $cachedAuthor->setRelation($top, null);
+    $originalPosts[0]->setRelation(#author, $cachedAuthor);
+    $cachedAuthor->setRelation(#topPost, null);
 
     $withTop = $posts->with($author->with($top));
     $withPosts = $posts->with($author->with($posts));
-    $loaded = await $owner->loadMissing($withTop, $withPosts, $posts, $withTop);
-    $loadedPosts = $owner->getRelation($posts);
-    $otherAuthor = $loadedPosts[1]->getRelation($author);
-    $firstAuthor = $loadedPosts[0]->getRelation($author);
+    $loaded =
+        await $owner->loadMissingEager($withTop, $withPosts, $posts, $withTop);
+    $loadedPosts = $owner->getRelation(#posts);
+    $otherAuthor = $loadedPosts[1]->getRelation(#author);
+    $firstAuthor = $loadedPosts[0]->getRelation(#author);
     invariant(
         $db->queries === 5 &&
             $loaded === $owner &&
             $loadedPosts[0] === $originalPosts[0] &&
             $firstAuthor === $cachedAuthor &&
-            $cachedAuthor->getRelation($top) is null &&
-            C\count($cachedAuthor->getRelation($posts)) === 2 &&
+            $cachedAuthor->getRelation(#topPost) is null &&
+            C\count($cachedAuthor->getRelation(#posts)) === 2 &&
             $otherAuthor is nonnull &&
-            $otherAuthor->getRelation($top)?->id === 3 &&
-            C\count($otherAuthor->getRelation($posts)) === 2,
+            $otherAuthor->getRelation(#topPost)?->id === 3 &&
+            C\count($otherAuthor->getRelation(#posts)) === 2,
         'Load-missing traverses cached models, preserves cached descendants, and batches overlapping prefixes',
     );
 
-    await $owner->loadMissing($withTop, $withPosts);
+    await $owner->loadMissingEager($withTop, $withPosts);
     $empty = new Models\Users($db);
-    $empty->setRelation($posts, vec[]);
-    await $empty->loadMissing($withTop, $withPosts);
+    $empty->setRelation(#posts, vec[]);
+    await $empty->loadMissingEager($withTop, $withPosts);
     $orphan = new Models\Posts($db);
-    $orphan->setRelation($author, null);
-    await $orphan->loadMissing($author->with($posts));
+    $orphan->setRelation(#author, null);
+    await $orphan->loadMissingEager($author->with($posts));
     invariant(
         $db->queries === 5 &&
-            $empty->getRelation($posts) === vec[] &&
-            $orphan->getRelation($author) is null,
+            $empty->getRelation(#posts) === vec[] &&
+            $orphan->getRelation(#author) is null,
         'Cached paths, empty collections and null parents skip queries',
     );
 
-    $reloaded = await $owner->load($withTop, $posts, $withTop);
-    $newPosts = $reloaded->getRelation($posts);
-    $newAuthor = $newPosts[0]->getRelation($author);
-    $sameAuthor = $newPosts[1]->getRelation($author);
+    $reloaded = await $owner->loadEager($withTop, $posts, $withTop);
+    $newPosts = $reloaded->getRelation(#posts);
+    $newAuthor = $newPosts[0]->getRelation(#author);
+    $sameAuthor = $newPosts[1]->getRelation(#author);
     invariant(
         $db->queries === 8 &&
             $reloaded === $owner &&
             $newPosts[0] !== $originalPosts[0] &&
             $newAuthor is nonnull &&
             $newAuthor === $sameAuthor &&
-            $newAuthor->getRelation($top)?->id === 3,
+            $newAuthor->getRelation(#topPost)?->id === 3,
         'Load replaces cached relations and shares batches across repeated prefixes',
     );
 
     await $owner->refresh();
     invariant(
         $db->queries === 10 &&
-            $owner->relationLoaded($posts) &&
-            !$owner->getRelation($posts)[0]->relationLoaded($author),
+            $owner->relationLoaded(#posts) &&
+            !$owner->getRelation(#posts)[0]->relationLoaded(#author),
         'Refresh reloads the model and its direct relations without replaying nested plans',
     );
 }
@@ -1639,18 +1639,18 @@ async function nested_missing_load_preserves_concurrent_cache(
     Hacklar\Executor $connection,
 ): Awaitable<void> {
     $db = new PausingEagerExecutor($connection);
-    $posts = Models\UsersRelations::posts;
-    $author = Models\PostsRelations::author;
-    $top = Models\UsersRelations::topPost;
+    $posts = Models\Users::relation(#posts);
+    $author = Models\Posts::relation(#author);
+    $top = Models\Users::relation(#topPost);
     $parent = new Models\Users($db);
     $post = new Models\Posts($db, shape(
         'id' => 1,
         'user_id' => 1,
         'title' => 'Cached post',
     ));
-    $parent->setRelation($posts, vec[$post]);
+    $parent->setRelation(#posts, vec[$post]);
 
-    $pending = $parent->loadMissing(
+    $pending = $parent->loadMissingEager(
         $posts->with($author->with($top)),
         $posts->with($author),
     );
@@ -1661,16 +1661,16 @@ async function nested_missing_load_preserves_concurrent_cache(
         'name' => 'Newly cached author',
         'email' => 'newly-cached@example.test',
     ));
-    $post->setRelation($author, $newer);
+    $post->setRelation(#author, $newer);
     $db->resume = true;
     await $pending;
 
-    $result = $post->getRelation($author);
+    $result = $post->getRelation(#author);
     invariant(
         $db->queries === 2 &&
             $result === $newer &&
-            $newer->relationLoaded($top) &&
-            $newer->getRelation($top) is null,
+            $newer->relationLoaded(#topPost) &&
+            $newer->getRelation(#topPost) is null,
         'A nested load-missing resumes with the instance cached while its query was pending',
     );
 }

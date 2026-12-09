@@ -11,7 +11,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtMoAttachment extends \Illuminate\Database\Eloquent\Model<DbtMoAttachmentFields, DbtMoAttachmentInsert, DbtMoAttachmentUpdate, DbtMoAttachment> {
+class DbtMoAttachment extends \Illuminate\Database\Eloquent\Model<DbtMoAttachmentFields, DbtMoAttachmentInsert, DbtMoAttachmentUpdate, DbtMoAttachment, DbtMoAttachmentRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtMoAttachment>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -137,6 +137,7 @@ class DbtMoAttachment extends \Illuminate\Database\Eloquent\Model<DbtMoAttachmen
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtMoAttachmentFields,
             DbtMoAttachment,
+            DbtMoAttachmentRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -146,6 +147,7 @@ class DbtMoAttachment extends \Illuminate\Database\Eloquent\Model<DbtMoAttachmen
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtMoAttachmentFields,
             DbtMoAttachment,
+            DbtMoAttachmentRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -156,6 +158,7 @@ class DbtMoAttachment extends \Illuminate\Database\Eloquent\Model<DbtMoAttachmen
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtMoAttachmentFields,
             DbtMoAttachment,
+            DbtMoAttachmentRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -177,6 +180,7 @@ class DbtMoAttachment extends \Illuminate\Database\Eloquent\Model<DbtMoAttachmen
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtMoAttachmentFields,
             DbtMoAttachment,
+            DbtMoAttachmentRelations,
         > $scope,
     ): DbtMoAttachmentQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -559,6 +563,7 @@ class DbtMoAttachment extends \Illuminate\Database\Eloquent\Model<DbtMoAttachmen
         ?\Illuminate\Database\Eloquent\Relations\MorphTo<
             DbtMoAttachmentFields,
             DbtMoAttachment,
+            DbtMoAttachmentRelations,
             DbtMoAttachmentQuery,
             int,
             DbtMoAttachmentAttachable,
@@ -602,6 +607,7 @@ class DbtMoAttachment extends \Illuminate\Database\Eloquent\Model<DbtMoAttachmen
     ): \Illuminate\Database\Eloquent\Relations\MorphTo<
         DbtMoAttachmentFields,
         DbtMoAttachment,
+        DbtMoAttachmentRelations,
         DbtMoAttachmentQuery,
         int,
         DbtMoAttachmentAttachable,
@@ -640,10 +646,7 @@ class DbtMoAttachment extends \Illuminate\Database\Eloquent\Model<DbtMoAttachmen
                 $relation,
             ),
             ($model, $target) ==> {
-                $model->setRelation(
-                    DbtMoAttachmentRelations::attachable,
-                    $target,
-                );
+                $model->setRelation(#attachable, $target);
             },
             $type ==>
                 self::createAttachableModel($this->getConnection(), $type),
@@ -682,7 +685,7 @@ class DbtMoAttachment extends \Illuminate\Database\Eloquent\Model<DbtMoAttachmen
         list($type, $id) = self::attachableKeys($target);
         $this->setAttribute(#attachable_type, $type);
         $this->setAttribute(#attachable_id, $id);
-        $this->setRelation(DbtMoAttachmentRelations::attachable, $target);
+        $this->setRelation(#attachable, $target);
     }
 
     public static async function loadAttachable(
@@ -710,6 +713,7 @@ class DbtMoAttachment extends \Illuminate\Database\Eloquent\Model<DbtMoAttachmen
         ?\Illuminate\Database\Eloquent\Relations\MorphTo<
             DbtMoAttachmentFields,
             DbtMoAttachment,
+            DbtMoAttachmentRelations,
             DbtMoAttachmentQuery,
             int,
             DbtMoAttachmentAttachable,
@@ -831,6 +835,13 @@ class DbtMoAttachment extends \Illuminate\Database\Eloquent\Model<DbtMoAttachmen
     <<__Override>>
     protected function modelForRelations(): DbtMoAttachment {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtMoAttachmentRelations, T> $label,
+    ): T {
+        return DbtMoAttachmentRelations::valueOf($label);
     }
 
     <<__Override>>

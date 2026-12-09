@@ -4,10 +4,15 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class DbtPwtUserQuery
-    extends \Illuminate\Database\Eloquent\Builder<DbtPwtUserFields, DbtPwtUser>
+    extends \Illuminate\Database\Eloquent\Builder<
+        DbtPwtUserFields,
+        DbtPwtUser,
+        DbtPwtUserRelations,
+    >
     implements \HackCompat\Database\RowWrites<
         DbtPwtUserFields,
         DbtPwtUser,
+        DbtPwtUserRelations,
         DbtPwtUserInsert,
         DbtPwtUserUpdate,
     > {
@@ -65,6 +70,12 @@ final class DbtPwtUserQuery
         \HH\EnumClass\Label<DbtPwtUserFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtPwtUserFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtPwtUserRelations, T> $label,
+    ): T {
+        return DbtPwtUserRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

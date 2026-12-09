@@ -7,10 +7,12 @@ final class DbtMoAttachmentQuery
     extends \Illuminate\Database\Eloquent\Builder<
         DbtMoAttachmentFields,
         DbtMoAttachment,
+        DbtMoAttachmentRelations,
     >
     implements \HackCompat\Database\RowWrites<
         DbtMoAttachmentFields,
         DbtMoAttachment,
+        DbtMoAttachmentRelations,
         DbtMoAttachmentInsert,
         DbtMoAttachmentUpdate,
     > {
@@ -69,6 +71,12 @@ final class DbtMoAttachmentQuery
         \HH\EnumClass\Label<DbtMoAttachmentFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtMoAttachmentFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtMoAttachmentRelations, T> $label,
+    ): T {
+        return DbtMoAttachmentRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

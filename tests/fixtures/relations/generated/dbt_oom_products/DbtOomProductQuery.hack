@@ -7,10 +7,12 @@ final class DbtOomProductQuery
     extends \Illuminate\Database\Eloquent\Builder<
         DbtOomProductFields,
         DbtOomProduct,
+        DbtOomProductRelations,
     >
     implements \HackCompat\Database\RowWrites<
         DbtOomProductFields,
         DbtOomProduct,
+        DbtOomProductRelations,
         DbtOomProductInsert,
         DbtOomProductUpdate,
     > {
@@ -68,6 +70,12 @@ final class DbtOomProductQuery
         \HH\EnumClass\Label<DbtOomProductFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtOomProductFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtOomProductRelations, T> $label,
+    ): T {
+        return DbtOomProductRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

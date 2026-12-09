@@ -7,10 +7,12 @@ final class DbtClmRevisionQuery
     extends \Illuminate\Database\Eloquent\Builder<
         DbtClmRevisionFields,
         DbtClmRevision,
+        DbtClmRevisionRelations,
     >
     implements \HackCompat\Database\RowWrites<
         DbtClmRevisionFields,
         DbtClmRevision,
+        DbtClmRevisionRelations,
         DbtClmRevisionInsert,
         DbtClmRevisionUpdate,
     > {
@@ -68,6 +70,12 @@ final class DbtClmRevisionQuery
         \HH\EnumClass\Label<DbtClmRevisionFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtClmRevisionFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtClmRevisionRelations, T> $label,
+    ): T {
+        return DbtClmRevisionRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

@@ -307,7 +307,7 @@ final class ResourceTest extends TestCase {
     ): Awaitable<void> {
         $db = await self::seed();
         $user = await Models\RelUser::query($db)
-            ->withCount(Models\RelUserRelations::posts)
+            ->withCount(#posts)
             ->firstOrFail();
 
         $response = (new AuthorResourceWithOptionalRelationshipCounts($user))
@@ -345,7 +345,7 @@ final class ResourceTest extends TestCase {
     ): Awaitable<void> {
         $db = await self::seed();
         $user = await Models\RelUser::query($db)
-            ->withExists(Models\RelUserRelations::posts)
+            ->withExists(#posts)
             ->firstOrFail();
 
         $response = (new AuthorResourceWithOptionalRelationshipExists($user))
@@ -368,7 +368,7 @@ final class ResourceTest extends TestCase {
     ): Awaitable<void> {
         $db = await relation_database();
         $post = self::relPost($db);
-        $post->setRelation(Models\RelPostRelations::user, self::relUser($db));
+        $post->setRelation(#user, self::relUser($db));
 
         $response = (new PostResourceWithOptionalRelationship($post))
             ->toResponse(self::request());
@@ -390,7 +390,7 @@ final class ResourceTest extends TestCase {
     ): Awaitable<void> {
         $db = await self::seed();
         $user = await Models\RelUser::query($db)
-            ->withMax(Models\RelUserRelations::posts, Models\RelPostFields::id)
+            ->withMax(#posts, Models\RelPostFields::id)
             ->firstOrFail();
 
         $response = (
@@ -435,7 +435,7 @@ final class ResourceTest extends TestCase {
     ): Awaitable<void> {
         $db = await relation_database();
         $post = self::relPost($db);
-        $post->setRelation(Models\RelPostRelations::user, null);
+        $post->setRelation(#user, null);
 
         $response = (new PostResourceWithOptionalRelationship($post))
             ->toResponse(self::request());
@@ -478,10 +478,7 @@ final class ResourceTest extends TestCase {
     ): Awaitable<void> {
         $db = await relation_database();
         $user = self::relUser($db);
-        $user->setRelation(
-            Models\RelUserRelations::posts,
-            vec[self::relPost($db)],
-        );
+        $user->setRelation(#posts, vec[self::relPost($db)]);
 
         $response = (new AuthorResourceWithOptionalRelationship($user))
             ->toResponse(self::request());
@@ -525,7 +522,7 @@ final class ResourceTest extends TestCase {
     ): Awaitable<void> {
         $db = await relation_database();
         $post = self::relPost($db);
-        $post->setRelation(Models\RelPostRelations::user, self::relUser($db));
+        $post->setRelation(#user, self::relUser($db));
 
         $response = (
             new PostResourceWithOptionalRelationshipUsingNamedParameters($post)

@@ -3,17 +3,18 @@ namespace Illuminate\Database\Eloquent;
 use namespace HH\Lib\C;
 use type Illuminate\Database\Eloquent\Concerns\ModelEventListener;
 
-trait SoftDeletes<TFields, TInsert, TUpdate, TModel>
+trait SoftDeletes<TFields, TInsert, TUpdate, TModel, TRelations>
     implements \HackCompat\Database\Restorable {
-    require extends Model<TFields, TInsert, TUpdate, TModel>;
+    require extends Model<TFields, TInsert, TUpdate, TModel, TRelations>;
 
     abstract const string DELETED_AT;
     protected bool $forceDeleting = false;
 
     abstract protected static function newSoftDeletingScope(
-    ): SoftDeletingScope<TFields, TModel>;
+    ): SoftDeletingScope<TFields, TModel, TRelations>;
     abstract protected function setKeysForSaveQuery(): \Hacklar\Sql;
-    abstract public function newModelQuery(): Builder<TFields, TModel>;
+    abstract public function newModelQuery(
+    ): Builder<TFields, TModel, TRelations>;
 
     <<__NeedsConcrete>>
     public static function bootSoftDeletes(): void {
@@ -41,19 +42,27 @@ trait SoftDeletes<TFields, TInsert, TUpdate, TModel>
     <<__NeedsConcrete>>
     abstract public static function withTrashed(
         bool $withTrashed = true,
-    ): Builder<TFields, TModel>;
+    ): Builder<TFields, TModel, TRelations>;
 
     <<__NeedsConcrete>>
-    abstract public static function withoutTrashed(): Builder<TFields, TModel>;
+    abstract public static function withoutTrashed(
+    ): Builder<TFields, TModel, TRelations>;
 
     <<__NeedsConcrete>>
-    abstract public static function onlyTrashed(): Builder<TFields, TModel>;
+    abstract public static function onlyTrashed(
+    ): Builder<TFields, TModel, TRelations>;
 
     // The class's query including trashed models, as the generated row
     // shapes' interface.
     <<__NeedsConcrete>>
     abstract protected static function forwardedTrashedRows(
-    ): \HackCompat\Database\RowWrites<TFields, TModel, TInsert, TUpdate>;
+    ): \HackCompat\Database\RowWrites<
+        TFields,
+        TModel,
+        TRelations,
+        TInsert,
+        TUpdate,
+    >;
 
     // Laravel's restoreOrCreate macro as a static call: the first model
     // matching the attributes, trashed or not, restored; or a new one.

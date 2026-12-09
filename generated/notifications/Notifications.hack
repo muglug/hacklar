@@ -8,7 +8,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\Table('notifications'),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class Notifications extends \Illuminate\Notifications\DatabaseNotification<NotificationsFields, NotificationsInsert, NotificationsUpdate, Notifications> {
+class Notifications extends \Illuminate\Notifications\DatabaseNotification<NotificationsFields, NotificationsInsert, NotificationsUpdate, Notifications, NotificationsRelations> {
     <<__Override>>
     public function readAt(): ?string {
         return $this->read_at;
@@ -191,6 +191,7 @@ class Notifications extends \Illuminate\Notifications\DatabaseNotification<Notif
         \Illuminate\Database\Eloquent\GlobalScope<
             NotificationsFields,
             Notifications,
+            NotificationsRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -200,6 +201,7 @@ class Notifications extends \Illuminate\Notifications\DatabaseNotification<Notif
         \Illuminate\Database\Eloquent\GlobalScope<
             NotificationsFields,
             Notifications,
+            NotificationsRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -210,6 +212,7 @@ class Notifications extends \Illuminate\Notifications\DatabaseNotification<Notif
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             NotificationsFields,
             Notifications,
+            NotificationsRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -231,6 +234,7 @@ class Notifications extends \Illuminate\Notifications\DatabaseNotification<Notif
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             NotificationsFields,
             Notifications,
+            NotificationsRelations,
         > $scope,
     ): NotificationsQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -670,6 +674,7 @@ class Notifications extends \Illuminate\Notifications\DatabaseNotification<Notif
         ?\Illuminate\Database\Eloquent\Relations\MorphTo<
             NotificationsFields,
             Notifications,
+            NotificationsRelations,
             NotificationsQuery,
             int,
             NotificationsNotifiable,
@@ -713,6 +718,7 @@ class Notifications extends \Illuminate\Notifications\DatabaseNotification<Notif
     ): \Illuminate\Database\Eloquent\Relations\MorphTo<
         NotificationsFields,
         Notifications,
+        NotificationsRelations,
         NotificationsQuery,
         int,
         NotificationsNotifiable,
@@ -751,10 +757,7 @@ class Notifications extends \Illuminate\Notifications\DatabaseNotification<Notif
                 $relation,
             ),
             ($model, $target) ==> {
-                $model->setRelation(
-                    NotificationsRelations::notifiable,
-                    $target,
-                );
+                $model->setRelation(#notifiable, $target);
             },
             $type ==>
                 self::createNotifiableModel($this->getConnection(), $type),
@@ -797,7 +800,7 @@ class Notifications extends \Illuminate\Notifications\DatabaseNotification<Notif
         list($type, $id) = self::notifiableKeys($target);
         $this->setAttribute(#notifiable_type, $type);
         $this->setAttribute(#notifiable_id, $id);
-        $this->setRelation(NotificationsRelations::notifiable, $target);
+        $this->setRelation(#notifiable, $target);
     }
 
     public static async function loadNotifiable(
@@ -825,6 +828,7 @@ class Notifications extends \Illuminate\Notifications\DatabaseNotification<Notif
         ?\Illuminate\Database\Eloquent\Relations\MorphTo<
             NotificationsFields,
             Notifications,
+            NotificationsRelations,
             NotificationsQuery,
             int,
             NotificationsNotifiable,
@@ -937,6 +941,13 @@ class Notifications extends \Illuminate\Notifications\DatabaseNotification<Notif
     <<__Override>>
     protected function modelForRelations(): Notifications {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<NotificationsRelations, T> $label,
+    ): T {
+        return NotificationsRelations::valueOf($label);
     }
 
     <<__Override>>

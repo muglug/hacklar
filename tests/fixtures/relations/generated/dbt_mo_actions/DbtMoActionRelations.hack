@@ -20,13 +20,13 @@ enum class DbtMoActionRelations: Hacklar\NamedRelation<DbtMoAction> {
         ($db, $models, $counts, $constraints)[defaults] ==>
             DbtMoAction::loadTargetValues($db, $models, $counts, $constraints),
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==> {
             if ($value is null) return null;
             if ($value is DbtMoActionTargetVideo) return $value;
             return $value as DbtMoActionTargetUser;
         },
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
     );
 }

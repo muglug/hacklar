@@ -29,19 +29,14 @@ final class EloquentMorphLazyEagerLoadingTest extends TestCase {
         $comment = await Models\Notes::query($db)->firstOrFail();
 
         await $comment->loadMorph(
-            Models\NotesRelations::subject,
+            #subject,
             self::post<>,
-            Models\PostsRelations::author,
+            Models\Posts::relation(#author),
         );
 
-        self::assertTrue(
-            $comment->relationLoaded(Models\NotesRelations::subject),
-        );
-        $post =
-            self::post($comment->getRelation(Models\NotesRelations::subject));
-        self::assertTrue(
-            $post?->relationLoaded(Models\PostsRelations::author) ?? false,
-        );
+        self::assertTrue($comment->relationLoaded(#subject));
+        $post = self::post($comment->getRelation(#subject));
+        self::assertTrue($post?->relationLoaded(#author) ?? false);
     }
 
     public async function testLazyEagerLoadingOnACollection(): Awaitable<void> {
@@ -50,49 +45,42 @@ final class EloquentMorphLazyEagerLoadingTest extends TestCase {
         $comments = new Collection($models);
 
         await $comments->loadMorph(
-            Models\NotesRelations::subject,
+            Models\Notes::relation(#subject),
             self::post<>,
-            Models\PostsRelations::author,
+            Models\Posts::relation(#author),
         );
 
-        $post =
-            self::post($models[0]->getRelation(Models\NotesRelations::subject));
-        self::assertSame(
-            1,
-            $post?->getRelation(Models\PostsRelations::author)?->id,
-        );
+        $post = self::post($models[0]->getRelation(#subject));
+        self::assertSame(1, $post?->getRelation(#author)?->id);
         // The member target is not a post, so nothing loads on it.
-        self::assertNull(
-            self::post($models[1]->getRelation(Models\NotesRelations::subject)),
-        );
+        self::assertNull(self::post($models[1]->getRelation(#subject)));
     }
 
     public async function testLoadMorphCount(): Awaitable<void> {
         $db = await self::database();
         $comment = await Models\Notes::query($db)->firstOrFail();
         await $comment->loadMorphCount(
-            Models\NotesRelations::subject,
+            #subject,
             self::post<>,
-            Models\PostsRelations::notes,
+            Models\Posts::relation(#notes),
         );
-        $post =
-            self::post($comment->getRelation(Models\NotesRelations::subject));
+        $post = self::post($comment->getRelation(#subject));
         self::assertSame(
             1,
-            $post?->getAggregate(Models\PostsRelations::notes->count()),
+            $post?->getAggregate(Models\Posts::relation(#notes)->count()),
         );
 
         $models = await Models\Notes::query($db)->get();
         $comments = new Collection($models);
         await $comments->loadMorphCount(
-            Models\NotesRelations::subject,
+            Models\Notes::relation(#subject),
             self::post<>,
-            Models\PostsRelations::notes,
+            Models\Posts::relation(#notes),
         );
         self::assertSame(
             1,
-            self::post($models[0]->getRelation(Models\NotesRelations::subject))
-                ?->getAggregate(Models\PostsRelations::notes->count()),
+            self::post($models[0]->getRelation(#subject))
+                ?->getAggregate(Models\Posts::relation(#notes)->count()),
         );
     }
 

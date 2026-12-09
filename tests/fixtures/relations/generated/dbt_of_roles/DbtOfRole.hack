@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtOfRole extends \Illuminate\Database\Eloquent\Model<DbtOfRoleFields, DbtOfRoleInsert, DbtOfRoleUpdate, DbtOfRole> {
+class DbtOfRole extends \Illuminate\Database\Eloquent\Model<DbtOfRoleFields, DbtOfRoleInsert, DbtOfRoleUpdate, DbtOfRole, DbtOfRoleRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtOfRole>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -117,13 +117,21 @@ class DbtOfRole extends \Illuminate\Database\Eloquent\Model<DbtOfRoleFields, Dbt
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtOfRoleFields, DbtOfRole>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtOfRoleFields,
+            DbtOfRole,
+            DbtOfRoleRelations,
+        >,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtOfRoleFields, DbtOfRole>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtOfRoleFields,
+            DbtOfRole,
+            DbtOfRoleRelations,
+        >,
     >> {
         return static::$globalScopes;
     }
@@ -133,6 +141,7 @@ class DbtOfRole extends \Illuminate\Database\Eloquent\Model<DbtOfRoleFields, Dbt
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtOfRoleFields,
             DbtOfRole,
+            DbtOfRoleRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -151,8 +160,11 @@ class DbtOfRole extends \Illuminate\Database\Eloquent\Model<DbtOfRoleFields, Dbt
     }
 
     public function newQueryWithoutScope(
-        \Illuminate\Database\Eloquent\GlobalScopeKey<DbtOfRoleFields, DbtOfRole>
-            $scope,
+        \Illuminate\Database\Eloquent\GlobalScopeKey<
+            DbtOfRoleFields,
+            DbtOfRole,
+            DbtOfRoleRelations,
+        > $scope,
     ): DbtOfRoleQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
     }
@@ -503,5 +515,12 @@ class DbtOfRole extends \Illuminate\Database\Eloquent\Model<DbtOfRoleFields, Dbt
     <<__Override>>
     protected function modelForRelations(): DbtOfRole {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtOfRoleRelations, T> $label,
+    ): T {
+        return DbtOfRoleRelations::valueOf($label);
     }
 }

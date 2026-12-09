@@ -4,10 +4,15 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class RelCountryQuery
-    extends \Illuminate\Database\Eloquent\Builder<RelCountryFields, RelCountry>
+    extends \Illuminate\Database\Eloquent\Builder<
+        RelCountryFields,
+        RelCountry,
+        RelCountryRelations,
+    >
     implements \HackCompat\Database\RowWrites<
         RelCountryFields,
         RelCountry,
+        RelCountryRelations,
         RelCountryInsert,
         RelCountryUpdate,
     > {
@@ -65,6 +70,12 @@ final class RelCountryQuery
         \HH\EnumClass\Label<RelCountryFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return RelCountryFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<RelCountryRelations, T> $label,
+    ): T {
+        return RelCountryRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

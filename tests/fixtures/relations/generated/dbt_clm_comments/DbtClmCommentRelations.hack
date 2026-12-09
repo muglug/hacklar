@@ -8,11 +8,13 @@ enum class DbtClmCommentRelations: Hacklar\NamedRelation<DbtClmComment> {
         DbtClmComment,
         DbtClmCommentFields,
         DbtClmComment,
+        DbtClmCommentRelations,
         ?DbtClmComment,
     > parent = new Hacklar\AggregateRelationLabel<
         DbtClmComment,
         DbtClmCommentFields,
         DbtClmComment,
+        DbtClmCommentRelations,
         ?DbtClmComment,
     >(
         'parent',
@@ -28,11 +30,11 @@ enum class DbtClmCommentRelations: Hacklar\NamedRelation<DbtClmComment> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==> $value as ?DbtClmComment,
         ($model, $relation)[defaults] ==> {
-            $related = $model->getRelation($relation);
+            $related = $model->relationValue($relation);
             return $related is null ? vec[] : vec[$related];
         },
         ($db)[defaults] ==> DbtClmComment::query($db),
@@ -43,11 +45,13 @@ enum class DbtClmCommentRelations: Hacklar\NamedRelation<DbtClmComment> {
         DbtClmComment,
         DbtClmRevisionFields,
         DbtClmRevision,
+        DbtClmRevisionRelations,
         vec<DbtClmRevision>,
     > revisions = new Hacklar\AggregateRelationLabel<
         DbtClmComment,
         DbtClmRevisionFields,
         DbtClmRevision,
+        DbtClmRevisionRelations,
         vec<DbtClmRevision>,
     >(
         'revisions',
@@ -62,13 +66,13 @@ enum class DbtClmCommentRelations: Hacklar\NamedRelation<DbtClmComment> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==> \HH\Lib\Vec\map(
             $value as vec<_>,
             $item ==> $item as DbtClmRevision,
         ),
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
         ($db)[defaults] ==> DbtClmRevision::query($db),
         'id',
         'comment_id',

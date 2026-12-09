@@ -67,20 +67,15 @@ final class ModelSerializationTest extends TestCase {
         $db = await self::seed();
         $job = new ModelSerializationJob();
         $user = await Models\RelUser::query($db)
-            ->with(Models\RelUserRelations::posts)
+            ->with(#posts)
             ->where(#id, 1)
             ->firstOrFail();
 
         $stored = $job->store($user);
         self::assertSame(vec['posts'], ($stored as ModelIdentifier)->relations);
         $restored = await $job->restoreUser($stored);
-        self::assertTrue(
-            $restored->relationLoaded(Models\RelUserRelations::posts),
-        );
-        self::assertCount(
-            2,
-            $restored->getRelation(Models\RelUserRelations::posts),
-        );
+        self::assertTrue($restored->relationLoaded(#posts));
+        self::assertCount(2, $restored->getRelation(#posts));
 
         $withoutRelations = $job->store($user, false);
         self::assertSame(
@@ -197,11 +192,22 @@ final class ModelSerializationJob {
         return $this->getRestoredPropertyValue($value, $model);
     }
 
-    public function restorationQuery<TFields, TInsert, TUpdate, TModel>(
-        \Illuminate\Database\Eloquent\Model<TFields, TInsert, TUpdate, TModel>
-            $model,
+    public function restorationQuery<
+        TFields,
+        TInsert,
+        TUpdate,
+        TModel,
+        TRelations,
+    >(
+        \Illuminate\Database\Eloquent\Model<
+            TFields,
+            TInsert,
+            TUpdate,
+            TModel,
+            TRelations,
+        > $model,
         \Illuminate\Database\Eloquent\RestorationKeys<\HackCompat\Scalar> $ids,
-    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel, TRelations> {
         return $this->getQueryForModelRestoration($model, $ids);
     }
 

@@ -7,10 +7,12 @@ final class DbtHashedCastQuery
     extends \Illuminate\Database\Eloquent\Builder<
         DbtHashedCastFields,
         DbtHashedCast,
+        DbtHashedCastRelations,
     >
     implements \HackCompat\Database\RowWrites<
         DbtHashedCastFields,
         DbtHashedCast,
+        DbtHashedCastRelations,
         DbtHashedCastInsert,
         DbtHashedCastUpdate,
     > {
@@ -68,6 +70,12 @@ final class DbtHashedCastQuery
         \HH\EnumClass\Label<DbtHashedCastFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtHashedCastFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtHashedCastRelations, T> $label,
+    ): T {
+        return DbtHashedCastRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

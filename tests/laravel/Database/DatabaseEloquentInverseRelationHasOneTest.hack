@@ -37,13 +37,8 @@ final class DatabaseEloquentInverseRelationHasOneTest extends TestCase {
         Models\RelUser $parent,
         Models\RelContract $child,
     ): void {
-        self::assertTrue(
-            $child->relationLoaded(Models\RelContractRelations::user),
-        );
-        self::assertSame(
-            $parent,
-            $child->getRelation(Models\RelContractRelations::user),
-        );
+        self::assertTrue($child->relationLoaded(#user));
+        self::assertSame($parent, $child->getRelation(#user));
     }
 
     public async function testHasOneInverseRelationIsProperlySetToParentWhenLazyLoaded(
@@ -58,11 +53,9 @@ final class DatabaseEloquentInverseRelationHasOneTest extends TestCase {
         }
 
         foreach (await Models\RelUser::query($db)->get() as $parent) {
-            self::assertFalse(
-                $parent->relationLoaded(Models\RelUserRelations::contract),
-            );
+            self::assertFalse($parent->relationLoaded(#contract));
             $child = await $parent->contract()
-                ->inverse(Models\RelContractRelations::user)
+                ->inverse(Models\RelContract::relation(#user))
                 ->getResults();
             invariant($child is nonnull, 'Each user has a contract');
             self::assertInverse($parent, $child);
@@ -75,7 +68,7 @@ final class DatabaseEloquentInverseRelationHasOneTest extends TestCase {
         $parent = await self::user($db, 1);
 
         $child = $parent->contract()
-            ->inverse(Models\RelContractRelations::user)
+            ->inverse(Models\RelContract::relation(#user))
             ->make(shape('id' => 1, 'title' => 'C'));
 
         self::assertInverse($parent, $child);
@@ -87,7 +80,7 @@ final class DatabaseEloquentInverseRelationHasOneTest extends TestCase {
         $parent = await self::user($db, 1);
 
         $child = await $parent->contract()
-            ->inverse(Models\RelContractRelations::user)
+            ->inverse(Models\RelContract::relation(#user))
             ->create(shape('id' => 1, 'title' => 'C'));
 
         self::assertTrue($child->exists);
@@ -100,7 +93,7 @@ final class DatabaseEloquentInverseRelationHasOneTest extends TestCase {
         $parent = await self::user($db, 1);
 
         $child = await $parent->contract()
-            ->inverse(Models\RelContractRelations::user)
+            ->inverse(Models\RelContract::relation(#user))
             ->createQuietly(shape('id' => 1, 'title' => 'C'));
 
         self::assertInverse($parent, $child);
@@ -112,7 +105,7 @@ final class DatabaseEloquentInverseRelationHasOneTest extends TestCase {
         $parent = await self::user($db, 1);
 
         $child = await $parent->contract()
-            ->inverse(Models\RelContractRelations::user)
+            ->inverse(Models\RelContract::relation(#user))
             ->forceCreate(shape('id' => 1, 'title' => 'C'));
 
         self::assertInverse($parent, $child);
@@ -127,11 +120,9 @@ final class DatabaseEloquentInverseRelationHasOneTest extends TestCase {
             shape('id' => 1, 'user_id' => 0, 'title' => 'C'),
         );
 
-        self::assertFalse(
-            $child->relationLoaded(Models\RelContractRelations::user),
-        );
+        self::assertFalse($child->relationLoaded(#user));
         await $parent->contract()
-            ->inverse(Models\RelContractRelations::user)
+            ->inverse(Models\RelContract::relation(#user))
             ->save($child);
 
         self::assertInverse($parent, $child);
@@ -146,11 +137,9 @@ final class DatabaseEloquentInverseRelationHasOneTest extends TestCase {
             shape('id' => 1, 'user_id' => 0, 'title' => 'C'),
         );
 
-        self::assertFalse(
-            $child->relationLoaded(Models\RelContractRelations::user),
-        );
+        self::assertFalse($child->relationLoaded(#user));
         await $parent->contract()
-            ->inverse(Models\RelContractRelations::user)
+            ->inverse(Models\RelContract::relation(#user))
             ->saveQuietly($child);
 
         self::assertInverse($parent, $child);
@@ -169,12 +158,10 @@ final class DatabaseEloquentInverseRelationHasOneTest extends TestCase {
         self::assertTrue($parent->isNot(await $child->user()->getResults()));
 
         await $parent->contract()
-            ->inverse(Models\RelContractRelations::user)
+            ->inverse(Models\RelContract::relation(#user))
             ->save($child);
 
-        self::assertTrue(
-            $parent->is($child->getRelation(Models\RelContractRelations::user)),
-        );
+        self::assertTrue($parent->is($child->getRelation(#user)));
         self::assertInverse($parent, $child);
     }
 }

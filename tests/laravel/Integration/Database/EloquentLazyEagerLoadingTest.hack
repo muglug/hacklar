@@ -24,28 +24,22 @@ final class EloquentLazyEagerLoadingTest extends TestCase {
 
         $model = await DbtLazyOneWithTwos::query($db)->findOrFail($one->id);
 
-        self::assertTrue(
-            $model->relationLoaded(Models\DbtLazyOneRelations::twos),
-        );
-        self::assertFalse(
-            $model->relationLoaded(Models\DbtLazyOneRelations::threes),
-        );
+        self::assertTrue($model->relationLoaded(#twos));
+        self::assertFalse($model->relationLoaded(#threes));
 
         $db->enableQueryLog();
 
-        await $model->load(Models\DbtLazyOneRelations::threes);
+        await $model->load(#threes);
 
         self::assertCount(1, $db->getQueryLog());
-        self::assertTrue(
-            $model->relationLoaded(Models\DbtLazyOneRelations::threes),
-        );
+        self::assertTrue($model->relationLoaded(#threes));
     }
 }
 
 final class DbtLazyOneWithTwos extends Models\DbtLazyOne {
     <<__Override>>
     public function newQuery(): Models\DbtLazyOneQuery {
-        return parent::newQuery()->with(Models\DbtLazyOneRelations::twos);
+        return parent::newQuery()->with(#twos);
     }
 }
 

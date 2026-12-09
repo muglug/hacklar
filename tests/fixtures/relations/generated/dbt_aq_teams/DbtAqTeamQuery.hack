@@ -4,10 +4,15 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class DbtAqTeamQuery
-    extends \Illuminate\Database\Eloquent\Builder<DbtAqTeamFields, DbtAqTeam>
+    extends \Illuminate\Database\Eloquent\Builder<
+        DbtAqTeamFields,
+        DbtAqTeam,
+        DbtAqTeamRelations,
+    >
     implements \HackCompat\Database\RowWrites<
         DbtAqTeamFields,
         DbtAqTeam,
+        DbtAqTeamRelations,
         DbtAqTeamInsert,
         DbtAqTeamUpdate,
     > {
@@ -65,6 +70,12 @@ final class DbtAqTeamQuery
         \HH\EnumClass\Label<DbtAqTeamFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtAqTeamFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtAqTeamRelations, T> $label,
+    ): T {
+        return DbtAqTeamRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

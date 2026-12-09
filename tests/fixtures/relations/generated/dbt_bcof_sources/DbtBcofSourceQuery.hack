@@ -7,10 +7,12 @@ final class DbtBcofSourceQuery
     extends \Illuminate\Database\Eloquent\Builder<
         DbtBcofSourceFields,
         DbtBcofSource,
+        DbtBcofSourceRelations,
     >
     implements \HackCompat\Database\RowWrites<
         DbtBcofSourceFields,
         DbtBcofSource,
+        DbtBcofSourceRelations,
         DbtBcofSourceInsert,
         DbtBcofSourceUpdate,
     > {
@@ -68,6 +70,12 @@ final class DbtBcofSourceQuery
         \HH\EnumClass\Label<DbtBcofSourceFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtBcofSourceFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtBcofSourceRelations, T> $label,
+    ): T {
+        return DbtBcofSourceRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

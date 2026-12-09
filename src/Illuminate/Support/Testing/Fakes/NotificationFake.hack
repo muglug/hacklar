@@ -337,8 +337,8 @@ final class NotificationFake implements Dispatcher, Factory, Fake {
         if ($sent === $expected) return true;
         if ($sent is AnonymousNotifiable && $expected is AnonymousNotifiable)
             return true;
-        return $sent is \Illuminate\Database\Eloquent\Model<_, _, _, _> &&
-            $expected is \Illuminate\Database\Eloquent\Model<_, _, _, _> &&
+        return $sent is \Illuminate\Database\Eloquent\Model<_, _, _, _, _> &&
+            $expected is \Illuminate\Database\Eloquent\Model<_, _, _, _, _> &&
             \get_class($sent) === \get_class($expected) &&
             $sent->getKey() === $expected->getKey();
     }

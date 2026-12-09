@@ -15,18 +15,30 @@ type RelationAggregateJoin = shape(
 );
 
 // A related query constraint, as Laravel's eager-load closures take one.
-type EagerConstraint<TFields, TRelated> = (function(
-    Builder<TFields, TRelated>,
+type EagerConstraint<TFields, TRelated, TRelatedRelations> = (function(
+    Builder<TFields, TRelated, TRelatedRelations>,
 ): mixed);
 
-final class AggregateRelationLabel<TModel, TFields, TRelated, TValue>
+final class AggregateRelationLabel<
+    TModel,
+    TFields,
+    TRelated,
+    TRelatedRelations,
+    TValue,
+>
     extends RelatedRelationLabel<TModel, TRelated, TValue>
     implements AggregateRelation<TModel>, ProjectedEagerLoad {
     // The constraints a constrained selection applies to the related query,
     // and the label it was made from, which caches the loaded value.
-    private vec<EagerConstraint<TFields, TRelated>> $constraints = vec[];
-    private ?AggregateRelationLabel<TModel, TFields, TRelated, TValue> $base =
-        null;
+    private vec<EagerConstraint<TFields, TRelated, TRelatedRelations>>
+        $constraints = vec[];
+    private ?AggregateRelationLabel<
+        TModel,
+        TFields,
+        TRelated,
+        TRelatedRelations,
+        TValue,
+    > $base = null;
 
     public function __construct(
         string $name,
@@ -34,7 +46,7 @@ final class AggregateRelationLabel<TModel, TFields, TRelated, TValue>
         private (function(
             Executor,
             vec<TModel>,
-            ?EagerConstraint<TFields, TRelated>,
+            ?EagerConstraint<TFields, TRelated, TRelatedRelations>,
         ): Awaitable<vec<TValue>>) $constrainedEager,
         (function(TModel, RelationLabel<TModel, TValue>, TValue): void) $assign,
         (function(mixed): TValue) $decode,
@@ -42,7 +54,9 @@ final class AggregateRelationLabel<TModel, TFields, TRelated, TValue>
             TModel,
             RelationLabel<TModel, TValue>,
         ): vec<TRelated>) $cached,
-        private (function(Executor): Builder<TFields, TRelated>) $newQuery,
+        private (function(
+            Executor,
+        ): Builder<TFields, TRelated, TRelatedRelations>) $newQuery,
         private string $parentKey,
         private string $relatedKey,
         private ?RelationAggregateJoin $join = null,
@@ -61,7 +75,7 @@ final class AggregateRelationLabel<TModel, TFields, TRelated, TValue>
     // this relation whose related query the callback narrows. Constraints
     // stack in order; the loaded value is cached under this relation.
     public function constrain(
-        EagerConstraint<TFields, TRelated> $constraint,
+        EagerConstraint<TFields, TRelated, TRelatedRelations> $constraint,
     ): this {
         $selection = clone $this;
         $selection->base ??= $this;
@@ -74,8 +88,13 @@ final class AggregateRelationLabel<TModel, TFields, TRelated, TValue>
     }
 
     <<__Override>>
-    public function eagerLoadIdentity(
-    ): AggregateRelationLabel<TModel, TFields, TRelated, TValue> {
+    public function eagerLoadIdentity(): AggregateRelationLabel<
+        TModel,
+        TFields,
+        TRelated,
+        TRelatedRelations,
+        TValue,
+    > {
         return $this->base ?? $this;
     }
 
@@ -90,7 +109,7 @@ final class AggregateRelationLabel<TModel, TFields, TRelated, TValue>
             $models,
             C\is_empty($constraints)
                 ? null
-                : (Builder<TFields, TRelated> $query) ==> {
+                : (Builder<TFields, TRelated, TRelatedRelations> $query) ==> {
                     foreach ($constraints as $constraint)
                         $constraint($query);
                 },
@@ -108,7 +127,9 @@ final class AggregateRelationLabel<TModel, TFields, TRelated, TValue>
     }
 
     // A query for the related models, unconstrained by the relation.
-    public function newRelatedQuery(Executor $db): Builder<TFields, TRelated> {
+    public function newRelatedQuery(
+        Executor $db,
+    ): Builder<TFields, TRelated, TRelatedRelations> {
         return ($this->newQuery)($db);
     }
 
@@ -119,7 +140,9 @@ final class AggregateRelationLabel<TModel, TFields, TRelated, TValue>
 
     public function count(
         ?string $alias = null,
-        ?(function(Builder<TFields, TRelated>): mixed) $scope = null,
+        ?(function(
+            Builder<TFields, TRelated, TRelatedRelations>,
+        ): mixed) $scope = null,
     ): RelationAggregate<TModel, int> {
         return $this->projection(
             RelationAggregateFunction::Count,
@@ -132,7 +155,9 @@ final class AggregateRelationLabel<TModel, TFields, TRelated, TValue>
 
     public function exists(
         ?string $alias = null,
-        ?(function(Builder<TFields, TRelated>): mixed) $scope = null,
+        ?(function(
+            Builder<TFields, TRelated, TRelatedRelations>,
+        ): mixed) $scope = null,
     ): RelationAggregate<TModel, bool> {
         return $this->projection(
             RelationAggregateFunction::Exists,
@@ -146,7 +171,9 @@ final class AggregateRelationLabel<TModel, TFields, TRelated, TValue>
     public function min<T as Scalar>(
         MemberOf<TFields, Column<T>> $column,
         ?string $alias = null,
-        ?(function(Builder<TFields, TRelated>): mixed) $scope = null,
+        ?(function(
+            Builder<TFields, TRelated, TRelatedRelations>,
+        ): mixed) $scope = null,
     ): RelationAggregate<TModel, ?T> {
         return $this->extreme(
             RelationAggregateFunction::Min,
@@ -159,7 +186,9 @@ final class AggregateRelationLabel<TModel, TFields, TRelated, TValue>
     public function max<T as Scalar>(
         MemberOf<TFields, Column<T>> $column,
         ?string $alias = null,
-        ?(function(Builder<TFields, TRelated>): mixed) $scope = null,
+        ?(function(
+            Builder<TFields, TRelated, TRelatedRelations>,
+        ): mixed) $scope = null,
     ): RelationAggregate<TModel, ?T> {
         return $this->extreme(
             RelationAggregateFunction::Max,
@@ -172,7 +201,9 @@ final class AggregateRelationLabel<TModel, TFields, TRelated, TValue>
     public function sum<T as ?num>(
         MemberOf<TFields, Column<T>> $column,
         ?string $alias = null,
-        ?(function(Builder<TFields, TRelated>): mixed) $scope = null,
+        ?(function(
+            Builder<TFields, TRelated, TRelatedRelations>,
+        ): mixed) $scope = null,
     ): RelationAggregate<TModel, ?num> {
         return $this->projection(
             RelationAggregateFunction::Sum,
@@ -186,7 +217,9 @@ final class AggregateRelationLabel<TModel, TFields, TRelated, TValue>
     public function avg<T as ?num>(
         MemberOf<TFields, Column<T>> $column,
         ?string $alias = null,
-        ?(function(Builder<TFields, TRelated>): mixed) $scope = null,
+        ?(function(
+            Builder<TFields, TRelated, TRelatedRelations>,
+        ): mixed) $scope = null,
     ): RelationAggregate<TModel, ?float> {
         return $this->projection(
             RelationAggregateFunction::Avg,
@@ -201,7 +234,9 @@ final class AggregateRelationLabel<TModel, TFields, TRelated, TValue>
         RelationAggregateFunction $function,
         MemberOf<TFields, Column<T>> $column,
         ?string $alias,
-        ?(function(Builder<TFields, TRelated>): mixed) $scope,
+        ?(function(
+            Builder<TFields, TRelated, TRelatedRelations>,
+        ): mixed) $scope,
     ): RelationAggregate<TModel, ?T> {
         $field = $column->name();
         return $this->projection(
@@ -218,7 +253,9 @@ final class AggregateRelationLabel<TModel, TFields, TRelated, TValue>
         RelationAggregateFunction $function,
         ?string $field,
         ?string $alias,
-        ?(function(Builder<TFields, TRelated>): mixed) $scope,
+        ?(function(
+            Builder<TFields, TRelated, TRelatedRelations>,
+        ): mixed) $scope,
         (function(mixed): T) $decode,
     ): RelationAggregate<TModel, T> {
         return new RelationAggregate(

@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtHmLogin extends \Illuminate\Database\Eloquent\Model<DbtHmLoginFields, DbtHmLoginInsert, DbtHmLoginUpdate, DbtHmLogin> {
+class DbtHmLogin extends \Illuminate\Database\Eloquent\Model<DbtHmLoginFields, DbtHmLoginInsert, DbtHmLoginUpdate, DbtHmLogin, DbtHmLoginRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtHmLogin>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -129,13 +129,21 @@ class DbtHmLogin extends \Illuminate\Database\Eloquent\Model<DbtHmLoginFields, D
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtHmLoginFields, DbtHmLogin>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtHmLoginFields,
+            DbtHmLogin,
+            DbtHmLoginRelations,
+        >,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtHmLoginFields, DbtHmLogin>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtHmLoginFields,
+            DbtHmLogin,
+            DbtHmLoginRelations,
+        >,
     >> {
         return static::$globalScopes;
     }
@@ -145,6 +153,7 @@ class DbtHmLogin extends \Illuminate\Database\Eloquent\Model<DbtHmLoginFields, D
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtHmLoginFields,
             DbtHmLogin,
+            DbtHmLoginRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -166,6 +175,7 @@ class DbtHmLogin extends \Illuminate\Database\Eloquent\Model<DbtHmLoginFields, D
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtHmLoginFields,
             DbtHmLogin,
+            DbtHmLoginRelations,
         > $scope,
     ): DbtHmLoginQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -544,5 +554,12 @@ class DbtHmLogin extends \Illuminate\Database\Eloquent\Model<DbtHmLoginFields, D
     <<__Override>>
     protected function modelForRelations(): DbtHmLogin {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtHmLoginRelations, T> $label,
+    ): T {
+        return DbtHmLoginRelations::valueOf($label);
     }
 }

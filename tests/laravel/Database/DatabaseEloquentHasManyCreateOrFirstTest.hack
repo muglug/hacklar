@@ -68,6 +68,7 @@ final class DatabaseEloquentHasManyCreateOrFirstTest extends TestCase {
     ): \Illuminate\Database\Eloquent\Relations\HasMany<
         Models\DbtCofChildFields,
         Models\DbtCofChild,
+        Models\DbtCofChildRelations,
         Models\DbtCofParent,
         Models\DbtCofChildQuery,
         int,

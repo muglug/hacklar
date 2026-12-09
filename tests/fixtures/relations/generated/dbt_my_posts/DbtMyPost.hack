@@ -8,7 +8,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\Table('dbt_my_posts'),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtMyPost extends \Illuminate\Database\Eloquent\Model<DbtMyPostFields, DbtMyPostInsert, DbtMyPostUpdate, DbtMyPost> {
+class DbtMyPost extends \Illuminate\Database\Eloquent\Model<DbtMyPostFields, DbtMyPostInsert, DbtMyPostUpdate, DbtMyPost, DbtMyPostRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtMyPost>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -123,13 +123,21 @@ class DbtMyPost extends \Illuminate\Database\Eloquent\Model<DbtMyPostFields, Dbt
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtMyPostFields, DbtMyPost>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtMyPostFields,
+            DbtMyPost,
+            DbtMyPostRelations,
+        >,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtMyPostFields, DbtMyPost>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtMyPostFields,
+            DbtMyPost,
+            DbtMyPostRelations,
+        >,
     >> {
         return static::$globalScopes;
     }
@@ -139,6 +147,7 @@ class DbtMyPost extends \Illuminate\Database\Eloquent\Model<DbtMyPostFields, Dbt
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtMyPostFields,
             DbtMyPost,
+            DbtMyPostRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -157,8 +166,11 @@ class DbtMyPost extends \Illuminate\Database\Eloquent\Model<DbtMyPostFields, Dbt
     }
 
     public function newQueryWithoutScope(
-        \Illuminate\Database\Eloquent\GlobalScopeKey<DbtMyPostFields, DbtMyPost>
-            $scope,
+        \Illuminate\Database\Eloquent\GlobalScopeKey<
+            DbtMyPostFields,
+            DbtMyPost,
+            DbtMyPostRelations,
+        > $scope,
     ): DbtMyPostQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
     }
@@ -528,5 +540,12 @@ class DbtMyPost extends \Illuminate\Database\Eloquent\Model<DbtMyPostFields, Dbt
     <<__Override>>
     protected function modelForRelations(): DbtMyPost {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtMyPostRelations, T> $label,
+    ): T {
+        return DbtMyPostRelations::valueOf($label);
     }
 }

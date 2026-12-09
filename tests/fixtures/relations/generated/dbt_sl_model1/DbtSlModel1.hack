@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtSlModel1 extends \Illuminate\Database\Eloquent\Model<DbtSlModel1Fields, DbtSlModel1Insert, DbtSlModel1Update, DbtSlModel1> {
+class DbtSlModel1 extends \Illuminate\Database\Eloquent\Model<DbtSlModel1Fields, DbtSlModel1Insert, DbtSlModel1Update, DbtSlModel1, DbtSlModel1Relations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtSlModel1>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -120,6 +120,7 @@ class DbtSlModel1 extends \Illuminate\Database\Eloquent\Model<DbtSlModel1Fields,
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtSlModel1Fields,
             DbtSlModel1,
+            DbtSlModel1Relations,
         >,
     >> $globalScopes = dict[];
 
@@ -129,6 +130,7 @@ class DbtSlModel1 extends \Illuminate\Database\Eloquent\Model<DbtSlModel1Fields,
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtSlModel1Fields,
             DbtSlModel1,
+            DbtSlModel1Relations,
         >,
     >> {
         return static::$globalScopes;
@@ -139,6 +141,7 @@ class DbtSlModel1 extends \Illuminate\Database\Eloquent\Model<DbtSlModel1Fields,
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtSlModel1Fields,
             DbtSlModel1,
+            DbtSlModel1Relations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -160,6 +163,7 @@ class DbtSlModel1 extends \Illuminate\Database\Eloquent\Model<DbtSlModel1Fields,
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtSlModel1Fields,
             DbtSlModel1,
+            DbtSlModel1Relations,
         > $scope,
     ): DbtSlModel1Query {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -515,10 +519,18 @@ class DbtSlModel1 extends \Illuminate\Database\Eloquent\Model<DbtSlModel1Fields,
         return $this;
     }
 
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtSlModel1Relations, T> $label,
+    ): T {
+        return DbtSlModel1Relations::valueOf($label);
+    }
+
     public function modelTwos(
     ): \Illuminate\Database\Eloquent\Relations\HasMany<
         DbtSlModel2Fields,
         DbtSlModel2,
+        DbtSlModel2Relations,
         DbtSlModel1,
         DbtSlModel2Query,
         int,
@@ -527,6 +539,7 @@ class DbtSlModel1 extends \Illuminate\Database\Eloquent\Model<DbtSlModel1Fields,
         return $this->hasMany<
             DbtSlModel2Fields,
             DbtSlModel2,
+            DbtSlModel2Relations,
             DbtSlModel2Query,
             int,
             DbtSlModel2Model1IdCreateAttributes,
@@ -558,8 +571,11 @@ class DbtSlModel1 extends \Illuminate\Database\Eloquent\Model<DbtSlModel1Fields,
     public static async function loadModelTwos(
         Hacklar\Executor $db,
         vec<DbtSlModel1> $parents,
-        ?Hacklar\EagerConstraint<DbtSlModel2Fields, DbtSlModel2> $constraint =
-            null,
+        ?Hacklar\EagerConstraint<
+            DbtSlModel2Fields,
+            DbtSlModel2,
+            DbtSlModel2Relations,
+        > $constraint = null,
     ): Awaitable<dict<int, vec<DbtSlModel2>>> {
         $query = DbtSlModel2::query($db);
         if ($constraint is nonnull)

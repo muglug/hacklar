@@ -7,10 +7,12 @@ final class DbtAutoFilledModelQuery
     extends \Illuminate\Database\Eloquent\Builder<
         DbtAutoFilledModelFields,
         DbtAutoFilledModel,
+        DbtAutoFilledModelRelations,
     >
     implements \HackCompat\Database\RowWrites<
         DbtAutoFilledModelFields,
         DbtAutoFilledModel,
+        DbtAutoFilledModelRelations,
         DbtAutoFilledModelInsert,
         DbtAutoFilledModelUpdate,
     > {
@@ -68,6 +70,12 @@ final class DbtAutoFilledModelQuery
         \HH\EnumClass\Label<DbtAutoFilledModelFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtAutoFilledModelFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtAutoFilledModelRelations, T> $label,
+    ): T {
+        return DbtAutoFilledModelRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

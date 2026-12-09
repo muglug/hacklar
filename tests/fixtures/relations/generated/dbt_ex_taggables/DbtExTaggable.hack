@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtExTaggable extends \Illuminate\Database\Eloquent\Relations\MorphPivot<DbtExTaggableFields, DbtExTaggableInsert, DbtExTaggableUpdate, DbtExTaggable> {
+class DbtExTaggable extends \Illuminate\Database\Eloquent\Relations\MorphPivot<DbtExTaggableFields, DbtExTaggableInsert, DbtExTaggableUpdate, DbtExTaggable, DbtExTaggableRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtExTaggable>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -135,6 +135,7 @@ class DbtExTaggable extends \Illuminate\Database\Eloquent\Relations\MorphPivot<D
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtExTaggableFields,
             DbtExTaggable,
+            DbtExTaggableRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -144,6 +145,7 @@ class DbtExTaggable extends \Illuminate\Database\Eloquent\Relations\MorphPivot<D
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtExTaggableFields,
             DbtExTaggable,
+            DbtExTaggableRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -154,6 +156,7 @@ class DbtExTaggable extends \Illuminate\Database\Eloquent\Relations\MorphPivot<D
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtExTaggableFields,
             DbtExTaggable,
+            DbtExTaggableRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -175,6 +178,7 @@ class DbtExTaggable extends \Illuminate\Database\Eloquent\Relations\MorphPivot<D
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtExTaggableFields,
             DbtExTaggable,
+            DbtExTaggableRelations,
         > $scope,
     ): DbtExTaggableQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -610,5 +614,12 @@ class DbtExTaggable extends \Illuminate\Database\Eloquent\Relations\MorphPivot<D
     <<__Override>>
     protected function modelForRelations(): DbtExTaggable {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtExTaggableRelations, T> $label,
+    ): T {
+        return DbtExTaggableRelations::valueOf($label);
     }
 }

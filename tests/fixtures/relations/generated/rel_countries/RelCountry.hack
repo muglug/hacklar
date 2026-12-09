@@ -8,7 +8,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\Table('rel_countries'),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class RelCountry extends \Illuminate\Database\Eloquent\Model<RelCountryFields, RelCountryInsert, RelCountryUpdate, RelCountry> {
+class RelCountry extends \Illuminate\Database\Eloquent\Model<RelCountryFields, RelCountryInsert, RelCountryUpdate, RelCountry, RelCountryRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<RelCountry>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -126,13 +126,21 @@ class RelCountry extends \Illuminate\Database\Eloquent\Model<RelCountryFields, R
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<RelCountryFields, RelCountry>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            RelCountryFields,
+            RelCountry,
+            RelCountryRelations,
+        >,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<RelCountryFields, RelCountry>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            RelCountryFields,
+            RelCountry,
+            RelCountryRelations,
+        >,
     >> {
         return static::$globalScopes;
     }
@@ -142,6 +150,7 @@ class RelCountry extends \Illuminate\Database\Eloquent\Model<RelCountryFields, R
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             RelCountryFields,
             RelCountry,
+            RelCountryRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -163,6 +172,7 @@ class RelCountry extends \Illuminate\Database\Eloquent\Model<RelCountryFields, R
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             RelCountryFields,
             RelCountry,
+            RelCountryRelations,
         > $scope,
     ): RelCountryQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -520,10 +530,18 @@ class RelCountry extends \Illuminate\Database\Eloquent\Model<RelCountryFields, R
         return $this;
     }
 
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<RelCountryRelations, T> $label,
+    ): T {
+        return RelCountryRelations::valueOf($label);
+    }
+
     public function posts(
     ): \Illuminate\Database\Eloquent\Relations\HasManyThrough<
         RelPostFields,
         RelPost,
+        RelPostRelations,
         RelCountry,
         RelPostQuery,
         int,
@@ -541,7 +559,8 @@ class RelCountry extends \Illuminate\Database\Eloquent\Model<RelCountryFields, R
     public static async function loadPosts(
         Hacklar\Executor $db,
         vec<RelCountry> $parents,
-        ?Hacklar\EagerConstraint<RelPostFields, RelPost> $constraint = null,
+        ?Hacklar\EagerConstraint<RelPostFields, RelPost, RelPostRelations>
+            $constraint = null,
     ): Awaitable<dict<int, vec<RelPost>>> {
         $query = RelPost::query($db);
         if ($constraint is nonnull) $query = $query->callScope($constraint);

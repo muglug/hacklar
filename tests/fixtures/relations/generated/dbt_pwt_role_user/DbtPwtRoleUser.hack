@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtPwtRoleUser extends \Illuminate\Database\Eloquent\Relations\Pivot<DbtPwtRoleUserFields, DbtPwtRoleUserInsert, DbtPwtRoleUserUpdate, DbtPwtRoleUser> {
+class DbtPwtRoleUser extends \Illuminate\Database\Eloquent\Relations\Pivot<DbtPwtRoleUserFields, DbtPwtRoleUserInsert, DbtPwtRoleUserUpdate, DbtPwtRoleUser, DbtPwtRoleUserRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtPwtRoleUser>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -134,6 +134,7 @@ class DbtPwtRoleUser extends \Illuminate\Database\Eloquent\Relations\Pivot<DbtPw
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtPwtRoleUserFields,
             DbtPwtRoleUser,
+            DbtPwtRoleUserRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -143,6 +144,7 @@ class DbtPwtRoleUser extends \Illuminate\Database\Eloquent\Relations\Pivot<DbtPw
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtPwtRoleUserFields,
             DbtPwtRoleUser,
+            DbtPwtRoleUserRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -153,6 +155,7 @@ class DbtPwtRoleUser extends \Illuminate\Database\Eloquent\Relations\Pivot<DbtPw
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtPwtRoleUserFields,
             DbtPwtRoleUser,
+            DbtPwtRoleUserRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -174,6 +177,7 @@ class DbtPwtRoleUser extends \Illuminate\Database\Eloquent\Relations\Pivot<DbtPw
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtPwtRoleUserFields,
             DbtPwtRoleUser,
+            DbtPwtRoleUserRelations,
         > $scope,
     ): DbtPwtRoleUserQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -583,5 +587,12 @@ class DbtPwtRoleUser extends \Illuminate\Database\Eloquent\Relations\Pivot<DbtPw
     <<__Override>>
     protected function modelForRelations(): DbtPwtRoleUser {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtPwtRoleUserRelations, T> $label,
+    ): T {
+        return DbtPwtRoleUserRelations::valueOf($label);
     }
 }

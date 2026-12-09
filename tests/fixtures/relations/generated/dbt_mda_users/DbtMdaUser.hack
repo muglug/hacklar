@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtMdaUser extends \Illuminate\Database\Eloquent\Model<DbtMdaUserFields, DbtMdaUserInsert, DbtMdaUserUpdate, DbtMdaUser> {
+class DbtMdaUser extends \Illuminate\Database\Eloquent\Model<DbtMdaUserFields, DbtMdaUserInsert, DbtMdaUserUpdate, DbtMdaUser, DbtMdaUserRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtMdaUser>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -106,13 +106,21 @@ class DbtMdaUser extends \Illuminate\Database\Eloquent\Model<DbtMdaUserFields, D
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtMdaUserFields, DbtMdaUser>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtMdaUserFields,
+            DbtMdaUser,
+            DbtMdaUserRelations,
+        >,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtMdaUserFields, DbtMdaUser>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtMdaUserFields,
+            DbtMdaUser,
+            DbtMdaUserRelations,
+        >,
     >> {
         return static::$globalScopes;
     }
@@ -122,6 +130,7 @@ class DbtMdaUser extends \Illuminate\Database\Eloquent\Model<DbtMdaUserFields, D
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtMdaUserFields,
             DbtMdaUser,
+            DbtMdaUserRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -143,6 +152,7 @@ class DbtMdaUser extends \Illuminate\Database\Eloquent\Model<DbtMdaUserFields, D
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtMdaUserFields,
             DbtMdaUser,
+            DbtMdaUserRelations,
         > $scope,
     ): DbtMdaUserQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -488,9 +498,17 @@ class DbtMdaUser extends \Illuminate\Database\Eloquent\Model<DbtMdaUserFields, D
         return $this;
     }
 
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtMdaUserRelations, T> $label,
+    ): T {
+        return DbtMdaUserRelations::valueOf($label);
+    }
+
     public function posts(): \Illuminate\Database\Eloquent\Relations\HasMany<
         DbtMdaPostFields,
         DbtMdaPost,
+        DbtMdaPostRelations,
         DbtMdaUser,
         DbtMdaPostQuery,
         int,
@@ -499,6 +517,7 @@ class DbtMdaUser extends \Illuminate\Database\Eloquent\Model<DbtMdaUserFields, D
         return $this->hasMany<
             DbtMdaPostFields,
             DbtMdaPost,
+            DbtMdaPostRelations,
             DbtMdaPostQuery,
             int,
             DbtMdaPostUserIdCreateAttributes,
@@ -530,8 +549,11 @@ class DbtMdaUser extends \Illuminate\Database\Eloquent\Model<DbtMdaUserFields, D
     public static async function loadPosts(
         Hacklar\Executor $db,
         vec<DbtMdaUser> $parents,
-        ?Hacklar\EagerConstraint<DbtMdaPostFields, DbtMdaPost> $constraint =
-            null,
+        ?Hacklar\EagerConstraint<
+            DbtMdaPostFields,
+            DbtMdaPost,
+            DbtMdaPostRelations,
+        > $constraint = null,
     ): Awaitable<dict<int, vec<DbtMdaPost>>> {
         $query = DbtMdaPost::query($db);
         if ($constraint is nonnull)
@@ -578,6 +600,7 @@ class DbtMdaUser extends \Illuminate\Database\Eloquent\Model<DbtMdaUserFields, D
     public function avatar(): \Illuminate\Database\Eloquent\Relations\HasOne<
         DbtMdaAvatarFields,
         DbtMdaAvatar,
+        DbtMdaAvatarRelations,
         DbtMdaUser,
         DbtMdaAvatarQuery,
         int,
@@ -586,6 +609,7 @@ class DbtMdaUser extends \Illuminate\Database\Eloquent\Model<DbtMdaUserFields, D
         return $this->hasOne<
             DbtMdaAvatarFields,
             DbtMdaAvatar,
+            DbtMdaAvatarRelations,
             DbtMdaAvatarQuery,
             int,
             DbtMdaAvatarUserIdCreateAttributes,
@@ -617,8 +641,11 @@ class DbtMdaUser extends \Illuminate\Database\Eloquent\Model<DbtMdaUserFields, D
     public static async function loadAvatar(
         Hacklar\Executor $db,
         vec<DbtMdaUser> $parents,
-        ?Hacklar\EagerConstraint<DbtMdaAvatarFields, DbtMdaAvatar> $constraint =
-            null,
+        ?Hacklar\EagerConstraint<
+            DbtMdaAvatarFields,
+            DbtMdaAvatar,
+            DbtMdaAvatarRelations,
+        > $constraint = null,
     ): Awaitable<dict<int, ?DbtMdaAvatar>> {
         $query = DbtMdaAvatar::query($db);
         if ($constraint is nonnull) $query = $query->callScope($constraint);

@@ -173,7 +173,8 @@ trait HasEvents<TModel> {
                 $result = $listener($model);
                 if ($result is Awaitable<_>) await $result;
             };
-            $db = $model is Model<_, _, _, _> ? $model->getConnection() : null;
+            $db =
+                $model is Model<_, _, _, _, _> ? $model->getConnection() : null;
             if ($db is \Illuminate\Database\Connection) {
                 await $db->afterCommit($run);
                 return null;

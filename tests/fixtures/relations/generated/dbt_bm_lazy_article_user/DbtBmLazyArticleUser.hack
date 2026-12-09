@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtBmLazyArticleUser extends \Illuminate\Database\Eloquent\Relations\Pivot<DbtBmLazyArticleUserFields, DbtBmLazyArticleUserInsert, DbtBmLazyArticleUserUpdate, DbtBmLazyArticleUser> {
+class DbtBmLazyArticleUser extends \Illuminate\Database\Eloquent\Relations\Pivot<DbtBmLazyArticleUserFields, DbtBmLazyArticleUserInsert, DbtBmLazyArticleUserUpdate, DbtBmLazyArticleUser, DbtBmLazyArticleUserRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtBmLazyArticleUser>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -112,6 +112,7 @@ class DbtBmLazyArticleUser extends \Illuminate\Database\Eloquent\Relations\Pivot
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtBmLazyArticleUserFields,
             DbtBmLazyArticleUser,
+            DbtBmLazyArticleUserRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -121,6 +122,7 @@ class DbtBmLazyArticleUser extends \Illuminate\Database\Eloquent\Relations\Pivot
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtBmLazyArticleUserFields,
             DbtBmLazyArticleUser,
+            DbtBmLazyArticleUserRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -131,6 +133,7 @@ class DbtBmLazyArticleUser extends \Illuminate\Database\Eloquent\Relations\Pivot
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtBmLazyArticleUserFields,
             DbtBmLazyArticleUser,
+            DbtBmLazyArticleUserRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -152,6 +155,7 @@ class DbtBmLazyArticleUser extends \Illuminate\Database\Eloquent\Relations\Pivot
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtBmLazyArticleUserFields,
             DbtBmLazyArticleUser,
+            DbtBmLazyArticleUserRelations,
         > $scope,
     ): DbtBmLazyArticleUserQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -541,5 +545,12 @@ class DbtBmLazyArticleUser extends \Illuminate\Database\Eloquent\Relations\Pivot
     <<__Override>>
     protected function modelForRelations(): DbtBmLazyArticleUser {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtBmLazyArticleUserRelations, T> $label,
+    ): T {
+        return DbtBmLazyArticleUserRelations::valueOf($label);
     }
 }

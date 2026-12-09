@@ -5,7 +5,7 @@ use namespace App\Models;
 function model_foreign_nested_load(
     Models\Posts $post,
 ): Awaitable<Models\Posts> {
-    return $post->loadMissing(
-        Models\UsersRelations::posts->with(Models\PostsRelations::author),
+    return $post->loadMissingEager(
+        Models\Users::relation(#posts)->with(Models\Posts::relation(#author)),
     );
 }

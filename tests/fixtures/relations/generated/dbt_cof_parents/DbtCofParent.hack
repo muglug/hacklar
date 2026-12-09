@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtCofParent extends \Illuminate\Database\Eloquent\Model<DbtCofParentFields, DbtCofParentInsert, DbtCofParentUpdate, DbtCofParent> {
+class DbtCofParent extends \Illuminate\Database\Eloquent\Model<DbtCofParentFields, DbtCofParentInsert, DbtCofParentUpdate, DbtCofParent, DbtCofParentRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtCofParent>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -109,6 +109,7 @@ class DbtCofParent extends \Illuminate\Database\Eloquent\Model<DbtCofParentField
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtCofParentFields,
             DbtCofParent,
+            DbtCofParentRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -118,6 +119,7 @@ class DbtCofParent extends \Illuminate\Database\Eloquent\Model<DbtCofParentField
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtCofParentFields,
             DbtCofParent,
+            DbtCofParentRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -128,6 +130,7 @@ class DbtCofParent extends \Illuminate\Database\Eloquent\Model<DbtCofParentField
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtCofParentFields,
             DbtCofParent,
+            DbtCofParentRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -149,6 +152,7 @@ class DbtCofParent extends \Illuminate\Database\Eloquent\Model<DbtCofParentField
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtCofParentFields,
             DbtCofParent,
+            DbtCofParentRelations,
         > $scope,
     ): DbtCofParentQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -494,9 +498,17 @@ class DbtCofParent extends \Illuminate\Database\Eloquent\Model<DbtCofParentField
         return $this;
     }
 
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtCofParentRelations, T> $label,
+    ): T {
+        return DbtCofParentRelations::valueOf($label);
+    }
+
     public function children(): \Illuminate\Database\Eloquent\Relations\HasMany<
         DbtCofChildFields,
         DbtCofChild,
+        DbtCofChildRelations,
         DbtCofParent,
         DbtCofChildQuery,
         int,
@@ -505,6 +517,7 @@ class DbtCofParent extends \Illuminate\Database\Eloquent\Model<DbtCofParentField
         return $this->hasMany<
             DbtCofChildFields,
             DbtCofChild,
+            DbtCofChildRelations,
             DbtCofChildQuery,
             int,
             DbtCofChildParentIdCreateAttributes,
@@ -536,8 +549,11 @@ class DbtCofParent extends \Illuminate\Database\Eloquent\Model<DbtCofParentField
     public static async function loadChildren(
         Hacklar\Executor $db,
         vec<DbtCofParent> $parents,
-        ?Hacklar\EagerConstraint<DbtCofChildFields, DbtCofChild> $constraint =
-            null,
+        ?Hacklar\EagerConstraint<
+            DbtCofChildFields,
+            DbtCofChild,
+            DbtCofChildRelations,
+        > $constraint = null,
     ): Awaitable<dict<int, vec<DbtCofChild>>> {
         $query = DbtCofChild::query($db);
         if ($constraint is nonnull)

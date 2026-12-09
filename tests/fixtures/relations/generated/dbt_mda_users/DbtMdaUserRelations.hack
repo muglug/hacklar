@@ -8,11 +8,13 @@ enum class DbtMdaUserRelations: Hacklar\NamedRelation<DbtMdaUser> {
         DbtMdaUser,
         DbtMdaPostFields,
         DbtMdaPost,
+        DbtMdaPostRelations,
         vec<DbtMdaPost>,
     > posts = new Hacklar\AggregateRelationLabel<
         DbtMdaUser,
         DbtMdaPostFields,
         DbtMdaPost,
+        DbtMdaPostRelations,
         vec<DbtMdaPost>,
     >(
         'posts',
@@ -26,11 +28,11 @@ enum class DbtMdaUserRelations: Hacklar\NamedRelation<DbtMdaUser> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==>
             \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as DbtMdaPost),
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
         ($db)[defaults] ==> DbtMdaPost::query($db),
         'id',
         'user_id',
@@ -39,11 +41,13 @@ enum class DbtMdaUserRelations: Hacklar\NamedRelation<DbtMdaUser> {
         DbtMdaUser,
         DbtMdaAvatarFields,
         DbtMdaAvatar,
+        DbtMdaAvatarRelations,
         ?DbtMdaAvatar,
     > avatar = new Hacklar\AggregateRelationLabel<
         DbtMdaUser,
         DbtMdaAvatarFields,
         DbtMdaAvatar,
+        DbtMdaAvatarRelations,
         ?DbtMdaAvatar,
     >(
         'avatar',
@@ -57,11 +61,11 @@ enum class DbtMdaUserRelations: Hacklar\NamedRelation<DbtMdaUser> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==> $value as ?DbtMdaAvatar,
         ($model, $relation)[defaults] ==> {
-            $related = $model->getRelation($relation);
+            $related = $model->relationValue($relation);
             return $related is null ? vec[] : vec[$related];
         },
         ($db)[defaults] ==> DbtMdaAvatar::query($db),

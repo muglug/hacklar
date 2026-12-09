@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtMoUser extends \Illuminate\Database\Eloquent\Model<DbtMoUserFields, DbtMoUserInsert, DbtMoUserUpdate, DbtMoUser> {
+class DbtMoUser extends \Illuminate\Database\Eloquent\Model<DbtMoUserFields, DbtMoUserInsert, DbtMoUserUpdate, DbtMoUser, DbtMoUserRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtMoUser>;
 
     use \Illuminate\Database\Eloquent\SoftDeletes<
@@ -18,6 +18,7 @@ class DbtMoUser extends \Illuminate\Database\Eloquent\Model<DbtMoUserFields, Dbt
         DbtMoUserInsert,
         DbtMoUserUpdate,
         DbtMoUser,
+        DbtMoUserRelations,
     >;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -74,10 +75,12 @@ class DbtMoUser extends \Illuminate\Database\Eloquent\Model<DbtMoUserFields, Dbt
     ): \Illuminate\Database\Eloquent\SoftDeletingScope<
         DbtMoUserFields,
         DbtMoUser,
+        DbtMoUserRelations,
     > {
         return new \Illuminate\Database\Eloquent\SoftDeletingScope<
             DbtMoUserFields,
             DbtMoUser,
+            DbtMoUserRelations,
         >(#deleted_at, $model ==> $model->softDeleteColumns());
     }
 
@@ -139,13 +142,21 @@ class DbtMoUser extends \Illuminate\Database\Eloquent\Model<DbtMoUserFields, Dbt
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtMoUserFields, DbtMoUser>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtMoUserFields,
+            DbtMoUser,
+            DbtMoUserRelations,
+        >,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtMoUserFields, DbtMoUser>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtMoUserFields,
+            DbtMoUser,
+            DbtMoUserRelations,
+        >,
     >> {
         return static::$globalScopes;
     }
@@ -155,6 +166,7 @@ class DbtMoUser extends \Illuminate\Database\Eloquent\Model<DbtMoUserFields, Dbt
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtMoUserFields,
             DbtMoUser,
+            DbtMoUserRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -173,8 +185,11 @@ class DbtMoUser extends \Illuminate\Database\Eloquent\Model<DbtMoUserFields, Dbt
     }
 
     public function newQueryWithoutScope(
-        \Illuminate\Database\Eloquent\GlobalScopeKey<DbtMoUserFields, DbtMoUser>
-            $scope,
+        \Illuminate\Database\Eloquent\GlobalScopeKey<
+            DbtMoUserFields,
+            DbtMoUser,
+            DbtMoUserRelations,
+        > $scope,
     ): DbtMoUserQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
     }
@@ -544,5 +559,12 @@ class DbtMoUser extends \Illuminate\Database\Eloquent\Model<DbtMoUserFields, Dbt
     <<__Override>>
     protected function modelForRelations(): DbtMoUser {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtMoUserRelations, T> $label,
+    ): T {
+        return DbtMoUserRelations::valueOf($label);
     }
 }

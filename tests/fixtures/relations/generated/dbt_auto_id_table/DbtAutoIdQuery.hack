@@ -4,10 +4,15 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class DbtAutoIdQuery
-    extends \Illuminate\Database\Eloquent\Builder<DbtAutoIdFields, DbtAutoId>
+    extends \Illuminate\Database\Eloquent\Builder<
+        DbtAutoIdFields,
+        DbtAutoId,
+        DbtAutoIdRelations,
+    >
     implements \HackCompat\Database\RowWrites<
         DbtAutoIdFields,
         DbtAutoId,
+        DbtAutoIdRelations,
         DbtAutoIdInsert,
         DbtAutoIdUpdate,
     > {
@@ -65,6 +70,12 @@ final class DbtAutoIdQuery
         \HH\EnumClass\Label<DbtAutoIdFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtAutoIdFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtAutoIdRelations, T> $label,
+    ): T {
+        return DbtAutoIdRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

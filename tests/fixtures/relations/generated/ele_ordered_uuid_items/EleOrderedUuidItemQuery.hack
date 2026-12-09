@@ -7,10 +7,12 @@ final class EleOrderedUuidItemQuery
     extends \Illuminate\Database\Eloquent\Builder<
         EleOrderedUuidItemFields,
         EleOrderedUuidItem,
+        EleOrderedUuidItemRelations,
     >
     implements \HackCompat\Database\RowWrites<
         EleOrderedUuidItemFields,
         EleOrderedUuidItem,
+        EleOrderedUuidItemRelations,
         EleOrderedUuidItemInsert,
         EleOrderedUuidItemUpdate,
     > {
@@ -68,6 +70,12 @@ final class EleOrderedUuidItemQuery
         \HH\EnumClass\Label<EleOrderedUuidItemFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return EleOrderedUuidItemFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<EleOrderedUuidItemRelations, T> $label,
+    ): T {
+        return EleOrderedUuidItemRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

@@ -7,10 +7,12 @@ final class DbtTouchCommentQuery
     extends \Illuminate\Database\Eloquent\Builder<
         DbtTouchCommentFields,
         DbtTouchComment,
+        DbtTouchCommentRelations,
     >
     implements \HackCompat\Database\RowWrites<
         DbtTouchCommentFields,
         DbtTouchComment,
+        DbtTouchCommentRelations,
         DbtTouchCommentInsert,
         DbtTouchCommentUpdate,
     > {
@@ -70,6 +72,12 @@ final class DbtTouchCommentQuery
         \HH\EnumClass\Label<DbtTouchCommentFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtTouchCommentFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtTouchCommentRelations, T> $label,
+    ): T {
+        return DbtTouchCommentRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

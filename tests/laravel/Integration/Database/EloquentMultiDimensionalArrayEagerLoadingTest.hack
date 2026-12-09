@@ -29,54 +29,40 @@ final class EloquentMultiDimensionalArrayEagerLoadingTest extends TestCase {
         $db = await self::seed();
         $db->enableQueryLog();
         $users = await Models\DbtMdaUser::query($db)
-            ->with(
-                Models\DbtMdaUserRelations::avatar,
-                Models\DbtMdaUserRelations::posts->with(
-                    Models\DbtMdaPostRelations::comments->with(
-                        Models\DbtMdaCommentRelations::tags,
+            ->withEager(
+                Models\DbtMdaUser::relation(#avatar),
+                Models\DbtMdaUser::relation(#posts)->with(
+                    Models\DbtMdaPost::relation(#comments)->with(
+                        Models\DbtMdaComment::relation(#tags),
                     ),
-                    Models\DbtMdaPostRelations::image,
+                    Models\DbtMdaPost::relation(#image),
                 ),
             )
             ->get();
 
         self::assertCount(6, $db->getQueryLog());
         self::assertCount(1, $users);
-        self::assertTrue(
-            $users[0]->relationLoaded(Models\DbtMdaUserRelations::avatar),
-        );
-        self::assertNotNull(
-            $users[0]->getRelation(Models\DbtMdaUserRelations::avatar),
-        );
-        self::assertTrue(
-            $users[0]->relationLoaded(Models\DbtMdaUserRelations::posts),
-        );
-        $posts = $users[0]->getRelation(Models\DbtMdaUserRelations::posts);
+        self::assertTrue($users[0]->relationLoaded(#avatar));
+        self::assertNotNull($users[0]->getRelation(#avatar));
+        self::assertTrue($users[0]->relationLoaded(#posts));
+        $posts = $users[0]->getRelation(#posts);
         self::assertCount(2, $posts);
         self::assertTrue($posts[0]->isNot($posts[1]));
-        self::assertTrue(C\every(
-            $posts,
-            $post ==> $post->relationLoaded(Models\DbtMdaPostRelations::image),
-        ));
-        $images = Vec\map(
-            $posts,
-            $post ==> $post->getRelation(Models\DbtMdaPostRelations::image),
+        self::assertTrue(
+            C\every($posts, $post ==> $post->relationLoaded(#image)),
         );
+        $images = Vec\map($posts, $post ==> $post->getRelation(#image));
         self::assertCount(2, $images);
         self::assertTrue($images[0]?->isNot($images[1]) ?? false);
-        self::assertTrue(C\every(
-            $posts,
-            $post ==>
-                $post->relationLoaded(Models\DbtMdaPostRelations::comments),
-        ));
+        self::assertTrue(
+            C\every($posts, $post ==> $post->relationLoaded(#comments)),
+        );
         $comments = self::comments($posts);
         self::assertCount(2, $comments);
         self::assertTrue($comments[0]->isNot($comments[1]));
-        self::assertTrue(C\every(
-            $comments,
-            $comment ==>
-                $comment->relationLoaded(Models\DbtMdaCommentRelations::tags),
-        ));
+        self::assertTrue(
+            C\every($comments, $comment ==> $comment->relationLoaded(#tags)),
+        );
         self::assertCount(6, self::tags($comments));
     }
 
@@ -85,13 +71,13 @@ final class EloquentMultiDimensionalArrayEagerLoadingTest extends TestCase {
         $db = await self::seed();
         $db->enableQueryLog();
         $users = await Models\DbtMdaUser::query($db)
-            ->with(
-                Models\DbtMdaUserRelations::posts->constrain(
+            ->withEager(
+                Models\DbtMdaUser::relation(#posts)->constrain(
                     $query ==> $query
-                        ->withCount(Models\DbtMdaPostRelations::comments)
-                        ->with(
-                            Models\DbtMdaPostRelations::comments->with(
-                                Models\DbtMdaCommentRelations::tags,
+                        ->withCount(#comments)
+                        ->withEager(
+                            Models\DbtMdaPost::relation(#comments)->with(
+                                Models\DbtMdaComment::relation(#tags),
                             ),
                         ),
                 ),
@@ -100,31 +86,25 @@ final class EloquentMultiDimensionalArrayEagerLoadingTest extends TestCase {
 
         self::assertCount(4, $db->getQueryLog());
         self::assertCount(1, $users);
-        self::assertTrue(
-            $users[0]->relationLoaded(Models\DbtMdaUserRelations::posts),
-        );
-        $posts = $users[0]->getRelation(Models\DbtMdaUserRelations::posts);
+        self::assertTrue($users[0]->relationLoaded(#posts));
+        $posts = $users[0]->getRelation(#posts);
         self::assertCount(2, $posts);
         foreach ($posts as $post) {
             self::assertEquals(
                 1,
                 $post->getAggregate(
-                    Models\DbtMdaPostRelations::comments->count(),
+                    Models\DbtMdaPost::relation(#comments)->count(),
                 ),
             );
         }
-        self::assertTrue(C\every(
-            $posts,
-            $post ==>
-                $post->relationLoaded(Models\DbtMdaPostRelations::comments),
-        ));
+        self::assertTrue(
+            C\every($posts, $post ==> $post->relationLoaded(#comments)),
+        );
         $comments = self::comments($posts);
         self::assertCount(2, $comments);
-        self::assertTrue(C\every(
-            $comments,
-            $comment ==>
-                $comment->relationLoaded(Models\DbtMdaCommentRelations::tags),
-        ));
+        self::assertTrue(
+            C\every($comments, $comment ==> $comment->relationLoaded(#tags)),
+        );
     }
 
     public async function testItCanSpecifyAttributesToSelectInKeys(
@@ -132,28 +112,26 @@ final class EloquentMultiDimensionalArrayEagerLoadingTest extends TestCase {
         $db = await self::seed();
         $db->enableQueryLog();
         $users = await Models\DbtMdaUser::query($db)
-            ->with(
-                Models\DbtMdaUserRelations::posts
+            ->withEager(
+                Models\DbtMdaUser::relation(#posts)
                     ->constrain(
                         $query ==> $query->select(#id, #title, #user_id),
                     )
                     ->with(
-                        Models\DbtMdaPostRelations::comments
+                        Models\DbtMdaPost::relation(#comments)
                             ->constrain(
                                 $query ==>
                                     $query->select(#id, #content, #post_id),
                             )
-                            ->with(Models\DbtMdaCommentRelations::tags),
+                            ->with(Models\DbtMdaComment::relation(#tags)),
                     ),
             )
             ->get();
 
         self::assertCount(4, $db->getQueryLog());
         self::assertCount(1, $users);
-        self::assertTrue(
-            $users[0]->relationLoaded(Models\DbtMdaUserRelations::posts),
-        );
-        $posts = $users[0]->getRelation(Models\DbtMdaUserRelations::posts);
+        self::assertTrue($users[0]->relationLoaded(#posts));
+        $posts = $users[0]->getRelation(#posts);
         self::assertCount(2, $posts);
         foreach ($posts as $post) {
             self::assertSame(
@@ -161,11 +139,9 @@ final class EloquentMultiDimensionalArrayEagerLoadingTest extends TestCase {
                 Vec\keys($post->getAttributes()),
             );
         }
-        self::assertTrue(C\every(
-            $posts,
-            $post ==>
-                $post->relationLoaded(Models\DbtMdaPostRelations::comments),
-        ));
+        self::assertTrue(
+            C\every($posts, $post ==> $post->relationLoaded(#comments)),
+        );
         $comments = self::comments($posts);
         self::assertCount(2, $comments);
         foreach ($comments as $comment) {
@@ -174,11 +150,9 @@ final class EloquentMultiDimensionalArrayEagerLoadingTest extends TestCase {
                 Vec\keys($comment->getAttributes()),
             );
         }
-        self::assertTrue(C\every(
-            $comments,
-            $comment ==>
-                $comment->relationLoaded(Models\DbtMdaCommentRelations::tags),
-        ));
+        self::assertTrue(
+            C\every($comments, $comment ==> $comment->relationLoaded(#tags)),
+        );
         self::assertCount(6, self::tags($comments));
     }
 
@@ -186,39 +160,31 @@ final class EloquentMultiDimensionalArrayEagerLoadingTest extends TestCase {
         $db = await self::seed();
         $db->enableQueryLog();
         $users = await Models\DbtMdaUser::query($db)
-            ->with(
-                Models\DbtMdaUserRelations::posts->with(
-                    Models\DbtMdaPostRelations::comments,
+            ->withEager(
+                Models\DbtMdaUser::relation(#posts)->with(
+                    Models\DbtMdaPost::relation(#comments),
                 ),
-                Models\DbtMdaUserRelations::posts->with(
-                    Models\DbtMdaPostRelations::image,
+                Models\DbtMdaUser::relation(#posts)->with(
+                    Models\DbtMdaPost::relation(#image),
                 ),
             )
             ->get();
 
         self::assertCount(4, $db->getQueryLog());
         self::assertCount(1, $users);
-        self::assertTrue(
-            $users[0]->relationLoaded(Models\DbtMdaUserRelations::posts),
-        );
-        $posts = $users[0]->getRelation(Models\DbtMdaUserRelations::posts);
+        self::assertTrue($users[0]->relationLoaded(#posts));
+        $posts = $users[0]->getRelation(#posts);
         self::assertCount(2, $posts);
-        self::assertTrue(C\every(
-            $posts,
-            $post ==>
-                $post->relationLoaded(Models\DbtMdaPostRelations::comments),
-        ));
+        self::assertTrue(
+            C\every($posts, $post ==> $post->relationLoaded(#comments)),
+        );
         self::assertCount(2, self::comments($posts));
-        self::assertTrue(C\every(
-            $posts,
-            $post ==> $post->relationLoaded(Models\DbtMdaPostRelations::image),
-        ));
+        self::assertTrue(
+            C\every($posts, $post ==> $post->relationLoaded(#image)),
+        );
         self::assertCount(
             2,
-            Vec\map(
-                $posts,
-                $post ==> $post->getRelation(Models\DbtMdaPostRelations::image),
-            ),
+            Vec\map($posts, $post ==> $post->getRelation(#image)),
         );
     }
 
@@ -227,16 +193,16 @@ final class EloquentMultiDimensionalArrayEagerLoadingTest extends TestCase {
         $db = await self::seed();
         $db->enableQueryLog();
         $users = await Models\DbtMdaUser::query($db)
-            ->with(
-                Models\DbtMdaUserRelations::posts
+            ->withEager(
+                Models\DbtMdaUser::relation(#posts)
                     ->constrain(
                         $query ==> $query->select(#id, #title, #user_id),
                     )
                     ->with(
-                        Models\DbtMdaPostRelations::comments->constrain(
+                        Models\DbtMdaPost::relation(#comments)->constrain(
                             $query ==> $query
-                                ->withCount(Models\DbtMdaCommentRelations::tags)
-                                ->with(Models\DbtMdaCommentRelations::tags),
+                                ->withCount(#tags)
+                                ->with(#tags),
                         ),
                     ),
             )
@@ -244,54 +210,45 @@ final class EloquentMultiDimensionalArrayEagerLoadingTest extends TestCase {
 
         self::assertCount(4, $db->getQueryLog());
         self::assertCount(1, $users);
-        self::assertTrue(
-            $users[0]->relationLoaded(Models\DbtMdaUserRelations::posts),
-        );
-        $posts = $users[0]->getRelation(Models\DbtMdaUserRelations::posts);
+        self::assertTrue($users[0]->relationLoaded(#posts));
+        $posts = $users[0]->getRelation(#posts);
         self::assertCount(2, $posts);
         foreach ($posts as $post) {
             self::assertArrayNotHasKey('content', $post->getAttributes());
         }
-        self::assertTrue(C\every(
-            $posts,
-            $post ==>
-                $post->relationLoaded(Models\DbtMdaPostRelations::comments),
-        ));
+        self::assertTrue(
+            C\every($posts, $post ==> $post->relationLoaded(#comments)),
+        );
         $comments = self::comments($posts);
         self::assertCount(2, $comments);
         foreach ($comments as $comment) {
             self::assertEquals(
                 3,
                 $comment->getAggregate(
-                    Models\DbtMdaCommentRelations::tags->count(),
+                    Models\DbtMdaComment::relation(#tags)->count(),
                 ),
             );
         }
-        self::assertTrue(C\every(
-            $comments,
-            $comment ==>
-                $comment->relationLoaded(Models\DbtMdaCommentRelations::tags),
-        ));
+        self::assertTrue(
+            C\every($comments, $comment ==> $comment->relationLoaded(#tags)),
+        );
         self::assertCount(6, self::tags($comments));
     }
 
     private static function comments(
         vec<Models\DbtMdaPost> $posts,
     ): vec<Models\DbtMdaComment> {
-        return Vec\flatten(Vec\map(
-            $posts,
-            $post ==> $post->getRelation(Models\DbtMdaPostRelations::comments),
-        ));
+        return Vec\flatten(
+            Vec\map($posts, $post ==> $post->getRelation(#comments)),
+        );
     }
 
     private static function tags(
         vec<Models\DbtMdaComment> $comments,
     ): vec<Models\DbtMdaTag> {
-        return Vec\flatten(Vec\map(
-            $comments,
-            $comment ==>
-                $comment->getRelation(Models\DbtMdaCommentRelations::tags),
-        ));
+        return Vec\flatten(
+            Vec\map($comments, $comment ==> $comment->getRelation(#tags)),
+        );
     }
 
     private static async function seed(): Awaitable<Connection> {

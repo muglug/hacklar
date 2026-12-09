@@ -34,7 +34,8 @@ function blank(mixed $value): bool {
     if ($value is null) return true;
     if ($value is string) return Str\trim($value) === '';
     if ($value is num || $value is bool) return false;
-    if ($value is \Illuminate\Database\Eloquent\Model<_, _, _, _>) return false;
+    if ($value is \Illuminate\Database\Eloquent\Model<_, _, _, _, _>)
+        return false;
     if ($value is \Countable) return $value->count() === 0;
     if ($value is Container<_>) return C\is_empty($value);
     if ($value is \StringishObject)

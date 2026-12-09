@@ -25,23 +25,25 @@ enum class DbtRwaModelRelations: Hacklar\NamedRelation<DbtRwaModel> {
                 $constraints,
             ),
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==> {
             if ($value is null) return null;
             return $value as DbtRwaModelRelatableRwa;
         },
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
     );
     Hacklar\AggregateRelationLabel<
         DbtRwaModel,
         DbtRwaModelFields,
         DbtRwaModel,
+        DbtRwaModelRelations,
         vec<DbtRwaModel>,
     > children = new Hacklar\AggregateRelationLabel<
         DbtRwaModel,
         DbtRwaModelFields,
         DbtRwaModel,
+        DbtRwaModelRelations,
         vec<DbtRwaModel>,
     >(
         'children',
@@ -56,11 +58,11 @@ enum class DbtRwaModelRelations: Hacklar\NamedRelation<DbtRwaModel> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==>
             \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as DbtRwaModel),
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
         ($db)[defaults] ==> DbtRwaModel::query($db),
         'id',
         'parent_id',
@@ -69,11 +71,13 @@ enum class DbtRwaModelRelations: Hacklar\NamedRelation<DbtRwaModel> {
         DbtRwaModel,
         DbtRwaModelFields,
         DbtRwaModel,
+        DbtRwaModelRelations,
         ?DbtRwaModel,
     > child = new Hacklar\AggregateRelationLabel<
         DbtRwaModel,
         DbtRwaModelFields,
         DbtRwaModel,
+        DbtRwaModelRelations,
         ?DbtRwaModel,
     >(
         'child',
@@ -87,11 +91,11 @@ enum class DbtRwaModelRelations: Hacklar\NamedRelation<DbtRwaModel> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==> $value as ?DbtRwaModel,
         ($model, $relation)[defaults] ==> {
-            $related = $model->getRelation($relation);
+            $related = $model->relationValue($relation);
             return $related is null ? vec[] : vec[$related];
         },
         ($db)[defaults] ==> DbtRwaModel::query($db),
@@ -102,11 +106,13 @@ enum class DbtRwaModelRelations: Hacklar\NamedRelation<DbtRwaModel> {
         DbtRwaModel,
         DbtRwaModelFields,
         DbtRwaModel,
+        DbtRwaModelRelations,
         ?DbtRwaModel,
     > relatableOne = new Hacklar\AggregateRelationLabel<
         DbtRwaModel,
         DbtRwaModelFields,
         DbtRwaModel,
+        DbtRwaModelRelations,
         ?DbtRwaModel,
     >(
         'relatableOne',
@@ -121,11 +127,11 @@ enum class DbtRwaModelRelations: Hacklar\NamedRelation<DbtRwaModel> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==> $value as ?DbtRwaModel,
         ($model, $relation)[defaults] ==> {
-            $related = $model->getRelation($relation);
+            $related = $model->relationValue($relation);
             return $related is null ? vec[] : vec[$related];
         },
         ($db)[defaults] ==>
@@ -137,11 +143,13 @@ enum class DbtRwaModelRelations: Hacklar\NamedRelation<DbtRwaModel> {
         DbtRwaModel,
         DbtRwaModelFields,
         DbtRwaModel,
+        DbtRwaModelRelations,
         vec<DbtRwaModel>,
     > relatables = new Hacklar\AggregateRelationLabel<
         DbtRwaModel,
         DbtRwaModelFields,
         DbtRwaModel,
+        DbtRwaModelRelations,
         vec<DbtRwaModel>,
     >(
         'relatables',
@@ -156,11 +164,11 @@ enum class DbtRwaModelRelations: Hacklar\NamedRelation<DbtRwaModel> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==>
             \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as DbtRwaModel),
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
         ($db)[defaults] ==>
             DbtRwaModel::query($db)->where(#relatable_type, 'rwa'),
         'id',

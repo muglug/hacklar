@@ -8,7 +8,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\Table('rel_contracts'),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class RelContract extends \Illuminate\Database\Eloquent\Model<RelContractFields, RelContractInsert, RelContractUpdate, RelContract> {
+class RelContract extends \Illuminate\Database\Eloquent\Model<RelContractFields, RelContractInsert, RelContractUpdate, RelContract, RelContractRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<RelContract>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -129,6 +129,7 @@ class RelContract extends \Illuminate\Database\Eloquent\Model<RelContractFields,
         \Illuminate\Database\Eloquent\GlobalScope<
             RelContractFields,
             RelContract,
+            RelContractRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -138,6 +139,7 @@ class RelContract extends \Illuminate\Database\Eloquent\Model<RelContractFields,
         \Illuminate\Database\Eloquent\GlobalScope<
             RelContractFields,
             RelContract,
+            RelContractRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -148,6 +150,7 @@ class RelContract extends \Illuminate\Database\Eloquent\Model<RelContractFields,
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             RelContractFields,
             RelContract,
+            RelContractRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -169,6 +172,7 @@ class RelContract extends \Illuminate\Database\Eloquent\Model<RelContractFields,
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             RelContractFields,
             RelContract,
+            RelContractRelations,
         > $scope,
     ): RelContractQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -535,14 +539,28 @@ class RelContract extends \Illuminate\Database\Eloquent\Model<RelContractFields,
         return $this;
     }
 
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<RelContractRelations, T> $label,
+    ): T {
+        return RelContractRelations::valueOf($label);
+    }
+
     public function user(): \Illuminate\Database\Eloquent\Relations\BelongsTo<
         RelUserFields,
         RelUser,
+        RelUserRelations,
         RelContract,
         RelUserQuery,
         int,
     > {
-        return $this->belongsTo<RelUserFields, RelUser, RelUserQuery, int>(
+        return $this->belongsTo<
+            RelUserFields,
+            RelUser,
+            RelUserRelations,
+            RelUserQuery,
+            int,
+        >(
             RelUser::query($this->getConnection()),
             'user_id',
             RelUserFields::id,
@@ -556,7 +574,7 @@ class RelContract extends \Illuminate\Database\Eloquent\Model<RelContractFields,
                     'A required foreign key cannot be dissociated',
                 );
                 $this->setAttribute(#user_id, $owner->getAttribute(#id));
-                $this->setRelation(RelContractRelations::user, $owner);
+                $this->setRelation(#user, $owner);
             },
         );
     }
@@ -564,7 +582,8 @@ class RelContract extends \Illuminate\Database\Eloquent\Model<RelContractFields,
     public static async function loadUser(
         Hacklar\Executor $db,
         vec<RelContract> $parents,
-        ?Hacklar\EagerConstraint<RelUserFields, RelUser> $constraint = null,
+        ?Hacklar\EagerConstraint<RelUserFields, RelUser, RelUserRelations>
+            $constraint = null,
     ): Awaitable<dict<int, ?RelUser>> {
         $query = RelUser::query($db);
         if ($constraint is nonnull) $query = $query->callScope($constraint);

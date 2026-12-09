@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtRoCountry extends \Illuminate\Database\Eloquent\Model<DbtRoCountryFields, DbtRoCountryInsert, DbtRoCountryUpdate, DbtRoCountry> {
+class DbtRoCountry extends \Illuminate\Database\Eloquent\Model<DbtRoCountryFields, DbtRoCountryInsert, DbtRoCountryUpdate, DbtRoCountry, DbtRoCountryRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtRoCountry>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -109,6 +109,7 @@ class DbtRoCountry extends \Illuminate\Database\Eloquent\Model<DbtRoCountryField
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtRoCountryFields,
             DbtRoCountry,
+            DbtRoCountryRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -118,6 +119,7 @@ class DbtRoCountry extends \Illuminate\Database\Eloquent\Model<DbtRoCountryField
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtRoCountryFields,
             DbtRoCountry,
+            DbtRoCountryRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -128,6 +130,7 @@ class DbtRoCountry extends \Illuminate\Database\Eloquent\Model<DbtRoCountryField
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtRoCountryFields,
             DbtRoCountry,
+            DbtRoCountryRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -149,6 +152,7 @@ class DbtRoCountry extends \Illuminate\Database\Eloquent\Model<DbtRoCountryField
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtRoCountryFields,
             DbtRoCountry,
+            DbtRoCountryRelations,
         > $scope,
     ): DbtRoCountryQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -494,10 +498,18 @@ class DbtRoCountry extends \Illuminate\Database\Eloquent\Model<DbtRoCountryField
         return $this;
     }
 
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtRoCountryRelations, T> $label,
+    ): T {
+        return DbtRoCountryRelations::valueOf($label);
+    }
+
     public function posts(
     ): \Illuminate\Database\Eloquent\Relations\HasManyThrough<
         DbtRoPostFields,
         DbtRoPost,
+        DbtRoPostRelations,
         DbtRoCountry,
         DbtRoPostQuery,
         int,
@@ -515,7 +527,8 @@ class DbtRoCountry extends \Illuminate\Database\Eloquent\Model<DbtRoCountryField
     public static async function loadPosts(
         Hacklar\Executor $db,
         vec<DbtRoCountry> $parents,
-        ?Hacklar\EagerConstraint<DbtRoPostFields, DbtRoPost> $constraint = null,
+        ?Hacklar\EagerConstraint<DbtRoPostFields, DbtRoPost, DbtRoPostRelations>
+            $constraint = null,
     ): Awaitable<dict<int, vec<DbtRoPost>>> {
         $query = DbtRoPost::query($db);
         if ($constraint is nonnull) $query = $query->callScope($constraint);
@@ -554,6 +567,7 @@ class DbtRoCountry extends \Illuminate\Database\Eloquent\Model<DbtRoCountryField
     ): \Illuminate\Database\Eloquent\Relations\HasManyThrough<
         DbtRoCommentFields,
         DbtRoComment,
+        DbtRoCommentRelations,
         DbtRoCountry,
         DbtRoCommentQuery,
         int,
@@ -571,8 +585,11 @@ class DbtRoCountry extends \Illuminate\Database\Eloquent\Model<DbtRoCountryField
     public static async function loadComments(
         Hacklar\Executor $db,
         vec<DbtRoCountry> $parents,
-        ?Hacklar\EagerConstraint<DbtRoCommentFields, DbtRoComment> $constraint =
-            null,
+        ?Hacklar\EagerConstraint<
+            DbtRoCommentFields,
+            DbtRoComment,
+            DbtRoCommentRelations,
+        > $constraint = null,
     ): Awaitable<dict<int, vec<DbtRoComment>>> {
         $query = DbtRoComment::query($db);
         if ($constraint is nonnull) $query = $query->callScope($constraint);

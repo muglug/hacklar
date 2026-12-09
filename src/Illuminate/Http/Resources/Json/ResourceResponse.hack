@@ -93,9 +93,10 @@ class ResourceResponse implements Responsable {
     // Calculate the appropriate status code for the response.
     protected function calculateStatus(): int {
         $resource = $this->resource->resource;
-        return $resource is Model<_, _, _, _> && $resource->wasRecentlyCreated
-            ? 201
-            : 200;
+        return
+            $resource is Model<_, _, _, _, _> && $resource->wasRecentlyCreated
+                ? 201
+                : 200;
     }
 
     // PHP's array_merge_recursive for two arrays: integer keys are

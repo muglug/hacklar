@@ -15,6 +15,7 @@ final class BelongsToManyRelationship<
     TParent as EloquentModel,
     TRelatedFields,
     TRelated as EloquentModel,
+    TRelatedRelations,
     TResult,
 > {
     public function __construct(
@@ -24,6 +25,7 @@ final class BelongsToManyRelationship<
             TParent,
             TRelatedFields,
             TRelated,
+            TRelatedRelations,
             TResult,
         > $relationship,
         protected vec<TRelated> $models = vec[],

@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtMoView extends \Illuminate\Database\Eloquent\Model<DbtMoViewFields, DbtMoViewInsert, DbtMoViewUpdate, DbtMoView> {
+class DbtMoView extends \Illuminate\Database\Eloquent\Model<DbtMoViewFields, DbtMoViewInsert, DbtMoViewUpdate, DbtMoView, DbtMoViewRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtMoView>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -117,13 +117,21 @@ class DbtMoView extends \Illuminate\Database\Eloquent\Model<DbtMoViewFields, Dbt
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtMoViewFields, DbtMoView>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtMoViewFields,
+            DbtMoView,
+            DbtMoViewRelations,
+        >,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtMoViewFields, DbtMoView>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtMoViewFields,
+            DbtMoView,
+            DbtMoViewRelations,
+        >,
     >> {
         return static::$globalScopes;
     }
@@ -133,6 +141,7 @@ class DbtMoView extends \Illuminate\Database\Eloquent\Model<DbtMoViewFields, Dbt
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtMoViewFields,
             DbtMoView,
+            DbtMoViewRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -151,8 +160,11 @@ class DbtMoView extends \Illuminate\Database\Eloquent\Model<DbtMoViewFields, Dbt
     }
 
     public function newQueryWithoutScope(
-        \Illuminate\Database\Eloquent\GlobalScopeKey<DbtMoViewFields, DbtMoView>
-            $scope,
+        \Illuminate\Database\Eloquent\GlobalScopeKey<
+            DbtMoViewFields,
+            DbtMoView,
+            DbtMoViewRelations,
+        > $scope,
     ): DbtMoViewQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
     }
@@ -517,9 +529,17 @@ class DbtMoView extends \Illuminate\Database\Eloquent\Model<DbtMoViewFields, Dbt
         return $this;
     }
 
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtMoViewRelations, T> $label,
+    ): T {
+        return DbtMoViewRelations::valueOf($label);
+    }
+
     public function video(): \Illuminate\Database\Eloquent\Relations\BelongsTo<
         DbtMoVideoFields,
         DbtMoVideo,
+        DbtMoVideoRelations,
         DbtMoView,
         DbtMoVideoQuery,
         int,
@@ -527,6 +547,7 @@ class DbtMoView extends \Illuminate\Database\Eloquent\Model<DbtMoViewFields, Dbt
         return $this->belongsTo<
             DbtMoVideoFields,
             DbtMoVideo,
+            DbtMoVideoRelations,
             DbtMoVideoQuery,
             int,
         >(
@@ -543,7 +564,7 @@ class DbtMoView extends \Illuminate\Database\Eloquent\Model<DbtMoViewFields, Dbt
                     'A required foreign key cannot be dissociated',
                 );
                 $this->setAttribute(#video_id, $owner->getAttribute(#id));
-                $this->setRelation(DbtMoViewRelations::video, $owner);
+                $this->setRelation(#video, $owner);
             },
         );
     }
@@ -551,8 +572,11 @@ class DbtMoView extends \Illuminate\Database\Eloquent\Model<DbtMoViewFields, Dbt
     public static async function loadVideo(
         Hacklar\Executor $db,
         vec<DbtMoView> $parents,
-        ?Hacklar\EagerConstraint<DbtMoVideoFields, DbtMoVideo> $constraint =
-            null,
+        ?Hacklar\EagerConstraint<
+            DbtMoVideoFields,
+            DbtMoVideo,
+            DbtMoVideoRelations,
+        > $constraint = null,
     ): Awaitable<dict<int, ?DbtMoVideo>> {
         $query = DbtMoVideo::query($db);
         if ($constraint is nonnull) $query = $query->callScope($constraint);

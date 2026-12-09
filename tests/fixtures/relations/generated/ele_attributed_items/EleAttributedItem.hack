@@ -20,7 +20,7 @@ use namespace Hacklar;
     ),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class EleAttributedItem extends \Illuminate\Database\Eloquent\Model<EleAttributedItemFields, EleAttributedItemInsert, EleAttributedItemUpdate, EleAttributedItem> {
+class EleAttributedItem extends \Illuminate\Database\Eloquent\Model<EleAttributedItemFields, EleAttributedItemInsert, EleAttributedItemUpdate, EleAttributedItem, EleAttributedItemRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<EleAttributedItem>;
 
     <<__Override>>
@@ -173,6 +173,7 @@ class EleAttributedItem extends \Illuminate\Database\Eloquent\Model<EleAttribute
         \Illuminate\Database\Eloquent\GlobalScope<
             EleAttributedItemFields,
             EleAttributedItem,
+            EleAttributedItemRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -182,6 +183,7 @@ class EleAttributedItem extends \Illuminate\Database\Eloquent\Model<EleAttribute
         \Illuminate\Database\Eloquent\GlobalScope<
             EleAttributedItemFields,
             EleAttributedItem,
+            EleAttributedItemRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -192,6 +194,7 @@ class EleAttributedItem extends \Illuminate\Database\Eloquent\Model<EleAttribute
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             EleAttributedItemFields,
             EleAttributedItem,
+            EleAttributedItemRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -213,6 +216,7 @@ class EleAttributedItem extends \Illuminate\Database\Eloquent\Model<EleAttribute
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             EleAttributedItemFields,
             EleAttributedItem,
+            EleAttributedItemRelations,
         > $scope,
     ): EleAttributedItemQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -576,5 +580,12 @@ class EleAttributedItem extends \Illuminate\Database\Eloquent\Model<EleAttribute
     <<__Override>>
     protected function modelForRelations(): EleAttributedItem {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<EleAttributedItemRelations, T> $label,
+    ): T {
+        return EleAttributedItemRelations::valueOf($label);
     }
 }

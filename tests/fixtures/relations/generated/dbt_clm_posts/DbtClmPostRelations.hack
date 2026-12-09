@@ -8,11 +8,13 @@ enum class DbtClmPostRelations: Hacklar\NamedRelation<DbtClmPost> {
         DbtClmPost,
         DbtClmUserFields,
         DbtClmUser,
+        DbtClmUserRelations,
         ?DbtClmUser,
     > user = new Hacklar\AggregateRelationLabel<
         DbtClmPost,
         DbtClmUserFields,
         DbtClmUser,
+        DbtClmUserRelations,
         ?DbtClmUser,
     >(
         'user',
@@ -26,11 +28,11 @@ enum class DbtClmPostRelations: Hacklar\NamedRelation<DbtClmPost> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==> $value as ?DbtClmUser,
         ($model, $relation)[defaults] ==> {
-            $related = $model->getRelation($relation);
+            $related = $model->relationValue($relation);
             return $related is null ? vec[] : vec[$related];
         },
         ($db)[defaults] ==> DbtClmUser::query($db),
@@ -41,11 +43,13 @@ enum class DbtClmPostRelations: Hacklar\NamedRelation<DbtClmPost> {
         DbtClmPost,
         DbtClmCommentFields,
         DbtClmComment,
+        DbtClmCommentRelations,
         vec<DbtClmComment>,
     > comments = new Hacklar\AggregateRelationLabel<
         DbtClmPost,
         DbtClmCommentFields,
         DbtClmComment,
+        DbtClmCommentRelations,
         vec<DbtClmComment>,
     >(
         'comments',
@@ -59,11 +63,11 @@ enum class DbtClmPostRelations: Hacklar\NamedRelation<DbtClmPost> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==>
             \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as DbtClmComment),
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
         ($db)[defaults] ==> DbtClmComment::query($db),
         'id',
         'post_id',
@@ -72,11 +76,13 @@ enum class DbtClmPostRelations: Hacklar\NamedRelation<DbtClmPost> {
         DbtClmPost,
         DbtClmPostRelationFields,
         DbtClmPostRelation,
+        DbtClmPostRelationRelations,
         ?DbtClmPostRelation,
     > postRelation = new Hacklar\AggregateRelationLabel<
         DbtClmPost,
         DbtClmPostRelationFields,
         DbtClmPostRelation,
+        DbtClmPostRelationRelations,
         ?DbtClmPostRelation,
     >(
         'postRelation',
@@ -91,11 +97,11 @@ enum class DbtClmPostRelations: Hacklar\NamedRelation<DbtClmPost> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==> $value as ?DbtClmPostRelation,
         ($model, $relation)[defaults] ==> {
-            $related = $model->getRelation($relation);
+            $related = $model->relationValue($relation);
             return $related is null ? vec[] : vec[$related];
         },
         ($db)[defaults] ==> DbtClmPostRelation::query($db),
@@ -106,11 +112,13 @@ enum class DbtClmPostRelations: Hacklar\NamedRelation<DbtClmPost> {
         DbtClmPost,
         DbtClmImageFields,
         DbtClmImage,
+        DbtClmImageRelations,
         vec<DbtClmImage>,
     > images = new Hacklar\AggregateRelationLabel<
         DbtClmPost,
         DbtClmImageFields,
         DbtClmImage,
+        DbtClmImageRelations,
         vec<DbtClmImage>,
     >(
         'images',
@@ -124,11 +132,11 @@ enum class DbtClmPostRelations: Hacklar\NamedRelation<DbtClmPost> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==>
             \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as DbtClmImage),
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
         ($db)[defaults] ==>
             DbtClmImage::query($db)->where(#imageable_type, 'post'),
         'id',

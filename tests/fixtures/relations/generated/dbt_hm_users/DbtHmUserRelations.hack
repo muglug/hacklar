@@ -8,11 +8,13 @@ enum class DbtHmUserRelations: Hacklar\NamedRelation<DbtHmUser> {
         DbtHmUser,
         DbtHmLoginFields,
         DbtHmLogin,
+        DbtHmLoginRelations,
         vec<DbtHmLogin>,
     > logins = new Hacklar\AggregateRelationLabel<
         DbtHmUser,
         DbtHmLoginFields,
         DbtHmLogin,
+        DbtHmLoginRelations,
         vec<DbtHmLogin>,
     >(
         'logins',
@@ -26,11 +28,11 @@ enum class DbtHmUserRelations: Hacklar\NamedRelation<DbtHmUser> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==>
             \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as DbtHmLogin),
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
         ($db)[defaults] ==> DbtHmLogin::query($db),
         'id',
         'user_id',
@@ -39,11 +41,13 @@ enum class DbtHmUserRelations: Hacklar\NamedRelation<DbtHmUser> {
         DbtHmUser,
         DbtHmPostFields,
         DbtHmPost,
+        DbtHmPostRelations,
         vec<DbtHmPost>,
     > posts = new Hacklar\AggregateRelationLabel<
         DbtHmUser,
         DbtHmPostFields,
         DbtHmPost,
+        DbtHmPostRelations,
         vec<DbtHmPost>,
     >(
         'posts',
@@ -57,11 +61,11 @@ enum class DbtHmUserRelations: Hacklar\NamedRelation<DbtHmUser> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==>
             \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as DbtHmPost),
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
         ($db)[defaults] ==> DbtHmPost::query($db),
         'id',
         'user_id',

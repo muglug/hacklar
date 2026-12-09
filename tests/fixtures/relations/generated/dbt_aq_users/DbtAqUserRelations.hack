@@ -8,11 +8,13 @@ enum class DbtAqUserRelations: Hacklar\NamedRelation<DbtAqUser> {
         DbtAqUser,
         DbtAqUserFields,
         DbtAqUser,
+        DbtAqUserRelations,
         vec<DbtAqUser>,
     > teamMates = new Hacklar\AggregateRelationLabel<
         DbtAqUser,
         DbtAqUserFields,
         DbtAqUser,
+        DbtAqUserRelations,
         vec<DbtAqUser>,
     >(
         'teamMates',
@@ -26,11 +28,11 @@ enum class DbtAqUserRelations: Hacklar\NamedRelation<DbtAqUser> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==>
             \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as DbtAqUser),
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
         ($db)[defaults] ==> DbtAqUser::query($db),
         'id',
         'team_id',
@@ -44,11 +46,13 @@ enum class DbtAqUserRelations: Hacklar\NamedRelation<DbtAqUser> {
         DbtAqUser,
         DbtAqPostFields,
         DbtAqPost,
+        DbtAqPostRelations,
         vec<DbtAqPost>,
     > posts = new Hacklar\AggregateRelationLabel<
         DbtAqUser,
         DbtAqPostFields,
         DbtAqPost,
+        DbtAqPostRelations,
         vec<DbtAqPost>,
     >(
         'posts',
@@ -62,11 +66,11 @@ enum class DbtAqUserRelations: Hacklar\NamedRelation<DbtAqUser> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==>
             \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as DbtAqPost),
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
         ($db)[defaults] ==> DbtAqPost::query($db),
         'id',
         'id',

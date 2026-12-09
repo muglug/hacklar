@@ -8,11 +8,13 @@ enum class DbtMoViewRelations: Hacklar\NamedRelation<DbtMoView> {
         DbtMoView,
         DbtMoVideoFields,
         DbtMoVideo,
+        DbtMoVideoRelations,
         ?DbtMoVideo,
     > video = new Hacklar\AggregateRelationLabel<
         DbtMoView,
         DbtMoVideoFields,
         DbtMoVideo,
+        DbtMoVideoRelations,
         ?DbtMoVideo,
     >(
         'video',
@@ -26,11 +28,11 @@ enum class DbtMoViewRelations: Hacklar\NamedRelation<DbtMoView> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==> $value as ?DbtMoVideo,
         ($model, $relation)[defaults] ==> {
-            $related = $model->getRelation($relation);
+            $related = $model->relationValue($relation);
             return $related is null ? vec[] : vec[$related];
         },
         ($db)[defaults] ==> DbtMoVideo::query($db),

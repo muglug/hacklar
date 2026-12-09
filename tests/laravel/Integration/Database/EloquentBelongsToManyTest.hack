@@ -900,22 +900,13 @@ final class EloquentBelongsToManyTest extends TestCase {
 
         self::assertSame(
             vec[1, 2],
-            Vec\sort(Vec\map(
-                $one->getRelation(Models\RelPostRelations::tags),
-                $t ==> $t->id,
-            )),
+            Vec\sort(Vec\map($one->getRelation(#tags), $t ==> $t->id)),
         );
         self::assertSame(
             vec[2],
-            Vec\map(
-                $two->getRelation(Models\RelPostRelations::tags),
-                $t ==> $t->id,
-            ),
+            Vec\map($two->getRelation(#tags), $t ==> $t->id),
         );
-        self::assertSame(
-            vec[],
-            $three->getRelation(Models\RelPostRelations::tags),
-        );
+        self::assertSame(vec[], $three->getRelation(#tags));
     }
 
     public async function testRelationExistenceQuery(): Awaitable<void> {

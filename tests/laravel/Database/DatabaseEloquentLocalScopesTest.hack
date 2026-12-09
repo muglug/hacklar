@@ -90,7 +90,11 @@ final class DatabaseEloquentLocalScopesTest extends TestCase {
 
     private static function assertSql(
         string $tail,
-        Builder<Models\DbtLsItemFields, Models\DbtLsItem> $query,
+        Builder<
+            Models\DbtLsItemFields,
+            Models\DbtLsItem,
+            Models\DbtLsItemRelations,
+        > $query,
     ): void {
         self::assertStringEndsWith($tail, $query->toSql()->text());
     }

@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtTwo extends \Illuminate\Database\Eloquent\Model<DbtTwoFields, DbtTwoInsert, DbtTwoUpdate, DbtTwo> {
+class DbtTwo extends \Illuminate\Database\Eloquent\Model<DbtTwoFields, DbtTwoInsert, DbtTwoUpdate, DbtTwo, DbtTwoRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtTwo>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -117,23 +117,32 @@ class DbtTwo extends \Illuminate\Database\Eloquent\Model<DbtTwoFields, DbtTwoIns
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtTwoFields, DbtTwo>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtTwoFields,
+            DbtTwo,
+            DbtTwoRelations,
+        >,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtTwoFields, DbtTwo>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtTwoFields,
+            DbtTwo,
+            DbtTwoRelations,
+        >,
     >> {
         return static::$globalScopes;
     }
 
     <<__Override>>
     public static function setAllGlobalScopes(
-        dict<string, dict<
-            string,
-            \Illuminate\Database\Eloquent\GlobalScope<DbtTwoFields, DbtTwo>,
-        >> $scopes,
+        dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
+            DbtTwoFields,
+            DbtTwo,
+            DbtTwoRelations,
+        >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
     }
@@ -151,8 +160,11 @@ class DbtTwo extends \Illuminate\Database\Eloquent\Model<DbtTwoFields, DbtTwoIns
     }
 
     public function newQueryWithoutScope(
-        \Illuminate\Database\Eloquent\GlobalScopeKey<DbtTwoFields, DbtTwo>
-            $scope,
+        \Illuminate\Database\Eloquent\GlobalScopeKey<
+            DbtTwoFields,
+            DbtTwo,
+            DbtTwoRelations,
+        > $scope,
     ): DbtTwoQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
     }
@@ -513,9 +525,17 @@ class DbtTwo extends \Illuminate\Database\Eloquent\Model<DbtTwoFields, DbtTwoIns
         return $this;
     }
 
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtTwoRelations, T> $label,
+    ): T {
+        return DbtTwoRelations::valueOf($label);
+    }
+
     public function threes(): \Illuminate\Database\Eloquent\Relations\HasMany<
         DbtThreeFields,
         DbtThree,
+        DbtThreeRelations,
         DbtTwo,
         DbtThreeQuery,
         int,
@@ -524,6 +544,7 @@ class DbtTwo extends \Illuminate\Database\Eloquent\Model<DbtTwoFields, DbtTwoIns
         return $this->hasMany<
             DbtThreeFields,
             DbtThree,
+            DbtThreeRelations,
             DbtThreeQuery,
             int,
             DbtThreeTwoIdCreateAttributes,
@@ -555,7 +576,8 @@ class DbtTwo extends \Illuminate\Database\Eloquent\Model<DbtTwoFields, DbtTwoIns
     public static async function loadThrees(
         Hacklar\Executor $db,
         vec<DbtTwo> $parents,
-        ?Hacklar\EagerConstraint<DbtThreeFields, DbtThree> $constraint = null,
+        ?Hacklar\EagerConstraint<DbtThreeFields, DbtThree, DbtThreeRelations>
+            $constraint = null,
     ): Awaitable<dict<int, vec<DbtThree>>> {
         $query = DbtThree::query($db);
         if ($constraint is nonnull)

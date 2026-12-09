@@ -9,7 +9,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\Unguarded(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtMoComment extends \Illuminate\Database\Eloquent\Model<DbtMoCommentFields, DbtMoCommentInsert, DbtMoCommentUpdate, DbtMoComment> {
+class DbtMoComment extends \Illuminate\Database\Eloquent\Model<DbtMoCommentFields, DbtMoCommentInsert, DbtMoCommentUpdate, DbtMoComment, DbtMoCommentRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtMoComment>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -167,6 +167,7 @@ class DbtMoComment extends \Illuminate\Database\Eloquent\Model<DbtMoCommentField
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtMoCommentFields,
             DbtMoComment,
+            DbtMoCommentRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -176,6 +177,7 @@ class DbtMoComment extends \Illuminate\Database\Eloquent\Model<DbtMoCommentField
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtMoCommentFields,
             DbtMoComment,
+            DbtMoCommentRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -186,6 +188,7 @@ class DbtMoComment extends \Illuminate\Database\Eloquent\Model<DbtMoCommentField
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtMoCommentFields,
             DbtMoComment,
+            DbtMoCommentRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -207,6 +210,7 @@ class DbtMoComment extends \Illuminate\Database\Eloquent\Model<DbtMoCommentField
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtMoCommentFields,
             DbtMoComment,
+            DbtMoCommentRelations,
         > $scope,
     ): DbtMoCommentQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -635,6 +639,7 @@ class DbtMoComment extends \Illuminate\Database\Eloquent\Model<DbtMoCommentField
         ?\Illuminate\Database\Eloquent\Relations\MorphTo<
             DbtMoCommentFields,
             DbtMoComment,
+            DbtMoCommentRelations,
             DbtMoCommentQuery,
             int,
             DbtMoCommentCommentable,
@@ -722,6 +727,7 @@ class DbtMoComment extends \Illuminate\Database\Eloquent\Model<DbtMoCommentField
     ): \Illuminate\Database\Eloquent\Relations\MorphTo<
         DbtMoCommentFields,
         DbtMoComment,
+        DbtMoCommentRelations,
         DbtMoCommentQuery,
         int,
         DbtMoCommentCommentable,
@@ -760,10 +766,7 @@ class DbtMoComment extends \Illuminate\Database\Eloquent\Model<DbtMoCommentField
                 $relation,
             ),
             ($model, $target) ==> {
-                $model->setRelation(
-                    DbtMoCommentRelations::commentable,
-                    $target,
-                );
+                $model->setRelation(#commentable, $target);
             },
             $type ==>
                 self::createCommentableModel($this->getConnection(), $type),
@@ -806,7 +809,7 @@ class DbtMoComment extends \Illuminate\Database\Eloquent\Model<DbtMoCommentField
         list($type, $id) = self::commentableKeys($target);
         $this->setAttribute(#commentable_type, $type);
         $this->setAttribute(#commentable_id, $id);
-        $this->setRelation(DbtMoCommentRelations::commentable, $target);
+        $this->setRelation(#commentable, $target);
     }
 
     public static async function loadCommentable(
@@ -834,6 +837,7 @@ class DbtMoComment extends \Illuminate\Database\Eloquent\Model<DbtMoCommentField
         ?\Illuminate\Database\Eloquent\Relations\MorphTo<
             DbtMoCommentFields,
             DbtMoComment,
+            DbtMoCommentRelations,
             DbtMoCommentQuery,
             int,
             DbtMoCommentCommentable,
@@ -1046,6 +1050,13 @@ class DbtMoComment extends \Illuminate\Database\Eloquent\Model<DbtMoCommentField
         return $this;
     }
 
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtMoCommentRelations, T> $label,
+    ): T {
+        return DbtMoCommentRelations::valueOf($label);
+    }
+
     public function createReplies(
         DbtMoCommentCommentableInsert $child,
     ): Awaitable<int> {
@@ -1066,6 +1077,7 @@ class DbtMoComment extends \Illuminate\Database\Eloquent\Model<DbtMoCommentField
     ): \Illuminate\Database\Eloquent\Relations\MorphMany<
         DbtMoCommentFields,
         DbtMoComment,
+        DbtMoCommentRelations,
         DbtMoComment,
         DbtMoCommentQuery,
         ?int,
@@ -1074,6 +1086,7 @@ class DbtMoComment extends \Illuminate\Database\Eloquent\Model<DbtMoCommentField
         return $this->morphMany<
             DbtMoCommentFields,
             DbtMoComment,
+            DbtMoCommentRelations,
             DbtMoCommentQuery,
             ?int,
             DbtMoCommentCommentableCreateAttributes,
@@ -1108,8 +1121,11 @@ class DbtMoComment extends \Illuminate\Database\Eloquent\Model<DbtMoCommentField
     public static async function loadReplies(
         Hacklar\Executor $db,
         vec<DbtMoComment> $parents,
-        ?Hacklar\EagerConstraint<DbtMoCommentFields, DbtMoComment> $constraint =
-            null,
+        ?Hacklar\EagerConstraint<
+            DbtMoCommentFields,
+            DbtMoComment,
+            DbtMoCommentRelations,
+        > $constraint = null,
     ): Awaitable<dict<int, vec<DbtMoComment>>> {
         $query = DbtMoComment::query($db);
         if ($constraint is nonnull)

@@ -7,10 +7,12 @@ final class DbtTsUserCreatedQuery
     extends \Illuminate\Database\Eloquent\Builder<
         DbtTsUserCreatedFields,
         DbtTsUserCreated,
+        DbtTsUserCreatedRelations,
     >
     implements \HackCompat\Database\RowWrites<
         DbtTsUserCreatedFields,
         DbtTsUserCreated,
+        DbtTsUserCreatedRelations,
         DbtTsUserCreatedInsert,
         DbtTsUserCreatedUpdate,
     > {
@@ -68,6 +70,12 @@ final class DbtTsUserCreatedQuery
         \HH\EnumClass\Label<DbtTsUserCreatedFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtTsUserCreatedFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtTsUserCreatedRelations, T> $label,
+    ): T {
+        return DbtTsUserCreatedRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

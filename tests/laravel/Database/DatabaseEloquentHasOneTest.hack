@@ -31,12 +31,8 @@ final class DatabaseEloquentHasOneTest extends TestCase {
         $models = $relation->initRelation(vec[$model], 'contract');
 
         self::assertSame(vec[$model], $models);
-        self::assertTrue(
-            $model->relationLoaded(Models\RelUserRelations::contract),
-        );
-        self::assertNull(
-            $model->getRelation(Models\RelUserRelations::contract),
-        );
+        self::assertTrue($model->relationLoaded(#contract));
+        self::assertNull($model->getRelation(#contract));
     }
 
     public async function testEagerConstraintsAreProperlyAdded(
@@ -73,17 +69,15 @@ final class DatabaseEloquentHasOneTest extends TestCase {
 
         self::assertSame(
             1,
-            $models[0]->getRelation(Models\RelUserRelations::contract)
+            $models[0]->getRelation(#contract)
                 ?->user_id,
         );
         self::assertSame(
             2,
-            $models[1]->getRelation(Models\RelUserRelations::contract)
+            $models[1]->getRelation(#contract)
                 ?->user_id,
         );
-        self::assertFalse(
-            $models[2]->relationLoaded(Models\RelUserRelations::contract),
-        );
+        self::assertFalse($models[2]->relationLoaded(#contract));
     }
 
     private static function user(

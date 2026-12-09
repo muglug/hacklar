@@ -8,11 +8,13 @@ enum class DbtTcofParentRelations: Hacklar\NamedRelation<DbtTcofParent> {
         DbtTcofParent,
         DbtTcofChildFields,
         DbtTcofChild,
+        DbtTcofChildRelations,
         vec<DbtTcofChild>,
     > children = new Hacklar\AggregateRelationLabel<
         DbtTcofParent,
         DbtTcofChildFields,
         DbtTcofChild,
+        DbtTcofChildRelations,
         vec<DbtTcofChild>,
     >(
         'children',
@@ -27,11 +29,11 @@ enum class DbtTcofParentRelations: Hacklar\NamedRelation<DbtTcofParent> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==>
             \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as DbtTcofChild),
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
         ($db)[defaults] ==> DbtTcofChild::query($db),
         'id',
         'pivot_id',

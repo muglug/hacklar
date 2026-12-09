@@ -351,9 +351,14 @@ final class Blueprint {
     }
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function dropForeignIdFor<TFields, TInsert, TUpdate, TModel>(
-        \Illuminate\Database\Eloquent\Model<TFields, TInsert, TUpdate, TModel>
-            $model,
+    public function dropForeignIdFor<TFields, TInsert, TUpdate, TModel, TRelations>(
+        \Illuminate\Database\Eloquent\Model<
+            TFields,
+            TInsert,
+            TUpdate,
+            TModel,
+            TRelations,
+        > $model,
         ?string $column = null,
     ): SchemaCommand {
         return $this->dropColumn($column ?? $model->getForeignKey());
@@ -365,9 +370,15 @@ final class Blueprint {
         TInsert,
         TUpdate,
         TModel,
+        TRelations,
     >(
-        \Illuminate\Database\Eloquent\Model<TFields, TInsert, TUpdate, TModel>
-            $model,
+        \Illuminate\Database\Eloquent\Model<
+            TFields,
+            TInsert,
+            TUpdate,
+            TModel,
+            TRelations,
+        > $model,
         ?string $column = null,
     ): SchemaCommand {
         return
@@ -704,9 +715,14 @@ final class Blueprint {
      * integer keys, otherwise a UUID (this port has no HasUlids trait).
      */
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function foreignIdFor<TFields, TInsert, TUpdate, TModel>(
-        \Illuminate\Database\Eloquent\Model<TFields, TInsert, TUpdate, TModel>
-            $model,
+    public function foreignIdFor<TFields, TInsert, TUpdate, TModel, TRelations>(
+        \Illuminate\Database\Eloquent\Model<
+            TFields,
+            TInsert,
+            TUpdate,
+            TModel,
+            TRelations,
+        > $model,
         ?string $column = null,
     ): ForeignIdColumnDefinition {
         $column ??= $model->getForeignKey();
@@ -718,9 +734,14 @@ final class Blueprint {
     }
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function foreignUuidFor<TFields, TInsert, TUpdate, TModel>(
-        \Illuminate\Database\Eloquent\Model<TFields, TInsert, TUpdate, TModel>
-            $model,
+    public function foreignUuidFor<TFields, TInsert, TUpdate, TModel, TRelations>(
+        \Illuminate\Database\Eloquent\Model<
+            TFields,
+            TInsert,
+            TUpdate,
+            TModel,
+            TRelations,
+        > $model,
         ?string $column = null,
     ): ForeignIdColumnDefinition {
         return $this->foreignUuid($column ?? $model->getForeignKey())
@@ -729,9 +750,14 @@ final class Blueprint {
     }
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function foreignUlidFor<TFields, TInsert, TUpdate, TModel>(
-        \Illuminate\Database\Eloquent\Model<TFields, TInsert, TUpdate, TModel>
-            $model,
+    public function foreignUlidFor<TFields, TInsert, TUpdate, TModel, TRelations>(
+        \Illuminate\Database\Eloquent\Model<
+            TFields,
+            TInsert,
+            TUpdate,
+            TModel,
+            TRelations,
+        > $model,
         ?string $column = null,
     ): ForeignIdColumnDefinition {
         return $this->foreignUlid($column ?? $model->getForeignKey())

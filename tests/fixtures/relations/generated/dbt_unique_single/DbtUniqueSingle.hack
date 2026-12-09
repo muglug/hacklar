@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtUniqueSingle extends \Illuminate\Database\Eloquent\Model<DbtUniqueSingleFields, DbtUniqueSingleInsert, DbtUniqueSingleUpdate, DbtUniqueSingle> {
+class DbtUniqueSingle extends \Illuminate\Database\Eloquent\Model<DbtUniqueSingleFields, DbtUniqueSingleInsert, DbtUniqueSingleUpdate, DbtUniqueSingle, DbtUniqueSingleRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtUniqueSingle>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -123,6 +123,7 @@ class DbtUniqueSingle extends \Illuminate\Database\Eloquent\Model<DbtUniqueSingl
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtUniqueSingleFields,
             DbtUniqueSingle,
+            DbtUniqueSingleRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -132,6 +133,7 @@ class DbtUniqueSingle extends \Illuminate\Database\Eloquent\Model<DbtUniqueSingl
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtUniqueSingleFields,
             DbtUniqueSingle,
+            DbtUniqueSingleRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -142,6 +144,7 @@ class DbtUniqueSingle extends \Illuminate\Database\Eloquent\Model<DbtUniqueSingl
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtUniqueSingleFields,
             DbtUniqueSingle,
+            DbtUniqueSingleRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -163,6 +166,7 @@ class DbtUniqueSingle extends \Illuminate\Database\Eloquent\Model<DbtUniqueSingl
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtUniqueSingleFields,
             DbtUniqueSingle,
+            DbtUniqueSingleRelations,
         > $scope,
     ): DbtUniqueSingleQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -516,5 +520,12 @@ class DbtUniqueSingle extends \Illuminate\Database\Eloquent\Model<DbtUniqueSingl
     <<__Override>>
     protected function modelForRelations(): DbtUniqueSingle {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtUniqueSingleRelations, T> $label,
+    ): T {
+        return DbtUniqueSingleRelations::valueOf($label);
     }
 }

@@ -8,11 +8,13 @@ enum class DbtLazyTwoRelations: Hacklar\NamedRelation<DbtLazyTwo> {
         DbtLazyTwo,
         DbtLazyOneFields,
         DbtLazyOne,
+        DbtLazyOneRelations,
         ?DbtLazyOne,
     > one = new Hacklar\AggregateRelationLabel<
         DbtLazyTwo,
         DbtLazyOneFields,
         DbtLazyOne,
+        DbtLazyOneRelations,
         ?DbtLazyOne,
     >(
         'one',
@@ -26,11 +28,11 @@ enum class DbtLazyTwoRelations: Hacklar\NamedRelation<DbtLazyTwo> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==> $value as ?DbtLazyOne,
         ($model, $relation)[defaults] ==> {
-            $related = $model->getRelation($relation);
+            $related = $model->relationValue($relation);
             return $related is null ? vec[] : vec[$related];
         },
         ($db)[defaults] ==> DbtLazyOne::query($db),

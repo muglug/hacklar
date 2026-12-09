@@ -7,10 +7,12 @@ final class DbtExTaggableQuery
     extends \Illuminate\Database\Eloquent\Builder<
         DbtExTaggableFields,
         DbtExTaggable,
+        DbtExTaggableRelations,
     >
     implements \HackCompat\Database\RowWrites<
         DbtExTaggableFields,
         DbtExTaggable,
+        DbtExTaggableRelations,
         DbtExTaggableInsert,
         DbtExTaggableUpdate,
     > {
@@ -71,6 +73,12 @@ final class DbtExTaggableQuery
         \HH\EnumClass\Label<DbtExTaggableFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtExTaggableFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtExTaggableRelations, T> $label,
+    ): T {
+        return DbtExTaggableRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

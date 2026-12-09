@@ -7,10 +7,12 @@ final class DbtUniqueSingleQuery
     extends \Illuminate\Database\Eloquent\Builder<
         DbtUniqueSingleFields,
         DbtUniqueSingle,
+        DbtUniqueSingleRelations,
     >
     implements \HackCompat\Database\RowWrites<
         DbtUniqueSingleFields,
         DbtUniqueSingle,
+        DbtUniqueSingleRelations,
         DbtUniqueSingleInsert,
         DbtUniqueSingleUpdate,
     > {
@@ -68,6 +70,12 @@ final class DbtUniqueSingleQuery
         \HH\EnumClass\Label<DbtUniqueSingleFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtUniqueSingleFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtUniqueSingleRelations, T> $label,
+    ): T {
+        return DbtUniqueSingleRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

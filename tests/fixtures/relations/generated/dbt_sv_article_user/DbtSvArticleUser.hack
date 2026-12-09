@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtSvArticleUser extends \Illuminate\Database\Eloquent\Relations\Pivot<DbtSvArticleUserFields, DbtSvArticleUserInsert, DbtSvArticleUserUpdate, DbtSvArticleUser> {
+class DbtSvArticleUser extends \Illuminate\Database\Eloquent\Relations\Pivot<DbtSvArticleUserFields, DbtSvArticleUserInsert, DbtSvArticleUserUpdate, DbtSvArticleUser, DbtSvArticleUserRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtSvArticleUser>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -114,6 +114,7 @@ class DbtSvArticleUser extends \Illuminate\Database\Eloquent\Relations\Pivot<Dbt
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtSvArticleUserFields,
             DbtSvArticleUser,
+            DbtSvArticleUserRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -123,6 +124,7 @@ class DbtSvArticleUser extends \Illuminate\Database\Eloquent\Relations\Pivot<Dbt
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtSvArticleUserFields,
             DbtSvArticleUser,
+            DbtSvArticleUserRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -133,6 +135,7 @@ class DbtSvArticleUser extends \Illuminate\Database\Eloquent\Relations\Pivot<Dbt
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtSvArticleUserFields,
             DbtSvArticleUser,
+            DbtSvArticleUserRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -154,6 +157,7 @@ class DbtSvArticleUser extends \Illuminate\Database\Eloquent\Relations\Pivot<Dbt
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtSvArticleUserFields,
             DbtSvArticleUser,
+            DbtSvArticleUserRelations,
         > $scope,
     ): DbtSvArticleUserQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -553,5 +557,12 @@ class DbtSvArticleUser extends \Illuminate\Database\Eloquent\Relations\Pivot<Dbt
     <<__Override>>
     protected function modelForRelations(): DbtSvArticleUser {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtSvArticleUserRelations, T> $label,
+    ): T {
+        return DbtSvArticleUserRelations::valueOf($label);
     }
 }

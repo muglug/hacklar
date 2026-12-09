@@ -12,7 +12,7 @@ use type Illuminate\Database\Connection;
  * Hack-forced differences:
  * - The users and posts are the relation fixtures RelUser and RelPost over
  *   an in-memory SQLite database; a constrained eager load is
- *   RelUserRelations::posts->constrain(...), Laravel's
+ *   RelUser::relation(#posts)->constrain(...), Laravel's
  *   with(['posts' => fn($query) => ...]), whose callback gets the related
  *   query, not the relation.
  * - The posts have no timestamps, so latest() orders by the key.
@@ -29,23 +29,25 @@ use type Illuminate\Database\Connection;
 final class EloquentEagerLoadingLimitTest extends TestCase {
     public async function testHasMany(): Awaitable<void> {
         $db = await self::seeded();
-        $posts = Models\RelUserRelations::posts;
+        $posts = Models\RelUser::relation(#posts);
         $users = await Models\RelUser::query($db)
-            ->with($posts->constrain($query ==> $query->latest(#id)->limit(2)))
+            ->withEager(
+                $posts->constrain($query ==> $query->latest(#id)->limit(2)),
+            )
             ->orderBy(#id)
             ->get();
 
         self::assertSame(
             vec[3, 2],
-            Vec\map($users[0]->getRelation($posts), $post ==> $post->id),
+            Vec\map($users[0]->getRelation(#posts), $post ==> $post->id),
         );
         self::assertSame(
             vec[6, 5],
-            Vec\map($users[1]->getRelation($posts), $post ==> $post->id),
+            Vec\map($users[1]->getRelation(#posts), $post ==> $post->id),
         );
         self::assertFalse(
             \HH\Lib\C\contains_key(
-                $users[0]->getRelation($posts)[0]->getAttributes(),
+                $users[0]->getRelation(#posts)[0]->getAttributes(),
                 'laravel_row',
             ),
         );
@@ -53,9 +55,9 @@ final class EloquentEagerLoadingLimitTest extends TestCase {
 
     public async function testHasManyWithOffset(): Awaitable<void> {
         $db = await self::seeded();
-        $posts = Models\RelUserRelations::posts;
+        $posts = Models\RelUser::relation(#posts);
         $users = await Models\RelUser::query($db)
-            ->with(
+            ->withEager(
                 $posts->constrain(
                     $query ==> $query->latest(#id)->limit(2)->offset(1),
                 ),
@@ -65,11 +67,11 @@ final class EloquentEagerLoadingLimitTest extends TestCase {
 
         self::assertSame(
             vec[2, 1],
-            Vec\map($users[0]->getRelation($posts), $post ==> $post->id),
+            Vec\map($users[0]->getRelation(#posts), $post ==> $post->id),
         );
         self::assertSame(
             vec[5, 4],
-            Vec\map($users[1]->getRelation($posts), $post ==> $post->id),
+            Vec\map($users[1]->getRelation(#posts), $post ==> $post->id),
         );
     }
 

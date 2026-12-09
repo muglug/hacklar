@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtClmPost extends \Illuminate\Database\Eloquent\Model<DbtClmPostFields, DbtClmPostInsert, DbtClmPostUpdate, DbtClmPost> {
+class DbtClmPost extends \Illuminate\Database\Eloquent\Model<DbtClmPostFields, DbtClmPostInsert, DbtClmPostUpdate, DbtClmPost, DbtClmPostRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtClmPost>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -117,13 +117,21 @@ class DbtClmPost extends \Illuminate\Database\Eloquent\Model<DbtClmPostFields, D
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtClmPostFields, DbtClmPost>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtClmPostFields,
+            DbtClmPost,
+            DbtClmPostRelations,
+        >,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtClmPostFields, DbtClmPost>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtClmPostFields,
+            DbtClmPost,
+            DbtClmPostRelations,
+        >,
     >> {
         return static::$globalScopes;
     }
@@ -133,6 +141,7 @@ class DbtClmPost extends \Illuminate\Database\Eloquent\Model<DbtClmPostFields, D
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtClmPostFields,
             DbtClmPost,
+            DbtClmPostRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -154,6 +163,7 @@ class DbtClmPost extends \Illuminate\Database\Eloquent\Model<DbtClmPostFields, D
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtClmPostFields,
             DbtClmPost,
+            DbtClmPostRelations,
         > $scope,
     ): DbtClmPostQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -521,9 +531,17 @@ class DbtClmPost extends \Illuminate\Database\Eloquent\Model<DbtClmPostFields, D
         return $this;
     }
 
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtClmPostRelations, T> $label,
+    ): T {
+        return DbtClmPostRelations::valueOf($label);
+    }
+
     public function user(): \Illuminate\Database\Eloquent\Relations\BelongsTo<
         DbtClmUserFields,
         DbtClmUser,
+        DbtClmUserRelations,
         DbtClmPost,
         DbtClmUserQuery,
         int,
@@ -531,6 +549,7 @@ class DbtClmPost extends \Illuminate\Database\Eloquent\Model<DbtClmPostFields, D
         return $this->belongsTo<
             DbtClmUserFields,
             DbtClmUser,
+            DbtClmUserRelations,
             DbtClmUserQuery,
             int,
         >(
@@ -547,7 +566,7 @@ class DbtClmPost extends \Illuminate\Database\Eloquent\Model<DbtClmPostFields, D
                     'A required foreign key cannot be dissociated',
                 );
                 $this->setAttribute(#user_id, $owner->getAttribute(#id));
-                $this->setRelation(DbtClmPostRelations::user, $owner);
+                $this->setRelation(#user, $owner);
             },
         );
     }
@@ -555,8 +574,11 @@ class DbtClmPost extends \Illuminate\Database\Eloquent\Model<DbtClmPostFields, D
     public static async function loadUser(
         Hacklar\Executor $db,
         vec<DbtClmPost> $parents,
-        ?Hacklar\EagerConstraint<DbtClmUserFields, DbtClmUser> $constraint =
-            null,
+        ?Hacklar\EagerConstraint<
+            DbtClmUserFields,
+            DbtClmUser,
+            DbtClmUserRelations,
+        > $constraint = null,
     ): Awaitable<dict<int, ?DbtClmUser>> {
         $query = DbtClmUser::query($db);
         if ($constraint is nonnull) $query = $query->callScope($constraint);
@@ -578,6 +600,7 @@ class DbtClmPost extends \Illuminate\Database\Eloquent\Model<DbtClmPostFields, D
     public function comments(): \Illuminate\Database\Eloquent\Relations\HasMany<
         DbtClmCommentFields,
         DbtClmComment,
+        DbtClmCommentRelations,
         DbtClmPost,
         DbtClmCommentQuery,
         int,
@@ -586,6 +609,7 @@ class DbtClmPost extends \Illuminate\Database\Eloquent\Model<DbtClmPostFields, D
         return $this->hasMany<
             DbtClmCommentFields,
             DbtClmComment,
+            DbtClmCommentRelations,
             DbtClmCommentQuery,
             int,
             DbtClmCommentPostIdCreateAttributes,
@@ -617,8 +641,11 @@ class DbtClmPost extends \Illuminate\Database\Eloquent\Model<DbtClmPostFields, D
     public static async function loadComments(
         Hacklar\Executor $db,
         vec<DbtClmPost> $parents,
-        ?Hacklar\EagerConstraint<DbtClmCommentFields, DbtClmComment>
-            $constraint = null,
+        ?Hacklar\EagerConstraint<
+            DbtClmCommentFields,
+            DbtClmComment,
+            DbtClmCommentRelations,
+        > $constraint = null,
     ): Awaitable<dict<int, vec<DbtClmComment>>> {
         $query = DbtClmComment::query($db);
         if ($constraint is nonnull)
@@ -666,6 +693,7 @@ class DbtClmPost extends \Illuminate\Database\Eloquent\Model<DbtClmPostFields, D
     ): \Illuminate\Database\Eloquent\Relations\HasOne<
         DbtClmPostRelationFields,
         DbtClmPostRelation,
+        DbtClmPostRelationRelations,
         DbtClmPost,
         DbtClmPostRelationQuery,
         int,
@@ -674,6 +702,7 @@ class DbtClmPost extends \Illuminate\Database\Eloquent\Model<DbtClmPostFields, D
         return $this->hasOne<
             DbtClmPostRelationFields,
             DbtClmPostRelation,
+            DbtClmPostRelationRelations,
             DbtClmPostRelationQuery,
             int,
             DbtClmPostRelationPostIdCreateAttributes,
@@ -705,8 +734,11 @@ class DbtClmPost extends \Illuminate\Database\Eloquent\Model<DbtClmPostFields, D
     public static async function loadPostRelation(
         Hacklar\Executor $db,
         vec<DbtClmPost> $parents,
-        ?Hacklar\EagerConstraint<DbtClmPostRelationFields, DbtClmPostRelation>
-            $constraint = null,
+        ?Hacklar\EagerConstraint<
+            DbtClmPostRelationFields,
+            DbtClmPostRelation,
+            DbtClmPostRelationRelations,
+        > $constraint = null,
     ): Awaitable<dict<int, ?DbtClmPostRelation>> {
         $query = DbtClmPostRelation::query($db);
         if ($constraint is nonnull) $query = $query->callScope($constraint);
@@ -745,6 +777,7 @@ class DbtClmPost extends \Illuminate\Database\Eloquent\Model<DbtClmPostFields, D
     ): \Illuminate\Database\Eloquent\Relations\MorphMany<
         DbtClmImageFields,
         DbtClmImage,
+        DbtClmImageRelations,
         DbtClmPost,
         DbtClmImageQuery,
         int,
@@ -753,6 +786,7 @@ class DbtClmPost extends \Illuminate\Database\Eloquent\Model<DbtClmPostFields, D
         return $this->morphMany<
             DbtClmImageFields,
             DbtClmImage,
+            DbtClmImageRelations,
             DbtClmImageQuery,
             int,
             DbtClmImageImageableCreateAttributes,
@@ -787,8 +821,11 @@ class DbtClmPost extends \Illuminate\Database\Eloquent\Model<DbtClmPostFields, D
     public static async function loadImages(
         Hacklar\Executor $db,
         vec<DbtClmPost> $parents,
-        ?Hacklar\EagerConstraint<DbtClmImageFields, DbtClmImage> $constraint =
-            null,
+        ?Hacklar\EagerConstraint<
+            DbtClmImageFields,
+            DbtClmImage,
+            DbtClmImageRelations,
+        > $constraint = null,
     ): Awaitable<dict<int, vec<DbtClmImage>>> {
         $query = DbtClmImage::query($db);
         if (

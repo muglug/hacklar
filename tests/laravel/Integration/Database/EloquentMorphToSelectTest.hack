@@ -23,7 +23,7 @@ final class EloquentMorphToSelectTest extends TestCase {
     public async function testSelect(): Awaitable<void> {
         $db = await self::seed();
         $comments = await Models\DbtMoComment::query($db)
-            ->with(self::constrained($q ==> $q->select(#id)))
+            ->withEager(self::constrained($q ==> $q->select(#id)))
             ->get();
 
         self::assertEquals(dict['id' => '1'], self::attributes($comments[0]));
@@ -32,7 +32,7 @@ final class EloquentMorphToSelectTest extends TestCase {
     public async function testSelectRaw(): Awaitable<void> {
         $db = await self::seed();
         $comments = await Models\DbtMoComment::query($db)
-            ->with(self::constrained($q ==> $q->selectRaw(Sql::raw('id'))))
+            ->withEager(self::constrained($q ==> $q->selectRaw(Sql::raw('id'))))
             ->get();
 
         self::assertEquals(dict['id' => '1'], self::attributes($comments[0]));
@@ -41,7 +41,7 @@ final class EloquentMorphToSelectTest extends TestCase {
     public async function testSelectSub(): Awaitable<void> {
         $db = await self::seed();
         $comments = await Models\DbtMoComment::query($db)
-            ->with(self::constrained(
+            ->withEager(self::constrained(
                 $q ==> $q->selectSub(
                     Models\DbtMoPost::query($db)->select(#id)->getQuery(),
                     'id',
@@ -55,7 +55,7 @@ final class EloquentMorphToSelectTest extends TestCase {
     public async function testAddSelect(): Awaitable<void> {
         $db = await self::seed();
         $comments = await Models\DbtMoComment::query($db)
-            ->with(self::constrained($q ==> $q->addSelect(#id)))
+            ->withEager(self::constrained($q ==> $q->addSelect(#id)))
             ->get();
 
         self::assertEquals(dict['id' => '1'], self::attributes($comments[0]));
@@ -78,7 +78,7 @@ final class EloquentMorphToSelectTest extends TestCase {
     private static function constrained(
         (function(Models\DbtMoPostQuery): mixed) $callback,
     ): \Hacklar\EagerLoad<Models\DbtMoComment> {
-        return Models\DbtMoCommentRelations::commentable->constrain(shape(
+        return Models\DbtMoComment::relation(#commentable)->constrain(shape(
             'post' => $callback,
         ));
     }
@@ -86,9 +86,8 @@ final class EloquentMorphToSelectTest extends TestCase {
     private static function attributes(
         Models\DbtMoComment $comment,
     ): ?\HackCompat\RawRow {
-        return morph_post(
-            $comment->getRelation(Models\DbtMoCommentRelations::commentable),
-        )?->getAttributes();
+        return
+            morph_post($comment->getRelation(#commentable))?->getAttributes();
     }
 
     private static async function seed(): Awaitable<Connection> {

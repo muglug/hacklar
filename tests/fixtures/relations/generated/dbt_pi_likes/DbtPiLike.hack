@@ -9,7 +9,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\Unguarded(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtPiLike extends \Illuminate\Database\Eloquent\Model<DbtPiLikeFields, DbtPiLikeInsert, DbtPiLikeUpdate, DbtPiLike> {
+class DbtPiLike extends \Illuminate\Database\Eloquent\Model<DbtPiLikeFields, DbtPiLikeInsert, DbtPiLikeUpdate, DbtPiLike, DbtPiLikeRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtPiLike>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -146,13 +146,21 @@ class DbtPiLike extends \Illuminate\Database\Eloquent\Model<DbtPiLikeFields, Dbt
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtPiLikeFields, DbtPiLike>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtPiLikeFields,
+            DbtPiLike,
+            DbtPiLikeRelations,
+        >,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtPiLikeFields, DbtPiLike>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtPiLikeFields,
+            DbtPiLike,
+            DbtPiLikeRelations,
+        >,
     >> {
         return static::$globalScopes;
     }
@@ -162,6 +170,7 @@ class DbtPiLike extends \Illuminate\Database\Eloquent\Model<DbtPiLikeFields, Dbt
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtPiLikeFields,
             DbtPiLike,
+            DbtPiLikeRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -180,8 +189,11 @@ class DbtPiLike extends \Illuminate\Database\Eloquent\Model<DbtPiLikeFields, Dbt
     }
 
     public function newQueryWithoutScope(
-        \Illuminate\Database\Eloquent\GlobalScopeKey<DbtPiLikeFields, DbtPiLike>
-            $scope,
+        \Illuminate\Database\Eloquent\GlobalScopeKey<
+            DbtPiLikeFields,
+            DbtPiLike,
+            DbtPiLikeRelations,
+        > $scope,
     ): DbtPiLikeQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
     }
@@ -596,6 +608,7 @@ class DbtPiLike extends \Illuminate\Database\Eloquent\Model<DbtPiLikeFields, Dbt
         ?\Illuminate\Database\Eloquent\Relations\MorphTo<
             DbtPiLikeFields,
             DbtPiLike,
+            DbtPiLikeRelations,
             DbtPiLikeQuery,
             int,
             DbtPiLikeLikeable,
@@ -660,6 +673,7 @@ class DbtPiLike extends \Illuminate\Database\Eloquent\Model<DbtPiLikeFields, Dbt
     ): \Illuminate\Database\Eloquent\Relations\MorphTo<
         DbtPiLikeFields,
         DbtPiLike,
+        DbtPiLikeRelations,
         DbtPiLikeQuery,
         int,
         DbtPiLikeLikeable,
@@ -698,7 +712,7 @@ class DbtPiLike extends \Illuminate\Database\Eloquent\Model<DbtPiLikeFields, Dbt
                 $relation,
             ),
             ($model, $target) ==> {
-                $model->setRelation(DbtPiLikeRelations::likeable, $target);
+                $model->setRelation(#likeable, $target);
             },
             $type ==> self::createLikeableModel($this->getConnection(), $type),
             $target ==> $this->assignLikeableTarget($target),
@@ -736,7 +750,7 @@ class DbtPiLike extends \Illuminate\Database\Eloquent\Model<DbtPiLikeFields, Dbt
         list($type, $id) = self::likeableKeys($target);
         $this->setAttribute(#likeable_type, $type);
         $this->setAttribute(#likeable_id, $id);
-        $this->setRelation(DbtPiLikeRelations::likeable, $target);
+        $this->setRelation(#likeable, $target);
     }
 
     public static async function loadLikeable(
@@ -764,6 +778,7 @@ class DbtPiLike extends \Illuminate\Database\Eloquent\Model<DbtPiLikeFields, Dbt
         ?\Illuminate\Database\Eloquent\Relations\MorphTo<
             DbtPiLikeFields,
             DbtPiLike,
+            DbtPiLikeRelations,
             DbtPiLikeQuery,
             int,
             DbtPiLikeLikeable,
@@ -929,6 +944,13 @@ class DbtPiLike extends \Illuminate\Database\Eloquent\Model<DbtPiLikeFields, Dbt
     <<__Override>>
     protected function modelForRelations(): DbtPiLike {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtPiLikeRelations, T> $label,
+    ): T {
+        return DbtPiLikeRelations::valueOf($label);
     }
 
     <<__Override>>

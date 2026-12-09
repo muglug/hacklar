@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtWaTag extends \Illuminate\Database\Eloquent\Model<DbtWaTagFields, DbtWaTagInsert, DbtWaTagUpdate, DbtWaTag> {
+class DbtWaTag extends \Illuminate\Database\Eloquent\Model<DbtWaTagFields, DbtWaTagInsert, DbtWaTagUpdate, DbtWaTag, DbtWaTagRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtWaTag>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -118,23 +118,32 @@ class DbtWaTag extends \Illuminate\Database\Eloquent\Model<DbtWaTagFields, DbtWa
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtWaTagFields, DbtWaTag>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtWaTagFields,
+            DbtWaTag,
+            DbtWaTagRelations,
+        >,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtWaTagFields, DbtWaTag>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtWaTagFields,
+            DbtWaTag,
+            DbtWaTagRelations,
+        >,
     >> {
         return static::$globalScopes;
     }
 
     <<__Override>>
     public static function setAllGlobalScopes(
-        dict<string, dict<
-            string,
-            \Illuminate\Database\Eloquent\GlobalScope<DbtWaTagFields, DbtWaTag>,
-        >> $scopes,
+        dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
+            DbtWaTagFields,
+            DbtWaTag,
+            DbtWaTagRelations,
+        >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
     }
@@ -152,8 +161,11 @@ class DbtWaTag extends \Illuminate\Database\Eloquent\Model<DbtWaTagFields, DbtWa
     }
 
     public function newQueryWithoutScope(
-        \Illuminate\Database\Eloquent\GlobalScopeKey<DbtWaTagFields, DbtWaTag>
-            $scope,
+        \Illuminate\Database\Eloquent\GlobalScopeKey<
+            DbtWaTagFields,
+            DbtWaTag,
+            DbtWaTagRelations,
+        > $scope,
     ): DbtWaTagQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
     }
@@ -514,10 +526,18 @@ class DbtWaTag extends \Illuminate\Database\Eloquent\Model<DbtWaTagFields, DbtWa
         return $this;
     }
 
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtWaTagRelations, T> $label,
+    ): T {
+        return DbtWaTagRelations::valueOf($label);
+    }
+
     public function morphedPosts(
     ): \Illuminate\Database\Eloquent\Relations\MorphToMany<
         DbtWaPostFields,
         DbtWaPost,
+        DbtWaPostRelations,
         DbtWaTag,
         DbtWaPostQuery,
         int,
@@ -545,7 +565,8 @@ class DbtWaTag extends \Illuminate\Database\Eloquent\Model<DbtWaTagFields, DbtWa
     public static async function loadMorphedPosts(
         Hacklar\Executor $db,
         vec<DbtWaTag> $parents,
-        ?Hacklar\EagerConstraint<DbtWaPostFields, DbtWaPost> $constraint = null,
+        ?Hacklar\EagerConstraint<DbtWaPostFields, DbtWaPost, DbtWaPostRelations>
+            $constraint = null,
     ): Awaitable<dict<int, vec<DbtWaPost>>> {
         $query = DbtWaPost::query($db);
         if ($constraint is nonnull) $query = $query->callScope($constraint);

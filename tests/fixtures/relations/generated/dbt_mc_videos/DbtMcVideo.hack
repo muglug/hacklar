@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtMcVideo extends \Illuminate\Database\Eloquent\Model<DbtMcVideoFields, DbtMcVideoInsert, DbtMcVideoUpdate, DbtMcVideo> {
+class DbtMcVideo extends \Illuminate\Database\Eloquent\Model<DbtMcVideoFields, DbtMcVideoInsert, DbtMcVideoUpdate, DbtMcVideo, DbtMcVideoRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtMcVideo>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -117,13 +117,21 @@ class DbtMcVideo extends \Illuminate\Database\Eloquent\Model<DbtMcVideoFields, D
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtMcVideoFields, DbtMcVideo>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtMcVideoFields,
+            DbtMcVideo,
+            DbtMcVideoRelations,
+        >,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtMcVideoFields, DbtMcVideo>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtMcVideoFields,
+            DbtMcVideo,
+            DbtMcVideoRelations,
+        >,
     >> {
         return static::$globalScopes;
     }
@@ -133,6 +141,7 @@ class DbtMcVideo extends \Illuminate\Database\Eloquent\Model<DbtMcVideoFields, D
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtMcVideoFields,
             DbtMcVideo,
+            DbtMcVideoRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -154,6 +163,7 @@ class DbtMcVideo extends \Illuminate\Database\Eloquent\Model<DbtMcVideoFields, D
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtMcVideoFields,
             DbtMcVideo,
+            DbtMcVideoRelations,
         > $scope,
     ): DbtMcVideoQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -510,5 +520,12 @@ class DbtMcVideo extends \Illuminate\Database\Eloquent\Model<DbtMcVideoFields, D
     <<__Override>>
     protected function modelForRelations(): DbtMcVideo {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtMcVideoRelations, T> $label,
+    ): T {
+        return DbtMcVideoRelations::valueOf($label);
     }
 }

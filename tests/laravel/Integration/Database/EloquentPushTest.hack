@@ -34,16 +34,16 @@ final class EloquentPushTest extends TestCase {
         await $post->tags()->attach($db, keyset[1]);
 
         $user = await Models\RelUser::query($db)
-            ->with(
-                Models\RelUserRelations::posts->with(
-                    Models\RelPostRelations::tags,
+            ->withEager(
+                Models\RelUser::relation(#posts)->with(
+                    Models\RelPost::relation(#tags),
                 ),
             )
             ->firstOrFail();
         $user->email = 'test1@example.com';
-        $post = $user->getRelation(Models\RelUserRelations::posts)[0];
+        $post = $user->getRelation(#posts)[0];
         $post->title = 'Test title 1';
-        $tag = $post->getRelation(Models\RelPostRelations::tags)[0];
+        $tag = $post->getRelation(#tags)[0];
         $tag->name = 'Test tag 1';
         self::assertTrue(await $user->push());
 

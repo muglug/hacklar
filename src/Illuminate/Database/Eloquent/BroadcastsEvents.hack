@@ -23,9 +23,14 @@ use type Illuminate\Broadcasting\{Channel, PendingBroadcast, PrivateChannel};
  * - Broadcasts go through the Broadcast facade, as Laravel's broadcast()
  *   helper resolves the broadcasting factory.
  */
-trait BroadcastsEvents<TFields, TInsert, TUpdate, TModel as BroadcastableModel>
-    implements BroadcastableModel {
-    require extends Model<TFields, TInsert, TUpdate, TModel>;
+trait BroadcastsEvents<
+    TFields,
+    TInsert,
+    TUpdate,
+    TModel as BroadcastableModel,
+    TRelations,
+> implements BroadcastableModel {
+    require extends Model<TFields, TInsert, TUpdate, TModel, TRelations>;
 
     private static keyset<string> $broadcastingBooted = keyset[];
 

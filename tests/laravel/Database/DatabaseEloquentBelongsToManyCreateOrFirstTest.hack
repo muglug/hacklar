@@ -53,6 +53,7 @@ final class DatabaseEloquentBelongsToManyCreateOrFirstTest extends TestCase {
     ): \Illuminate\Database\Eloquent\Relations\BelongsToMany<
         Models\DbtBcofRelatedFields,
         Models\DbtBcofRelated,
+        Models\DbtBcofRelatedRelations,
         Models\DbtBcofSource,
         Models\DbtBcofRelatedQuery,
         int,

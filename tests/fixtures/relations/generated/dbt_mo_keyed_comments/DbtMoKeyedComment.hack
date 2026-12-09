@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtMoKeyedComment extends \Illuminate\Database\Eloquent\Model<DbtMoKeyedCommentFields, DbtMoKeyedCommentInsert, DbtMoKeyedCommentUpdate, DbtMoKeyedComment> {
+class DbtMoKeyedComment extends \Illuminate\Database\Eloquent\Model<DbtMoKeyedCommentFields, DbtMoKeyedCommentInsert, DbtMoKeyedCommentUpdate, DbtMoKeyedComment, DbtMoKeyedCommentRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtMoKeyedComment>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -135,6 +135,7 @@ class DbtMoKeyedComment extends \Illuminate\Database\Eloquent\Model<DbtMoKeyedCo
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtMoKeyedCommentFields,
             DbtMoKeyedComment,
+            DbtMoKeyedCommentRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -144,6 +145,7 @@ class DbtMoKeyedComment extends \Illuminate\Database\Eloquent\Model<DbtMoKeyedCo
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtMoKeyedCommentFields,
             DbtMoKeyedComment,
+            DbtMoKeyedCommentRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -154,6 +156,7 @@ class DbtMoKeyedComment extends \Illuminate\Database\Eloquent\Model<DbtMoKeyedCo
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtMoKeyedCommentFields,
             DbtMoKeyedComment,
+            DbtMoKeyedCommentRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -175,6 +178,7 @@ class DbtMoKeyedComment extends \Illuminate\Database\Eloquent\Model<DbtMoKeyedCo
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtMoKeyedCommentFields,
             DbtMoKeyedComment,
+            DbtMoKeyedCommentRelations,
         > $scope,
     ): DbtMoKeyedCommentQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -558,6 +562,7 @@ class DbtMoKeyedComment extends \Illuminate\Database\Eloquent\Model<DbtMoKeyedCo
         ?\Illuminate\Database\Eloquent\Relations\MorphTo<
             DbtMoKeyedCommentFields,
             DbtMoKeyedComment,
+            DbtMoKeyedCommentRelations,
             DbtMoKeyedCommentQuery,
             string,
             DbtMoKeyedCommentCommentable,
@@ -623,6 +628,7 @@ class DbtMoKeyedComment extends \Illuminate\Database\Eloquent\Model<DbtMoKeyedCo
     ): \Illuminate\Database\Eloquent\Relations\MorphTo<
         DbtMoKeyedCommentFields,
         DbtMoKeyedComment,
+        DbtMoKeyedCommentRelations,
         DbtMoKeyedCommentQuery,
         string,
         DbtMoKeyedCommentCommentable,
@@ -661,10 +667,7 @@ class DbtMoKeyedComment extends \Illuminate\Database\Eloquent\Model<DbtMoKeyedCo
                 $relation,
             ),
             ($model, $target) ==> {
-                $model->setRelation(
-                    DbtMoKeyedCommentRelations::commentable,
-                    $target,
-                );
+                $model->setRelation(#commentable, $target);
             },
             $type ==>
                 self::createCommentableModel($this->getConnection(), $type),
@@ -705,7 +708,7 @@ class DbtMoKeyedComment extends \Illuminate\Database\Eloquent\Model<DbtMoKeyedCo
         list($type, $id) = self::commentableKeys($target);
         $this->setAttribute(#commentable_type, $type);
         $this->setAttribute(#commentable_id, $id);
-        $this->setRelation(DbtMoKeyedCommentRelations::commentable, $target);
+        $this->setRelation(#commentable, $target);
     }
 
     public static async function loadCommentable(
@@ -733,6 +736,7 @@ class DbtMoKeyedComment extends \Illuminate\Database\Eloquent\Model<DbtMoKeyedCo
         ?\Illuminate\Database\Eloquent\Relations\MorphTo<
             DbtMoKeyedCommentFields,
             DbtMoKeyedComment,
+            DbtMoKeyedCommentRelations,
             DbtMoKeyedCommentQuery,
             string,
             DbtMoKeyedCommentCommentable,
@@ -901,6 +905,13 @@ class DbtMoKeyedComment extends \Illuminate\Database\Eloquent\Model<DbtMoKeyedCo
     <<__Override>>
     protected function modelForRelations(): DbtMoKeyedComment {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtMoKeyedCommentRelations, T> $label,
+    ): T {
+        return DbtMoKeyedCommentRelations::valueOf($label);
     }
 
     <<__Override>>

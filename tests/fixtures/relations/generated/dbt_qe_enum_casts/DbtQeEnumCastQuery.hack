@@ -7,10 +7,12 @@ final class DbtQeEnumCastQuery
     extends \Illuminate\Database\Eloquent\Builder<
         DbtQeEnumCastFields,
         DbtQeEnumCast,
+        DbtQeEnumCastRelations,
     >
     implements \HackCompat\Database\RowWrites<
         DbtQeEnumCastFields,
         DbtQeEnumCast,
+        DbtQeEnumCastRelations,
         DbtQeEnumCastInsert,
         DbtQeEnumCastUpdate,
     > {
@@ -69,6 +71,12 @@ final class DbtQeEnumCastQuery
         \HH\EnumClass\Label<DbtQeEnumCastFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtQeEnumCastFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtQeEnumCastRelations, T> $label,
+    ): T {
+        return DbtQeEnumCastRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

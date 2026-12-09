@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtWaPost extends \Illuminate\Database\Eloquent\Model<DbtWaPostFields, DbtWaPostInsert, DbtWaPostUpdate, DbtWaPost> {
+class DbtWaPost extends \Illuminate\Database\Eloquent\Model<DbtWaPostFields, DbtWaPostInsert, DbtWaPostUpdate, DbtWaPost, DbtWaPostRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtWaPost>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -117,13 +117,21 @@ class DbtWaPost extends \Illuminate\Database\Eloquent\Model<DbtWaPostFields, Dbt
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtWaPostFields, DbtWaPost>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtWaPostFields,
+            DbtWaPost,
+            DbtWaPostRelations,
+        >,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtWaPostFields, DbtWaPost>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtWaPostFields,
+            DbtWaPost,
+            DbtWaPostRelations,
+        >,
     >> {
         return static::$globalScopes;
     }
@@ -133,6 +141,7 @@ class DbtWaPost extends \Illuminate\Database\Eloquent\Model<DbtWaPostFields, Dbt
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtWaPostFields,
             DbtWaPost,
+            DbtWaPostRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -151,8 +160,11 @@ class DbtWaPost extends \Illuminate\Database\Eloquent\Model<DbtWaPostFields, Dbt
     }
 
     public function newQueryWithoutScope(
-        \Illuminate\Database\Eloquent\GlobalScopeKey<DbtWaPostFields, DbtWaPost>
-            $scope,
+        \Illuminate\Database\Eloquent\GlobalScopeKey<
+            DbtWaPostFields,
+            DbtWaPost,
+            DbtWaPostRelations,
+        > $scope,
     ): DbtWaPostQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
     }
@@ -505,10 +517,18 @@ class DbtWaPost extends \Illuminate\Database\Eloquent\Model<DbtWaPostFields, Dbt
         return $this;
     }
 
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtWaPostRelations, T> $label,
+    ): T {
+        return DbtWaPostRelations::valueOf($label);
+    }
+
     public function metaTags(
     ): \Illuminate\Database\Eloquent\Relations\BelongsToMany<
         DbtWaTagFields,
         DbtWaTag,
+        DbtWaTagRelations,
         DbtWaPost,
         DbtWaTagQuery,
         int,
@@ -534,7 +554,8 @@ class DbtWaPost extends \Illuminate\Database\Eloquent\Model<DbtWaPostFields, Dbt
     public static async function loadMetaTags(
         Hacklar\Executor $db,
         vec<DbtWaPost> $parents,
-        ?Hacklar\EagerConstraint<DbtWaTagFields, DbtWaTag> $constraint = null,
+        ?Hacklar\EagerConstraint<DbtWaTagFields, DbtWaTag, DbtWaTagRelations>
+            $constraint = null,
     ): Awaitable<dict<int, vec<DbtWaTag>>> {
         $query = DbtWaTag::query($db);
         if ($constraint is nonnull) $query = $query->callScope($constraint);
@@ -573,6 +594,7 @@ class DbtWaPost extends \Illuminate\Database\Eloquent\Model<DbtWaPostFields, Dbt
     ): \Illuminate\Database\Eloquent\Relations\MorphToMany<
         DbtWaTagFields,
         DbtWaTag,
+        DbtWaTagRelations,
         DbtWaPost,
         DbtWaTagQuery,
         int,
@@ -601,7 +623,8 @@ class DbtWaPost extends \Illuminate\Database\Eloquent\Model<DbtWaPostFields, Dbt
     public static async function loadMorphedTags(
         Hacklar\Executor $db,
         vec<DbtWaPost> $parents,
-        ?Hacklar\EagerConstraint<DbtWaTagFields, DbtWaTag> $constraint = null,
+        ?Hacklar\EagerConstraint<DbtWaTagFields, DbtWaTag, DbtWaTagRelations>
+            $constraint = null,
     ): Awaitable<dict<int, vec<DbtWaTag>>> {
         $query = DbtWaTag::query($db);
         if ($constraint is nonnull) $query = $query->callScope($constraint);

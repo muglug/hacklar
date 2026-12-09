@@ -4,10 +4,15 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class RelPostQuery
-    extends \Illuminate\Database\Eloquent\Builder<RelPostFields, RelPost>
+    extends \Illuminate\Database\Eloquent\Builder<
+        RelPostFields,
+        RelPost,
+        RelPostRelations,
+    >
     implements \HackCompat\Database\RowWrites<
         RelPostFields,
         RelPost,
+        RelPostRelations,
         RelPostInsert,
         RelPostUpdate,
     > {
@@ -60,6 +65,12 @@ final class RelPostQuery
         \HH\EnumClass\Label<RelPostFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return RelPostFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<RelPostRelations, T> $label,
+    ): T {
+        return RelPostRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

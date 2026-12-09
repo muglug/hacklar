@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtImmutable extends \Illuminate\Database\Eloquent\Model<DbtImmutableFields, DbtImmutableInsert, DbtImmutableUpdate, DbtImmutable> {
+class DbtImmutable extends \Illuminate\Database\Eloquent\Model<DbtImmutableFields, DbtImmutableInsert, DbtImmutableUpdate, DbtImmutable, DbtImmutableRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtImmutable>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -132,6 +132,7 @@ class DbtImmutable extends \Illuminate\Database\Eloquent\Model<DbtImmutableField
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtImmutableFields,
             DbtImmutable,
+            DbtImmutableRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -141,6 +142,7 @@ class DbtImmutable extends \Illuminate\Database\Eloquent\Model<DbtImmutableField
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtImmutableFields,
             DbtImmutable,
+            DbtImmutableRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -151,6 +153,7 @@ class DbtImmutable extends \Illuminate\Database\Eloquent\Model<DbtImmutableField
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtImmutableFields,
             DbtImmutable,
+            DbtImmutableRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -172,6 +175,7 @@ class DbtImmutable extends \Illuminate\Database\Eloquent\Model<DbtImmutableField
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtImmutableFields,
             DbtImmutable,
+            DbtImmutableRelations,
         > $scope,
     ): DbtImmutableQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -541,5 +545,12 @@ class DbtImmutable extends \Illuminate\Database\Eloquent\Model<DbtImmutableField
     <<__Override>>
     protected function modelForRelations(): DbtImmutable {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtImmutableRelations, T> $label,
+    ): T {
+        return DbtImmutableRelations::valueOf($label);
     }
 }

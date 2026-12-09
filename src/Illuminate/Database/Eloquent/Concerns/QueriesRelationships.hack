@@ -19,15 +19,23 @@ use type Hacklar\{
  * are left out; whereMorphedTo and the whereHasMorph family take the
  * MorphTo relation, the latter with one typed query per morph type.
  */
-trait QueriesRelationships<TFields, TModel> {
+trait QueriesRelationships<TFields, TModel, TRelations> {
     require extends \Illuminate\Database\Query\Builder<TFields>;
 
-    abstract public function with(
+    abstract public function relation<T>(
+        \HH\EnumClass\Label<TRelations, T> $label,
+    ): T;
+
+    abstract public function withEager(
         \Hacklar\EagerLoad<TModel> ...$relations
     ): this;
 
     abstract public function withoutGlobalScope(
-        \Illuminate\Database\Eloquent\GlobalScopeKey<TFields, TModel> $scope,
+        \Illuminate\Database\Eloquent\GlobalScopeKey<
+            TFields,
+            TModel,
+            TRelations,
+        > $scope,
     ): this;
 
     private dict<string, RelationAggregate<TModel, mixed>>
@@ -52,56 +60,85 @@ trait QueriesRelationships<TFields, TModel> {
         return $this;
     }
 
-    public function withCount(AggregateRelation<TModel> ...$relations): this {
+    public function withCount(
+        \HH\EnumClass\Label<TRelations, AggregateRelation<TModel>> ...$relations
+    ): this {
+        $relations =
+            \HH\Lib\Vec\map($relations, $label ==> $this->relation($label));
         return $this->withAggregate(
             ...Vec\map($relations, $relation ==> $relation->count())
         );
     }
 
-    public function withExists(AggregateRelation<TModel> ...$relation): this {
+    public function withExists(
+        \HH\EnumClass\Label<TRelations, AggregateRelation<TModel>> ...$relation
+    ): this {
+        $relation =
+            \HH\Lib\Vec\map($relation, $label ==> $this->relation($label));
         return $this->withAggregate(...Vec\map($relation, $r ==> $r->exists()));
     }
 
     // Rows with at least $count related rows, or with a related row count
     // matching the comparison.
     public function has(
-        AggregateRelation<TModel> $relation,
+        \HH\EnumClass\Label<TRelations, AggregateRelation<TModel>> $relation,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::GTE,
         int $count = 1,
     ): this {
+        $relation = $this->relation($relation);
         return $this->whereRaw(
             $this->relationExistence($relation->count(), $operator, $count),
         );
     }
 
     public function orHas(
-        AggregateRelation<TModel> $relation,
+        \HH\EnumClass\Label<TRelations, AggregateRelation<TModel>> $relation,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::GTE,
         int $count = 1,
     ): this {
+        $relation = $this->relation($relation);
         return $this->orWhereRaw(
             $this->relationExistence($relation->count(), $operator, $count),
         );
     }
 
-    public function doesntHave(AggregateRelation<TModel> $relation): this {
+    public function doesntHave(
+        \HH\EnumClass\Label<TRelations, AggregateRelation<TModel>> $relation,
+    ): this {
         return $this->has($relation, \Hacklar\Comparison::LT, 1);
     }
 
-    public function orDoesntHave(AggregateRelation<TModel> $relation): this {
+    public function orDoesntHave(
+        \HH\EnumClass\Label<TRelations, AggregateRelation<TModel>> $relation,
+    ): this {
         return $this->orHas($relation, \Hacklar\Comparison::LT, 1);
     }
 
     // Rows whose related rows, narrowed by $callback, match the count.
-    public function whereHas<TRelatedFields, TRelated, TResult>(
-        AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
-            $relation,
+    public function whereHas<
+        TRelatedFields,
+        TRelated,
+        TRelatedRelations,
+        TResult,
+    >(
+        \HH\EnumClass\Label<TRelations, AggregateRelationLabel<
+            TModel,
+            TRelatedFields,
+            TRelated,
+            TRelatedRelations,
+            TResult,
+        >> $relation,
         ?(function(
-            \Illuminate\Database\Eloquent\Builder<TRelatedFields, TRelated>,
+            \Illuminate\Database\Eloquent\Builder<
+                TRelatedFields,
+                TRelated,
+                TRelatedRelations,
+            >,
         ): mixed) $callback = null,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::GTE,
         int $count = 1,
     ): this {
+        $relation = $this->relation($relation);
         return $this->whereRaw(
             $this->relationExistence(
                 $relation->count(null, $callback),
@@ -111,15 +148,30 @@ trait QueriesRelationships<TFields, TModel> {
         );
     }
 
-    public function orWhereHas<TRelatedFields, TRelated, TResult>(
-        AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
-            $relation,
+    public function orWhereHas<
+        TRelatedFields,
+        TRelated,
+        TRelatedRelations,
+        TResult,
+    >(
+        \HH\EnumClass\Label<TRelations, AggregateRelationLabel<
+            TModel,
+            TRelatedFields,
+            TRelated,
+            TRelatedRelations,
+            TResult,
+        >> $relation,
         ?(function(
-            \Illuminate\Database\Eloquent\Builder<TRelatedFields, TRelated>,
+            \Illuminate\Database\Eloquent\Builder<
+                TRelatedFields,
+                TRelated,
+                TRelatedRelations,
+            >,
         ): mixed) $callback = null,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::GTE,
         int $count = 1,
     ): this {
+        $relation = $this->relation($relation);
         return $this->orWhereRaw(
             $this->relationExistence(
                 $relation->count(null, $callback),
@@ -132,18 +184,33 @@ trait QueriesRelationships<TFields, TModel> {
     // Laravel's withWhereHas: whereHas() and an eager load of the same
     // relation narrowed by the same callback, so only the matching related
     // models load.
-    public function withWhereHas<TRelatedFields, TRelated, TResult>(
-        AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
-            $relation,
+    public function withWhereHas<
+        TRelatedFields,
+        TRelated,
+        TRelatedRelations,
+        TResult,
+    >(
+        \HH\EnumClass\Label<TRelations, AggregateRelationLabel<
+            TModel,
+            TRelatedFields,
+            TRelated,
+            TRelatedRelations,
+            TResult,
+        >> $relation,
         ?(function(
-            \Illuminate\Database\Eloquent\Builder<TRelatedFields, TRelated>,
+            \Illuminate\Database\Eloquent\Builder<
+                TRelatedFields,
+                TRelated,
+                TRelatedRelations,
+            >,
         ): mixed) $callback = null,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::GTE,
         int $count = 1,
     ): this {
+        $resolved = $this->relation($relation);
         $this->whereHas($relation, $callback, $operator, $count);
-        return $this->with(
-            $callback is null ? $relation : $relation->constrain($callback),
+        return $this->withEager(
+            $callback is null ? $resolved : $resolved->constrain($callback),
         );
     }
 
@@ -152,49 +219,99 @@ trait QueriesRelationships<TFields, TModel> {
     // takes a collection; here the relation label is required and the
     // related model is one model. The match is a related-row existence
     // check, so it also works through pivot and through tables.
-    public function whereBelongsTo<TRelatedFields, TRelated, TResult>(
+    public function whereBelongsTo<
+        TRelatedFields,
+        TRelated,
+        TRelatedRelations,
+        TResult,
+    >(
         TRelated $related,
-        AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
-            $relationshipName,
+        \HH\EnumClass\Label<TRelations, AggregateRelationLabel<
+            TModel,
+            TRelatedFields,
+            TRelated,
+            TRelatedRelations,
+            TResult,
+        >> $relationshipName,
         string $boolean = 'and',
     ): this {
-        $scope = self::relatedKeyScope<TRelatedFields, TRelated>($related);
+        $scope = self::relatedKeyScope<
+            TRelatedFields,
+            TRelated,
+            TRelatedRelations,
+        >($related);
         return $boolean === 'or'
             ? $this->orWhereHas($relationshipName, $scope)
             : $this->whereHas($relationshipName, $scope);
     }
 
-    public function orWhereBelongsTo<TRelatedFields, TRelated, TResult>(
+    public function orWhereBelongsTo<
+        TRelatedFields,
+        TRelated,
+        TRelatedRelations,
+        TResult,
+    >(
         TRelated $related,
-        AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
-            $relationshipName,
+        \HH\EnumClass\Label<TRelations, AggregateRelationLabel<
+            TModel,
+            TRelatedFields,
+            TRelated,
+            TRelatedRelations,
+            TResult,
+        >> $relationshipName,
     ): this {
         return $this->whereBelongsTo($related, $relationshipName, 'or');
     }
 
     // Laravel's whereAttachedTo: rows attached to the related model through
     // a many-to-many relation; the same check as whereBelongsTo().
-    public function whereAttachedTo<TRelatedFields, TRelated, TResult>(
+    public function whereAttachedTo<
+        TRelatedFields,
+        TRelated,
+        TRelatedRelations,
+        TResult,
+    >(
         TRelated $related,
-        AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
-            $relationshipName,
+        \HH\EnumClass\Label<TRelations, AggregateRelationLabel<
+            TModel,
+            TRelatedFields,
+            TRelated,
+            TRelatedRelations,
+            TResult,
+        >> $relationshipName,
         string $boolean = 'and',
     ): this {
         return $this->whereBelongsTo($related, $relationshipName, $boolean);
     }
 
-    public function orWhereAttachedTo<TRelatedFields, TRelated, TResult>(
+    public function orWhereAttachedTo<
+        TRelatedFields,
+        TRelated,
+        TRelatedRelations,
+        TResult,
+    >(
         TRelated $related,
-        AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
-            $relationshipName,
+        \HH\EnumClass\Label<TRelations, AggregateRelationLabel<
+            TModel,
+            TRelatedFields,
+            TRelated,
+            TRelatedRelations,
+            TResult,
+        >> $relationshipName,
     ): this {
         return $this->whereBelongsTo($related, $relationshipName, 'or');
     }
 
-    private static function relatedKeyScope<TRelatedFields, TRelated>(
-        TRelated $related,
-    ): (function(
-        \Illuminate\Database\Eloquent\Builder<TRelatedFields, TRelated>,
+    private static function relatedKeyScope<
+        TRelatedFields,
+        TRelated,
+        TRelatedRelations,
+    >(TRelated $related): (function(
+        \Illuminate\Database\Eloquent\Builder<
+            TRelatedFields,
+            TRelated,
+            TRelatedRelations,
+        >,
     ): mixed) {
         $key = $related is \HackCompat\Database\EloquentModel
             ? $related->getKey()
@@ -204,27 +321,58 @@ trait QueriesRelationships<TFields, TModel> {
                 'The related model must have a primary key value',
             );
         return (
-            \Illuminate\Database\Eloquent\Builder<TRelatedFields, TRelated>
-                $query,
+            \Illuminate\Database\Eloquent\Builder<
+                TRelatedFields,
+                TRelated,
+                TRelatedRelations,
+            > $query,
         ) ==> $query->whereKey($key);
     }
 
-    public function whereDoesntHave<TRelatedFields, TRelated, TResult>(
-        AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
-            $relation,
+    public function whereDoesntHave<
+        TRelatedFields,
+        TRelated,
+        TRelatedRelations,
+        TResult,
+    >(
+        \HH\EnumClass\Label<TRelations, AggregateRelationLabel<
+            TModel,
+            TRelatedFields,
+            TRelated,
+            TRelatedRelations,
+            TResult,
+        >> $relation,
         ?(function(
-            \Illuminate\Database\Eloquent\Builder<TRelatedFields, TRelated>,
+            \Illuminate\Database\Eloquent\Builder<
+                TRelatedFields,
+                TRelated,
+                TRelatedRelations,
+            >,
         ): mixed) $callback = null,
     ): this {
         return
             $this->whereHas($relation, $callback, \Hacklar\Comparison::LT, 1);
     }
 
-    public function orWhereDoesntHave<TRelatedFields, TRelated, TResult>(
-        AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
-            $relation,
+    public function orWhereDoesntHave<
+        TRelatedFields,
+        TRelated,
+        TRelatedRelations,
+        TResult,
+    >(
+        \HH\EnumClass\Label<TRelations, AggregateRelationLabel<
+            TModel,
+            TRelatedFields,
+            TRelated,
+            TRelatedRelations,
+            TResult,
+        >> $relation,
         ?(function(
-            \Illuminate\Database\Eloquent\Builder<TRelatedFields, TRelated>,
+            \Illuminate\Database\Eloquent\Builder<
+                TRelatedFields,
+                TRelated,
+                TRelatedRelations,
+            >,
         ): mixed) $callback = null,
     ): this {
         return
@@ -235,11 +383,17 @@ trait QueriesRelationships<TFields, TModel> {
     public function whereRelation<
         TRelatedFields,
         TRelated,
+        TRelatedRelations,
         TResult,
         T as \HackCompat\Scalar,
     >(
-        AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
-            $relation,
+        \HH\EnumClass\Label<TRelations, AggregateRelationLabel<
+            TModel,
+            TRelatedFields,
+            TRelated,
+            TRelatedRelations,
+            TResult,
+        >> $relation,
         \HH\EnumClass\Label<TRelatedFields, \Hacklar\Column<T>> $column,
         T $value,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
@@ -255,18 +409,25 @@ trait QueriesRelationships<TFields, TModel> {
     public function withWhereRelation<
         TRelatedFields,
         TRelated,
+        TRelatedRelations,
         TResult,
         T as \HackCompat\Scalar,
     >(
-        AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
-            $relation,
+        \HH\EnumClass\Label<TRelations, AggregateRelationLabel<
+            TModel,
+            TRelatedFields,
+            TRelated,
+            TRelatedRelations,
+            TResult,
+        >> $relation,
         \HH\EnumClass\Label<TRelatedFields, \Hacklar\Column<T>> $column,
         T $value,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): this {
+        $resolved = $this->relation($relation);
         $this->whereRelation($relation, $column, $value, $operator);
-        return $this->with(
-            $relation->constrain(
+        return $this->withEager(
+            $resolved->constrain(
                 $query ==> $query->where($column, $value, $operator),
             ),
         );
@@ -275,11 +436,17 @@ trait QueriesRelationships<TFields, TModel> {
     public function orWhereRelation<
         TRelatedFields,
         TRelated,
+        TRelatedRelations,
         TResult,
         T as \HackCompat\Scalar,
     >(
-        AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
-            $relation,
+        \HH\EnumClass\Label<TRelations, AggregateRelationLabel<
+            TModel,
+            TRelatedFields,
+            TRelated,
+            TRelatedRelations,
+            TResult,
+        >> $relation,
         \HH\EnumClass\Label<TRelatedFields, \Hacklar\Column<T>> $column,
         T $value,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
@@ -293,11 +460,17 @@ trait QueriesRelationships<TFields, TModel> {
     public function whereDoesntHaveRelation<
         TRelatedFields,
         TRelated,
+        TRelatedRelations,
         TResult,
         T as \HackCompat\Scalar,
     >(
-        AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
-            $relation,
+        \HH\EnumClass\Label<TRelations, AggregateRelationLabel<
+            TModel,
+            TRelatedFields,
+            TRelated,
+            TRelatedRelations,
+            TResult,
+        >> $relation,
         \HH\EnumClass\Label<TRelatedFields, \Hacklar\Column<T>> $column,
         T $value,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
@@ -311,11 +484,17 @@ trait QueriesRelationships<TFields, TModel> {
     public function orWhereDoesntHaveRelation<
         TRelatedFields,
         TRelated,
+        TRelatedRelations,
         TResult,
         T as \HackCompat\Scalar,
     >(
-        AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
-            $relation,
+        \HH\EnumClass\Label<TRelations, AggregateRelationLabel<
+            TModel,
+            TRelatedFields,
+            TRelated,
+            TRelatedRelations,
+            TResult,
+        >> $relation,
         \HH\EnumClass\Label<TRelatedFields, \Hacklar\Column<T>> $column,
         T $value,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
@@ -601,8 +780,12 @@ trait QueriesRelationships<TFields, TModel> {
 
     // Laravel's mergeConstraintsFrom: the other query's where clauses and
     // removed global scopes.
-    public function mergeConstraintsFrom<TOtherFields, TOther>(
-        \Illuminate\Database\Eloquent\Builder<TOtherFields, TOther> $from,
+    public function mergeConstraintsFrom<TOtherFields, TOther, TOtherRelations>(
+        \Illuminate\Database\Eloquent\Builder<
+            TOtherFields,
+            TOther,
+            TOtherRelations,
+        > $from,
     ): this {
         foreach ($from->removedScopes() as $scope)
             $this->withoutGlobalScope($scope);
@@ -663,42 +846,80 @@ trait QueriesRelationships<TFields, TModel> {
     public function withMin<
         TRelatedFields,
         TRelated,
+        TRelatedRelations,
         TResult,
         T as \HackCompat\Scalar,
     >(
-        AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
-            $relation,
+        \HH\EnumClass\Label<TRelations, AggregateRelationLabel<
+            TModel,
+            TRelatedFields,
+            TRelated,
+            TRelatedRelations,
+            TResult,
+        >> $relation,
         MemberOf<TRelatedFields, \Hacklar\Column<T>> $column,
     ): this {
+        $relation = $this->relation($relation);
         return $this->withAggregate($relation->min($column));
     }
 
     public function withMax<
         TRelatedFields,
         TRelated,
+        TRelatedRelations,
         TResult,
         T as \HackCompat\Scalar,
     >(
-        AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
-            $relation,
+        \HH\EnumClass\Label<TRelations, AggregateRelationLabel<
+            TModel,
+            TRelatedFields,
+            TRelated,
+            TRelatedRelations,
+            TResult,
+        >> $relation,
         MemberOf<TRelatedFields, \Hacklar\Column<T>> $column,
     ): this {
+        $relation = $this->relation($relation);
         return $this->withAggregate($relation->max($column));
     }
 
-    public function withSum<TRelatedFields, TRelated, TResult, T as ?num>(
-        AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
-            $relation,
+    public function withSum<
+        TRelatedFields,
+        TRelated,
+        TRelatedRelations,
+        TResult,
+        T as ?num,
+    >(
+        \HH\EnumClass\Label<TRelations, AggregateRelationLabel<
+            TModel,
+            TRelatedFields,
+            TRelated,
+            TRelatedRelations,
+            TResult,
+        >> $relation,
         MemberOf<TRelatedFields, \Hacklar\Column<T>> $column,
     ): this {
+        $relation = $this->relation($relation);
         return $this->withAggregate($relation->sum($column));
     }
 
-    public function withAvg<TRelatedFields, TRelated, TResult, T as ?num>(
-        AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
-            $relation,
+    public function withAvg<
+        TRelatedFields,
+        TRelated,
+        TRelatedRelations,
+        TResult,
+        T as ?num,
+    >(
+        \HH\EnumClass\Label<TRelations, AggregateRelationLabel<
+            TModel,
+            TRelatedFields,
+            TRelated,
+            TRelatedRelations,
+            TResult,
+        >> $relation,
         MemberOf<TRelatedFields, \Hacklar\Column<T>> $column,
     ): this {
+        $relation = $this->relation($relation);
         return $this->withAggregate($relation->avg($column));
     }
 

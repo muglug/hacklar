@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtClmActivity extends \Illuminate\Database\Eloquent\Model<DbtClmActivityFields, DbtClmActivityInsert, DbtClmActivityUpdate, DbtClmActivity> {
+class DbtClmActivity extends \Illuminate\Database\Eloquent\Model<DbtClmActivityFields, DbtClmActivityInsert, DbtClmActivityUpdate, DbtClmActivity, DbtClmActivityRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtClmActivity>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -135,6 +135,7 @@ class DbtClmActivity extends \Illuminate\Database\Eloquent\Model<DbtClmActivityF
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtClmActivityFields,
             DbtClmActivity,
+            DbtClmActivityRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -144,6 +145,7 @@ class DbtClmActivity extends \Illuminate\Database\Eloquent\Model<DbtClmActivityF
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtClmActivityFields,
             DbtClmActivity,
+            DbtClmActivityRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -154,6 +156,7 @@ class DbtClmActivity extends \Illuminate\Database\Eloquent\Model<DbtClmActivityF
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtClmActivityFields,
             DbtClmActivity,
+            DbtClmActivityRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -175,6 +178,7 @@ class DbtClmActivity extends \Illuminate\Database\Eloquent\Model<DbtClmActivityF
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtClmActivityFields,
             DbtClmActivity,
+            DbtClmActivityRelations,
         > $scope,
     ): DbtClmActivityQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -557,6 +561,7 @@ class DbtClmActivity extends \Illuminate\Database\Eloquent\Model<DbtClmActivityF
         ?\Illuminate\Database\Eloquent\Relations\MorphTo<
             DbtClmActivityFields,
             DbtClmActivity,
+            DbtClmActivityRelations,
             DbtClmActivityQuery,
             int,
             DbtClmActivitySubject,
@@ -622,6 +627,7 @@ class DbtClmActivity extends \Illuminate\Database\Eloquent\Model<DbtClmActivityF
     ): \Illuminate\Database\Eloquent\Relations\MorphTo<
         DbtClmActivityFields,
         DbtClmActivity,
+        DbtClmActivityRelations,
         DbtClmActivityQuery,
         int,
         DbtClmActivitySubject,
@@ -660,7 +666,7 @@ class DbtClmActivity extends \Illuminate\Database\Eloquent\Model<DbtClmActivityF
                 $relation,
             ),
             ($model, $target) ==> {
-                $model->setRelation(DbtClmActivityRelations::subject, $target);
+                $model->setRelation(#subject, $target);
             },
             $type ==> self::createSubjectModel($this->getConnection(), $type),
             $target ==> $this->assignSubjectTarget($target),
@@ -698,7 +704,7 @@ class DbtClmActivity extends \Illuminate\Database\Eloquent\Model<DbtClmActivityF
         list($type, $id) = self::subjectKeys($target);
         $this->setAttribute(#subject_type, $type);
         $this->setAttribute(#subject_id, $id);
-        $this->setRelation(DbtClmActivityRelations::subject, $target);
+        $this->setRelation(#subject, $target);
     }
 
     public static async function loadSubject(
@@ -726,6 +732,7 @@ class DbtClmActivity extends \Illuminate\Database\Eloquent\Model<DbtClmActivityF
         ?\Illuminate\Database\Eloquent\Relations\MorphTo<
             DbtClmActivityFields,
             DbtClmActivity,
+            DbtClmActivityRelations,
             DbtClmActivityQuery,
             int,
             DbtClmActivitySubject,
@@ -890,6 +897,13 @@ class DbtClmActivity extends \Illuminate\Database\Eloquent\Model<DbtClmActivityF
     <<__Override>>
     protected function modelForRelations(): DbtClmActivity {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtClmActivityRelations, T> $label,
+    ): T {
+        return DbtClmActivityRelations::valueOf($label);
     }
 
     <<__Override>>

@@ -79,10 +79,7 @@ final class DatabaseEloquentRelationEagerTest extends TestCase {
             vec[$user],
             $relation->initRelation(vec[$user], 'posts'),
         );
-        self::assertSame(
-            vec[],
-            $user->getRelation(Models\RelUserRelations::posts),
-        );
+        self::assertSame(vec[], $user->getRelation(#posts));
     }
 
     public async function testHasManyEagerConstraintsAndMatching(
@@ -107,18 +104,9 @@ final class DatabaseEloquentRelationEagerTest extends TestCase {
 
         $relation->initRelation($models, 'posts');
         self::assertSame($models, $relation->match($models, $results, 'posts'));
-        self::assertSame(
-            vec[1],
-            self::ids($one->getRelation(Models\RelUserRelations::posts)),
-        );
-        self::assertSame(
-            vec[2, 3],
-            self::ids($two->getRelation(Models\RelUserRelations::posts)),
-        );
-        self::assertSame(
-            vec[],
-            $three->getRelation(Models\RelUserRelations::posts),
-        );
+        self::assertSame(vec[1], self::ids($one->getRelation(#posts)));
+        self::assertSame(vec[2, 3], self::ids($two->getRelation(#posts)));
+        self::assertSame(vec[], $three->getRelation(#posts));
     }
 
     public async function testEagerConstraintsWithNoKeysLoadNothing(
@@ -146,11 +134,8 @@ final class DatabaseEloquentRelationEagerTest extends TestCase {
         $relation->initRelation($models, 'contract');
         $relation->match($models, await $relation->getEager(), 'contract');
 
-        self::assertSame(
-            1,
-            $one->getRelation(Models\RelUserRelations::contract)?->id,
-        );
-        self::assertNull($two->getRelation(Models\RelUserRelations::contract));
+        self::assertSame(1, $one->getRelation(#contract)?->id);
+        self::assertNull($two->getRelation(#contract));
     }
 
     public async function testBelongsToEagerConstraintsAndMatching(
@@ -174,19 +159,10 @@ final class DatabaseEloquentRelationEagerTest extends TestCase {
 
         self::assertSame($models, $relation->initRelation($models, 'user'));
         $relation->match($models, $results, 'user');
-        self::assertSame(
-            1,
-            $first->getRelation(Models\RelPostRelations::user)?->id,
-        );
-        self::assertSame(
-            2,
-            $second->getRelation(Models\RelPostRelations::user)?->id,
-        );
-        self::assertSame(
-            1,
-            $third->getRelation(Models\RelPostRelations::user)?->id,
-        );
-        self::assertNull($orphan->getRelation(Models\RelPostRelations::user));
+        self::assertSame(1, $first->getRelation(#user)?->id);
+        self::assertSame(2, $second->getRelation(#user)?->id);
+        self::assertSame(1, $third->getRelation(#user)?->id);
+        self::assertNull($orphan->getRelation(#user));
     }
 
     public async function testIdsInEagerConstraintsCanBeZero(
@@ -223,14 +199,8 @@ final class DatabaseEloquentRelationEagerTest extends TestCase {
         $relation->initRelation($models, 'posts');
         $relation->match($models, await $relation->getEager(), 'posts');
 
-        self::assertSame(
-            vec[1, 2],
-            self::ids($usa->getRelation(Models\RelCountryRelations::posts)),
-        );
-        self::assertSame(
-            vec[],
-            $uk->getRelation(Models\RelCountryRelations::posts),
-        );
+        self::assertSame(vec[1, 2], self::ids($usa->getRelation(#posts)));
+        self::assertSame(vec[], $uk->getRelation(#posts));
     }
 
     public async function testHasOneThroughEagerMatching(): Awaitable<void> {
@@ -263,13 +233,8 @@ final class DatabaseEloquentRelationEagerTest extends TestCase {
         $relation->initRelation($models, 'contract');
         $relation->match($models, await $relation->getEager(), 'contract');
 
-        self::assertSame(
-            1,
-            $position->getRelation(Models\RelPositionRelations::contract)?->id,
-        );
-        self::assertNull(
-            $empty->getRelation(Models\RelPositionRelations::contract),
-        );
+        self::assertSame(1, $position->getRelation(#contract)?->id);
+        self::assertNull($empty->getRelation(#contract));
     }
 
     public async function testRelationExistenceQueries(): Awaitable<void> {

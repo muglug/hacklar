@@ -4,10 +4,15 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class DbtWaPostQuery
-    extends \Illuminate\Database\Eloquent\Builder<DbtWaPostFields, DbtWaPost>
+    extends \Illuminate\Database\Eloquent\Builder<
+        DbtWaPostFields,
+        DbtWaPost,
+        DbtWaPostRelations,
+    >
     implements \HackCompat\Database\RowWrites<
         DbtWaPostFields,
         DbtWaPost,
+        DbtWaPostRelations,
         DbtWaPostInsert,
         DbtWaPostUpdate,
     > {
@@ -65,6 +70,12 @@ final class DbtWaPostQuery
         \HH\EnumClass\Label<DbtWaPostFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtWaPostFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtWaPostRelations, T> $label,
+    ): T {
+        return DbtWaPostRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

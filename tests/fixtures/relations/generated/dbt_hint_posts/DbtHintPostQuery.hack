@@ -4,11 +4,15 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class DbtHintPostQuery
-    extends
-        \Illuminate\Database\Eloquent\Builder<DbtHintPostFields, DbtHintPost>
+    extends \Illuminate\Database\Eloquent\Builder<
+        DbtHintPostFields,
+        DbtHintPost,
+        DbtHintPostRelations,
+    >
     implements \HackCompat\Database\RowWrites<
         DbtHintPostFields,
         DbtHintPost,
+        DbtHintPostRelations,
         DbtHintPostInsert,
         DbtHintPostUpdate,
     > {
@@ -66,6 +70,12 @@ final class DbtHintPostQuery
         \HH\EnumClass\Label<DbtHintPostFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtHintPostFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtHintPostRelations, T> $label,
+    ): T {
+        return DbtHintPostRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

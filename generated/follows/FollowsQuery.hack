@@ -4,10 +4,15 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class FollowsQuery
-    extends \Illuminate\Database\Eloquent\Builder<FollowsFields, Follows>
+    extends \Illuminate\Database\Eloquent\Builder<
+        FollowsFields,
+        Follows,
+        FollowsRelations,
+    >
     implements \HackCompat\Database\RowWrites<
         FollowsFields,
         Follows,
+        FollowsRelations,
         FollowsInsert,
         nothing,
     > {
@@ -60,6 +65,12 @@ final class FollowsQuery
         \HH\EnumClass\Label<FollowsFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return FollowsFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<FollowsRelations, T> $label,
+    ): T {
+        return FollowsRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

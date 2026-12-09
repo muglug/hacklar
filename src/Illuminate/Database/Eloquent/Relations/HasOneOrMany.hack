@@ -14,16 +14,18 @@ use type Hacklar\{Column, Comparison, ModelEventContext, Sql};
 abstract class HasOneOrMany<
     TFields,
     TModel,
+    TRelations,
     TParent,
-    TQuery as Builder<TFields, TModel>,
+    TQuery as Builder<TFields, TModel, TRelations>,
     TKey as ?arraykey,
     TCreate,
     TResult,
-> extends Relation<TFields, TModel, TParent, TQuery, TResult> {
+> extends Relation<TFields, TModel, TRelations, TParent, TQuery, TResult> {
     use Concerns\InteractsWithDictionary;
     use Concerns\SupportsInverseRelations<
         TFields,
         TModel,
+        TRelations,
         TParent,
         TQuery,
         TResult,
@@ -95,7 +97,7 @@ abstract class HasOneOrMany<
         $dictionary = $this->buildDictionary($results);
         foreach ($models as $model) {
             invariant(
-                $model is Model<_, _, _, _>,
+                $model is Model<_, _, _, _, _>,
                 'Expected a parent Eloquent model',
             );
             $value = $model->getAttributes()[$this->localKey] ?? null;
@@ -137,7 +139,7 @@ abstract class HasOneOrMany<
         $name = $this->getForeignKeyName();
         foreach ($results as $result) {
             invariant(
-                $result is Model<_, _, _, _>,
+                $result is Model<_, _, _, _, _>,
                 'Expected a related Eloquent model',
             );
             $value = $result->getAttributes()[$name] ?? null;
@@ -174,7 +176,7 @@ abstract class HasOneOrMany<
     ): TQuery {
         $parent = $this->parent;
         invariant(
-            $parent is Model<_, _, _, _>,
+            $parent is Model<_, _, _, _, _>,
             'Expected a parent Eloquent model',
         );
         if ($parent->getTable() === $this->relatedTable())
@@ -209,7 +211,7 @@ abstract class HasOneOrMany<
     public function getQualifiedParentKeyName(): string {
         $parent = $this->parent;
         invariant(
-            $parent is Model<_, _, _, _>,
+            $parent is Model<_, _, _, _, _>,
             'Expected a parent Eloquent model',
         );
         return $parent->getTable().'.'.$this->localKey;
@@ -218,7 +220,7 @@ abstract class HasOneOrMany<
     protected function relatedTable(): string {
         $related = $this->getRelated();
         invariant(
-            $related is Model<_, _, _, _>,
+            $related is Model<_, _, _, _, _>,
             'Expected a related Eloquent model',
         );
         return $related->getTable();
@@ -242,7 +244,7 @@ abstract class HasOneOrMany<
 
     private function applyPendingAttributes(TModel $model): TModel {
         $pending = $this->query->getPendingAttributes();
-        if (C\is_empty($pending) || !$model is Model<_, _, _, _>)
+        if (C\is_empty($pending) || !$model is Model<_, _, _, _, _>)
             return $model;
         $model->setRawAttributes(Dict\merge($pending, $model->getAttributes()));
         return $model;
@@ -358,6 +360,7 @@ abstract class HasOneOrMany<
         TQuery as \HackCompat\Database\RowWrites<
             TFields,
             TModel,
+            TRelations,
             TInsert,
             TUpdate,
         >,
@@ -382,6 +385,7 @@ abstract class HasOneOrMany<
         TQuery as \HackCompat\Database\RowWrites<
             TFields,
             TModel,
+            TRelations,
             TInsert,
             TUpdate,
         >,

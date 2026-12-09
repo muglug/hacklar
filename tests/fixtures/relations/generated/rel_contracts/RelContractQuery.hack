@@ -4,11 +4,15 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class RelContractQuery
-    extends
-        \Illuminate\Database\Eloquent\Builder<RelContractFields, RelContract>
+    extends \Illuminate\Database\Eloquent\Builder<
+        RelContractFields,
+        RelContract,
+        RelContractRelations,
+    >
     implements \HackCompat\Database\RowWrites<
         RelContractFields,
         RelContract,
+        RelContractRelations,
         RelContractInsert,
         RelContractUpdate,
     > {
@@ -66,6 +70,12 @@ final class RelContractQuery
         \HH\EnumClass\Label<RelContractFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return RelContractFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<RelContractRelations, T> $label,
+    ): T {
+        return RelContractRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

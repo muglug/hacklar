@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtLcLike extends \Illuminate\Database\Eloquent\Model<DbtLcLikeFields, DbtLcLikeInsert, DbtLcLikeUpdate, DbtLcLike> {
+class DbtLcLike extends \Illuminate\Database\Eloquent\Model<DbtLcLikeFields, DbtLcLikeInsert, DbtLcLikeUpdate, DbtLcLike, DbtLcLikeRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtLcLike>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -117,13 +117,21 @@ class DbtLcLike extends \Illuminate\Database\Eloquent\Model<DbtLcLikeFields, Dbt
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtLcLikeFields, DbtLcLike>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtLcLikeFields,
+            DbtLcLike,
+            DbtLcLikeRelations,
+        >,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtLcLikeFields, DbtLcLike>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtLcLikeFields,
+            DbtLcLike,
+            DbtLcLikeRelations,
+        >,
     >> {
         return static::$globalScopes;
     }
@@ -133,6 +141,7 @@ class DbtLcLike extends \Illuminate\Database\Eloquent\Model<DbtLcLikeFields, Dbt
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtLcLikeFields,
             DbtLcLike,
+            DbtLcLikeRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -151,8 +160,11 @@ class DbtLcLike extends \Illuminate\Database\Eloquent\Model<DbtLcLikeFields, Dbt
     }
 
     public function newQueryWithoutScope(
-        \Illuminate\Database\Eloquent\GlobalScopeKey<DbtLcLikeFields, DbtLcLike>
-            $scope,
+        \Illuminate\Database\Eloquent\GlobalScopeKey<
+            DbtLcLikeFields,
+            DbtLcLike,
+            DbtLcLikeRelations,
+        > $scope,
     ): DbtLcLikeQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
     }
@@ -515,5 +527,12 @@ class DbtLcLike extends \Illuminate\Database\Eloquent\Model<DbtLcLikeFields, Dbt
     <<__Override>>
     protected function modelForRelations(): DbtLcLike {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtLcLikeRelations, T> $label,
+    ): T {
+        return DbtLcLikeRelations::valueOf($label);
     }
 }

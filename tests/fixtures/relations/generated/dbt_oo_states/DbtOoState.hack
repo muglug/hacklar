@@ -9,7 +9,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\Unguarded(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtOoState extends \Illuminate\Database\Eloquent\Model<DbtOoStateFields, DbtOoStateInsert, DbtOoStateUpdate, DbtOoState> {
+class DbtOoState extends \Illuminate\Database\Eloquent\Model<DbtOoStateFields, DbtOoStateInsert, DbtOoStateUpdate, DbtOoState, DbtOoStateRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtOoState>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -157,13 +157,21 @@ class DbtOoState extends \Illuminate\Database\Eloquent\Model<DbtOoStateFields, D
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtOoStateFields, DbtOoState>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtOoStateFields,
+            DbtOoState,
+            DbtOoStateRelations,
+        >,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtOoStateFields, DbtOoState>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtOoStateFields,
+            DbtOoState,
+            DbtOoStateRelations,
+        >,
     >> {
         return static::$globalScopes;
     }
@@ -173,6 +181,7 @@ class DbtOoState extends \Illuminate\Database\Eloquent\Model<DbtOoStateFields, D
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtOoStateFields,
             DbtOoState,
+            DbtOoStateRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -194,6 +203,7 @@ class DbtOoState extends \Illuminate\Database\Eloquent\Model<DbtOoStateFields, D
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtOoStateFields,
             DbtOoState,
+            DbtOoStateRelations,
         > $scope,
     ): DbtOoStateQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -609,5 +619,12 @@ class DbtOoState extends \Illuminate\Database\Eloquent\Model<DbtOoStateFields, D
     <<__Override>>
     protected function modelForRelations(): DbtOoState {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtOoStateRelations, T> $label,
+    ): T {
+        return DbtOoStateRelations::valueOf($label);
     }
 }

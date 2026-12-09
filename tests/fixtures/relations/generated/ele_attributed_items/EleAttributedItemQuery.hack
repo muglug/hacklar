@@ -7,10 +7,12 @@ final class EleAttributedItemQuery
     extends \Illuminate\Database\Eloquent\Builder<
         EleAttributedItemFields,
         EleAttributedItem,
+        EleAttributedItemRelations,
     >
     implements \HackCompat\Database\RowWrites<
         EleAttributedItemFields,
         EleAttributedItem,
+        EleAttributedItemRelations,
         EleAttributedItemInsert,
         EleAttributedItemUpdate,
     > {
@@ -68,6 +70,12 @@ final class EleAttributedItemQuery
         \HH\EnumClass\Label<EleAttributedItemFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return EleAttributedItemFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<EleAttributedItemRelations, T> $label,
+    ): T {
+        return EleAttributedItemRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

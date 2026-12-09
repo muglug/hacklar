@@ -37,22 +37,15 @@ final class DatabaseEloquentPolymorphicIntegrationTest extends TestCase {
     ): Awaitable<void> {
         $db = await self::seed();
         $like = await Models\DbtPiLike::query($db)
-            ->with(self::likeableWithOwner())
+            ->withEager(self::likeableWithOwner())
             ->firstOrFail();
 
-        self::assertTrue(
-            $like->relationLoaded(Models\DbtPiLikeRelations::likeable),
-        );
-        $comment = self::comment(
-            $like->getRelation(Models\DbtPiLikeRelations::likeable),
-        );
-        self::assertTrue(
-            $comment?->relationLoaded(Models\DbtPiCommentRelations::owner) ??
-                false,
-        );
+        self::assertTrue($like->relationLoaded(#likeable));
+        $comment = self::comment($like->getRelation(#likeable));
+        self::assertTrue($comment?->relationLoaded(#owner) ?? false);
         self::assertSame(
             (await Models\DbtPiUser::query($db)->firstOrFail())->id,
-            $comment?->getRelation(Models\DbtPiCommentRelations::owner)?->id,
+            $comment?->getRelation(#owner)?->id,
         );
     }
 
@@ -63,44 +56,27 @@ final class DatabaseEloquentPolymorphicIntegrationTest extends TestCase {
         await $post->likesRelation()->create(shape());
 
         $models = await Models\DbtPiLike::query($db)
-            ->with(self::likeableWithOwner())
+            ->withEager(self::likeableWithOwner())
             ->orderBy(#id)
             ->get();
         $likes = new Collection($models);
         await $likes->loadMorph(
-            Models\DbtPiLikeRelations::likeable,
+            Models\DbtPiLike::relation(#likeable),
             self::comment<>,
-            Models\DbtPiCommentRelations::commentable,
+            Models\DbtPiComment::relation(#commentable),
         );
         await $likes->loadMorph(
-            Models\DbtPiLikeRelations::likeable,
+            Models\DbtPiLike::relation(#likeable),
             self::post<>,
-            Models\DbtPiPostRelations::comments,
+            Models\DbtPiPost::relation(#comments),
         );
 
-        $comment = self::comment(
-            $models[0]->getRelation(Models\DbtPiLikeRelations::likeable),
-        );
-        self::assertTrue(
-            $comment?->relationLoaded(Models\DbtPiCommentRelations::owner) ??
-                false,
-        );
-        self::assertTrue(
-            $comment?->relationLoaded(
-                Models\DbtPiCommentRelations::commentable,
-            ) ??
-                false,
-        );
-        $post = self::post(
-            $models[1]->getRelation(Models\DbtPiLikeRelations::likeable),
-        );
-        self::assertTrue(
-            $post?->relationLoaded(Models\DbtPiPostRelations::owner) ?? false,
-        );
-        self::assertTrue(
-            $post?->relationLoaded(Models\DbtPiPostRelations::comments) ??
-                false,
-        );
+        $comment = self::comment($models[0]->getRelation(#likeable));
+        self::assertTrue($comment?->relationLoaded(#owner) ?? false);
+        self::assertTrue($comment?->relationLoaded(#commentable) ?? false);
+        $post = self::post($models[1]->getRelation(#likeable));
+        self::assertTrue($post?->relationLoaded(#owner) ?? false);
+        self::assertTrue($post?->relationLoaded(#comments) ?? false);
     }
 
     public async function testItLoadsNestedMorphRelationshipCountsOnDemand(
@@ -114,54 +90,44 @@ final class DatabaseEloquentPolymorphicIntegrationTest extends TestCase {
             ->create(shape());
 
         $models = await Models\DbtPiLike::query($db)
-            ->with(self::likeableWithOwner())
+            ->withEager(self::likeableWithOwner())
             ->orderBy(#id)
             ->get();
         $likes = new Collection($models);
         await $likes->loadMorphCount(
-            Models\DbtPiLikeRelations::likeable,
+            Models\DbtPiLike::relation(#likeable),
             self::comment<>,
-            Models\DbtPiCommentRelations::likes,
+            Models\DbtPiComment::relation(#likes),
         );
         await $likes->loadMorphCount(
-            Models\DbtPiLikeRelations::likeable,
+            Models\DbtPiLike::relation(#likeable),
             self::post<>,
-            Models\DbtPiPostRelations::comments,
+            Models\DbtPiPost::relation(#comments),
         );
 
-        $first = self::comment(
-            $models[0]->getRelation(Models\DbtPiLikeRelations::likeable),
-        );
-        self::assertTrue(
-            $first?->relationLoaded(Models\DbtPiCommentRelations::owner) ??
-                false,
-        );
+        $first = self::comment($models[0]->getRelation(#likeable));
+        self::assertTrue($first?->relationLoaded(#owner) ?? false);
         self::assertSame(
             2,
-            $first?->getAggregate(Models\DbtPiCommentRelations::likes->count()),
+            $first?->getAggregate(
+                Models\DbtPiComment::relation(#likes)->count(),
+            ),
         );
-        $second = self::post(
-            $models[1]->getRelation(Models\DbtPiLikeRelations::likeable),
-        );
-        self::assertTrue(
-            $second?->relationLoaded(Models\DbtPiPostRelations::owner) ?? false,
-        );
+        $second = self::post($models[1]->getRelation(#likeable));
+        self::assertTrue($second?->relationLoaded(#owner) ?? false);
         self::assertSame(
             1,
             $second?->getAggregate(
-                Models\DbtPiPostRelations::comments->count(),
+                Models\DbtPiPost::relation(#comments)->count(),
             ),
         );
-        $third = self::comment(
-            $models[2]->getRelation(Models\DbtPiLikeRelations::likeable),
-        );
-        self::assertTrue(
-            $third?->relationLoaded(Models\DbtPiCommentRelations::owner) ??
-                false,
-        );
+        $third = self::comment($models[2]->getRelation(#likeable));
+        self::assertTrue($third?->relationLoaded(#owner) ?? false);
         self::assertSame(
             2,
-            $third?->getAggregate(Models\DbtPiCommentRelations::likes->count()),
+            $third?->getAggregate(
+                Models\DbtPiComment::relation(#likes)->count(),
+            ),
         );
     }
 
@@ -287,11 +253,9 @@ final class DatabaseEloquentPolymorphicIntegrationTest extends TestCase {
 
     private static function likeableWithOwner(
     ): \Hacklar\EagerLoad<Models\DbtPiLike> {
-        return Models\DbtPiLikeRelations::likeable->constrain(shape(
-            'post' => (Models\DbtPiPostQuery $q) ==>
-                $q->with(Models\DbtPiPostRelations::owner),
-            'comment' => (Models\DbtPiCommentQuery $q) ==>
-                $q->with(Models\DbtPiCommentRelations::owner),
+        return Models\DbtPiLike::relation(#likeable)->constrain(shape(
+            'post' => (Models\DbtPiPostQuery $q) ==> $q->with(#owner),
+            'comment' => (Models\DbtPiCommentQuery $q) ==> $q->with(#owner),
         ));
     }
 

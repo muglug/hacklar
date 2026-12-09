@@ -4,11 +4,15 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class ElePrunableQuery
-    extends
-        \Illuminate\Database\Eloquent\Builder<ElePrunableFields, ElePrunable>
+    extends \Illuminate\Database\Eloquent\Builder<
+        ElePrunableFields,
+        ElePrunable,
+        ElePrunableRelations,
+    >
     implements \HackCompat\Database\RowWrites<
         ElePrunableFields,
         ElePrunable,
+        ElePrunableRelations,
         ElePrunableInsert,
         ElePrunableUpdate,
     > {
@@ -66,6 +70,12 @@ final class ElePrunableQuery
         \HH\EnumClass\Label<ElePrunableFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return ElePrunableFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<ElePrunableRelations, T> $label,
+    ): T {
+        return ElePrunableRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

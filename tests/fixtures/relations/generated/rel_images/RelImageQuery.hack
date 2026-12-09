@@ -4,10 +4,15 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class RelImageQuery
-    extends \Illuminate\Database\Eloquent\Builder<RelImageFields, RelImage>
+    extends \Illuminate\Database\Eloquent\Builder<
+        RelImageFields,
+        RelImage,
+        RelImageRelations,
+    >
     implements \HackCompat\Database\RowWrites<
         RelImageFields,
         RelImage,
+        RelImageRelations,
         RelImageInsert,
         RelImageUpdate,
     > {
@@ -60,6 +65,12 @@ final class RelImageQuery
         \HH\EnumClass\Label<RelImageFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return RelImageFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<RelImageRelations, T> $label,
+    ): T {
+        return RelImageRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

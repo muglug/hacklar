@@ -7,10 +7,12 @@ final class DbtAggregateUserQuery
     extends \Illuminate\Database\Eloquent\Builder<
         DbtAggregateUserFields,
         DbtAggregateUser,
+        DbtAggregateUserRelations,
     >
     implements \HackCompat\Database\RowWrites<
         DbtAggregateUserFields,
         DbtAggregateUser,
+        DbtAggregateUserRelations,
         DbtAggregateUserInsert,
         DbtAggregateUserUpdate,
     > {
@@ -68,6 +70,12 @@ final class DbtAggregateUserQuery
         \HH\EnumClass\Label<DbtAggregateUserFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtAggregateUserFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtAggregateUserRelations, T> $label,
+    ): T {
+        return DbtAggregateUserRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

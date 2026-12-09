@@ -8,7 +8,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\Table('rel_tags'),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class RelTag extends \Illuminate\Database\Eloquent\Model<RelTagFields, RelTagInsert, RelTagUpdate, RelTag> {
+class RelTag extends \Illuminate\Database\Eloquent\Model<RelTagFields, RelTagInsert, RelTagUpdate, RelTag, RelTagRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<RelTag>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -115,23 +115,32 @@ class RelTag extends \Illuminate\Database\Eloquent\Model<RelTagFields, RelTagIns
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<RelTagFields, RelTag>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            RelTagFields,
+            RelTag,
+            RelTagRelations,
+        >,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<RelTagFields, RelTag>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            RelTagFields,
+            RelTag,
+            RelTagRelations,
+        >,
     >> {
         return static::$globalScopes;
     }
 
     <<__Override>>
     public static function setAllGlobalScopes(
-        dict<string, dict<
-            string,
-            \Illuminate\Database\Eloquent\GlobalScope<RelTagFields, RelTag>,
-        >> $scopes,
+        dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
+            RelTagFields,
+            RelTag,
+            RelTagRelations,
+        >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
     }
@@ -149,8 +158,11 @@ class RelTag extends \Illuminate\Database\Eloquent\Model<RelTagFields, RelTagIns
     }
 
     public function newQueryWithoutScope(
-        \Illuminate\Database\Eloquent\GlobalScopeKey<RelTagFields, RelTag>
-            $scope,
+        \Illuminate\Database\Eloquent\GlobalScopeKey<
+            RelTagFields,
+            RelTag,
+            RelTagRelations,
+        > $scope,
     ): RelTagQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
     }
@@ -488,10 +500,18 @@ class RelTag extends \Illuminate\Database\Eloquent\Model<RelTagFields, RelTagIns
         return $this;
     }
 
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<RelTagRelations, T> $label,
+    ): T {
+        return RelTagRelations::valueOf($label);
+    }
+
     public function posts(
     ): \Illuminate\Database\Eloquent\Relations\BelongsToMany<
         RelPostFields,
         RelPost,
+        RelPostRelations,
         RelTag,
         RelPostQuery,
         int,
@@ -517,7 +537,8 @@ class RelTag extends \Illuminate\Database\Eloquent\Model<RelTagFields, RelTagIns
     public static async function loadPosts(
         Hacklar\Executor $db,
         vec<RelTag> $parents,
-        ?Hacklar\EagerConstraint<RelPostFields, RelPost> $constraint = null,
+        ?Hacklar\EagerConstraint<RelPostFields, RelPost, RelPostRelations>
+            $constraint = null,
     ): Awaitable<dict<int, vec<RelPost>>> {
         $query = RelPost::query($db);
         if ($constraint is nonnull) $query = $query->callScope($constraint);
@@ -556,6 +577,7 @@ class RelTag extends \Illuminate\Database\Eloquent\Model<RelTagFields, RelTagIns
     ): \Illuminate\Database\Eloquent\Relations\MorphToMany<
         RelPostFields,
         RelPost,
+        RelPostRelations,
         RelTag,
         RelPostQuery,
         int,
@@ -583,7 +605,8 @@ class RelTag extends \Illuminate\Database\Eloquent\Model<RelTagFields, RelTagIns
     public static async function loadTaggedPosts(
         Hacklar\Executor $db,
         vec<RelTag> $parents,
-        ?Hacklar\EagerConstraint<RelPostFields, RelPost> $constraint = null,
+        ?Hacklar\EagerConstraint<RelPostFields, RelPost, RelPostRelations>
+            $constraint = null,
     ): Awaitable<dict<int, vec<RelPost>>> {
         $query = RelPost::query($db);
         if ($constraint is nonnull) $query = $query->callScope($constraint);
@@ -625,6 +648,7 @@ class RelTag extends \Illuminate\Database\Eloquent\Model<RelTagFields, RelTagIns
     ): \Illuminate\Database\Eloquent\Relations\MorphToMany<
         RelImageFields,
         RelImage,
+        RelImageRelations,
         RelTag,
         RelImageQuery,
         int,
@@ -652,7 +676,8 @@ class RelTag extends \Illuminate\Database\Eloquent\Model<RelTagFields, RelTagIns
     public static async function loadTaggedImages(
         Hacklar\Executor $db,
         vec<RelTag> $parents,
-        ?Hacklar\EagerConstraint<RelImageFields, RelImage> $constraint = null,
+        ?Hacklar\EagerConstraint<RelImageFields, RelImage, RelImageRelations>
+            $constraint = null,
     ): Awaitable<dict<int, vec<RelImage>>> {
         $query = RelImage::query($db);
         if ($constraint is nonnull) $query = $query->callScope($constraint);

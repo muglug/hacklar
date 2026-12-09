@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtLazyOne extends \Illuminate\Database\Eloquent\Model<DbtLazyOneFields, DbtLazyOneInsert, DbtLazyOneUpdate, DbtLazyOne> {
+class DbtLazyOne extends \Illuminate\Database\Eloquent\Model<DbtLazyOneFields, DbtLazyOneInsert, DbtLazyOneUpdate, DbtLazyOne, DbtLazyOneRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtLazyOne>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -106,13 +106,21 @@ class DbtLazyOne extends \Illuminate\Database\Eloquent\Model<DbtLazyOneFields, D
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtLazyOneFields, DbtLazyOne>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtLazyOneFields,
+            DbtLazyOne,
+            DbtLazyOneRelations,
+        >,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtLazyOneFields, DbtLazyOne>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtLazyOneFields,
+            DbtLazyOne,
+            DbtLazyOneRelations,
+        >,
     >> {
         return static::$globalScopes;
     }
@@ -122,6 +130,7 @@ class DbtLazyOne extends \Illuminate\Database\Eloquent\Model<DbtLazyOneFields, D
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtLazyOneFields,
             DbtLazyOne,
+            DbtLazyOneRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -143,6 +152,7 @@ class DbtLazyOne extends \Illuminate\Database\Eloquent\Model<DbtLazyOneFields, D
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtLazyOneFields,
             DbtLazyOne,
+            DbtLazyOneRelations,
         > $scope,
     ): DbtLazyOneQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -488,9 +498,17 @@ class DbtLazyOne extends \Illuminate\Database\Eloquent\Model<DbtLazyOneFields, D
         return $this;
     }
 
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtLazyOneRelations, T> $label,
+    ): T {
+        return DbtLazyOneRelations::valueOf($label);
+    }
+
     public function twos(): \Illuminate\Database\Eloquent\Relations\HasMany<
         DbtLazyTwoFields,
         DbtLazyTwo,
+        DbtLazyTwoRelations,
         DbtLazyOne,
         DbtLazyTwoQuery,
         int,
@@ -499,6 +517,7 @@ class DbtLazyOne extends \Illuminate\Database\Eloquent\Model<DbtLazyOneFields, D
         return $this->hasMany<
             DbtLazyTwoFields,
             DbtLazyTwo,
+            DbtLazyTwoRelations,
             DbtLazyTwoQuery,
             int,
             DbtLazyTwoOneIdCreateAttributes,
@@ -530,8 +549,11 @@ class DbtLazyOne extends \Illuminate\Database\Eloquent\Model<DbtLazyOneFields, D
     public static async function loadTwos(
         Hacklar\Executor $db,
         vec<DbtLazyOne> $parents,
-        ?Hacklar\EagerConstraint<DbtLazyTwoFields, DbtLazyTwo> $constraint =
-            null,
+        ?Hacklar\EagerConstraint<
+            DbtLazyTwoFields,
+            DbtLazyTwo,
+            DbtLazyTwoRelations,
+        > $constraint = null,
     ): Awaitable<dict<int, vec<DbtLazyTwo>>> {
         $query = DbtLazyTwo::query($db);
         if ($constraint is nonnull)
@@ -578,6 +600,7 @@ class DbtLazyOne extends \Illuminate\Database\Eloquent\Model<DbtLazyOneFields, D
     public function threes(): \Illuminate\Database\Eloquent\Relations\HasMany<
         DbtLazyThreeFields,
         DbtLazyThree,
+        DbtLazyThreeRelations,
         DbtLazyOne,
         DbtLazyThreeQuery,
         int,
@@ -586,6 +609,7 @@ class DbtLazyOne extends \Illuminate\Database\Eloquent\Model<DbtLazyOneFields, D
         return $this->hasMany<
             DbtLazyThreeFields,
             DbtLazyThree,
+            DbtLazyThreeRelations,
             DbtLazyThreeQuery,
             int,
             DbtLazyThreeOneIdCreateAttributes,
@@ -617,8 +641,11 @@ class DbtLazyOne extends \Illuminate\Database\Eloquent\Model<DbtLazyOneFields, D
     public static async function loadThrees(
         Hacklar\Executor $db,
         vec<DbtLazyOne> $parents,
-        ?Hacklar\EagerConstraint<DbtLazyThreeFields, DbtLazyThree> $constraint =
-            null,
+        ?Hacklar\EagerConstraint<
+            DbtLazyThreeFields,
+            DbtLazyThree,
+            DbtLazyThreeRelations,
+        > $constraint = null,
     ): Awaitable<dict<int, vec<DbtLazyThree>>> {
         $query = DbtLazyThree::query($db);
         if ($constraint is nonnull)

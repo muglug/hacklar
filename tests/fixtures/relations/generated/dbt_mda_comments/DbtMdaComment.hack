@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtMdaComment extends \Illuminate\Database\Eloquent\Model<DbtMdaCommentFields, DbtMdaCommentInsert, DbtMdaCommentUpdate, DbtMdaComment> {
+class DbtMdaComment extends \Illuminate\Database\Eloquent\Model<DbtMdaCommentFields, DbtMdaCommentInsert, DbtMdaCommentUpdate, DbtMdaComment, DbtMdaCommentRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtMdaComment>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -145,6 +145,7 @@ class DbtMdaComment extends \Illuminate\Database\Eloquent\Model<DbtMdaCommentFie
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtMdaCommentFields,
             DbtMdaComment,
+            DbtMdaCommentRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -154,6 +155,7 @@ class DbtMdaComment extends \Illuminate\Database\Eloquent\Model<DbtMdaCommentFie
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtMdaCommentFields,
             DbtMdaComment,
+            DbtMdaCommentRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -164,6 +166,7 @@ class DbtMdaComment extends \Illuminate\Database\Eloquent\Model<DbtMdaCommentFie
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtMdaCommentFields,
             DbtMdaComment,
+            DbtMdaCommentRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -185,6 +188,7 @@ class DbtMdaComment extends \Illuminate\Database\Eloquent\Model<DbtMdaCommentFie
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtMdaCommentFields,
             DbtMdaComment,
+            DbtMdaCommentRelations,
         > $scope,
     ): DbtMdaCommentQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -572,9 +576,17 @@ class DbtMdaComment extends \Illuminate\Database\Eloquent\Model<DbtMdaCommentFie
         return $this;
     }
 
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtMdaCommentRelations, T> $label,
+    ): T {
+        return DbtMdaCommentRelations::valueOf($label);
+    }
+
     public function tags(): \Illuminate\Database\Eloquent\Relations\HasMany<
         DbtMdaTagFields,
         DbtMdaTag,
+        DbtMdaTagRelations,
         DbtMdaComment,
         DbtMdaTagQuery,
         int,
@@ -583,6 +595,7 @@ class DbtMdaComment extends \Illuminate\Database\Eloquent\Model<DbtMdaCommentFie
         return $this->hasMany<
             DbtMdaTagFields,
             DbtMdaTag,
+            DbtMdaTagRelations,
             DbtMdaTagQuery,
             int,
             DbtMdaTagCommentIdCreateAttributes,
@@ -614,7 +627,8 @@ class DbtMdaComment extends \Illuminate\Database\Eloquent\Model<DbtMdaCommentFie
     public static async function loadTags(
         Hacklar\Executor $db,
         vec<DbtMdaComment> $parents,
-        ?Hacklar\EagerConstraint<DbtMdaTagFields, DbtMdaTag> $constraint = null,
+        ?Hacklar\EagerConstraint<DbtMdaTagFields, DbtMdaTag, DbtMdaTagRelations>
+            $constraint = null,
     ): Awaitable<dict<int, vec<DbtMdaTag>>> {
         $query = DbtMdaTag::query($db);
         if ($constraint is nonnull)

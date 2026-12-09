@@ -4,11 +4,15 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class DbtMcCommentQuery
-    extends
-        \Illuminate\Database\Eloquent\Builder<DbtMcCommentFields, DbtMcComment>
+    extends \Illuminate\Database\Eloquent\Builder<
+        DbtMcCommentFields,
+        DbtMcComment,
+        DbtMcCommentRelations,
+    >
     implements \HackCompat\Database\RowWrites<
         DbtMcCommentFields,
         DbtMcComment,
+        DbtMcCommentRelations,
         DbtMcCommentInsert,
         DbtMcCommentUpdate,
     > {
@@ -67,6 +71,12 @@ final class DbtMcCommentQuery
         \HH\EnumClass\Label<DbtMcCommentFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtMcCommentFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtMcCommentRelations, T> $label,
+    ): T {
+        return DbtMcCommentRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

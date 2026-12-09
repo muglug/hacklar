@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtAutoFilledModel extends \Illuminate\Database\Eloquent\Model<DbtAutoFilledModelFields, DbtAutoFilledModelInsert, DbtAutoFilledModelUpdate, DbtAutoFilledModel> {
+class DbtAutoFilledModel extends \Illuminate\Database\Eloquent\Model<DbtAutoFilledModelFields, DbtAutoFilledModelInsert, DbtAutoFilledModelUpdate, DbtAutoFilledModel, DbtAutoFilledModelRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtAutoFilledModel>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -123,6 +123,7 @@ class DbtAutoFilledModel extends \Illuminate\Database\Eloquent\Model<DbtAutoFill
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtAutoFilledModelFields,
             DbtAutoFilledModel,
+            DbtAutoFilledModelRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -132,6 +133,7 @@ class DbtAutoFilledModel extends \Illuminate\Database\Eloquent\Model<DbtAutoFill
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtAutoFilledModelFields,
             DbtAutoFilledModel,
+            DbtAutoFilledModelRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -142,6 +144,7 @@ class DbtAutoFilledModel extends \Illuminate\Database\Eloquent\Model<DbtAutoFill
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtAutoFilledModelFields,
             DbtAutoFilledModel,
+            DbtAutoFilledModelRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -163,6 +166,7 @@ class DbtAutoFilledModel extends \Illuminate\Database\Eloquent\Model<DbtAutoFill
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtAutoFilledModelFields,
             DbtAutoFilledModel,
+            DbtAutoFilledModelRelations,
         > $scope,
     ): DbtAutoFilledModelQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -517,5 +521,12 @@ class DbtAutoFilledModel extends \Illuminate\Database\Eloquent\Model<DbtAutoFill
     <<__Override>>
     protected function modelForRelations(): DbtAutoFilledModel {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtAutoFilledModelRelations, T> $label,
+    ): T {
+        return DbtAutoFilledModelRelations::valueOf($label);
     }
 }

@@ -4,10 +4,15 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class DbtMoLikeQuery
-    extends \Illuminate\Database\Eloquent\Builder<DbtMoLikeFields, DbtMoLike>
+    extends \Illuminate\Database\Eloquent\Builder<
+        DbtMoLikeFields,
+        DbtMoLike,
+        DbtMoLikeRelations,
+    >
     implements \HackCompat\Database\RowWrites<
         DbtMoLikeFields,
         DbtMoLike,
+        DbtMoLikeRelations,
         DbtMoLikeInsert,
         DbtMoLikeUpdate,
     > {
@@ -65,6 +70,12 @@ final class DbtMoLikeQuery
         \HH\EnumClass\Label<DbtMoLikeFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtMoLikeFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtMoLikeRelations, T> $label,
+    ): T {
+        return DbtMoLikeRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

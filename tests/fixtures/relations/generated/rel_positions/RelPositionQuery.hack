@@ -4,11 +4,15 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class RelPositionQuery
-    extends
-        \Illuminate\Database\Eloquent\Builder<RelPositionFields, RelPosition>
+    extends \Illuminate\Database\Eloquent\Builder<
+        RelPositionFields,
+        RelPosition,
+        RelPositionRelations,
+    >
     implements \HackCompat\Database\RowWrites<
         RelPositionFields,
         RelPosition,
+        RelPositionRelations,
         RelPositionInsert,
         RelPositionUpdate,
     > {
@@ -66,6 +70,12 @@ final class RelPositionQuery
         \HH\EnumClass\Label<RelPositionFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return RelPositionFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<RelPositionRelations, T> $label,
+    ): T {
+        return RelPositionRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

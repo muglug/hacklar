@@ -4,10 +4,15 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class DbtUpdate1Query
-    extends \Illuminate\Database\Eloquent\Builder<DbtUpdate1Fields, DbtUpdate1>
+    extends \Illuminate\Database\Eloquent\Builder<
+        DbtUpdate1Fields,
+        DbtUpdate1,
+        DbtUpdate1Relations,
+    >
     implements \HackCompat\Database\RowWrites<
         DbtUpdate1Fields,
         DbtUpdate1,
+        DbtUpdate1Relations,
         DbtUpdate1Insert,
         DbtUpdate1Update,
     > {
@@ -65,6 +70,12 @@ final class DbtUpdate1Query
         \HH\EnumClass\Label<DbtUpdate1Fields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtUpdate1Fields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtUpdate1Relations, T> $label,
+    ): T {
+        return DbtUpdate1Relations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

@@ -170,85 +170,90 @@ async function seed_projection_rows(Hacklar\Executor $db): Awaitable<void> {
 async function relation_existence_wheres(
     Hacklar\Executor $db,
 ): Awaitable<void> {
-    $posts = Models\UsersRelations::posts;
     $q = () ==> Models\Users::query($db)->orderBy(#id);
-    invariant(await $q()->has($posts)->pluck(#id) === vec[1, 2, 3], 'has');
+    invariant(await $q()->has(#posts)->pluck(#id) === vec[1, 2, 3], 'has');
     invariant(
-        await $q()->doesntHave($posts)->pluck(#id) === vec[4],
+        await $q()->doesntHave(#posts)->pluck(#id) === vec[4],
         'doesntHave',
     );
     invariant(
-        await $q()->has($posts, Hacklar\Comparison::GTE, 2)->pluck(#id) ===
+        await $q()->has(#posts, Hacklar\Comparison::GTE, 2)->pluck(#id) ===
             vec[1],
         'has with a count',
     );
     invariant(
         await $q()->where(#id, 4)
-            ->orHas($posts, Hacklar\Comparison::GT, 3)
+            ->orHas(#posts, Hacklar\Comparison::GT, 3)
             ->pluck(#id) ===
             vec[1, 4],
         'orHas',
     );
     invariant(
-        await $q()->where(#id, 1)->orDoesntHave($posts)->pluck(#id) ===
+        await $q()->where(#id, 1)->orDoesntHave(#posts)->pluck(#id) ===
             vec[1, 4],
         'orDoesntHave',
     );
     $rated = (
-        \Illuminate\Database\Eloquent\Builder<Models\PostsFields, Models\Posts>
-            $query,
+        \Illuminate\Database\Eloquent\Builder<
+            Models\PostsFields,
+            Models\Posts,
+            Models\PostsRelations,
+        > $query,
     ) ==> $query->where(#rating, 5.0, Hacklar\Comparison::GT);
     invariant(
-        await $q()->whereHas($posts, $rated)->pluck(#id) === vec[1, 2, 3],
+        await $q()->whereHas(#posts, $rated)->pluck(#id) === vec[1, 2, 3],
         'whereHas',
     );
     invariant(
-        await $q()->whereHas($posts, $rated, Hacklar\Comparison::GTE, 2)
+        await $q()->whereHas(#posts, $rated, Hacklar\Comparison::GTE, 2)
             ->pluck(#id) ===
             vec[],
         'whereHas with a count',
     );
     invariant(
-        await $q()->where(#id, 4)->orWhereHas($posts, $rated)->pluck(#id) ===
+        await $q()->where(#id, 4)->orWhereHas(#posts, $rated)->pluck(#id) ===
             vec[1, 2, 3, 4],
         'orWhereHas',
     );
     $top = (
-        \Illuminate\Database\Eloquent\Builder<Models\PostsFields, Models\Posts>
-            $query,
+        \Illuminate\Database\Eloquent\Builder<
+            Models\PostsFields,
+            Models\Posts,
+            Models\PostsRelations,
+        > $query,
     ) ==> $query->where(#rating, 7.0, Hacklar\Comparison::GT);
     invariant(
-        await $q()->whereDoesntHave($posts, $top)->pluck(#id) === vec[2, 4],
+        await $q()->whereDoesntHave(#posts, $top)->pluck(#id) === vec[2, 4],
         'whereDoesntHave',
     );
     invariant(
         await $q()->where(#id, 1)
-            ->orWhereDoesntHave($posts, $top)
+            ->orWhereDoesntHave(#posts, $top)
             ->pluck(#id) ===
             vec[1, 2, 4],
         'orWhereDoesntHave',
     );
     invariant(
-        await $q()->whereRelation($posts, #title, 'Followed')->pluck(#id) ===
+        await $q()->whereRelation(#posts, #title, 'Followed')->pluck(#id) ===
             vec[2],
         'whereRelation',
     );
     invariant(
-        await $q()->whereRelation($posts, #rating, 6.0, Hacklar\Comparison::GTE)
+        await $q()->whereRelation(#posts, #rating, 6.0, Hacklar\Comparison::GTE)
             ->pluck(#id) ===
             vec[1, 2, 3],
         'whereRelation with an operator',
     );
     invariant(
         await $q()->where(#id, 4)
-            ->orWhereRelation($posts, #title, 'Alpha', Hacklar\Comparison::EQ)
+            ->orWhereRelation(#posts, #title, 'Alpha', Hacklar\Comparison::EQ)
             ->pluck(#id) ===
             vec[1, 4],
         'orWhereRelation',
     );
     invariant(
         await $q()->whereDoesntHaveRelation(
-            $posts,
+            #posts,
             #title,
             'Alpha',
             Hacklar\Comparison::EQ,
@@ -260,7 +265,7 @@ async function relation_existence_wheres(
     invariant(
         await $q()->where(#id, 1)
             ->orWhereDoesntHaveRelation(
-                $posts,
+                #posts,
                 #title,
                 'Followed',
                 Hacklar\Comparison::EQ,
@@ -295,12 +300,12 @@ async function aggregate_projections(
         },
     );
     $db = new EagerQueryCounter($connection);
-    $posts = Models\UsersRelations::posts;
-    $following = Models\UsersRelations::following;
-    $followingPosts = Models\UsersRelations::followingPosts;
-    $profile = Models\UsersRelations::profileNote;
-    $links = Models\UsersRelations::linkedNotes;
-    $top = Models\UsersRelations::topPost;
+    $posts = Models\Users::relation(#posts);
+    $following = Models\Users::relation(#following);
+    $followingPosts = Models\Users::relation(#followingPosts);
+    $profile = Models\Users::relation(#profileNote);
+    $links = Models\Users::relation(#linkedNotes);
+    $top = Models\Users::relation(#topPost);
     $rating = Models\PostsFields::rating;
     $postId = Models\PostsFields::id;
     $title = Models\PostsFields::title;
@@ -339,12 +344,19 @@ async function aggregate_projections(
         $query ==> $query->where(#rating, 3.0, Hacklar\Comparison::GT),
     );
     $query = Models\Users::query($db)->orderBy(#id)
-        ->withCount($posts, $following, $followingPosts, $links, $profile, $top)
-        ->withExists($posts)
-        ->withMin($posts, $title)
-        ->withMax($posts, $rating)
-        ->withSum($posts, $rating)
-        ->withAvg($posts, $rating)
+        ->withCount(
+            #posts,
+            #following,
+            #followingPosts,
+            #linkedNotes,
+            #profileNote,
+            #topPost,
+        )
+        ->withExists(#posts)
+        ->withMin(#posts, $title)
+        ->withMax(#posts, $rating)
+        ->withSum(#posts, $rating)
+        ->withAvg(#posts, $rating)
         ->withAggregate(
             $high,
             $allFollowing,
@@ -374,7 +386,7 @@ async function aggregate_projections(
         $db->queries === 1 &&
             $seen->value &&
             Vec\map($models, $model ==> $model->id) === vec[1, 2, 4] &&
-            !$owner->relationLoaded($posts) &&
+            !$owner->relationLoaded(#posts) &&
             $owner->isClean(),
         'One projection query keeps parent cardinality and hydrates before the retrieved event',
     );
@@ -432,10 +444,10 @@ async function aggregate_projections(
         'Offset and cursor pagination retain projections and use parent cardinality',
     );
 
-    $author = Models\PostsRelations::author;
-    $authorFollower = Models\PostsRelations::authorFollower;
+    $author = Models\Posts::relation(#author);
+    $authorFollower = Models\Posts::relation(#authorFollower);
     $post = await Models\Posts::query($db)->where(#id, 20)
-        ->withCount($author, $authorFollower)
+        ->withCount(#author, #authorFollower)
         ->firstOrFail();
     invariant(
         $post->getAggregate($author->count()) === 1 &&
@@ -443,7 +455,7 @@ async function aggregate_projections(
         'Belongs-to and has-one-through use their generated key directions',
     );
     $grouped = await Models\Posts::query($db)->orderBy(#id)
-        ->withCount($author)
+        ->withCount(#author)
         ->firstPerGroup(#user_id);
     invariant(
         $grouped[0]->getAggregate($author->count()) === 1,
@@ -465,7 +477,7 @@ async function aggregate_projections(
         'Full reload clears projection snapshots',
     );
     $refreshed =
-        await Models\Users::query($db)->withCount($posts)->findOrFail(1);
+        await Models\Users::query($db)->withCount(#posts)->findOrFail(1);
     invariant(
         $refreshed->getAggregate($posts->count()) === 3,
         'Read projects the current snapshot',
@@ -521,36 +533,36 @@ async function polymorphic_eager_counts(
         $connection,
     );
     $db = new EagerQueryCounter($connection);
-    $subject = Models\NotesRelations::subject;
-    $author = Models\PostsRelations::author;
-    $profile = Models\UsersRelations::profileNote;
+    $subject = Models\Notes::relation(#subject);
+    $author = Models\Posts::relation(#author);
+    $profile = Models\Users::relation(#profileNote);
     $postTarget = (?Models\NotesSubject $value) ==>
         $value is Models\NotesSubjectPost ? $value->model : null;
     $memberTarget = (?Models\NotesSubject $value) ==>
         $value is Models\NotesSubjectMember ? $value->model : null;
-    $postNotes = Models\PostsRelations::notes;
+    $postNotes = Models\Posts::relation(#notes);
     $notes = $postNotes->count();
     $pinned = $postNotes->count(
         'pinned_notes',
         $query ==> $query->where(#body, 'Pinned'),
     );
     $earlier = $postNotes->count('earlier');
-    $following = Models\UsersRelations::followingPosts->count();
+    $following = Models\Users::relation(#followingPosts)->count();
     $plan = $subject->morphWithCount(
         shape('post' => vec[$earlier], 'member' => vec[$following]),
     )
         ->morphWithCount(shape('post' => vec[$notes, $pinned]));
     $rows = await Models\Notes::query($db)->orderBy(#id)
-        ->with(
+        ->withEager(
             $subject,
             $subject->morphWith($postTarget, $author),
             $plan->morphWith($memberTarget, $profile),
         )
         ->get();
-    $owner = $memberTarget($rows[0]->getRelation($subject)) as nonnull;
-    $post = $postTarget($rows[2]->getRelation($subject)) as nonnull;
-    $duplicate = $postTarget($rows[3]->getRelation($subject)) as nonnull;
-    $empty = $memberTarget($rows[4]->getRelation($subject)) as nonnull;
+    $owner = $memberTarget($rows[0]->getRelation(#subject)) as nonnull;
+    $post = $postTarget($rows[2]->getRelation(#subject)) as nonnull;
+    $duplicate = $postTarget($rows[3]->getRelation(#subject)) as nonnull;
+    $empty = $memberTarget($rows[4]->getRelation(#subject)) as nonnull;
     invariant(
         $db->queries === 5 &&
             C\count($rows) === 7 &&
@@ -562,48 +574,48 @@ async function polymorphic_eager_counts(
             \spl_object_hash($post) === \spl_object_hash($duplicate) &&
             \spl_object_hash($post->getConnection()) ===
                 \spl_object_hash($db) &&
-            $post->getRelation($author)?->id === 1 &&
-            $owner->getRelation($profile)?->id === 51 &&
-            !$post->relationLoaded($postNotes),
+            $post->getRelation(#author)?->id === 1 &&
+            $owner->getRelation(#profileNote)?->id === 51 &&
+            !$post->relationLoaded(#notes),
         'Counts join the per-type target queries, preserve shared attachments and coexist with nested loads',
     );
     invariant(
-        $rows[1]->relationLoaded($subject) &&
-            $rows[1]->getRelation($subject) is null &&
-            $rows[5]->getRelation($subject) is null &&
-            $rows[6]->getRelation($subject) is null,
+        $rows[1]->relationLoaded(#subject) &&
+            $rows[1]->getRelation(#subject) is null &&
+            $rows[5]->getRelation(#subject) is null &&
+            $rows[6]->getRelation(#subject) is null,
         'Missing, scoped out and absent targets stay loaded null',
     );
 
     $before = $db->queries;
-    await $rows[2]->loadMissing($subject, $plan);
+    await $rows[2]->loadMissingEager($subject, $plan);
     invariant(
         $db->queries === $before &&
             \spl_object_hash(
-                $postTarget($rows[2]->getRelation($subject)) as nonnull,
+                $postTarget($rows[2]->getRelation(#subject)) as nonnull,
             ) ===
                 \spl_object_hash($post),
         'Loading missing relations keeps the counted cached target',
     );
     await $rows[2]->refresh();
-    $bare = $postTarget($rows[2]->getRelation($subject)) as nonnull;
+    $bare = $postTarget($rows[2]->getRelation(#subject)) as nonnull;
     invariant(
         $db->queries === $before + 2 &&
             !C\contains_key($bare->toArray(), 'notes_count'),
         'Refreshing uses the canonical relation label and clears old projections',
     );
-    await $rows[2]->load($subject, $plan);
-    $counted = $postTarget($rows[2]->getRelation($subject)) as nonnull;
+    await $rows[2]->loadEager($subject, $plan);
+    $counted = $postTarget($rows[2]->getRelation(#subject)) as nonnull;
     invariant(
         $db->queries === $before + 3 && $counted->getAggregate($notes) === 2,
         'An explicit model load projects counts with one query for its target',
     );
 
-    await $rows[2]->load(
+    await $rows[2]->loadEager(
         $plan,
         $subject->morphWithCount(shape('post' => vec[$earlier])),
     );
-    $latest = $postTarget($rows[2]->getRelation($subject)) as nonnull;
+    $latest = $postTarget($rows[2]->getRelation(#subject)) as nonnull;
     invariant(
         $db->queries === $before + 4 &&
             $latest->getAggregate($earlier) === 2 &&
@@ -625,10 +637,10 @@ async function polymorphic_eager_constraints(
         $connection,
     );
     $db = new EagerQueryCounter($connection);
-    $subject = Models\NotesRelations::subject;
-    $author = Models\PostsRelations::author;
-    $profile = Models\UsersRelations::profileNote;
-    $notes = Models\PostsRelations::notes->count();
+    $subject = Models\Notes::relation(#subject);
+    $author = Models\Posts::relation(#author);
+    $profile = Models\Users::relation(#profileNote);
+    $notes = Models\Posts::relation(#notes)->count();
     $postTarget = (?Models\NotesSubject $value) ==>
         $value is Models\NotesSubjectPost ? $value->model : null;
     $memberTarget = (?Models\NotesSubject $value) ==>
@@ -652,56 +664,56 @@ async function polymorphic_eager_constraints(
             },
         ));
     $rows = await Models\Notes::query($db)->orderBy(#id)
-        ->with(
+        ->withEager(
             $subject,
             $subject->morphWith($postTarget, $author),
             $plan->morphWith($memberTarget, $profile),
         )
         ->get();
-    $post = $postTarget($rows[2]->getRelation($subject)) as nonnull;
-    $duplicate = $postTarget($rows[3]->getRelation($subject)) as nonnull;
-    $member = $memberTarget($rows[0]->getRelation($subject)) as nonnull;
+    $post = $postTarget($rows[2]->getRelation(#subject)) as nonnull;
+    $duplicate = $postTarget($rows[3]->getRelation(#subject)) as nonnull;
+    $member = $memberTarget($rows[0]->getRelation(#subject)) as nonnull;
     invariant(
         $db->queries === 5 &&
             $calls->value === vec['member', 'post'] &&
             $post->id === 10 &&
             $post->getAggregate($notes) === 2 &&
-            $post->getRelation($author)?->id === 1 &&
+            $post->getRelation(#author)?->id === 1 &&
             \spl_object_hash($post) === \spl_object_hash($duplicate) &&
             $member->id === 1 &&
-            $member->getRelation($profile)?->id === 51,
+            $member->getRelation(#profileNote)?->id === 51,
         'Per-type constraints compose with projections and shared nested paths in a single query per target type',
     );
     foreach (vec[1, 4, 5, 6, 7] as $index) {
         invariant(
-            $rows[$index]->relationLoaded($subject) &&
-                $rows[$index]->getRelation($subject) is null,
+            $rows[$index]->relationLoaded(#subject) &&
+                $rows[$index]->getRelation(#subject) is null,
             'Filtered, scoped and absent targets are cached as null',
         );
     }
 
-    await $rows[7]->loadMissing($subject);
+    await $rows[7]->loadMissingEager($subject);
     invariant($db->queries === 5, 'A constrained null stays loaded');
-    await $rows[7]->load($initial);
+    await $rows[7]->loadEager($initial);
     invariant(
         $calls->value === vec['member', 'post', 'earlier post'] &&
-            $postTarget($rows[7]->getRelation($subject))?->id === 12,
+            $postTarget($rows[7]->getRelation(#subject))?->id === 12,
         'A newer selection leaves the original plan intact',
     );
-    await $rows[5]->load(
+    await $rows[5]->loadEager(
         $subject->constrain(shape(
             'post' => (Models\PostsQuery $query) ==>
                 $query->withoutGlobalScope('visible'),
         )),
     );
     invariant(
-        $postTarget($rows[5]->getRelation($subject))?->id === 11,
+        $postTarget($rows[5]->getRelation(#subject))?->id === 11,
         'A typed per-target constraint may change global scope selection',
     );
     await $rows[5]->refresh();
     invariant(
-        $rows[5]->relationLoaded($subject) &&
-            $rows[5]->getRelation($subject) is null,
+        $rows[5]->relationLoaded(#subject) &&
+            $rows[5]->getRelation(#subject) is null,
         'Refresh uses the canonical polymorphic relation',
     );
 }

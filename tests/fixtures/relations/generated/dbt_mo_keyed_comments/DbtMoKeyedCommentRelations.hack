@@ -26,13 +26,13 @@ enum class DbtMoKeyedCommentRelations:
                 $constraints,
             ),
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==> {
             if ($value is null) return null;
             if ($value is DbtMoKeyedCommentCommentableArticle) return $value;
             return $value as DbtMoKeyedCommentCommentableVideo;
         },
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
     );
 }

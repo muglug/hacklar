@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtRoUser extends \Illuminate\Database\Eloquent\Model<DbtRoUserFields, DbtRoUserInsert, DbtRoUserUpdate, DbtRoUser> {
+class DbtRoUser extends \Illuminate\Database\Eloquent\Model<DbtRoUserFields, DbtRoUserInsert, DbtRoUserUpdate, DbtRoUser, DbtRoUserRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtRoUser>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -117,13 +117,21 @@ class DbtRoUser extends \Illuminate\Database\Eloquent\Model<DbtRoUserFields, Dbt
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtRoUserFields, DbtRoUser>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtRoUserFields,
+            DbtRoUser,
+            DbtRoUserRelations,
+        >,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtRoUserFields, DbtRoUser>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtRoUserFields,
+            DbtRoUser,
+            DbtRoUserRelations,
+        >,
     >> {
         return static::$globalScopes;
     }
@@ -133,6 +141,7 @@ class DbtRoUser extends \Illuminate\Database\Eloquent\Model<DbtRoUserFields, Dbt
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtRoUserFields,
             DbtRoUser,
+            DbtRoUserRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -151,8 +160,11 @@ class DbtRoUser extends \Illuminate\Database\Eloquent\Model<DbtRoUserFields, Dbt
     }
 
     public function newQueryWithoutScope(
-        \Illuminate\Database\Eloquent\GlobalScopeKey<DbtRoUserFields, DbtRoUser>
-            $scope,
+        \Illuminate\Database\Eloquent\GlobalScopeKey<
+            DbtRoUserFields,
+            DbtRoUser,
+            DbtRoUserRelations,
+        > $scope,
     ): DbtRoUserQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
     }
@@ -508,9 +520,17 @@ class DbtRoUser extends \Illuminate\Database\Eloquent\Model<DbtRoUserFields, Dbt
         return $this;
     }
 
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtRoUserRelations, T> $label,
+    ): T {
+        return DbtRoUserRelations::valueOf($label);
+    }
+
     public function posts(): \Illuminate\Database\Eloquent\Relations\HasMany<
         DbtRoPostFields,
         DbtRoPost,
+        DbtRoPostRelations,
         DbtRoUser,
         DbtRoPostQuery,
         int,
@@ -519,6 +539,7 @@ class DbtRoUser extends \Illuminate\Database\Eloquent\Model<DbtRoUserFields, Dbt
         return $this->hasMany<
             DbtRoPostFields,
             DbtRoPost,
+            DbtRoPostRelations,
             DbtRoPostQuery,
             int,
             DbtRoPostUserIdCreateAttributes,
@@ -550,7 +571,8 @@ class DbtRoUser extends \Illuminate\Database\Eloquent\Model<DbtRoUserFields, Dbt
     public static async function loadPosts(
         Hacklar\Executor $db,
         vec<DbtRoUser> $parents,
-        ?Hacklar\EagerConstraint<DbtRoPostFields, DbtRoPost> $constraint = null,
+        ?Hacklar\EagerConstraint<DbtRoPostFields, DbtRoPost, DbtRoPostRelations>
+            $constraint = null,
     ): Awaitable<dict<int, vec<DbtRoPost>>> {
         $query = DbtRoPost::query($db);
         if ($constraint is nonnull)
@@ -597,6 +619,7 @@ class DbtRoUser extends \Illuminate\Database\Eloquent\Model<DbtRoUserFields, Dbt
     public function comments(): \Illuminate\Database\Eloquent\Relations\HasMany<
         DbtRoCommentFields,
         DbtRoComment,
+        DbtRoCommentRelations,
         DbtRoUser,
         DbtRoCommentQuery,
         int,
@@ -605,6 +628,7 @@ class DbtRoUser extends \Illuminate\Database\Eloquent\Model<DbtRoUserFields, Dbt
         return $this->hasMany<
             DbtRoCommentFields,
             DbtRoComment,
+            DbtRoCommentRelations,
             DbtRoCommentQuery,
             int,
             DbtRoCommentUserIdCreateAttributes,
@@ -636,8 +660,11 @@ class DbtRoUser extends \Illuminate\Database\Eloquent\Model<DbtRoUserFields, Dbt
     public static async function loadComments(
         Hacklar\Executor $db,
         vec<DbtRoUser> $parents,
-        ?Hacklar\EagerConstraint<DbtRoCommentFields, DbtRoComment> $constraint =
-            null,
+        ?Hacklar\EagerConstraint<
+            DbtRoCommentFields,
+            DbtRoComment,
+            DbtRoCommentRelations,
+        > $constraint = null,
     ): Awaitable<dict<int, vec<DbtRoComment>>> {
         $query = DbtRoComment::query($db);
         if ($constraint is nonnull)
@@ -685,6 +712,7 @@ class DbtRoUser extends \Illuminate\Database\Eloquent\Model<DbtRoUserFields, Dbt
     ): \Illuminate\Database\Eloquent\Relations\BelongsToMany<
         DbtRoRoleFields,
         DbtRoRole,
+        DbtRoRoleRelations,
         DbtRoUser,
         DbtRoRoleQuery,
         int,
@@ -710,7 +738,8 @@ class DbtRoUser extends \Illuminate\Database\Eloquent\Model<DbtRoUserFields, Dbt
     public static async function loadRoles(
         Hacklar\Executor $db,
         vec<DbtRoUser> $parents,
-        ?Hacklar\EagerConstraint<DbtRoRoleFields, DbtRoRole> $constraint = null,
+        ?Hacklar\EagerConstraint<DbtRoRoleFields, DbtRoRole, DbtRoRoleRelations>
+            $constraint = null,
     ): Awaitable<dict<int, vec<DbtRoRole>>> {
         $query = DbtRoRole::query($db);
         if ($constraint is nonnull) $query = $query->callScope($constraint);

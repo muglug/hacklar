@@ -9,7 +9,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\Unguarded(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtPiPost extends \Illuminate\Database\Eloquent\Model<DbtPiPostFields, DbtPiPostInsert, DbtPiPostUpdate, DbtPiPost> {
+class DbtPiPost extends \Illuminate\Database\Eloquent\Model<DbtPiPostFields, DbtPiPostInsert, DbtPiPostUpdate, DbtPiPost, DbtPiPostRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtPiPost>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -157,13 +157,21 @@ class DbtPiPost extends \Illuminate\Database\Eloquent\Model<DbtPiPostFields, Dbt
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtPiPostFields, DbtPiPost>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtPiPostFields,
+            DbtPiPost,
+            DbtPiPostRelations,
+        >,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtPiPostFields, DbtPiPost>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtPiPostFields,
+            DbtPiPost,
+            DbtPiPostRelations,
+        >,
     >> {
         return static::$globalScopes;
     }
@@ -173,6 +181,7 @@ class DbtPiPost extends \Illuminate\Database\Eloquent\Model<DbtPiPostFields, Dbt
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtPiPostFields,
             DbtPiPost,
+            DbtPiPostRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -191,8 +200,11 @@ class DbtPiPost extends \Illuminate\Database\Eloquent\Model<DbtPiPostFields, Dbt
     }
 
     public function newQueryWithoutScope(
-        \Illuminate\Database\Eloquent\GlobalScopeKey<DbtPiPostFields, DbtPiPost>
-            $scope,
+        \Illuminate\Database\Eloquent\GlobalScopeKey<
+            DbtPiPostFields,
+            DbtPiPost,
+            DbtPiPostRelations,
+        > $scope,
     ): DbtPiPostQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
     }
@@ -607,37 +619,51 @@ class DbtPiPost extends \Illuminate\Database\Eloquent\Model<DbtPiPostFields, Dbt
         return $this;
     }
 
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtPiPostRelations, T> $label,
+    ): T {
+        return DbtPiPostRelations::valueOf($label);
+    }
+
     public function owner(): \Illuminate\Database\Eloquent\Relations\BelongsTo<
         DbtPiUserFields,
         DbtPiUser,
+        DbtPiUserRelations,
         DbtPiPost,
         DbtPiUserQuery,
         int,
     > {
-        return
-            $this->belongsTo<DbtPiUserFields, DbtPiUser, DbtPiUserQuery, int>(
-                DbtPiUser::query($this->getConnection()),
-                'user_id',
-                DbtPiUserFields::id,
-                'owner',
-                () ==> ($this->getAttributes()['user_id'] ?? null) is null
-                    ? null
-                    : $this->getAttribute(#user_id),
-                $owner ==> {
-                    invariant(
-                        $owner is nonnull,
-                        'A required foreign key cannot be dissociated',
-                    );
-                    $this->setAttribute(#user_id, $owner->getAttribute(#id));
-                    $this->setRelation(DbtPiPostRelations::owner, $owner);
-                },
-            );
+        return $this->belongsTo<
+            DbtPiUserFields,
+            DbtPiUser,
+            DbtPiUserRelations,
+            DbtPiUserQuery,
+            int,
+        >(
+            DbtPiUser::query($this->getConnection()),
+            'user_id',
+            DbtPiUserFields::id,
+            'owner',
+            () ==> ($this->getAttributes()['user_id'] ?? null) is null
+                ? null
+                : $this->getAttribute(#user_id),
+            $owner ==> {
+                invariant(
+                    $owner is nonnull,
+                    'A required foreign key cannot be dissociated',
+                );
+                $this->setAttribute(#user_id, $owner->getAttribute(#id));
+                $this->setRelation(#owner, $owner);
+            },
+        );
     }
 
     public static async function loadOwner(
         Hacklar\Executor $db,
         vec<DbtPiPost> $parents,
-        ?Hacklar\EagerConstraint<DbtPiUserFields, DbtPiUser> $constraint = null,
+        ?Hacklar\EagerConstraint<DbtPiUserFields, DbtPiUser, DbtPiUserRelations>
+            $constraint = null,
     ): Awaitable<dict<int, ?DbtPiUser>> {
         $query = DbtPiUser::query($db);
         if ($constraint is nonnull) $query = $query->callScope($constraint);
@@ -676,6 +702,7 @@ class DbtPiPost extends \Illuminate\Database\Eloquent\Model<DbtPiPostFields, Dbt
     ): \Illuminate\Database\Eloquent\Relations\MorphMany<
         DbtPiCommentFields,
         DbtPiComment,
+        DbtPiCommentRelations,
         DbtPiPost,
         DbtPiCommentQuery,
         int,
@@ -684,6 +711,7 @@ class DbtPiPost extends \Illuminate\Database\Eloquent\Model<DbtPiPostFields, Dbt
         return $this->morphMany<
             DbtPiCommentFields,
             DbtPiComment,
+            DbtPiCommentRelations,
             DbtPiCommentQuery,
             int,
             DbtPiCommentCommentableCreateAttributes,
@@ -718,8 +746,11 @@ class DbtPiPost extends \Illuminate\Database\Eloquent\Model<DbtPiPostFields, Dbt
     public static async function loadComments(
         Hacklar\Executor $db,
         vec<DbtPiPost> $parents,
-        ?Hacklar\EagerConstraint<DbtPiCommentFields, DbtPiComment> $constraint =
-            null,
+        ?Hacklar\EagerConstraint<
+            DbtPiCommentFields,
+            DbtPiComment,
+            DbtPiCommentRelations,
+        > $constraint = null,
     ): Awaitable<dict<int, vec<DbtPiComment>>> {
         $query = DbtPiComment::query($db);
         if ($constraint is nonnull)
@@ -791,6 +822,7 @@ class DbtPiPost extends \Illuminate\Database\Eloquent\Model<DbtPiPostFields, Dbt
     ): \Illuminate\Database\Eloquent\Relations\MorphMany<
         DbtPiLikeFields,
         DbtPiLike,
+        DbtPiLikeRelations,
         DbtPiPost,
         DbtPiLikeQuery,
         int,
@@ -799,6 +831,7 @@ class DbtPiPost extends \Illuminate\Database\Eloquent\Model<DbtPiPostFields, Dbt
         return $this->morphMany<
             DbtPiLikeFields,
             DbtPiLike,
+            DbtPiLikeRelations,
             DbtPiLikeQuery,
             int,
             DbtPiLikeLikeableCreateAttributes,
@@ -833,7 +866,8 @@ class DbtPiPost extends \Illuminate\Database\Eloquent\Model<DbtPiPostFields, Dbt
     public static async function loadLikes(
         Hacklar\Executor $db,
         vec<DbtPiPost> $parents,
-        ?Hacklar\EagerConstraint<DbtPiLikeFields, DbtPiLike> $constraint = null,
+        ?Hacklar\EagerConstraint<DbtPiLikeFields, DbtPiLike, DbtPiLikeRelations>
+            $constraint = null,
     ): Awaitable<dict<int, vec<DbtPiLike>>> {
         $query = DbtPiLike::query($db);
         if (

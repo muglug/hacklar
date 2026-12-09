@@ -256,11 +256,9 @@ async function typed_model_relation_restoration(
     $owner = await created_worker_user($db, 85201, 'Queued author');
     $other = await created_worker_user($db, 85202, 'Second author');
     $removed = await created_worker_user($db, 85203, 'Removed author');
-    $posts = Models\UsersRelations::posts;
-    $top = Models\UsersRelations::topPost;
-    $author = Models\PostsRelations::author;
-    $following = Models\UsersRelations::following;
-    $subject = Models\NotesRelations::subject;
+    $posts = Models\Users::relation(#posts);
+    $author = Models\Posts::relation(#author);
+    $subject = Models\Notes::relation(#subject);
     $post = await Models\Posts::create(
         shape(
             'id' => 85211,
@@ -287,26 +285,27 @@ async function typed_model_relation_restoration(
         $db,
     );
 
-    $owner->setRelation($following, vec[$owner]);
+    $owner->setRelation(#following, vec[$owner]);
     invariant(
         $owner->getQueueableRelations() === vec['following'],
         'Loaded relation identities stop following object cycles',
     );
-    await $owner->unsetRelation($following)->load($posts->with($author), $top);
-    await $other->load($posts->with($author));
+    await $owner->unsetRelation(#following)
+        ->loadEager($posts->with($author), Models\Users::relation(#topPost));
+    await $other->loadEager($posts->with($author));
 
     $factory = Models\Users::jobModel();
     $job = new Hacklar\TypedJob('typed.models.relations', $factory->required());
     $jobs = new Hacklar\JobQueue($db, null, null, null, 'restored_relations');
     $observed = new Ref(false);
     $jobs->manageTyped($job, async ($_attempt, $user) ==> {
-        $related = $user->getRelation($posts);
+        $related = $user->getRelation(#posts);
         invariant(
-            $user->relationLoaded($top) &&
-                $user->getRelation($top) is null &&
+            $user->relationLoaded(#topPost) &&
+                $user->getRelation(#topPost) is null &&
                 C\count($related) === 1 &&
                 $related[0]->title === 'Fresh title' &&
-                $related[0]->getRelation($author)?->name === 'Fresh author',
+                $related[0]->getRelation(#author)?->name === 'Fresh author',
             'A delivered job receives fresh nested relations and loaded nulls',
         );
         $observed->value = true;
@@ -331,7 +330,7 @@ async function typed_model_relation_restoration(
         'Deliver the queued model',
     );
 
-    await $removed->setRelation($posts, $owner->getRelation($posts))->delete();
+    await $removed->setRelation(#posts, $owner->getRelation(#posts))->delete();
     $collection = $factory->many();
     $payload = $collection->encode(vec[$other, $removed, $owner, $other]);
     invariant(
@@ -343,8 +342,8 @@ async function typed_model_relation_restoration(
     $restored = await $collection->hydrate($probe, $payload);
     invariant(
         Vec\map($restored, $user ==> $user->id) === vec[85202, 85201, 85202] &&
-            !$restored[1]->relationLoaded($top) &&
-            $restored[1]->getRelation($posts)[0]->getRelation($author)
+            !$restored[1]->relationLoaded(#topPost) &&
+            $restored[1]->getRelation(#posts)[0]->getRelation(#author)
                 ?->name ===
                 'Fresh author' &&
             $probe->queries === 3,
@@ -357,7 +356,7 @@ async function typed_model_relation_restoration(
         'Empty payloads skip querying',
     );
 
-    await $note->load(
+    await $note->loadEager(
         $subject->morphWith(
             $target ==> $target is Models\NotesSubjectPost
                 ? $target->relatedModel()
@@ -368,12 +367,12 @@ async function typed_model_relation_restoration(
     $morph = Models\Notes::jobModel()->optional();
     $reference = $morph->encode($note);
     $fresh = (await $morph->hydrate($db, $reference)) as nonnull;
-    $target = $fresh->getRelation($subject);
+    $target = $fresh->getRelation(#subject);
     invariant(
         $reference ===
             '{"id":85221,"relations":["subject","subject.author"]}' &&
             $target is Models\NotesSubjectPost &&
-            $target->relatedModel()->getRelation($author)?->name ===
+            $target->relatedModel()->getRelation(#author)?->name ===
                 'Fresh author',
         'Polymorphic paths reload using the persisted discriminator',
     );

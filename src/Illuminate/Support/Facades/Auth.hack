@@ -419,13 +419,14 @@ final class Auth extends Facade {
         return static::manager()->viaRequest($driver, $callback, $principal);
     }
 
-    public static function withEloquentProviders<TFields>(
+    public static function withEloquentProviders<TFields, TUserRelations>(
         \Hacklar\Executor $connection,
         \Illuminate\Contracts\Hashing\Hasher $hasher,
-        dict<
-            string,
-            \Illuminate\Auth\EloquentUserProviderConfig<TFields, nonnull>,
-        > $providers,
+        dict<string, \Illuminate\Auth\EloquentUserProviderConfig<
+            TFields,
+            nonnull,
+            TUserRelations,
+        >> $providers,
         ?\Illuminate\Events\Dispatcher<
             \Illuminate\Auth\SessionGuardEvent<nonnull>,
         > $events = null,

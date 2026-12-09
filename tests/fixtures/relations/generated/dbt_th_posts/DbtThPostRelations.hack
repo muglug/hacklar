@@ -8,11 +8,13 @@ enum class DbtThPostRelations: Hacklar\NamedRelation<DbtThPost> {
         DbtThPost,
         DbtThCommentFields,
         DbtThComment,
+        DbtThCommentRelations,
         vec<DbtThComment>,
     > comments = new Hacklar\AggregateRelationLabel<
         DbtThPost,
         DbtThCommentFields,
         DbtThComment,
+        DbtThCommentRelations,
         vec<DbtThComment>,
     >(
         'comments',
@@ -26,11 +28,11 @@ enum class DbtThPostRelations: Hacklar\NamedRelation<DbtThPost> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==>
             \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as DbtThComment),
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
         ($db)[defaults] ==>
             DbtThComment::query($db)->where(#commentable_type, 'post'),
         'id',

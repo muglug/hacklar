@@ -4,10 +4,15 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class DbtPiPostQuery
-    extends \Illuminate\Database\Eloquent\Builder<DbtPiPostFields, DbtPiPost>
+    extends \Illuminate\Database\Eloquent\Builder<
+        DbtPiPostFields,
+        DbtPiPost,
+        DbtPiPostRelations,
+    >
     implements \HackCompat\Database\RowWrites<
         DbtPiPostFields,
         DbtPiPost,
+        DbtPiPostRelations,
         DbtPiPostInsert,
         DbtPiPostUpdate,
     > {
@@ -67,6 +72,12 @@ final class DbtPiPostQuery
         \HH\EnumClass\Label<DbtPiPostFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtPiPostFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtPiPostRelations, T> $label,
+    ): T {
+        return DbtPiPostRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

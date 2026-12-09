@@ -25,21 +25,17 @@ final class EloquentMorphCountLazyEagerLoadingTest extends TestCase {
 
         $comment = await Models\DbtMoComment::query($db)->firstOrFail();
         await $comment->loadMorphCount(
-            Models\DbtMoCommentRelations::commentable,
+            #commentable,
             morph_post<>,
-            Models\DbtMoPostRelations::likes,
+            Models\DbtMoPost::relation(#likes),
         );
 
-        self::assertTrue(
-            $comment->relationLoaded(Models\DbtMoCommentRelations::commentable),
-        );
+        self::assertTrue($comment->relationLoaded(#commentable));
         self::assertSame(
             2,
-            morph_post(
-                $comment->getRelation(
-                    Models\DbtMoCommentRelations::commentable,
-                ),
-            )?->getAggregate(Models\DbtMoPostRelations::likes->count()),
+            morph_post($comment->getRelation(#commentable))?->getAggregate(
+                Models\DbtMoPost::relation(#likes)->count(),
+            ),
         );
     }
 }

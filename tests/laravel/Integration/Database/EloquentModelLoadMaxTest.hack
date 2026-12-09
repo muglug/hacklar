@@ -20,16 +20,13 @@ final class EloquentModelLoadMaxTest extends TestCase {
         $model = await Models\RelUser::query($db)->firstOrFail();
         $db->enableQueryLog();
 
-        await $model->loadMax(
-            Models\RelUserRelations::posts,
-            Models\RelPostFields::id,
-        );
+        await $model->loadMax(#posts, Models\RelPostFields::id);
 
         self::assertCount(1, $db->getQueryLog());
         self::assertEquals(
             11,
             $model->getAggregate(
-                Models\RelUserRelations::posts->max(Models\RelPostFields::id),
+                Models\RelUser::relation(#posts)->max(Models\RelPostFields::id),
             ),
         );
     }
@@ -40,8 +37,8 @@ final class EloquentModelLoadMaxTest extends TestCase {
         $db->enableQueryLog();
 
         await $model->loadAggregate(
-            Models\RelUserRelations::posts->max(Models\RelPostFields::id),
-            Models\RelUserRelations::contract->max(
+            Models\RelUser::relation(#posts)->max(Models\RelPostFields::id),
+            Models\RelUser::relation(#contract)->max(
                 Models\RelContractFields::id,
             ),
         );
@@ -50,13 +47,13 @@ final class EloquentModelLoadMaxTest extends TestCase {
         self::assertEquals(
             11,
             $model->getAggregate(
-                Models\RelUserRelations::posts->max(Models\RelPostFields::id),
+                Models\RelUser::relation(#posts)->max(Models\RelPostFields::id),
             ),
         );
         self::assertEquals(
             12,
             $model->getAggregate(
-                Models\RelUserRelations::contract->max(
+                Models\RelUser::relation(#contract)->max(
                     Models\RelContractFields::id,
                 ),
             ),

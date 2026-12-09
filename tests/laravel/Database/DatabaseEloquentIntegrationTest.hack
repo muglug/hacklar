@@ -112,21 +112,15 @@ final class DatabaseEloquentIntegrationTest extends TestCase {
             self::assertSame(
                 vec[1, 2],
                 await Models\RelPost::query($db)
-                    ->whereAttachedTo($tags[0], Models\RelPostRelations::tags)
+                    ->whereAttachedTo($tags[0], #tags)
                     ->orderBy(#id)
                     ->pluck(#id),
             );
             self::assertSame(
                 vec[1, 3],
                 await Models\RelTag::query($db)
-                    ->orWhereAttachedTo(
-                        $posts[0],
-                        Models\RelTagRelations::posts,
-                    )
-                    ->orWhereAttachedTo(
-                        $posts[1],
-                        Models\RelTagRelations::posts,
-                    )
+                    ->orWhereAttachedTo($posts[0], #posts)
+                    ->orWhereAttachedTo($posts[1], #posts)
                     ->orderBy(#id)
                     ->pluck(#id),
             );
@@ -148,15 +142,15 @@ final class DatabaseEloquentIntegrationTest extends TestCase {
             self::assertSame(
                 vec[2, 3],
                 await Models\RelPost::query($db)
-                    ->whereBelongsTo($second, Models\RelPostRelations::user)
+                    ->whereBelongsTo($second, #user)
                     ->orderBy(#id)
                     ->pluck(#id),
             );
             self::assertSame(
                 vec[1, 2, 3],
                 await Models\RelPost::query($db)
-                    ->whereBelongsTo($first, Models\RelPostRelations::user)
-                    ->orWhereBelongsTo($second, Models\RelPostRelations::user)
+                    ->whereBelongsTo($first, #user)
+                    ->orWhereBelongsTo($second, #user)
                     ->orderBy(#id)
                     ->pluck(#id),
             );
@@ -182,14 +176,12 @@ final class DatabaseEloquentIntegrationTest extends TestCase {
 
             self::assertSame(
                 vec[1],
-                await Models\RelUser::whereHas(Models\RelUserRelations::posts)
+                await Models\RelUser::whereHas(#posts)
                     ->pluck(#id),
             );
             self::assertSame(
                 vec[2],
-                await Models\RelUser::whereDoesntHave(
-                    Models\RelUserRelations::posts,
-                )
+                await Models\RelUser::whereDoesntHave(#posts)
                     ->pluck(#id),
             );
             self::assertCount(2, await Models\RelUser::get());
@@ -223,19 +215,17 @@ final class DatabaseEloquentIntegrationTest extends TestCase {
             await $post->tags()->attach($db, keyset[1, 2]);
 
             $results = await Models\RelPost::withWhereHas(
-                Models\RelPostRelations::tags,
+                #tags,
                 $query ==> $query->where(#name, 'abigail'),
             )->get();
 
             self::assertCount(1, $results);
             self::assertSame('taylor', $results[0]->title);
-            self::assertTrue(
-                $results[0]->relationLoaded(Models\RelPostRelations::tags),
-            );
+            self::assertTrue($results[0]->relationLoaded(#tags));
             self::assertSame(
                 vec['abigail'],
                 \HH\Lib\Vec\map(
-                    $results[0]->getRelation(Models\RelPostRelations::tags),
+                    $results[0]->getRelation(#tags),
                     $tag ==> $tag->name,
                 ),
             );
@@ -260,19 +250,14 @@ final class DatabaseEloquentIntegrationTest extends TestCase {
             );
 
             $results = await Models\RelPost::withWhereHas(
-                Models\RelPostRelations::user,
+                #user,
                 $query ==> $query->where(#email, 'user2@example.com'),
             )->get();
 
             self::assertCount(1, $results);
             self::assertSame('Child Post', $results[0]->title);
-            self::assertTrue(
-                $results[0]->relationLoaded(Models\RelPostRelations::user),
-            );
-            self::assertSame(
-                2,
-                $results[0]->getRelation(Models\RelPostRelations::user)?->id,
-            );
+            self::assertTrue($results[0]->relationLoaded(#user));
+            self::assertSame(2, $results[0]->getRelation(#user)?->id);
         } finally {
             Model::unsetConnectionResolver();
         }
@@ -290,16 +275,11 @@ final class DatabaseEloquentIntegrationTest extends TestCase {
                     $db,
                 );
 
-            $results = await Models\RelUser::withWhereHas(
-                Models\RelUserRelations::posts,
-            )->get();
+            $results = await Models\RelUser::withWhereHas(#posts)->get();
 
             self::assertCount(1, $results);
             self::assertSame(1, $results[0]->id);
-            self::assertCount(
-                2,
-                $results[0]->getRelation(Models\RelUserRelations::posts),
-            );
+            self::assertCount(2, $results[0]->getRelation(#posts));
         } finally {
             Model::unsetConnectionResolver();
         }
@@ -325,18 +305,14 @@ final class DatabaseEloquentIntegrationTest extends TestCase {
             );
 
             $results = await Models\RelUser::query($db)
-                ->withWhereRelation(
-                    Models\RelUserRelations::posts,
-                    #title,
-                    'public',
-                )
+                ->withWhereRelation(#posts, #title, 'public')
                 ->get();
 
             self::assertSame(vec[1], \HH\Lib\Vec\map($results, $u ==> $u->id));
             self::assertSame(
                 vec[1],
                 \HH\Lib\Vec\map(
-                    $results[0]->getRelation(Models\RelUserRelations::posts),
+                    $results[0]->getRelation(#posts),
                     $post ==> $post->id,
                 ),
             );
@@ -356,10 +332,10 @@ final class DatabaseEloquentIntegrationTest extends TestCase {
                     shape('id' => $id, 'user_id' => 1, 'title' => 'Post '.$id),
                     $db,
                 );
-            $posts = Models\RelUserRelations::posts;
+            $posts = Models\RelUser::relation(#posts);
 
             $users = await Models\RelUser::query($db)
-                ->with(
+                ->withEager(
                     $posts->constrain(
                         $query ==>
                             $query->where(#id, 1, \Hacklar\Comparison::GT),
@@ -371,28 +347,26 @@ final class DatabaseEloquentIntegrationTest extends TestCase {
 
             self::assertSame(
                 vec[3, 2],
-                \HH\Lib\Vec\map($users[0]->getRelation($posts), $p ==> $p->id),
+                \HH\Lib\Vec\map($users[0]->getRelation(#posts), $p ==> $p->id),
             );
-            self::assertSame(vec[], $users[1]->getRelation($posts));
+            self::assertSame(vec[], $users[1]->getRelation(#posts));
 
             $user = await Models\RelPost::query($db)
-                ->with(
-                    Models\RelPostRelations::user->constrain(
+                ->withEager(
+                    Models\RelPost::relation(#user)->constrain(
                         $query ==> $query->where(#email, 'nobody'),
                     ),
                 )
                 ->firstOrFail();
-            self::assertTrue(
-                $user->relationLoaded(Models\RelPostRelations::user),
-            );
-            self::assertNull($user->getRelation(Models\RelPostRelations::user));
+            self::assertTrue($user->relationLoaded(#user));
+            self::assertNull($user->getRelation(#user));
 
-            await $users[0]->load(
+            await $users[0]->loadEager(
                 $posts->constrain($query ==> $query->where(#id, 2)),
             );
             self::assertSame(
                 vec[2],
-                \HH\Lib\Vec\map($users[0]->getRelation($posts), $p ==> $p->id),
+                \HH\Lib\Vec\map($users[0]->getRelation(#posts), $p ==> $p->id),
             );
         } finally {
             Model::unsetConnectionResolver();

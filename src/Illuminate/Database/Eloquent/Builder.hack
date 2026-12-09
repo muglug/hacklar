@@ -38,10 +38,10 @@ type AfterQueryCallback<TModel> = (function(
     vec<TModel>,
 ): AfterQueryResult<TModel>);
 
-abstract class Builder<TFields, TModel>
+abstract class Builder<TFields, TModel, TRelations>
     extends \Illuminate\Database\Query\Builder<TFields>
     implements \Illuminate\Contracts\Database\Eloquent\Builder {
-    use Concerns\QueriesRelationships<TFields, TModel>;
+    use Concerns\QueriesRelationships<TFields, TModel, TRelations>;
     use \Illuminate\Database\Concerns\BuildsQueries<TFields, TModel>;
 
     abstract const vec<string> PRIMARY_KEY;
@@ -67,19 +67,38 @@ abstract class Builder<TFields, TModel>
     ): \HackCompat\RawRow;
 
     private dict<string, vec<\Hacklar\EagerLoad<TModel>>> $eagerLoad = dict[];
-    private dict<string, GlobalScope<TFields, TModel>> $scopes = dict[];
+    private dict<string, GlobalScope<TFields, TModel, TRelations>> $scopes =
+        dict[];
     private vec<string> $removedScopes = vec[];
     private bool $applyingScopes = false;
-    private dict<string, QueryMacroHandler<TFields, TModel>> $localMacros =
-        dict[];
+    private dict<string, QueryMacroHandler<TFields, TModel, TRelations>>
+        $localMacros = dict[];
     private vec<AfterQueryCallback<TModel>> $afterQueryCallbacks = vec[];
-    private ?(function(Builder<TFields, TModel>): Awaitable<int>) $onDelete =
-        null;
+    private ?(function(Builder<TFields, TModel, TRelations>): Awaitable<int>)
+        $onDelete = null;
     private ?OneOfManyConstraint $oneOfMany = null;
     private dict<string, \HackCompat\Scalar> $pendingAttributes = dict[];
     private dict<string, string> $pendingCasts = dict[];
 
-    public function with(\Hacklar\EagerLoad<TModel> ...$relations): this {
+    // The relation a label of the model's relations enum names, as
+    // column() resolves a column label; generated queries implement it.
+    abstract public function relation<T>(Label<TRelations, T> $label): T;
+
+    public function with(
+        Label<TRelations, \Hacklar\EagerLoad<TModel>> ...$relations
+    ): this {
+        return $this->withEager(
+            ...\HH\Lib\Vec\map($relations, $label ==> $this->relation($label))
+        );
+    }
+
+    /**
+     * with() for composed eager loads that no label names: nested
+     * (Laravel's 'posts.comments'), constrained (Laravel's
+     * ['posts' => fn($query) => ...]) and morph loads, built from the
+     * resolved relation, as in Users::relation(#posts)->with(...).
+     */
+    public function withEager(\Hacklar\EagerLoad<TModel> ...$relations): this {
         foreach ($relations as $relation) {
             $name = $relation->name();
             $this->eagerLoad[$name] ??= vec[];
@@ -89,14 +108,16 @@ abstract class Builder<TFields, TModel>
     }
 
     public function without(
-        \Hacklar\NamedRelation<TModel> ...$relations
+        Label<TRelations, \Hacklar\NamedRelation<TModel>> ...$relations
     ): this {
         foreach ($relations as $relation)
-            unset($this->eagerLoad[$relation->name()]);
+            unset($this->eagerLoad[$this->relation($relation)->name()]);
         return $this;
     }
 
-    public function withOnly(\Hacklar\EagerLoad<TModel> ...$relations): this {
+    public function withOnly(
+        Label<TRelations, \Hacklar\EagerLoad<TModel>> ...$relations
+    ): this {
         $this->eagerLoad = dict[];
         return $this->with(...$relations);
     }
@@ -138,7 +159,7 @@ abstract class Builder<TFields, TModel>
         TModel $model,
         keyset<string> $given,
     ): TModel {
-        if (!$model is \Illuminate\Database\Eloquent\Model<_, _, _, _>)
+        if (!$model is \Illuminate\Database\Eloquent\Model<_, _, _, _, _>)
             return $model;
         if (!C\is_empty($this->pendingCasts))
             $model->mergeCasts($this->pendingCasts);
@@ -183,10 +204,10 @@ abstract class Builder<TFields, TModel>
 
     public function withGlobalScope(
         string $identifier,
-        GlobalScope<TFields, TModel> $scope,
+        GlobalScope<TFields, TModel, TRelations> $scope,
     ): this {
         $this->scopes[$identifier] = $scope;
-        if ($scope is ScopeExtension<_, _>) {
+        if ($scope is ScopeExtension<_, _, _>) {
             $scope->extend(
                 $this,
                 ($builder, $columns) ==> $builder->updateFields($columns),
@@ -197,9 +218,9 @@ abstract class Builder<TFields, TModel>
 
     /* HAKANA_IGNORE[UnusedReturnValue] Builder macro registration is fluent. */
     public function macro<TArguments, TResult>(
-        QueryMacro<TFields, TModel, TArguments, TResult> $macro,
+        QueryMacro<TFields, TModel, TRelations, TArguments, TResult> $macro,
         (function(
-            Builder<TFields, TModel>,
+            Builder<TFields, TModel, TRelations>,
             TArguments,
         ): Awaitable<TResult>) $callback,
     ): this {
@@ -210,7 +231,7 @@ abstract class Builder<TFields, TModel>
 
     public function getMacro(
         string $name,
-    ): ?QueryMacroHandler<TFields, TModel> {
+    ): ?QueryMacroHandler<TFields, TModel, TRelations> {
         return $this->localMacros[$name] ?? null;
     }
 
@@ -219,7 +240,7 @@ abstract class Builder<TFields, TModel>
     }
 
     public async function callMacro<TArguments, TResult>(
-        QueryMacro<TFields, TModel, TArguments, TResult> $macro,
+        QueryMacro<TFields, TModel, TRelations, TArguments, TResult> $macro,
         TArguments $arguments,
     ): Awaitable<TResult> {
         $callback = $this->getMacro($macro->name());
@@ -231,7 +252,7 @@ abstract class Builder<TFields, TModel>
     }
 
     public function withoutGlobalScope(
-        GlobalScopeKey<TFields, TModel> $scope,
+        GlobalScopeKey<TFields, TModel, TRelations> $scope,
     ): this {
         $identifier = $scope is string ? $scope : \get_class($scope);
         unset($this->scopes[$identifier]);
@@ -240,7 +261,7 @@ abstract class Builder<TFields, TModel>
     }
 
     public function withoutGlobalScopes(
-        ?vec<GlobalScopeKey<TFields, TModel>> $scopes = null,
+        ?vec<GlobalScopeKey<TFields, TModel, TRelations>> $scopes = null,
     ): this {
         foreach ($scopes ?? Vec\keys($this->scopes) as $scope)
             $this->withoutGlobalScope($scope);
@@ -261,7 +282,7 @@ abstract class Builder<TFields, TModel>
 
     public function hasNamedScope(string $scope): bool {
         $model = $this->getModel();
-        return $model is Model<_, _, _, _> && $model->hasNamedScope($scope);
+        return $model is Model<_, _, _, _, _> && $model->hasNamedScope($scope);
     }
 
     public function callNamedScope<<<__Enforceable>> reify TOwner as TModel>(
@@ -321,7 +342,7 @@ abstract class Builder<TFields, TModel>
         foreach ($self->scopes as $identifier => $scope) {
             if (!C\contains_key($builder->scopes, $identifier)) continue;
             $builder->setConditions(vec[]);
-            if ($scope is Scope<_, _>) {
+            if ($scope is Scope<_, _, _>) {
                 $scope->apply($builder, $self->getModel());
             } else {
                 $scope($builder);
@@ -772,7 +793,7 @@ abstract class Builder<TFields, TModel>
             );
             if (
                 !C\is_empty($this->pendingCasts) &&
-                $model is \Illuminate\Database\Eloquent\Model<_, _, _, _>
+                $model is \Illuminate\Database\Eloquent\Model<_, _, _, _, _>
             )
                 $model->mergeCasts($this->pendingCasts);
             $models[] = $model;
@@ -782,7 +803,9 @@ abstract class Builder<TFields, TModel>
             \Illuminate\Database\Eloquent\Model::preventsLazyLoading()
         ) {
             foreach ($models as $model) {
-                if ($model is \Illuminate\Database\Eloquent\Model<_, _, _, _>)
+                if (
+                    $model is \Illuminate\Database\Eloquent\Model<_, _, _, _, _>
+                )
                     $model->preventsLazyLoading = true;
             }
         }
@@ -821,7 +844,7 @@ abstract class Builder<TFields, TModel>
 
     public async function create(this::TInsert $attributes): Awaitable<TModel> {
         $model = $this->make($attributes);
-        invariant($model is Model<_, _, _, _>, 'Expected an Eloquent model');
+        invariant($model is Model<_, _, _, _, _>, 'Expected an Eloquent model');
         await $model->save();
         return $model;
     }
@@ -857,7 +880,7 @@ abstract class Builder<TFields, TModel>
         } catch (\Illuminate\Database\UniqueConstraintViolationException $e) {
             $model = await $this->useWritePdo()->firstOrNew($attributes);
             invariant(
-                $model is Model<_, _, _, _>,
+                $model is Model<_, _, _, _, _>,
                 'Expected an Eloquent model',
             );
             if (!$model->exists) throw $e;
@@ -869,7 +892,10 @@ abstract class Builder<TFields, TModel>
         TModel $model,
     ): Awaitable<TModel> {
         $saving = $model;
-        invariant($saving is Model<_, _, _, _>, 'Expected an Eloquent model');
+        invariant(
+            $saving is Model<_, _, _, _, _>,
+            'Expected an Eloquent model',
+        );
         await $saving->save();
         return $model;
     }
@@ -930,7 +956,10 @@ abstract class Builder<TFields, TModel>
         ?this::TUpdate $values = null,
     ): Awaitable<TModel> {
         $instance = await $this->firstOrCreate($attributes, $values);
-        invariant($instance is Model<_, _, _, _>, 'Expected an Eloquent model');
+        invariant(
+            $instance is Model<_, _, _, _, _>,
+            'Expected an Eloquent model',
+        );
         $key = $instance->getKey();
         invariant($key is arraykey, 'Expected a model key');
         if ($instance->wasRecentlyCreated) {
@@ -975,7 +1004,7 @@ abstract class Builder<TFields, TModel>
         return Vec\map($values, $row ==> {
             $model = $this->make($row);
             invariant(
-                $model is Model<_, _, _, _>,
+                $model is Model<_, _, _, _, _>,
                 'Expected an Eloquent model',
             );
             $model->setUniqueIds();
@@ -1032,7 +1061,7 @@ abstract class Builder<TFields, TModel>
     }
 
     private async function getModelsWithRelations(
-        Builder<TFields, TModel> $query,
+        Builder<TFields, TModel, TRelations> $query,
     ): Awaitable<vec<TModel>> {
         return await $this->applyAfterQueryCallbacks(
             await $query->eagerLoadRelations(await $query->getModels()),
@@ -1234,8 +1263,9 @@ abstract class Builder<TFields, TModel>
 
     private function createdAtForOrdering(): string {
         $model = $this->getModel();
-        $column =
-            $model is Model<_, _, _, _> ? $model->getCreatedAtColumn() : null;
+        $column = $model is Model<_, _, _, _, _>
+            ? $model->getCreatedAtColumn()
+            : null;
         invariant(
             $column is nonnull,
             'latest() and oldest() without a column need a created_at column',
@@ -1349,7 +1379,7 @@ abstract class Builder<TFields, TModel>
         ?Label<TFields, \Hacklar\Column<TColumn>> $column = null,
     ): Awaitable<?int> {
         $model = $this->getModel();
-        if (!($model is Model<_, _, _, _>)) return null;
+        if (!($model is Model<_, _, _, _, _>)) return null;
         if ($column is null) {
             if (!$model->usesTimestamps()) return null;
             $name = $model->getUpdatedAtColumn();
@@ -1376,7 +1406,7 @@ abstract class Builder<TFields, TModel>
         dict<string, \HackCompat\Scalar> $values,
     ): dict<string, \HackCompat\Scalar> {
         $model = $this->getModel();
-        if (!($model is Model<_, _, _, _>) || !$model->usesTimestamps())
+        if (!($model is Model<_, _, _, _, _>) || !$model->usesTimestamps())
             return $values;
         $column = $model->getUpdatedAtColumn();
         if (
@@ -1481,7 +1511,9 @@ abstract class Builder<TFields, TModel>
     }
 
     public function onDelete(
-        (function(Builder<TFields, TModel>): Awaitable<int>) $callback,
+        (function(
+            Builder<TFields, TModel, TRelations>,
+        ): Awaitable<int>) $callback,
     ): void {
         $this->onDelete = $callback;
     }
@@ -1497,7 +1529,7 @@ abstract class Builder<TFields, TModel>
         $keys = vec[];
         foreach (await $this->get() as $model) {
             invariant(
-                $model is Model<_, _, _, _>,
+                $model is Model<_, _, _, _, _>,
                 'Expected an Eloquent model',
             );
             $key = $model->getKey();
@@ -1586,7 +1618,7 @@ abstract class Builder<TFields, TModel>
     }
 
     public function withoutEagerLoad(
-        \Hacklar\NamedRelation<TModel> ...$relations
+        Label<TRelations, \Hacklar\NamedRelation<TModel>> ...$relations
     ): this {
         return $this->without(...$relations);
     }
@@ -1716,7 +1748,7 @@ abstract class Builder<TFields, TModel>
         foreach (await $this->get() as $index => $model) {
             // As Laravel's cursor(): each model is hydrated alone, so strict
             // mode applies to it even when there is only one.
-            if ($model is \Illuminate\Database\Eloquent\Model<_, _, _, _>)
+            if ($model is \Illuminate\Database\Eloquent\Model<_, _, _, _, _>)
                 $model->preventsLazyLoading = $prevent;
             yield $index => $model;
         }

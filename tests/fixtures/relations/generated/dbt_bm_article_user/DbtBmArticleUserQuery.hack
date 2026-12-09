@@ -7,10 +7,12 @@ final class DbtBmArticleUserQuery
     extends \Illuminate\Database\Eloquent\Builder<
         DbtBmArticleUserFields,
         DbtBmArticleUser,
+        DbtBmArticleUserRelations,
     >
     implements \HackCompat\Database\RowWrites<
         DbtBmArticleUserFields,
         DbtBmArticleUser,
+        DbtBmArticleUserRelations,
         DbtBmArticleUserInsert,
         DbtBmArticleUserUpdate,
     > {
@@ -68,6 +70,12 @@ final class DbtBmArticleUserQuery
         \HH\EnumClass\Label<DbtBmArticleUserFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtBmArticleUserFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtBmArticleUserRelations, T> $label,
+    ): T {
+        return DbtBmArticleUserRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

@@ -20,24 +20,26 @@ enum class NotesRelations: Hacklar\NamedRelation<Notes> {
         ($db, $models, $counts, $constraints)[defaults] ==>
             Notes::loadSubjectValues($db, $models, $counts, $constraints),
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==> {
             if ($value is null) return null;
             if ($value is NotesSubjectPost) return $value;
             return $value as NotesSubjectMember;
         },
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
     );
     Hacklar\AggregateRelationLabel<
         Notes,
         PostsFields,
         Posts,
+        PostsRelations,
         vec<Posts>,
     > linkedPosts = new Hacklar\AggregateRelationLabel<
         Notes,
         PostsFields,
         Posts,
+        PostsRelations,
         vec<Posts>,
     >(
         'linkedPosts',
@@ -51,10 +53,10 @@ enum class NotesRelations: Hacklar\NamedRelation<Notes> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==> \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as Posts),
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
         ($db)[defaults] ==> Posts::query($db),
         'id',
         'id',
@@ -69,11 +71,13 @@ enum class NotesRelations: Hacklar\NamedRelation<Notes> {
         Notes,
         UsersFields,
         Users,
+        UsersRelations,
         vec<Users>,
     > linkedMembers = new Hacklar\AggregateRelationLabel<
         Notes,
         UsersFields,
         Users,
+        UsersRelations,
         vec<Users>,
     >(
         'linkedMembers',
@@ -87,10 +91,10 @@ enum class NotesRelations: Hacklar\NamedRelation<Notes> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==> \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as Users),
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
         ($db)[defaults] ==> Users::query($db),
         'id',
         'id',

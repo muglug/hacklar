@@ -7,10 +7,11 @@ use type Hacklar\{Column, Comparison, Sql};
 final class BelongsTo<
     TFields,
     TModel,
+    TRelations,
     TParent,
-    TQuery as Builder<TFields, TModel>,
+    TQuery as Builder<TFields, TModel, TRelations>,
     TKey as arraykey,
-> extends Relation<TFields, TModel, TParent, TQuery, ?TModel> {
+> extends Relation<TFields, TModel, TRelations, TParent, TQuery, ?TModel> {
     use Concerns\ComparesRelatedModels<TModel>;
     use Concerns\InteractsWithDictionary;
     use Concerns\SupportsDefaultModels<TModel, TParent>;
@@ -34,7 +35,7 @@ final class BelongsTo<
         // scope that joins another table keeps the key unambiguous.
         $related = $this->getRelated();
         invariant(
-            $related is Model<_, _, _, _>,
+            $related is Model<_, _, _, _, _>,
             'Expected a related Eloquent model',
         );
         $key = Sql::column($related->getTable(), $this->getOwnerKeyName());
@@ -66,7 +67,7 @@ final class BelongsTo<
 
     protected function getForeignKeyFrom(TParent $model): mixed {
         invariant(
-            $model is Model<_, _, _, _>,
+            $model is Model<_, _, _, _, _>,
             'Expected a child Eloquent model',
         );
         return $model->getAttributes()[$this->foreignKey] ?? null;
@@ -117,7 +118,7 @@ final class BelongsTo<
         $child = $this->parent;
         $related = $this->getRelated();
         invariant(
-            $child is Model<_, _, _, _> && $related is Model<_, _, _, _>,
+            $child is Model<_, _, _, _, _> && $related is Model<_, _, _, _, _>,
             'Expected Eloquent models',
         );
         if ($child->getTable() === $related->getTable())
@@ -163,7 +164,7 @@ final class BelongsTo<
     protected function relationHasIncrementingId(): bool {
         $related = $this->getRelated();
         invariant(
-            $related is Model<_, _, _, _>,
+            $related is Model<_, _, _, _, _>,
             'Expected a related Eloquent model',
         );
         return $related->getIncrementing() &&
@@ -182,7 +183,7 @@ final class BelongsTo<
 
     protected function getRelatedKeyFrom(TModel $model): mixed {
         invariant(
-            $model is Model<_, _, _, _>,
+            $model is Model<_, _, _, _, _>,
             'Expected a related Eloquent model',
         );
         return $model->getAttributes()[$this->getOwnerKeyName()] ?? null;
@@ -211,7 +212,7 @@ final class BelongsTo<
     public function getQualifiedForeignKeyName(): string {
         $child = $this->parent;
         invariant(
-            $child is Model<_, _, _, _>,
+            $child is Model<_, _, _, _, _>,
             'Expected a child Eloquent model',
         );
         return $child->getTable().'.'.$this->foreignKey;
@@ -220,7 +221,7 @@ final class BelongsTo<
     public function getQualifiedOwnerKeyName(): string {
         $related = $this->getRelated();
         invariant(
-            $related is Model<_, _, _, _>,
+            $related is Model<_, _, _, _, _>,
             'Expected a related Eloquent model',
         );
         return $related->getTable().'.'.$this->getOwnerKeyName();
@@ -254,6 +255,7 @@ final class BelongsTo<
         TQuery as \HackCompat\Database\RowWrites<
             TFields,
             TModel,
+            TRelations,
             TInsert,
             TUpdate,
         > {
@@ -268,6 +270,7 @@ final class BelongsTo<
         TQuery as \HackCompat\Database\RowWrites<
             TFields,
             TModel,
+            TRelations,
             TInsert,
             TUpdate,
         > {
@@ -282,6 +285,7 @@ final class BelongsTo<
         TQuery as \HackCompat\Database\RowWrites<
             TFields,
             TModel,
+            TRelations,
             TInsert,
             TUpdate,
         > {
@@ -296,6 +300,7 @@ final class BelongsTo<
         TQuery as \HackCompat\Database\RowWrites<
             TFields,
             TModel,
+            TRelations,
             TInsert,
             TUpdate,
         > {
@@ -304,9 +309,20 @@ final class BelongsTo<
     }
 
     private static function relatedRows<TInsert, TUpdate>(
-        \HackCompat\Database\RowWrites<TFields, TModel, TInsert, TUpdate>
-            $query,
-    ): \HackCompat\Database\RowWrites<TFields, TModel, TInsert, TUpdate> {
+        \HackCompat\Database\RowWrites<
+            TFields,
+            TModel,
+            TRelations,
+            TInsert,
+            TUpdate,
+        > $query,
+    ): \HackCompat\Database\RowWrites<
+        TFields,
+        TModel,
+        TRelations,
+        TInsert,
+        TUpdate,
+    > {
         return $query;
     }
 }

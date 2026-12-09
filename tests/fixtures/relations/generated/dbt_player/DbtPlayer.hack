@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtPlayer extends \Illuminate\Database\Eloquent\Model<DbtPlayerFields, DbtPlayerInsert, DbtPlayerUpdate, DbtPlayer> {
+class DbtPlayer extends \Illuminate\Database\Eloquent\Model<DbtPlayerFields, DbtPlayerInsert, DbtPlayerUpdate, DbtPlayer, DbtPlayerRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtPlayer>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -130,13 +130,21 @@ class DbtPlayer extends \Illuminate\Database\Eloquent\Model<DbtPlayerFields, Dbt
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtPlayerFields, DbtPlayer>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtPlayerFields,
+            DbtPlayer,
+            DbtPlayerRelations,
+        >,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtPlayerFields, DbtPlayer>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtPlayerFields,
+            DbtPlayer,
+            DbtPlayerRelations,
+        >,
     >> {
         return static::$globalScopes;
     }
@@ -146,6 +154,7 @@ class DbtPlayer extends \Illuminate\Database\Eloquent\Model<DbtPlayerFields, Dbt
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtPlayerFields,
             DbtPlayer,
+            DbtPlayerRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -164,8 +173,11 @@ class DbtPlayer extends \Illuminate\Database\Eloquent\Model<DbtPlayerFields, Dbt
     }
 
     public function newQueryWithoutScope(
-        \Illuminate\Database\Eloquent\GlobalScopeKey<DbtPlayerFields, DbtPlayer>
-            $scope,
+        \Illuminate\Database\Eloquent\GlobalScopeKey<
+            DbtPlayerFields,
+            DbtPlayer,
+            DbtPlayerRelations,
+        > $scope,
     ): DbtPlayerQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
     }
@@ -529,5 +541,12 @@ class DbtPlayer extends \Illuminate\Database\Eloquent\Model<DbtPlayerFields, Dbt
     <<__Override>>
     protected function modelForRelations(): DbtPlayer {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtPlayerRelations, T> $label,
+    ): T {
+        return DbtPlayerRelations::valueOf($label);
     }
 }

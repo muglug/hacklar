@@ -8,11 +8,13 @@ enum class DbtLazyOneRelations: Hacklar\NamedRelation<DbtLazyOne> {
         DbtLazyOne,
         DbtLazyTwoFields,
         DbtLazyTwo,
+        DbtLazyTwoRelations,
         vec<DbtLazyTwo>,
     > twos = new Hacklar\AggregateRelationLabel<
         DbtLazyOne,
         DbtLazyTwoFields,
         DbtLazyTwo,
+        DbtLazyTwoRelations,
         vec<DbtLazyTwo>,
     >(
         'twos',
@@ -26,11 +28,11 @@ enum class DbtLazyOneRelations: Hacklar\NamedRelation<DbtLazyOne> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==>
             \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as DbtLazyTwo),
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
         ($db)[defaults] ==> DbtLazyTwo::query($db),
         'id',
         'one_id',
@@ -39,11 +41,13 @@ enum class DbtLazyOneRelations: Hacklar\NamedRelation<DbtLazyOne> {
         DbtLazyOne,
         DbtLazyThreeFields,
         DbtLazyThree,
+        DbtLazyThreeRelations,
         vec<DbtLazyThree>,
     > threes = new Hacklar\AggregateRelationLabel<
         DbtLazyOne,
         DbtLazyThreeFields,
         DbtLazyThree,
+        DbtLazyThreeRelations,
         vec<DbtLazyThree>,
     >(
         'threes',
@@ -57,11 +61,11 @@ enum class DbtLazyOneRelations: Hacklar\NamedRelation<DbtLazyOne> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==>
             \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as DbtLazyThree),
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
         ($db)[defaults] ==> DbtLazyThree::query($db),
         'id',
         'one_id',

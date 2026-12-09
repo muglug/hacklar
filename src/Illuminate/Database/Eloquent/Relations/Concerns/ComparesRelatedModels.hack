@@ -22,7 +22,10 @@ trait ComparesRelatedModels<TModel> {
         );
         if (!$match) return false;
         $related = $this->getRelated();
-        if (!($related is Model<_, _, _, _>) || !($model is Model<_, _, _, _>))
+        if (
+            !($related is Model<_, _, _, _, _>) ||
+            !($model is Model<_, _, _, _, _>)
+        )
             return true;
         return $related->getTable() === $model->getTable() &&
             $related->getConnectionName() === $model->getConnectionName();

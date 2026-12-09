@@ -16,11 +16,19 @@ use type Illuminate\Database\Eloquent\Relations\Relation;
 trait SupportsInverseRelations<
     TFields,
     TModel,
+    TRelations,
     TParent,
-    TQuery as Builder<TFields, TModel>,
+    TQuery as Builder<TFields, TModel, TRelations>,
     TResult,
 > {
-    require extends Relation<TFields, TModel, TParent, TQuery, TResult>;
+    require extends Relation<
+        TFields,
+        TModel,
+        TRelations,
+        TParent,
+        TQuery,
+        TResult,
+    >;
 
     abstract public function getForeignKeyName(): string;
 
@@ -77,7 +85,7 @@ trait SupportsInverseRelations<
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     protected function guessInverseRelation(): ?string {
         $related = $this->getQuery()->getModel();
-        if (!$related is \Illuminate\Database\Eloquent\Model<_, _, _, _>)
+        if (!$related is \Illuminate\Database\Eloquent\Model<_, _, _, _, _>)
             return null;
         return C\find(
             $this->getPossibleInverseRelations(),
@@ -91,7 +99,7 @@ trait SupportsInverseRelations<
     protected function getPossibleInverseRelations(): vec<string> {
         $parent = $this->getParent();
         invariant(
-            $parent is \Illuminate\Database\Eloquent\Model<_, _, _, _>,
+            $parent is \Illuminate\Database\Eloquent\Model<_, _, _, _, _>,
             'Expected a parent Eloquent model',
         );
         $key = $parent->getKeyName();

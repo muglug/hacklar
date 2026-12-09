@@ -4,10 +4,15 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class RelUserQuery
-    extends \Illuminate\Database\Eloquent\Builder<RelUserFields, RelUser>
+    extends \Illuminate\Database\Eloquent\Builder<
+        RelUserFields,
+        RelUser,
+        RelUserRelations,
+    >
     implements \HackCompat\Database\RowWrites<
         RelUserFields,
         RelUser,
+        RelUserRelations,
         RelUserInsert,
         RelUserUpdate,
     > {
@@ -61,6 +66,12 @@ final class RelUserQuery
         \HH\EnumClass\Label<RelUserFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return RelUserFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<RelUserRelations, T> $label,
+    ): T {
+        return RelUserRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

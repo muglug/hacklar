@@ -9,10 +9,10 @@ use type Illuminate\Database\Console\PrunableModel;
  * callback receives the running total after each chunk, where Laravel
  * dispatches ModelsPruned.
  */
-trait MassPrunable<TFields, TModel as EloquentModel> {
+trait MassPrunable<TFields, TModel as EloquentModel, TRelations> {
     abstract public function isSoftDeletable(): bool;
 
-    public function prunable(): Builder<TFields, TModel> {
+    public function prunable(): Builder<TFields, TModel, TRelations> {
         throw new \LogicException(
             'Please implement the prunable method on your model.',
         );

@@ -45,13 +45,14 @@ interface ConnectionInterface {
         (function(Connection): Awaitable<void>) $callback,
     ): Awaitable<vec<QueryLogEntry>>;
     public function getDatabaseName(): string;
-    public function table<TFields, TInsert, TUpdate, TModel>(
+    public function table<TFields, TInsert, TUpdate, TModel, TRelations>(
         class<\Illuminate\Database\Eloquent\Model<
             TFields,
             TInsert,
             TUpdate,
             TModel,
+            TRelations,
         >> $model,
         ?string $as = null,
-    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel>;
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel, TRelations>;
 }

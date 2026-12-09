@@ -8,11 +8,13 @@ enum class RelPositionRelations: Hacklar\NamedRelation<RelPosition> {
         RelPosition,
         RelContractFields,
         RelContract,
+        RelContractRelations,
         ?RelContract,
     > contract = new Hacklar\AggregateRelationLabel<
         RelPosition,
         RelContractFields,
         RelContract,
+        RelContractRelations,
         ?RelContract,
     >(
         'contract',
@@ -27,11 +29,11 @@ enum class RelPositionRelations: Hacklar\NamedRelation<RelPosition> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==> $value as ?RelContract,
         ($model, $relation)[defaults] ==> {
-            $related = $model->getRelation($relation);
+            $related = $model->relationValue($relation);
             return $related is null ? vec[] : vec[$related];
         },
         ($db)[defaults] ==> RelContract::query($db),

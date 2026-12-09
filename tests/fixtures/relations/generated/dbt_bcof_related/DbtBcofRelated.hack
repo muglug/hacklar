@@ -9,7 +9,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\Unguarded(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtBcofRelated extends \Illuminate\Database\Eloquent\Model<DbtBcofRelatedFields, DbtBcofRelatedInsert, DbtBcofRelatedUpdate, DbtBcofRelated> {
+class DbtBcofRelated extends \Illuminate\Database\Eloquent\Model<DbtBcofRelatedFields, DbtBcofRelatedInsert, DbtBcofRelatedUpdate, DbtBcofRelated, DbtBcofRelatedRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtBcofRelated>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -152,6 +152,7 @@ class DbtBcofRelated extends \Illuminate\Database\Eloquent\Model<DbtBcofRelatedF
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtBcofRelatedFields,
             DbtBcofRelated,
+            DbtBcofRelatedRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -161,6 +162,7 @@ class DbtBcofRelated extends \Illuminate\Database\Eloquent\Model<DbtBcofRelatedF
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtBcofRelatedFields,
             DbtBcofRelated,
+            DbtBcofRelatedRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -171,6 +173,7 @@ class DbtBcofRelated extends \Illuminate\Database\Eloquent\Model<DbtBcofRelatedF
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtBcofRelatedFields,
             DbtBcofRelated,
+            DbtBcofRelatedRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -192,6 +195,7 @@ class DbtBcofRelated extends \Illuminate\Database\Eloquent\Model<DbtBcofRelatedF
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtBcofRelatedFields,
             DbtBcofRelated,
+            DbtBcofRelatedRelations,
         > $scope,
     ): DbtBcofRelatedQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -584,5 +588,12 @@ class DbtBcofRelated extends \Illuminate\Database\Eloquent\Model<DbtBcofRelatedF
     <<__Override>>
     protected function modelForRelations(): DbtBcofRelated {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtBcofRelatedRelations, T> $label,
+    ): T {
+        return DbtBcofRelatedRelations::valueOf($label);
     }
 }

@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtLazyTwo extends \Illuminate\Database\Eloquent\Model<DbtLazyTwoFields, DbtLazyTwoInsert, DbtLazyTwoUpdate, DbtLazyTwo> {
+class DbtLazyTwo extends \Illuminate\Database\Eloquent\Model<DbtLazyTwoFields, DbtLazyTwoInsert, DbtLazyTwoUpdate, DbtLazyTwo, DbtLazyTwoRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtLazyTwo>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -117,13 +117,21 @@ class DbtLazyTwo extends \Illuminate\Database\Eloquent\Model<DbtLazyTwoFields, D
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtLazyTwoFields, DbtLazyTwo>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtLazyTwoFields,
+            DbtLazyTwo,
+            DbtLazyTwoRelations,
+        >,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtLazyTwoFields, DbtLazyTwo>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtLazyTwoFields,
+            DbtLazyTwo,
+            DbtLazyTwoRelations,
+        >,
     >> {
         return static::$globalScopes;
     }
@@ -133,6 +141,7 @@ class DbtLazyTwo extends \Illuminate\Database\Eloquent\Model<DbtLazyTwoFields, D
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtLazyTwoFields,
             DbtLazyTwo,
+            DbtLazyTwoRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -154,6 +163,7 @@ class DbtLazyTwo extends \Illuminate\Database\Eloquent\Model<DbtLazyTwoFields, D
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtLazyTwoFields,
             DbtLazyTwo,
+            DbtLazyTwoRelations,
         > $scope,
     ): DbtLazyTwoQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -521,9 +531,17 @@ class DbtLazyTwo extends \Illuminate\Database\Eloquent\Model<DbtLazyTwoFields, D
         return $this;
     }
 
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtLazyTwoRelations, T> $label,
+    ): T {
+        return DbtLazyTwoRelations::valueOf($label);
+    }
+
     public function one(): \Illuminate\Database\Eloquent\Relations\BelongsTo<
         DbtLazyOneFields,
         DbtLazyOne,
+        DbtLazyOneRelations,
         DbtLazyTwo,
         DbtLazyOneQuery,
         int,
@@ -531,6 +549,7 @@ class DbtLazyTwo extends \Illuminate\Database\Eloquent\Model<DbtLazyTwoFields, D
         return $this->belongsTo<
             DbtLazyOneFields,
             DbtLazyOne,
+            DbtLazyOneRelations,
             DbtLazyOneQuery,
             int,
         >(
@@ -547,7 +566,7 @@ class DbtLazyTwo extends \Illuminate\Database\Eloquent\Model<DbtLazyTwoFields, D
                     'A required foreign key cannot be dissociated',
                 );
                 $this->setAttribute(#one_id, $owner->getAttribute(#id));
-                $this->setRelation(DbtLazyTwoRelations::one, $owner);
+                $this->setRelation(#one, $owner);
             },
         );
     }
@@ -555,8 +574,11 @@ class DbtLazyTwo extends \Illuminate\Database\Eloquent\Model<DbtLazyTwoFields, D
     public static async function loadOne(
         Hacklar\Executor $db,
         vec<DbtLazyTwo> $parents,
-        ?Hacklar\EagerConstraint<DbtLazyOneFields, DbtLazyOne> $constraint =
-            null,
+        ?Hacklar\EagerConstraint<
+            DbtLazyOneFields,
+            DbtLazyOne,
+            DbtLazyOneRelations,
+        > $constraint = null,
     ): Awaitable<dict<int, ?DbtLazyOne>> {
         $query = DbtLazyOne::query($db);
         if ($constraint is nonnull) $query = $query->callScope($constraint);

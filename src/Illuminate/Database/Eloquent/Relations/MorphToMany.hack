@@ -15,11 +15,14 @@ use type Hacklar\{Column, Comparison, Sql};
 final class MorphToMany<
     TFields,
     TModel,
+    TRelations,
     TParent,
-    TQuery as Builder<TFields, TModel>,
+    TQuery as Builder<TFields, TModel, TRelations>,
     T as arraykey,
     TPivot,
-> extends BelongsToMany<TFields, TModel, TParent, TQuery, T, TPivot> {
+>
+    extends
+        BelongsToMany<TFields, TModel, TRelations, TParent, TQuery, T, TPivot> {
     /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
     public function __construct(
         TQuery $query,
@@ -99,7 +102,7 @@ final class MorphToMany<
             ),
             $exists,
         );
-        if ($pivot is MorphPivot<_, _, _, _>) {
+        if ($pivot is MorphPivot<_, _, _, _, _>) {
             $pivot->setMorphType($this->morphType);
             $pivot->setMorphClass($this->morphClass);
         }

@@ -31,7 +31,7 @@ SOURCES = [
 RELATIONS = ROOT / "src/Illuminate/Database/Eloquent/Relations"
 TARGET = ROOT / "src/HackCompat/Database/ForwardsRelationQueries.hack"
 ROWS_TARGET = ROOT / "src/HackCompat/Database/RowWrites.hack"
-ROWS = "\\HackCompat\\Database\\RowWrites<TFields, TModel, TInsert, TUpdate>"
+ROWS = "\\HackCompat\\Database\\RowWrites<TFields, TModel, TRelations, TInsert, TUpdate>"
 MODEL_TARGET = ROOT / "src/HackCompat/Database/ForwardsModelQueries.hack"
 MODEL_SOURCES = [
     ROOT / "src/Illuminate/Database/Eloquent/Model.hack",
@@ -44,9 +44,9 @@ MODEL_SOURCES = [
     *sorted(p for p in (ROOT / "tests").rglob("*.hack")
             if not p.is_relative_to(ROOT / "tests/laravel")),
 ]
-BUILDER = "\\Illuminate\\Database\\Eloquent\\Builder<TFields, TModel>"
+BUILDER = "\\Illuminate\\Database\\Eloquent\\Builder<TFields, TModel, TRelations>"
 HAKANA = os.environ.get("HAKANA_BIN") or shutil.which("hakana") or ROOT.parent / "hakana/target/release/hakana"
-CLASS_GENERICS = {"TFields", "TModel", "TQuery"}
+CLASS_GENERICS = {"TFields", "TModel", "TRelations", "TQuery"}
 BUILTIN = {
     "vec", "dict", "keyset", "string", "int", "float", "bool", "num",
     "arraykey", "mixed", "void", "nonnull", "noreturn", "this", "null",
@@ -264,7 +264,7 @@ def generate_rows():
         if not any("this::" in p for p in raw_params) or "reify" in method["generics"]:
             continue
         generics = split_top(method["generics"])
-        scope = {g.split()[0] for g in generics} | {"TFields", "TModel", "TInsert", "TUpdate"}
+        scope = {g.split()[0] for g in generics} | {"TFields", "TModel", "TRelations", "TInsert", "TUpdate"}
         q = lambda text: qualify(text, method["namespace"], method["names"], scope)
         signature = "    public function " + name
         if generics:
@@ -279,7 +279,7 @@ def generate_rows():
         "// cannot name TQuery::TInsert; generated queries implement this with\n"
         "// their TInsert and TUpdate, and the relation's forwarders bind them\n"
         "// with a where constraint on the relation's query.\n"
-        "interface RowWrites<TFields, TModel, TInsert, TUpdate> {\n"
+        "interface RowWrites<TFields, TModel, TRelations, TInsert, TUpdate> {\n"
         + "\n".join(rendered) + "}\n"
     )
     return subprocess.run([str(HAKANA), "format", "--root", str(ROOT)], input=source,
@@ -381,7 +381,7 @@ def generate_model():
         "// Typed stand-ins for the static builder calls Laravel models forward\n"
         "// through __callStatic, such as Users::where(...). Each starts a query on\n"
         "// the model's resolved connection; see Model::setConnectionResolver().\n"
-        "trait ForwardsModelQueries<TFields, TModel, TInsert, TUpdate> {\n"
+        "trait ForwardsModelQueries<TFields, TModel, TRelations, TInsert, TUpdate> {\n"
         "    <<__NeedsConcrete>>\n"
         "    abstract protected static function forwardedQuery(\n"
         "    ): " + BUILDER + ";\n\n"
@@ -418,7 +418,8 @@ def generate():
         "trait ForwardsRelationQueries<\n"
         "    TFields,\n"
         "    TModel,\n"
-        "    TQuery as \\Illuminate\\Database\\Eloquent\\Builder<TFields, TModel>,\n"
+        "    TRelations,\n"
+        "    TQuery as \\Illuminate\\Database\\Eloquent\\Builder<TFields, TModel, TRelations>,\n"
         "> {\n"
         "    abstract public function getQuery(): TQuery;\n\n"
         "    // The relation's query as the generated row shapes' interface.\n"

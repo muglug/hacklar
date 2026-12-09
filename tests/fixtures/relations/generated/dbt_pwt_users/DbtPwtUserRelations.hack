@@ -8,11 +8,13 @@ enum class DbtPwtUserRelations: Hacklar\NamedRelation<DbtPwtUser> {
         DbtPwtUser,
         DbtPwtRoleFields,
         DbtPwtRole,
+        DbtPwtRoleRelations,
         vec<DbtPwtRole>,
     > roles = new Hacklar\AggregateRelationLabel<
         DbtPwtUser,
         DbtPwtRoleFields,
         DbtPwtRole,
+        DbtPwtRoleRelations,
         vec<DbtPwtRole>,
     >(
         'roles',
@@ -26,11 +28,11 @@ enum class DbtPwtUserRelations: Hacklar\NamedRelation<DbtPwtUser> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==>
             \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as DbtPwtRole),
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
         ($db)[defaults] ==> DbtPwtRole::query($db),
         'id',
         'id',

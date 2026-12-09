@@ -7,10 +7,12 @@ final class DbtClmPostRelationQuery
     extends \Illuminate\Database\Eloquent\Builder<
         DbtClmPostRelationFields,
         DbtClmPostRelation,
+        DbtClmPostRelationRelations,
     >
     implements \HackCompat\Database\RowWrites<
         DbtClmPostRelationFields,
         DbtClmPostRelation,
+        DbtClmPostRelationRelations,
         DbtClmPostRelationInsert,
         DbtClmPostRelationUpdate,
     > {
@@ -68,6 +70,12 @@ final class DbtClmPostRelationQuery
         \HH\EnumClass\Label<DbtClmPostRelationFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtClmPostRelationFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtClmPostRelationRelations, T> $label,
+    ): T {
+        return DbtClmPostRelationRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

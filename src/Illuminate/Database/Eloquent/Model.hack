@@ -5,7 +5,7 @@ use type Illuminate\Contracts\Support\Arrayable;
 use type Illuminate\Database\Eloquent\Attributes\Scope as LocalScope;
 
 <<__ConsistentConstruct>>
-abstract class Model<TFields, TInsert, TUpdate, TModel>
+abstract class Model<TFields, TInsert, TUpdate, TModel, TRelations>
     implements
         Arrayable<string, mixed>,
         \JsonSerializable,
@@ -16,8 +16,15 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
     use \Illuminate\Database\Eloquent\Concerns\GuardsAttributes;
     use \Illuminate\Database\Eloquent\Concerns\HasAttributes<TFields>;
     use \Illuminate\Database\Eloquent\Concerns\HasEvents<TModel>;
-    use \Illuminate\Database\Eloquent\Concerns\HasGlobalScopes<TFields, TModel>;
-    use \Illuminate\Database\Eloquent\Concerns\HasRelationships<TModel>;
+    use \Illuminate\Database\Eloquent\Concerns\HasGlobalScopes<
+        TFields,
+        TModel,
+        TRelations,
+    >;
+    use \Illuminate\Database\Eloquent\Concerns\HasRelationships<
+        TModel,
+        TRelations,
+    >;
     use \Illuminate\Database\Eloquent\Concerns\HasTimestamps;
     use \Illuminate\Database\Eloquent\Concerns\HidesAttributes;
     use \Illuminate\Database\Eloquent\Concerns\HasUniqueIds;
@@ -26,6 +33,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
     use \HackCompat\Database\ForwardsModelQueries<
         TFields,
         TModel,
+        TRelations,
         TInsert,
         TUpdate,
     >;
@@ -375,7 +383,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
     }
 
     protected function upsertWithTimestamps(
-        class<Builder<TFields, TModel>> $query,
+        class<Builder<TFields, TModel, TRelations>> $query,
         dict<string, \HackCompat\Scalar> $row,
         dict<string, \HackCompat\Scalar> $changes,
     ): Awaitable<int> {
@@ -430,9 +438,9 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
             $reflected->getAttributeClass(LocalScope::class) is nonnull;
     }
 
-    public function registerGlobalScopes<TBuilder as Builder<TFields, TModel>>(
-        TBuilder $builder,
-    ): TBuilder {
+    public function registerGlobalScopes<
+        TBuilder as Builder<TFields, TModel, TRelations>,
+    >(TBuilder $builder): TBuilder {
         foreach ($this->getGlobalScopes() as $identifier => $scope)
             $builder->withGlobalScope($identifier, $scope);
         return $builder;
@@ -500,7 +508,8 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
     // A new query on the class's resolved connection, for the static builder
     // calls Laravel forwards through __callStatic.
     <<__NeedsConcrete>>
-    protected static function forwardedQuery(): Builder<TFields, TModel> {
+    protected static function forwardedQuery(
+    ): Builder<TFields, TModel, TRelations> {
         return (new static(static::resolveConnection(static::connectionFor())))
             ->newQuery();
     }
@@ -508,7 +517,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
     // Laravel's query(): a new query on the class's resolved connection.
     // Generated models narrow the builder and take an optional executor.
     <<__NeedsConcrete>>
-    public static function query(): Builder<TFields, TModel> {
+    public static function query(): Builder<TFields, TModel, TRelations> {
         return static::forwardedQuery();
     }
 
@@ -522,7 +531,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
     <<__NeedsConcrete>>
     public static function on(
         ?string $connection = null,
-    ): Builder<TFields, TModel> {
+    ): Builder<TFields, TModel, TRelations> {
         return (new static(static::resolveConnection($connection)))
             ->setConnection($connection)
             ->newQuery();
@@ -531,7 +540,8 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
     // Laravel's onWriteConnection(): a query that reads from the write
     // connection.
     <<__NeedsConcrete>>
-    public static function onWriteConnection(): Builder<TFields, TModel> {
+    public static function onWriteConnection(
+    ): Builder<TFields, TModel, TRelations> {
         return static::forwardedQuery()->useWritePdo();
     }
 
@@ -547,7 +557,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
     // the UseEloquentBuilder attribute names; generated models build their
     // typed query class, so this returns the model's unscoped query.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function newEloquentBuilder(): Builder<TFields, TModel> {
+    public function newEloquentBuilder(): Builder<TFields, TModel, TRelations> {
         return $this->newModelQuery();
     }
 
@@ -615,14 +625,16 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
     }
 
     // Generated per model: the query builders with and without global scopes.
-    abstract public function newQuery(): Builder<TFields, TModel>;
-    abstract public function newModelQuery(): Builder<TFields, TModel>;
-    abstract public function newQueryWithoutScopes(): Builder<TFields, TModel>;
+    abstract public function newQuery(): Builder<TFields, TModel, TRelations>;
+    abstract public function newModelQuery(
+    ): Builder<TFields, TModel, TRelations>;
+    abstract public function newQueryWithoutScopes(
+    ): Builder<TFields, TModel, TRelations>;
     abstract public function newQueryWithoutScope(
-        GlobalScopeKey<TFields, TModel> $scope,
-    ): Builder<TFields, TModel>;
+        GlobalScopeKey<TFields, TModel, TRelations> $scope,
+    ): Builder<TFields, TModel, TRelations>;
     abstract public function newQueryWithoutRelationships(
-    ): Builder<TFields, TModel>;
+    ): Builder<TFields, TModel, TRelations>;
     abstract protected function setKeysForSaveQuery(): \Hacklar\Sql;
 
     // The single primary key column. Generated models with one key override
@@ -770,7 +782,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
 
     // Whether $model is the same stored row: same key, table and connection.
     public function is(mixed $model): bool {
-        return $model is Model<_, _, _, _> &&
+        return $model is Model<_, _, _, _, _> &&
             $this->getKey() !== null &&
             $this->getKey() === $model->getKey() &&
             $this->getTable() === $model->getTable() &&
@@ -899,7 +911,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
         keyset<string> $ancestors,
     ): ?dict<arraykey, mixed> {
         if ($value is \Hacklar\MorphTarget) $value = $value->relatedModel();
-        if ($value is Model<_, _, _, _>)
+        if ($value is Model<_, _, _, _, _>)
             return $value->arrayWithAncestors($ancestors);
         return $value is Arrayable<_, _> ? $value->toArray() : null;
     }
@@ -1301,7 +1313,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
                     foreach ($models as $related) {
                         if ($related is \Hacklar\MorphTarget)
                             $related = $related->relatedModel();
-                        if (!$related is Model<_, _, _, _>) continue;
+                        if (!$related is Model<_, _, _, _, _>) continue;
                         if (!$related->usesTimestamps()) continue;
                         if (static::isIgnoringTouch(\get_class($related)))
                             continue;
@@ -1340,7 +1352,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
     // Reloads the attributes from the model's row in the query, on the
     // write connection, then reloads the loaded relations.
     protected async function refreshUsingQuery(
-        Builder<TFields, TModel> $query,
+        Builder<TFields, TModel, TRelations> $query,
     ): Awaitable<this> {
         $row = await $this->readStoredRow($query);
         if ($row is null)
@@ -1365,7 +1377,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
     }
 
     private async function readStoredRow(
-        Builder<TFields, TModel> $query,
+        Builder<TFields, TModel, TRelations> $query,
     ): Awaitable<?\HackCompat\RawRow> {
         $sql = $this->setKeysForSelectQuery($query)->limit(1)->toSql();
         $result = await \Hacklar\ReadWriteConnection::read(
@@ -1379,8 +1391,8 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
     // Laravel's setKeysForSelectQuery: the query constrained to this model's
     // stored key.
     protected function setKeysForSelectQuery(
-        Builder<TFields, TModel> $query,
-    ): Builder<TFields, TModel> {
+        Builder<TFields, TModel, TRelations> $query,
+    ): Builder<TFields, TModel, TRelations> {
         return $query->whereRaw($this->setKeysForSaveQuery());
     }
 
@@ -1523,7 +1535,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
     }
 
     private async function destroyModels(
-        Builder<TFields, TModel> $query,
+        Builder<TFields, TModel, TRelations> $query,
         vec<\HackCompat\Scalar> $ids,
         bool $force,
     ): Awaitable<int> {
@@ -1535,7 +1547,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
             ->get();
         $count = 0;
         foreach ($models as $found) {
-            invariant($found is Model<_, _, _, _>, 'Queries hydrate models');
+            invariant($found is Model<_, _, _, _, _>, 'Queries hydrate models');
             $deleted = await (
                 $force ? $found->forceDelete() : $found->delete()
             );
@@ -1553,7 +1565,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
                 foreach ($this->getRelations() as $value) {
                     $models = $value is Traversable<_> ? $value : vec[$value];
                     foreach ($models as $model) {
-                        if (!$model is Model<_, _, _, _>) continue;
+                        if (!$model is Model<_, _, _, _, _>) continue;
                         if (!await $model->push()) return false;
                     }
                 }
@@ -1586,7 +1598,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
             ->whereKey($key)
             ->withAggregate(...$relations)
             ->first();
-        if ($loaded is Model<_, _, _, _>)
+        if ($loaded is Model<_, _, _, _, _>)
             $this->relationAggregateValues = Dict\merge(
                 $this->relationAggregateValues,
                 $loaded->relationAggregateValues,
@@ -1598,7 +1610,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
     // model in one query on their keys, without global scopes, copied onto
     // each model.
     public async function loadAggregateForModels(
-        vec<Model<TFields, TInsert, TUpdate, TModel>> $models,
+        vec<Model<TFields, TInsert, TUpdate, TModel, TRelations>> $models,
         \Hacklar\RelationAggregate<TModel, mixed> ...$relations
     ): Awaitable<void> {
         $keys = vec[];
@@ -1616,7 +1628,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
             ->get();
         $aggregates = dict[];
         foreach ($loaded as $row) {
-            if (!($row is Model<_, _, _, _>)) continue;
+            if (!($row is Model<_, _, _, _, _>)) continue;
             $key = $row->getKey();
             if ($key is int || $key is string)
                 $aggregates[$key] = $row->relationAggregateValues;
@@ -1633,8 +1645,11 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
 
     /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function loadCount(
-        \Hacklar\AggregateRelation<TModel> ...$relations
+        \HH\EnumClass\Label<TRelations, \Hacklar\AggregateRelation<TModel>>
+            ...$relations
     ): Awaitable<this> {
+        $relations =
+            \HH\Lib\Vec\map($relations, $label ==> static::relation($label));
         return $this->loadAggregate(
             ...Vec\map($relations, $relation ==> $relation->count())
         );
@@ -1642,36 +1657,44 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
 
     /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function loadExists(
-        \Hacklar\AggregateRelation<TModel> ...$relations
+        \HH\EnumClass\Label<TRelations, \Hacklar\AggregateRelation<TModel>>
+            ...$relations
     ): Awaitable<this> {
+        $relations =
+            \HH\Lib\Vec\map($relations, $label ==> static::relation($label));
         return $this->loadAggregate(
             ...Vec\map($relations, $relation ==> $relation->exists())
         );
     }
 
     /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
-    public function loadSum<TRelatedFields, TRelated, TResult, T as ?num>(
-        \Hacklar\AggregateRelationLabel<
+    public function loadSum<TRelatedFields, TRelated, TRelatedRelations, TResult, T as ?num>(
+        \HH\EnumClass\Label<TRelations, \Hacklar\AggregateRelationLabel<
             TModel,
             TRelatedFields,
             TRelated,
+            TRelatedRelations,
             TResult,
-        > $relations,
+        >> $relations,
         \HH\MemberOf<TRelatedFields, \Hacklar\Column<T>> $column,
     ): Awaitable<this> {
+        $relations = static::relation($relations);
         return $this->loadAggregate($relations->sum($column));
     }
 
     /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
-    public function loadAvg<TRelatedFields, TRelated, TResult, T as ?num>(
-        \Hacklar\AggregateRelationLabel<
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function loadAvg<TRelatedFields, TRelated, TRelatedRelations, TResult, T as ?num>(
+        \HH\EnumClass\Label<TRelations, \Hacklar\AggregateRelationLabel<
             TModel,
             TRelatedFields,
             TRelated,
+            TRelatedRelations,
             TResult,
-        > $relations,
+        >> $relations,
         \HH\MemberOf<TRelatedFields, \Hacklar\Column<T>> $column,
     ): Awaitable<this> {
+        $relations = static::relation($relations);
         return $this->loadAggregate($relations->avg($column));
     }
 
@@ -1679,17 +1702,20 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
     public function loadMin<
         TRelatedFields,
         TRelated,
+        TRelatedRelations,
         TResult,
         T as \HackCompat\Scalar,
     >(
-        \Hacklar\AggregateRelationLabel<
+        \HH\EnumClass\Label<TRelations, \Hacklar\AggregateRelationLabel<
             TModel,
             TRelatedFields,
             TRelated,
+            TRelatedRelations,
             TResult,
-        > $relations,
+        >> $relations,
         \HH\MemberOf<TRelatedFields, \Hacklar\Column<T>> $column,
     ): Awaitable<this> {
+        $relations = static::relation($relations);
         return $this->loadAggregate($relations->min($column));
     }
 
@@ -1697,17 +1723,20 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
     public function loadMax<
         TRelatedFields,
         TRelated,
+        TRelatedRelations,
         TResult,
         T as \HackCompat\Scalar,
     >(
-        \Hacklar\AggregateRelationLabel<
+        \HH\EnumClass\Label<TRelations, \Hacklar\AggregateRelationLabel<
             TModel,
             TRelatedFields,
             TRelated,
+            TRelatedRelations,
             TResult,
-        > $relations,
+        >> $relations,
         \HH\MemberOf<TRelatedFields, \Hacklar\Column<T>> $column,
     ): Awaitable<this> {
+        $relations = static::relation($relations);
         return $this->loadAggregate($relations->max($column));
     }
 
@@ -1718,7 +1747,10 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
     /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public async function loadMorph<TValue, TRelated>(
-        \Hacklar\MorphToRelationLabel<TModel, TValue> $relation,
+        \HH\EnumClass\Label<
+            TRelations,
+            \Hacklar\MorphToRelationLabel<TModel, TValue>,
+        > $relation,
         (function(TValue): ?TRelated) $target,
         \Hacklar\EagerLoad<TRelated> ...$relations
     ): Awaitable<this> {
@@ -1734,10 +1766,13 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
     }
 
     private function morphTargets<TValue, TRelated>(
-        \Hacklar\MorphToRelationLabel<TModel, TValue> $relation,
+        \HH\EnumClass\Label<
+            TRelations,
+            \Hacklar\MorphToRelationLabel<TModel, TValue>,
+        > $relation,
         (function(TValue): ?TRelated) $target,
     ): Awaitable<vec<TRelated>> {
-        return $relation->morphTargets(
+        return static::relation($relation)->morphTargets(
             $this->getConnection(),
             vec[$this->modelForRelations()],
             $target,
@@ -1758,9 +1793,14 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
             TRelatedInsert,
             TRelatedUpdate,
             TRelated,
+            TRelatedRelations,
         >,
+        TRelatedRelations,
     >(
-        \Hacklar\MorphToRelationLabel<TModel, TValue> $relation,
+        \HH\EnumClass\Label<
+            TRelations,
+            \Hacklar\MorphToRelationLabel<TModel, TValue>,
+        > $relation,
         (function(TValue): ?TRelated) $target,
         \Hacklar\RelationAggregate<TRelated, mixed> ...$projections
     ): Awaitable<this> {
@@ -1781,14 +1821,21 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
             TRelatedInsert,
             TRelatedUpdate,
             TRelated,
+            TRelatedRelations,
         >,
+        TRelatedRelations,
     >(
-        \Hacklar\MorphToRelationLabel<TModel, TValue> $relation,
+        \HH\EnumClass\Label<
+            TRelations,
+            \Hacklar\MorphToRelationLabel<TModel, TValue>,
+        > $relation,
         (function(TValue): ?TRelated) $target,
         \Hacklar\AggregateRelation<TRelated> ...$relations
     ): Awaitable<this> {
         foreach (await $this->morphTargets($relation, $target) as $model)
-            await $model->loadCount(...$relations);
+            await $model->loadAggregate(
+                ...\HH\Lib\Vec\map($relations, $relation ==> $relation->count())
+            );
         return $this;
     }
 
@@ -1804,20 +1851,31 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
             TRelatedInsert,
             TRelatedUpdate,
             TRelated,
+            TRelatedRelations,
         >,
+        TRelatedRelations,
         TOtherFields,
         TOther,
+        TOtherRelations,
         TResult,
         T as ?num,
     >(
-        \Hacklar\MorphToRelationLabel<TModel, TValue> $relation,
+        \HH\EnumClass\Label<
+            TRelations,
+            \Hacklar\MorphToRelationLabel<TModel, TValue>,
+        > $relation,
         (function(TValue): ?TRelated) $target,
-        \Hacklar\AggregateRelationLabel<TRelated, TOtherFields, TOther, TResult>
-            $relations,
+        \Hacklar\AggregateRelationLabel<
+            TRelated,
+            TOtherFields,
+            TOther,
+            TOtherRelations,
+            TResult,
+        > $relations,
         \HH\MemberOf<TOtherFields, \Hacklar\Column<T>> $column,
     ): Awaitable<this> {
         foreach (await $this->morphTargets($relation, $target) as $model)
-            await $model->loadSum($relations, $column);
+            await $model->loadAggregate($relations->sum($column));
         return $this;
     }
 
@@ -1833,20 +1891,31 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
             TRelatedInsert,
             TRelatedUpdate,
             TRelated,
+            TRelatedRelations,
         >,
+        TRelatedRelations,
         TOtherFields,
         TOther,
+        TOtherRelations,
         TResult,
         T as ?num,
     >(
-        \Hacklar\MorphToRelationLabel<TModel, TValue> $relation,
+        \HH\EnumClass\Label<
+            TRelations,
+            \Hacklar\MorphToRelationLabel<TModel, TValue>,
+        > $relation,
         (function(TValue): ?TRelated) $target,
-        \Hacklar\AggregateRelationLabel<TRelated, TOtherFields, TOther, TResult>
-            $relations,
+        \Hacklar\AggregateRelationLabel<
+            TRelated,
+            TOtherFields,
+            TOther,
+            TOtherRelations,
+            TResult,
+        > $relations,
         \HH\MemberOf<TOtherFields, \Hacklar\Column<T>> $column,
     ): Awaitable<this> {
         foreach (await $this->morphTargets($relation, $target) as $model)
-            await $model->loadAvg($relations, $column);
+            await $model->loadAggregate($relations->avg($column));
         return $this;
     }
 
@@ -1862,20 +1931,31 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
             TRelatedInsert,
             TRelatedUpdate,
             TRelated,
+            TRelatedRelations,
         >,
+        TRelatedRelations,
         TOtherFields,
         TOther,
+        TOtherRelations,
         TResult,
         T as \HackCompat\Scalar,
     >(
-        \Hacklar\MorphToRelationLabel<TModel, TValue> $relation,
+        \HH\EnumClass\Label<
+            TRelations,
+            \Hacklar\MorphToRelationLabel<TModel, TValue>,
+        > $relation,
         (function(TValue): ?TRelated) $target,
-        \Hacklar\AggregateRelationLabel<TRelated, TOtherFields, TOther, TResult>
-            $relations,
+        \Hacklar\AggregateRelationLabel<
+            TRelated,
+            TOtherFields,
+            TOther,
+            TOtherRelations,
+            TResult,
+        > $relations,
         \HH\MemberOf<TOtherFields, \Hacklar\Column<T>> $column,
     ): Awaitable<this> {
         foreach (await $this->morphTargets($relation, $target) as $model)
-            await $model->loadMin($relations, $column);
+            await $model->loadAggregate($relations->min($column));
         return $this;
     }
 
@@ -1891,20 +1971,31 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
             TRelatedInsert,
             TRelatedUpdate,
             TRelated,
+            TRelatedRelations,
         >,
+        TRelatedRelations,
         TOtherFields,
         TOther,
+        TOtherRelations,
         TResult,
         T as \HackCompat\Scalar,
     >(
-        \Hacklar\MorphToRelationLabel<TModel, TValue> $relation,
+        \HH\EnumClass\Label<
+            TRelations,
+            \Hacklar\MorphToRelationLabel<TModel, TValue>,
+        > $relation,
         (function(TValue): ?TRelated) $target,
-        \Hacklar\AggregateRelationLabel<TRelated, TOtherFields, TOther, TResult>
-            $relations,
+        \Hacklar\AggregateRelationLabel<
+            TRelated,
+            TOtherFields,
+            TOther,
+            TOtherRelations,
+            TResult,
+        > $relations,
         \HH\MemberOf<TOtherFields, \Hacklar\Column<T>> $column,
     ): Awaitable<this> {
         foreach (await $this->morphTargets($relation, $target) as $model)
-            await $model->loadMax($relations, $column);
+            await $model->loadAggregate($relations->max($column));
         return $this;
     }
 
@@ -1980,10 +2071,10 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
     // Constrains the query to the route key, or the given column. A value
     // that is not a scalar matches nothing.
     public function resolveRouteBindingQuery(
-        Builder<TFields, TModel> $query,
+        Builder<TFields, TModel, TRelations> $query,
         mixed $value,
         ?string $field = null,
-    ): Builder<TFields, TModel> {
+    ): Builder<TFields, TModel, TRelations> {
         $column = $field ?? $this->getRouteKeyName();
         if (!($value is int || $value is float || $value is string))
             return $query->whereRaw(\Hacklar\Sql::raw('1 = 0'));

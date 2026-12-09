@@ -61,6 +61,7 @@ final class DatabaseEloquentHasManyThroughCreateOrFirstTest extends TestCase {
     private function children(): HasManyThrough<
         Models\DbtTcofChildFields,
         Models\DbtTcofChild,
+        Models\DbtTcofChildRelations,
         Models\DbtTcofParent,
         Models\DbtTcofChildQuery,
         int,

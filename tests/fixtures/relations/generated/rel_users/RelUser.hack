@@ -8,7 +8,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\Table('rel_users'),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class RelUser extends \Illuminate\Database\Eloquent\Model<RelUserFields, RelUserInsert, RelUserUpdate, RelUser> {
+class RelUser extends \Illuminate\Database\Eloquent\Model<RelUserFields, RelUserInsert, RelUserUpdate, RelUser, RelUserRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<RelUser>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -138,23 +138,32 @@ class RelUser extends \Illuminate\Database\Eloquent\Model<RelUserFields, RelUser
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<RelUserFields, RelUser>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            RelUserFields,
+            RelUser,
+            RelUserRelations,
+        >,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<RelUserFields, RelUser>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            RelUserFields,
+            RelUser,
+            RelUserRelations,
+        >,
     >> {
         return static::$globalScopes;
     }
 
     <<__Override>>
     public static function setAllGlobalScopes(
-        dict<string, dict<
-            string,
-            \Illuminate\Database\Eloquent\GlobalScope<RelUserFields, RelUser>,
-        >> $scopes,
+        dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
+            RelUserFields,
+            RelUser,
+            RelUserRelations,
+        >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
     }
@@ -172,8 +181,11 @@ class RelUser extends \Illuminate\Database\Eloquent\Model<RelUserFields, RelUser
     }
 
     public function newQueryWithoutScope(
-        \Illuminate\Database\Eloquent\GlobalScopeKey<RelUserFields, RelUser>
-            $scope,
+        \Illuminate\Database\Eloquent\GlobalScopeKey<
+            RelUserFields,
+            RelUser,
+            RelUserRelations,
+        > $scope,
     ): RelUserQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
     }
@@ -539,9 +551,17 @@ class RelUser extends \Illuminate\Database\Eloquent\Model<RelUserFields, RelUser
         return $this;
     }
 
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<RelUserRelations, T> $label,
+    ): T {
+        return RelUserRelations::valueOf($label);
+    }
+
     public function posts(): \Illuminate\Database\Eloquent\Relations\HasMany<
         RelPostFields,
         RelPost,
+        RelPostRelations,
         RelUser,
         RelPostQuery,
         int,
@@ -550,6 +570,7 @@ class RelUser extends \Illuminate\Database\Eloquent\Model<RelUserFields, RelUser
         return $this->hasMany<
             RelPostFields,
             RelPost,
+            RelPostRelations,
             RelPostQuery,
             int,
             RelPostUserIdCreateAttributes,
@@ -581,7 +602,8 @@ class RelUser extends \Illuminate\Database\Eloquent\Model<RelUserFields, RelUser
     public static async function loadPosts(
         Hacklar\Executor $db,
         vec<RelUser> $parents,
-        ?Hacklar\EagerConstraint<RelPostFields, RelPost> $constraint = null,
+        ?Hacklar\EagerConstraint<RelPostFields, RelPost, RelPostRelations>
+            $constraint = null,
     ): Awaitable<dict<int, vec<RelPost>>> {
         $query = RelPost::query($db);
         if ($constraint is nonnull)
@@ -628,6 +650,7 @@ class RelUser extends \Illuminate\Database\Eloquent\Model<RelUserFields, RelUser
     public function contract(): \Illuminate\Database\Eloquent\Relations\HasOne<
         RelContractFields,
         RelContract,
+        RelContractRelations,
         RelUser,
         RelContractQuery,
         int,
@@ -636,6 +659,7 @@ class RelUser extends \Illuminate\Database\Eloquent\Model<RelUserFields, RelUser
         return $this->hasOne<
             RelContractFields,
             RelContract,
+            RelContractRelations,
             RelContractQuery,
             int,
             RelContractUserIdCreateAttributes,
@@ -667,8 +691,11 @@ class RelUser extends \Illuminate\Database\Eloquent\Model<RelUserFields, RelUser
     public static async function loadContract(
         Hacklar\Executor $db,
         vec<RelUser> $parents,
-        ?Hacklar\EagerConstraint<RelContractFields, RelContract> $constraint =
-            null,
+        ?Hacklar\EagerConstraint<
+            RelContractFields,
+            RelContract,
+            RelContractRelations,
+        > $constraint = null,
     ): Awaitable<dict<int, ?RelContract>> {
         $query = RelContract::query($db);
         if ($constraint is nonnull) $query = $query->callScope($constraint);
