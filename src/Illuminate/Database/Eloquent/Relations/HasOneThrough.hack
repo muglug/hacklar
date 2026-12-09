@@ -22,7 +22,7 @@ final class HasOneThrough<
     TRelations,
     TParent,
     TQuery as Builder<TFields, TModel, TRelations>,
-    TKey as arraykey,
+    TKey as ?arraykey,
 >
     extends HasOneOrManyThrough<
         TFields,

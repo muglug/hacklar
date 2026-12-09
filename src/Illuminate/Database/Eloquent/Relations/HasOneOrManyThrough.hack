@@ -23,7 +23,7 @@ abstract class HasOneOrManyThrough<
     TRelations,
     TParent,
     TQuery as Builder<TFields, TModel, TRelations>,
-    TKey as arraykey,
+    TKey as ?arraykey,
     TResult,
 > extends Relation<TFields, TModel, TRelations, TParent, TQuery, TResult> {
     use Concerns\InteractsWithDictionary;
@@ -380,6 +380,76 @@ abstract class HasOneOrManyThrough<
         > {
         return self::throughRows<TInsert, TUpdate>($this->query)
             ->forceCreateQuietly($attributes);
+    }
+
+    // Laravel's firstOrNew(): the first related model matching the
+    // attributes within the relation, or a new, unsaved instance of the
+    // related model with the attributes and values. The far parent's keys
+    // are not set, as in Laravel.
+    public function firstOrNew<TInsert, TUpdate>(
+        TInsert $attributes,
+        ?TUpdate $values = null,
+    ): Awaitable<TModel>
+    where
+        TQuery as \HackCompat\Database\RowWrites<
+            TFields,
+            TModel,
+            TRelations,
+            TInsert,
+            TUpdate,
+        > {
+        return self::throughRows<TInsert, TUpdate>(clone $this->query)
+            ->firstOrNew($attributes, $values);
+    }
+
+    public function firstOrCreate<TInsert, TUpdate>(
+        TInsert $attributes,
+        ?TUpdate $values = null,
+    ): Awaitable<TModel>
+    where
+        TQuery as \HackCompat\Database\RowWrites<
+            TFields,
+            TModel,
+            TRelations,
+            TInsert,
+            TUpdate,
+        > {
+        return self::throughRows<TInsert, TUpdate>(clone $this->query)
+            ->firstOrCreate($attributes, $values);
+    }
+
+    // Laravel's createOrFirst(): insert the related row, and on a unique
+    // constraint violation read the matching row within the relation.
+    public function createOrFirst<TInsert, TUpdate>(
+        TInsert $attributes,
+        ?TUpdate $values = null,
+    ): Awaitable<TModel>
+    where
+        TQuery as \HackCompat\Database\RowWrites<
+            TFields,
+            TModel,
+            TRelations,
+            TInsert,
+            TUpdate,
+        > {
+        return self::throughRows<TInsert, TUpdate>(clone $this->query)
+            ->createOrFirst($attributes, $values);
+    }
+
+    public function updateOrCreate<TInsert, TUpdate>(
+        TInsert $attributes,
+        TUpdate $values,
+    ): Awaitable<TModel>
+    where
+        TQuery as \HackCompat\Database\RowWrites<
+            TFields,
+            TModel,
+            TRelations,
+            TInsert,
+            TUpdate,
+        > {
+        return self::throughRows<TInsert, TUpdate>(clone $this->query)
+            ->updateOrCreate($attributes, $values);
     }
 
     private static function throughRows<TInsert, TUpdate>(

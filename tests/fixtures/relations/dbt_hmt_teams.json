@@ -1,0 +1,14 @@
+{
+  "class_name": "DbtHmtTeam",
+  "timestamps": false,
+  "unguarded": true,
+  "has_many": {
+    "members": {"table": "dbt_hmt_users", "local": "id", "foreign": "team_id"}
+  },
+  "has_many_through": {
+    "articles": {
+      "table": "dbt_hmt_articles", "local": "id", "foreign": "user_id",
+      "through": "dbt_hmt_users", "through_local": "team_id", "through_foreign": "id"
+    }
+  }
+}

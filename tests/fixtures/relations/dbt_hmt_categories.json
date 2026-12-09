@@ -1,0 +1,12 @@
+{
+  "class_name": "DbtHmtCategory",
+  "timestamps": false,
+  "unguarded": true,
+  "soft_deletes": true,
+  "has_many_through": {
+    "subProducts": {
+      "table": "dbt_hmt_products", "local": "id", "foreign": "category_id",
+      "through": "dbt_hmt_categories", "through_local": "parent_id", "through_foreign": "id"
+    }
+  }
+}

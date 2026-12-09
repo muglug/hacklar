@@ -1,0 +1,10 @@
+{
+  "class_name": "DbtPeProject",
+  "unguarded": true,
+  "belongs_to_many": {
+    "collaborators": {
+      "table": "dbt_pe_users", "local": "id", "foreign": "id", "using": true,
+      "pivot": "dbt_pe_project_users", "pivot_local": "project_id", "pivot_foreign": "user_id"
+    }
+  }
+}

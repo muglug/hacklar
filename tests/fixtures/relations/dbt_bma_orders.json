@@ -1,0 +1,11 @@
+{
+  "class_name": "DbtBmaOrder",
+  "timestamps": false,
+  "unguarded": true,
+  "belongs_to_many": {
+    "products": {
+      "table": "dbt_bma_products", "local": "id", "foreign": "id",
+      "pivot": "dbt_bma_order_product", "pivot_local": "order_id", "pivot_foreign": "product_id"
+    }
+  }
+}

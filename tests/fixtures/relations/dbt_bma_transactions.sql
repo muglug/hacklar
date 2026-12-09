@@ -1,0 +1,4 @@
+CREATE TABLE dbt_bma_transactions (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  value INTEGER NOT NULL
+);

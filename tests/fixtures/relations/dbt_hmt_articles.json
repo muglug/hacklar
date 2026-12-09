@@ -1,0 +1,7 @@
+{
+  "class_name": "DbtHmtArticle",
+  "unguarded": true,
+  "belongs_to": {
+    "user": {"table": "dbt_hmt_users", "local": "user_id", "foreign": "id"}
+  }
+}

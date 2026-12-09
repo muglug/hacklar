@@ -12,6 +12,9 @@ type RelationAggregateJoin = shape(
     'local' => string,
     'foreign' => string,
     ?'discriminator' => (string, string),
+    // A soft-deleting through model's deleted_at column: trashed
+    // intermediate rows join nothing, as in Laravel's performJoin().
+    ?'deleted_at' => string,
 );
 
 // A related query constraint, as Laravel's eager-load closures take one.
@@ -249,6 +252,24 @@ final class AggregateRelationLabel<
         );
     }
 
+    // Laravel's withSum('relation', 'pivot_table.column'): the sum of a
+    // column of the relation's pivot or through table, named by a label
+    // of the pivot model's fields. The label value does not carry the
+    // pivot model's type, so a column of another table fails in SQL.
+    public function pivotSum<T as ?num>(
+        Column<T> $column,
+        ?string $alias = null,
+    ): RelationAggregate<TModel, ?num> {
+        return $this->projection(
+            RelationAggregateFunction::Sum,
+            $column->name(),
+            $alias,
+            null,
+            $value ==> $value is null ? null : Value::number($value),
+            true,
+        );
+    }
+
     private function projection<T>(
         RelationAggregateFunction $function,
         ?string $field,
@@ -257,6 +278,7 @@ final class AggregateRelationLabel<
             Builder<TFields, TRelated, TRelatedRelations>,
         ): mixed) $scope,
         (function(mixed): T) $decode,
+        bool $fieldOnPivot = false,
     ): RelationAggregate<TModel, T> {
         return new RelationAggregate(
             $alias ??
@@ -275,6 +297,7 @@ final class AggregateRelationLabel<
                     $this->parentKey,
                     $this->relatedKey,
                     $this->join,
+                    $fieldOnPivot,
                 );
             },
             $decode,

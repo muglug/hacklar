@@ -635,6 +635,8 @@ abstract class Builder<TFields, TModel, TRelations>
         );
     }
 
+    // $fieldOnPivot: whether $field is a column of the pivot or through
+    // table, as in Laravel's withSum('relation', 'pivot_table.column').
     public function relationAggregateSql(
         RelationAggregateFunction $function,
         ?string $field,
@@ -642,8 +644,13 @@ abstract class Builder<TFields, TModel, TRelations>
         string $parentKey,
         string $relatedKey,
         ?RelationAggregateJoin $join,
+        bool $fieldOnPivot = false,
     ): Sql {
-        if ($field is nonnull) {
+        invariant(
+            !$fieldOnPivot || ($field is nonnull && $join is nonnull),
+            'A pivot aggregate needs a pivot column and a relation with a pivot',
+        );
+        if ($field is nonnull && !$fieldOnPivot) {
             invariant(
                 !C\contains_key(static::ENCRYPTED, $field),
                 'Cannot aggregate encrypted columns',
@@ -658,7 +665,7 @@ abstract class Builder<TFields, TModel, TRelations>
             ? '__hacklar_link'
             : '__hacklar_pivot';
         $fields = vec[Sql::identifier($relatedKey)];
-        if ($field is nonnull && $field !== $relatedKey)
+        if ($field is nonnull && $field !== $relatedKey && !$fieldOnPivot)
             $fields[] = Sql::identifier($field);
         $relatedRows = Sql::raw('SELECT ')
             ->then(Sql::join($fields, Sql::raw(', ')))
@@ -685,6 +692,10 @@ abstract class Builder<TFields, TModel, TRelations>
                     ->then(Sql::raw(' = '))
                     ->then(Sql::value($value));
             }
+            $deletedAt = $join['deleted_at'] ?? null;
+            if ($deletedAt is nonnull)
+                $filters[] = \Hacklar\Sql::column($pivot, $deletedAt)
+                    ->then(Sql::raw(' IS NULL'));
         }
         $filters[] = $match->then(Sql::raw(' = '))
             ->then(\Hacklar\Sql::column($parentTable, $parentKey));
@@ -711,7 +722,10 @@ abstract class Builder<TFields, TModel, TRelations>
             }
             $column = $field is null
                 ? Sql::raw('*')
-                : \Hacklar\Sql::column($related, $field);
+                : \Hacklar\Sql::column(
+                    $fieldOnPivot ? $pivot : $related,
+                    $field,
+                );
             $expression = $operation->then($column->parens());
         }
         $subquery = Sql::raw('SELECT ')->then($expression)

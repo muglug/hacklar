@@ -1,0 +1,10 @@
+{
+  "class_name": "DbtStpArticle",
+  "unguarded": true,
+  "belongs_to_many": {
+    "users": {
+      "table": "dbt_stp_users", "local": "id", "foreign": "id", "using": true,
+      "pivot": "dbt_stp_article_user", "pivot_local": "article_id", "pivot_foreign": "user_id"
+    }
+  }
+}

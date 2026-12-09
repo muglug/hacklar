@@ -41,7 +41,7 @@ trait HasRelationships<TModel, TRelations> {
         TRelated,
         TRelatedRelations,
         TRelatedQuery as Builder<TRelatedFields, TRelated, TRelatedRelations>,
-        TKey as arraykey,
+        TKey as ?arraykey,
     >(
         TRelatedQuery $related,
         string $through,
@@ -75,7 +75,7 @@ trait HasRelationships<TModel, TRelations> {
         TRelated,
         TRelatedRelations,
         TRelatedQuery as Builder<TRelatedFields, TRelated, TRelatedRelations>,
-        TKey as arraykey,
+        TKey as ?arraykey,
     >(
         TRelatedQuery $related,
         string $through,
@@ -836,7 +836,7 @@ trait HasRelationships<TModel, TRelations> {
         TRelated,
         TRelatedRelations,
         TRelatedQuery as Builder<TRelatedFields, TRelated, TRelatedRelations>,
-        TKey as arraykey,
+        TKey as ?arraykey,
         TParent,
     >(
         TRelatedQuery $query,
@@ -879,7 +879,7 @@ trait HasRelationships<TModel, TRelations> {
         TRelated,
         TRelatedRelations,
         TRelatedQuery as Builder<TRelatedFields, TRelated, TRelatedRelations>,
-        TKey as arraykey,
+        TKey as ?arraykey,
         TParent,
     >(
         TRelatedQuery $query,

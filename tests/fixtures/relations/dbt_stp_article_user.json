@@ -1,0 +1,8 @@
+{
+  "class_name": "DbtStpArticleUser",
+  "unguarded": true,
+  "touches": ["article"],
+  "belongs_to": {
+    "article": {"table": "dbt_stp_articles", "local": "article_id", "foreign": "id"}
+  }
+}
