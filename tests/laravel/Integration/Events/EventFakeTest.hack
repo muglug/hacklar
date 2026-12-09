@@ -62,13 +62,7 @@ final class EventFakeTest extends TestCase {
         mixed $event,
         vec<classname<nonnull>> $classes,
     ): bool {
-        // Not is_a(): Hakana reports its class argument as unused.
-        return \is_object($event) &&
-            \HH\Lib\C\any(
-                $classes,
-                $class ==> \get_class($event) === $class ||
-                    \is_subclass_of($event, $class),
-            );
+        return \HH\Lib\C\any($classes, $class ==> \is_a($event, $class));
     }
 
     public async function testNonFakedEventGetsProperlyDispatchedAndReturnsResponses(
