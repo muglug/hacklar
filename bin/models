@@ -7,6 +7,7 @@ import re
 import shutil
 import sqlite3
 import subprocess
+import tempfile
 import sys
 from pathlib import Path
 
@@ -1571,14 +1572,21 @@ def main():
     args = parser.parse_args()
     source, output = args.source.resolve(), args.output.resolve()
     paths = sorted(source.glob("*.sql")) if not args.table else [source / (args.table + ".sql")]
+    # Format every rendered file with one Hakana run rather than one per file.
     expected = {}
-    for snapshot in paths:
-        for name, body in render(snapshot).items():
-            path = output / snapshot.stem / name
-            expected[path] = subprocess.run(
-                [HAKANA_BIN, "format", "--root", ROOT], input=body, text=True,
-                stdout=subprocess.PIPE, check=True,
-            ).stdout
+    with tempfile.TemporaryDirectory() as tmp:
+        staged = {}
+        for snapshot in paths:
+            for name, body in render(snapshot).items():
+                temp = Path(tmp) / snapshot.stem / name
+                temp.parent.mkdir(parents=True, exist_ok=True)
+                temp.write_text(body)
+                staged[output / snapshot.stem / name] = temp
+        if staged:
+            subprocess.run([HAKANA_BIN, "format", "-i", "--root", ROOT, tmp], check=True,
+                           stdout=subprocess.DEVNULL)
+        for path, temp in staged.items():
+            expected[path] = temp.read_text()
     if args.table:
         candidates = [output / (args.table + ".hack"), *(output / args.table).glob("*.hack")]
     else:
