@@ -377,6 +377,7 @@ abstract class HasOneOrManyThrough<
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public async function restoreOrCreate<TInsert, TUpdate>(
         TInsert $attributes,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         ?TUpdate $values = null,
     ): Awaitable<TModel>
     where
@@ -400,6 +401,8 @@ abstract class HasOneOrManyThrough<
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public async function createOrRestore<TInsert, TUpdate>(
         TInsert $attributes,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        ?TUpdate $values = null,
     ): Awaitable<TModel>
     where
         TQuery as \HackCompat\Database\RowWrites<
@@ -411,7 +414,8 @@ abstract class HasOneOrManyThrough<
         TQuery as \HackCompat\Database\SoftDeletingQuery,
         TModel as \HackCompat\Database\Restorable {
         self::includeTrashed($this->query);
-        $instance = await $this->createOrFirst<TInsert, TUpdate>($attributes);
+        $instance =
+            await $this->createOrFirst<TInsert, TUpdate>($attributes, $values);
         await $instance->restore();
         return $instance;
     }

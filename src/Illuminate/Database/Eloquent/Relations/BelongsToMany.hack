@@ -36,7 +36,7 @@ class BelongsToMany<
     private dict<string, \HackCompat\Scalar> $pivotValues = dict[];
     // Pivot filters with whether each joins the previous ones with OR.
     private vec<(Sql, bool)> $pivotWheres = vec[];
-    private ?(string, string) $pivotTimestampColumns = null;
+    private ?(?string, ?string) $pivotTimestampColumns = null;
 
     public function __construct(
         TQuery $query,
@@ -414,7 +414,9 @@ class BelongsToMany<
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public async function restoreOrCreate<TInsert, TUpdate>(
         TInsert $attributes,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         ?TUpdate $values = null,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         dict<string, \HackCompat\Scalar> $joining = dict[],
     ): Awaitable<TModel>
     where
@@ -441,6 +443,9 @@ class BelongsToMany<
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public async function createOrRestore<TInsert, TUpdate>(
         TInsert $attributes,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        ?TUpdate $values = null,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         dict<string, \HackCompat\Scalar> $joining = dict[],
     ): Awaitable<TModel>
     where
@@ -453,8 +458,11 @@ class BelongsToMany<
         TQuery as \HackCompat\Database\SoftDeletingQuery,
         TModel as \HackCompat\Database\Restorable {
         self::includeTrashed($this->query);
-        $instance =
-            await $this->createOrFirst<TInsert, TUpdate>($attributes, $joining);
+        $instance = await $this->createOrFirst<TInsert, TUpdate>(
+            $attributes,
+            null,
+            $joining,
+        );
         await $instance->restore();
         return $instance;
     }
@@ -573,6 +581,7 @@ class BelongsToMany<
     <<__Override>>
     public async function createOrFirst<TInsert, TUpdate>(
         TInsert $attributes,
+        ?TUpdate $values = null,
         dict<string, \HackCompat\Scalar> $joining = dict[],
     ): Awaitable<TModel>
     where
@@ -584,7 +593,7 @@ class BelongsToMany<
         > {
         return await $this->createOrFirstModel<TInsert, TUpdate>(
             self::rows<TInsert, TUpdate>($this->newRelatedQuery())
-                ->make($attributes),
+                ->makeWith($attributes, $values),
             $attributes,
             $joining,
         );
@@ -760,17 +769,26 @@ class BelongsToMany<
     // the columns are the parent's timestamp columns.
     /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
     public function withTimestamps(
-        ?string $createdAt = null,
-        ?string $updatedAt = null,
+        ?\HackCompat\Database\PivotTimestampColumn $createdAt = null,
+        ?\HackCompat\Database\PivotTimestampColumn $updatedAt = null,
     ): this {
-        $this->pivotTimestampColumns = tuple(
-            $createdAt ?? parent::createdAt() ?? 'created_at',
-            $updatedAt ?? parent::updatedAt() ?? 'updated_at',
-        );
-        return $this->withPivot(
-            $this->pivotTimestampColumns[0],
-            $this->pivotTimestampColumns[1],
-        );
+        $created = $createdAt === false
+            ? null
+            : (
+                $createdAt is string
+                    ? $createdAt
+                    : parent::createdAt() ?? 'created_at'
+            );
+        $updated = $updatedAt === false
+            ? null
+            : (
+                $updatedAt is string
+                    ? $updatedAt
+                    : parent::updatedAt() ?? 'updated_at'
+            );
+        if ($created is null && $updated is null) return $this;
+        $this->pivotTimestampColumns = tuple($created, $updated);
+        return $this->withPivot(...Vec\filter_nulls(vec[$created, $updated]));
     }
 
     // The pivot's creation timestamp column.
@@ -988,9 +1006,10 @@ class BelongsToMany<
         );
         $now = $parent->freshTimestampString();
         list($createdAt, $updatedAt) = $columns;
-        return $creating
-            ? dict[$createdAt => $now, $updatedAt => $now]
-            : dict[$updatedAt => $now];
+        $timestamps = dict[];
+        if ($creating && $createdAt is nonnull) $timestamps[$createdAt] = $now;
+        if ($updatedAt is nonnull) $timestamps[$updatedAt] = $now;
+        return $timestamps;
     }
 
     protected function newPivotInstance(
@@ -1053,36 +1072,55 @@ class BelongsToMany<
         );
     }
 
+    // The IN test of a pivot column or of an expression over the pivot
+    // table, which the pivot filter subquery reads from.
+    private function pivotColumnIn(
+        \HackCompat\Database\PivotColumn $column,
+        vec<\HackCompat\Scalar> $values,
+    ): Sql {
+        if ($column is string) return Sql::inList($column, $values);
+        $list = C\is_empty($values)
+            ? Sql::raw('NULL')
+            : Sql::join(Vec\map($values, Sql::value<>), Sql::raw(', '));
+        return $column->getValue($this->query->getGrammar())
+            ->parens()
+            ->then(Sql::raw(' IN ('))
+            ->then($list)
+            ->then(Sql::raw(')'));
+    }
+
     public function wherePivotIn(
-        string $column,
+        \HackCompat\Database\PivotColumn $column,
         vec<\HackCompat\Scalar> $values,
     ): this {
-        return $this->addPivotWhere(Sql::inList($column, $values), false);
+        return
+            $this->addPivotWhere($this->pivotColumnIn($column, $values), false);
     }
 
     public function orWherePivotIn(
-        string $column,
+        \HackCompat\Database\PivotColumn $column,
         vec<\HackCompat\Scalar> $values,
     ): this {
-        return $this->addPivotWhere(Sql::inList($column, $values), true);
+        return
+            $this->addPivotWhere($this->pivotColumnIn($column, $values), true);
     }
 
     public function wherePivotNotIn(
-        string $column,
+        \HackCompat\Database\PivotColumn $column,
         vec<\HackCompat\Scalar> $values,
     ): this {
         return $this->addPivotWhere(
-            Sql::raw('NOT ')->then(Sql::inList($column, $values)),
+            Sql::raw('NOT ')->then($this->pivotColumnIn($column, $values)),
             false,
         );
     }
 
     public function orWherePivotNotIn(
-        string $column,
+        \HackCompat\Database\PivotColumn $column,
         vec<\HackCompat\Scalar> $values,
     ): this {
         return $this->addPivotWhere(
-            Sql::raw('NOT ')->then(Sql::inList($column, $values)),
+            Sql::raw('NOT ')->then($this->pivotColumnIn($column, $values)),
             true,
         );
     }

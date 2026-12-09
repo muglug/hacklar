@@ -74,7 +74,7 @@ class Connection
     private bool $broken = false;
     private bool $loggingQueries = false;
     private vec<QueryLogEntry> $queryLog = vec[];
-    private vec<(function(QueryLogEntry): void)> $listeners = vec[];
+    private vec<(function(Events\QueryExecuted): void)> $listeners = vec[];
     private vec<(function(\Hacklar\Sql, Connection): void)> $beforeExecuting =
         vec[];
     private ?vec<QueryLogEntry> $pretended = null;
@@ -82,7 +82,7 @@ class Connection
     private bool $recordsModified = false;
     private vec<shape(
         'threshold' => float,
-        'handler' => (function(Connection, QueryLogEntry): void),
+        'handler' => (function(Connection, Events\QueryExecuted): void),
         'fired' => bool,
     )> $durationHandlers = vec[];
     private ?\Illuminate\Events\Dispatcher<ConnectionDispatchedEvent> $events =
@@ -752,23 +752,39 @@ class Connection
     }
 
     // Records a query that ran for $time milliseconds.
+    // As in Laravel, the listeners and duration handlers run before the
+    // query joins the query log.
     public function logQuery(\Hacklar\Sql $sql, float $time): void {
-        $entry = self::entry($sql, $time);
         $this->totalQueryDuration += $time;
-        if ($this->loggingQueries) $this->queryLog[] = $entry;
-        foreach ($this->listeners as $listener)
-            $listener($entry);
-        foreach ($this->durationHandlers as $index => $handler) {
-            if (
-                $handler['fired'] ||
-                $this->totalQueryDuration <= $handler['threshold']
-            ) continue;
-            $this->durationHandlers[$index]['fired'] = true;
-            $handler['handler']($this, $entry);
+        if (
+            !C\is_empty($this->listeners) ||
+            !C\is_empty($this->durationHandlers)
+        ) {
+            $event = new Events\QueryExecuted(
+                $sql->text(),
+                $sql->bindings(),
+                $time,
+                $this,
+                $this->latestReadWriteTypeUsed,
+            );
+            foreach ($this->listeners as $listener)
+                $listener($event);
+            foreach ($this->durationHandlers as $index => $handler) {
+                if (
+                    $handler['fired'] ||
+                    $this->totalQueryDuration <= $handler['threshold']
+                ) continue;
+                $this->durationHandlers[$index]['fired'] = true;
+                $handler['handler']($this, $event);
+            }
         }
+        if ($this->loggingQueries) $this->queryLog[] = self::entry($sql, $time);
     }
 
-    public function listen((function(QueryLogEntry): void) $callback): void {
+    // Laravel's listen(): the callback receives each QueryExecuted.
+    public function listen(
+        (function(Events\QueryExecuted): void) $callback,
+    ): void {
         $this->listeners[] = $callback;
     }
 
@@ -879,11 +895,21 @@ class Connection
         return $this->escapeString($value);
     }
 
+    // Laravel quotes with PDO::quote(): MySQL's escapes with backslashes
+    // as mysql_real_escape_string() does, SQLite's doubles the quote.
     protected function escapeString(string $value): string {
-        $escaped = \HH\Lib\Str\replace($value, "'", "''");
         if ($this->dialect() === \Hacklar\Dialect::MYSQL)
-            $escaped = \HH\Lib\Str\replace($escaped, '\\', '\\\\');
-        return "'".$escaped."'";
+            return "'".
+                \HH\Lib\Str\replace_every($value, dict[
+                    '\\' => '\\\\',
+                    "'" => "\\'",
+                    '"' => '\\"',
+                    "\n" => '\\n',
+                    "\r" => '\\r',
+                    "\x1a" => '\\Z',
+                ]).
+                "'";
+        return "'".\HH\Lib\Str\replace($value, "'", "''")."'";
     }
 
     protected function escapeBool(bool $value): string {
@@ -933,12 +959,15 @@ class Connection
     }
 
     // Calls $handler once total query time passes $threshold milliseconds.
+    // Laravel's whenQueryingForLongerThan(): the handler receives the
+    // connection and the QueryExecuted event that crossed the threshold,
+    // in milliseconds. Laravel also takes a CarbonInterval or DateTime.
     public function whenQueryingForLongerThan(
-        float $threshold,
-        (function(Connection, QueryLogEntry): void) $handler,
+        num $threshold,
+        (function(Connection, Events\QueryExecuted): void) $handler,
     ): void {
         $this->durationHandlers[] = shape(
-            'threshold' => $threshold,
+            'threshold' => (float)$threshold,
             'handler' => $handler,
             'fired' => false,
         );

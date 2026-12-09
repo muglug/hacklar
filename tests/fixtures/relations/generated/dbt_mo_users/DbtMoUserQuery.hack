@@ -241,26 +241,33 @@ final class DbtMoUserQuery
         return $model;
     }
 
+    public function makeWith(
+        DbtMoUserInsert $attributes,
+        ?DbtMoUserUpdate $values = null,
+    ): DbtMoUser {
+        $model = $this->newModelInstance($attributes);
+        if ($values is nonnull) $model->fill($values);
+        return $model;
+    }
+
     public async function firstOrCreate(
         DbtMoUserInsert $attributes,
         ?DbtMoUserUpdate $values = null,
     ): Awaitable<DbtMoUser> {
         $found = await $this->whereAttributes($attributes)->first();
         if ($found is nonnull) return $found;
-        $model = $this->newModelInstance($attributes);
-        if ($values is nonnull) $model->fill($values);
-        await $model->save();
-        return $model;
+        return await $this->createOrFirst($attributes, $values);
     }
 
     public async function updateOrCreate(
         DbtMoUserInsert $attributes,
         DbtMoUserUpdate $values,
     ): Awaitable<DbtMoUser> {
-        $model = await $this->whereAttributes($attributes)->first() ??
-            $this->newModelInstance($attributes);
-        $model->fill($values);
-        await $model->save();
+        $model = await $this->firstOrCreate($attributes, $values);
+        if (!$model->wasRecentlyCreated) {
+            $model->fill($values);
+            await $model->save();
+        }
         return $model;
     }
 }

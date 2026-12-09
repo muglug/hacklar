@@ -8,6 +8,11 @@ use type Illuminate\Database\Eloquent\Concerns\{
 };
 
 final class ModelObserverRegistration {
+    // Laravel's observer $afterCommit property (or
+    // ShouldHandleEventsAfterCommit): the observer's non-halting listeners
+    // run after the open database transaction commits.
+    private bool $afterCommit = false;
+
     private function __construct(
         private classname<nonnull> $model,
         private ModelObserver<nonnull> $listeners,
@@ -25,6 +30,17 @@ final class ModelObserverRegistration {
                 ): ModelEventResult ==> $listener($model as TModel),
             ),
         );
+    }
+
+    // A copy of this observer whose listeners run after commit.
+    public function afterCommit(): ModelObserverRegistration {
+        $copy = new ModelObserverRegistration($this->model, $this->listeners);
+        $copy->afterCommit = true;
+        return $copy;
+    }
+
+    public function handlesEventsAfterCommit(): bool {
+        return $this->afterCommit;
     }
 
     public function listenersFor(

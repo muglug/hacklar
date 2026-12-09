@@ -489,8 +489,15 @@ class Collection<TModel as EloquentModel>
         return C\first($classes);
     }
 
+    // Each model's queueable id, which a model with a binary key (or a
+    // pivot) gives in a JSON-safe form.
     public function getQueueableIds(): vec<mixed> {
-        return $this->modelKeys();
+        return Vec\map(
+            $this->items,
+            $model ==> $model is Model<_, _, _, _>
+                ? $model->getQueueableId()
+                : $model->getKey(),
+        );
     }
 
     // The relations loaded on every model of the collection.

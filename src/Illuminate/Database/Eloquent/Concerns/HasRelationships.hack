@@ -1032,11 +1032,16 @@ trait HasRelationships<TModel> {
     // the type itself.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public static function getActualClassNameForMorph(string $class): string {
-        return
+        $mapped =
             \Illuminate\Database\Eloquent\Relations\Relation::getMorphedModel(
                 $class,
-            ) ??
-            $class;
+            );
+        if ($mapped is nonnull) return $mapped;
+        if (
+            \Illuminate\Database\Eloquent\Relations\Relation::requiresMorphMap()
+        )
+            throw new \Illuminate\Database\ClassMorphViolationException($class);
+        return $class;
     }
 
     // Laravel's getMorphs: the morph type and id column names.

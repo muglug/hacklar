@@ -951,6 +951,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
         if (!await $this->dispatchModelEvent('creating')) return false;
         if ($this->usesTimestamps()) $this->updateTimestamps();
         if ($this->usesUniqueIds()) $this->setUniqueIds();
+        $this->hashCastAttributes(false);
         await $this->performInsert();
         $this->exists = true;
         $this->wasRecentlyCreated = true;
@@ -990,6 +991,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
         if ($this->usesUniqueIds()) $this->setUniqueIds();
         if (!await $this->dispatchModelEvent('creating')) return false;
         if ($this->usesTimestamps()) $this->updateTimestamps();
+        $this->hashCastAttributes(false);
         $attributes = $this->getAttributesForInsert();
         if (C\is_empty($attributes)) return true;
         $returning = Vec\unique(Vec\concat(
@@ -1029,16 +1031,6 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
             vec[$attributes],
         );
         $this->setRawAttribute($this->getKeyName(), $id);
-    }
-
-    public function getDates(): vec<string> {
-        if (!$this->usesTimestamps()) return vec[];
-        $dates = vec[];
-        $created = $this->getCreatedAtColumn();
-        $updated = $this->getUpdatedAtColumn();
-        if ($created is nonnull) $dates[] = $created;
-        if ($updated is nonnull) $dates[] = $updated;
-        return $dates;
     }
 
     public function isDateAttribute(string $key): bool {
@@ -1179,6 +1171,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
         keyset<string> $frameworkColumns = keyset[],
     ): Awaitable<bool> {
         if (!await $this->dispatchModelEvent('saving')) return false;
+        $this->hashCastAttributes(true);
         $whole = $selected is null;
         $writable = keyset(static::INSTANCE_UPDATE_FIELDS);
         if ($selected is null) {
@@ -1476,6 +1469,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
         self::$booted = keyset[];
         self::$bootedCallbacks = dict[];
         self::$classAttributes = dict[];
+        static::clearGlobalScopes();
     }
 
     // Laravel's resolveRelationUsing: a relation defined at runtime. The

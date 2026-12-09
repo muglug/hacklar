@@ -174,26 +174,33 @@ final class DbtHmLoginQuery
         return $model;
     }
 
+    public function makeWith(
+        DbtHmLoginInsert $attributes,
+        ?DbtHmLoginUpdate $values = null,
+    ): DbtHmLogin {
+        $model = $this->newModelInstance($attributes);
+        if ($values is nonnull) $model->fill($values);
+        return $model;
+    }
+
     public async function firstOrCreate(
         DbtHmLoginInsert $attributes,
         ?DbtHmLoginUpdate $values = null,
     ): Awaitable<DbtHmLogin> {
         $found = await $this->whereAttributes($attributes)->first();
         if ($found is nonnull) return $found;
-        $model = $this->newModelInstance($attributes);
-        if ($values is nonnull) $model->fill($values);
-        await $model->save();
-        return $model;
+        return await $this->createOrFirst($attributes, $values);
     }
 
     public async function updateOrCreate(
         DbtHmLoginInsert $attributes,
         DbtHmLoginUpdate $values,
     ): Awaitable<DbtHmLogin> {
-        $model = await $this->whereAttributes($attributes)->first() ??
-            $this->newModelInstance($attributes);
-        $model->fill($values);
-        await $model->save();
+        $model = await $this->firstOrCreate($attributes, $values);
+        if (!$model->wasRecentlyCreated) {
+            $model->fill($values);
+            await $model->save();
+        }
         return $model;
     }
 }

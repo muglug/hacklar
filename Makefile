@@ -761,6 +761,34 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/EloquentHasOneOfManyTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/EloquentStrictLoadingTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/EloquentModelDecimalCastingTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseEloquentHasManyCreateOrFirstTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseEloquentHasManyThroughCreateOrFirstTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseEloquentBelongsToManyOrFailTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseEloquentBelongsToManySyncReturnValueTypeTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseEloquentBelongsToManyWithoutTouchingTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseEloquentBelongsToManyPivotEnumKeyTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseEloquentBelongsToManyExpressionTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseEloquentInverseRelationHasOneTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseEloquentStrictMorphsTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseConcernsPreventsCircularRecursionTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseConnectionLostTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseIntegrationTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/QueryDurationThresholdTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/EloquentRelationRestoreOrCreateTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/EloquentModelDateCastingTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/AfterQueryTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/EloquentModelHashedCastingTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/Sqlite/ConnectorTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/EloquentNamedScopeAttributeTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/EloquentTransactionWithAfterCommitTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/EloquentTransactionWithAfterCommitUsingDatabaseTransactionsTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/EloquentTransactionWithAfterCommitUsingRefreshDatabaseTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/EloquentTransactionWithAfterCommitUsingRefreshDatabaseOnMultipleConnectionsTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/EloquentTransactionWithAfterCommitUsingDatabaseMigrationsTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseEloquentCollectionQueueableTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseEloquentResourceModelTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/EloquentPivotWithoutTimestampTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseEloquentBelongsToManyCreateOrFirstTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Generators/FactoryMakeCommandTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Generators/SeederMakeCommandTest.hack
 
@@ -802,6 +830,7 @@ test-mysql: hhbc
 	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/DatabaseExplainTest.hack
 	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseMySQLSchemaBuilderTest.hack
 	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseMariaDbSchemaBuilderTest.hack
+	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/MySql/EscapeTest.hack
 
 .PHONY: test-redis
 test-redis: hhbc

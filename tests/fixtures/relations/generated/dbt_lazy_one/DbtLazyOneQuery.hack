@@ -174,26 +174,33 @@ final class DbtLazyOneQuery
         return $model;
     }
 
+    public function makeWith(
+        DbtLazyOneInsert $attributes,
+        ?DbtLazyOneUpdate $values = null,
+    ): DbtLazyOne {
+        $model = $this->newModelInstance($attributes);
+        if ($values is nonnull) $model->fill($values);
+        return $model;
+    }
+
     public async function firstOrCreate(
         DbtLazyOneInsert $attributes,
         ?DbtLazyOneUpdate $values = null,
     ): Awaitable<DbtLazyOne> {
         $found = await $this->whereAttributes($attributes)->first();
         if ($found is nonnull) return $found;
-        $model = $this->newModelInstance($attributes);
-        if ($values is nonnull) $model->fill($values);
-        await $model->save();
-        return $model;
+        return await $this->createOrFirst($attributes, $values);
     }
 
     public async function updateOrCreate(
         DbtLazyOneInsert $attributes,
         DbtLazyOneUpdate $values,
     ): Awaitable<DbtLazyOne> {
-        $model = await $this->whereAttributes($attributes)->first() ??
-            $this->newModelInstance($attributes);
-        $model->fill($values);
-        await $model->save();
+        $model = await $this->firstOrCreate($attributes, $values);
+        if (!$model->wasRecentlyCreated) {
+            $model->fill($values);
+            await $model->save();
+        }
         return $model;
     }
 }

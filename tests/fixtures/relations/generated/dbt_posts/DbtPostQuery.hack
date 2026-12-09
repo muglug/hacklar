@@ -170,26 +170,33 @@ final class DbtPostQuery
         return $model;
     }
 
+    public function makeWith(
+        DbtPostInsert $attributes,
+        ?DbtPostUpdate $values = null,
+    ): DbtPost {
+        $model = $this->newModelInstance($attributes);
+        if ($values is nonnull) $model->fill($values);
+        return $model;
+    }
+
     public async function firstOrCreate(
         DbtPostInsert $attributes,
         ?DbtPostUpdate $values = null,
     ): Awaitable<DbtPost> {
         $found = await $this->whereAttributes($attributes)->first();
         if ($found is nonnull) return $found;
-        $model = $this->newModelInstance($attributes);
-        if ($values is nonnull) $model->fill($values);
-        await $model->save();
-        return $model;
+        return await $this->createOrFirst($attributes, $values);
     }
 
     public async function updateOrCreate(
         DbtPostInsert $attributes,
         DbtPostUpdate $values,
     ): Awaitable<DbtPost> {
-        $model = await $this->whereAttributes($attributes)->first() ??
-            $this->newModelInstance($attributes);
-        $model->fill($values);
-        await $model->save();
+        $model = await $this->firstOrCreate($attributes, $values);
+        if (!$model->wasRecentlyCreated) {
+            $model->fill($values);
+            await $model->save();
+        }
         return $model;
     }
 }

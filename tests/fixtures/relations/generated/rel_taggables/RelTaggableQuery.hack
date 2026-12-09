@@ -168,14 +168,20 @@ final class RelTaggableQuery
         return $model;
     }
 
+    public function makeWith(
+        RelTaggableInsert $attributes,
+        ?nothing $_values = null,
+    ): RelTaggable {
+        $model = $this->newModelInstance($attributes);
+        return $model;
+    }
+
     public async function firstOrCreate(
         RelTaggableInsert $attributes,
         ?nothing $_values = null,
     ): Awaitable<RelTaggable> {
         $found = await $this->whereAttributes($attributes)->first();
         if ($found is nonnull) return $found;
-        $model = $this->newModelInstance($attributes);
-        await $model->save();
-        return $model;
+        return await $this->createOrFirst($attributes, null);
     }
 }

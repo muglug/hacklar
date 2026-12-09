@@ -105,7 +105,7 @@ async function connection_logging(Connection $db): Awaitable<void> {
     $heard = new Ref(vec[]);
     $slow = new Ref(0);
     $db->listen($entry ==> {
-        $heard->value[] = $entry['query'];
+        $heard->value[] = $entry->sql;
     });
     $db->whenQueryingForLongerThan(-1.0, ($connection, $_entry) ==> {
         invariant($connection === $db, 'The handler receives the connection');

@@ -373,7 +373,7 @@ final class DB extends Facade {
     }
 
     public static function listen(
-        (function(\Illuminate\Database\QueryLogEntry): void) $callback,
+        (function(\Illuminate\Database\Events\QueryExecuted): void) $callback,
     ): void {
         static::getFacadeRoot()->connection()->writer()->listen($callback);
     }
@@ -769,10 +769,10 @@ final class DB extends Facade {
     }
 
     public static function whenQueryingForLongerThan(
-        float $threshold,
+        num $threshold,
         (function(
             \Illuminate\Database\Connection,
-            \Illuminate\Database\QueryLogEntry,
+            \Illuminate\Database\Events\QueryExecuted,
         ): void) $handler,
     ): void {
         static::getFacadeRoot()->connection()

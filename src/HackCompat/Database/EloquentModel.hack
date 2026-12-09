@@ -57,7 +57,7 @@ interface EloquentModel extends \JsonSerializable {
     public function getVisible()[]: vec<string>;
     public function hasAppended(string $attribute)[]: bool;
     public function getCasts(): dict<string, string>;
-    public function getDates(): vec<string>;
+    public function getDates(): vec<?string>;
     public function relationDefinitions(
     ): vec<\Illuminate\Database\Eloquent\ModelRelationInfo>;
     public function getDispatchedEventNames(): vec<string>;

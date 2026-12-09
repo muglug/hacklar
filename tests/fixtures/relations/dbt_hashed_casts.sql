@@ -1,0 +1,4 @@
+CREATE TABLE dbt_hashed_casts (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  password VARCHAR(255) NULL
+);

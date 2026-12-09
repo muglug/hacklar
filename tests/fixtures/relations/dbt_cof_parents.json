@@ -1,0 +1,8 @@
+{
+  "class_name": "DbtCofParent",
+  "timestamps": false,
+  "unguarded": true,
+  "has_many": {
+    "children": {"table": "dbt_cof_children", "local": "id", "foreign": "parent_id"}
+  }
+}

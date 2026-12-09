@@ -1,0 +1,3 @@
+CREATE TABLE dbt_wt_users (
+  id INTEGER NOT NULL PRIMARY KEY
+);

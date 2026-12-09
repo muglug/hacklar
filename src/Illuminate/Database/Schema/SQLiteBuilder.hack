@@ -115,11 +115,15 @@ final class SQLiteBuilder extends Builder {
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public async function pragma(
         string $key,
-        ?int $value = null,
+        ?arraykey $value = null,
     ): Awaitable<mixed> {
         $grammar = $this->grammar as Grammars\SQLiteGrammar;
-        if ($value is null)
-            return await $this->connection->scalar($grammar->pragma($key));
+        if ($value is null) {
+            // HHVM's PDO returns pragma integers as strings, where PHP's
+            // returns ints.
+            $read = await $this->connection->scalar($grammar->pragma($key));
+            return $read is string && \ctype_digit($read) ? (int)$read : $read;
+        }
         return await $this->connection
             ->statement($grammar->pragma($key, $value));
     }

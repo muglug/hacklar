@@ -840,16 +840,21 @@ def render(path):
                  "    if ($found is nonnull) return $found;",
                  "    $model = $this->newModelInstance($attributes);", *fill,
                  "    return $model;", "  }",
+                 "", f"  public function makeWith({cls}Insert $attributes{values_param}): {cls} {{",
+                 "    $model = $this->newModelInstance($attributes);", *fill,
+                 "    return $model;", "  }",
+                 # Laravel's firstOrCreate falls back to createOrFirst, so a
+                 # row another writer inserted meanwhile is read back.
                  "", f"  public async function firstOrCreate({cls}Insert $attributes{values_param}): Awaitable<{cls}> {{",
                  "    $found = await $this->whereAttributes($attributes)->first();",
                  "    if ($found is nonnull) return $found;",
-                 "    $model = $this->newModelInstance($attributes);", *fill,
-                 "    await $model->save();", "    return $model;", "  }")
+                 f"    return await $this->createOrFirst($attributes, {'$values' if update else 'null'});", "  }")
             if update:
                 emit("", f"  public async function updateOrCreate({cls}Insert $attributes, {cls}Update $values): Awaitable<{cls}> {{",
-                     "    $model = await $this->whereAttributes($attributes)->first() ?? $this->newModelInstance($attributes);",
-                     "    $model->fill($values);",
-                     "    await $model->save();", "    return $model;", "  }")
+                     "    $model = await $this->firstOrCreate($attributes, $values);",
+                     "    if (!$model->wasRecentlyCreated) {",
+                     "      $model->fill($values);",
+                     "      await $model->save();", "    }", "    return $model;", "  }")
     emit("}")
     lines = unit(cls, "use namespace Hacklar;")
     insert_type = cls + "Insert" if insert else "nothing"

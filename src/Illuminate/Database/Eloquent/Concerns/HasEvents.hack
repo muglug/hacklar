@@ -121,14 +121,20 @@ trait HasEvents<TModel> {
         $model = nameof static;
         $additions = dict[];
         foreach ($observers as $observer) {
-            $callbacks = $observer is ModelObserverRegistration
-                ? \HH\Lib\Dict\map(
+            if ($observer is ModelObserverRegistration) {
+                $afterCommit = $observer->handlesEventsAfterCommit();
+                $callbacks = \HH\Lib\Dict\map_with_key(
                     $observer->listenersFor($model),
-                    (ModelEventListener<nonnull> $listener) ==> (
-                        TModel $value,
-                    ): ModelEventResult ==> $listener($value as nonnull),
-                )
-                : $observer;
+                    (string $event, ModelEventListener<nonnull> $listener) ==>
+                        $afterCommit &&
+                        !C\contains(self::HALTING_OBSERVER_EVENTS, $event)
+                            ? self::listenerAfterCommit<TModel>($listener)
+                            : (TModel $value): ModelEventResult ==>
+                                $listener($value as nonnull),
+                );
+            } else {
+                $callbacks = $observer;
+            }
             foreach ($callbacks as $event => $callback) {
                 $additions[$event] ??= vec[];
                 $additions[$event][] = $callback;
@@ -143,6 +149,45 @@ trait HasEvents<TModel> {
                 Vec\concat($listeners[$event] ?? vec[], $callbacks);
         $registry[$model] = $listeners;
         static::setModelEventListeners($registry);
+    }
+
+    // The events an after-commit observer still handles at once, as
+    // Laravel's dispatcher leaves them so they can halt the operation.
+    const vec<string> HALTING_OBSERVER_EVENTS = vec[
+        'creating',
+        'updating',
+        'saving',
+        'deleting',
+        'restoring',
+        'forceDeleting',
+    ];
+
+    // Defers an observer listener until the model's connection commits its
+    // open transaction, or runs it now when there is none.
+    private static function listenerAfterCommit<T>(
+        ModelEventListener<nonnull> $listener,
+    ): ModelEventListener<T> {
+        return async (T $value): Awaitable<?EventDecision> ==> {
+            $model = $value as nonnull;
+            $run = async (): Awaitable<void> ==> {
+                $result = $listener($model);
+                if ($result is Awaitable<_>) await $result;
+            };
+            $db = $model is Model<_, _, _, _> ? $model->getConnection() : null;
+            if ($db is \Illuminate\Database\Connection) {
+                await $db->afterCommit($run);
+                return null;
+            }
+            $tx = $db is TransactionAwareExecutor
+                ? $db->currentTransaction()
+                : null;
+            if ($tx is nonnull && !$tx->isTestBaseline()) {
+                $tx->afterCommit($run);
+                return null;
+            }
+            await $run();
+            return null;
+        };
     }
 
     public function getObservableEvents(): vec<string> {

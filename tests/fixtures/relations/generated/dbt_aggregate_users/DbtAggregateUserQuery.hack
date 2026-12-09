@@ -177,26 +177,33 @@ final class DbtAggregateUserQuery
         return $model;
     }
 
+    public function makeWith(
+        DbtAggregateUserInsert $attributes,
+        ?DbtAggregateUserUpdate $values = null,
+    ): DbtAggregateUser {
+        $model = $this->newModelInstance($attributes);
+        if ($values is nonnull) $model->fill($values);
+        return $model;
+    }
+
     public async function firstOrCreate(
         DbtAggregateUserInsert $attributes,
         ?DbtAggregateUserUpdate $values = null,
     ): Awaitable<DbtAggregateUser> {
         $found = await $this->whereAttributes($attributes)->first();
         if ($found is nonnull) return $found;
-        $model = $this->newModelInstance($attributes);
-        if ($values is nonnull) $model->fill($values);
-        await $model->save();
-        return $model;
+        return await $this->createOrFirst($attributes, $values);
     }
 
     public async function updateOrCreate(
         DbtAggregateUserInsert $attributes,
         DbtAggregateUserUpdate $values,
     ): Awaitable<DbtAggregateUser> {
-        $model = await $this->whereAttributes($attributes)->first() ??
-            $this->newModelInstance($attributes);
-        $model->fill($values);
-        await $model->save();
+        $model = await $this->firstOrCreate($attributes, $values);
+        if (!$model->wasRecentlyCreated) {
+            $model->fill($values);
+            await $model->save();
+        }
         return $model;
     }
 }

@@ -156,14 +156,20 @@ final class FollowsQuery
         return $model;
     }
 
+    public function makeWith(
+        FollowsInsert $attributes,
+        ?nothing $_values = null,
+    ): Follows {
+        $model = $this->newModelInstance($attributes);
+        return $model;
+    }
+
     public async function firstOrCreate(
         FollowsInsert $attributes,
         ?nothing $_values = null,
     ): Awaitable<Follows> {
         $found = await $this->whereAttributes($attributes)->first();
         if ($found is nonnull) return $found;
-        $model = $this->newModelInstance($attributes);
-        await $model->save();
-        return $model;
+        return await $this->createOrFirst($attributes, null);
     }
 }

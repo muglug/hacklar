@@ -1,0 +1,4 @@
+CREATE TABLE dbt_tcof_pivots (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  parent_id INTEGER NOT NULL
+);

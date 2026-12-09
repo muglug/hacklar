@@ -180,26 +180,33 @@ final class UsersQuery
         return $model;
     }
 
+    public function makeWith(
+        UsersInsert $attributes,
+        ?UsersUpdate $values = null,
+    ): Users {
+        $model = $this->newModelInstance($attributes);
+        if ($values is nonnull) $model->fill($values);
+        return $model;
+    }
+
     public async function firstOrCreate(
         UsersInsert $attributes,
         ?UsersUpdate $values = null,
     ): Awaitable<Users> {
         $found = await $this->whereAttributes($attributes)->first();
         if ($found is nonnull) return $found;
-        $model = $this->newModelInstance($attributes);
-        if ($values is nonnull) $model->fill($values);
-        await $model->save();
-        return $model;
+        return await $this->createOrFirst($attributes, $values);
     }
 
     public async function updateOrCreate(
         UsersInsert $attributes,
         UsersUpdate $values,
     ): Awaitable<Users> {
-        $model = await $this->whereAttributes($attributes)->first() ??
-            $this->newModelInstance($attributes);
-        $model->fill($values);
-        await $model->save();
+        $model = await $this->firstOrCreate($attributes, $values);
+        if (!$model->wasRecentlyCreated) {
+            $model->fill($values);
+            await $model->save();
+        }
         return $model;
     }
 }

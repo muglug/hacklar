@@ -1,0 +1,15 @@
+{
+  "class_name": "DbtRoCountry",
+  "timestamps": false,
+  "unguarded": true,
+  "has_many_through": {
+    "posts": {
+      "table": "dbt_ro_posts", "local": "id", "foreign": "user_id",
+      "through": "dbt_ro_users", "through_local": "country_id", "through_foreign": "id"
+    },
+    "comments": {
+      "table": "dbt_ro_comments", "local": "id", "foreign": "user_id",
+      "through": "dbt_ro_users", "through_local": "country_id", "through_foreign": "id"
+    }
+  }
+}

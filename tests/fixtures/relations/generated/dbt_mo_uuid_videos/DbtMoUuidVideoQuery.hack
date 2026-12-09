@@ -177,26 +177,33 @@ final class DbtMoUuidVideoQuery
         return $model;
     }
 
+    public function makeWith(
+        DbtMoUuidVideoInsert $attributes,
+        ?DbtMoUuidVideoUpdate $values = null,
+    ): DbtMoUuidVideo {
+        $model = $this->newModelInstance($attributes);
+        if ($values is nonnull) $model->fill($values);
+        return $model;
+    }
+
     public async function firstOrCreate(
         DbtMoUuidVideoInsert $attributes,
         ?DbtMoUuidVideoUpdate $values = null,
     ): Awaitable<DbtMoUuidVideo> {
         $found = await $this->whereAttributes($attributes)->first();
         if ($found is nonnull) return $found;
-        $model = $this->newModelInstance($attributes);
-        if ($values is nonnull) $model->fill($values);
-        await $model->save();
-        return $model;
+        return await $this->createOrFirst($attributes, $values);
     }
 
     public async function updateOrCreate(
         DbtMoUuidVideoInsert $attributes,
         DbtMoUuidVideoUpdate $values,
     ): Awaitable<DbtMoUuidVideo> {
-        $model = await $this->whereAttributes($attributes)->first() ??
-            $this->newModelInstance($attributes);
-        $model->fill($values);
-        await $model->save();
+        $model = await $this->firstOrCreate($attributes, $values);
+        if (!$model->wasRecentlyCreated) {
+            $model->fill($values);
+            await $model->save();
+        }
         return $model;
     }
 }
