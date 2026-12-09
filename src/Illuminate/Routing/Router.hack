@@ -365,9 +365,53 @@ final class Router
         return $this->group['prefix'] ?? '';
     }
 
-    // The base priority list, before priority edits are applied.
+    // The priority list with the before and after edits applied, as
+    // Laravel's list reads once they are made. An anchor matches the same
+    // entry or a reference with the same name; sorting applies the edits
+    // again over the resolved handlers.
     public function getMiddlewarePriority(): vec<RouteMiddleware> {
-        return $this->middlewarePriority;
+        $priority = $this->middlewarePriority;
+        foreach ($this->middlewarePriorityEdits as list($edit, $after)) {
+            $middleware = $edit['middleware'];
+            if (
+                C\any(
+                    $priority,
+                    $e ==> self::samePriorityEntry($e, $middleware),
+                )
+            )
+                continue;
+            $candidates = vec[];
+            foreach ($edit['anchors'] as $anchor) {
+                $index = C\find_key(
+                    $priority,
+                    $existing ==> self::samePriorityEntry($existing, $anchor),
+                );
+                if ($index is nonnull)
+                    $candidates[] = $after ? $index + 1 : $index;
+            }
+            $position = $after
+                ? \HH\Lib\Math\max($candidates)
+                : \HH\Lib\Math\min($candidates);
+            $priority = $position is null
+                ? Vec\concat($priority, vec[$middleware])
+                : Vec\concat(
+                    Vec\take($priority, $position),
+                    vec[$middleware],
+                    Vec\drop($priority, $position),
+                );
+        }
+        return $priority;
+    }
+
+    private static function samePriorityEntry(
+        RouteMiddleware $a,
+        RouteMiddleware $b,
+    ): bool {
+        if ($a === $b) return true;
+        return $a is MiddlewareReference &&
+            $b is MiddlewareReference &&
+            $a->name() === $b->name() &&
+            $a->isGroup() === $b->isGroup();
     }
 
     public function configureMiddlewarePriority(
