@@ -7,11 +7,13 @@ final class SoftDeleteRecordQuery
     extends \Illuminate\Database\Eloquent\Builder<
         SoftDeleteRecordFields,
         SoftDeleteRecord,
+        SoftDeleteRecordRelations,
     >
     implements
         \HackCompat\Database\RowWrites<
             SoftDeleteRecordFields,
             SoftDeleteRecord,
+            SoftDeleteRecordRelations,
             SoftDeleteRecordInsert,
             SoftDeleteRecordUpdate,
         >,
@@ -70,6 +72,12 @@ final class SoftDeleteRecordQuery
         \HH\EnumClass\Label<SoftDeleteRecordFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return SoftDeleteRecordFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<SoftDeleteRecordRelations, T> $label,
+    ): T {
+        return SoftDeleteRecordRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

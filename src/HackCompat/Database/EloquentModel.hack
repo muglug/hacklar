@@ -4,7 +4,7 @@ namespace HackCompat\Database;
  * The part of an Eloquent model that does not depend on its generated
  * field, insert and update types. Laravel's Collection, Factory, Prunable
  * and ModelInspector take any Model; Hack cannot constrain a type
- * parameter to Model<_, _, _, _>, so they take this interface, which
+ * parameter to Model<_, _, _, _, _>, so they take this interface, which
  * Illuminate\Database\Eloquent\Model implements.
  */
 interface EloquentModel extends \JsonSerializable {

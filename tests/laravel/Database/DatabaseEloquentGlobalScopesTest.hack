@@ -50,7 +50,13 @@ final class DatabaseEloquentGlobalScopesTest extends TestCase {
         GsClassNameModel::addGlobalScope(new GsActiveScope());
         GsArrayModel::addGlobalScopes(dict[
             'active_scope' => new GsActiveScope(),
-            0 => (Builder<Models\DbtGsItemFields, Models\DbtGsItem> $q) ==> {
+            0 => (
+                Builder<
+                    Models\DbtGsItemFields,
+                    Models\DbtGsItem,
+                    Models\DbtGsItemRelations,
+                > $q,
+            ) ==> {
                 $q->orderBy(#name);
             },
         ]);
@@ -262,10 +268,7 @@ final class DatabaseEloquentGlobalScopesTest extends TestCase {
     ): Awaitable<void> {
         Models\DbtGsItem::addGlobalScope('active', new GsActiveScope());
         $query = GsRelationModel::query(await self::db())
-            ->whereHas(
-                Models\DbtGsItem2Relations::related,
-                $q ==> $q->where(#foo, 'bar'),
-            )
+            ->whereHas(#related, $q ==> $q->where(#foo, 'bar'))
             ->where(#bar, 'baz');
         self::assertSql(
             ' FROM `dbt_gs_items2` WHERE ((SELECT COUNT(*) FROM (SELECT `related_id` FROM `dbt_gs_items` WHERE (`foo` = ?) AND (`active` = ?)) AS `__hacklar_related` WHERE `__hacklar_related`.`related_id` = `dbt_gs_items2`.`id`) > 0) AND `bar` = ? AND (`active` = ?) ORDER BY `name` ASC',
@@ -300,7 +303,11 @@ final class DatabaseEloquentGlobalScopesTest extends TestCase {
 
 final class GsActiveScope
     implements
-        Scope<Models\DbtGsItemFields, Models\DbtGsItem>,
+        Scope<
+            Models\DbtGsItemFields,
+            Models\DbtGsItem,
+            Models\DbtGsItemRelations,
+        >,
         Hacklar\ModelScopeProvider {
     public static function registration(): Hacklar\ModelScopeRegistration {
         return Hacklar\ModelScopeRegistration::forModel<Models\DbtGsItem>(
@@ -311,7 +318,11 @@ final class GsActiveScope
     }
 
     public function apply(
-        Builder<Models\DbtGsItemFields, Models\DbtGsItem> $builder,
+        Builder<
+            Models\DbtGsItemFields,
+            Models\DbtGsItem,
+            Models\DbtGsItemRelations,
+        > $builder,
         Models\DbtGsItem $_model,
     ): void {
         $builder->where(#active, 1);

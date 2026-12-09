@@ -12,6 +12,7 @@ final class BelongsToRelationship<
     TModel as EloquentModel,
     TRelatedFields,
     TParent as EloquentModel,
+    TParentRelations,
     TResult,
 > {
     protected ?mixed $resolved = null;
@@ -23,6 +24,7 @@ final class BelongsToRelationship<
             TModel,
             TRelatedFields,
             TParent,
+            TParentRelations,
             TResult,
         > $relationship,
         protected ?TParent $model = null,

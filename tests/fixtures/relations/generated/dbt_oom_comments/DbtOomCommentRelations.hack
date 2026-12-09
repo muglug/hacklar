@@ -25,23 +25,25 @@ enum class DbtOomCommentRelations: Hacklar\NamedRelation<DbtOomComment> {
                 $constraints,
             ),
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==> {
             if ($value is null) return null;
             return $value as DbtOomCommentCommentableComment;
         },
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
     );
     Hacklar\AggregateRelationLabel<
         DbtOomComment,
         DbtOomCommentFields,
         DbtOomComment,
+        DbtOomCommentRelations,
         ?DbtOomComment,
     > latestReply = new Hacklar\AggregateRelationLabel<
         DbtOomComment,
         DbtOomCommentFields,
         DbtOomComment,
+        DbtOomCommentRelations,
         ?DbtOomComment,
     >(
         'latestReply',
@@ -56,11 +58,11 @@ enum class DbtOomCommentRelations: Hacklar\NamedRelation<DbtOomComment> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==> $value as ?DbtOomComment,
         ($model, $relation)[defaults] ==> {
-            $related = $model->getRelation($relation);
+            $related = $model->relationValue($relation);
             return $related is null ? vec[] : vec[$related];
         },
         ($db)[defaults] ==> DbtOomComment::query($db)
@@ -84,11 +86,13 @@ enum class DbtOomCommentRelations: Hacklar\NamedRelation<DbtOomComment> {
         DbtOomComment,
         DbtOomCommentFields,
         DbtOomComment,
+        DbtOomCommentRelations,
         ?DbtOomComment,
     > topReply = new Hacklar\AggregateRelationLabel<
         DbtOomComment,
         DbtOomCommentFields,
         DbtOomComment,
+        DbtOomCommentRelations,
         ?DbtOomComment,
     >(
         'topReply',
@@ -103,11 +107,11 @@ enum class DbtOomCommentRelations: Hacklar\NamedRelation<DbtOomComment> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==> $value as ?DbtOomComment,
         ($model, $relation)[defaults] ==> {
-            $related = $model->getRelation($relation);
+            $related = $model->relationValue($relation);
             return $related is null ? vec[] : vec[$related];
         },
         ($db)[defaults] ==> DbtOomComment::query($db)
@@ -131,11 +135,13 @@ enum class DbtOomCommentRelations: Hacklar\NamedRelation<DbtOomComment> {
         DbtOomComment,
         DbtOomCommentFields,
         DbtOomComment,
+        DbtOomCommentRelations,
         vec<DbtOomComment>,
     > replies = new Hacklar\AggregateRelationLabel<
         DbtOomComment,
         DbtOomCommentFields,
         DbtOomComment,
+        DbtOomCommentRelations,
         vec<DbtOomComment>,
     >(
         'replies',
@@ -150,11 +156,11 @@ enum class DbtOomCommentRelations: Hacklar\NamedRelation<DbtOomComment> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==>
             \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as DbtOomComment),
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
         ($db)[defaults] ==>
             DbtOomComment::query($db)->where(#commentable_type, 'comment'),
         'id',

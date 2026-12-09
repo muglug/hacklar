@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtEncCast extends \Illuminate\Database\Eloquent\Model<DbtEncCastFields, DbtEncCastInsert, DbtEncCastUpdate, DbtEncCast> {
+class DbtEncCast extends \Illuminate\Database\Eloquent\Model<DbtEncCastFields, DbtEncCastInsert, DbtEncCastUpdate, DbtEncCast, DbtEncCastRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtEncCast>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -153,13 +153,21 @@ class DbtEncCast extends \Illuminate\Database\Eloquent\Model<DbtEncCastFields, D
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtEncCastFields, DbtEncCast>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtEncCastFields,
+            DbtEncCast,
+            DbtEncCastRelations,
+        >,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtEncCastFields, DbtEncCast>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtEncCastFields,
+            DbtEncCast,
+            DbtEncCastRelations,
+        >,
     >> {
         return static::$globalScopes;
     }
@@ -169,6 +177,7 @@ class DbtEncCast extends \Illuminate\Database\Eloquent\Model<DbtEncCastFields, D
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtEncCastFields,
             DbtEncCast,
+            DbtEncCastRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -190,6 +199,7 @@ class DbtEncCast extends \Illuminate\Database\Eloquent\Model<DbtEncCastFields, D
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtEncCastFields,
             DbtEncCast,
+            DbtEncCastRelations,
         > $scope,
     ): DbtEncCastQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -636,5 +646,12 @@ class DbtEncCast extends \Illuminate\Database\Eloquent\Model<DbtEncCastFields, D
     <<__Override>>
     protected function modelForRelations(): DbtEncCast {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtEncCastRelations, T> $label,
+    ): T {
+        return DbtEncCastRelations::valueOf($label);
     }
 }

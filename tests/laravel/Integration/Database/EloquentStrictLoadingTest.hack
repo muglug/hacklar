@@ -36,9 +36,7 @@ final class EloquentStrictLoadingTest extends TestCase {
         $models = await Models\DbtSlModel1::query($db)->get();
 
         await self::expectViolation(
-            () ==> $models[0]->getRelationValue(
-                Models\DbtSlModel1Relations::modelTwos,
-            ),
+            () ==> $models[0]->getRelationValue(#modelTwos),
         );
     }
 
@@ -51,9 +49,7 @@ final class EloquentStrictLoadingTest extends TestCase {
         self::assertSame(
             vec[],
             await self::lenient(
-                () ==> $models[0]->getRelationValue(
-                    Models\DbtSlModel1Relations::modelTwos,
-                ),
+                () ==> $models[0]->getRelationValue(#modelTwos),
             ),
         );
     }
@@ -75,15 +71,13 @@ final class EloquentStrictLoadingTest extends TestCase {
         await Models\DbtSlModel1::create(shape(), $db);
         await Models\DbtSlModel1::create(shape(), $db);
         $models = await Models\DbtSlModel1::query($db)
-            ->with(Models\DbtSlModel1Relations::modelTwos)
+            ->with(#modelTwos)
             ->get();
 
         self::assertSame(
             vec[],
             await self::lenient(
-                () ==> $models[0]->getRelationValue(
-                    Models\DbtSlModel1Relations::modelTwos,
-                ),
+                () ==> $models[0]->getRelationValue(#modelTwos),
             ),
         );
     }
@@ -95,14 +89,12 @@ final class EloquentStrictLoadingTest extends TestCase {
         await Models\DbtSlModel1::create(shape(), $db);
         $models = await Models\DbtSlModel1::query($db)->get();
         await (new \Illuminate\Database\Eloquent\Collection($models))
-            ->load(Models\DbtSlModel1Relations::modelTwos);
+            ->load(Models\DbtSlModel1::relation(#modelTwos));
 
         self::assertSame(
             vec[],
             await self::lenient(
-                () ==> $models[0]->getRelationValue(
-                    Models\DbtSlModel1Relations::modelTwos,
-                ),
+                () ==> $models[0]->getRelationValue(#modelTwos),
             ),
         );
     }
@@ -115,11 +107,7 @@ final class EloquentStrictLoadingTest extends TestCase {
 
         self::assertSame(
             vec[],
-            await self::lenient(
-                () ==> $model->getRelationValue(
-                    Models\DbtSlModel1Relations::modelTwos,
-                ),
-            ),
+            await self::lenient(() ==> $model->getRelationValue(#modelTwos)),
         );
     }
 
@@ -136,14 +124,12 @@ final class EloquentStrictLoadingTest extends TestCase {
             $db,
         );
         $models = await Models\DbtSlModel1::query($db)
-            ->with(Models\DbtSlModel1Relations::modelTwos)
+            ->with(#modelTwos)
             ->get();
-        $twos = $models[0]->getRelation(Models\DbtSlModel1Relations::modelTwos);
+        $twos = $models[0]->getRelation(#modelTwos);
 
         await self::expectViolation(
-            () ==> $twos[0]->getRelationValue(
-                Models\DbtSlModel2Relations::modelThrees,
-            ),
+            () ==> $twos[0]->getRelationValue(#modelThrees),
         );
     }
 
@@ -160,9 +146,7 @@ final class EloquentStrictLoadingTest extends TestCase {
             await Models\DbtSlModel1::create(shape(), $db);
             await Models\DbtSlModel1::create(shape(), $db);
             $models = await Models\DbtSlModel1::query($db)->get();
-            await $models[0]->getRelationValue(
-                Models\DbtSlModel1Relations::modelTwos,
-            );
+            await $models[0]->getRelationValue(#modelTwos);
         } finally {
             Model::handleLazyLoadingViolationUsing(null);
             Model::preventLazyLoading(false);
@@ -183,9 +167,7 @@ final class EloquentStrictLoadingTest extends TestCase {
 
         $message = null;
         try {
-            await $models[0]->getRelationValue(
-                Models\DbtSlModel1Relations::modelTwos,
-            );
+            await $models[0]->getRelationValue(#modelTwos);
         } catch (\RuntimeException $e) {
             $message = $e->getMessage();
         } finally {
@@ -200,18 +182,11 @@ final class EloquentStrictLoadingTest extends TestCase {
         $model1 = new Models\DbtSlModel1($db);
         $model1->preventsLazyLoading = true;
         $model2 = new Models\DbtSlModel2($db);
-        $model1->setRelation(
-            Models\DbtSlModel1Relations::modelTwos,
-            vec[$model2],
-        );
+        $model1->setRelation(#modelTwos, vec[$model2]);
 
         self::assertSame(
             vec[$model2],
-            await self::lenient(
-                () ==> $model1->getRelationValue(
-                    Models\DbtSlModel1Relations::modelTwos,
-                ),
-            ),
+            await self::lenient(() ==> $model1->getRelationValue(#modelTwos)),
         );
     }
 
@@ -222,11 +197,7 @@ final class EloquentStrictLoadingTest extends TestCase {
 
         self::assertSame(
             vec[],
-            await self::lenient(
-                () ==> $model1->getRelationValue(
-                    Models\DbtSlModel1Relations::modelTwos,
-                ),
-            ),
+            await self::lenient(() ==> $model1->getRelationValue(#modelTwos)),
         );
     }
 
@@ -237,9 +208,7 @@ final class EloquentStrictLoadingTest extends TestCase {
 
         await self::expectViolation(async () ==> {
             foreach (Models\DbtSlModel1::query($db)->cursor() await as $model) {
-                await $model->getRelationValue(
-                    Models\DbtSlModel1Relations::modelTwos,
-                );
+                await $model->getRelationValue(#modelTwos);
             }
         });
     }

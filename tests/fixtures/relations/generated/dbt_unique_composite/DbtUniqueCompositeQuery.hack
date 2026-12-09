@@ -7,10 +7,12 @@ final class DbtUniqueCompositeQuery
     extends \Illuminate\Database\Eloquent\Builder<
         DbtUniqueCompositeFields,
         DbtUniqueComposite,
+        DbtUniqueCompositeRelations,
     >
     implements \HackCompat\Database\RowWrites<
         DbtUniqueCompositeFields,
         DbtUniqueComposite,
+        DbtUniqueCompositeRelations,
         DbtUniqueCompositeInsert,
         DbtUniqueCompositeUpdate,
     > {
@@ -68,6 +70,12 @@ final class DbtUniqueCompositeQuery
         \HH\EnumClass\Label<DbtUniqueCompositeFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtUniqueCompositeFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtUniqueCompositeRelations, T> $label,
+    ): T {
+        return DbtUniqueCompositeRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

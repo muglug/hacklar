@@ -7,11 +7,13 @@ final class EleSoftPrunableQuery
     extends \Illuminate\Database\Eloquent\Builder<
         EleSoftPrunableFields,
         EleSoftPrunable,
+        EleSoftPrunableRelations,
     >
     implements
         \HackCompat\Database\RowWrites<
             EleSoftPrunableFields,
             EleSoftPrunable,
+            EleSoftPrunableRelations,
             EleSoftPrunableInsert,
             EleSoftPrunableUpdate,
         >,
@@ -70,6 +72,12 @@ final class EleSoftPrunableQuery
         \HH\EnumClass\Label<EleSoftPrunableFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return EleSoftPrunableFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<EleSoftPrunableRelations, T> $label,
+    ): T {
+        return EleSoftPrunableRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

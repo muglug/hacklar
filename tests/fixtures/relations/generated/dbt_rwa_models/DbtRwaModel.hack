@@ -9,7 +9,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\Unguarded(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtRwaModel extends \Illuminate\Database\Eloquent\Model<DbtRwaModelFields, DbtRwaModelInsert, DbtRwaModelUpdate, DbtRwaModel> {
+class DbtRwaModel extends \Illuminate\Database\Eloquent\Model<DbtRwaModelFields, DbtRwaModelInsert, DbtRwaModelUpdate, DbtRwaModel, DbtRwaModelRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtRwaModel>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -192,6 +192,7 @@ class DbtRwaModel extends \Illuminate\Database\Eloquent\Model<DbtRwaModelFields,
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtRwaModelFields,
             DbtRwaModel,
+            DbtRwaModelRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -201,6 +202,7 @@ class DbtRwaModel extends \Illuminate\Database\Eloquent\Model<DbtRwaModelFields,
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtRwaModelFields,
             DbtRwaModel,
+            DbtRwaModelRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -211,6 +213,7 @@ class DbtRwaModel extends \Illuminate\Database\Eloquent\Model<DbtRwaModelFields,
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtRwaModelFields,
             DbtRwaModel,
+            DbtRwaModelRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -232,6 +235,7 @@ class DbtRwaModel extends \Illuminate\Database\Eloquent\Model<DbtRwaModelFields,
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtRwaModelFields,
             DbtRwaModel,
+            DbtRwaModelRelations,
         > $scope,
     ): DbtRwaModelQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -685,6 +689,7 @@ class DbtRwaModel extends \Illuminate\Database\Eloquent\Model<DbtRwaModelFields,
         ?\Illuminate\Database\Eloquent\Relations\MorphTo<
             DbtRwaModelFields,
             DbtRwaModel,
+            DbtRwaModelRelations,
             DbtRwaModelQuery,
             int,
             DbtRwaModelRelatable,
@@ -727,6 +732,7 @@ class DbtRwaModel extends \Illuminate\Database\Eloquent\Model<DbtRwaModelFields,
     ): \Illuminate\Database\Eloquent\Relations\MorphTo<
         DbtRwaModelFields,
         DbtRwaModel,
+        DbtRwaModelRelations,
         DbtRwaModelQuery,
         int,
         DbtRwaModelRelatable,
@@ -765,7 +771,7 @@ class DbtRwaModel extends \Illuminate\Database\Eloquent\Model<DbtRwaModelFields,
                 $relation,
             ),
             ($model, $target) ==> {
-                $model->setRelation(DbtRwaModelRelations::relatable, $target);
+                $model->setRelation(#relatable, $target);
             },
             $type ==> self::createRelatableModel($this->getConnection(), $type),
             $target ==> $this->assignRelatableTarget($target),
@@ -803,7 +809,7 @@ class DbtRwaModel extends \Illuminate\Database\Eloquent\Model<DbtRwaModelFields,
         list($type, $id) = self::relatableKeys($target);
         $this->setAttribute(#relatable_type, $type);
         $this->setAttribute(#relatable_id, $id);
-        $this->setRelation(DbtRwaModelRelations::relatable, $target);
+        $this->setRelation(#relatable, $target);
     }
 
     public static async function loadRelatable(
@@ -831,6 +837,7 @@ class DbtRwaModel extends \Illuminate\Database\Eloquent\Model<DbtRwaModelFields,
         ?\Illuminate\Database\Eloquent\Relations\MorphTo<
             DbtRwaModelFields,
             DbtRwaModel,
+            DbtRwaModelRelations,
             DbtRwaModelQuery,
             int,
             DbtRwaModelRelatable,
@@ -966,9 +973,17 @@ class DbtRwaModel extends \Illuminate\Database\Eloquent\Model<DbtRwaModelFields,
         return $this;
     }
 
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtRwaModelRelations, T> $label,
+    ): T {
+        return DbtRwaModelRelations::valueOf($label);
+    }
+
     public function children(): \Illuminate\Database\Eloquent\Relations\HasMany<
         DbtRwaModelFields,
         DbtRwaModel,
+        DbtRwaModelRelations,
         DbtRwaModel,
         DbtRwaModelQuery,
         ?int,
@@ -977,6 +992,7 @@ class DbtRwaModel extends \Illuminate\Database\Eloquent\Model<DbtRwaModelFields,
         return $this->hasMany<
             DbtRwaModelFields,
             DbtRwaModel,
+            DbtRwaModelRelations,
             DbtRwaModelQuery,
             ?int,
             DbtRwaModelParentIdCreateAttributes,
@@ -1008,8 +1024,11 @@ class DbtRwaModel extends \Illuminate\Database\Eloquent\Model<DbtRwaModelFields,
     public static async function loadChildren(
         Hacklar\Executor $db,
         vec<DbtRwaModel> $parents,
-        ?Hacklar\EagerConstraint<DbtRwaModelFields, DbtRwaModel> $constraint =
-            null,
+        ?Hacklar\EagerConstraint<
+            DbtRwaModelFields,
+            DbtRwaModel,
+            DbtRwaModelRelations,
+        > $constraint = null,
     ): Awaitable<dict<int, vec<DbtRwaModel>>> {
         $query = DbtRwaModel::query($db);
         if ($constraint is nonnull)
@@ -1057,6 +1076,7 @@ class DbtRwaModel extends \Illuminate\Database\Eloquent\Model<DbtRwaModelFields,
     public function child(): \Illuminate\Database\Eloquent\Relations\HasOne<
         DbtRwaModelFields,
         DbtRwaModel,
+        DbtRwaModelRelations,
         DbtRwaModel,
         DbtRwaModelQuery,
         ?int,
@@ -1065,6 +1085,7 @@ class DbtRwaModel extends \Illuminate\Database\Eloquent\Model<DbtRwaModelFields,
         return $this->hasOne<
             DbtRwaModelFields,
             DbtRwaModel,
+            DbtRwaModelRelations,
             DbtRwaModelQuery,
             ?int,
             DbtRwaModelParentIdCreateAttributes,
@@ -1096,8 +1117,11 @@ class DbtRwaModel extends \Illuminate\Database\Eloquent\Model<DbtRwaModelFields,
     public static async function loadChild(
         Hacklar\Executor $db,
         vec<DbtRwaModel> $parents,
-        ?Hacklar\EagerConstraint<DbtRwaModelFields, DbtRwaModel> $constraint =
-            null,
+        ?Hacklar\EagerConstraint<
+            DbtRwaModelFields,
+            DbtRwaModel,
+            DbtRwaModelRelations,
+        > $constraint = null,
     ): Awaitable<dict<int, ?DbtRwaModel>> {
         $query = DbtRwaModel::query($db);
         if ($constraint is nonnull) $query = $query->callScope($constraint);
@@ -1136,6 +1160,7 @@ class DbtRwaModel extends \Illuminate\Database\Eloquent\Model<DbtRwaModelFields,
     ): \Illuminate\Database\Eloquent\Relations\MorphOne<
         DbtRwaModelFields,
         DbtRwaModel,
+        DbtRwaModelRelations,
         DbtRwaModel,
         DbtRwaModelQuery,
         ?int,
@@ -1144,6 +1169,7 @@ class DbtRwaModel extends \Illuminate\Database\Eloquent\Model<DbtRwaModelFields,
         return $this->morphOne<
             DbtRwaModelFields,
             DbtRwaModel,
+            DbtRwaModelRelations,
             DbtRwaModelQuery,
             ?int,
             DbtRwaModelRelatableCreateAttributes,
@@ -1178,8 +1204,11 @@ class DbtRwaModel extends \Illuminate\Database\Eloquent\Model<DbtRwaModelFields,
     public static async function loadRelatableOne(
         Hacklar\Executor $db,
         vec<DbtRwaModel> $parents,
-        ?Hacklar\EagerConstraint<DbtRwaModelFields, DbtRwaModel> $constraint =
-            null,
+        ?Hacklar\EagerConstraint<
+            DbtRwaModelFields,
+            DbtRwaModel,
+            DbtRwaModelRelations,
+        > $constraint = null,
     ): Awaitable<dict<int, ?DbtRwaModel>> {
         $query = DbtRwaModel::query($db);
         if ($constraint is nonnull) $query = $query->callScope($constraint);
@@ -1221,6 +1250,7 @@ class DbtRwaModel extends \Illuminate\Database\Eloquent\Model<DbtRwaModelFields,
     ): \Illuminate\Database\Eloquent\Relations\MorphMany<
         DbtRwaModelFields,
         DbtRwaModel,
+        DbtRwaModelRelations,
         DbtRwaModel,
         DbtRwaModelQuery,
         ?int,
@@ -1229,6 +1259,7 @@ class DbtRwaModel extends \Illuminate\Database\Eloquent\Model<DbtRwaModelFields,
         return $this->morphMany<
             DbtRwaModelFields,
             DbtRwaModel,
+            DbtRwaModelRelations,
             DbtRwaModelQuery,
             ?int,
             DbtRwaModelRelatableCreateAttributes,
@@ -1263,8 +1294,11 @@ class DbtRwaModel extends \Illuminate\Database\Eloquent\Model<DbtRwaModelFields,
     public static async function loadRelatables(
         Hacklar\Executor $db,
         vec<DbtRwaModel> $parents,
-        ?Hacklar\EagerConstraint<DbtRwaModelFields, DbtRwaModel> $constraint =
-            null,
+        ?Hacklar\EagerConstraint<
+            DbtRwaModelFields,
+            DbtRwaModel,
+            DbtRwaModelRelations,
+        > $constraint = null,
     ): Awaitable<dict<int, vec<DbtRwaModel>>> {
         $query = DbtRwaModel::query($db);
         if (

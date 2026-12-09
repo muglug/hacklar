@@ -85,9 +85,15 @@ abstract final class Writes {
         );
     }
 
-    public static function upsertBatch<TFields, TInsert, TUpdate, TModel>(
-        Model<TFields, TInsert, TUpdate, TModel> $model,
-        class<Builder<TFields, TModel>> $query,
+    public static function upsertBatch<
+        TFields,
+        TInsert,
+        TUpdate,
+        TModel,
+        TRelations,
+    >(
+        Model<TFields, TInsert, TUpdate, TModel, TRelations> $model,
+        class<Builder<TFields, TModel, TRelations>> $query,
         vec<dict<string, \HackCompat\Scalar>> $rows,
         vec<UpsertColumn<TFields>> $uniqueBy,
         ?vec<UpsertColumn<TFields>> $update,
@@ -118,9 +124,15 @@ abstract final class Writes {
         );
     }
 
-    public static function prepareUpsertRows<TFields, TInsert, TUpdate, TModel>(
-        Model<TFields, TInsert, TUpdate, TModel> $model,
-        class<Builder<TFields, TModel>> $query,
+    public static function prepareUpsertRows<
+        TFields,
+        TInsert,
+        TUpdate,
+        TModel,
+        TRelations,
+    >(
+        Model<TFields, TInsert, TUpdate, TModel, TRelations> $model,
+        class<Builder<TFields, TModel, TRelations>> $query,
         vec<dict<string, \HackCompat\Scalar>> $rows,
     ): (vec<dict<string, \HackCompat\Scalar>>, ?string) {
         if (!$model->usesTimestamps()) return tuple($rows, null);

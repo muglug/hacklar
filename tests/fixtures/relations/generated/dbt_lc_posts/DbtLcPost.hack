@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtLcPost extends \Illuminate\Database\Eloquent\Model<DbtLcPostFields, DbtLcPostInsert, DbtLcPostUpdate, DbtLcPost> {
+class DbtLcPost extends \Illuminate\Database\Eloquent\Model<DbtLcPostFields, DbtLcPostInsert, DbtLcPostUpdate, DbtLcPost, DbtLcPostRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtLcPost>;
 
     use \Illuminate\Database\Eloquent\SoftDeletes<
@@ -18,6 +18,7 @@ class DbtLcPost extends \Illuminate\Database\Eloquent\Model<DbtLcPostFields, Dbt
         DbtLcPostInsert,
         DbtLcPostUpdate,
         DbtLcPost,
+        DbtLcPostRelations,
     >;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -85,10 +86,12 @@ class DbtLcPost extends \Illuminate\Database\Eloquent\Model<DbtLcPostFields, Dbt
     ): \Illuminate\Database\Eloquent\SoftDeletingScope<
         DbtLcPostFields,
         DbtLcPost,
+        DbtLcPostRelations,
     > {
         return new \Illuminate\Database\Eloquent\SoftDeletingScope<
             DbtLcPostFields,
             DbtLcPost,
+            DbtLcPostRelations,
         >(#deleted_at, $model ==> $model->softDeleteColumns());
     }
 
@@ -151,13 +154,21 @@ class DbtLcPost extends \Illuminate\Database\Eloquent\Model<DbtLcPostFields, Dbt
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtLcPostFields, DbtLcPost>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtLcPostFields,
+            DbtLcPost,
+            DbtLcPostRelations,
+        >,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtLcPostFields, DbtLcPost>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtLcPostFields,
+            DbtLcPost,
+            DbtLcPostRelations,
+        >,
     >> {
         return static::$globalScopes;
     }
@@ -167,6 +178,7 @@ class DbtLcPost extends \Illuminate\Database\Eloquent\Model<DbtLcPostFields, Dbt
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtLcPostFields,
             DbtLcPost,
+            DbtLcPostRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -185,8 +197,11 @@ class DbtLcPost extends \Illuminate\Database\Eloquent\Model<DbtLcPostFields, Dbt
     }
 
     public function newQueryWithoutScope(
-        \Illuminate\Database\Eloquent\GlobalScopeKey<DbtLcPostFields, DbtLcPost>
-            $scope,
+        \Illuminate\Database\Eloquent\GlobalScopeKey<
+            DbtLcPostFields,
+            DbtLcPost,
+            DbtLcPostRelations,
+        > $scope,
     ): DbtLcPostQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
     }
@@ -574,9 +589,17 @@ class DbtLcPost extends \Illuminate\Database\Eloquent\Model<DbtLcPostFields, Dbt
         return $this;
     }
 
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtLcPostRelations, T> $label,
+    ): T {
+        return DbtLcPostRelations::valueOf($label);
+    }
+
     public function comments(): \Illuminate\Database\Eloquent\Relations\HasMany<
         DbtLcCommentFields,
         DbtLcComment,
+        DbtLcCommentRelations,
         DbtLcPost,
         DbtLcCommentQuery,
         int,
@@ -585,6 +608,7 @@ class DbtLcPost extends \Illuminate\Database\Eloquent\Model<DbtLcPostFields, Dbt
         return $this->hasMany<
             DbtLcCommentFields,
             DbtLcComment,
+            DbtLcCommentRelations,
             DbtLcCommentQuery,
             int,
             DbtLcCommentPostIdCreateAttributes,
@@ -616,8 +640,11 @@ class DbtLcPost extends \Illuminate\Database\Eloquent\Model<DbtLcPostFields, Dbt
     public static async function loadComments(
         Hacklar\Executor $db,
         vec<DbtLcPost> $parents,
-        ?Hacklar\EagerConstraint<DbtLcCommentFields, DbtLcComment> $constraint =
-            null,
+        ?Hacklar\EagerConstraint<
+            DbtLcCommentFields,
+            DbtLcComment,
+            DbtLcCommentRelations,
+        > $constraint = null,
     ): Awaitable<dict<int, vec<DbtLcComment>>> {
         $query = DbtLcComment::query($db);
         if ($constraint is nonnull)
@@ -664,6 +691,7 @@ class DbtLcPost extends \Illuminate\Database\Eloquent\Model<DbtLcPostFields, Dbt
     public function likes(): \Illuminate\Database\Eloquent\Relations\HasMany<
         DbtLcLikeFields,
         DbtLcLike,
+        DbtLcLikeRelations,
         DbtLcPost,
         DbtLcLikeQuery,
         int,
@@ -672,6 +700,7 @@ class DbtLcPost extends \Illuminate\Database\Eloquent\Model<DbtLcPostFields, Dbt
         return $this->hasMany<
             DbtLcLikeFields,
             DbtLcLike,
+            DbtLcLikeRelations,
             DbtLcLikeQuery,
             int,
             DbtLcLikePostIdCreateAttributes,
@@ -703,7 +732,8 @@ class DbtLcPost extends \Illuminate\Database\Eloquent\Model<DbtLcPostFields, Dbt
     public static async function loadLikes(
         Hacklar\Executor $db,
         vec<DbtLcPost> $parents,
-        ?Hacklar\EagerConstraint<DbtLcLikeFields, DbtLcLike> $constraint = null,
+        ?Hacklar\EagerConstraint<DbtLcLikeFields, DbtLcLike, DbtLcLikeRelations>
+            $constraint = null,
     ): Awaitable<dict<int, vec<DbtLcLike>>> {
         $query = DbtLcLike::query($db);
         if ($constraint is nonnull)

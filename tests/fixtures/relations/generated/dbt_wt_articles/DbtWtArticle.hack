@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\Unguarded(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtWtArticle extends \Illuminate\Database\Eloquent\Model<DbtWtArticleFields, DbtWtArticleInsert, DbtWtArticleUpdate, DbtWtArticle> {
+class DbtWtArticle extends \Illuminate\Database\Eloquent\Model<DbtWtArticleFields, DbtWtArticleInsert, DbtWtArticleUpdate, DbtWtArticle, DbtWtArticleRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtWtArticle>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -128,6 +128,7 @@ class DbtWtArticle extends \Illuminate\Database\Eloquent\Model<DbtWtArticleField
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtWtArticleFields,
             DbtWtArticle,
+            DbtWtArticleRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -137,6 +138,7 @@ class DbtWtArticle extends \Illuminate\Database\Eloquent\Model<DbtWtArticleField
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtWtArticleFields,
             DbtWtArticle,
+            DbtWtArticleRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -147,6 +149,7 @@ class DbtWtArticle extends \Illuminate\Database\Eloquent\Model<DbtWtArticleField
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtWtArticleFields,
             DbtWtArticle,
+            DbtWtArticleRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -168,6 +171,7 @@ class DbtWtArticle extends \Illuminate\Database\Eloquent\Model<DbtWtArticleField
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtWtArticleFields,
             DbtWtArticle,
+            DbtWtArticleRelations,
         > $scope,
     ): DbtWtArticleQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -526,5 +530,12 @@ class DbtWtArticle extends \Illuminate\Database\Eloquent\Model<DbtWtArticleField
     <<__Override>>
     protected function modelForRelations(): DbtWtArticle {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtWtArticleRelations, T> $label,
+    ): T {
+        return DbtWtArticleRelations::valueOf($label);
     }
 }

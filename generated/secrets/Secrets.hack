@@ -8,7 +8,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\Table('secrets'),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, SecretsInsert, SecretsUpdate, Secrets> {
+class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, SecretsInsert, SecretsUpdate, Secrets, SecretsRelations> {
     use \Illuminate\Database\Eloquent\Concerns\HasUuids;
 
     use \Illuminate\Database\Eloquent\HasCollection<Secrets>;
@@ -129,23 +129,32 @@ class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, Secrets
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<SecretsFields, Secrets>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            SecretsFields,
+            Secrets,
+            SecretsRelations,
+        >,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<SecretsFields, Secrets>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            SecretsFields,
+            Secrets,
+            SecretsRelations,
+        >,
     >> {
         return static::$globalScopes;
     }
 
     <<__Override>>
     public static function setAllGlobalScopes(
-        dict<string, dict<
-            string,
-            \Illuminate\Database\Eloquent\GlobalScope<SecretsFields, Secrets>,
-        >> $scopes,
+        dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
+            SecretsFields,
+            Secrets,
+            SecretsRelations,
+        >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
     }
@@ -163,8 +172,11 @@ class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, Secrets
     }
 
     public function newQueryWithoutScope(
-        \Illuminate\Database\Eloquent\GlobalScopeKey<SecretsFields, Secrets>
-            $scope,
+        \Illuminate\Database\Eloquent\GlobalScopeKey<
+            SecretsFields,
+            Secrets,
+            SecretsRelations,
+        > $scope,
     ): SecretsQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
     }
@@ -545,5 +557,12 @@ class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, Secrets
     <<__Override>>
     protected function modelForRelations(): Secrets {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<SecretsRelations, T> $label,
+    ): T {
+        return SecretsRelations::valueOf($label);
     }
 }

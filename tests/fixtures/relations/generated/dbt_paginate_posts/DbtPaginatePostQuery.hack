@@ -7,10 +7,12 @@ final class DbtPaginatePostQuery
     extends \Illuminate\Database\Eloquent\Builder<
         DbtPaginatePostFields,
         DbtPaginatePost,
+        DbtPaginatePostRelations,
     >
     implements \HackCompat\Database\RowWrites<
         DbtPaginatePostFields,
         DbtPaginatePost,
+        DbtPaginatePostRelations,
         DbtPaginatePostInsert,
         DbtPaginatePostUpdate,
     > {
@@ -70,6 +72,12 @@ final class DbtPaginatePostQuery
         \HH\EnumClass\Label<DbtPaginatePostFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtPaginatePostFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtPaginatePostRelations, T> $label,
+    ): T {
+        return DbtPaginatePostRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

@@ -7,10 +7,12 @@ final class DbtThOtherCommentableQuery
     extends \Illuminate\Database\Eloquent\Builder<
         DbtThOtherCommentableFields,
         DbtThOtherCommentable,
+        DbtThOtherCommentableRelations,
     >
     implements \HackCompat\Database\RowWrites<
         DbtThOtherCommentableFields,
         DbtThOtherCommentable,
+        DbtThOtherCommentableRelations,
         DbtThOtherCommentableInsert,
         DbtThOtherCommentableUpdate,
     > {
@@ -70,6 +72,12 @@ final class DbtThOtherCommentableQuery
             $key,
     ): Hacklar\NamedColumn {
         return DbtThOtherCommentableFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtThOtherCommentableRelations, T> $label,
+    ): T {
+        return DbtThOtherCommentableRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

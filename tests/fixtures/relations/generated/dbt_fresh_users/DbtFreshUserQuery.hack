@@ -4,11 +4,15 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class DbtFreshUserQuery
-    extends
-        \Illuminate\Database\Eloquent\Builder<DbtFreshUserFields, DbtFreshUser>
+    extends \Illuminate\Database\Eloquent\Builder<
+        DbtFreshUserFields,
+        DbtFreshUser,
+        DbtFreshUserRelations,
+    >
     implements \HackCompat\Database\RowWrites<
         DbtFreshUserFields,
         DbtFreshUser,
+        DbtFreshUserRelations,
         DbtFreshUserInsert,
         DbtFreshUserUpdate,
     > {
@@ -67,6 +71,12 @@ final class DbtFreshUserQuery
         \HH\EnumClass\Label<DbtFreshUserFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtFreshUserFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtFreshUserRelations, T> $label,
+    ): T {
+        return DbtFreshUserRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

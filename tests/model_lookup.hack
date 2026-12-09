@@ -2,7 +2,7 @@ namespace Hacklar\Test;
 
 use namespace HH\Lib\{C, Str};
 
-use type App\Models\{NoteLinks, Posts, Users, UsersFields};
+use type App\Models\{NoteLinks, Posts, Users, UsersFields, UsersRelations};
 use type Illuminate\Database\Connectors\SQLiteConnector;
 use type Illuminate\Database\Eloquent\{
     Builder,
@@ -56,7 +56,7 @@ function model_lookup_exception_metadata(): void {
 async function model_lookup_queries(Executor $db): Awaitable<void> {
     LookupUser::addGlobalScope(
         'visible',
-        (Builder<UsersFields, Users> $query) ==> {
+        (Builder<UsersFields, Users, UsersRelations> $query) ==> {
             $query->where(#score, 0, Comparison::GT);
         },
     );
@@ -868,12 +868,11 @@ async function model_attribute_helpers(Executor $db): Awaitable<void> {
             !$user->hasAttribute('nope'),
         'Date and attribute checks',
     );
-    $posts = \App\Models\UsersRelations::posts;
-    $user->setRelation($posts, vec[]);
-    $copy = $user->withoutRelation($posts);
+    $user->setRelation(#posts, vec[]);
+    $copy = $user->withoutRelation(#posts);
     invariant(
-        $user->relationLoaded($posts) &&
-            !$copy->relationLoaded($posts) &&
+        $user->relationLoaded(#posts) &&
+            !$copy->relationLoaded(#posts) &&
             $user->isRelation('posts') &&
             !$user->isRelation('name'),
         'withoutRelation and isRelation',
@@ -899,7 +898,6 @@ async function model_attribute_helpers(Executor $db): Awaitable<void> {
 }
 
 async function model_strictness(Executor $db): Awaitable<void> {
-    $posts = \App\Models\UsersRelations::posts;
     Users::shouldBeStrict();
     try {
         invariant(
@@ -915,18 +913,18 @@ async function model_strictness(Executor $db): Awaitable<void> {
         );
         $blocked = false;
         try {
-            await $users[0]->getRelationValue($posts);
+            await $users[0]->getRelationValue(#posts);
         } catch (\Illuminate\Database\LazyLoadingViolationException $e) {
             $blocked =
                 $e->relation === 'posts' && $e->model === \get_class($users[0]);
         }
         $single = await Users::query($db)->orderBy(#id)->firstOrFail();
-        $loaded = await $single->getRelationValue($posts);
+        $loaded = await $single->getRelationValue(#posts);
         $seen = new \HH\Lib\Ref(vec[]);
         Users::handleLazyLoadingViolationUsing(($_model, $name) ==> {
             $seen->value[] = $name;
         });
-        $logged = await $users[1]->getRelationValue($posts);
+        $logged = await $users[1]->getRelationValue(#posts);
         invariant(
             $blocked &&
                 !$single->preventsLazyLoading &&

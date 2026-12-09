@@ -9,7 +9,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\Unguarded(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtExplain extends \Illuminate\Database\Eloquent\Model<DbtExplainFields, DbtExplainInsert, DbtExplainUpdate, DbtExplain> {
+class DbtExplain extends \Illuminate\Database\Eloquent\Model<DbtExplainFields, DbtExplainInsert, DbtExplainUpdate, DbtExplain, DbtExplainRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtExplain>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -135,13 +135,21 @@ class DbtExplain extends \Illuminate\Database\Eloquent\Model<DbtExplainFields, D
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtExplainFields, DbtExplain>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtExplainFields,
+            DbtExplain,
+            DbtExplainRelations,
+        >,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtExplainFields, DbtExplain>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtExplainFields,
+            DbtExplain,
+            DbtExplainRelations,
+        >,
     >> {
         return static::$globalScopes;
     }
@@ -151,6 +159,7 @@ class DbtExplain extends \Illuminate\Database\Eloquent\Model<DbtExplainFields, D
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtExplainFields,
             DbtExplain,
+            DbtExplainRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -172,6 +181,7 @@ class DbtExplain extends \Illuminate\Database\Eloquent\Model<DbtExplainFields, D
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtExplainFields,
             DbtExplain,
+            DbtExplainRelations,
         > $scope,
     ): DbtExplainQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -554,5 +564,12 @@ class DbtExplain extends \Illuminate\Database\Eloquent\Model<DbtExplainFields, D
     <<__Override>>
     protected function modelForRelations(): DbtExplain {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtExplainRelations, T> $label,
+    ): T {
+        return DbtExplainRelations::valueOf($label);
     }
 }

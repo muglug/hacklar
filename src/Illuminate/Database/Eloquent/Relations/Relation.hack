@@ -7,11 +7,17 @@ use type Hacklar\Sql;
 abstract class Relation<
     TFields,
     TModel,
+    TRelations,
     TParent,
-    TQuery as Builder<TFields, TModel>,
+    TQuery as Builder<TFields, TModel, TRelations>,
     TResult,
 > {
-    use \HackCompat\Database\ForwardsRelationQueries<TFields, TModel, TQuery>;
+    use \HackCompat\Database\ForwardsRelationQueries<
+        TFields,
+        TModel,
+        TRelations,
+        TQuery,
+    >;
     use \Illuminate\Support\Traits\Conditionable;
 
     public function __construct(
@@ -105,7 +111,7 @@ abstract class Relation<
         string $relation,
         mixed $value,
     ): void {
-        invariant($model is Model<_, _, _, _>, 'Expected an Eloquent model');
+        invariant($model is Model<_, _, _, _, _>, 'Expected an Eloquent model');
         $model->setRelationNamed($relation, $value);
     }
 
@@ -117,7 +123,7 @@ abstract class Relation<
         $keys = keyset[];
         foreach ($models as $model) {
             invariant(
-                $model is Model<_, _, _, _>,
+                $model is Model<_, _, _, _, _>,
                 'Expected an Eloquent model',
             );
             $value = $key is null
@@ -148,7 +154,7 @@ abstract class Relation<
     }
 
     protected function whereInMethod(mixed $model, string $key): string {
-        invariant($model is Model<_, _, _, _>, 'Expected an Eloquent model');
+        invariant($model is Model<_, _, _, _, _>, 'Expected an Eloquent model');
         $segments = Str\split($key, '.');
         return $model->getKeyName() === C\lastx($segments) &&
             C\contains(vec['int', 'integer'], $model->getKeyType())
@@ -205,7 +211,7 @@ abstract class Relation<
         $query = $this->query->clone();
         $related = $this->getRelated();
         invariant(
-            $related is Model<_, _, _, _>,
+            $related is Model<_, _, _, _, _>,
             'Expected a related Eloquent model',
         );
         return $query->whereRaw(Sql::inList($related->getKeyName(), $ids))
@@ -217,7 +223,7 @@ abstract class Relation<
         if ($model is nonnull) return $model;
         $related = $this->getRelated();
         invariant(
-            $related is Model<_, _, _, _>,
+            $related is Model<_, _, _, _, _>,
             'Expected a related Eloquent model',
         );
         throw
@@ -261,7 +267,7 @@ abstract class Relation<
     public function getRelatedClass(): string {
         $related = $this->getRelated();
         invariant(
-            $related is Model<_, _, _, _>,
+            $related is Model<_, _, _, _, _>,
             'Expected a related Eloquent model',
         );
         return \get_class($related);
@@ -271,7 +277,7 @@ abstract class Relation<
     public function getQualifiedParentKeyName(): string {
         $parent = $this->parent;
         invariant(
-            $parent is Model<_, _, _, _>,
+            $parent is Model<_, _, _, _, _>,
             'Expected a parent Eloquent model',
         );
         return $parent->getQualifiedKeyName();
@@ -282,7 +288,7 @@ abstract class Relation<
     public function createdAt(): ?string {
         $parent = $this->parent;
         invariant(
-            $parent is Model<_, _, _, _>,
+            $parent is Model<_, _, _, _, _>,
             'Expected a parent Eloquent model',
         );
         return $parent->getCreatedAtColumn();
@@ -291,7 +297,7 @@ abstract class Relation<
     public function updatedAt(): ?string {
         $parent = $this->parent;
         invariant(
-            $parent is Model<_, _, _, _>,
+            $parent is Model<_, _, _, _, _>,
             'Expected a parent Eloquent model',
         );
         return $parent->getUpdatedAtColumn();
@@ -300,7 +306,7 @@ abstract class Relation<
     public function relatedUpdatedAt(): ?string {
         $related = $this->getRelated();
         invariant(
-            $related is Model<_, _, _, _>,
+            $related is Model<_, _, _, _, _>,
             'Expected a related Eloquent model',
         );
         return $related->getUpdatedAtColumn();
@@ -327,7 +333,7 @@ abstract class Relation<
     public async function touch(): Awaitable<void> {
         $related = $this->getRelated();
         invariant(
-            $related is Model<_, _, _, _>,
+            $related is Model<_, _, _, _, _>,
             'Expected a related Eloquent model',
         );
         if (!$related::isIgnoringTouch(\get_class($related)))
@@ -361,6 +367,7 @@ abstract class Relation<
         TQuery as \HackCompat\Database\RowWrites<
             TFields,
             TModel,
+            TRelations,
             TInsert,
             TUpdate,
         > {
@@ -369,9 +376,20 @@ abstract class Relation<
     }
 
     private static function rowsOf<TInsert, TUpdate>(
-        \HackCompat\Database\RowWrites<TFields, TModel, TInsert, TUpdate>
-            $query,
-    ): \HackCompat\Database\RowWrites<TFields, TModel, TInsert, TUpdate> {
+        \HackCompat\Database\RowWrites<
+            TFields,
+            TModel,
+            TRelations,
+            TInsert,
+            TUpdate,
+        > $query,
+    ): \HackCompat\Database\RowWrites<
+        TFields,
+        TModel,
+        TRelations,
+        TInsert,
+        TUpdate,
+    > {
         return $query;
     }
 

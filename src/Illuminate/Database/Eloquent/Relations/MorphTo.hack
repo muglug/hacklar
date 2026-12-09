@@ -28,13 +28,14 @@ use type Hacklar\Sql;
 final class MorphTo<
     TFields,
     TModel,
-    TQuery as Builder<TFields, TModel>,
+    TRelations,
+    TQuery as Builder<TFields, TModel, TRelations>,
     TKey as arraykey,
     TTarget,
     TConstraints,
     TCounts,
 >
-    extends Relation<TFields, TModel, TModel, TQuery, ?TTarget>
+    extends Relation<TFields, TModel, TRelations, TModel, TQuery, ?TTarget>
     implements \HackCompat\Database\MorphToRelation<TTarget> {
     use Concerns\InteractsWithDictionary;
 
@@ -58,6 +59,7 @@ final class MorphTo<
             MorphTo<
                 TFields,
                 TModel,
+                TRelations,
                 TQuery,
                 TKey,
                 TTarget,
@@ -71,6 +73,7 @@ final class MorphTo<
             MorphTo<
                 TFields,
                 TModel,
+                TRelations,
                 TQuery,
                 TKey,
                 TTarget,
@@ -181,7 +184,7 @@ final class MorphTo<
     public function getQualifiedForeignKeyName(): string {
         $child = $this->parent;
         invariant(
-            $child is Model<_, _, _, _>,
+            $child is Model<_, _, _, _, _>,
             'Expected a child Eloquent model',
         );
         return $child->getTable().'.'.$this->foreignKey;
@@ -224,7 +227,7 @@ final class MorphTo<
         foreach ($types ?? Vec\keys($this->ownerKeys) as $type) {
             $model = $this->createModelByType($type);
             invariant(
-                $model is Model<_, _, _, _>,
+                $model is Model<_, _, _, _, _>,
                 'Expected an Eloquent model',
             );
             $queries[] = \HackCompat\Database\MorphTypeQuery::of(
@@ -395,7 +398,7 @@ final class MorphTo<
         if (!($target is \Hacklar\MorphTarget)) return;
         $model = $target->relatedModel();
         invariant(
-            $model is Model<_, _, _, _>,
+            $model is Model<_, _, _, _, _>,
             'Expected a related Eloquent model',
         );
         if (!$model::isIgnoringTouch(\get_class($model))) await $model->touch();
@@ -419,8 +422,9 @@ final class MorphTo<
             $related = $model->relatedModel();
             $parent = $this->parent;
             if (
-                $related is \Illuminate\Database\Eloquent\Model<_, _, _, _> &&
-                $parent is \Illuminate\Database\Eloquent\Model<_, _, _, _>
+                $related
+                    is \Illuminate\Database\Eloquent\Model<_, _, _, _, _> &&
+                $parent is \Illuminate\Database\Eloquent\Model<_, _, _, _, _>
             )
                 return $related->getConnectionName() ===
                     $parent->getConnectionName();

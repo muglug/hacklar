@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtOomComment extends \Illuminate\Database\Eloquent\Model<DbtOomCommentFields, DbtOomCommentInsert, DbtOomCommentUpdate, DbtOomComment> {
+class DbtOomComment extends \Illuminate\Database\Eloquent\Model<DbtOomCommentFields, DbtOomCommentInsert, DbtOomCommentUpdate, DbtOomComment, DbtOomCommentRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtOomComment>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -146,6 +146,7 @@ class DbtOomComment extends \Illuminate\Database\Eloquent\Model<DbtOomCommentFie
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtOomCommentFields,
             DbtOomComment,
+            DbtOomCommentRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -155,6 +156,7 @@ class DbtOomComment extends \Illuminate\Database\Eloquent\Model<DbtOomCommentFie
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtOomCommentFields,
             DbtOomComment,
+            DbtOomCommentRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -165,6 +167,7 @@ class DbtOomComment extends \Illuminate\Database\Eloquent\Model<DbtOomCommentFie
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtOomCommentFields,
             DbtOomComment,
+            DbtOomCommentRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -186,6 +189,7 @@ class DbtOomComment extends \Illuminate\Database\Eloquent\Model<DbtOomCommentFie
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtOomCommentFields,
             DbtOomComment,
+            DbtOomCommentRelations,
         > $scope,
     ): DbtOomCommentQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -578,6 +582,7 @@ class DbtOomComment extends \Illuminate\Database\Eloquent\Model<DbtOomCommentFie
         ?\Illuminate\Database\Eloquent\Relations\MorphTo<
             DbtOomCommentFields,
             DbtOomComment,
+            DbtOomCommentRelations,
             DbtOomCommentQuery,
             int,
             DbtOomCommentCommentable,
@@ -621,6 +626,7 @@ class DbtOomComment extends \Illuminate\Database\Eloquent\Model<DbtOomCommentFie
     ): \Illuminate\Database\Eloquent\Relations\MorphTo<
         DbtOomCommentFields,
         DbtOomComment,
+        DbtOomCommentRelations,
         DbtOomCommentQuery,
         int,
         DbtOomCommentCommentable,
@@ -659,10 +665,7 @@ class DbtOomComment extends \Illuminate\Database\Eloquent\Model<DbtOomCommentFie
                 $relation,
             ),
             ($model, $target) ==> {
-                $model->setRelation(
-                    DbtOomCommentRelations::commentable,
-                    $target,
-                );
+                $model->setRelation(#commentable, $target);
             },
             $type ==>
                 self::createCommentableModel($this->getConnection(), $type),
@@ -701,7 +704,7 @@ class DbtOomComment extends \Illuminate\Database\Eloquent\Model<DbtOomCommentFie
         list($type, $id) = self::commentableKeys($target);
         $this->setAttribute(#commentable_type, $type);
         $this->setAttribute(#commentable_id, $id);
-        $this->setRelation(DbtOomCommentRelations::commentable, $target);
+        $this->setRelation(#commentable, $target);
     }
 
     public static async function loadCommentable(
@@ -729,6 +732,7 @@ class DbtOomComment extends \Illuminate\Database\Eloquent\Model<DbtOomCommentFie
         ?\Illuminate\Database\Eloquent\Relations\MorphTo<
             DbtOomCommentFields,
             DbtOomComment,
+            DbtOomCommentRelations,
             DbtOomCommentQuery,
             int,
             DbtOomCommentCommentable,
@@ -853,6 +857,13 @@ class DbtOomComment extends \Illuminate\Database\Eloquent\Model<DbtOomCommentFie
         return $this;
     }
 
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtOomCommentRelations, T> $label,
+    ): T {
+        return DbtOomCommentRelations::valueOf($label);
+    }
+
     public function createLatestReply(
         DbtOomCommentCommentableInsert $child,
     ): Awaitable<int> {
@@ -873,6 +884,7 @@ class DbtOomComment extends \Illuminate\Database\Eloquent\Model<DbtOomCommentFie
     ): \Illuminate\Database\Eloquent\Relations\MorphOne<
         DbtOomCommentFields,
         DbtOomComment,
+        DbtOomCommentRelations,
         DbtOomComment,
         DbtOomCommentQuery,
         ?int,
@@ -881,6 +893,7 @@ class DbtOomComment extends \Illuminate\Database\Eloquent\Model<DbtOomCommentFie
         return $this->morphOne<
             DbtOomCommentFields,
             DbtOomComment,
+            DbtOomCommentRelations,
             DbtOomCommentQuery,
             ?int,
             DbtOomCommentCommentableCreateAttributes,
@@ -918,8 +931,11 @@ class DbtOomComment extends \Illuminate\Database\Eloquent\Model<DbtOomCommentFie
     public static async function loadLatestReply(
         Hacklar\Executor $db,
         vec<DbtOomComment> $parents,
-        ?Hacklar\EagerConstraint<DbtOomCommentFields, DbtOomComment>
-            $constraint = null,
+        ?Hacklar\EagerConstraint<
+            DbtOomCommentFields,
+            DbtOomComment,
+            DbtOomCommentRelations,
+        > $constraint = null,
     ): Awaitable<dict<int, ?DbtOomComment>> {
         $query = DbtOomComment::query($db);
         if ($constraint is nonnull) $query = $query->callScope($constraint);
@@ -961,6 +977,7 @@ class DbtOomComment extends \Illuminate\Database\Eloquent\Model<DbtOomCommentFie
     ): \Illuminate\Database\Eloquent\Relations\MorphOne<
         DbtOomCommentFields,
         DbtOomComment,
+        DbtOomCommentRelations,
         DbtOomComment,
         DbtOomCommentQuery,
         ?int,
@@ -969,6 +986,7 @@ class DbtOomComment extends \Illuminate\Database\Eloquent\Model<DbtOomCommentFie
         return $this->morphOne<
             DbtOomCommentFields,
             DbtOomComment,
+            DbtOomCommentRelations,
             DbtOomCommentQuery,
             ?int,
             DbtOomCommentCommentableCreateAttributes,
@@ -1005,8 +1023,11 @@ class DbtOomComment extends \Illuminate\Database\Eloquent\Model<DbtOomCommentFie
     public static async function loadTopReply(
         Hacklar\Executor $db,
         vec<DbtOomComment> $parents,
-        ?Hacklar\EagerConstraint<DbtOomCommentFields, DbtOomComment>
-            $constraint = null,
+        ?Hacklar\EagerConstraint<
+            DbtOomCommentFields,
+            DbtOomComment,
+            DbtOomCommentRelations,
+        > $constraint = null,
     ): Awaitable<dict<int, ?DbtOomComment>> {
         $query = DbtOomComment::query($db);
         if ($constraint is nonnull) $query = $query->callScope($constraint);
@@ -1049,6 +1070,7 @@ class DbtOomComment extends \Illuminate\Database\Eloquent\Model<DbtOomCommentFie
     ): \Illuminate\Database\Eloquent\Relations\MorphMany<
         DbtOomCommentFields,
         DbtOomComment,
+        DbtOomCommentRelations,
         DbtOomComment,
         DbtOomCommentQuery,
         ?int,
@@ -1057,6 +1079,7 @@ class DbtOomComment extends \Illuminate\Database\Eloquent\Model<DbtOomCommentFie
         return $this->morphMany<
             DbtOomCommentFields,
             DbtOomComment,
+            DbtOomCommentRelations,
             DbtOomCommentQuery,
             ?int,
             DbtOomCommentCommentableCreateAttributes,
@@ -1091,8 +1114,11 @@ class DbtOomComment extends \Illuminate\Database\Eloquent\Model<DbtOomCommentFie
     public static async function loadReplies(
         Hacklar\Executor $db,
         vec<DbtOomComment> $parents,
-        ?Hacklar\EagerConstraint<DbtOomCommentFields, DbtOomComment>
-            $constraint = null,
+        ?Hacklar\EagerConstraint<
+            DbtOomCommentFields,
+            DbtOomComment,
+            DbtOomCommentRelations,
+        > $constraint = null,
     ): Awaitable<dict<int, vec<DbtOomComment>>> {
         $query = DbtOomComment::query($db);
         if ($constraint is nonnull)

@@ -4,10 +4,15 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class DbtLazyOneQuery
-    extends \Illuminate\Database\Eloquent\Builder<DbtLazyOneFields, DbtLazyOne>
+    extends \Illuminate\Database\Eloquent\Builder<
+        DbtLazyOneFields,
+        DbtLazyOne,
+        DbtLazyOneRelations,
+    >
     implements \HackCompat\Database\RowWrites<
         DbtLazyOneFields,
         DbtLazyOne,
+        DbtLazyOneRelations,
         DbtLazyOneInsert,
         DbtLazyOneUpdate,
     > {
@@ -65,6 +70,12 @@ final class DbtLazyOneQuery
         \HH\EnumClass\Label<DbtLazyOneFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtLazyOneFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtLazyOneRelations, T> $label,
+    ): T {
+        return DbtLazyOneRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

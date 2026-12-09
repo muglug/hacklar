@@ -4,10 +4,15 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class DbtScCastQuery
-    extends \Illuminate\Database\Eloquent\Builder<DbtScCastFields, DbtScCast>
+    extends \Illuminate\Database\Eloquent\Builder<
+        DbtScCastFields,
+        DbtScCast,
+        DbtScCastRelations,
+    >
     implements \HackCompat\Database\RowWrites<
         DbtScCastFields,
         DbtScCast,
+        DbtScCastRelations,
         DbtScCastInsert,
         DbtScCastUpdate,
     > {
@@ -79,6 +84,12 @@ final class DbtScCastQuery
         \HH\EnumClass\Label<DbtScCastFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtScCastFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtScCastRelations, T> $label,
+    ): T {
+        return DbtScCastRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

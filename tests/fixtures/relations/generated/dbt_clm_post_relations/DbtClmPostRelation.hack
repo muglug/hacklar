@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtClmPostRelation extends \Illuminate\Database\Eloquent\Model<DbtClmPostRelationFields, DbtClmPostRelationInsert, DbtClmPostRelationUpdate, DbtClmPostRelation> {
+class DbtClmPostRelation extends \Illuminate\Database\Eloquent\Model<DbtClmPostRelationFields, DbtClmPostRelationInsert, DbtClmPostRelationUpdate, DbtClmPostRelation, DbtClmPostRelationRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtClmPostRelation>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -123,6 +123,7 @@ class DbtClmPostRelation extends \Illuminate\Database\Eloquent\Model<DbtClmPostR
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtClmPostRelationFields,
             DbtClmPostRelation,
+            DbtClmPostRelationRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -132,6 +133,7 @@ class DbtClmPostRelation extends \Illuminate\Database\Eloquent\Model<DbtClmPostR
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtClmPostRelationFields,
             DbtClmPostRelation,
+            DbtClmPostRelationRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -142,6 +144,7 @@ class DbtClmPostRelation extends \Illuminate\Database\Eloquent\Model<DbtClmPostR
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtClmPostRelationFields,
             DbtClmPostRelation,
+            DbtClmPostRelationRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -163,6 +166,7 @@ class DbtClmPostRelation extends \Illuminate\Database\Eloquent\Model<DbtClmPostR
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtClmPostRelationFields,
             DbtClmPostRelation,
+            DbtClmPostRelationRelations,
         > $scope,
     ): DbtClmPostRelationQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -531,10 +535,18 @@ class DbtClmPostRelation extends \Illuminate\Database\Eloquent\Model<DbtClmPostR
         return $this;
     }
 
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtClmPostRelationRelations, T> $label,
+    ): T {
+        return DbtClmPostRelationRelations::valueOf($label);
+    }
+
     public function postSubRelations(
     ): \Illuminate\Database\Eloquent\Relations\HasMany<
         DbtClmPostSubRelationFields,
         DbtClmPostSubRelation,
+        DbtClmPostSubRelationRelations,
         DbtClmPostRelation,
         DbtClmPostSubRelationQuery,
         int,
@@ -543,6 +555,7 @@ class DbtClmPostRelation extends \Illuminate\Database\Eloquent\Model<DbtClmPostR
         return $this->hasMany<
             DbtClmPostSubRelationFields,
             DbtClmPostSubRelation,
+            DbtClmPostSubRelationRelations,
             DbtClmPostSubRelationQuery,
             int,
             DbtClmPostSubRelationPostRelationIdCreateAttributes,
@@ -580,6 +593,7 @@ class DbtClmPostRelation extends \Illuminate\Database\Eloquent\Model<DbtClmPostR
         ?Hacklar\EagerConstraint<
             DbtClmPostSubRelationFields,
             DbtClmPostSubRelation,
+            DbtClmPostSubRelationRelations,
         > $constraint = null,
     ): Awaitable<dict<int, vec<DbtClmPostSubRelation>>> {
         $query = DbtClmPostSubRelation::query($db);

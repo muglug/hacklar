@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtAqTeam extends \Illuminate\Database\Eloquent\Model<DbtAqTeamFields, DbtAqTeamInsert, DbtAqTeamUpdate, DbtAqTeam> {
+class DbtAqTeam extends \Illuminate\Database\Eloquent\Model<DbtAqTeamFields, DbtAqTeamInsert, DbtAqTeamUpdate, DbtAqTeam, DbtAqTeamRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtAqTeam>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -117,13 +117,21 @@ class DbtAqTeam extends \Illuminate\Database\Eloquent\Model<DbtAqTeamFields, Dbt
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtAqTeamFields, DbtAqTeam>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtAqTeamFields,
+            DbtAqTeam,
+            DbtAqTeamRelations,
+        >,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtAqTeamFields, DbtAqTeam>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtAqTeamFields,
+            DbtAqTeam,
+            DbtAqTeamRelations,
+        >,
     >> {
         return static::$globalScopes;
     }
@@ -133,6 +141,7 @@ class DbtAqTeam extends \Illuminate\Database\Eloquent\Model<DbtAqTeamFields, Dbt
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtAqTeamFields,
             DbtAqTeam,
+            DbtAqTeamRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -151,8 +160,11 @@ class DbtAqTeam extends \Illuminate\Database\Eloquent\Model<DbtAqTeamFields, Dbt
     }
 
     public function newQueryWithoutScope(
-        \Illuminate\Database\Eloquent\GlobalScopeKey<DbtAqTeamFields, DbtAqTeam>
-            $scope,
+        \Illuminate\Database\Eloquent\GlobalScopeKey<
+            DbtAqTeamFields,
+            DbtAqTeam,
+            DbtAqTeamRelations,
+        > $scope,
     ): DbtAqTeamQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
     }
@@ -503,5 +515,12 @@ class DbtAqTeam extends \Illuminate\Database\Eloquent\Model<DbtAqTeamFields, Dbt
     <<__Override>>
     protected function modelForRelations(): DbtAqTeam {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtAqTeamRelations, T> $label,
+    ): T {
+        return DbtAqTeamRelations::valueOf($label);
     }
 }

@@ -50,7 +50,7 @@ class GeneratorTest(unittest.TestCase):
             ("ratio", "float", True, False), ("price", "string", True, False),
         ])
         code = models["render"](self.snapshot)
-        self.assertEqual(set(code), {"Notes.hack", "NotesFields.hack", "NotesQuery.hack", "types.hack"})
+        self.assertEqual(set(code), {"Notes.hack", "NotesFields.hack", "NotesQuery.hack", "NotesRelations.hack", "types.hack"})
         self.assertIn("?'id' => int", code["types.hack"])
         self.assertIn("->where(#id, $id)->where(#owner_id, $owner_id)", code["Notes.hack"])
         self.assertIn("Hacklar\\JobModel<Notes, (int, int)>", code["Notes.hack"])
@@ -370,7 +370,7 @@ class GeneratorTest(unittest.TestCase):
         self.assertTrue((directory / "NotesQuery.hack").exists())
         self.assertEqual(self.run_models("--table", "notes").returncode, 0)
         self.assertEqual({p.name for p in directory.iterdir()}, {
-            "Types.hack", "TypesFields.hack", "TypesQuery.hack", "model_types.hack", custom.name,
+            "Types.hack", "TypesFields.hack", "TypesQuery.hack", "TypesRelations.hack", "model_types.hack", custom.name,
         })
         self.assertEqual(self.run_models("--check").returncode, 0)
 
@@ -384,7 +384,7 @@ class GeneratorTest(unittest.TestCase):
         model = models["render"](self.snapshot)["Notes.hack"]
         self.assertIn(
             "public function profile(): \\Illuminate\\Database\\Eloquent\\Relations\\HasOne"
-            "<ProfilesFields, Profiles, Notes, ProfilesQuery, int, ProfilesOwnerIdCreateAttributes>",
+            "<ProfilesFields, Profiles, ProfilesRelations, Notes, ProfilesQuery, int, ProfilesOwnerIdCreateAttributes>",
             model,
         )
         self.assertIn("Profiles::makeForOwnerId($this->getConnection(), $attributes", model)

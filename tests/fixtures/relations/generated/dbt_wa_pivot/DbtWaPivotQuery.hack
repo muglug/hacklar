@@ -4,10 +4,15 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class DbtWaPivotQuery
-    extends \Illuminate\Database\Eloquent\Builder<DbtWaPivotFields, DbtWaPivot>
+    extends \Illuminate\Database\Eloquent\Builder<
+        DbtWaPivotFields,
+        DbtWaPivot,
+        DbtWaPivotRelations,
+    >
     implements \HackCompat\Database\RowWrites<
         DbtWaPivotFields,
         DbtWaPivot,
+        DbtWaPivotRelations,
         DbtWaPivotInsert,
         DbtWaPivotUpdate,
     > {
@@ -65,6 +70,12 @@ final class DbtWaPivotQuery
         \HH\EnumClass\Label<DbtWaPivotFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtWaPivotFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtWaPivotRelations, T> $label,
+    ): T {
+        return DbtWaPivotRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

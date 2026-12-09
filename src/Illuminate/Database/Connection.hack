@@ -1054,27 +1054,29 @@ class Connection
 
     // Laravel's table(): the typed query builder of a model's table, on
     // this connection, aliased when $as is given.
-    public function table<TFields, TInsert, TUpdate, TModel>(
+    public function table<TFields, TInsert, TUpdate, TModel, TRelations>(
         class<\Illuminate\Database\Eloquent\Model<
             TFields,
             TInsert,
             TUpdate,
             TModel,
+            TRelations,
         >> $model,
         ?string $as = null,
-    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel, TRelations> {
         return $this->query($model)->from($as);
     }
 
     // Laravel's query(): a fresh typed query builder for the model's table.
-    public function query<TFields, TInsert, TUpdate, TModel>(
+    public function query<TFields, TInsert, TUpdate, TModel, TRelations>(
         class<\Illuminate\Database\Eloquent\Model<
             TFields,
             TInsert,
             TUpdate,
             TModel,
+            TRelations,
         >> $model,
-    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel, TRelations> {
         $db = new \Hacklar\ReadWriteConnection(
             $this,
             $this->readPdo,

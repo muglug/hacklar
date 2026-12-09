@@ -48,11 +48,9 @@ final class DatabaseEloquentRelationTest extends TestCase {
         $db = await self::db();
         $parent = new Models\DbtRwaModel($db);
         $relation = new Models\DbtRwaModel($db);
-        $parent->setRelation(Models\DbtRwaModelRelations::child, $relation);
-        $parent->unsetRelation(Models\DbtRwaModelRelations::child);
-        self::assertFalse(
-            $parent->relationLoaded(Models\DbtRwaModelRelations::child),
-        );
+        $parent->setRelation(#child, $relation);
+        $parent->unsetRelation(#child);
+        self::assertFalse($parent->relationLoaded(#child));
     }
 
     public async function testTouchMethodUpdatesRelatedTimestamps(
@@ -131,95 +129,58 @@ final class DatabaseEloquentRelationTest extends TestCase {
         $original = new Models\DbtRwaModel($db);
         $baz = new Models\DbtRwaModel($db);
 
-        $original->setRelation(Models\DbtRwaModelRelations::child, $baz);
+        $original->setRelation(#child, $baz);
 
-        self::assertSame(
-            $baz,
-            $original->getRelation(Models\DbtRwaModelRelations::child),
-        );
+        self::assertSame($baz, $original->getRelation(#child));
 
         $model = $original->withoutRelations();
 
         self::assertInstanceOf(Models\DbtRwaModel::class, $model);
-        self::assertTrue(
-            $original->relationLoaded(Models\DbtRwaModelRelations::child),
-        );
-        self::assertFalse(
-            $model->relationLoaded(Models\DbtRwaModelRelations::child),
-        );
+        self::assertTrue($original->relationLoaded(#child));
+        self::assertFalse($model->relationLoaded(#child));
 
         $model = $original->unsetRelations();
 
         self::assertInstanceOf(Models\DbtRwaModel::class, $model);
-        self::assertFalse(
-            $original->relationLoaded(Models\DbtRwaModelRelations::child),
-        );
-        self::assertFalse(
-            $model->relationLoaded(Models\DbtRwaModelRelations::child),
-        );
+        self::assertFalse($original->relationLoaded(#child));
+        self::assertFalse($model->relationLoaded(#child));
     }
 
     public async function testWithoutRelation(): Awaitable<void> {
         $db = await self::db();
         $original = new Models\DbtRwaModel($db);
 
-        $original->setRelation(
-            Models\DbtRwaModelRelations::child,
-            new Models\DbtRwaModel($db),
-        );
-        $original->setRelation(Models\DbtRwaModelRelations::children, vec[]);
+        $original->setRelation(#child, new Models\DbtRwaModel($db));
+        $original->setRelation(#children, vec[]);
 
-        $model = $original->withoutRelation(Models\DbtRwaModelRelations::child);
+        $model = $original->withoutRelation(#child);
 
         self::assertInstanceOf(Models\DbtRwaModel::class, $model);
         self::assertNotSame($model, $original);
-        self::assertTrue(
-            $original->relationLoaded(Models\DbtRwaModelRelations::child),
-        );
-        self::assertTrue(
-            $original->relationLoaded(Models\DbtRwaModelRelations::children),
-        );
-        self::assertFalse(
-            $model->relationLoaded(Models\DbtRwaModelRelations::child),
-        );
-        self::assertTrue(
-            $model->relationLoaded(Models\DbtRwaModelRelations::children),
-        );
+        self::assertTrue($original->relationLoaded(#child));
+        self::assertTrue($original->relationLoaded(#children));
+        self::assertFalse($model->relationLoaded(#child));
+        self::assertTrue($model->relationLoaded(#children));
     }
 
     public async function testWithoutRelationWithArray(): Awaitable<void> {
         $db = await self::db();
         $original = new Models\DbtRwaModel($db);
 
-        $original->setRelation(
-            Models\DbtRwaModelRelations::child,
-            new Models\DbtRwaModel($db),
-        );
-        $original->setRelation(Models\DbtRwaModelRelations::children, vec[]);
-        $original->setRelation(Models\DbtRwaModelRelations::relatables, vec[]);
+        $original->setRelation(#child, new Models\DbtRwaModel($db));
+        $original->setRelation(#children, vec[]);
+        $original->setRelation(#relatables, vec[]);
 
         $model = $original
-            ->withoutRelation(Models\DbtRwaModelRelations::child)
-            ->withoutRelation(Models\DbtRwaModelRelations::children);
+            ->withoutRelation(#child)
+            ->withoutRelation(#children);
 
-        self::assertTrue(
-            $original->relationLoaded(Models\DbtRwaModelRelations::child),
-        );
-        self::assertTrue(
-            $original->relationLoaded(Models\DbtRwaModelRelations::children),
-        );
-        self::assertTrue(
-            $original->relationLoaded(Models\DbtRwaModelRelations::relatables),
-        );
-        self::assertFalse(
-            $model->relationLoaded(Models\DbtRwaModelRelations::child),
-        );
-        self::assertFalse(
-            $model->relationLoaded(Models\DbtRwaModelRelations::children),
-        );
-        self::assertTrue(
-            $model->relationLoaded(Models\DbtRwaModelRelations::relatables),
-        );
+        self::assertTrue($original->relationLoaded(#child));
+        self::assertTrue($original->relationLoaded(#children));
+        self::assertTrue($original->relationLoaded(#relatables));
+        self::assertFalse($model->relationLoaded(#child));
+        self::assertFalse($model->relationLoaded(#children));
+        self::assertTrue($model->relationLoaded(#relatables));
     }
 
     public async function testIsRelationIgnoresAttribute(): Awaitable<void> {
@@ -235,6 +196,7 @@ final class DatabaseEloquentRelationTest extends TestCase {
     ): \Illuminate\Database\Eloquent\Relations\HasOne<
         Models\DbtRwaModelFields,
         Models\DbtRwaModel,
+        Models\DbtRwaModelRelations,
         Models\DbtRwaModel,
         Models\DbtRwaModelQuery,
         ?int,

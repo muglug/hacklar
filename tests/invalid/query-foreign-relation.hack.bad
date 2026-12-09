@@ -3,5 +3,5 @@ namespace Hacklar\Test;
 use namespace App\Models;
 
 function query_foreign_relation(Models\UsersQuery $query): Models\UsersQuery {
-    return $query->with(Models\PostsRelations::author);
+    return $query->with(Models\PostsRelations#author);
 }

@@ -25,8 +25,8 @@ final class EloquentThroughTest extends TestCase {
         $post = await Models\DbtThPost::query($db)->firstOrFail();
         self::assertEquals(
             2,
-            await $post->through(Models\DbtThPostRelations::comments)
-                ->has(Models\DbtThCommentRelations::likes)
+            await $post->through(#comments)
+                ->has(#likes)
                 ->count(),
         );
     }
@@ -41,8 +41,8 @@ final class EloquentThroughTest extends TestCase {
             await $comment->profile()->create(shape());
         }
 
-        $profiles = $post->through(Models\DbtThPostRelations::comments)
-            ->has(Models\DbtThCommentRelations::profile);
+        $profiles = $post->through(#comments)
+            ->has(#profile);
         self::assertInstanceOf(HasManyThrough::class, $profiles);
         self::assertCount(2, await $profiles->get());
     }

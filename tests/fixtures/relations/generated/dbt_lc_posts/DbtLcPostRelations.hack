@@ -8,11 +8,13 @@ enum class DbtLcPostRelations: Hacklar\NamedRelation<DbtLcPost> {
         DbtLcPost,
         DbtLcCommentFields,
         DbtLcComment,
+        DbtLcCommentRelations,
         vec<DbtLcComment>,
     > comments = new Hacklar\AggregateRelationLabel<
         DbtLcPost,
         DbtLcCommentFields,
         DbtLcComment,
+        DbtLcCommentRelations,
         vec<DbtLcComment>,
     >(
         'comments',
@@ -26,11 +28,11 @@ enum class DbtLcPostRelations: Hacklar\NamedRelation<DbtLcPost> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==>
             \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as DbtLcComment),
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
         ($db)[defaults] ==> DbtLcComment::query($db),
         'id',
         'post_id',
@@ -39,11 +41,13 @@ enum class DbtLcPostRelations: Hacklar\NamedRelation<DbtLcPost> {
         DbtLcPost,
         DbtLcLikeFields,
         DbtLcLike,
+        DbtLcLikeRelations,
         vec<DbtLcLike>,
     > likes = new Hacklar\AggregateRelationLabel<
         DbtLcPost,
         DbtLcLikeFields,
         DbtLcLike,
+        DbtLcLikeRelations,
         vec<DbtLcLike>,
     >(
         'likes',
@@ -57,11 +61,11 @@ enum class DbtLcPostRelations: Hacklar\NamedRelation<DbtLcPost> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==>
             \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as DbtLcLike),
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
         ($db)[defaults] ==> DbtLcLike::query($db),
         'id',
         'post_id',

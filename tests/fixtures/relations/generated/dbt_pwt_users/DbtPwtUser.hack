@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtPwtUser extends \Illuminate\Database\Eloquent\Model<DbtPwtUserFields, DbtPwtUserInsert, DbtPwtUserUpdate, DbtPwtUser> {
+class DbtPwtUser extends \Illuminate\Database\Eloquent\Model<DbtPwtUserFields, DbtPwtUserInsert, DbtPwtUserUpdate, DbtPwtUser, DbtPwtUserRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtPwtUser>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -117,13 +117,21 @@ class DbtPwtUser extends \Illuminate\Database\Eloquent\Model<DbtPwtUserFields, D
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtPwtUserFields, DbtPwtUser>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtPwtUserFields,
+            DbtPwtUser,
+            DbtPwtUserRelations,
+        >,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtPwtUserFields, DbtPwtUser>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtPwtUserFields,
+            DbtPwtUser,
+            DbtPwtUserRelations,
+        >,
     >> {
         return static::$globalScopes;
     }
@@ -133,6 +141,7 @@ class DbtPwtUser extends \Illuminate\Database\Eloquent\Model<DbtPwtUserFields, D
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtPwtUserFields,
             DbtPwtUser,
+            DbtPwtUserRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -154,6 +163,7 @@ class DbtPwtUser extends \Illuminate\Database\Eloquent\Model<DbtPwtUserFields, D
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtPwtUserFields,
             DbtPwtUser,
+            DbtPwtUserRelations,
         > $scope,
     ): DbtPwtUserQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -509,10 +519,18 @@ class DbtPwtUser extends \Illuminate\Database\Eloquent\Model<DbtPwtUserFields, D
         return $this;
     }
 
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtPwtUserRelations, T> $label,
+    ): T {
+        return DbtPwtUserRelations::valueOf($label);
+    }
+
     public function roles(
     ): \Illuminate\Database\Eloquent\Relations\BelongsToMany<
         DbtPwtRoleFields,
         DbtPwtRole,
+        DbtPwtRoleRelations,
         DbtPwtUser,
         DbtPwtRoleQuery,
         int,
@@ -538,8 +556,11 @@ class DbtPwtUser extends \Illuminate\Database\Eloquent\Model<DbtPwtUserFields, D
     public static async function loadRoles(
         Hacklar\Executor $db,
         vec<DbtPwtUser> $parents,
-        ?Hacklar\EagerConstraint<DbtPwtRoleFields, DbtPwtRole> $constraint =
-            null,
+        ?Hacklar\EagerConstraint<
+            DbtPwtRoleFields,
+            DbtPwtRole,
+            DbtPwtRoleRelations,
+        > $constraint = null,
     ): Awaitable<dict<int, vec<DbtPwtRole>>> {
         $query = DbtPwtRole::query($db);
         if ($constraint is nonnull) $query = $query->callScope($constraint);

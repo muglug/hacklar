@@ -7,10 +7,12 @@ final class DbtOfRoleUserQuery
     extends \Illuminate\Database\Eloquent\Builder<
         DbtOfRoleUserFields,
         DbtOfRoleUser,
+        DbtOfRoleUserRelations,
     >
     implements \HackCompat\Database\RowWrites<
         DbtOfRoleUserFields,
         DbtOfRoleUser,
+        DbtOfRoleUserRelations,
         DbtOfRoleUserInsert,
         DbtOfRoleUserUpdate,
     > {
@@ -68,6 +70,12 @@ final class DbtOfRoleUserQuery
         \HH\EnumClass\Label<DbtOfRoleUserFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtOfRoleUserFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtOfRoleUserRelations, T> $label,
+    ): T {
+        return DbtOfRoleUserRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

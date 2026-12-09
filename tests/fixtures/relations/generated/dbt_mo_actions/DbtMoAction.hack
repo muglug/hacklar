@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtMoAction extends \Illuminate\Database\Eloquent\Model<DbtMoActionFields, DbtMoActionInsert, DbtMoActionUpdate, DbtMoAction> {
+class DbtMoAction extends \Illuminate\Database\Eloquent\Model<DbtMoActionFields, DbtMoActionInsert, DbtMoActionUpdate, DbtMoAction, DbtMoActionRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtMoAction>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -133,6 +133,7 @@ class DbtMoAction extends \Illuminate\Database\Eloquent\Model<DbtMoActionFields,
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtMoActionFields,
             DbtMoAction,
+            DbtMoActionRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -142,6 +143,7 @@ class DbtMoAction extends \Illuminate\Database\Eloquent\Model<DbtMoActionFields,
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtMoActionFields,
             DbtMoAction,
+            DbtMoActionRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -152,6 +154,7 @@ class DbtMoAction extends \Illuminate\Database\Eloquent\Model<DbtMoActionFields,
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtMoActionFields,
             DbtMoAction,
+            DbtMoActionRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -173,6 +176,7 @@ class DbtMoAction extends \Illuminate\Database\Eloquent\Model<DbtMoActionFields,
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtMoActionFields,
             DbtMoAction,
+            DbtMoActionRelations,
         > $scope,
     ): DbtMoActionQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -555,6 +559,7 @@ class DbtMoAction extends \Illuminate\Database\Eloquent\Model<DbtMoActionFields,
         ?\Illuminate\Database\Eloquent\Relations\MorphTo<
             DbtMoActionFields,
             DbtMoAction,
+            DbtMoActionRelations,
             DbtMoActionQuery,
             int,
             DbtMoActionTarget,
@@ -618,6 +623,7 @@ class DbtMoAction extends \Illuminate\Database\Eloquent\Model<DbtMoActionFields,
     ): \Illuminate\Database\Eloquent\Relations\MorphTo<
         DbtMoActionFields,
         DbtMoAction,
+        DbtMoActionRelations,
         DbtMoActionQuery,
         int,
         DbtMoActionTarget,
@@ -656,7 +662,7 @@ class DbtMoAction extends \Illuminate\Database\Eloquent\Model<DbtMoActionFields,
                 $relation,
             ),
             ($model, $target) ==> {
-                $model->setRelation(DbtMoActionRelations::target, $target);
+                $model->setRelation(#target, $target);
             },
             $type ==> self::createTargetModel($this->getConnection(), $type),
             $target ==> $this->assignTargetTarget($target),
@@ -694,7 +700,7 @@ class DbtMoAction extends \Illuminate\Database\Eloquent\Model<DbtMoActionFields,
         list($type, $id) = self::targetKeys($target);
         $this->setAttribute(#target_type, $type);
         $this->setAttribute(#target_id, $id);
-        $this->setRelation(DbtMoActionRelations::target, $target);
+        $this->setRelation(#target, $target);
     }
 
     public static async function loadTarget(
@@ -722,6 +728,7 @@ class DbtMoAction extends \Illuminate\Database\Eloquent\Model<DbtMoActionFields,
         ?\Illuminate\Database\Eloquent\Relations\MorphTo<
             DbtMoActionFields,
             DbtMoAction,
+            DbtMoActionRelations,
             DbtMoActionQuery,
             int,
             DbtMoActionTarget,
@@ -887,6 +894,13 @@ class DbtMoAction extends \Illuminate\Database\Eloquent\Model<DbtMoActionFields,
     <<__Override>>
     protected function modelForRelations(): DbtMoAction {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtMoActionRelations, T> $label,
+    ): T {
+        return DbtMoActionRelations::valueOf($label);
     }
 
     <<__Override>>

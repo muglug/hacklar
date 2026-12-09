@@ -16,9 +16,10 @@ final class MorphTypeQuery {
     ) {}
 
     // The morph alias stored in the type column, with the type's query.
-    public static function of<TFields, TModel>(
+    public static function of<TFields, TModel, TRelations>(
         string $alias,
-        \Illuminate\Database\Eloquent\Builder<TFields, TModel> $query,
+        \Illuminate\Database\Eloquent\Builder<TFields, TModel, TRelations>
+            $query,
     ): MorphTypeQuery {
         return new MorphTypeQuery(
             $alias,

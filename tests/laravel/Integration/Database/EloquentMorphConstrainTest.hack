@@ -19,8 +19,8 @@ final class EloquentMorphConstrainTest extends TestCase {
     public async function testMorphConstraints(): Awaitable<void> {
         $db = await self::seed();
         $comments = await Models\DbtMcComment::query($db)
-            ->with(
-                Models\DbtMcCommentRelations::commentable->constrain(shape(
+            ->withEager(
+                Models\DbtMcComment::relation(#commentable)->constrain(shape(
                     'post' => (Models\DbtMcPostQuery $query) ==>
                         $query->where(#post_visible, 1),
                     'video' => (Models\DbtMcVideoQuery $query) ==>
@@ -30,26 +30,14 @@ final class EloquentMorphConstrainTest extends TestCase {
             ->orderBy(#id)
             ->get();
 
-        $first = $comments[0]->getRelation(
-            Models\DbtMcCommentRelations::commentable,
-        );
+        $first = $comments[0]->getRelation(#commentable);
         invariant($first is Models\DbtMcCommentCommentablePost, 'post');
         self::assertSame(1, $first->model->post_visible);
-        self::assertNull(
-            $comments[1]->getRelation(
-                Models\DbtMcCommentRelations::commentable,
-            ),
-        );
-        $third = $comments[2]->getRelation(
-            Models\DbtMcCommentRelations::commentable,
-        );
+        self::assertNull($comments[1]->getRelation(#commentable));
+        $third = $comments[2]->getRelation(#commentable);
         invariant($third is Models\DbtMcCommentCommentableVideo, 'video');
         self::assertSame(1, $third->model->video_visible);
-        self::assertNull(
-            $comments[3]->getRelation(
-                Models\DbtMcCommentRelations::commentable,
-            ),
-        );
+        self::assertNull($comments[3]->getRelation(#commentable));
     }
 
     private static async function seed(): Awaitable<Connection> {

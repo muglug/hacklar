@@ -8,7 +8,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\Table('ele_prunables'),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class ElePrunable extends \Illuminate\Database\Eloquent\Model<ElePrunableFields, ElePrunableInsert, ElePrunableUpdate, ElePrunable> {
+class ElePrunable extends \Illuminate\Database\Eloquent\Model<ElePrunableFields, ElePrunableInsert, ElePrunableUpdate, ElePrunable, ElePrunableRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<ElePrunable>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -129,6 +129,7 @@ class ElePrunable extends \Illuminate\Database\Eloquent\Model<ElePrunableFields,
         \Illuminate\Database\Eloquent\GlobalScope<
             ElePrunableFields,
             ElePrunable,
+            ElePrunableRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -138,6 +139,7 @@ class ElePrunable extends \Illuminate\Database\Eloquent\Model<ElePrunableFields,
         \Illuminate\Database\Eloquent\GlobalScope<
             ElePrunableFields,
             ElePrunable,
+            ElePrunableRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -148,6 +150,7 @@ class ElePrunable extends \Illuminate\Database\Eloquent\Model<ElePrunableFields,
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             ElePrunableFields,
             ElePrunable,
+            ElePrunableRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -169,6 +172,7 @@ class ElePrunable extends \Illuminate\Database\Eloquent\Model<ElePrunableFields,
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             ElePrunableFields,
             ElePrunable,
+            ElePrunableRelations,
         > $scope,
     ): ElePrunableQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -521,5 +525,12 @@ class ElePrunable extends \Illuminate\Database\Eloquent\Model<ElePrunableFields,
     <<__Override>>
     protected function modelForRelations(): ElePrunable {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<ElePrunableRelations, T> $label,
+    ): T {
+        return ElePrunableRelations::valueOf($label);
     }
 }

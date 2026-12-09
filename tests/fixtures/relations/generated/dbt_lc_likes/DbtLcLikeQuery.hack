@@ -4,10 +4,15 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class DbtLcLikeQuery
-    extends \Illuminate\Database\Eloquent\Builder<DbtLcLikeFields, DbtLcLike>
+    extends \Illuminate\Database\Eloquent\Builder<
+        DbtLcLikeFields,
+        DbtLcLike,
+        DbtLcLikeRelations,
+    >
     implements \HackCompat\Database\RowWrites<
         DbtLcLikeFields,
         DbtLcLike,
+        DbtLcLikeRelations,
         DbtLcLikeInsert,
         DbtLcLikeUpdate,
     > {
@@ -65,6 +70,12 @@ final class DbtLcLikeQuery
         \HH\EnumClass\Label<DbtLcLikeFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtLcLikeFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtLcLikeRelations, T> $label,
+    ): T {
+        return DbtLcLikeRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

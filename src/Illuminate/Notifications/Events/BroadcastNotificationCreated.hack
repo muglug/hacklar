@@ -58,7 +58,7 @@ final class BroadcastNotificationCreated
                 $this->notification,
             );
         $class = Str\replace(\get_class($notifiable), '\\', '.');
-        $key = $notifiable is \Illuminate\Database\Eloquent\Model<_, _, _, _>
+        $key = $notifiable is \Illuminate\Database\Eloquent\Model<_, _, _, _, _>
             ? $notifiable->getKey()
             : (
                 $notifiable is AnonymousNotifiable

@@ -54,7 +54,11 @@ final class EloquentNamedScopeAttributeTest extends TestCase {
     }
 
     private static function assertSql(
-        Builder<Models\DbtNsUserFields, Models\DbtNsUser> $query,
+        Builder<
+            Models\DbtNsUserFields,
+            Models\DbtNsUser,
+            Models\DbtNsUserRelations,
+        > $query,
     ): void {
         self::assertStringEndsWith(self::QUERY, $query->toSql()->text());
     }

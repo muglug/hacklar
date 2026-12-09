@@ -73,20 +73,34 @@ final class EloquentMassPrunableTest extends TestCase {
 }
 
 final class MassPrunableTestModel extends Models\ElePrunable {
-    use MassPrunable<Models\ElePrunableFields, Models\ElePrunable>;
+    use MassPrunable<
+        Models\ElePrunableFields,
+        Models\ElePrunable,
+        Models\ElePrunableRelations,
+    >;
 
-    public function prunable(
-    ): Builder<Models\ElePrunableFields, Models\ElePrunable> {
+    public function prunable(): Builder<
+        Models\ElePrunableFields,
+        Models\ElePrunable,
+        Models\ElePrunableRelations,
+    > {
         return Models\ElePrunable::query($this->getConnection())
             ->where(#id, 150, Comparison::LTE);
     }
 }
 
 final class MassPrunableSoftDeleteTestModel extends Models\EleSoftPrunable {
-    use MassPrunable<Models\EleSoftPrunableFields, Models\EleSoftPrunable>;
+    use MassPrunable<
+        Models\EleSoftPrunableFields,
+        Models\EleSoftPrunable,
+        Models\EleSoftPrunableRelations,
+    >;
 
-    public function prunable(
-    ): Builder<Models\EleSoftPrunableFields, Models\EleSoftPrunable> {
+    public function prunable(): Builder<
+        Models\EleSoftPrunableFields,
+        Models\EleSoftPrunable,
+        Models\EleSoftPrunableRelations,
+    > {
         return Models\EleSoftPrunable::query($this->getConnection())
             ->where(#id, 300, Comparison::LTE);
     }
@@ -94,7 +108,11 @@ final class MassPrunableSoftDeleteTestModel extends Models\EleSoftPrunable {
 
 final class MassPrunableTestModelMissingPrunableMethod
     extends Models\ElePrunable {
-    use MassPrunable<Models\ElePrunableFields, Models\ElePrunable>;
+    use MassPrunable<
+        Models\ElePrunableFields,
+        Models\ElePrunable,
+        Models\ElePrunableRelations,
+    >;
 }
 
 <<__EntryPoint>>

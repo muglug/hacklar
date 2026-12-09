@@ -47,28 +47,24 @@ final class DatabaseEloquentPolymorphicRelationsIntegrationTest
         await $post->morphTags()->attach($db, keyset[$tag->id]);
 
         $post = await Models\RelPost::query($db)
-            ->with(Models\RelPostRelations::morphTags)
+            ->with(#morphTags)
             ->where(#id, 1)
             ->firstOrFail();
         $tag = await Models\RelTag::query($db)
-            ->with(Models\RelTagRelations::taggedPosts)
+            ->with(#taggedPosts)
             ->where(#id, 1)
             ->firstOrFail();
 
-        self::assertTrue(
-            $post->relationLoaded(Models\RelPostRelations::morphTags),
-        );
-        self::assertTrue(
-            $tag->relationLoaded(Models\RelTagRelations::taggedPosts),
-        );
+        self::assertTrue($post->relationLoaded(#morphTags));
+        self::assertTrue($tag->relationLoaded(#taggedPosts));
         self::assertSame(
             $tag->id,
-            C\firstx($post->getRelation(Models\RelPostRelations::morphTags))
+            C\firstx($post->getRelation(#morphTags))
                 ->id,
         );
         self::assertSame(
             $post->id,
-            C\firstx($tag->getRelation(Models\RelTagRelations::taggedPosts))
+            C\firstx($tag->getRelation(#taggedPosts))
                 ->id,
         );
     }

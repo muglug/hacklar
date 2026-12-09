@@ -8,11 +8,13 @@ enum class DbtRoUserRelations: Hacklar\NamedRelation<DbtRoUser> {
         DbtRoUser,
         DbtRoPostFields,
         DbtRoPost,
+        DbtRoPostRelations,
         vec<DbtRoPost>,
     > posts = new Hacklar\AggregateRelationLabel<
         DbtRoUser,
         DbtRoPostFields,
         DbtRoPost,
+        DbtRoPostRelations,
         vec<DbtRoPost>,
     >(
         'posts',
@@ -26,11 +28,11 @@ enum class DbtRoUserRelations: Hacklar\NamedRelation<DbtRoUser> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==>
             \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as DbtRoPost),
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
         ($db)[defaults] ==> DbtRoPost::query($db),
         'id',
         'user_id',
@@ -39,11 +41,13 @@ enum class DbtRoUserRelations: Hacklar\NamedRelation<DbtRoUser> {
         DbtRoUser,
         DbtRoCommentFields,
         DbtRoComment,
+        DbtRoCommentRelations,
         vec<DbtRoComment>,
     > comments = new Hacklar\AggregateRelationLabel<
         DbtRoUser,
         DbtRoCommentFields,
         DbtRoComment,
+        DbtRoCommentRelations,
         vec<DbtRoComment>,
     >(
         'comments',
@@ -57,11 +61,11 @@ enum class DbtRoUserRelations: Hacklar\NamedRelation<DbtRoUser> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==>
             \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as DbtRoComment),
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
         ($db)[defaults] ==> DbtRoComment::query($db),
         'id',
         'user_id',
@@ -70,11 +74,13 @@ enum class DbtRoUserRelations: Hacklar\NamedRelation<DbtRoUser> {
         DbtRoUser,
         DbtRoRoleFields,
         DbtRoRole,
+        DbtRoRoleRelations,
         vec<DbtRoRole>,
     > roles = new Hacklar\AggregateRelationLabel<
         DbtRoUser,
         DbtRoRoleFields,
         DbtRoRole,
+        DbtRoRoleRelations,
         vec<DbtRoRole>,
     >(
         'roles',
@@ -88,11 +94,11 @@ enum class DbtRoUserRelations: Hacklar\NamedRelation<DbtRoUser> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==>
             \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as DbtRoRole),
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
         ($db)[defaults] ==> DbtRoRole::query($db),
         'id',
         'id',

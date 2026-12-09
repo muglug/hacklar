@@ -9,7 +9,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtMcComment extends \Illuminate\Database\Eloquent\Model<DbtMcCommentFields, DbtMcCommentInsert, DbtMcCommentUpdate, DbtMcComment> {
+class DbtMcComment extends \Illuminate\Database\Eloquent\Model<DbtMcCommentFields, DbtMcCommentInsert, DbtMcCommentUpdate, DbtMcComment, DbtMcCommentRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtMcComment>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -131,6 +131,7 @@ class DbtMcComment extends \Illuminate\Database\Eloquent\Model<DbtMcCommentField
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtMcCommentFields,
             DbtMcComment,
+            DbtMcCommentRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -140,6 +141,7 @@ class DbtMcComment extends \Illuminate\Database\Eloquent\Model<DbtMcCommentField
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtMcCommentFields,
             DbtMcComment,
+            DbtMcCommentRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -150,6 +152,7 @@ class DbtMcComment extends \Illuminate\Database\Eloquent\Model<DbtMcCommentField
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtMcCommentFields,
             DbtMcComment,
+            DbtMcCommentRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -171,6 +174,7 @@ class DbtMcComment extends \Illuminate\Database\Eloquent\Model<DbtMcCommentField
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtMcCommentFields,
             DbtMcComment,
+            DbtMcCommentRelations,
         > $scope,
     ): DbtMcCommentQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -553,6 +557,7 @@ class DbtMcComment extends \Illuminate\Database\Eloquent\Model<DbtMcCommentField
         ?\Illuminate\Database\Eloquent\Relations\MorphTo<
             DbtMcCommentFields,
             DbtMcComment,
+            DbtMcCommentRelations,
             DbtMcCommentQuery,
             int,
             DbtMcCommentCommentable,
@@ -618,6 +623,7 @@ class DbtMcComment extends \Illuminate\Database\Eloquent\Model<DbtMcCommentField
     ): \Illuminate\Database\Eloquent\Relations\MorphTo<
         DbtMcCommentFields,
         DbtMcComment,
+        DbtMcCommentRelations,
         DbtMcCommentQuery,
         int,
         DbtMcCommentCommentable,
@@ -656,10 +662,7 @@ class DbtMcComment extends \Illuminate\Database\Eloquent\Model<DbtMcCommentField
                 $relation,
             ),
             ($model, $target) ==> {
-                $model->setRelation(
-                    DbtMcCommentRelations::commentable,
-                    $target,
-                );
+                $model->setRelation(#commentable, $target);
             },
             $type ==>
                 self::createCommentableModel($this->getConnection(), $type),
@@ -700,7 +703,7 @@ class DbtMcComment extends \Illuminate\Database\Eloquent\Model<DbtMcCommentField
         list($type, $id) = self::commentableKeys($target);
         $this->setAttribute(#commentable_type, $type);
         $this->setAttribute(#commentable_id, $id);
-        $this->setRelation(DbtMcCommentRelations::commentable, $target);
+        $this->setRelation(#commentable, $target);
     }
 
     public static async function loadCommentable(
@@ -728,6 +731,7 @@ class DbtMcComment extends \Illuminate\Database\Eloquent\Model<DbtMcCommentField
         ?\Illuminate\Database\Eloquent\Relations\MorphTo<
             DbtMcCommentFields,
             DbtMcComment,
+            DbtMcCommentRelations,
             DbtMcCommentQuery,
             int,
             DbtMcCommentCommentable,
@@ -892,6 +896,13 @@ class DbtMcComment extends \Illuminate\Database\Eloquent\Model<DbtMcCommentField
     <<__Override>>
     protected function modelForRelations(): DbtMcComment {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtMcCommentRelations, T> $label,
+    ): T {
+        return DbtMcCommentRelations::valueOf($label);
     }
 
     <<__Override>>

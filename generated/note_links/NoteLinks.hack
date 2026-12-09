@@ -8,7 +8,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\Table('note_links'),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class NoteLinks extends \Illuminate\Database\Eloquent\Relations\MorphPivot<NoteLinksFields, NoteLinksInsert, nothing, NoteLinks> {
+class NoteLinks extends \Illuminate\Database\Eloquent\Relations\MorphPivot<NoteLinksFields, NoteLinksInsert, nothing, NoteLinks, NoteLinksRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<NoteLinks>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -112,13 +112,21 @@ class NoteLinks extends \Illuminate\Database\Eloquent\Relations\MorphPivot<NoteL
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<NoteLinksFields, NoteLinks>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            NoteLinksFields,
+            NoteLinks,
+            NoteLinksRelations,
+        >,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<NoteLinksFields, NoteLinks>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            NoteLinksFields,
+            NoteLinks,
+            NoteLinksRelations,
+        >,
     >> {
         return static::$globalScopes;
     }
@@ -128,6 +136,7 @@ class NoteLinks extends \Illuminate\Database\Eloquent\Relations\MorphPivot<NoteL
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             NoteLinksFields,
             NoteLinks,
+            NoteLinksRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -146,8 +155,11 @@ class NoteLinks extends \Illuminate\Database\Eloquent\Relations\MorphPivot<NoteL
     }
 
     public function newQueryWithoutScope(
-        \Illuminate\Database\Eloquent\GlobalScopeKey<NoteLinksFields, NoteLinks>
-            $scope,
+        \Illuminate\Database\Eloquent\GlobalScopeKey<
+            NoteLinksFields,
+            NoteLinks,
+            NoteLinksRelations,
+        > $scope,
     ): NoteLinksQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
     }
@@ -480,5 +492,12 @@ class NoteLinks extends \Illuminate\Database\Eloquent\Relations\MorphPivot<NoteL
     <<__Override>>
     protected function modelForRelations(): NoteLinks {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<NoteLinksRelations, T> $label,
+    ): T {
+        return NoteLinksRelations::valueOf($label);
     }
 }

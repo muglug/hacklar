@@ -26,31 +26,21 @@ final class EloquentMorphToLazyEagerLoadingTest extends TestCase {
 
         $db->enableQueryLog();
         await $comments->load(
-            Models\DbtMoCommentRelations::commentable->constrain(shape(
+            Models\DbtMoComment::relation(#commentable)->constrain(shape(
                 'post' => (Models\DbtMoPostQuery $query) ==>
-                    $query->with(Models\DbtMoPostRelations::user),
+                    $query->with(#user),
             )),
         );
 
         self::assertCount(3, $db->getQueryLog());
+        self::assertTrue($models[0]->relationLoaded(#commentable));
         self::assertTrue(
-            $models[0]->relationLoaded(
-                Models\DbtMoCommentRelations::commentable,
-            ),
-        );
-        self::assertTrue(
-            morph_post(
-                $models[0]->getRelation(
-                    Models\DbtMoCommentRelations::commentable,
-                ),
-            )?->relationLoaded(Models\DbtMoPostRelations::user) ??
+            morph_post($models[0]->getRelation(#commentable))?->relationLoaded(
+                #user,
+            ) ??
                 false,
         );
-        self::assertTrue(
-            $models[1]->relationLoaded(
-                Models\DbtMoCommentRelations::commentable,
-            ),
-        );
+        self::assertTrue($models[1]->relationLoaded(#commentable));
     }
 }
 

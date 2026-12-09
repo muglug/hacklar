@@ -8,11 +8,13 @@ enum class DbtCommentRelations: Hacklar\NamedRelation<DbtComment> {
         DbtComment,
         DbtPostFields,
         DbtPost,
+        DbtPostRelations,
         ?DbtPost,
     > post = new Hacklar\AggregateRelationLabel<
         DbtComment,
         DbtPostFields,
         DbtPost,
+        DbtPostRelations,
         ?DbtPost,
     >(
         'post',
@@ -26,11 +28,11 @@ enum class DbtCommentRelations: Hacklar\NamedRelation<DbtComment> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==> $value as ?DbtPost,
         ($model, $relation)[defaults] ==> {
-            $related = $model->getRelation($relation);
+            $related = $model->relationValue($relation);
             return $related is null ? vec[] : vec[$related];
         },
         ($db)[defaults] ==> DbtPost::query($db),

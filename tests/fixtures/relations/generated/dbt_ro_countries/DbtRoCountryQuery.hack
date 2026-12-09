@@ -4,11 +4,15 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class DbtRoCountryQuery
-    extends
-        \Illuminate\Database\Eloquent\Builder<DbtRoCountryFields, DbtRoCountry>
+    extends \Illuminate\Database\Eloquent\Builder<
+        DbtRoCountryFields,
+        DbtRoCountry,
+        DbtRoCountryRelations,
+    >
     implements \HackCompat\Database\RowWrites<
         DbtRoCountryFields,
         DbtRoCountry,
+        DbtRoCountryRelations,
         DbtRoCountryInsert,
         DbtRoCountryUpdate,
     > {
@@ -66,6 +70,12 @@ final class DbtRoCountryQuery
         \HH\EnumClass\Label<DbtRoCountryFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtRoCountryFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtRoCountryRelations, T> $label,
+    ): T {
+        return DbtRoCountryRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

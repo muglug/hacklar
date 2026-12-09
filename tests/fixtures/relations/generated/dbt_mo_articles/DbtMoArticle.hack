@@ -11,7 +11,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtMoArticle extends \Illuminate\Database\Eloquent\Model<DbtMoArticleFields, DbtMoArticleInsert, DbtMoArticleUpdate, DbtMoArticle> {
+class DbtMoArticle extends \Illuminate\Database\Eloquent\Model<DbtMoArticleFields, DbtMoArticleInsert, DbtMoArticleUpdate, DbtMoArticle, DbtMoArticleRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtMoArticle>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -110,6 +110,7 @@ class DbtMoArticle extends \Illuminate\Database\Eloquent\Model<DbtMoArticleField
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtMoArticleFields,
             DbtMoArticle,
+            DbtMoArticleRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -119,6 +120,7 @@ class DbtMoArticle extends \Illuminate\Database\Eloquent\Model<DbtMoArticleField
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtMoArticleFields,
             DbtMoArticle,
+            DbtMoArticleRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -129,6 +131,7 @@ class DbtMoArticle extends \Illuminate\Database\Eloquent\Model<DbtMoArticleField
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtMoArticleFields,
             DbtMoArticle,
+            DbtMoArticleRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -150,6 +153,7 @@ class DbtMoArticle extends \Illuminate\Database\Eloquent\Model<DbtMoArticleField
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtMoArticleFields,
             DbtMoArticle,
+            DbtMoArticleRelations,
         > $scope,
     ): DbtMoArticleQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -482,5 +486,12 @@ class DbtMoArticle extends \Illuminate\Database\Eloquent\Model<DbtMoArticleField
     <<__Override>>
     protected function modelForRelations(): DbtMoArticle {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtMoArticleRelations, T> $label,
+    ): T {
+        return DbtMoArticleRelations::valueOf($label);
     }
 }

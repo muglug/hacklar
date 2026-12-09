@@ -427,14 +427,15 @@ final class DB extends Facade {
         return static::getFacadeRoot()->purge($name);
     }
 
-    public static function query<TFields, TInsert, TUpdate, TModel>(
+    public static function query<TFields, TInsert, TUpdate, TModel, TRelations>(
         class<\Illuminate\Database\Eloquent\Model<
             TFields,
             TInsert,
             TUpdate,
             TModel,
+            TRelations,
         >> $model,
-    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel, TRelations> {
         return static::getFacadeRoot()->connection()->writer()->query($model);
     }
 
@@ -667,15 +668,16 @@ final class DB extends Facade {
         return static::getFacadeRoot()->supportedDrivers();
     }
 
-    public static function table<TFields, TInsert, TUpdate, TModel>(
+    public static function table<TFields, TInsert, TUpdate, TModel, TRelations>(
         class<\Illuminate\Database\Eloquent\Model<
             TFields,
             TInsert,
             TUpdate,
             TModel,
+            TRelations,
         >> $model,
         ?string $as = null,
-    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel, TRelations> {
         return
             static::getFacadeRoot()->connection()->writer()->table($model, $as);
     }

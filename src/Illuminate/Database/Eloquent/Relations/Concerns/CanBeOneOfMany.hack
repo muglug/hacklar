@@ -9,14 +9,16 @@ use type HackCompat\{Scalar};
 trait CanBeOneOfMany<
     TFields,
     TModel,
+    TRelations,
     TParent,
-    TQuery as Builder<TFields, TModel>,
+    TQuery as Builder<TFields, TModel, TRelations>,
     TKey as ?arraykey,
     TCreate,
 > {
     require extends HasOneOrMany<
         TFields,
         TModel,
+        TRelations,
         TParent,
         TQuery,
         TKey,

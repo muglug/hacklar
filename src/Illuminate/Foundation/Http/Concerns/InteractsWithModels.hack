@@ -26,11 +26,11 @@ trait InteractsWithModels {
 
     // Retrieve the model identified by the given input.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public async function model<TFields, TModel>(
+    public async function model<TFields, TModel, TRelations>(
         string $key,
-        Builder<TFields, TModel> $query,
+        Builder<TFields, TModel, TRelations> $query,
         ?(function(
-            Builder<TFields, TModel>,
+            Builder<TFields, TModel, TRelations>,
         ): \Illuminate\Database\Query\Builder<TFields>) $callback = null,
     ): Awaitable<?TModel> {
         $id = $this->modelIdentifier($key);
@@ -43,11 +43,11 @@ trait InteractsWithModels {
     // Retrieve the model identified by the given input or throw a
     // ModelNotFoundException.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public async function modelOrFail<TFields, TModel>(
+    public async function modelOrFail<TFields, TModel, TRelations>(
         string $key,
-        Builder<TFields, TModel> $query,
+        Builder<TFields, TModel, TRelations> $query,
         ?(function(
-            Builder<TFields, TModel>,
+            Builder<TFields, TModel, TRelations>,
         ): \Illuminate\Database\Query\Builder<TFields>) $callback = null,
     ): Awaitable<TModel> {
         return await $this->newModelQuery($key, $query, $callback)
@@ -57,11 +57,11 @@ trait InteractsWithModels {
 
     // Retrieve the models identified by the given input.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public async function models<TFields, TModel>(
+    public async function models<TFields, TModel, TRelations>(
         string $key,
-        Builder<TFields, TModel> $query,
+        Builder<TFields, TModel, TRelations> $query,
         ?(function(
-            Builder<TFields, TModel>,
+            Builder<TFields, TModel, TRelations>,
         ): \Illuminate\Database\Query\Builder<TFields>) $callback = null,
     ): Awaitable<vec<TModel>> {
         $ids = $this->modelIdentifiers($key);
@@ -90,13 +90,13 @@ trait InteractsWithModels {
 
     // Create a model query for the given input key: the given query,
     // constrained by the callback in a nested where group.
-    protected function newModelQuery<TFields, TModel>(
+    protected function newModelQuery<TFields, TModel, TRelations>(
         string $key,
-        Builder<TFields, TModel> $query,
+        Builder<TFields, TModel, TRelations> $query,
         ?(function(
-            Builder<TFields, TModel>,
+            Builder<TFields, TModel, TRelations>,
         ): \Illuminate\Database\Query\Builder<TFields>) $callback = null,
-    ): Builder<TFields, TModel> {
+    ): Builder<TFields, TModel, TRelations> {
         return $callback is null ? $query : $query->whereNested($callback);
     }
 }

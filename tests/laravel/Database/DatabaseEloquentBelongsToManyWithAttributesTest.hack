@@ -112,6 +112,7 @@ class DatabaseEloquentBelongsToManyWithAttributesTest extends TestCase {
     ): \Illuminate\Database\Eloquent\Relations\BelongsToMany<
         Models\DbtWaTagFields,
         Models\DbtWaTag,
+        Models\DbtWaTagRelations,
         Models\DbtWaPost,
         Models\DbtWaTagQuery,
         int,
@@ -127,6 +128,7 @@ class DatabaseEloquentBelongsToManyWithAttributesTest extends TestCase {
     ): \Illuminate\Database\Eloquent\Relations\MorphToMany<
         Models\DbtWaTagFields,
         Models\DbtWaTag,
+        Models\DbtWaTagRelations,
         Models\DbtWaPost,
         Models\DbtWaTagQuery,
         int,

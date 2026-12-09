@@ -8,11 +8,13 @@ enum class DbtLmCommentRelations: Hacklar\NamedRelation<DbtLmComment> {
         DbtLmComment,
         DbtLmCommentFields,
         DbtLmComment,
+        DbtLmCommentRelations,
         ?DbtLmComment,
     > parent = new Hacklar\AggregateRelationLabel<
         DbtLmComment,
         DbtLmCommentFields,
         DbtLmComment,
+        DbtLmCommentRelations,
         ?DbtLmComment,
     >(
         'parent',
@@ -27,11 +29,11 @@ enum class DbtLmCommentRelations: Hacklar\NamedRelation<DbtLmComment> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==> $value as ?DbtLmComment,
         ($model, $relation)[defaults] ==> {
-            $related = $model->getRelation($relation);
+            $related = $model->relationValue($relation);
             return $related is null ? vec[] : vec[$related];
         },
         ($db)[defaults] ==> DbtLmComment::query($db),

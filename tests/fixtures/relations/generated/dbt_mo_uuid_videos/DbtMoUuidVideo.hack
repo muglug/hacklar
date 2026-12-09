@@ -11,7 +11,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtMoUuidVideo extends \Illuminate\Database\Eloquent\Model<DbtMoUuidVideoFields, DbtMoUuidVideoInsert, DbtMoUuidVideoUpdate, DbtMoUuidVideo> {
+class DbtMoUuidVideo extends \Illuminate\Database\Eloquent\Model<DbtMoUuidVideoFields, DbtMoUuidVideoInsert, DbtMoUuidVideoUpdate, DbtMoUuidVideo, DbtMoUuidVideoRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtMoUuidVideo>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -113,6 +113,7 @@ class DbtMoUuidVideo extends \Illuminate\Database\Eloquent\Model<DbtMoUuidVideoF
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtMoUuidVideoFields,
             DbtMoUuidVideo,
+            DbtMoUuidVideoRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -122,6 +123,7 @@ class DbtMoUuidVideo extends \Illuminate\Database\Eloquent\Model<DbtMoUuidVideoF
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtMoUuidVideoFields,
             DbtMoUuidVideo,
+            DbtMoUuidVideoRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -132,6 +134,7 @@ class DbtMoUuidVideo extends \Illuminate\Database\Eloquent\Model<DbtMoUuidVideoF
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtMoUuidVideoFields,
             DbtMoUuidVideo,
+            DbtMoUuidVideoRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -153,6 +156,7 @@ class DbtMoUuidVideo extends \Illuminate\Database\Eloquent\Model<DbtMoUuidVideoF
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtMoUuidVideoFields,
             DbtMoUuidVideo,
+            DbtMoUuidVideoRelations,
         > $scope,
     ): DbtMoUuidVideoQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -486,5 +490,12 @@ class DbtMoUuidVideo extends \Illuminate\Database\Eloquent\Model<DbtMoUuidVideoF
     <<__Override>>
     protected function modelForRelations(): DbtMoUuidVideo {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtMoUuidVideoRelations, T> $label,
+    ): T {
+        return DbtMoUuidVideoRelations::valueOf($label);
     }
 }

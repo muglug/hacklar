@@ -8,11 +8,13 @@ enum class RelUserRelations: Hacklar\NamedRelation<RelUser> {
         RelUser,
         RelPostFields,
         RelPost,
+        RelPostRelations,
         vec<RelPost>,
     > posts = new Hacklar\AggregateRelationLabel<
         RelUser,
         RelPostFields,
         RelPost,
+        RelPostRelations,
         vec<RelPost>,
     >(
         'posts',
@@ -26,11 +28,11 @@ enum class RelUserRelations: Hacklar\NamedRelation<RelUser> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==>
             \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as RelPost),
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
         ($db)[defaults] ==> RelPost::query($db),
         'id',
         'user_id',
@@ -39,11 +41,13 @@ enum class RelUserRelations: Hacklar\NamedRelation<RelUser> {
         RelUser,
         RelContractFields,
         RelContract,
+        RelContractRelations,
         ?RelContract,
     > contract = new Hacklar\AggregateRelationLabel<
         RelUser,
         RelContractFields,
         RelContract,
+        RelContractRelations,
         ?RelContract,
     >(
         'contract',
@@ -57,11 +61,11 @@ enum class RelUserRelations: Hacklar\NamedRelation<RelUser> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==> $value as ?RelContract,
         ($model, $relation)[defaults] ==> {
-            $related = $model->getRelation($relation);
+            $related = $model->relationValue($relation);
             return $related is null ? vec[] : vec[$related];
         },
         ($db)[defaults] ==> RelContract::query($db),

@@ -4,11 +4,16 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class DbtRoleQuery
-    extends \Illuminate\Database\Eloquent\Builder<DbtRoleFields, DbtRole>
+    extends \Illuminate\Database\Eloquent\Builder<
+        DbtRoleFields,
+        DbtRole,
+        DbtRoleRelations,
+    >
     implements
         \HackCompat\Database\RowWrites<
             DbtRoleFields,
             DbtRole,
+            DbtRoleRelations,
             DbtRoleInsert,
             DbtRoleUpdate,
         >,
@@ -64,6 +69,12 @@ final class DbtRoleQuery
         \HH\EnumClass\Label<DbtRoleFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtRoleFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtRoleRelations, T> $label,
+    ): T {
+        return DbtRoleRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

@@ -9,8 +9,8 @@ use type Illuminate\Database\Eloquent\Builder;
  * Port of laravel/framework tests/Integration/Database/EloquentWhereHasTest.php.
  *
  * Hack-forced differences:
- * - Relations are the generated typed labels (RelUserRelations::posts,
- *   RelPostRelations::tags) instead of names, and whereRelation() takes a
+ * - Relations are the generated typed labels (#posts,
+ *   #tags) instead of names, and whereRelation() takes a
  *   column label and value; Laravel's closure form of whereRelation() is
  *   whereHas(). The callback cases compare whereRelation() with whereHas()
  *   and its callback, where Laravel also compares a hand-built
@@ -32,9 +32,9 @@ final class EloquentWhereHasTest extends TestCase {
             vec[tuple('public', 1), tuple('private', 2)] as list($title, $id)
         ) {
             $whereRelation = Models\RelUser::query($db)
-                ->whereRelation(Models\RelUserRelations::posts, #title, $title);
+                ->whereRelation(#posts, #title, $title);
             $whereHas = Models\RelUser::query($db)->whereHas(
-                Models\RelUserRelations::posts,
+                #posts,
                 $query ==> $query->where(#title, $title),
             );
             self::assertSame($whereHas->toRawSql(), $whereRelation->toRawSql());
@@ -46,9 +46,9 @@ final class EloquentWhereHasTest extends TestCase {
     public async function testOrWhereRelationCallback(): Awaitable<void> {
         $db = await self::seeded();
         $orWhereRelation = Models\RelUser::query($db)
-            ->orWhereRelation(Models\RelUserRelations::posts, #title, 'public');
+            ->orWhereRelation(#posts, #title, 'public');
         $orWhereHas = Models\RelUser::query($db)->orWhereHas(
-            Models\RelUserRelations::posts,
+            #posts,
             $query ==> $query->where(#title, 'public'),
         );
         self::assertSame($orWhereHas->toRawSql(), $orWhereRelation->toRawSql());
@@ -58,13 +58,9 @@ final class EloquentWhereHasTest extends TestCase {
     public async function testWhereDoesntRelationCallback(): Awaitable<void> {
         $db = await self::seeded();
         $whereDoesntHaveRelation = Models\RelUser::query($db)
-            ->whereDoesntHaveRelation(
-                Models\RelUserRelations::posts,
-                #title,
-                'public',
-            );
+            ->whereDoesntHaveRelation(#posts, #title, 'public');
         $whereDoesntHave = Models\RelUser::query($db)->whereDoesntHave(
-            Models\RelUserRelations::posts,
+            #posts,
             $query ==> $query->where(#title, 'public'),
         );
         self::assertSame(
@@ -77,13 +73,9 @@ final class EloquentWhereHasTest extends TestCase {
     public async function testOrWhereDoesntRelationCallback(): Awaitable<void> {
         $db = await self::seeded();
         $orWhereDoesntHaveRelation = Models\RelUser::query($db)
-            ->orWhereDoesntHaveRelation(
-                Models\RelUserRelations::posts,
-                #title,
-                'private',
-            );
+            ->orWhereDoesntHaveRelation(#posts, #title, 'private');
         $orWhereDoesntHave = Models\RelUser::query($db)->orWhereDoesntHave(
-            Models\RelUserRelations::posts,
+            #posts,
             $query ==> $query->where(#title, 'private'),
         );
         self::assertSame(
@@ -98,11 +90,7 @@ final class EloquentWhereHasTest extends TestCase {
         self::assertSame(
             vec[1],
             await Models\RelUser::query($db)
-                ->whereRelation(
-                    Models\RelUserRelations::posts,
-                    #title,
-                    'public',
-                )
+                ->whereRelation(#posts, #title, 'public')
                 ->pluck(#id),
         );
     }
@@ -112,16 +100,8 @@ final class EloquentWhereHasTest extends TestCase {
         self::assertSame(
             vec[1, 2],
             await Models\RelUser::query($db)
-                ->whereRelation(
-                    Models\RelUserRelations::posts,
-                    #title,
-                    'public',
-                )
-                ->orWhereRelation(
-                    Models\RelUserRelations::posts,
-                    #title,
-                    'private',
-                )
+                ->whereRelation(#posts, #title, 'public')
+                ->orWhereRelation(#posts, #title, 'private')
                 ->orderBy(#id)
                 ->pluck(#id),
         );
@@ -133,12 +113,8 @@ final class EloquentWhereHasTest extends TestCase {
             vec[1],
             await Models\RelUser::query($db)
                 ->whereHas(
-                    Models\RelUserRelations::posts,
-                    $posts ==> $posts->whereRelation(
-                        Models\RelPostRelations::tags,
-                        #name,
-                        'test',
-                    ),
+                    #posts,
+                    $posts ==> $posts->whereRelation(#tags, #name, 'test'),
                 )
                 ->pluck(#id),
         );
@@ -149,11 +125,8 @@ final class EloquentWhereHasTest extends TestCase {
         self::assertSame(
             vec[1, 2],
             await Models\RelUser::query($db)
-                ->whereHas(Models\RelUserRelations::posts, self::tagged('test'))
-                ->orWhereHas(
-                    Models\RelUserRelations::posts,
-                    self::tagged('test2'),
-                )
+                ->whereHas(#posts, self::tagged('test'))
+                ->orWhereHas(#posts, self::tagged('test2'))
                 ->orderBy(#id)
                 ->pluck(#id),
         );
@@ -164,11 +137,7 @@ final class EloquentWhereHasTest extends TestCase {
         self::assertSame(
             vec[2],
             await Models\RelUser::query($db)
-                ->whereDoesntHaveRelation(
-                    Models\RelUserRelations::posts,
-                    #title,
-                    'public',
-                )
+                ->whereDoesntHaveRelation(#posts, #title, 'public')
                 ->pluck(#id),
         );
     }
@@ -178,16 +147,8 @@ final class EloquentWhereHasTest extends TestCase {
         self::assertSame(
             vec[1, 2],
             await Models\RelUser::query($db)
-                ->whereDoesntHaveRelation(
-                    Models\RelUserRelations::posts,
-                    #title,
-                    'public',
-                )
-                ->orWhereDoesntHaveRelation(
-                    Models\RelUserRelations::posts,
-                    #title,
-                    'private',
-                )
+                ->whereDoesntHaveRelation(#posts, #title, 'public')
+                ->orWhereDoesntHaveRelation(#posts, #title, 'private')
                 ->orderBy(#id)
                 ->pluck(#id),
         );
@@ -198,10 +159,7 @@ final class EloquentWhereHasTest extends TestCase {
         self::assertSame(
             vec[2],
             await Models\RelUser::query($db)
-                ->whereDoesntHave(
-                    Models\RelUserRelations::posts,
-                    self::tagged('test'),
-                )
+                ->whereDoesntHave(#posts, self::tagged('test'))
                 ->pluck(#id),
         );
     }
@@ -212,14 +170,8 @@ final class EloquentWhereHasTest extends TestCase {
         self::assertSame(
             vec[1, 2],
             await Models\RelUser::query($db)
-                ->whereDoesntHave(
-                    Models\RelUserRelations::posts,
-                    self::tagged('test'),
-                )
-                ->orWhereDoesntHave(
-                    Models\RelUserRelations::posts,
-                    self::tagged('test2'),
-                )
+                ->whereDoesntHave(#posts, self::tagged('test'))
+                ->orWhereDoesntHave(#posts, self::tagged('test2'))
                 ->orderBy(#id)
                 ->pluck(#id),
         );
@@ -228,17 +180,22 @@ final class EloquentWhereHasTest extends TestCase {
     public async function testWithCount(): Awaitable<void> {
         $db = await self::seeded();
         $users = await Models\RelUser::query($db)
-            ->whereHas(Models\RelUserRelations::posts)
-            ->withCount(Models\RelUserRelations::posts)
+            ->whereHas(#posts)
+            ->withCount(#posts)
             ->get();
         self::assertCount(2, $users);
     }
 
     private static function tagged(string $name): (function(
-        Builder<Models\RelPostFields, Models\RelPost>,
+        Builder<Models\RelPostFields, Models\RelPost, Models\RelPostRelations>,
     ): mixed) {
-        return (Builder<Models\RelPostFields, Models\RelPost> $posts) ==>
-            $posts->whereRelation(Models\RelPostRelations::tags, #name, $name);
+        return (
+            Builder<
+                Models\RelPostFields,
+                Models\RelPost,
+                Models\RelPostRelations,
+            > $posts,
+        ) ==> $posts->whereRelation(#tags, #name, $name);
     }
 
     private static async function seeded(): Awaitable<Connection> {

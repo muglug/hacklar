@@ -12,7 +12,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtUniqueComposite extends \Illuminate\Database\Eloquent\Model<DbtUniqueCompositeFields, DbtUniqueCompositeInsert, DbtUniqueCompositeUpdate, DbtUniqueComposite> {
+class DbtUniqueComposite extends \Illuminate\Database\Eloquent\Model<DbtUniqueCompositeFields, DbtUniqueCompositeInsert, DbtUniqueCompositeUpdate, DbtUniqueComposite, DbtUniqueCompositeRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtUniqueComposite>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -137,6 +137,7 @@ class DbtUniqueComposite extends \Illuminate\Database\Eloquent\Model<DbtUniqueCo
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtUniqueCompositeFields,
             DbtUniqueComposite,
+            DbtUniqueCompositeRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -146,6 +147,7 @@ class DbtUniqueComposite extends \Illuminate\Database\Eloquent\Model<DbtUniqueCo
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtUniqueCompositeFields,
             DbtUniqueComposite,
+            DbtUniqueCompositeRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -156,6 +158,7 @@ class DbtUniqueComposite extends \Illuminate\Database\Eloquent\Model<DbtUniqueCo
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtUniqueCompositeFields,
             DbtUniqueComposite,
+            DbtUniqueCompositeRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -177,6 +180,7 @@ class DbtUniqueComposite extends \Illuminate\Database\Eloquent\Model<DbtUniqueCo
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtUniqueCompositeFields,
             DbtUniqueComposite,
+            DbtUniqueCompositeRelations,
         > $scope,
     ): DbtUniqueCompositeQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -547,5 +551,12 @@ class DbtUniqueComposite extends \Illuminate\Database\Eloquent\Model<DbtUniqueCo
     <<__Override>>
     protected function modelForRelations(): DbtUniqueComposite {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtUniqueCompositeRelations, T> $label,
+    ): T {
+        return DbtUniqueCompositeRelations::valueOf($label);
     }
 }

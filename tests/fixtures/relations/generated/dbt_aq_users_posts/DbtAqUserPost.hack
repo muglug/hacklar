@@ -9,7 +9,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\Unguarded(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtAqUserPost extends \Illuminate\Database\Eloquent\Relations\Pivot<DbtAqUserPostFields, DbtAqUserPostInsert, DbtAqUserPostUpdate, DbtAqUserPost> {
+class DbtAqUserPost extends \Illuminate\Database\Eloquent\Relations\Pivot<DbtAqUserPostFields, DbtAqUserPostInsert, DbtAqUserPostUpdate, DbtAqUserPost, DbtAqUserPostRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtAqUserPost>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -151,6 +151,7 @@ class DbtAqUserPost extends \Illuminate\Database\Eloquent\Relations\Pivot<DbtAqU
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtAqUserPostFields,
             DbtAqUserPost,
+            DbtAqUserPostRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -160,6 +161,7 @@ class DbtAqUserPost extends \Illuminate\Database\Eloquent\Relations\Pivot<DbtAqU
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtAqUserPostFields,
             DbtAqUserPost,
+            DbtAqUserPostRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -170,6 +172,7 @@ class DbtAqUserPost extends \Illuminate\Database\Eloquent\Relations\Pivot<DbtAqU
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtAqUserPostFields,
             DbtAqUserPost,
+            DbtAqUserPostRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -191,6 +194,7 @@ class DbtAqUserPost extends \Illuminate\Database\Eloquent\Relations\Pivot<DbtAqU
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtAqUserPostFields,
             DbtAqUserPost,
+            DbtAqUserPostRelations,
         > $scope,
     ): DbtAqUserPostQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -583,5 +587,12 @@ class DbtAqUserPost extends \Illuminate\Database\Eloquent\Relations\Pivot<DbtAqU
     <<__Override>>
     protected function modelForRelations(): DbtAqUserPost {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtAqUserPostRelations, T> $label,
+    ): T {
+        return DbtAqUserPostRelations::valueOf($label);
     }
 }

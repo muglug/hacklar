@@ -8,7 +8,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\Table('rel_posts'),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class RelPost extends \Illuminate\Database\Eloquent\Model<RelPostFields, RelPostInsert, RelPostUpdate, RelPost> {
+class RelPost extends \Illuminate\Database\Eloquent\Model<RelPostFields, RelPostInsert, RelPostUpdate, RelPost, RelPostRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<RelPost>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -126,23 +126,32 @@ class RelPost extends \Illuminate\Database\Eloquent\Model<RelPostFields, RelPost
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<RelPostFields, RelPost>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            RelPostFields,
+            RelPost,
+            RelPostRelations,
+        >,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<RelPostFields, RelPost>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            RelPostFields,
+            RelPost,
+            RelPostRelations,
+        >,
     >> {
         return static::$globalScopes;
     }
 
     <<__Override>>
     public static function setAllGlobalScopes(
-        dict<string, dict<
-            string,
-            \Illuminate\Database\Eloquent\GlobalScope<RelPostFields, RelPost>,
-        >> $scopes,
+        dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
+            RelPostFields,
+            RelPost,
+            RelPostRelations,
+        >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
     }
@@ -160,8 +169,11 @@ class RelPost extends \Illuminate\Database\Eloquent\Model<RelPostFields, RelPost
     }
 
     public function newQueryWithoutScope(
-        \Illuminate\Database\Eloquent\GlobalScopeKey<RelPostFields, RelPost>
-            $scope,
+        \Illuminate\Database\Eloquent\GlobalScopeKey<
+            RelPostFields,
+            RelPost,
+            RelPostRelations,
+        > $scope,
     ): RelPostQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
     }
@@ -523,14 +535,28 @@ class RelPost extends \Illuminate\Database\Eloquent\Model<RelPostFields, RelPost
         return $this;
     }
 
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<RelPostRelations, T> $label,
+    ): T {
+        return RelPostRelations::valueOf($label);
+    }
+
     public function user(): \Illuminate\Database\Eloquent\Relations\BelongsTo<
         RelUserFields,
         RelUser,
+        RelUserRelations,
         RelPost,
         RelUserQuery,
         int,
     > {
-        return $this->belongsTo<RelUserFields, RelUser, RelUserQuery, int>(
+        return $this->belongsTo<
+            RelUserFields,
+            RelUser,
+            RelUserRelations,
+            RelUserQuery,
+            int,
+        >(
             RelUser::query($this->getConnection()),
             'user_id',
             RelUserFields::id,
@@ -544,7 +570,7 @@ class RelPost extends \Illuminate\Database\Eloquent\Model<RelPostFields, RelPost
                     'A required foreign key cannot be dissociated',
                 );
                 $this->setAttribute(#user_id, $owner->getAttribute(#id));
-                $this->setRelation(RelPostRelations::user, $owner);
+                $this->setRelation(#user, $owner);
             },
         );
     }
@@ -552,7 +578,8 @@ class RelPost extends \Illuminate\Database\Eloquent\Model<RelPostFields, RelPost
     public static async function loadUser(
         Hacklar\Executor $db,
         vec<RelPost> $parents,
-        ?Hacklar\EagerConstraint<RelUserFields, RelUser> $constraint = null,
+        ?Hacklar\EagerConstraint<RelUserFields, RelUser, RelUserRelations>
+            $constraint = null,
     ): Awaitable<dict<int, ?RelUser>> {
         $query = RelUser::query($db);
         if ($constraint is nonnull) $query = $query->callScope($constraint);
@@ -575,6 +602,7 @@ class RelPost extends \Illuminate\Database\Eloquent\Model<RelPostFields, RelPost
     ): \Illuminate\Database\Eloquent\Relations\BelongsToMany<
         RelTagFields,
         RelTag,
+        RelTagRelations,
         RelPost,
         RelTagQuery,
         int,
@@ -600,7 +628,8 @@ class RelPost extends \Illuminate\Database\Eloquent\Model<RelPostFields, RelPost
     public static async function loadTags(
         Hacklar\Executor $db,
         vec<RelPost> $parents,
-        ?Hacklar\EagerConstraint<RelTagFields, RelTag> $constraint = null,
+        ?Hacklar\EagerConstraint<RelTagFields, RelTag, RelTagRelations>
+            $constraint = null,
     ): Awaitable<dict<int, vec<RelTag>>> {
         $query = RelTag::query($db);
         if ($constraint is nonnull) $query = $query->callScope($constraint);
@@ -639,6 +668,7 @@ class RelPost extends \Illuminate\Database\Eloquent\Model<RelPostFields, RelPost
     ): \Illuminate\Database\Eloquent\Relations\MorphToMany<
         RelTagFields,
         RelTag,
+        RelTagRelations,
         RelPost,
         RelTagQuery,
         int,
@@ -667,7 +697,8 @@ class RelPost extends \Illuminate\Database\Eloquent\Model<RelPostFields, RelPost
     public static async function loadMorphTags(
         Hacklar\Executor $db,
         vec<RelPost> $parents,
-        ?Hacklar\EagerConstraint<RelTagFields, RelTag> $constraint = null,
+        ?Hacklar\EagerConstraint<RelTagFields, RelTag, RelTagRelations>
+            $constraint = null,
     ): Awaitable<dict<int, vec<RelTag>>> {
         $query = RelTag::query($db);
         if ($constraint is nonnull) $query = $query->callScope($constraint);

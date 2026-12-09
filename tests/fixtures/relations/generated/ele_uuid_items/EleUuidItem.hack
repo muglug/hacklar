@@ -8,7 +8,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\Table('ele_uuid_items'),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class EleUuidItem extends \Illuminate\Database\Eloquent\Model<EleUuidItemFields, EleUuidItemInsert, EleUuidItemUpdate, EleUuidItem> {
+class EleUuidItem extends \Illuminate\Database\Eloquent\Model<EleUuidItemFields, EleUuidItemInsert, EleUuidItemUpdate, EleUuidItem, EleUuidItemRelations> {
     use \Illuminate\Database\Eloquent\Concerns\HasUuids;
 
     use \Illuminate\Database\Eloquent\HasCollection<EleUuidItem>;
@@ -120,6 +120,7 @@ class EleUuidItem extends \Illuminate\Database\Eloquent\Model<EleUuidItemFields,
         \Illuminate\Database\Eloquent\GlobalScope<
             EleUuidItemFields,
             EleUuidItem,
+            EleUuidItemRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -129,6 +130,7 @@ class EleUuidItem extends \Illuminate\Database\Eloquent\Model<EleUuidItemFields,
         \Illuminate\Database\Eloquent\GlobalScope<
             EleUuidItemFields,
             EleUuidItem,
+            EleUuidItemRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -139,6 +141,7 @@ class EleUuidItem extends \Illuminate\Database\Eloquent\Model<EleUuidItemFields,
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             EleUuidItemFields,
             EleUuidItem,
+            EleUuidItemRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -160,6 +163,7 @@ class EleUuidItem extends \Illuminate\Database\Eloquent\Model<EleUuidItemFields,
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             EleUuidItemFields,
             EleUuidItem,
+            EleUuidItemRelations,
         > $scope,
     ): EleUuidItemQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -503,5 +507,12 @@ class EleUuidItem extends \Illuminate\Database\Eloquent\Model<EleUuidItemFields,
     <<__Override>>
     protected function modelForRelations(): EleUuidItem {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<EleUuidItemRelations, T> $label,
+    ): T {
+        return EleUuidItemRelations::valueOf($label);
     }
 }

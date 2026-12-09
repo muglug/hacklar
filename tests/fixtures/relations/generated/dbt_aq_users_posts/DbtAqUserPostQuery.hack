@@ -7,10 +7,12 @@ final class DbtAqUserPostQuery
     extends \Illuminate\Database\Eloquent\Builder<
         DbtAqUserPostFields,
         DbtAqUserPost,
+        DbtAqUserPostRelations,
     >
     implements \HackCompat\Database\RowWrites<
         DbtAqUserPostFields,
         DbtAqUserPost,
+        DbtAqUserPostRelations,
         DbtAqUserPostInsert,
         DbtAqUserPostUpdate,
     > {
@@ -70,6 +72,12 @@ final class DbtAqUserPostQuery
         \HH\EnumClass\Label<DbtAqUserPostFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtAqUserPostFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtAqUserPostRelations, T> $label,
+    ): T {
+        return DbtAqUserPostRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

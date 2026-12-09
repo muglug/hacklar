@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtAutoId extends \Illuminate\Database\Eloquent\Model<DbtAutoIdFields, DbtAutoIdInsert, DbtAutoIdUpdate, DbtAutoId> {
+class DbtAutoId extends \Illuminate\Database\Eloquent\Model<DbtAutoIdFields, DbtAutoIdInsert, DbtAutoIdUpdate, DbtAutoId, DbtAutoIdRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtAutoId>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -106,13 +106,21 @@ class DbtAutoId extends \Illuminate\Database\Eloquent\Model<DbtAutoIdFields, Dbt
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtAutoIdFields, DbtAutoId>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtAutoIdFields,
+            DbtAutoId,
+            DbtAutoIdRelations,
+        >,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtAutoIdFields, DbtAutoId>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtAutoIdFields,
+            DbtAutoId,
+            DbtAutoIdRelations,
+        >,
     >> {
         return static::$globalScopes;
     }
@@ -122,6 +130,7 @@ class DbtAutoId extends \Illuminate\Database\Eloquent\Model<DbtAutoIdFields, Dbt
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtAutoIdFields,
             DbtAutoId,
+            DbtAutoIdRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -140,8 +149,11 @@ class DbtAutoId extends \Illuminate\Database\Eloquent\Model<DbtAutoIdFields, Dbt
     }
 
     public function newQueryWithoutScope(
-        \Illuminate\Database\Eloquent\GlobalScopeKey<DbtAutoIdFields, DbtAutoId>
-            $scope,
+        \Illuminate\Database\Eloquent\GlobalScopeKey<
+            DbtAutoIdFields,
+            DbtAutoId,
+            DbtAutoIdRelations,
+        > $scope,
     ): DbtAutoIdQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
     }
@@ -482,5 +494,12 @@ class DbtAutoId extends \Illuminate\Database\Eloquent\Model<DbtAutoIdFields, Dbt
     <<__Override>>
     protected function modelForRelations(): DbtAutoId {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtAutoIdRelations, T> $label,
+    ): T {
+        return DbtAutoIdRelations::valueOf($label);
     }
 }

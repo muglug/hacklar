@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtExampleCredit extends \Illuminate\Database\Eloquent\Model<DbtExampleCreditFields, DbtExampleCreditInsert, DbtExampleCreditUpdate, DbtExampleCredit> {
+class DbtExampleCredit extends \Illuminate\Database\Eloquent\Model<DbtExampleCreditFields, DbtExampleCreditInsert, DbtExampleCreditUpdate, DbtExampleCredit, DbtExampleCreditRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtExampleCredit>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -135,6 +135,7 @@ class DbtExampleCredit extends \Illuminate\Database\Eloquent\Model<DbtExampleCre
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtExampleCreditFields,
             DbtExampleCredit,
+            DbtExampleCreditRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -144,6 +145,7 @@ class DbtExampleCredit extends \Illuminate\Database\Eloquent\Model<DbtExampleCre
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtExampleCreditFields,
             DbtExampleCredit,
+            DbtExampleCreditRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -154,6 +156,7 @@ class DbtExampleCredit extends \Illuminate\Database\Eloquent\Model<DbtExampleCre
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtExampleCreditFields,
             DbtExampleCredit,
+            DbtExampleCreditRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -175,6 +178,7 @@ class DbtExampleCredit extends \Illuminate\Database\Eloquent\Model<DbtExampleCre
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtExampleCreditFields,
             DbtExampleCredit,
+            DbtExampleCreditRelations,
         > $scope,
     ): DbtExampleCreditQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -541,5 +545,12 @@ class DbtExampleCredit extends \Illuminate\Database\Eloquent\Model<DbtExampleCre
     <<__Override>>
     protected function modelForRelations(): DbtExampleCredit {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtExampleCreditRelations, T> $label,
+    ): T {
+        return DbtExampleCreditRelations::valueOf($label);
     }
 }

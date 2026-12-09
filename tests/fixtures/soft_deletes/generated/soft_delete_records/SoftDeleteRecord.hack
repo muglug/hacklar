@@ -8,7 +8,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\Table('soft_delete_records'),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class SoftDeleteRecord extends \Illuminate\Database\Eloquent\Model<SoftDeleteRecordFields, SoftDeleteRecordInsert, SoftDeleteRecordUpdate, SoftDeleteRecord> {
+class SoftDeleteRecord extends \Illuminate\Database\Eloquent\Model<SoftDeleteRecordFields, SoftDeleteRecordInsert, SoftDeleteRecordUpdate, SoftDeleteRecord, SoftDeleteRecordRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<SoftDeleteRecord>;
 
     use \Illuminate\Database\Eloquent\SoftDeletes<
@@ -16,6 +16,7 @@ class SoftDeleteRecord extends \Illuminate\Database\Eloquent\Model<SoftDeleteRec
         SoftDeleteRecordInsert,
         SoftDeleteRecordUpdate,
         SoftDeleteRecord,
+        SoftDeleteRecordRelations,
     >;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -92,10 +93,12 @@ class SoftDeleteRecord extends \Illuminate\Database\Eloquent\Model<SoftDeleteRec
     ): \Illuminate\Database\Eloquent\SoftDeletingScope<
         SoftDeleteRecordFields,
         SoftDeleteRecord,
+        SoftDeleteRecordRelations,
     > {
         return new \Illuminate\Database\Eloquent\SoftDeletingScope<
             SoftDeleteRecordFields,
             SoftDeleteRecord,
+            SoftDeleteRecordRelations,
         >(#archived_at, $model ==> $model->softDeleteColumns());
     }
 
@@ -162,6 +165,7 @@ class SoftDeleteRecord extends \Illuminate\Database\Eloquent\Model<SoftDeleteRec
         \Illuminate\Database\Eloquent\GlobalScope<
             SoftDeleteRecordFields,
             SoftDeleteRecord,
+            SoftDeleteRecordRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -171,6 +175,7 @@ class SoftDeleteRecord extends \Illuminate\Database\Eloquent\Model<SoftDeleteRec
         \Illuminate\Database\Eloquent\GlobalScope<
             SoftDeleteRecordFields,
             SoftDeleteRecord,
+            SoftDeleteRecordRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -181,6 +186,7 @@ class SoftDeleteRecord extends \Illuminate\Database\Eloquent\Model<SoftDeleteRec
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             SoftDeleteRecordFields,
             SoftDeleteRecord,
+            SoftDeleteRecordRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -202,6 +208,7 @@ class SoftDeleteRecord extends \Illuminate\Database\Eloquent\Model<SoftDeleteRec
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             SoftDeleteRecordFields,
             SoftDeleteRecord,
+            SoftDeleteRecordRelations,
         > $scope,
     ): SoftDeleteRecordQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -589,5 +596,12 @@ class SoftDeleteRecord extends \Illuminate\Database\Eloquent\Model<SoftDeleteRec
     <<__Override>>
     protected function modelForRelations(): SoftDeleteRecord {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<SoftDeleteRecordRelations, T> $label,
+    ): T {
+        return SoftDeleteRecordRelations::valueOf($label);
     }
 }

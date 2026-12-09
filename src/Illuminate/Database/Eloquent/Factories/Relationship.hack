@@ -14,6 +14,7 @@ final class Relationship<
     TParent as EloquentModel,
     TRelatedFields,
     TChild as EloquentModel,
+    TChildRelations,
     TResult,
 > {
     public function __construct(
@@ -22,6 +23,7 @@ final class Relationship<
             TParent,
             TRelatedFields,
             TChild,
+            TChildRelations,
             TResult,
         > $relationship,
     ) {}

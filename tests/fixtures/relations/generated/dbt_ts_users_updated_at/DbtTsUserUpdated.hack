@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\Unguarded(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtTsUserUpdated extends \Illuminate\Database\Eloquent\Model<DbtTsUserUpdatedFields, DbtTsUserUpdatedInsert, DbtTsUserUpdatedUpdate, DbtTsUserUpdated> {
+class DbtTsUserUpdated extends \Illuminate\Database\Eloquent\Model<DbtTsUserUpdatedFields, DbtTsUserUpdatedInsert, DbtTsUserUpdatedUpdate, DbtTsUserUpdated, DbtTsUserUpdatedRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtTsUserUpdated>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -131,6 +131,7 @@ class DbtTsUserUpdated extends \Illuminate\Database\Eloquent\Model<DbtTsUserUpda
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtTsUserUpdatedFields,
             DbtTsUserUpdated,
+            DbtTsUserUpdatedRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -140,6 +141,7 @@ class DbtTsUserUpdated extends \Illuminate\Database\Eloquent\Model<DbtTsUserUpda
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtTsUserUpdatedFields,
             DbtTsUserUpdated,
+            DbtTsUserUpdatedRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -150,6 +152,7 @@ class DbtTsUserUpdated extends \Illuminate\Database\Eloquent\Model<DbtTsUserUpda
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtTsUserUpdatedFields,
             DbtTsUserUpdated,
+            DbtTsUserUpdatedRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -171,6 +174,7 @@ class DbtTsUserUpdated extends \Illuminate\Database\Eloquent\Model<DbtTsUserUpda
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtTsUserUpdatedFields,
             DbtTsUserUpdated,
+            DbtTsUserUpdatedRelations,
         > $scope,
     ): DbtTsUserUpdatedQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -540,5 +544,12 @@ class DbtTsUserUpdated extends \Illuminate\Database\Eloquent\Model<DbtTsUserUpda
     <<__Override>>
     protected function modelForRelations(): DbtTsUserUpdated {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtTsUserUpdatedRelations, T> $label,
+    ): T {
+        return DbtTsUserUpdatedRelations::valueOf($label);
     }
 }

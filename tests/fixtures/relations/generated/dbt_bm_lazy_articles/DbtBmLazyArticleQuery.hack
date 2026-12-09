@@ -7,10 +7,12 @@ final class DbtBmLazyArticleQuery
     extends \Illuminate\Database\Eloquent\Builder<
         DbtBmLazyArticleFields,
         DbtBmLazyArticle,
+        DbtBmLazyArticleRelations,
     >
     implements \HackCompat\Database\RowWrites<
         DbtBmLazyArticleFields,
         DbtBmLazyArticle,
+        DbtBmLazyArticleRelations,
         DbtBmLazyArticleInsert,
         DbtBmLazyArticleUpdate,
     > {
@@ -68,6 +70,12 @@ final class DbtBmLazyArticleQuery
         \HH\EnumClass\Label<DbtBmLazyArticleFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtBmLazyArticleFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtBmLazyArticleRelations, T> $label,
+    ): T {
+        return DbtBmLazyArticleRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

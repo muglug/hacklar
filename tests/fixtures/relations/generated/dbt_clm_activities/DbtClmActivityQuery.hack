@@ -7,10 +7,12 @@ final class DbtClmActivityQuery
     extends \Illuminate\Database\Eloquent\Builder<
         DbtClmActivityFields,
         DbtClmActivity,
+        DbtClmActivityRelations,
     >
     implements \HackCompat\Database\RowWrites<
         DbtClmActivityFields,
         DbtClmActivity,
+        DbtClmActivityRelations,
         DbtClmActivityInsert,
         DbtClmActivityUpdate,
     > {
@@ -68,6 +70,12 @@ final class DbtClmActivityQuery
         \HH\EnumClass\Label<DbtClmActivityFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtClmActivityFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtClmActivityRelations, T> $label,
+    ): T {
+        return DbtClmActivityRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

@@ -3,8 +3,8 @@ namespace Illuminate\Database\Eloquent\Relations;
 use namespace HH\Lib\Str;
 use type Hacklar\{Comparison, Sql};
 
-abstract class MorphPivot<TFields, TInsert, TUpdate, TModel>
-    extends Pivot<TFields, TInsert, TUpdate, TModel> {
+abstract class MorphPivot<TFields, TInsert, TUpdate, TModel, TRelations>
+    extends Pivot<TFields, TInsert, TUpdate, TModel, TRelations> {
     // The pivot column holding the morph type.
     protected string $morphType = '';
     // The morph alias stored in that column.

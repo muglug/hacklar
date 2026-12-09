@@ -9,7 +9,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\Unguarded(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtMoVideo extends \Illuminate\Database\Eloquent\Model<DbtMoVideoFields, DbtMoVideoInsert, DbtMoVideoUpdate, DbtMoVideo> {
+class DbtMoVideo extends \Illuminate\Database\Eloquent\Model<DbtMoVideoFields, DbtMoVideoInsert, DbtMoVideoUpdate, DbtMoVideo, DbtMoVideoRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtMoVideo>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -124,13 +124,21 @@ class DbtMoVideo extends \Illuminate\Database\Eloquent\Model<DbtMoVideoFields, D
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtMoVideoFields, DbtMoVideo>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtMoVideoFields,
+            DbtMoVideo,
+            DbtMoVideoRelations,
+        >,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtMoVideoFields, DbtMoVideo>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtMoVideoFields,
+            DbtMoVideo,
+            DbtMoVideoRelations,
+        >,
     >> {
         return static::$globalScopes;
     }
@@ -140,6 +148,7 @@ class DbtMoVideo extends \Illuminate\Database\Eloquent\Model<DbtMoVideoFields, D
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtMoVideoFields,
             DbtMoVideo,
+            DbtMoVideoRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -161,6 +170,7 @@ class DbtMoVideo extends \Illuminate\Database\Eloquent\Model<DbtMoVideoFields, D
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtMoVideoFields,
             DbtMoVideo,
+            DbtMoVideoRelations,
         > $scope,
     ): DbtMoVideoQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -535,9 +545,17 @@ class DbtMoVideo extends \Illuminate\Database\Eloquent\Model<DbtMoVideoFields, D
         return $this;
     }
 
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtMoVideoRelations, T> $label,
+    ): T {
+        return DbtMoVideoRelations::valueOf($label);
+    }
+
     public function views(): \Illuminate\Database\Eloquent\Relations\HasMany<
         DbtMoViewFields,
         DbtMoView,
+        DbtMoViewRelations,
         DbtMoVideo,
         DbtMoViewQuery,
         int,
@@ -546,6 +564,7 @@ class DbtMoVideo extends \Illuminate\Database\Eloquent\Model<DbtMoVideoFields, D
         return $this->hasMany<
             DbtMoViewFields,
             DbtMoView,
+            DbtMoViewRelations,
             DbtMoViewQuery,
             int,
             DbtMoViewVideoIdCreateAttributes,
@@ -577,7 +596,8 @@ class DbtMoVideo extends \Illuminate\Database\Eloquent\Model<DbtMoVideoFields, D
     public static async function loadViews(
         Hacklar\Executor $db,
         vec<DbtMoVideo> $parents,
-        ?Hacklar\EagerConstraint<DbtMoViewFields, DbtMoView> $constraint = null,
+        ?Hacklar\EagerConstraint<DbtMoViewFields, DbtMoView, DbtMoViewRelations>
+            $constraint = null,
     ): Awaitable<dict<int, vec<DbtMoView>>> {
         $query = DbtMoView::query($db);
         if ($constraint is nonnull)
@@ -641,6 +661,7 @@ class DbtMoVideo extends \Illuminate\Database\Eloquent\Model<DbtMoVideoFields, D
     ): \Illuminate\Database\Eloquent\Relations\MorphMany<
         DbtMoCommentFields,
         DbtMoComment,
+        DbtMoCommentRelations,
         DbtMoVideo,
         DbtMoCommentQuery,
         ?int,
@@ -649,6 +670,7 @@ class DbtMoVideo extends \Illuminate\Database\Eloquent\Model<DbtMoVideoFields, D
         return $this->morphMany<
             DbtMoCommentFields,
             DbtMoComment,
+            DbtMoCommentRelations,
             DbtMoCommentQuery,
             ?int,
             DbtMoCommentCommentableCreateAttributes,
@@ -683,8 +705,11 @@ class DbtMoVideo extends \Illuminate\Database\Eloquent\Model<DbtMoVideoFields, D
     public static async function loadComments(
         Hacklar\Executor $db,
         vec<DbtMoVideo> $parents,
-        ?Hacklar\EagerConstraint<DbtMoCommentFields, DbtMoComment> $constraint =
-            null,
+        ?Hacklar\EagerConstraint<
+            DbtMoCommentFields,
+            DbtMoComment,
+            DbtMoCommentRelations,
+        > $constraint = null,
     ): Awaitable<dict<int, vec<DbtMoComment>>> {
         $query = DbtMoComment::query($db);
         if ($constraint is nonnull)

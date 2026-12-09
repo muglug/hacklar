@@ -4,11 +4,15 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class DbtTcofChildQuery
-    extends
-        \Illuminate\Database\Eloquent\Builder<DbtTcofChildFields, DbtTcofChild>
+    extends \Illuminate\Database\Eloquent\Builder<
+        DbtTcofChildFields,
+        DbtTcofChild,
+        DbtTcofChildRelations,
+    >
     implements \HackCompat\Database\RowWrites<
         DbtTcofChildFields,
         DbtTcofChild,
+        DbtTcofChildRelations,
         DbtTcofChildInsert,
         DbtTcofChildUpdate,
     > {
@@ -68,6 +72,12 @@ final class DbtTcofChildQuery
         \HH\EnumClass\Label<DbtTcofChildFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtTcofChildFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtTcofChildRelations, T> $label,
+    ): T {
+        return DbtTcofChildRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

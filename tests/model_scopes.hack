@@ -13,7 +13,7 @@ use type Illuminate\Database\Eloquent\Attributes\{
 
 final class VisibleUserScope
     implements
-        Eloquent\Scope<Models\UsersFields, Models\Users>,
+        Eloquent\Scope<Models\UsersFields, Models\Users, Models\UsersRelations>,
         Hacklar\ModelScopeProvider {
     public static function registration(): Hacklar\ModelScopeRegistration {
         return Hacklar\ModelScopeRegistration::forModel<Models\Users>(
@@ -24,7 +24,11 @@ final class VisibleUserScope
     }
 
     public function apply(
-        Eloquent\Builder<Models\UsersFields, Models\Users> $builder,
+        Eloquent\Builder<
+            Models\UsersFields,
+            Models\Users,
+            Models\UsersRelations,
+        > $builder,
         Models\Users $model,
     ): void {
         invariant(
@@ -42,15 +46,28 @@ final class VisibleUserScope
 final class OtherScopedUser extends Models\Users {}
 
 final class ExtendingUserScope
-    implements Hacklar\ScopeExtension<Models\UsersFields, Models\Users> {
+    implements Hacklar\ScopeExtension<
+        Models\UsersFields,
+        Models\Users,
+        Models\UsersRelations,
+    > {
     public function __construct(
         private \HH\Lib\Ref<vec<string>> $trace,
-        private Hacklar\QueryMacro<Models\UsersFields, Models\Users, int, int>
-            $macro,
+        private Hacklar\QueryMacro<
+            Models\UsersFields,
+            Models\Users,
+            Models\UsersRelations,
+            int,
+            int,
+        > $macro,
     ) {}
 
     public function apply(
-        Eloquent\Builder<Models\UsersFields, Models\Users> $builder,
+        Eloquent\Builder<
+            Models\UsersFields,
+            Models\Users,
+            Models\UsersRelations,
+        > $builder,
         Models\Users $_model,
     ): void {
         $this->trace->value[] = 'apply';
@@ -58,8 +75,16 @@ final class ExtendingUserScope
     }
 
     public function extend(
-        Eloquent\Builder<Models\UsersFields, Models\Users> $builder,
-        Hacklar\ScopedUpdate<Models\UsersFields, Models\Users> $update,
+        Eloquent\Builder<
+            Models\UsersFields,
+            Models\Users,
+            Models\UsersRelations,
+        > $builder,
+        Hacklar\ScopedUpdate<
+            Models\UsersFields,
+            Models\Users,
+            Models\UsersRelations,
+        > $update,
     ): void {
         $this->trace->value[] = 'extend';
         $builder->macro(
@@ -78,7 +103,7 @@ final class ExtendingUserScope
 
 final class RecentUserScope
     implements
-        Eloquent\Scope<Models\UsersFields, Models\Users>,
+        Eloquent\Scope<Models\UsersFields, Models\Users, Models\UsersRelations>,
         Hacklar\ModelScopeProvider {
     public static int $registrations = 0;
 
@@ -92,7 +117,11 @@ final class RecentUserScope
     }
 
     public function apply(
-        Eloquent\Builder<Models\UsersFields, Models\Users> $builder,
+        Eloquent\Builder<
+            Models\UsersFields,
+            Models\Users,
+            Models\UsersRelations,
+        > $builder,
         Models\Users $_model,
     ): void {
         $builder->where(#id, 4, Hacklar\Comparison::LT);
@@ -101,7 +130,7 @@ final class RecentUserScope
 
 final class ContactableUserScope
     implements
-        Eloquent\Scope<Models\UsersFields, Models\Users>,
+        Eloquent\Scope<Models\UsersFields, Models\Users, Models\UsersRelations>,
         Hacklar\ModelScopeProvider {
     public static function registration(): Hacklar\ModelScopeRegistration {
         return Hacklar\ModelScopeRegistration::forModel<Models\Users>(
@@ -112,7 +141,11 @@ final class ContactableUserScope
     }
 
     public function apply(
-        Eloquent\Builder<Models\UsersFields, Models\Users> $builder,
+        Eloquent\Builder<
+            Models\UsersFields,
+            Models\Users,
+            Models\UsersRelations,
+        > $builder,
         Models\Users $_model,
     ): void {
         $builder->where(#bio, null, Hacklar\Comparison::NE);
@@ -281,6 +314,7 @@ async function extended_global_scope_operations(
     $macro = Hacklar\QueryMacro::make<
         Models\UsersFields,
         Models\Users,
+        Models\UsersRelations,
         int,
         int,
     >('countAfterId');
@@ -506,7 +540,6 @@ async function local_scope_reads(Hacklar\Executor $db): Awaitable<void> {
     );
 
     $name = 'Visible';
-    $posts = Models\UsersRelations::posts;
     $matches = await Models\Users::query($db)->scopes(
         $builder ==> $builder->whereIn(#id, vec[1, 3, 4]),
         $builder ==> {
@@ -518,15 +551,15 @@ async function local_scope_reads(Hacklar\Executor $db): Awaitable<void> {
             )
                 ->where(#bio, null, Hacklar\Comparison::NE);
         },
-        $builder ==> $builder->with($posts)
+        $builder ==> $builder->with(#posts)
             ->orderBy(#id, Hacklar\Direction::DESC)
             ->limit(2),
     )
         ->get();
     invariant(
         Vec\map($matches, $model ==> $model->id) === vec[4, 1] &&
-            $matches[0]->getRelation($posts)[0]->id === 10 &&
-            $matches[1]->getRelation($posts) === vec[],
+            $matches[0]->getRelation(#posts)[0]->id === 10 &&
+            $matches[1]->getRelation(#posts) === vec[],
         'Nested scopes group alternatives, capture typed arguments, and retain eager loading, ordering, and limits',
     );
 }
@@ -535,7 +568,11 @@ async function global_scope_reads(Hacklar\Executor $db): Awaitable<void> {
     $visible = new VisibleUserScope();
     $calls = new \HH\Lib\Ref(0);
     $contactable = (
-        Eloquent\Builder<Models\UsersFields, Models\Users> $builder,
+        Eloquent\Builder<
+            Models\UsersFields,
+            Models\Users,
+            Models\UsersRelations,
+        > $builder,
     ) ==> {
         $calls->value++;
         $builder->where(#bio, null, Hacklar\Comparison::NE);
@@ -672,7 +709,11 @@ async function global_scope_pagination(
     $scopes = Models\Users::getAllGlobalScopes();
     $sortCalls = new \HH\Lib\Ref(0);
     Models\Users::addGlobalScope('paging-order', (
-        Eloquent\Builder<Models\UsersFields, Models\Users> $builder,
+        Eloquent\Builder<
+            Models\UsersFields,
+            Models\Users,
+            Models\UsersRelations,
+        > $builder,
     ) ==> {
         $sortCalls->value++;
         $builder->orderBy(#id, Hacklar\Direction::DESC);

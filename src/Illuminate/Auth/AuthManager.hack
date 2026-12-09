@@ -100,18 +100,19 @@ final class AuthManager<<<__Enforceable>> reify TUser as nonnull>
     }
 
     // Create an instance of the Eloquent user provider.
-    protected function createEloquentProvider<TFields>(
+    protected function createEloquentProvider<TFields, TUserRelations>(
         Executor $connection,
         Hasher $hasher,
-        EloquentUserProviderConfig<TFields, TUser> $config,
-    ): EloquentUserProvider<TFields, TUser> {
+        EloquentUserProviderConfig<TFields, TUser, TUserRelations> $config,
+    ): EloquentUserProvider<TFields, TUser, TUserRelations> {
         return new EloquentUserProvider($connection, $hasher, $config);
     }
 
-    public function withEloquentProviders<TFields>(
+    public function withEloquentProviders<TFields, TUserRelations>(
         Executor $connection,
         Hasher $hasher,
-        dict<string, EloquentUserProviderConfig<TFields, TUser>> $providers,
+        dict<string, EloquentUserProviderConfig<TFields, TUser, TUserRelations>>
+            $providers,
         ?Dispatcher<SessionGuardEvent<TUser>> $events = null,
     ): this {
         foreach ($providers as $name => $_)

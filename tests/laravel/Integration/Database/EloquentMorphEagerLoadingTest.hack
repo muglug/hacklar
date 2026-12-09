@@ -25,37 +25,23 @@ final class EloquentMorphEagerLoadingTest extends TestCase {
     public async function testWithMorphLoading(): Awaitable<void> {
         $db = await self::seed();
         $comments = await Models\DbtMoComment::query($db)
-            ->with(self::commentableWithUser())
+            ->withEager(self::commentableWithUser())
             ->orderBy(#id)
             ->get();
 
         self::assertCount(2, $comments);
-        self::assertTrue(
-            $comments[0]->relationLoaded(
-                Models\DbtMoCommentRelations::commentable,
-            ),
-        );
-        $post = $comments[0]->getRelation(
-            Models\DbtMoCommentRelations::commentable,
-        );
+        self::assertTrue($comments[0]->relationLoaded(#commentable));
+        $post = $comments[0]->getRelation(#commentable);
         self::assertInstanceOf(
             Models\DbtMoCommentCommentablePost::class,
             $post,
         );
         invariant($post is Models\DbtMoCommentCommentablePost, 'post');
-        self::assertTrue(
-            $post->model->relationLoaded(Models\DbtMoPostRelations::user),
-        );
-        self::assertTrue(
-            $comments[1]->relationLoaded(
-                Models\DbtMoCommentRelations::commentable,
-            ),
-        );
+        self::assertTrue($post->model->relationLoaded(#user));
+        self::assertTrue($comments[1]->relationLoaded(#commentable));
         self::assertInstanceOf(
             Models\DbtMoCommentCommentableVideo::class,
-            $comments[1]->getRelation(
-                Models\DbtMoCommentRelations::commentable,
-            ),
+            $comments[1]->getRelation(#commentable),
         );
     }
 
@@ -63,30 +49,22 @@ final class EloquentMorphEagerLoadingTest extends TestCase {
     ): Awaitable<void> {
         $db = await self::seed();
         $comments = await Models\DbtMoComment::query($db)
-            ->with(self::commentableWithUser())
+            ->withEager(self::commentableWithUser())
             ->orderBy(#id)
             ->get();
 
-        self::assertTrue(
-            $comments[0]->relationLoaded(
-                Models\DbtMoCommentRelations::commentable,
-            ),
-        );
-        $post = $comments[0]->getRelation(
-            Models\DbtMoCommentRelations::commentable,
-        );
+        self::assertTrue($comments[0]->relationLoaded(#commentable));
+        $post = $comments[0]->getRelation(#commentable);
         invariant($post is Models\DbtMoCommentCommentablePost, 'post');
-        self::assertTrue(
-            $post->model->relationLoaded(Models\DbtMoPostRelations::user),
-        );
+        self::assertTrue($post->model->relationLoaded(#user));
     }
 
     public async function testMorphLoadingMixedWithTrashedRelations(
     ): Awaitable<void> {
         $db = await self::seed();
         $action = await Models\DbtMoAction::query($db)
-            ->with(
-                Models\DbtMoActionRelations::target->constrain(shape(
+            ->withEager(
+                Models\DbtMoAction::relation(#target)->constrain(shape(
                     'user' => (Models\DbtMoUserQuery $query) ==>
                         $query->withTrashed(),
                 )),
@@ -95,19 +73,15 @@ final class EloquentMorphEagerLoadingTest extends TestCase {
             ->get();
 
         self::assertCount(2, $action);
-        self::assertTrue(
-            $action[0]->relationLoaded(Models\DbtMoActionRelations::target),
-        );
+        self::assertTrue($action[0]->relationLoaded(#target));
         self::assertInstanceOf(
             Models\DbtMoActionTargetVideo::class,
-            $action[0]->getRelation(Models\DbtMoActionRelations::target),
+            $action[0]->getRelation(#target),
         );
-        self::assertTrue(
-            $action[1]->relationLoaded(Models\DbtMoActionRelations::target),
-        );
+        self::assertTrue($action[1]->relationLoaded(#target));
         self::assertInstanceOf(
             Models\DbtMoActionTargetUser::class,
-            $action[1]->getRelation(Models\DbtMoActionRelations::target),
+            $action[1]->getRelation(#target),
         );
     }
 
@@ -126,9 +100,9 @@ final class EloquentMorphEagerLoadingTest extends TestCase {
         // The model is already set by associate, not read from the database.
         self::assertInstanceOf(
             Models\DbtMoActionTargetUser::class,
-            $action->getRelation(Models\DbtMoActionRelations::target),
+            $action->getRelation(#target),
         );
-        $action->unsetRelation(Models\DbtMoActionRelations::target);
+        $action->unsetRelation(#target);
         self::assertInstanceOf(
             Models\DbtMoActionTargetUser::class,
             await $action->targetRelation()->withTrashed()->getResults(),
@@ -137,9 +111,8 @@ final class EloquentMorphEagerLoadingTest extends TestCase {
 
     private static function commentableWithUser(
     ): \Hacklar\EagerLoad<Models\DbtMoComment> {
-        return Models\DbtMoCommentRelations::commentable->constrain(shape(
-            'post' => (Models\DbtMoPostQuery $query) ==>
-                $query->with(Models\DbtMoPostRelations::user),
+        return Models\DbtMoComment::relation(#commentable)->constrain(shape(
+            'post' => (Models\DbtMoPostQuery $query) ==> $query->with(#user),
         ));
     }
 

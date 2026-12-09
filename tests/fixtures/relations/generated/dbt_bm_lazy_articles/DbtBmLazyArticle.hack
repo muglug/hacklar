@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtBmLazyArticle extends \Illuminate\Database\Eloquent\Model<DbtBmLazyArticleFields, DbtBmLazyArticleInsert, DbtBmLazyArticleUpdate, DbtBmLazyArticle> {
+class DbtBmLazyArticle extends \Illuminate\Database\Eloquent\Model<DbtBmLazyArticleFields, DbtBmLazyArticleInsert, DbtBmLazyArticleUpdate, DbtBmLazyArticle, DbtBmLazyArticleRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtBmLazyArticle>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -123,6 +123,7 @@ class DbtBmLazyArticle extends \Illuminate\Database\Eloquent\Model<DbtBmLazyArti
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtBmLazyArticleFields,
             DbtBmLazyArticle,
+            DbtBmLazyArticleRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -132,6 +133,7 @@ class DbtBmLazyArticle extends \Illuminate\Database\Eloquent\Model<DbtBmLazyArti
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtBmLazyArticleFields,
             DbtBmLazyArticle,
+            DbtBmLazyArticleRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -142,6 +144,7 @@ class DbtBmLazyArticle extends \Illuminate\Database\Eloquent\Model<DbtBmLazyArti
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtBmLazyArticleFields,
             DbtBmLazyArticle,
+            DbtBmLazyArticleRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -163,6 +166,7 @@ class DbtBmLazyArticle extends \Illuminate\Database\Eloquent\Model<DbtBmLazyArti
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtBmLazyArticleFields,
             DbtBmLazyArticle,
+            DbtBmLazyArticleRelations,
         > $scope,
     ): DbtBmLazyArticleQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -516,5 +520,12 @@ class DbtBmLazyArticle extends \Illuminate\Database\Eloquent\Model<DbtBmLazyArti
     <<__Override>>
     protected function modelForRelations(): DbtBmLazyArticle {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtBmLazyArticleRelations, T> $label,
+    ): T {
+        return DbtBmLazyArticleRelations::valueOf($label);
     }
 }

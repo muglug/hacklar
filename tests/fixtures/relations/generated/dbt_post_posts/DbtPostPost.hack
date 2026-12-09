@@ -9,7 +9,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtPostPost extends \Illuminate\Database\Eloquent\Relations\Pivot<DbtPostPostFields, DbtPostPostInsert, DbtPostPostUpdate, DbtPostPost> {
+class DbtPostPost extends \Illuminate\Database\Eloquent\Relations\Pivot<DbtPostPostFields, DbtPostPostInsert, DbtPostPostUpdate, DbtPostPost, DbtPostPostRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtPostPost>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -131,6 +131,7 @@ class DbtPostPost extends \Illuminate\Database\Eloquent\Relations\Pivot<DbtPostP
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtPostPostFields,
             DbtPostPost,
+            DbtPostPostRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -140,6 +141,7 @@ class DbtPostPost extends \Illuminate\Database\Eloquent\Relations\Pivot<DbtPostP
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtPostPostFields,
             DbtPostPost,
+            DbtPostPostRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -150,6 +152,7 @@ class DbtPostPost extends \Illuminate\Database\Eloquent\Relations\Pivot<DbtPostP
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtPostPostFields,
             DbtPostPost,
+            DbtPostPostRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -171,6 +174,7 @@ class DbtPostPost extends \Illuminate\Database\Eloquent\Relations\Pivot<DbtPostP
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtPostPostFields,
             DbtPostPost,
+            DbtPostPostRelations,
         > $scope,
     ): DbtPostPostQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -540,5 +544,12 @@ class DbtPostPost extends \Illuminate\Database\Eloquent\Relations\Pivot<DbtPostP
     <<__Override>>
     protected function modelForRelations(): DbtPostPost {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtPostPostRelations, T> $label,
+    ): T {
+        return DbtPostPostRelations::valueOf($label);
     }
 }

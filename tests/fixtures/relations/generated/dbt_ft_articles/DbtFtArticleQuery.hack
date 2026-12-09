@@ -4,11 +4,15 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class DbtFtArticleQuery
-    extends
-        \Illuminate\Database\Eloquent\Builder<DbtFtArticleFields, DbtFtArticle>
+    extends \Illuminate\Database\Eloquent\Builder<
+        DbtFtArticleFields,
+        DbtFtArticle,
+        DbtFtArticleRelations,
+    >
     implements \HackCompat\Database\RowWrites<
         DbtFtArticleFields,
         DbtFtArticle,
+        DbtFtArticleRelations,
         DbtFtArticleInsert,
         DbtFtArticleUpdate,
     > {
@@ -66,6 +70,12 @@ final class DbtFtArticleQuery
         \HH\EnumClass\Label<DbtFtArticleFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtFtArticleFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtFtArticleRelations, T> $label,
+    ): T {
+        return DbtFtArticleRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

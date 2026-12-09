@@ -4,10 +4,15 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class DbtEncCastQuery
-    extends \Illuminate\Database\Eloquent\Builder<DbtEncCastFields, DbtEncCast>
+    extends \Illuminate\Database\Eloquent\Builder<
+        DbtEncCastFields,
+        DbtEncCast,
+        DbtEncCastRelations,
+    >
     implements \HackCompat\Database\RowWrites<
         DbtEncCastFields,
         DbtEncCast,
+        DbtEncCastRelations,
         DbtEncCastInsert,
         DbtEncCastUpdate,
     > {
@@ -89,6 +94,12 @@ final class DbtEncCastQuery
         \HH\EnumClass\Label<DbtEncCastFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtEncCastFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtEncCastRelations, T> $label,
+    ): T {
+        return DbtEncCastRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

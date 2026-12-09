@@ -8,7 +8,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\Table('ele_soft_prunables'),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class EleSoftPrunable extends \Illuminate\Database\Eloquent\Model<EleSoftPrunableFields, EleSoftPrunableInsert, EleSoftPrunableUpdate, EleSoftPrunable> {
+class EleSoftPrunable extends \Illuminate\Database\Eloquent\Model<EleSoftPrunableFields, EleSoftPrunableInsert, EleSoftPrunableUpdate, EleSoftPrunable, EleSoftPrunableRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<EleSoftPrunable>;
 
     use \Illuminate\Database\Eloquent\SoftDeletes<
@@ -16,6 +16,7 @@ class EleSoftPrunable extends \Illuminate\Database\Eloquent\Model<EleSoftPrunabl
         EleSoftPrunableInsert,
         EleSoftPrunableUpdate,
         EleSoftPrunable,
+        EleSoftPrunableRelations,
     >;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -82,10 +83,12 @@ class EleSoftPrunable extends \Illuminate\Database\Eloquent\Model<EleSoftPrunabl
     ): \Illuminate\Database\Eloquent\SoftDeletingScope<
         EleSoftPrunableFields,
         EleSoftPrunable,
+        EleSoftPrunableRelations,
     > {
         return new \Illuminate\Database\Eloquent\SoftDeletingScope<
             EleSoftPrunableFields,
             EleSoftPrunable,
+            EleSoftPrunableRelations,
         >(#deleted_at, $model ==> $model->softDeleteColumns());
     }
 
@@ -154,6 +157,7 @@ class EleSoftPrunable extends \Illuminate\Database\Eloquent\Model<EleSoftPrunabl
         \Illuminate\Database\Eloquent\GlobalScope<
             EleSoftPrunableFields,
             EleSoftPrunable,
+            EleSoftPrunableRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -163,6 +167,7 @@ class EleSoftPrunable extends \Illuminate\Database\Eloquent\Model<EleSoftPrunabl
         \Illuminate\Database\Eloquent\GlobalScope<
             EleSoftPrunableFields,
             EleSoftPrunable,
+            EleSoftPrunableRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -173,6 +178,7 @@ class EleSoftPrunable extends \Illuminate\Database\Eloquent\Model<EleSoftPrunabl
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             EleSoftPrunableFields,
             EleSoftPrunable,
+            EleSoftPrunableRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -194,6 +200,7 @@ class EleSoftPrunable extends \Illuminate\Database\Eloquent\Model<EleSoftPrunabl
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             EleSoftPrunableFields,
             EleSoftPrunable,
+            EleSoftPrunableRelations,
         > $scope,
     ): EleSoftPrunableQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -565,5 +572,12 @@ class EleSoftPrunable extends \Illuminate\Database\Eloquent\Model<EleSoftPrunabl
     <<__Override>>
     protected function modelForRelations(): EleSoftPrunable {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<EleSoftPrunableRelations, T> $label,
+    ): T {
+        return EleSoftPrunableRelations::valueOf($label);
     }
 }

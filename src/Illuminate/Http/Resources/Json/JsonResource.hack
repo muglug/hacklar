@@ -169,7 +169,7 @@ abstract class JsonResource implements \JsonSerializable, Responsable {
                 \is_object($resource)
                     ? \get_class($resource)
                     : (string)\gettype($resource),
-                $resource is Model<_, _, _, _> ? $resource->getKey() : null,
+                $resource is Model<_, _, _, _, _> ? $resource->getKey() : null,
                 $error is nonnull ? $error[1] : 'Malformed JSON',
             );
         }

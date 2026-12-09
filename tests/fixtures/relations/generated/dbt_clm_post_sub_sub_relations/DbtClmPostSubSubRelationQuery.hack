@@ -7,10 +7,12 @@ final class DbtClmPostSubSubRelationQuery
     extends \Illuminate\Database\Eloquent\Builder<
         DbtClmPostSubSubRelationFields,
         DbtClmPostSubSubRelation,
+        DbtClmPostSubSubRelationRelations,
     >
     implements \HackCompat\Database\RowWrites<
         DbtClmPostSubSubRelationFields,
         DbtClmPostSubSubRelation,
+        DbtClmPostSubSubRelationRelations,
         DbtClmPostSubSubRelationInsert,
         DbtClmPostSubSubRelationUpdate,
     > {
@@ -70,6 +72,12 @@ final class DbtClmPostSubSubRelationQuery
             $key,
     ): Hacklar\NamedColumn {
         return DbtClmPostSubSubRelationFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtClmPostSubSubRelationRelations, T> $label,
+    ): T {
+        return DbtClmPostSubSubRelationRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

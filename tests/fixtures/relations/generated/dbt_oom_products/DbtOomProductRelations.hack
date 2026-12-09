@@ -8,11 +8,13 @@ enum class DbtOomProductRelations: Hacklar\NamedRelation<DbtOomProduct> {
         DbtOomProduct,
         DbtOomStateFields,
         DbtOomState,
+        DbtOomStateRelations,
         ?DbtOomState,
     > currentState = new Hacklar\AggregateRelationLabel<
         DbtOomProduct,
         DbtOomStateFields,
         DbtOomState,
+        DbtOomStateRelations,
         ?DbtOomState,
     >(
         'currentState',
@@ -30,11 +32,11 @@ enum class DbtOomProductRelations: Hacklar\NamedRelation<DbtOomProduct> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==> $value as ?DbtOomState,
         ($model, $relation)[defaults] ==> {
-            $related = $model->getRelation($relation);
+            $related = $model->relationValue($relation);
             return $related is null ? vec[] : vec[$related];
         },
         ($db)[defaults] ==> DbtOomState::query($db)
@@ -58,11 +60,13 @@ enum class DbtOomProductRelations: Hacklar\NamedRelation<DbtOomProduct> {
         DbtOomProduct,
         DbtOomStateFields,
         DbtOomState,
+        DbtOomStateRelations,
         vec<DbtOomState>,
     > states = new Hacklar\AggregateRelationLabel<
         DbtOomProduct,
         DbtOomStateFields,
         DbtOomState,
+        DbtOomStateRelations,
         vec<DbtOomState>,
     >(
         'states',
@@ -77,11 +81,11 @@ enum class DbtOomProductRelations: Hacklar\NamedRelation<DbtOomProduct> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==>
             \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as DbtOomState),
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
         ($db)[defaults] ==>
             DbtOomState::query($db)->where(#stateful_type, 'product'),
         'id',

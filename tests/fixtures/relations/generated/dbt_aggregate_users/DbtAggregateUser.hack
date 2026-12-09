@@ -12,7 +12,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtAggregateUser extends \Illuminate\Database\Eloquent\Model<DbtAggregateUserFields, DbtAggregateUserInsert, DbtAggregateUserUpdate, DbtAggregateUser> {
+class DbtAggregateUser extends \Illuminate\Database\Eloquent\Model<DbtAggregateUserFields, DbtAggregateUserInsert, DbtAggregateUserUpdate, DbtAggregateUser, DbtAggregateUserRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtAggregateUser>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -149,6 +149,7 @@ class DbtAggregateUser extends \Illuminate\Database\Eloquent\Model<DbtAggregateU
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtAggregateUserFields,
             DbtAggregateUser,
+            DbtAggregateUserRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -158,6 +159,7 @@ class DbtAggregateUser extends \Illuminate\Database\Eloquent\Model<DbtAggregateU
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtAggregateUserFields,
             DbtAggregateUser,
+            DbtAggregateUserRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -168,6 +170,7 @@ class DbtAggregateUser extends \Illuminate\Database\Eloquent\Model<DbtAggregateU
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtAggregateUserFields,
             DbtAggregateUser,
+            DbtAggregateUserRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -189,6 +192,7 @@ class DbtAggregateUser extends \Illuminate\Database\Eloquent\Model<DbtAggregateU
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtAggregateUserFields,
             DbtAggregateUser,
+            DbtAggregateUserRelations,
         > $scope,
     ): DbtAggregateUserQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -562,5 +566,12 @@ class DbtAggregateUser extends \Illuminate\Database\Eloquent\Model<DbtAggregateU
     <<__Override>>
     protected function modelForRelations(): DbtAggregateUser {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtAggregateUserRelations, T> $label,
+    ): T {
+        return DbtAggregateUserRelations::valueOf($label);
     }
 }

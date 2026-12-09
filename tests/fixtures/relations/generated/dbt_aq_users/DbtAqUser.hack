@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtAqUser extends \Illuminate\Database\Eloquent\Model<DbtAqUserFields, DbtAqUserInsert, DbtAqUserUpdate, DbtAqUser> {
+class DbtAqUser extends \Illuminate\Database\Eloquent\Model<DbtAqUserFields, DbtAqUserInsert, DbtAqUserUpdate, DbtAqUser, DbtAqUserRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtAqUser>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -117,13 +117,21 @@ class DbtAqUser extends \Illuminate\Database\Eloquent\Model<DbtAqUserFields, Dbt
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtAqUserFields, DbtAqUser>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtAqUserFields,
+            DbtAqUser,
+            DbtAqUserRelations,
+        >,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtAqUserFields, DbtAqUser>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtAqUserFields,
+            DbtAqUser,
+            DbtAqUserRelations,
+        >,
     >> {
         return static::$globalScopes;
     }
@@ -133,6 +141,7 @@ class DbtAqUser extends \Illuminate\Database\Eloquent\Model<DbtAqUserFields, Dbt
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtAqUserFields,
             DbtAqUser,
+            DbtAqUserRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -151,8 +160,11 @@ class DbtAqUser extends \Illuminate\Database\Eloquent\Model<DbtAqUserFields, Dbt
     }
 
     public function newQueryWithoutScope(
-        \Illuminate\Database\Eloquent\GlobalScopeKey<DbtAqUserFields, DbtAqUser>
-            $scope,
+        \Illuminate\Database\Eloquent\GlobalScopeKey<
+            DbtAqUserFields,
+            DbtAqUser,
+            DbtAqUserRelations,
+        > $scope,
     ): DbtAqUserQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
     }
@@ -505,10 +517,18 @@ class DbtAqUser extends \Illuminate\Database\Eloquent\Model<DbtAqUserFields, Dbt
         return $this;
     }
 
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtAqUserRelations, T> $label,
+    ): T {
+        return DbtAqUserRelations::valueOf($label);
+    }
+
     public function teamMates(
     ): \Illuminate\Database\Eloquent\Relations\HasManyThrough<
         DbtAqUserFields,
         DbtAqUser,
+        DbtAqUserRelations,
         DbtAqUser,
         DbtAqUserQuery,
         int,
@@ -526,7 +546,8 @@ class DbtAqUser extends \Illuminate\Database\Eloquent\Model<DbtAqUserFields, Dbt
     public static async function loadTeamMates(
         Hacklar\Executor $db,
         vec<DbtAqUser> $parents,
-        ?Hacklar\EagerConstraint<DbtAqUserFields, DbtAqUser> $constraint = null,
+        ?Hacklar\EagerConstraint<DbtAqUserFields, DbtAqUser, DbtAqUserRelations>
+            $constraint = null,
     ): Awaitable<dict<int, vec<DbtAqUser>>> {
         $query = DbtAqUser::query($db);
         if ($constraint is nonnull) $query = $query->callScope($constraint);
@@ -565,6 +586,7 @@ class DbtAqUser extends \Illuminate\Database\Eloquent\Model<DbtAqUserFields, Dbt
     ): \Illuminate\Database\Eloquent\Relations\BelongsToMany<
         DbtAqPostFields,
         DbtAqPost,
+        DbtAqPostRelations,
         DbtAqUser,
         DbtAqPostQuery,
         int,
@@ -590,7 +612,8 @@ class DbtAqUser extends \Illuminate\Database\Eloquent\Model<DbtAqUserFields, Dbt
     public static async function loadPosts(
         Hacklar\Executor $db,
         vec<DbtAqUser> $parents,
-        ?Hacklar\EagerConstraint<DbtAqPostFields, DbtAqPost> $constraint = null,
+        ?Hacklar\EagerConstraint<DbtAqPostFields, DbtAqPost, DbtAqPostRelations>
+            $constraint = null,
     ): Awaitable<dict<int, vec<DbtAqPost>>> {
         $query = DbtAqPost::query($db);
         if ($constraint is nonnull) $query = $query->callScope($constraint);

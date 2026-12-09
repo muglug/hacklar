@@ -52,7 +52,7 @@ def camel(name):
 
 def constraint_param(target_cls):
     """An eager loader's related query constraint, from a constrained with()."""
-    return f"?Hacklar\\EagerConstraint<{target_cls}Fields, {target_cls}> $constraint = null"
+    return f"?Hacklar\\EagerConstraint<{target_cls}Fields, {target_cls}, {target_cls}Relations> $constraint = null"
 
 
 def constrained_query(target_cls, partition=None):
@@ -298,7 +298,7 @@ def instance_api(cls, table, fields, columns, casts, pk, automatic, generated_ke
              "    parent::__construct($db);",
              *boots, "  }", "")
     if deleted_at:
-        scope_type = rf"\Illuminate\Database\Eloquent\SoftDeletingScope<{cls}Fields, {cls}>"
+        scope_type = rf"\Illuminate\Database\Eloquent\SoftDeletingScope<{cls}Fields, {cls}, {cls}Relations>"
         emit(f"  const string DELETED_AT = '{deleted_at}';", "",
              "  <<__Override>>", f"  protected static function newSoftDeletingScope(): {scope_type} {{",
              f"    return new {scope_type}(#{deleted_at}, $model ==> $model->softDeleteColumns());", "  }", "")
@@ -343,8 +343,8 @@ def instance_api(cls, table, fields, columns, casts, pk, automatic, generated_ke
          "    self::$eventListeners = $listeners;", "  }",
          "", "  <<__Override>>", f"  protected function modelForEvent(): {cls} {{",
          "    return $this;", "  }")
-    scope = rf"\Illuminate\Database\Eloquent\GlobalScope<{cls}Fields, {cls}>"
-    scope_key = rf"\Illuminate\Database\Eloquent\GlobalScopeKey<{cls}Fields, {cls}>"
+    scope = rf"\Illuminate\Database\Eloquent\GlobalScope<{cls}Fields, {cls}, {cls}Relations>"
+    scope_key = rf"\Illuminate\Database\Eloquent\GlobalScopeKey<{cls}Fields, {cls}, {cls}Relations>"
     registry = f"dict<string, dict<string, {scope}>>"
     emit("", f"  protected static {registry} $globalScopes = dict[];",
          "", "  <<__Override>>", f"  public static function getAllGlobalScopes(): {registry} {{",
@@ -683,8 +683,8 @@ def render(path):
         emit("/* HAKANA_IGNORE[MissingFinalOrAbstract] The schema names a custom builder that extends this query. */")
     # RowWrites carries the row shapes to relations, which cannot name
     # TQuery::TInsert; see bin/relation-forwarding.
-    rows = f"\\HackCompat\\Database\\RowWrites<{cls}Fields, {cls}, {cls + 'Insert' if insert else 'nothing'}, {cls + 'Update' if update else 'nothing'}>"
-    emit(("" if builder else "final ") + f"class {cls}Query extends \\Illuminate\\Database\\Eloquent\\Builder<{cls}Fields, {cls}>" +
+    rows = f"\\HackCompat\\Database\\RowWrites<{cls}Fields, {cls}, {cls}Relations, {cls + 'Insert' if insert else 'nothing'}, {cls + 'Update' if update else 'nothing'}>"
+    emit(("" if builder else "final ") + f"class {cls}Query extends \\Illuminate\\Database\\Eloquent\\Builder<{cls}Fields, {cls}, {cls}Relations>" +
          " implements " + rows + (", \\HackCompat\\Database\\SoftDeletingQuery" if deleted_at else "") + " {",
          f"  const string TABLE = '{table}';", f"  const vec<string> FIELDS = vec[{', '.join(map(repr, names))}];",
          f"  const vec<string> UPDATE_FIELDS = vec[{', '.join(map(repr, update_fields))}];",
@@ -713,6 +713,8 @@ def render(path):
          f"    return {cls}Fields::valueOf($key);", "  }", "",
          f"  protected function namedColumn(\\HH\\EnumClass\\Label<{cls}Fields, Hacklar\\NamedColumn> $key): Hacklar\\NamedColumn {{",
          f"    return {cls}Fields::valueOf($key);", "  }", "",
+         f"  public function relation<T>(\\HH\\EnumClass\\Label<{cls}Relations, T> $label): T {{",
+         f"    return {cls}Relations::valueOf($label);", "  }", "",
          f"  protected function newModelFromBuilder(\\HackCompat\\RawRow $row): Awaitable<{cls}> {{",
          "    return $this->model->newFromBuilder($row);", "  }", "",
          "  <<__Override>>",
@@ -874,7 +876,7 @@ def render(path):
     attributes = ["__ConsistentConstruct", *model_attributes(config, table, columns, timestamps)]
     emit(f"<<{', '.join(attributes)}>>",
          "/* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */",
-         f"class {cls} extends {model_base}<{cls}Fields, {insert_type}, {update_type}, {cls}> {{")
+         f"class {cls} extends {model_base}<{cls}Fields, {insert_type}, {update_type}, {cls}, {cls}Relations> {{")
     if generated_key:
         emit(f"  use \\Illuminate\\Database\\Eloquent\\Concerns\\{KEY_TRAITS[generated_key]};", "")
     collection = config.get("collection")
@@ -898,13 +900,13 @@ def render(path):
         emit("  <<__Override>>", "  public function readAt(): ?string {", "    return $this->read_at;", "  }", "",
              "  <<__Override>>", "  protected function setReadAt(?string $value): void {", "    $this->read_at = $value;", "  }", "")
     if deleted_at:
-        emit(rf"  use \Illuminate\Database\Eloquent\SoftDeletes<{cls}Fields, {insert_type}, {update_type}, {cls}>;", "")
+        emit(rf"  use \Illuminate\Database\Eloquent\SoftDeletes<{cls}Fields, {insert_type}, {update_type}, {cls}, {cls}Relations>;", "")
     broadcasts = config.get("broadcasts", False)
     if broadcasts not in (False, True, "after_commit"):
         raise ValueError('broadcasts must be true, false or "after_commit"')
     if broadcasts:
         trait = "BroadcastsEventsAfterCommit" if broadcasts == "after_commit" else "BroadcastsEvents"
-        emit(rf"  use \Illuminate\Database\Eloquent\{trait}<{cls}Fields, {insert_type}, {update_type}, {cls}>;", "")
+        emit(rf"  use \Illuminate\Database\Eloquent\{trait}<{cls}Fields, {insert_type}, {update_type}, {cls}, {cls}Relations>;", "")
     emit(*instance_api(cls, table, fields, columns, casts, pk, automatic, generated_key, encrypted, insert, update, skip,
                        timestamps, timestamp_fields, fillable, guarded, create_type, deleted_at, config.get("builder"),
                        bool(broadcasts)))
@@ -1017,7 +1019,7 @@ def render(path):
         can_update = update and {kind, key}.isdisjoint(instance_read_only)
         can_assign = insert or can_update
         relation_class = r"\Illuminate\Database\Eloquent\Relations\MorphTo"
-        relation_type = f"{relation_class}<{cls}Fields, {cls}, {cls}Query, {key_type}, {family}, {constraints}, {family}Counts>"
+        relation_type = f"{relation_class}<{cls}Fields, {cls}, {cls}Relations, {cls}Query, {key_type}, {family}, {constraints}, {family}Counts>"
         emit("", f"  public static function find{name}(Hacklar\\Executor $db, string $type, {key_type} $id): Awaitable<?{family}> {{",
              f"    return self::find{name}WithConstraints($db, $type, $id, vec[]);", "  }",
              "", f"  private static async function find{name}WithConstraints(Hacklar\\Executor $db, string $type, {key_type} $id, vec<{constraints}> $constraints,",
@@ -1047,7 +1049,7 @@ def render(path):
              f"      $target ==> $target is null ? tuple(null, null) : self::{method}TargetKeys($target),",
              f"      ($relation, $type, $id) ==> self::find{name}WithConstraints($this->getConnection(), $type, $id, $relation->getMorphableConstraints(), $relation),",
              f"      ($relation, $models) ==> self::load{name}Values($this->getConnection(), $models, $relation->getMorphableEagerLoadCounts(), $relation->getMorphableConstraints(), $relation),",
-             f"      ($model, $target) ==> {{ $model->setRelation({cls}Relations::{method}, $target); }},",
+             f"      ($model, $target) ==> {{ $model->setRelation(#{method}, $target); }},",
              f"      $type ==> self::create{name}Model($this->getConnection(), $type),",
              f"      $target ==> $this->assign{name}Target($target)," if can_assign else "      null,",
              f"      () ==> $this->assign{name}Target(null)," if nullable and can_assign else "      null,",
@@ -1068,7 +1070,7 @@ def render(path):
             emit(f"    list($type, $id) = self::{method}Keys($target);",
                  f"    $this->setAttribute(#{kind}, $type);",
                  f"    $this->setAttribute(#{key}, $id);",
-                 f"    $this->setRelation({cls}Relations::{method}, $target);", "  }")
+                 f"    $this->setRelation(#{method}, $target);", "  }")
         emit("", f"  public static async function load{name}(",
              f"    Hacklar\\Executor $db, vec<{cls}> $models, ?{constraints} $constraints = null,",
              "  ):",
@@ -1154,6 +1156,10 @@ def render(path):
     relation_labels = []
     relation_modes = {}
     emit("", "  <<__Override>>", f"  protected function modelForRelations(): {cls} {{ return $this; }}")
+    # Relations are addressed by their enum labels, as columns are.
+    emit("", "  <<__Override>>",
+         f"  public static function relation<T>(\\HH\\EnumClass\\Label<{cls}Relations, T> $label): T {{",
+         f"    return {cls}Relations::valueOf($label);", "  }")
     for mode in ("belongs_to", "has_many", "has_one", "has_one_of_many", "has_one_through", "has_many_through",
                  "belongs_to_many", "morph_one", "morph_many", "morph_to_many", "morphed_by_many"):
         for method, relation in config.get(mode, {}).items():
@@ -1235,7 +1241,7 @@ def render(path):
                 pivot_cls = ident(pivot_options.get("class_name", camel(pivot)))
                 target_key = other[foreign][0]
                 related = f"{target_cls}::query($this->getConnection())"
-                generics = f"{target_cls}Fields, {target_cls}, {cls}, {target_cls}Query, {target_key}"
+                generics = f"{target_cls}Fields, {target_cls}, {target_cls}Relations, {cls}, {target_cls}Query, {target_key}"
                 if through:
                     relation_class = "HasOneThrough" if one else "HasManyThrough"
                     builder = "hasOneThrough" if one else "hasManyThrough"
@@ -1309,13 +1315,13 @@ def render(path):
                 input_type = family + "CreateAttributes" if writable else "nothing"
                 relation_class = "MorphMany" if many else "MorphOne"
                 related_type = ("?" if nullable_foreign else "") + key_type
-                signature = f"\\Illuminate\\Database\\Eloquent\\Relations\\{relation_class}<{target_cls}Fields, {target_cls}, {cls}, {target_cls}Query, {related_type}, {input_type}>"
+                signature = f"\\Illuminate\\Database\\Eloquent\\Relations\\{relation_class}<{target_cls}Fields, {target_cls}, {target_cls}Relations, {cls}, {target_cls}Query, {related_type}, {input_type}>"
                 return_type = f"{target_cls}Query" if many else f"Awaitable<?{target_cls}>"
                 accessor = "getQuery" if many else "getResults"
                 emit("", f"  public function {method}(): {return_type} {{",
                      f"    return $this->{method}Relation()->{accessor}();", "  }",
                      "", f"  public function {method}Relation(): {signature} {{",
-                     f"    return $this->{camel(mode)[0].lower() + camel(mode)[1:]}<{target_cls}Fields, {target_cls}, {target_cls}Query, {related_type}, {input_type}>(",
+                     f"    return $this->{camel(mode)[0].lower() + camel(mode)[1:]}<{target_cls}Fields, {target_cls}, {target_cls}Relations, {target_cls}Query, {related_type}, {input_type}>(",
                      f"      {related}{order}, {target_cls}Fields::{foreign}, '{local}',",
                      f"      () ==> ($this->getAttributes()['{local}'] ?? null) is null ? null : $this->getAttribute(#{local}),",
                      f"      '{kind}', '{alias}',",
@@ -1336,12 +1342,12 @@ def render(path):
                 related_type = ("?" if nullable_foreign else "") + key_type
                 writable = not target_options.get("skip_insert", False)
                 create_type = f"{target_cls}{camel(foreign)}CreateAttributes" if writable else "nothing"
-                generics = f"{target_cls}Fields, {target_cls}, {cls}, {target_cls}Query, {related_type}"
+                generics = f"{target_cls}Fields, {target_cls}, {target_cls}Relations, {cls}, {target_cls}Query, {related_type}"
                 signature = f"{relation_type}<{generics}>" if belongs_to else f"{relation_type}<{generics}, {create_type}>"
                 constrained_keys = (f"'{local}', {target_cls}Fields::{foreign}, '{method}'" if belongs_to
                                     else f"{target_cls}Fields::{foreign}, '{local}'")
                 builder = relation_class[0].lower() + relation_class[1:]
-                builder_generics = f"{target_cls}Fields, {target_cls}, {target_cls}Query, {related_type}" + ("" if belongs_to else f", {create_type}")
+                builder_generics = f"{target_cls}Fields, {target_cls}, {target_cls}Relations, {target_cls}Query, {related_type}" + ("" if belongs_to else f", {create_type}")
                 end = f")->ofMany(#{order_key}, Hacklar\\Direction::{direction.upper()}, '{method}');" if one_of_many else ");"
                 owner_writes = [
                     "      $owner ==> {",
@@ -1349,7 +1355,7 @@ def render(path):
                         "        invariant($owner is nonnull, 'A required foreign key cannot be dissociated');",
                         f"        $this->setAttribute(#{local}, $owner->getAttribute(#{foreign}));",
                     ]),
-                    f"        $this->setRelation({cls}Relations::{method}, $owner);",
+                    f"        $this->setRelation(#{method}, $owner);",
                     "      },",
                 ]
                 writes = owner_writes if belongs_to else [
@@ -1453,9 +1459,9 @@ def render(path):
                for name, kind, target in infos),
              "    ];", "  }")
     emit("}", "")
+    lines = unit(cls + "Relations", "use namespace Hacklar;")
+    emit(f"enum class {cls}Relations: Hacklar\\NamedRelation<{cls}> {{")
     if relation_labels or morphs:
-        lines = unit(cls + "Relations", "use namespace Hacklar;")
-        emit(f"enum class {cls}Relations: Hacklar\\NamedRelation<{cls}> {{")
         for method, (_, _, targets) in morphs.items():
             family, name = cls + camel(method), camel(method)
             variants = [family + camel(alias) for alias, _, _, _ in targets]
@@ -1464,26 +1470,26 @@ def render(path):
                  f"    '{method}',",
                  f"    ($model)[defaults] ==> $model->{method}(),",
                  f"    ($db, $models, $counts, $constraints)[defaults] ==> {cls}::load{name}Values($db, $models, $counts, $constraints),",
-                 "    ($model, $relation, $value)[defaults] ==> { $model->setRelation($relation, $value); },",
+                 "    ($model, $relation, $value)[defaults] ==> { $model->cacheRelation($relation, $value); },",
                  "    $value ==> {",
                  "      if ($value is null) return null;",
                  *(f"      if ($value is {variant}) return $value;" for variant in variants[:-1]),
                  f"      return $value as {variants[-1]};",
                  "    },",
-                 "    ($model, $relation)[defaults] ==> $model->getRelation($relation),",
+                 "    ($model, $relation)[defaults] ==> $model->relationValue($relation),",
                  "  );")
         for method, target_cls, local, many, load, foreign, aggregate_query, pivot_shape in relation_labels:
             result = f"vec<{target_cls}>" if many else f"?{target_cls}"
             empty = "vec[]" if many else "null"
             decode = (f"\\HH\\Lib\\Vec\\map($value as vec<_>, $item ==> $item as {target_cls})"
                       if many else f"$value as {result}")
-            label = f"Hacklar\\AggregateRelationLabel<{cls}, {target_cls}Fields, {target_cls}, {result}>"
+            label = f"Hacklar\\AggregateRelationLabel<{cls}, {target_cls}Fields, {target_cls}, {target_cls}Relations, {result}>"
             if many:
-                cached = ["    ($model, $relation)[defaults] ==> $model->getRelation($relation),"]
+                cached = ["    ($model, $relation)[defaults] ==> $model->relationValue($relation),"]
             else:
                 cached = [
                     "    ($model, $relation)[defaults] ==> {",
-                    "      $related = $model->getRelation($relation);",
+                    "      $related = $model->relationValue($relation);",
                     "      return $related is null ? vec[] : vec[$related];",
                     "    },",
                 ]
@@ -1507,14 +1513,14 @@ def render(path):
                  f"        return $loaded[$model->getAttribute(#{local})" + (" as nonnull" if columns.get(local, "").startswith("?") else "") + f"] ?? {empty};",
                  "      });",
                  "    },",
-                 "    ($model, $relation, $value)[defaults] ==> { $model->setRelation($relation, $value); },",
+                 "    ($model, $relation, $value)[defaults] ==> { $model->cacheRelation($relation, $value); },",
                  f"    $value ==> {decode},",
                  *cached,
                  f"    ($db)[defaults] ==> {target_cls}::query($db){aggregate_query},",
                  f"    '{local}', '{foreign}',",
                  *([f"    {pivot_shape},"] if pivot_shape else []),
                  "  );")
-        emit("}")
+    emit("}")
     if config.get("record_events", False):
         if not (pk and insert and update):
             raise ValueError("record_events needs a writable model with a primary key")

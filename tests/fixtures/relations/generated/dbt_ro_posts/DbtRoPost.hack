@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtRoPost extends \Illuminate\Database\Eloquent\Model<DbtRoPostFields, DbtRoPostInsert, DbtRoPostUpdate, DbtRoPost> {
+class DbtRoPost extends \Illuminate\Database\Eloquent\Model<DbtRoPostFields, DbtRoPostInsert, DbtRoPostUpdate, DbtRoPost, DbtRoPostRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtRoPost>;
 
     use \Illuminate\Database\Eloquent\SoftDeletes<
@@ -18,6 +18,7 @@ class DbtRoPost extends \Illuminate\Database\Eloquent\Model<DbtRoPostFields, Dbt
         DbtRoPostInsert,
         DbtRoPostUpdate,
         DbtRoPost,
+        DbtRoPostRelations,
     >;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -95,10 +96,12 @@ class DbtRoPost extends \Illuminate\Database\Eloquent\Model<DbtRoPostFields, Dbt
     ): \Illuminate\Database\Eloquent\SoftDeletingScope<
         DbtRoPostFields,
         DbtRoPost,
+        DbtRoPostRelations,
     > {
         return new \Illuminate\Database\Eloquent\SoftDeletingScope<
             DbtRoPostFields,
             DbtRoPost,
+            DbtRoPostRelations,
         >(#deleted_at, $model ==> $model->softDeleteColumns());
     }
 
@@ -162,13 +165,21 @@ class DbtRoPost extends \Illuminate\Database\Eloquent\Model<DbtRoPostFields, Dbt
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtRoPostFields, DbtRoPost>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtRoPostFields,
+            DbtRoPost,
+            DbtRoPostRelations,
+        >,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtRoPostFields, DbtRoPost>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtRoPostFields,
+            DbtRoPost,
+            DbtRoPostRelations,
+        >,
     >> {
         return static::$globalScopes;
     }
@@ -178,6 +189,7 @@ class DbtRoPost extends \Illuminate\Database\Eloquent\Model<DbtRoPostFields, Dbt
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtRoPostFields,
             DbtRoPost,
+            DbtRoPostRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -196,8 +208,11 @@ class DbtRoPost extends \Illuminate\Database\Eloquent\Model<DbtRoPostFields, Dbt
     }
 
     public function newQueryWithoutScope(
-        \Illuminate\Database\Eloquent\GlobalScopeKey<DbtRoPostFields, DbtRoPost>
-            $scope,
+        \Illuminate\Database\Eloquent\GlobalScopeKey<
+            DbtRoPostFields,
+            DbtRoPost,
+            DbtRoPostRelations,
+        > $scope,
     ): DbtRoPostQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
     }
@@ -599,5 +614,12 @@ class DbtRoPost extends \Illuminate\Database\Eloquent\Model<DbtRoPostFields, Dbt
     <<__Override>>
     protected function modelForRelations(): DbtRoPost {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtRoPostRelations, T> $label,
+    ): T {
+        return DbtRoPostRelations::valueOf($label);
     }
 }

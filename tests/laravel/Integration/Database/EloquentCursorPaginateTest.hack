@@ -85,7 +85,7 @@ final class EloquentCursorPaginateTest extends TestCase {
         $db = await self::seedUsersAndPosts(3, 3);
 
         $query = Models\DbtCpUser::query($db)
-            ->has(Models\DbtCpUserRelations::posts);
+            ->has(#posts);
         self::assertCount(2, await (clone $query)->get());
         self::assertSame(2, await (clone $query)->count());
         self::assertCount(2, (await $query->cursorPaginate())->items());
@@ -95,7 +95,7 @@ final class EloquentCursorPaginateTest extends TestCase {
         $db = await self::seedUsersAndPosts(3, 3);
 
         $query = Models\DbtCpUser::query($db)->whereHas(
-            Models\DbtCpUserRelations::posts,
+            #posts,
             $q ==> $q->where(#title, 'Howdy'),
         );
         self::assertCount(1, await (clone $query)->get());
@@ -130,10 +130,7 @@ final class EloquentCursorPaginateTest extends TestCase {
 
         $query = Models\DbtCpUser::query($db)
             ->whereExists(self::postsOfUser($db))
-            ->whereHas(
-                Models\DbtCpUserRelations::posts,
-                $q ==> $q->where(#title, 'Howdy'),
-            )
+            ->whereHas(#posts, $q ==> $q->where(#title, 'Howdy'))
             ->where(#id, 5, \Hacklar\Comparison::LT)
             ->orderBy(#id);
         $clonedQuery = clone $query;

@@ -7,10 +7,12 @@ final class DbtRoRoleUserQuery
     extends \Illuminate\Database\Eloquent\Builder<
         DbtRoRoleUserFields,
         DbtRoRoleUser,
+        DbtRoRoleUserRelations,
     >
     implements \HackCompat\Database\RowWrites<
         DbtRoRoleUserFields,
         DbtRoRoleUser,
+        DbtRoRoleUserRelations,
         DbtRoRoleUserInsert,
         DbtRoRoleUserUpdate,
     > {
@@ -68,6 +70,12 @@ final class DbtRoRoleUserQuery
         \HH\EnumClass\Label<DbtRoRoleUserFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtRoRoleUserFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtRoRoleUserRelations, T> $label,
+    ): T {
+        return DbtRoRoleUserRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

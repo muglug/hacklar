@@ -8,11 +8,13 @@ enum class DbtTouchCommentRelations: Hacklar\NamedRelation<DbtTouchComment> {
         DbtTouchComment,
         DbtTouchPostFields,
         DbtTouchPost,
+        DbtTouchPostRelations,
         ?DbtTouchPost,
     > post = new Hacklar\AggregateRelationLabel<
         DbtTouchComment,
         DbtTouchPostFields,
         DbtTouchPost,
+        DbtTouchPostRelations,
         ?DbtTouchPost,
     >(
         'post',
@@ -27,11 +29,11 @@ enum class DbtTouchCommentRelations: Hacklar\NamedRelation<DbtTouchComment> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==> $value as ?DbtTouchPost,
         ($model, $relation)[defaults] ==> {
-            $related = $model->getRelation($relation);
+            $related = $model->relationValue($relation);
             return $related is null ? vec[] : vec[$related];
         },
         ($db)[defaults] ==> DbtTouchPost::query($db),

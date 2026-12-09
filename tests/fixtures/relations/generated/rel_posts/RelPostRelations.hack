@@ -8,11 +8,13 @@ enum class RelPostRelations: Hacklar\NamedRelation<RelPost> {
         RelPost,
         RelUserFields,
         RelUser,
+        RelUserRelations,
         ?RelUser,
     > user = new Hacklar\AggregateRelationLabel<
         RelPost,
         RelUserFields,
         RelUser,
+        RelUserRelations,
         ?RelUser,
     >(
         'user',
@@ -26,11 +28,11 @@ enum class RelPostRelations: Hacklar\NamedRelation<RelPost> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==> $value as ?RelUser,
         ($model, $relation)[defaults] ==> {
-            $related = $model->getRelation($relation);
+            $related = $model->relationValue($relation);
             return $related is null ? vec[] : vec[$related];
         },
         ($db)[defaults] ==> RelUser::query($db),
@@ -41,11 +43,13 @@ enum class RelPostRelations: Hacklar\NamedRelation<RelPost> {
         RelPost,
         RelTagFields,
         RelTag,
+        RelTagRelations,
         vec<RelTag>,
     > tags = new Hacklar\AggregateRelationLabel<
         RelPost,
         RelTagFields,
         RelTag,
+        RelTagRelations,
         vec<RelTag>,
     >(
         'tags',
@@ -59,10 +63,10 @@ enum class RelPostRelations: Hacklar\NamedRelation<RelPost> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==> \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as RelTag),
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
         ($db)[defaults] ==> RelTag::query($db),
         'id',
         'id',
@@ -76,11 +80,13 @@ enum class RelPostRelations: Hacklar\NamedRelation<RelPost> {
         RelPost,
         RelTagFields,
         RelTag,
+        RelTagRelations,
         vec<RelTag>,
     > morphTags = new Hacklar\AggregateRelationLabel<
         RelPost,
         RelTagFields,
         RelTag,
+        RelTagRelations,
         vec<RelTag>,
     >(
         'morphTags',
@@ -94,10 +100,10 @@ enum class RelPostRelations: Hacklar\NamedRelation<RelPost> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==> \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as RelTag),
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
         ($db)[defaults] ==> RelTag::query($db),
         'id',
         'id',

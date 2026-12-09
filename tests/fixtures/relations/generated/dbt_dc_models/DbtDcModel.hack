@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtDcModel extends \Illuminate\Database\Eloquent\Model<DbtDcModelFields, DbtDcModelInsert, DbtDcModelUpdate, DbtDcModel> {
+class DbtDcModel extends \Illuminate\Database\Eloquent\Model<DbtDcModelFields, DbtDcModelInsert, DbtDcModelUpdate, DbtDcModel, DbtDcModelRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtDcModel>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -140,13 +140,21 @@ class DbtDcModel extends \Illuminate\Database\Eloquent\Model<DbtDcModelFields, D
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtDcModelFields, DbtDcModel>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtDcModelFields,
+            DbtDcModel,
+            DbtDcModelRelations,
+        >,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtDcModelFields, DbtDcModel>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtDcModelFields,
+            DbtDcModel,
+            DbtDcModelRelations,
+        >,
     >> {
         return static::$globalScopes;
     }
@@ -156,6 +164,7 @@ class DbtDcModel extends \Illuminate\Database\Eloquent\Model<DbtDcModelFields, D
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtDcModelFields,
             DbtDcModel,
+            DbtDcModelRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -177,6 +186,7 @@ class DbtDcModel extends \Illuminate\Database\Eloquent\Model<DbtDcModelFields, D
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtDcModelFields,
             DbtDcModel,
+            DbtDcModelRelations,
         > $scope,
     ): DbtDcModelQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -556,5 +566,12 @@ class DbtDcModel extends \Illuminate\Database\Eloquent\Model<DbtDcModelFields, D
     <<__Override>>
     protected function modelForRelations(): DbtDcModel {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtDcModelRelations, T> $label,
+    ): T {
+        return DbtDcModelRelations::valueOf($label);
     }
 }

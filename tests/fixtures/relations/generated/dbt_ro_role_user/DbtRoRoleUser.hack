@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtRoRoleUser extends \Illuminate\Database\Eloquent\Relations\Pivot<DbtRoRoleUserFields, DbtRoRoleUserInsert, DbtRoRoleUserUpdate, DbtRoRoleUser> {
+class DbtRoRoleUser extends \Illuminate\Database\Eloquent\Relations\Pivot<DbtRoRoleUserFields, DbtRoRoleUserInsert, DbtRoRoleUserUpdate, DbtRoRoleUser, DbtRoRoleUserRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtRoRoleUser>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -133,6 +133,7 @@ class DbtRoRoleUser extends \Illuminate\Database\Eloquent\Relations\Pivot<DbtRoR
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtRoRoleUserFields,
             DbtRoRoleUser,
+            DbtRoRoleUserRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -142,6 +143,7 @@ class DbtRoRoleUser extends \Illuminate\Database\Eloquent\Relations\Pivot<DbtRoR
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtRoRoleUserFields,
             DbtRoRoleUser,
+            DbtRoRoleUserRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -152,6 +154,7 @@ class DbtRoRoleUser extends \Illuminate\Database\Eloquent\Relations\Pivot<DbtRoR
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtRoRoleUserFields,
             DbtRoRoleUser,
+            DbtRoRoleUserRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -173,6 +176,7 @@ class DbtRoRoleUser extends \Illuminate\Database\Eloquent\Relations\Pivot<DbtRoR
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtRoRoleUserFields,
             DbtRoRoleUser,
+            DbtRoRoleUserRelations,
         > $scope,
     ): DbtRoRoleUserQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -536,5 +540,12 @@ class DbtRoRoleUser extends \Illuminate\Database\Eloquent\Relations\Pivot<DbtRoR
     <<__Override>>
     protected function modelForRelations(): DbtRoRoleUser {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtRoRoleUserRelations, T> $label,
+    ): T {
+        return DbtRoRoleUserRelations::valueOf($label);
     }
 }

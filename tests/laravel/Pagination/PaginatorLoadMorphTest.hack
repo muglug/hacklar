@@ -25,29 +25,25 @@ final class PaginatorLoadMorphTest extends TestCase {
         self::assertSame(
             $p,
             await $p->loadMorph(
-                Models\NotesRelations::subject,
+                Models\Notes::relation(#subject),
                 Fixtures::post<>,
-                Models\PostsRelations::author,
+                Models\Posts::relation(#author),
             ),
         );
-        $post = Fixtures::post(
-            $p->items()[0]->getRelation(Models\NotesRelations::subject),
-        );
-        self::assertTrue(
-            $post?->relationLoaded(Models\PostsRelations::author) ?? false,
-        );
+        $post = Fixtures::post($p->items()[0]->getRelation(#subject));
+        self::assertTrue($post?->relationLoaded(#author) ?? false);
 
         self::assertSame(
             $p,
             await $p->loadMorphCount(
-                Models\NotesRelations::subject,
+                Models\Notes::relation(#subject),
                 Fixtures::post<>,
-                Models\PostsRelations::notes,
+                Models\Posts::relation(#notes),
             ),
         );
         self::assertSame(
             1,
-            $post?->getAggregate(Models\PostsRelations::notes->count()),
+            $post?->getAggregate(Models\Posts::relation(#notes)->count()),
         );
     }
 }

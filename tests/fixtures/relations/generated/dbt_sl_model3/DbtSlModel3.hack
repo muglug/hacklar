@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtSlModel3 extends \Illuminate\Database\Eloquent\Model<DbtSlModel3Fields, DbtSlModel3Insert, DbtSlModel3Update, DbtSlModel3> {
+class DbtSlModel3 extends \Illuminate\Database\Eloquent\Model<DbtSlModel3Fields, DbtSlModel3Insert, DbtSlModel3Update, DbtSlModel3, DbtSlModel3Relations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtSlModel3>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -120,6 +120,7 @@ class DbtSlModel3 extends \Illuminate\Database\Eloquent\Model<DbtSlModel3Fields,
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtSlModel3Fields,
             DbtSlModel3,
+            DbtSlModel3Relations,
         >,
     >> $globalScopes = dict[];
 
@@ -129,6 +130,7 @@ class DbtSlModel3 extends \Illuminate\Database\Eloquent\Model<DbtSlModel3Fields,
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtSlModel3Fields,
             DbtSlModel3,
+            DbtSlModel3Relations,
         >,
     >> {
         return static::$globalScopes;
@@ -139,6 +141,7 @@ class DbtSlModel3 extends \Illuminate\Database\Eloquent\Model<DbtSlModel3Fields,
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtSlModel3Fields,
             DbtSlModel3,
+            DbtSlModel3Relations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -160,6 +163,7 @@ class DbtSlModel3 extends \Illuminate\Database\Eloquent\Model<DbtSlModel3Fields,
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtSlModel3Fields,
             DbtSlModel3,
+            DbtSlModel3Relations,
         > $scope,
     ): DbtSlModel3Query {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -528,5 +532,12 @@ class DbtSlModel3 extends \Illuminate\Database\Eloquent\Model<DbtSlModel3Fields,
     <<__Override>>
     protected function modelForRelations(): DbtSlModel3 {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtSlModel3Relations, T> $label,
+    ): T {
+        return DbtSlModel3Relations::valueOf($label);
     }
 }

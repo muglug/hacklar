@@ -4,11 +4,15 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class DbtMdaImageQuery
-    extends
-        \Illuminate\Database\Eloquent\Builder<DbtMdaImageFields, DbtMdaImage>
+    extends \Illuminate\Database\Eloquent\Builder<
+        DbtMdaImageFields,
+        DbtMdaImage,
+        DbtMdaImageRelations,
+    >
     implements \HackCompat\Database\RowWrites<
         DbtMdaImageFields,
         DbtMdaImage,
+        DbtMdaImageRelations,
         DbtMdaImageInsert,
         DbtMdaImageUpdate,
     > {
@@ -66,6 +70,12 @@ final class DbtMdaImageQuery
         \HH\EnumClass\Label<DbtMdaImageFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtMdaImageFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtMdaImageRelations, T> $label,
+    ): T {
+        return DbtMdaImageRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

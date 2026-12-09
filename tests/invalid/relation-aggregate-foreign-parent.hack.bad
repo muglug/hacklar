@@ -4,6 +4,6 @@ use namespace App\Models;
 
 function invalid_relation_aggregate_owner(Hacklar\Executor $db): void {
     Models\Posts::query($db)->withAggregate(
-        Models\UsersRelations::posts->count(),
+        Models\Users::relation(#posts)->count(),
     );
 }

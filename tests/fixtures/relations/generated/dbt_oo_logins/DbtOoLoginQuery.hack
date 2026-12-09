@@ -4,10 +4,15 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class DbtOoLoginQuery
-    extends \Illuminate\Database\Eloquent\Builder<DbtOoLoginFields, DbtOoLogin>
+    extends \Illuminate\Database\Eloquent\Builder<
+        DbtOoLoginFields,
+        DbtOoLogin,
+        DbtOoLoginRelations,
+    >
     implements \HackCompat\Database\RowWrites<
         DbtOoLoginFields,
         DbtOoLogin,
+        DbtOoLoginRelations,
         DbtOoLoginInsert,
         DbtOoLoginUpdate,
     > {
@@ -65,6 +70,12 @@ final class DbtOoLoginQuery
         \HH\EnumClass\Label<DbtOoLoginFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtOoLoginFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtOoLoginRelations, T> $label,
+    ): T {
+        return DbtOoLoginRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

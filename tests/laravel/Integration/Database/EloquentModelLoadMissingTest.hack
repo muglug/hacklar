@@ -23,21 +23,21 @@ final class EloquentModelLoadMissingTest extends TestCase {
     public async function testLoadMissing(): Awaitable<void> {
         $db = await self::seed();
         $post = await Models\DbtLmPost::query($db)
-            ->with(Models\DbtLmPostRelations::comments)
+            ->with(#comments)
             ->firstOrFail();
 
         $db->enableQueryLog();
 
-        await $post->loadMissing(
-            Models\DbtLmPostRelations::comments->with(
-                Models\DbtLmCommentRelations::parent,
+        await $post->loadMissingEager(
+            Models\DbtLmPost::relation(#comments)->with(
+                Models\DbtLmComment::relation(#parent),
             ),
         );
 
         self::assertCount(1, $db->getQueryLog());
         self::assertTrue(
-            $post->getRelation(Models\DbtLmPostRelations::comments)[0]
-                ->relationLoaded(Models\DbtLmCommentRelations::parent),
+            $post->getRelation(#comments)[0]
+                ->relationLoaded(#parent),
         );
     }
 
@@ -50,8 +50,8 @@ final class EloquentModelLoadMissingTest extends TestCase {
         $db->enableQueryLog();
 
         await $posts->loadMissing(
-            Models\DbtLmPostRelations::firstComment->with(
-                Models\DbtLmCommentRelations::parent,
+            Models\DbtLmPost::relation(#firstComment)->with(
+                Models\DbtLmComment::relation(#parent),
             ),
         );
 

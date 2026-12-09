@@ -4,10 +4,15 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class DbtExampleQuery
-    extends \Illuminate\Database\Eloquent\Builder<DbtExampleFields, DbtExample>
+    extends \Illuminate\Database\Eloquent\Builder<
+        DbtExampleFields,
+        DbtExample,
+        DbtExampleRelations,
+    >
     implements \HackCompat\Database\RowWrites<
         DbtExampleFields,
         DbtExample,
+        DbtExampleRelations,
         DbtExampleInsert,
         DbtExampleUpdate,
     > {
@@ -67,6 +72,12 @@ final class DbtExampleQuery
         \HH\EnumClass\Label<DbtExampleFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtExampleFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtExampleRelations, T> $label,
+    ): T {
+        return DbtExampleRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

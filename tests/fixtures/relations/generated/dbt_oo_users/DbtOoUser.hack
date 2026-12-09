@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtOoUser extends \Illuminate\Database\Eloquent\Model<DbtOoUserFields, DbtOoUserInsert, DbtOoUserUpdate, DbtOoUser> {
+class DbtOoUser extends \Illuminate\Database\Eloquent\Model<DbtOoUserFields, DbtOoUserInsert, DbtOoUserUpdate, DbtOoUser, DbtOoUserRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtOoUser>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -106,13 +106,21 @@ class DbtOoUser extends \Illuminate\Database\Eloquent\Model<DbtOoUserFields, Dbt
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtOoUserFields, DbtOoUser>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtOoUserFields,
+            DbtOoUser,
+            DbtOoUserRelations,
+        >,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtOoUserFields, DbtOoUser>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtOoUserFields,
+            DbtOoUser,
+            DbtOoUserRelations,
+        >,
     >> {
         return static::$globalScopes;
     }
@@ -122,6 +130,7 @@ class DbtOoUser extends \Illuminate\Database\Eloquent\Model<DbtOoUserFields, Dbt
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtOoUserFields,
             DbtOoUser,
+            DbtOoUserRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -140,8 +149,11 @@ class DbtOoUser extends \Illuminate\Database\Eloquent\Model<DbtOoUserFields, Dbt
     }
 
     public function newQueryWithoutScope(
-        \Illuminate\Database\Eloquent\GlobalScopeKey<DbtOoUserFields, DbtOoUser>
-            $scope,
+        \Illuminate\Database\Eloquent\GlobalScopeKey<
+            DbtOoUserFields,
+            DbtOoUser,
+            DbtOoUserRelations,
+        > $scope,
     ): DbtOoUserQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
     }
@@ -484,9 +496,17 @@ class DbtOoUser extends \Illuminate\Database\Eloquent\Model<DbtOoUserFields, Dbt
         return $this;
     }
 
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtOoUserRelations, T> $label,
+    ): T {
+        return DbtOoUserRelations::valueOf($label);
+    }
+
     public function logins(): \Illuminate\Database\Eloquent\Relations\HasMany<
         DbtOoLoginFields,
         DbtOoLogin,
+        DbtOoLoginRelations,
         DbtOoUser,
         DbtOoLoginQuery,
         int,
@@ -495,6 +515,7 @@ class DbtOoUser extends \Illuminate\Database\Eloquent\Model<DbtOoUserFields, Dbt
         return $this->hasMany<
             DbtOoLoginFields,
             DbtOoLogin,
+            DbtOoLoginRelations,
             DbtOoLoginQuery,
             int,
             DbtOoLoginUserIdCreateAttributes,
@@ -526,8 +547,11 @@ class DbtOoUser extends \Illuminate\Database\Eloquent\Model<DbtOoUserFields, Dbt
     public static async function loadLogins(
         Hacklar\Executor $db,
         vec<DbtOoUser> $parents,
-        ?Hacklar\EagerConstraint<DbtOoLoginFields, DbtOoLogin> $constraint =
-            null,
+        ?Hacklar\EagerConstraint<
+            DbtOoLoginFields,
+            DbtOoLogin,
+            DbtOoLoginRelations,
+        > $constraint = null,
     ): Awaitable<dict<int, vec<DbtOoLogin>>> {
         $query = DbtOoLogin::query($db);
         if ($constraint is nonnull)
@@ -574,6 +598,7 @@ class DbtOoUser extends \Illuminate\Database\Eloquent\Model<DbtOoUserFields, Dbt
     public function states(): \Illuminate\Database\Eloquent\Relations\HasMany<
         DbtOoStateFields,
         DbtOoState,
+        DbtOoStateRelations,
         DbtOoUser,
         DbtOoStateQuery,
         int,
@@ -582,6 +607,7 @@ class DbtOoUser extends \Illuminate\Database\Eloquent\Model<DbtOoUserFields, Dbt
         return $this->hasMany<
             DbtOoStateFields,
             DbtOoState,
+            DbtOoStateRelations,
             DbtOoStateQuery,
             int,
             DbtOoStateUserIdCreateAttributes,
@@ -613,8 +639,11 @@ class DbtOoUser extends \Illuminate\Database\Eloquent\Model<DbtOoUserFields, Dbt
     public static async function loadStates(
         Hacklar\Executor $db,
         vec<DbtOoUser> $parents,
-        ?Hacklar\EagerConstraint<DbtOoStateFields, DbtOoState> $constraint =
-            null,
+        ?Hacklar\EagerConstraint<
+            DbtOoStateFields,
+            DbtOoState,
+            DbtOoStateRelations,
+        > $constraint = null,
     ): Awaitable<dict<int, vec<DbtOoState>>> {
         $query = DbtOoState::query($db);
         if ($constraint is nonnull)
@@ -662,6 +691,7 @@ class DbtOoUser extends \Illuminate\Database\Eloquent\Model<DbtOoUserFields, Dbt
     ): \Illuminate\Database\Eloquent\Relations\HasOne<
         DbtOoLoginFields,
         DbtOoLogin,
+        DbtOoLoginRelations,
         DbtOoUser,
         DbtOoLoginQuery,
         int,
@@ -670,6 +700,7 @@ class DbtOoUser extends \Illuminate\Database\Eloquent\Model<DbtOoUserFields, Dbt
         return $this->hasOne<
             DbtOoLoginFields,
             DbtOoLogin,
+            DbtOoLoginRelations,
             DbtOoLoginQuery,
             int,
             DbtOoLoginUserIdCreateAttributes,
@@ -702,8 +733,11 @@ class DbtOoUser extends \Illuminate\Database\Eloquent\Model<DbtOoUserFields, Dbt
     public static async function loadLatestLogin(
         Hacklar\Executor $db,
         vec<DbtOoUser> $parents,
-        ?Hacklar\EagerConstraint<DbtOoLoginFields, DbtOoLogin> $constraint =
-            null,
+        ?Hacklar\EagerConstraint<
+            DbtOoLoginFields,
+            DbtOoLogin,
+            DbtOoLoginRelations,
+        > $constraint = null,
     ): Awaitable<dict<int, ?DbtOoLogin>> {
         $query = DbtOoLogin::query($db);
         if ($constraint is nonnull) $query = $query->callScope($constraint);
@@ -732,6 +766,7 @@ class DbtOoUser extends \Illuminate\Database\Eloquent\Model<DbtOoUserFields, Dbt
     ): \Illuminate\Database\Eloquent\Relations\HasOne<
         DbtOoStateFields,
         DbtOoState,
+        DbtOoStateRelations,
         DbtOoUser,
         DbtOoStateQuery,
         int,
@@ -740,6 +775,7 @@ class DbtOoUser extends \Illuminate\Database\Eloquent\Model<DbtOoUserFields, Dbt
         return $this->hasOne<
             DbtOoStateFields,
             DbtOoState,
+            DbtOoStateRelations,
             DbtOoStateQuery,
             int,
             DbtOoStateUserIdCreateAttributes,
@@ -776,8 +812,11 @@ class DbtOoUser extends \Illuminate\Database\Eloquent\Model<DbtOoUserFields, Dbt
     public static async function loadLatestUpdatedState(
         Hacklar\Executor $db,
         vec<DbtOoUser> $parents,
-        ?Hacklar\EagerConstraint<DbtOoStateFields, DbtOoState> $constraint =
-            null,
+        ?Hacklar\EagerConstraint<
+            DbtOoStateFields,
+            DbtOoState,
+            DbtOoStateRelations,
+        > $constraint = null,
     ): Awaitable<dict<int, ?DbtOoState>> {
         $query = DbtOoState::query($db);
         if ($constraint is nonnull) $query = $query->callScope($constraint);
@@ -806,6 +845,7 @@ class DbtOoUser extends \Illuminate\Database\Eloquent\Model<DbtOoUserFields, Dbt
     ): \Illuminate\Database\Eloquent\Relations\HasOne<
         DbtOoStateFields,
         DbtOoState,
+        DbtOoStateRelations,
         DbtOoUser,
         DbtOoStateQuery,
         int,
@@ -814,6 +854,7 @@ class DbtOoUser extends \Illuminate\Database\Eloquent\Model<DbtOoUserFields, Dbt
         return $this->hasOne<
             DbtOoStateFields,
             DbtOoState,
+            DbtOoStateRelations,
             DbtOoStateQuery,
             int,
             DbtOoStateUserIdCreateAttributes,
@@ -846,8 +887,11 @@ class DbtOoUser extends \Illuminate\Database\Eloquent\Model<DbtOoUserFields, Dbt
     public static async function loadOldestUpdatedState(
         Hacklar\Executor $db,
         vec<DbtOoUser> $parents,
-        ?Hacklar\EagerConstraint<DbtOoStateFields, DbtOoState> $constraint =
-            null,
+        ?Hacklar\EagerConstraint<
+            DbtOoStateFields,
+            DbtOoState,
+            DbtOoStateRelations,
+        > $constraint = null,
     ): Awaitable<dict<int, ?DbtOoState>> {
         $query = DbtOoState::query($db);
         if ($constraint is nonnull) $query = $query->callScope($constraint);

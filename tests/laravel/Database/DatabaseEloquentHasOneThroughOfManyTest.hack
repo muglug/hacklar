@@ -128,7 +128,7 @@ final class DatabaseEloquentHasOneThroughOfManyTest extends TestCase {
             Vec\map(
                 $parents,
                 $parent ==> $parent
-                    ->getRelation(Models\RelPositionRelations::contract)
+                    ->getRelation(#contract)
                     ?->id,
             ),
         );

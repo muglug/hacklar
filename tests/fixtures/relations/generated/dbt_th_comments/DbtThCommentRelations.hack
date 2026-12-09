@@ -25,24 +25,26 @@ enum class DbtThCommentRelations: Hacklar\NamedRelation<DbtThComment> {
                 $constraints,
             ),
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==> {
             if ($value is null) return null;
             if ($value is DbtThCommentCommentablePost) return $value;
             return $value as DbtThCommentCommentableOther;
         },
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
     );
     Hacklar\AggregateRelationLabel<
         DbtThComment,
         DbtThLikeFields,
         DbtThLike,
+        DbtThLikeRelations,
         vec<DbtThLike>,
     > likes = new Hacklar\AggregateRelationLabel<
         DbtThComment,
         DbtThLikeFields,
         DbtThLike,
+        DbtThLikeRelations,
         vec<DbtThLike>,
     >(
         'likes',
@@ -56,11 +58,11 @@ enum class DbtThCommentRelations: Hacklar\NamedRelation<DbtThComment> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==>
             \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as DbtThLike),
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
         ($db)[defaults] ==> DbtThLike::query($db),
         'id',
         'comment_id',
@@ -69,11 +71,13 @@ enum class DbtThCommentRelations: Hacklar\NamedRelation<DbtThComment> {
         DbtThComment,
         DbtThProfileFields,
         DbtThProfile,
+        DbtThProfileRelations,
         ?DbtThProfile,
     > profile = new Hacklar\AggregateRelationLabel<
         DbtThComment,
         DbtThProfileFields,
         DbtThProfile,
+        DbtThProfileRelations,
         ?DbtThProfile,
     >(
         'profile',
@@ -88,11 +92,11 @@ enum class DbtThCommentRelations: Hacklar\NamedRelation<DbtThComment> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==> $value as ?DbtThProfile,
         ($model, $relation)[defaults] ==> {
-            $related = $model->getRelation($relation);
+            $related = $model->relationValue($relation);
             return $related is null ? vec[] : vec[$related];
         },
         ($db)[defaults] ==> DbtThProfile::query($db),

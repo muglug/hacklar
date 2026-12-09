@@ -4,10 +4,15 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class DbtJsonRowQuery
-    extends \Illuminate\Database\Eloquent\Builder<DbtJsonRowFields, DbtJsonRow>
+    extends \Illuminate\Database\Eloquent\Builder<
+        DbtJsonRowFields,
+        DbtJsonRow,
+        DbtJsonRowRelations,
+    >
     implements \HackCompat\Database\RowWrites<
         DbtJsonRowFields,
         DbtJsonRow,
+        DbtJsonRowRelations,
         DbtJsonRowInsert,
         DbtJsonRowUpdate,
     > {
@@ -65,6 +70,12 @@ final class DbtJsonRowQuery
         \HH\EnumClass\Label<DbtJsonRowFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtJsonRowFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtJsonRowRelations, T> $label,
+    ): T {
+        return DbtJsonRowRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

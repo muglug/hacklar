@@ -9,7 +9,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\Unguarded(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtPwtRole extends \Illuminate\Database\Eloquent\Model<DbtPwtRoleFields, DbtPwtRoleInsert, DbtPwtRoleUpdate, DbtPwtRole> {
+class DbtPwtRole extends \Illuminate\Database\Eloquent\Model<DbtPwtRoleFields, DbtPwtRoleInsert, DbtPwtRoleUpdate, DbtPwtRole, DbtPwtRoleRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtPwtRole>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -135,13 +135,21 @@ class DbtPwtRole extends \Illuminate\Database\Eloquent\Model<DbtPwtRoleFields, D
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtPwtRoleFields, DbtPwtRole>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtPwtRoleFields,
+            DbtPwtRole,
+            DbtPwtRoleRelations,
+        >,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtPwtRoleFields, DbtPwtRole>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtPwtRoleFields,
+            DbtPwtRole,
+            DbtPwtRoleRelations,
+        >,
     >> {
         return static::$globalScopes;
     }
@@ -151,6 +159,7 @@ class DbtPwtRole extends \Illuminate\Database\Eloquent\Model<DbtPwtRoleFields, D
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtPwtRoleFields,
             DbtPwtRole,
+            DbtPwtRoleRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -172,6 +181,7 @@ class DbtPwtRole extends \Illuminate\Database\Eloquent\Model<DbtPwtRoleFields, D
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtPwtRoleFields,
             DbtPwtRole,
+            DbtPwtRoleRelations,
         > $scope,
     ): DbtPwtRoleQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -554,5 +564,12 @@ class DbtPwtRole extends \Illuminate\Database\Eloquent\Model<DbtPwtRoleFields, D
     <<__Override>>
     protected function modelForRelations(): DbtPwtRole {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtPwtRoleRelations, T> $label,
+    ): T {
+        return DbtPwtRoleRelations::valueOf($label);
     }
 }

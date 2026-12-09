@@ -9,7 +9,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtHintPost extends \Illuminate\Database\Eloquent\Model<DbtHintPostFields, DbtHintPostInsert, DbtHintPostUpdate, DbtHintPost> {
+class DbtHintPost extends \Illuminate\Database\Eloquent\Model<DbtHintPostFields, DbtHintPostInsert, DbtHintPostUpdate, DbtHintPost, DbtHintPostRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtHintPost>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -130,6 +130,7 @@ class DbtHintPost extends \Illuminate\Database\Eloquent\Model<DbtHintPostFields,
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtHintPostFields,
             DbtHintPost,
+            DbtHintPostRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -139,6 +140,7 @@ class DbtHintPost extends \Illuminate\Database\Eloquent\Model<DbtHintPostFields,
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtHintPostFields,
             DbtHintPost,
+            DbtHintPostRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -149,6 +151,7 @@ class DbtHintPost extends \Illuminate\Database\Eloquent\Model<DbtHintPostFields,
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtHintPostFields,
             DbtHintPost,
+            DbtHintPostRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -170,6 +173,7 @@ class DbtHintPost extends \Illuminate\Database\Eloquent\Model<DbtHintPostFields,
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtHintPostFields,
             DbtHintPost,
+            DbtHintPostRelations,
         > $scope,
     ): DbtHintPostQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -533,5 +537,12 @@ class DbtHintPost extends \Illuminate\Database\Eloquent\Model<DbtHintPostFields,
     <<__Override>>
     protected function modelForRelations(): DbtHintPost {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtHintPostRelations, T> $label,
+    ): T {
+        return DbtHintPostRelations::valueOf($label);
     }
 }

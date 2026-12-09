@@ -4,11 +4,15 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class DbtLazyThreeQuery
-    extends
-        \Illuminate\Database\Eloquent\Builder<DbtLazyThreeFields, DbtLazyThree>
+    extends \Illuminate\Database\Eloquent\Builder<
+        DbtLazyThreeFields,
+        DbtLazyThree,
+        DbtLazyThreeRelations,
+    >
     implements \HackCompat\Database\RowWrites<
         DbtLazyThreeFields,
         DbtLazyThree,
+        DbtLazyThreeRelations,
         DbtLazyThreeInsert,
         DbtLazyThreeUpdate,
     > {
@@ -66,6 +70,12 @@ final class DbtLazyThreeQuery
         \HH\EnumClass\Label<DbtLazyThreeFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtLazyThreeFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtLazyThreeRelations, T> $label,
+    ): T {
+        return DbtLazyThreeRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

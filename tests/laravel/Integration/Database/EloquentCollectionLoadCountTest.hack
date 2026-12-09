@@ -28,7 +28,7 @@ final class EloquentCollectionLoadCountTest extends TestCase {
 
         $db->enableQueryLog();
 
-        await $posts->loadCount(Models\DbtLcPostRelations::comments);
+        await $posts->loadCount(Models\DbtLcPost::relation(#comments));
 
         self::assertCount(1, $db->getQueryLog());
         self::assertSame(2, self::comments($posts->offsetGet(0)));
@@ -42,7 +42,7 @@ final class EloquentCollectionLoadCountTest extends TestCase {
 
         $db->enableQueryLog();
 
-        await $posts->loadCount(Models\DbtLcPostRelations::comments);
+        await $posts->loadCount(Models\DbtLcPost::relation(#comments));
 
         self::assertCount(1, $db->getQueryLog());
         self::assertSame(2, self::comments($posts->offsetGet(0)));
@@ -58,7 +58,7 @@ final class EloquentCollectionLoadCountTest extends TestCase {
 
         $db->enableQueryLog();
 
-        await $posts->loadCount(Models\DbtLcPostRelations::comments);
+        await $posts->loadCount(Models\DbtLcPost::relation(#comments));
 
         self::assertCount(1, $db->getQueryLog());
         self::assertSame(2, self::comments($posts->offsetGet(0)));
@@ -72,8 +72,8 @@ final class EloquentCollectionLoadCountTest extends TestCase {
         $db->enableQueryLog();
 
         await $posts->loadCount(
-            Models\DbtLcPostRelations::comments,
-            Models\DbtLcPostRelations::likes,
+            Models\DbtLcPost::relation(#comments),
+            Models\DbtLcPost::relation(#likes),
         );
 
         self::assertCount(1, $db->getQueryLog());
@@ -90,7 +90,7 @@ final class EloquentCollectionLoadCountTest extends TestCase {
         $post->some_default_value = 200;
 
         await (new EloquentCollection(vec[$post]))
-            ->loadCount(Models\DbtLcPostRelations::comments);
+            ->loadCount(Models\DbtLcPost::relation(#comments));
 
         self::assertSame(200, $post->some_default_value);
         self::assertSame(2, self::comments($post));
@@ -98,11 +98,11 @@ final class EloquentCollectionLoadCountTest extends TestCase {
 
     private static function comments(Models\DbtLcPost $post): int {
         return
-            $post->getAggregate(Models\DbtLcPostRelations::comments->count());
+            $post->getAggregate(Models\DbtLcPost::relation(#comments)->count());
     }
 
     private static function likes(Models\DbtLcPost $post): int {
-        return $post->getAggregate(Models\DbtLcPostRelations::likes->count());
+        return $post->getAggregate(Models\DbtLcPost::relation(#likes)->count());
     }
 
     private static async function all(

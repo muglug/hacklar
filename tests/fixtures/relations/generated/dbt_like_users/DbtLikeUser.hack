@@ -9,7 +9,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtLikeUser extends \Illuminate\Database\Eloquent\Model<DbtLikeUserFields, DbtLikeUserInsert, DbtLikeUserUpdate, DbtLikeUser> {
+class DbtLikeUser extends \Illuminate\Database\Eloquent\Model<DbtLikeUserFields, DbtLikeUserInsert, DbtLikeUserUpdate, DbtLikeUser, DbtLikeUserRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtLikeUser>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -130,6 +130,7 @@ class DbtLikeUser extends \Illuminate\Database\Eloquent\Model<DbtLikeUserFields,
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtLikeUserFields,
             DbtLikeUser,
+            DbtLikeUserRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -139,6 +140,7 @@ class DbtLikeUser extends \Illuminate\Database\Eloquent\Model<DbtLikeUserFields,
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtLikeUserFields,
             DbtLikeUser,
+            DbtLikeUserRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -149,6 +151,7 @@ class DbtLikeUser extends \Illuminate\Database\Eloquent\Model<DbtLikeUserFields,
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtLikeUserFields,
             DbtLikeUser,
+            DbtLikeUserRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -170,6 +173,7 @@ class DbtLikeUser extends \Illuminate\Database\Eloquent\Model<DbtLikeUserFields,
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtLikeUserFields,
             DbtLikeUser,
+            DbtLikeUserRelations,
         > $scope,
     ): DbtLikeUserQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -533,5 +537,12 @@ class DbtLikeUser extends \Illuminate\Database\Eloquent\Model<DbtLikeUserFields,
     <<__Override>>
     protected function modelForRelations(): DbtLikeUser {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtLikeUserRelations, T> $label,
+    ): T {
+        return DbtLikeUserRelations::valueOf($label);
     }
 }

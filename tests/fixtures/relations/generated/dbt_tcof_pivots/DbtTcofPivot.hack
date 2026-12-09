@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtTcofPivot extends \Illuminate\Database\Eloquent\Model<DbtTcofPivotFields, DbtTcofPivotInsert, DbtTcofPivotUpdate, DbtTcofPivot> {
+class DbtTcofPivot extends \Illuminate\Database\Eloquent\Model<DbtTcofPivotFields, DbtTcofPivotInsert, DbtTcofPivotUpdate, DbtTcofPivot, DbtTcofPivotRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtTcofPivot>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -120,6 +120,7 @@ class DbtTcofPivot extends \Illuminate\Database\Eloquent\Model<DbtTcofPivotField
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtTcofPivotFields,
             DbtTcofPivot,
+            DbtTcofPivotRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -129,6 +130,7 @@ class DbtTcofPivot extends \Illuminate\Database\Eloquent\Model<DbtTcofPivotField
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtTcofPivotFields,
             DbtTcofPivot,
+            DbtTcofPivotRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -139,6 +141,7 @@ class DbtTcofPivot extends \Illuminate\Database\Eloquent\Model<DbtTcofPivotField
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtTcofPivotFields,
             DbtTcofPivot,
+            DbtTcofPivotRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -160,6 +163,7 @@ class DbtTcofPivot extends \Illuminate\Database\Eloquent\Model<DbtTcofPivotField
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtTcofPivotFields,
             DbtTcofPivot,
+            DbtTcofPivotRelations,
         > $scope,
     ): DbtTcofPivotQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -516,5 +520,12 @@ class DbtTcofPivot extends \Illuminate\Database\Eloquent\Model<DbtTcofPivotField
     <<__Override>>
     protected function modelForRelations(): DbtTcofPivot {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtTcofPivotRelations, T> $label,
+    ): T {
+        return DbtTcofPivotRelations::valueOf($label);
     }
 }

@@ -4,11 +4,15 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class DbtRwaModelQuery
-    extends
-        \Illuminate\Database\Eloquent\Builder<DbtRwaModelFields, DbtRwaModel>
+    extends \Illuminate\Database\Eloquent\Builder<
+        DbtRwaModelFields,
+        DbtRwaModel,
+        DbtRwaModelRelations,
+    >
     implements \HackCompat\Database\RowWrites<
         DbtRwaModelFields,
         DbtRwaModel,
+        DbtRwaModelRelations,
         DbtRwaModelInsert,
         DbtRwaModelUpdate,
     > {
@@ -84,6 +88,12 @@ final class DbtRwaModelQuery
         \HH\EnumClass\Label<DbtRwaModelFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtRwaModelFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtRwaModelRelations, T> $label,
+    ): T {
+        return DbtRwaModelRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

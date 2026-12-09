@@ -52,9 +52,14 @@ trait InteractsWithDatabase {
     // Assert the given model exists in the database.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
-    protected function assertModelExists<TFields, TInsert, TUpdate, TModel>(
-        \Illuminate\Database\Eloquent\Model<TFields, TInsert, TUpdate, TModel>
-            $model,
+    protected function assertModelExists<TFields, TInsert, TUpdate, TModel, TRelations>(
+        \Illuminate\Database\Eloquent\Model<
+            TFields,
+            TInsert,
+            TUpdate,
+            TModel,
+            TRelations,
+        > $model,
     ): Awaitable<this> {
         return $this->assertDatabaseHas(
             $model->getTable(),
@@ -66,9 +71,14 @@ trait InteractsWithDatabase {
     // Assert the given model does not exist in the database.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
-    protected function assertModelMissing<TFields, TInsert, TUpdate, TModel>(
-        \Illuminate\Database\Eloquent\Model<TFields, TInsert, TUpdate, TModel>
-            $model,
+    protected function assertModelMissing<TFields, TInsert, TUpdate, TModel, TRelations>(
+        \Illuminate\Database\Eloquent\Model<
+            TFields,
+            TInsert,
+            TUpdate,
+            TModel,
+            TRelations,
+        > $model,
     ): Awaitable<this> {
         return $this->assertDatabaseMissing(
             $model->getTable(),
@@ -78,9 +88,20 @@ trait InteractsWithDatabase {
     }
 
     // The where condition that finds the model: its key column and value.
-    private static function modelKey<TFields, TInsert, TUpdate, TModel>(
-        \Illuminate\Database\Eloquent\Model<TFields, TInsert, TUpdate, TModel>
-            $model,
+    private static function modelKey<
+        TFields,
+        TInsert,
+        TUpdate,
+        TModel,
+        TRelations,
+    >(
+        \Illuminate\Database\Eloquent\Model<
+            TFields,
+            TInsert,
+            TUpdate,
+            TModel,
+            TRelations,
+        > $model,
     ): dict<string, Scalar> {
         $key = $model->getKey();
         invariant(
@@ -224,7 +245,7 @@ trait InteractsWithDatabase {
     ): void;
 
     protected function isSoftDeletableModel(mixed $model): bool {
-        return $model is \Illuminate\Database\Eloquent\Model<_, _, _, _> &&
+        return $model is \Illuminate\Database\Eloquent\Model<_, _, _, _, _> &&
             $model->isSoftDeletable();
     }
 

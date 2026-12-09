@@ -4,10 +4,15 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class NotesQuery
-    extends \Illuminate\Database\Eloquent\Builder<NotesFields, Notes>
+    extends \Illuminate\Database\Eloquent\Builder<
+        NotesFields,
+        Notes,
+        NotesRelations,
+    >
     implements \HackCompat\Database\RowWrites<
         NotesFields,
         Notes,
+        NotesRelations,
         NotesInsert,
         NotesUpdate,
     > {
@@ -60,6 +65,12 @@ final class NotesQuery
         \HH\EnumClass\Label<NotesFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return NotesFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<NotesRelations, T> $label,
+    ): T {
+        return NotesRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

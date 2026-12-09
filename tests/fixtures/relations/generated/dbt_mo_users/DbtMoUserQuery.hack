@@ -4,11 +4,16 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class DbtMoUserQuery
-    extends \Illuminate\Database\Eloquent\Builder<DbtMoUserFields, DbtMoUser>
+    extends \Illuminate\Database\Eloquent\Builder<
+        DbtMoUserFields,
+        DbtMoUser,
+        DbtMoUserRelations,
+    >
     implements
         \HackCompat\Database\RowWrites<
             DbtMoUserFields,
             DbtMoUser,
+            DbtMoUserRelations,
             DbtMoUserInsert,
             DbtMoUserUpdate,
         >,
@@ -67,6 +72,12 @@ final class DbtMoUserQuery
         \HH\EnumClass\Label<DbtMoUserFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtMoUserFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtMoUserRelations, T> $label,
+    ): T {
+        return DbtMoUserRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

@@ -25,7 +25,7 @@ enum class DbtMoCommentRelations: Hacklar\NamedRelation<DbtMoComment> {
                 $constraints,
             ),
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==> {
             if ($value is null) return null;
@@ -33,17 +33,19 @@ enum class DbtMoCommentRelations: Hacklar\NamedRelation<DbtMoComment> {
             if ($value is DbtMoCommentCommentableVideo) return $value;
             return $value as DbtMoCommentCommentableComment;
         },
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
     );
     Hacklar\AggregateRelationLabel<
         DbtMoComment,
         DbtMoCommentFields,
         DbtMoComment,
+        DbtMoCommentRelations,
         vec<DbtMoComment>,
     > replies = new Hacklar\AggregateRelationLabel<
         DbtMoComment,
         DbtMoCommentFields,
         DbtMoComment,
+        DbtMoCommentRelations,
         vec<DbtMoComment>,
     >(
         'replies',
@@ -58,11 +60,11 @@ enum class DbtMoCommentRelations: Hacklar\NamedRelation<DbtMoComment> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==>
             \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as DbtMoComment),
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
         ($db)[defaults] ==>
             DbtMoComment::query($db)->where(#commentable_type, 'comment'),
         'id',

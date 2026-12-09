@@ -25,12 +25,12 @@ enum class DbtMoAttachmentRelations: Hacklar\NamedRelation<DbtMoAttachment> {
                 $constraints,
             ),
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==> {
             if ($value is null) return null;
             return $value as DbtMoAttachmentAttachablePost;
         },
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
     );
 }

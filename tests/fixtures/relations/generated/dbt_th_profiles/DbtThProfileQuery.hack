@@ -4,11 +4,15 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class DbtThProfileQuery
-    extends
-        \Illuminate\Database\Eloquent\Builder<DbtThProfileFields, DbtThProfile>
+    extends \Illuminate\Database\Eloquent\Builder<
+        DbtThProfileFields,
+        DbtThProfile,
+        DbtThProfileRelations,
+    >
     implements \HackCompat\Database\RowWrites<
         DbtThProfileFields,
         DbtThProfile,
+        DbtThProfileRelations,
         DbtThProfileInsert,
         DbtThProfileUpdate,
     > {
@@ -66,6 +70,12 @@ final class DbtThProfileQuery
         \HH\EnumClass\Label<DbtThProfileFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtThProfileFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtThProfileRelations, T> $label,
+    ): T {
+        return DbtThProfileRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

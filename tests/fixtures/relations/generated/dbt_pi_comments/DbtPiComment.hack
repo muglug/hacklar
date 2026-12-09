@@ -9,7 +9,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\Unguarded(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtPiComment extends \Illuminate\Database\Eloquent\Model<DbtPiCommentFields, DbtPiCommentInsert, DbtPiCommentUpdate, DbtPiComment> {
+class DbtPiComment extends \Illuminate\Database\Eloquent\Model<DbtPiCommentFields, DbtPiCommentInsert, DbtPiCommentUpdate, DbtPiComment, DbtPiCommentRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtPiComment>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -178,6 +178,7 @@ class DbtPiComment extends \Illuminate\Database\Eloquent\Model<DbtPiCommentField
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtPiCommentFields,
             DbtPiComment,
+            DbtPiCommentRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -187,6 +188,7 @@ class DbtPiComment extends \Illuminate\Database\Eloquent\Model<DbtPiCommentField
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtPiCommentFields,
             DbtPiComment,
+            DbtPiCommentRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -197,6 +199,7 @@ class DbtPiComment extends \Illuminate\Database\Eloquent\Model<DbtPiCommentField
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtPiCommentFields,
             DbtPiComment,
+            DbtPiCommentRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -218,6 +221,7 @@ class DbtPiComment extends \Illuminate\Database\Eloquent\Model<DbtPiCommentField
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtPiCommentFields,
             DbtPiComment,
+            DbtPiCommentRelations,
         > $scope,
     ): DbtPiCommentQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -657,6 +661,7 @@ class DbtPiComment extends \Illuminate\Database\Eloquent\Model<DbtPiCommentField
         ?\Illuminate\Database\Eloquent\Relations\MorphTo<
             DbtPiCommentFields,
             DbtPiComment,
+            DbtPiCommentRelations,
             DbtPiCommentQuery,
             int,
             DbtPiCommentCommentable,
@@ -700,6 +705,7 @@ class DbtPiComment extends \Illuminate\Database\Eloquent\Model<DbtPiCommentField
     ): \Illuminate\Database\Eloquent\Relations\MorphTo<
         DbtPiCommentFields,
         DbtPiComment,
+        DbtPiCommentRelations,
         DbtPiCommentQuery,
         int,
         DbtPiCommentCommentable,
@@ -738,10 +744,7 @@ class DbtPiComment extends \Illuminate\Database\Eloquent\Model<DbtPiCommentField
                 $relation,
             ),
             ($model, $target) ==> {
-                $model->setRelation(
-                    DbtPiCommentRelations::commentable,
-                    $target,
-                );
+                $model->setRelation(#commentable, $target);
             },
             $type ==>
                 self::createCommentableModel($this->getConnection(), $type),
@@ -780,7 +783,7 @@ class DbtPiComment extends \Illuminate\Database\Eloquent\Model<DbtPiCommentField
         list($type, $id) = self::commentableKeys($target);
         $this->setAttribute(#commentable_type, $type);
         $this->setAttribute(#commentable_id, $id);
-        $this->setRelation(DbtPiCommentRelations::commentable, $target);
+        $this->setRelation(#commentable, $target);
     }
 
     public static async function loadCommentable(
@@ -808,6 +811,7 @@ class DbtPiComment extends \Illuminate\Database\Eloquent\Model<DbtPiCommentField
         ?\Illuminate\Database\Eloquent\Relations\MorphTo<
             DbtPiCommentFields,
             DbtPiComment,
+            DbtPiCommentRelations,
             DbtPiCommentQuery,
             int,
             DbtPiCommentCommentable,
@@ -930,37 +934,51 @@ class DbtPiComment extends \Illuminate\Database\Eloquent\Model<DbtPiCommentField
         return $this;
     }
 
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtPiCommentRelations, T> $label,
+    ): T {
+        return DbtPiCommentRelations::valueOf($label);
+    }
+
     public function owner(): \Illuminate\Database\Eloquent\Relations\BelongsTo<
         DbtPiUserFields,
         DbtPiUser,
+        DbtPiUserRelations,
         DbtPiComment,
         DbtPiUserQuery,
         int,
     > {
-        return
-            $this->belongsTo<DbtPiUserFields, DbtPiUser, DbtPiUserQuery, int>(
-                DbtPiUser::query($this->getConnection()),
-                'user_id',
-                DbtPiUserFields::id,
-                'owner',
-                () ==> ($this->getAttributes()['user_id'] ?? null) is null
-                    ? null
-                    : $this->getAttribute(#user_id),
-                $owner ==> {
-                    invariant(
-                        $owner is nonnull,
-                        'A required foreign key cannot be dissociated',
-                    );
-                    $this->setAttribute(#user_id, $owner->getAttribute(#id));
-                    $this->setRelation(DbtPiCommentRelations::owner, $owner);
-                },
-            );
+        return $this->belongsTo<
+            DbtPiUserFields,
+            DbtPiUser,
+            DbtPiUserRelations,
+            DbtPiUserQuery,
+            int,
+        >(
+            DbtPiUser::query($this->getConnection()),
+            'user_id',
+            DbtPiUserFields::id,
+            'owner',
+            () ==> ($this->getAttributes()['user_id'] ?? null) is null
+                ? null
+                : $this->getAttribute(#user_id),
+            $owner ==> {
+                invariant(
+                    $owner is nonnull,
+                    'A required foreign key cannot be dissociated',
+                );
+                $this->setAttribute(#user_id, $owner->getAttribute(#id));
+                $this->setRelation(#owner, $owner);
+            },
+        );
     }
 
     public static async function loadOwner(
         Hacklar\Executor $db,
         vec<DbtPiComment> $parents,
-        ?Hacklar\EagerConstraint<DbtPiUserFields, DbtPiUser> $constraint = null,
+        ?Hacklar\EagerConstraint<DbtPiUserFields, DbtPiUser, DbtPiUserRelations>
+            $constraint = null,
     ): Awaitable<dict<int, ?DbtPiUser>> {
         $query = DbtPiUser::query($db);
         if ($constraint is nonnull) $query = $query->callScope($constraint);
@@ -999,6 +1017,7 @@ class DbtPiComment extends \Illuminate\Database\Eloquent\Model<DbtPiCommentField
     ): \Illuminate\Database\Eloquent\Relations\MorphMany<
         DbtPiLikeFields,
         DbtPiLike,
+        DbtPiLikeRelations,
         DbtPiComment,
         DbtPiLikeQuery,
         int,
@@ -1007,6 +1026,7 @@ class DbtPiComment extends \Illuminate\Database\Eloquent\Model<DbtPiCommentField
         return $this->morphMany<
             DbtPiLikeFields,
             DbtPiLike,
+            DbtPiLikeRelations,
             DbtPiLikeQuery,
             int,
             DbtPiLikeLikeableCreateAttributes,
@@ -1041,7 +1061,8 @@ class DbtPiComment extends \Illuminate\Database\Eloquent\Model<DbtPiCommentField
     public static async function loadLikes(
         Hacklar\Executor $db,
         vec<DbtPiComment> $parents,
-        ?Hacklar\EagerConstraint<DbtPiLikeFields, DbtPiLike> $constraint = null,
+        ?Hacklar\EagerConstraint<DbtPiLikeFields, DbtPiLike, DbtPiLikeRelations>
+            $constraint = null,
     ): Awaitable<dict<int, vec<DbtPiLike>>> {
         $query = DbtPiLike::query($db);
         if (

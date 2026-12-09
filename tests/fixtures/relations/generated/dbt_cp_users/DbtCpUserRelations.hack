@@ -8,11 +8,13 @@ enum class DbtCpUserRelations: Hacklar\NamedRelation<DbtCpUser> {
         DbtCpUser,
         DbtCpPostFields,
         DbtCpPost,
+        DbtCpPostRelations,
         vec<DbtCpPost>,
     > posts = new Hacklar\AggregateRelationLabel<
         DbtCpUser,
         DbtCpPostFields,
         DbtCpPost,
+        DbtCpPostRelations,
         vec<DbtCpPost>,
     >(
         'posts',
@@ -26,11 +28,11 @@ enum class DbtCpUserRelations: Hacklar\NamedRelation<DbtCpUser> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==>
             \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as DbtCpPost),
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
         ($db)[defaults] ==> DbtCpPost::query($db),
         'id',
         'user_id',

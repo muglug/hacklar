@@ -7,10 +7,12 @@ final class DbtTcofParentQuery
     extends \Illuminate\Database\Eloquent\Builder<
         DbtTcofParentFields,
         DbtTcofParent,
+        DbtTcofParentRelations,
     >
     implements \HackCompat\Database\RowWrites<
         DbtTcofParentFields,
         DbtTcofParent,
+        DbtTcofParentRelations,
         DbtTcofParentInsert,
         DbtTcofParentUpdate,
     > {
@@ -68,6 +70,12 @@ final class DbtTcofParentQuery
         \HH\EnumClass\Label<DbtTcofParentFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtTcofParentFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtTcofParentRelations, T> $label,
+    ): T {
+        return DbtTcofParentRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

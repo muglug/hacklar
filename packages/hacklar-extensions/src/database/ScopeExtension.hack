@@ -4,14 +4,15 @@ use type HackCompat\{Scalar};
 
 use type Illuminate\Database\Eloquent\{Builder, Scope};
 
-type ScopedUpdate<TFields, TModel> = (function(
-    Builder<TFields, TModel>,
+type ScopedUpdate<TFields, TModel, TRelations> = (function(
+    Builder<TFields, TModel, TRelations>,
     dict<string, Scalar>,
 ): Awaitable<int>);
 
-interface ScopeExtension<TFields, TModel> extends Scope<TFields, TModel> {
+interface ScopeExtension<TFields, TModel, TRelations>
+    extends Scope<TFields, TModel, TRelations> {
     public function extend(
-        Builder<TFields, TModel> $builder,
-        ScopedUpdate<TFields, TModel> $update,
+        Builder<TFields, TModel, TRelations> $builder,
+        ScopedUpdate<TFields, TModel, TRelations> $update,
     ): void;
 }

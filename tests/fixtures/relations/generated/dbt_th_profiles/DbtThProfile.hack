@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtThProfile extends \Illuminate\Database\Eloquent\Model<DbtThProfileFields, DbtThProfileInsert, DbtThProfileUpdate, DbtThProfile> {
+class DbtThProfile extends \Illuminate\Database\Eloquent\Model<DbtThProfileFields, DbtThProfileInsert, DbtThProfileUpdate, DbtThProfile, DbtThProfileRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtThProfile>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -120,6 +120,7 @@ class DbtThProfile extends \Illuminate\Database\Eloquent\Model<DbtThProfileField
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtThProfileFields,
             DbtThProfile,
+            DbtThProfileRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -129,6 +130,7 @@ class DbtThProfile extends \Illuminate\Database\Eloquent\Model<DbtThProfileField
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtThProfileFields,
             DbtThProfile,
+            DbtThProfileRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -139,6 +141,7 @@ class DbtThProfile extends \Illuminate\Database\Eloquent\Model<DbtThProfileField
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtThProfileFields,
             DbtThProfile,
+            DbtThProfileRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -160,6 +163,7 @@ class DbtThProfile extends \Illuminate\Database\Eloquent\Model<DbtThProfileField
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtThProfileFields,
             DbtThProfile,
+            DbtThProfileRelations,
         > $scope,
     ): DbtThProfileQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -528,5 +532,12 @@ class DbtThProfile extends \Illuminate\Database\Eloquent\Model<DbtThProfileField
     <<__Override>>
     protected function modelForRelations(): DbtThProfile {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtThProfileRelations, T> $label,
+    ): T {
+        return DbtThProfileRelations::valueOf($label);
     }
 }

@@ -28,9 +28,7 @@ final class DatabaseEloquentHasOneThroughIntegrationTest extends TestCase {
     ): Awaitable<void> {
         $db = await self::seedData();
         $position = await Models\RelPosition::query($db)->firstOrFail();
-        $contract = await $position->getRelationValue(
-            Models\RelPositionRelations::contract,
-        );
+        $contract = await $position->getRelationValue(#contract);
 
         self::assertSame('A title', $contract?->title);
     }
@@ -59,12 +57,12 @@ final class DatabaseEloquentHasOneThroughIntegrationTest extends TestCase {
     ): Awaitable<void> {
         $db = await self::seedData();
         $position = await Models\RelPosition::query($db)
-            ->with(Models\RelPositionRelations::contract)
+            ->with(#contract)
             ->firstOrFail();
 
         self::assertSame(
             'A title',
-            $position->getRelation(Models\RelPositionRelations::contract)
+            $position->getRelation(#contract)
                 ?->title,
         );
     }
@@ -73,10 +71,7 @@ final class DatabaseEloquentHasOneThroughIntegrationTest extends TestCase {
     ): Awaitable<void> {
         $db = await self::seedData();
         $position = await Models\RelPosition::query($db)
-            ->whereHas(
-                Models\RelPositionRelations::contract,
-                $query ==> $query->where(#title, 'A title'),
-            )
+            ->whereHas(#contract, $query ==> $query->where(#title, 'A title'))
             ->get();
 
         self::assertCount(1, $position);
@@ -185,13 +180,13 @@ final class DatabaseEloquentHasOneThroughIntegrationTest extends TestCase {
     ): Awaitable<void> {
         $db = await self::seedData();
         $position = await Models\RelPosition::query($db)
-            ->with(Models\RelPositionRelations::contract)
+            ->with(#contract)
             ->firstOrFail();
 
         self::assertSame('President', $position->name);
         self::assertSame(
             'A title',
-            $position->getRelation(Models\RelPositionRelations::contract)
+            $position->getRelation(#contract)
                 ?->title,
         );
     }

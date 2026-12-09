@@ -29,25 +29,16 @@ final class EloquentModelRelationAutoloadTest extends TestCase {
         $users = await Models\RelUser::query($db)->orderBy(#id)->get();
         (new Collection($users))->withRelationshipAutoloading();
 
-        $posts =
-            await $users[0]->getRelationValue(Models\RelUserRelations::posts);
+        $posts = await $users[0]->getRelationValue(#posts);
         self::assertCount(2, $posts);
         // Reading the first user's posts loaded the second user's too.
-        self::assertTrue(
-            $users[1]->relationLoaded(Models\RelUserRelations::posts),
-        );
-        self::assertCount(
-            1,
-            $users[1]->getRelation(Models\RelUserRelations::posts),
-        );
+        self::assertTrue($users[1]->relationLoaded(#posts));
+        self::assertCount(1, $users[1]->getRelation(#posts));
 
         // The loaded posts autoload their own relations together.
-        $author =
-            await $posts[0]->getRelationValue(Models\RelPostRelations::user);
+        $author = await $posts[0]->getRelationValue(#user);
         self::assertSame(1, $author?->id);
-        self::assertTrue(
-            $posts[1]->relationLoaded(Models\RelPostRelations::user),
-        );
+        self::assertTrue($posts[1]->relationLoaded(#user));
     }
 
     public async function testRelationAutoloadForSingleModel(
@@ -57,12 +48,10 @@ final class EloquentModelRelationAutoloadTest extends TestCase {
         $user->withRelationshipAutoloading();
         self::assertTrue($user->hasRelationAutoloadCallback());
 
-        $posts = await $user->getRelationValue(Models\RelUserRelations::posts);
+        $posts = await $user->getRelationValue(#posts);
         self::assertCount(2, $posts);
-        await $posts[0]->getRelationValue(Models\RelPostRelations::user);
-        self::assertTrue(
-            $posts[1]->relationLoaded(Models\RelPostRelations::user),
-        );
+        await $posts[0]->getRelationValue(#user);
+        self::assertTrue($posts[1]->relationLoaded(#user));
     }
 
     public async function testAutomaticallyEagerLoadRelationships(
@@ -72,10 +61,8 @@ final class EloquentModelRelationAutoloadTest extends TestCase {
         try {
             self::assertTrue(Model::isAutomaticallyEagerLoadingRelationships());
             $users = await Models\RelUser::query($db)->orderBy(#id)->get();
-            await $users[0]->getRelationValue(Models\RelUserRelations::posts);
-            self::assertTrue(
-                $users[1]->relationLoaded(Models\RelUserRelations::posts),
-            );
+            await $users[0]->getRelationValue(#posts);
+            self::assertTrue($users[1]->relationLoaded(#posts));
         } finally {
             Model::automaticallyEagerLoadRelationships(false);
         }

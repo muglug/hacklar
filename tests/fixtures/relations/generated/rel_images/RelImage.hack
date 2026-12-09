@@ -8,7 +8,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\Table('rel_images'),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class RelImage extends \Illuminate\Database\Eloquent\Model<RelImageFields, RelImageInsert, RelImageUpdate, RelImage> {
+class RelImage extends \Illuminate\Database\Eloquent\Model<RelImageFields, RelImageInsert, RelImageUpdate, RelImage, RelImageRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<RelImage>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -115,23 +115,32 @@ class RelImage extends \Illuminate\Database\Eloquent\Model<RelImageFields, RelIm
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<RelImageFields, RelImage>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            RelImageFields,
+            RelImage,
+            RelImageRelations,
+        >,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<RelImageFields, RelImage>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            RelImageFields,
+            RelImage,
+            RelImageRelations,
+        >,
     >> {
         return static::$globalScopes;
     }
 
     <<__Override>>
     public static function setAllGlobalScopes(
-        dict<string, dict<
-            string,
-            \Illuminate\Database\Eloquent\GlobalScope<RelImageFields, RelImage>,
-        >> $scopes,
+        dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
+            RelImageFields,
+            RelImage,
+            RelImageRelations,
+        >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
     }
@@ -149,8 +158,11 @@ class RelImage extends \Illuminate\Database\Eloquent\Model<RelImageFields, RelIm
     }
 
     public function newQueryWithoutScope(
-        \Illuminate\Database\Eloquent\GlobalScopeKey<RelImageFields, RelImage>
-            $scope,
+        \Illuminate\Database\Eloquent\GlobalScopeKey<
+            RelImageFields,
+            RelImage,
+            RelImageRelations,
+        > $scope,
     ): RelImageQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
     }
@@ -490,9 +502,17 @@ class RelImage extends \Illuminate\Database\Eloquent\Model<RelImageFields, RelIm
         return $this;
     }
 
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<RelImageRelations, T> $label,
+    ): T {
+        return RelImageRelations::valueOf($label);
+    }
+
     public function tags(): \Illuminate\Database\Eloquent\Relations\MorphToMany<
         RelTagFields,
         RelTag,
+        RelTagRelations,
         RelImage,
         RelTagQuery,
         int,
@@ -521,7 +541,8 @@ class RelImage extends \Illuminate\Database\Eloquent\Model<RelImageFields, RelIm
     public static async function loadTags(
         Hacklar\Executor $db,
         vec<RelImage> $parents,
-        ?Hacklar\EagerConstraint<RelTagFields, RelTag> $constraint = null,
+        ?Hacklar\EagerConstraint<RelTagFields, RelTag, RelTagRelations>
+            $constraint = null,
     ): Awaitable<dict<int, vec<RelTag>>> {
         $query = RelTag::query($db);
         if ($constraint is nonnull) $query = $query->callScope($constraint);

@@ -5,13 +5,25 @@ use namespace Hacklar;
 use type Illuminate\Database\Eloquent\{Builder, Model};
 use namespace Illuminate\Database\Eloquent\Relations;
 
-trait HasRelationships<TModel> {
+trait HasRelationships<TModel, TRelations> {
     private dict<string, shape(
         'relation' => Hacklar\NamedRelation<TModel>,
         'value' => mixed,
     )> $relations = dict[];
 
     abstract protected function modelForRelations(): TModel;
+
+    /**
+     * The relation a label of the model's generated relations enum names,
+     * as column() resolves a column label. Laravel names relations by
+     * string; here the public relation APIs take these labels, and the
+     * relation objects they resolve to keep the value-taking forms
+     * (relationValue(), cacheRelation() and so on) that generated relation
+     * code and eager loading use.
+     */
+    abstract public static function relation<T>(
+        \HH\EnumClass\Label<TRelations, T> $label,
+    ): T;
     abstract public function getConnection(): Hacklar\Executor;
     abstract public function getAttributes(
     )[]: dict<string, \HackCompat\Scalar>;
@@ -27,7 +39,8 @@ trait HasRelationships<TModel> {
     protected function hasOneThrough<
         TRelatedFields,
         TRelated,
-        TRelatedQuery as Builder<TRelatedFields, TRelated>,
+        TRelatedRelations,
+        TRelatedQuery as Builder<TRelatedFields, TRelated, TRelatedRelations>,
         TKey as arraykey,
     >(
         TRelatedQuery $related,
@@ -39,6 +52,7 @@ trait HasRelationships<TModel> {
     ): Relations\HasOneThrough<
         TRelatedFields,
         TRelated,
+        TRelatedRelations,
         TModel,
         TRelatedQuery,
         TKey,
@@ -59,7 +73,8 @@ trait HasRelationships<TModel> {
     protected function hasManyThrough<
         TRelatedFields,
         TRelated,
-        TRelatedQuery as Builder<TRelatedFields, TRelated>,
+        TRelatedRelations,
+        TRelatedQuery as Builder<TRelatedFields, TRelated, TRelatedRelations>,
         TKey as arraykey,
     >(
         TRelatedQuery $related,
@@ -71,6 +86,7 @@ trait HasRelationships<TModel> {
     ): Relations\HasManyThrough<
         TRelatedFields,
         TRelated,
+        TRelatedRelations,
         TModel,
         TRelatedQuery,
         TKey,
@@ -92,7 +108,8 @@ trait HasRelationships<TModel> {
     protected function belongsToMany<
         TRelatedFields,
         TRelated,
-        TRelatedQuery as Builder<TRelatedFields, TRelated>,
+        TRelatedRelations,
+        TRelatedQuery as Builder<TRelatedFields, TRelated, TRelatedRelations>,
         T as arraykey,
         TPivot,
     >(
@@ -107,6 +124,7 @@ trait HasRelationships<TModel> {
     ): Relations\BelongsToMany<
         TRelatedFields,
         TRelated,
+        TRelatedRelations,
         TModel,
         TRelatedQuery,
         T,
@@ -134,7 +152,8 @@ trait HasRelationships<TModel> {
     protected function morphToMany<
         TRelatedFields,
         TRelated,
-        TRelatedQuery as Builder<TRelatedFields, TRelated>,
+        TRelatedRelations,
+        TRelatedQuery as Builder<TRelatedFields, TRelated, TRelatedRelations>,
         T as arraykey,
         TPivot,
     >(
@@ -152,6 +171,7 @@ trait HasRelationships<TModel> {
     ): Relations\MorphToMany<
         TRelatedFields,
         TRelated,
+        TRelatedRelations,
         TModel,
         TRelatedQuery,
         T,
@@ -161,7 +181,7 @@ trait HasRelationships<TModel> {
             $morphed =
                 $inverse ? $query->getModel() : $this->modelForRelations();
             invariant(
-                $morphed is Model<_, _, _, _>,
+                $morphed is Model<_, _, _, _, _>,
                 'Expected an Eloquent model',
             );
             $morphClass =
@@ -187,7 +207,8 @@ trait HasRelationships<TModel> {
     protected function morphedByMany<
         TRelatedFields,
         TRelated,
-        TRelatedQuery as Builder<TRelatedFields, TRelated>,
+        TRelatedRelations,
+        TRelatedQuery as Builder<TRelatedFields, TRelated, TRelatedRelations>,
         T as arraykey,
         TPivot,
     >(
@@ -204,6 +225,7 @@ trait HasRelationships<TModel> {
     ): Relations\MorphToMany<
         TRelatedFields,
         TRelated,
+        TRelatedRelations,
         TModel,
         TRelatedQuery,
         T,
@@ -234,7 +256,8 @@ trait HasRelationships<TModel> {
     public function hasOne<
         TRelatedFields,
         TRelated,
-        TRelatedQuery as Builder<TRelatedFields, TRelated>,
+        TRelatedRelations,
+        TRelatedQuery as Builder<TRelatedFields, TRelated, TRelatedRelations>,
         TKey as ?arraykey,
         TCreate,
     >(
@@ -248,6 +271,7 @@ trait HasRelationships<TModel> {
     ): Relations\HasOne<
         TRelatedFields,
         TRelated,
+        TRelatedRelations,
         TModel,
         TRelatedQuery,
         TKey,
@@ -268,7 +292,8 @@ trait HasRelationships<TModel> {
     protected function newHasOne<
         TRelatedFields,
         TRelated,
-        TRelatedQuery as Builder<TRelatedFields, TRelated>,
+        TRelatedRelations,
+        TRelatedQuery as Builder<TRelatedFields, TRelated, TRelatedRelations>,
         TKey as ?arraykey,
         TCreate,
         TParent,
@@ -284,6 +309,7 @@ trait HasRelationships<TModel> {
     ): Relations\HasOne<
         TRelatedFields,
         TRelated,
+        TRelatedRelations,
         TParent,
         TRelatedQuery,
         TKey,
@@ -292,6 +318,7 @@ trait HasRelationships<TModel> {
         return new Relations\HasOne<
             TRelatedFields,
             TRelated,
+            TRelatedRelations,
             TParent,
             TRelatedQuery,
             TKey,
@@ -311,7 +338,8 @@ trait HasRelationships<TModel> {
     public function hasMany<
         TRelatedFields,
         TRelated,
-        TRelatedQuery as Builder<TRelatedFields, TRelated>,
+        TRelatedRelations,
+        TRelatedQuery as Builder<TRelatedFields, TRelated, TRelatedRelations>,
         TKey as ?arraykey,
         TCreate,
     >(
@@ -325,6 +353,7 @@ trait HasRelationships<TModel> {
     ): Relations\HasMany<
         TRelatedFields,
         TRelated,
+        TRelatedRelations,
         TModel,
         TRelatedQuery,
         TKey,
@@ -345,7 +374,8 @@ trait HasRelationships<TModel> {
     protected function newHasMany<
         TRelatedFields,
         TRelated,
-        TRelatedQuery as Builder<TRelatedFields, TRelated>,
+        TRelatedRelations,
+        TRelatedQuery as Builder<TRelatedFields, TRelated, TRelatedRelations>,
         TKey as ?arraykey,
         TCreate,
         TParent,
@@ -361,6 +391,7 @@ trait HasRelationships<TModel> {
     ): Relations\HasMany<
         TRelatedFields,
         TRelated,
+        TRelatedRelations,
         TParent,
         TRelatedQuery,
         TKey,
@@ -369,6 +400,7 @@ trait HasRelationships<TModel> {
         return new Relations\HasMany<
             TRelatedFields,
             TRelated,
+            TRelatedRelations,
             TParent,
             TRelatedQuery,
             TKey,
@@ -388,7 +420,8 @@ trait HasRelationships<TModel> {
     public function morphOne<
         TRelatedFields,
         TRelated,
-        TRelatedQuery as Builder<TRelatedFields, TRelated>,
+        TRelatedRelations,
+        TRelatedQuery as Builder<TRelatedFields, TRelated, TRelatedRelations>,
         TKey as ?arraykey,
         TCreate,
     >(
@@ -404,6 +437,7 @@ trait HasRelationships<TModel> {
     ): Relations\MorphOne<
         TRelatedFields,
         TRelated,
+        TRelatedRelations,
         TModel,
         TRelatedQuery,
         TKey,
@@ -426,7 +460,8 @@ trait HasRelationships<TModel> {
     protected function newMorphOne<
         TRelatedFields,
         TRelated,
-        TRelatedQuery as Builder<TRelatedFields, TRelated>,
+        TRelatedRelations,
+        TRelatedQuery as Builder<TRelatedFields, TRelated, TRelatedRelations>,
         TKey as ?arraykey,
         TCreate,
         TParent,
@@ -444,6 +479,7 @@ trait HasRelationships<TModel> {
     ): Relations\MorphOne<
         TRelatedFields,
         TRelated,
+        TRelatedRelations,
         TParent,
         TRelatedQuery,
         TKey,
@@ -452,6 +488,7 @@ trait HasRelationships<TModel> {
         return new Relations\MorphOne<
             TRelatedFields,
             TRelated,
+            TRelatedRelations,
             TParent,
             TRelatedQuery,
             TKey,
@@ -473,7 +510,8 @@ trait HasRelationships<TModel> {
     public function morphMany<
         TRelatedFields,
         TRelated,
-        TRelatedQuery as Builder<TRelatedFields, TRelated>,
+        TRelatedRelations,
+        TRelatedQuery as Builder<TRelatedFields, TRelated, TRelatedRelations>,
         TKey as ?arraykey,
         TCreate,
     >(
@@ -489,6 +527,7 @@ trait HasRelationships<TModel> {
     ): Relations\MorphMany<
         TRelatedFields,
         TRelated,
+        TRelatedRelations,
         TModel,
         TRelatedQuery,
         TKey,
@@ -511,7 +550,8 @@ trait HasRelationships<TModel> {
     protected function newMorphMany<
         TRelatedFields,
         TRelated,
-        TRelatedQuery as Builder<TRelatedFields, TRelated>,
+        TRelatedRelations,
+        TRelatedQuery as Builder<TRelatedFields, TRelated, TRelatedRelations>,
         TKey as ?arraykey,
         TCreate,
         TParent,
@@ -529,6 +569,7 @@ trait HasRelationships<TModel> {
     ): Relations\MorphMany<
         TRelatedFields,
         TRelated,
+        TRelatedRelations,
         TParent,
         TRelatedQuery,
         TKey,
@@ -537,6 +578,7 @@ trait HasRelationships<TModel> {
         return new Relations\MorphMany<
             TRelatedFields,
             TRelated,
+            TRelatedRelations,
             TParent,
             TRelatedQuery,
             TKey,
@@ -558,7 +600,8 @@ trait HasRelationships<TModel> {
     public function belongsTo<
         TRelatedFields,
         TRelated,
-        TRelatedQuery as Builder<TRelatedFields, TRelated>,
+        TRelatedRelations,
+        TRelatedQuery as Builder<TRelatedFields, TRelated, TRelatedRelations>,
         TKey as arraykey,
     >(
         TRelatedQuery $related,
@@ -570,6 +613,7 @@ trait HasRelationships<TModel> {
     ): Relations\BelongsTo<
         TRelatedFields,
         TRelated,
+        TRelatedRelations,
         TModel,
         TRelatedQuery,
         TKey,
@@ -588,7 +632,8 @@ trait HasRelationships<TModel> {
     protected function newBelongsTo<
         TRelatedFields,
         TRelated,
-        TRelatedQuery as Builder<TRelatedFields, TRelated>,
+        TRelatedRelations,
+        TRelatedQuery as Builder<TRelatedFields, TRelated, TRelatedRelations>,
         TKey as arraykey,
         TChild,
     >(
@@ -602,6 +647,7 @@ trait HasRelationships<TModel> {
     ): Relations\BelongsTo<
         TRelatedFields,
         TRelated,
+        TRelatedRelations,
         TChild,
         TRelatedQuery,
         TKey,
@@ -609,6 +655,7 @@ trait HasRelationships<TModel> {
         return new Relations\BelongsTo<
             TRelatedFields,
             TRelated,
+            TRelatedRelations,
             TChild,
             TRelatedQuery,
             TKey,
@@ -626,7 +673,7 @@ trait HasRelationships<TModel> {
     // $query is this model's own query, as Laravel's morphTo builds from it.
     public function morphTo<
         TFields,
-        TQuery as Builder<TFields, TModel>,
+        TQuery as Builder<TFields, TModel, TRelations>,
         TKey as arraykey,
         TTarget,
         TConstraints,
@@ -643,6 +690,7 @@ trait HasRelationships<TModel> {
             Relations\MorphTo<
                 TFields,
                 TModel,
+                TRelations,
                 TQuery,
                 TKey,
                 TTarget,
@@ -656,6 +704,7 @@ trait HasRelationships<TModel> {
             Relations\MorphTo<
                 TFields,
                 TModel,
+                TRelations,
                 TQuery,
                 TKey,
                 TTarget,
@@ -671,6 +720,7 @@ trait HasRelationships<TModel> {
     ): Relations\MorphTo<
         TFields,
         TModel,
+        TRelations,
         TQuery,
         TKey,
         TTarget,
@@ -698,7 +748,8 @@ trait HasRelationships<TModel> {
     protected function newMorphTo<
         TFields,
         TParent,
-        TQuery as Builder<TFields, TParent>,
+        TParentRelations,
+        TQuery as Builder<TFields, TParent, TParentRelations>,
         TKey as arraykey,
         TTarget,
         TConstraints,
@@ -716,6 +767,7 @@ trait HasRelationships<TModel> {
             Relations\MorphTo<
                 TFields,
                 TParent,
+                TParentRelations,
                 TQuery,
                 TKey,
                 TTarget,
@@ -729,6 +781,7 @@ trait HasRelationships<TModel> {
             Relations\MorphTo<
                 TFields,
                 TParent,
+                TParentRelations,
                 TQuery,
                 TKey,
                 TTarget,
@@ -744,6 +797,7 @@ trait HasRelationships<TModel> {
     ): Relations\MorphTo<
         TFields,
         TParent,
+        TParentRelations,
         TQuery,
         TKey,
         TTarget,
@@ -753,6 +807,7 @@ trait HasRelationships<TModel> {
         return new Relations\MorphTo<
             TFields,
             TParent,
+            TParentRelations,
             TQuery,
             TKey,
             TTarget,
@@ -779,7 +834,8 @@ trait HasRelationships<TModel> {
     protected function newHasOneThrough<
         TRelatedFields,
         TRelated,
-        TRelatedQuery as Builder<TRelatedFields, TRelated>,
+        TRelatedRelations,
+        TRelatedQuery as Builder<TRelatedFields, TRelated, TRelatedRelations>,
         TKey as arraykey,
         TParent,
     >(
@@ -794,6 +850,7 @@ trait HasRelationships<TModel> {
     ): Relations\HasOneThrough<
         TRelatedFields,
         TRelated,
+        TRelatedRelations,
         TParent,
         TRelatedQuery,
         TKey,
@@ -801,6 +858,7 @@ trait HasRelationships<TModel> {
         return new Relations\HasOneThrough<
             TRelatedFields,
             TRelated,
+            TRelatedRelations,
             TParent,
             TRelatedQuery,
             TKey,
@@ -819,7 +877,8 @@ trait HasRelationships<TModel> {
     protected function newHasManyThrough<
         TRelatedFields,
         TRelated,
-        TRelatedQuery as Builder<TRelatedFields, TRelated>,
+        TRelatedRelations,
+        TRelatedQuery as Builder<TRelatedFields, TRelated, TRelatedRelations>,
         TKey as arraykey,
         TParent,
     >(
@@ -834,6 +893,7 @@ trait HasRelationships<TModel> {
     ): Relations\HasManyThrough<
         TRelatedFields,
         TRelated,
+        TRelatedRelations,
         TParent,
         TRelatedQuery,
         TKey,
@@ -841,6 +901,7 @@ trait HasRelationships<TModel> {
         return new Relations\HasManyThrough<
             TRelatedFields,
             TRelated,
+            TRelatedRelations,
             TParent,
             TRelatedQuery,
             TKey,
@@ -859,7 +920,8 @@ trait HasRelationships<TModel> {
     protected function newBelongsToMany<
         TRelatedFields,
         TRelated,
-        TRelatedQuery as Builder<TRelatedFields, TRelated>,
+        TRelatedRelations,
+        TRelatedQuery as Builder<TRelatedFields, TRelated, TRelatedRelations>,
         T as arraykey,
         TPivot,
         TParent,
@@ -877,6 +939,7 @@ trait HasRelationships<TModel> {
     ): Relations\BelongsToMany<
         TRelatedFields,
         TRelated,
+        TRelatedRelations,
         TParent,
         TRelatedQuery,
         T,
@@ -885,6 +948,7 @@ trait HasRelationships<TModel> {
         return new Relations\BelongsToMany<
             TRelatedFields,
             TRelated,
+            TRelatedRelations,
             TParent,
             TRelatedQuery,
             T,
@@ -906,7 +970,8 @@ trait HasRelationships<TModel> {
     protected function newMorphToMany<
         TRelatedFields,
         TRelated,
-        TRelatedQuery as Builder<TRelatedFields, TRelated>,
+        TRelatedRelations,
+        TRelatedQuery as Builder<TRelatedFields, TRelated, TRelatedRelations>,
         T as arraykey,
         TPivot,
         TParent,
@@ -927,6 +992,7 @@ trait HasRelationships<TModel> {
     ): Relations\MorphToMany<
         TRelatedFields,
         TRelated,
+        TRelatedRelations,
         TParent,
         TRelatedQuery,
         T,
@@ -935,6 +1001,7 @@ trait HasRelationships<TModel> {
         return new Relations\MorphToMany<
             TRelatedFields,
             TRelated,
+            TRelatedRelations,
             TParent,
             TRelatedQuery,
             T,
@@ -963,18 +1030,21 @@ trait HasRelationships<TModel> {
     public function through<
         TIntermediateFields,
         TIntermediate as \HackCompat\Database\EloquentModel,
+        TIntermediateRelations,
         TValue,
     >(
-        Hacklar\AggregateRelationLabel<
+        \HH\EnumClass\Label<TRelations, Hacklar\AggregateRelationLabel<
             TModel,
             TIntermediateFields,
             TIntermediate,
+            TIntermediateRelations,
             TValue,
-        > $relationship,
+        >> $relationship,
     ): \Illuminate\Database\Eloquent\PendingHasThroughRelationship<
         TModel,
         TIntermediateFields,
         TIntermediate,
+        TIntermediateRelations,
         TValue,
     > {
         $model = $this->modelForRelations();
@@ -985,7 +1055,7 @@ trait HasRelationships<TModel> {
         return new \Illuminate\Database\Eloquent\PendingHasThroughRelationship(
             $model,
             $this->modelForRelations(),
-            $relationship,
+            static::relation($relationship),
         );
     }
 
@@ -1153,7 +1223,7 @@ trait HasRelationships<TModel> {
             $related = vec[];
             foreach ($models as $model) {
                 if (
-                    !($model is Model<_, _, _, _>) ||
+                    !($model is Model<_, _, _, _, _>) ||
                     !$model->hasRelationAutoloadCallback()
                 )
                     continue;
@@ -1168,7 +1238,15 @@ trait HasRelationships<TModel> {
         }
     }
 
-    public function touches(string $relation): bool {
+    public function touches(
+        \HH\EnumClass\Label<TRelations, Hacklar\NamedRelation<TModel>>
+            $relation,
+    ): bool {
+        return $this->touchesNamed(static::relation($relation)->name());
+    }
+
+    // touches() by name, for relation code that has a name and no label.
+    public function touchesNamed(string $relation): bool {
         return \HH\Lib\C\contains($this->getTouchedRelations(), $relation);
     }
 
@@ -1213,11 +1291,11 @@ trait HasRelationships<TModel> {
             $paths[] = $name;
             $models = self::queueableRelationModels($entry['value']);
             $first = C\first($models);
-            if (!($first is Model<_, _, _, _>)) continue;
+            if (!($first is Model<_, _, _, _, _>)) continue;
 
             $nested = $first->queueableRelationPaths($ancestors);
             foreach (Vec\drop($models, 1) as $model) {
-                if (!($model is Model<_, _, _, _>)) continue;
+                if (!($model is Model<_, _, _, _, _>)) continue;
                 $nested = Keyset\intersect(
                     $nested,
                     $model->queueableRelationPaths($ancestors),
@@ -1233,7 +1311,7 @@ trait HasRelationships<TModel> {
     private static function queueableRelationModels(mixed $value): vec<mixed> {
         if ($value is Hacklar\MorphTarget) $value = $value->relatedModel();
         if ($value is vec<_>) return $value;
-        return $value is Model<_, _, _, _> ? vec[$value] : vec[];
+        return $value is Model<_, _, _, _, _> ? vec[$value] : vec[];
     }
 
     // Each generated model resolves the names to its own typed relation labels.
@@ -1245,7 +1323,7 @@ trait HasRelationships<TModel> {
         if (C\is_empty($paths)) return;
         $groups = dict[];
         foreach ($models as $model) {
-            if (!($model is Model<_, _, _, _>)) continue;
+            if (!($model is Model<_, _, _, _, _>)) continue;
             $class = \get_class($model);
             $groups[$class] ??= vec[];
             $groups[$class][] = $model;
@@ -1286,7 +1364,7 @@ trait HasRelationships<TModel> {
 
             $children = vec[];
             foreach ($models as $model) {
-                if (!($model is Model<_, _, _, _>)) continue;
+                if (!($model is Model<_, _, _, _, _>)) continue;
                 $related = $model->getRelations()[$name] ?? null;
                 foreach (self::queueableRelationModels($related) as $child)
                     $children[] = $child;
@@ -1296,17 +1374,44 @@ trait HasRelationships<TModel> {
     }
 
     public function getRelation<TValue>(
+        \HH\EnumClass\Label<TRelations, Hacklar\RelationLabel<TModel, TValue>>
+            $relation,
+    ): TValue {
+        return $this->relationValue(static::relation($relation));
+    }
+
+    // getRelation() for a resolved relation.
+    public function relationValue<TValue>(
         Hacklar\RelationLabel<TModel, TValue> $relation,
     ): TValue {
         return $relation->read($this->relations[$relation->name()]['value']);
     }
 
-    public function relationLoaded(Hacklar\NamedRelation<TModel> $key): bool {
+    public function relationLoaded(
+        \HH\EnumClass\Label<TRelations, Hacklar\NamedRelation<TModel>> $key,
+    ): bool {
+        return $this->hasCachedRelation(static::relation($key));
+    }
+
+    // relationLoaded() for a resolved relation.
+    public function hasCachedRelation(
+        Hacklar\NamedRelation<TModel> $key,
+    ): bool {
         return C\contains_key($this->relations, $key->name());
     }
 
     /* HAKANA_IGNORE[UnusedReturnValue] Fluent model API. */
     public function setRelation<TValue>(
+        \HH\EnumClass\Label<TRelations, Hacklar\RelationLabel<TModel, TValue>>
+            $relation,
+        TValue $value,
+    ): this {
+        return $this->cacheRelation(static::relation($relation), $value);
+    }
+
+    // setRelation() for a resolved relation.
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent model API. */
+    public function cacheRelation<TValue>(
         Hacklar\RelationLabel<TModel, TValue> $relation,
         TValue $value,
     ): this {
@@ -1334,8 +1439,11 @@ trait HasRelationships<TModel> {
     }
 
     /* HAKANA_IGNORE[UnusedReturnValue] Fluent model API. */
-    public function unsetRelation(Hacklar\NamedRelation<TModel> $relation): this {
-        unset($this->relations[$relation->name()]);
+    public function unsetRelation(
+        \HH\EnumClass\Label<TRelations, Hacklar\NamedRelation<TModel>>
+            $relation,
+    ): this {
+        unset($this->relations[static::relation($relation)->name()]);
         return $this;
     }
 
@@ -1354,7 +1462,8 @@ trait HasRelationships<TModel> {
     }
 
     public function withoutRelation(
-        Hacklar\NamedRelation<TModel> $relations,
+        \HH\EnumClass\Label<TRelations, Hacklar\NamedRelation<TModel>>
+            $relations,
     ): this {
         $copy = clone $this;
         return $copy->unsetRelation($relations);
@@ -1400,32 +1509,66 @@ trait HasRelationships<TModel> {
         return $copy->unsetRelations();
     }
 
-    public async function getRelationValue<TValue>(
+    public function getRelationValue<TValue>(
+        \HH\EnumClass\Label<TRelations, Hacklar\RelationLabel<TModel, TValue>>
+            $key,
+    ): Awaitable<TValue> {
+        return $this->loadRelationValue(static::relation($key));
+    }
+
+    // getRelationValue() for a resolved relation.
+    public async function loadRelationValue<TValue>(
         Hacklar\RelationLabel<TModel, TValue> $key,
     ): Awaitable<TValue> {
-        if ($this->relationLoaded($key))
-            return $this->getRelation($key);
+        if ($this->hasCachedRelation($key))
+            return $this->relationValue($key);
         if (await $this->attemptToAutoloadRelation($key->name()))
-            return $this->getRelation($key);
+            return $this->relationValue($key);
         if ($this->preventsLazyLoading)
             $this->handleLazyLoadingViolation($key->name());
 
         $value = await $key->loadLazily($this->modelForRelations());
-        if ($this->relationLoaded($key))
-            return $this->getRelation($key);
+        if ($this->hasCachedRelation($key))
+            return $this->relationValue($key);
 
-        $this->setRelation($key, $value);
+        $this->cacheRelation($key, $value);
         return $value;
     }
 
     public async function load(
+        \HH\EnumClass\Label<TRelations, Hacklar\EagerLoad<TModel>> ...$relations
+    ): Awaitable<this> {
+        await $this->loadRelations(
+            Vec\map($relations, $relation ==> static::relation($relation)),
+            false,
+        );
+        return $this;
+    }
+
+    public async function loadMissing(
+        \HH\EnumClass\Label<TRelations, Hacklar\EagerLoad<TModel>> ...$relations
+    ): Awaitable<this> {
+        await $this->loadRelations(
+            Vec\map($relations, $relation ==> static::relation($relation)),
+            true,
+        );
+        return $this;
+    }
+
+    /**
+     * load() and loadMissing() for composed eager loads that no label
+     * names: nested (Laravel's 'posts.comments'), constrained (Laravel's
+     * ['posts' => fn($query) => ...]) and morph loads, built from the
+     * resolved relation, as in Posts::relation(#comments)->with(...).
+     */
+    public async function loadEager(
         Hacklar\EagerLoad<TModel> ...$relations
     ): Awaitable<this> {
         await $this->loadRelations($relations, false);
         return $this;
     }
 
-    public async function loadMissing(
+    public async function loadMissingEager(
         Hacklar\EagerLoad<TModel> ...$relations
     ): Awaitable<this> {
         await $this->loadRelations($relations, true);

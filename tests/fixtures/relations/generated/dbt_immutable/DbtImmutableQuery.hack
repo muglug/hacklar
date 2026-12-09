@@ -4,11 +4,15 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class DbtImmutableQuery
-    extends
-        \Illuminate\Database\Eloquent\Builder<DbtImmutableFields, DbtImmutable>
+    extends \Illuminate\Database\Eloquent\Builder<
+        DbtImmutableFields,
+        DbtImmutable,
+        DbtImmutableRelations,
+    >
     implements \HackCompat\Database\RowWrites<
         DbtImmutableFields,
         DbtImmutable,
+        DbtImmutableRelations,
         DbtImmutableInsert,
         DbtImmutableUpdate,
     > {
@@ -66,6 +70,12 @@ final class DbtImmutableQuery
         \HH\EnumClass\Label<DbtImmutableFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtImmutableFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtImmutableRelations, T> $label,
+    ): T {
+        return DbtImmutableRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

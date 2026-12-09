@@ -55,7 +55,7 @@ final class EagerLoadState {
         $name = $relation->name();
         $shouldLoad = $this->missingOnly
             ? (TModel $model) ==> !(
-                $model is Model<_, _, _, _> &&
+                $model is Model<_, _, _, _, _> &&
                 C\contains_key($model->getRelations(), $name)
             )
             : null;

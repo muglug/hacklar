@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtQeEnumCast extends \Illuminate\Database\Eloquent\Model<DbtQeEnumCastFields, DbtQeEnumCastInsert, DbtQeEnumCastUpdate, DbtQeEnumCast> {
+class DbtQeEnumCast extends \Illuminate\Database\Eloquent\Model<DbtQeEnumCastFields, DbtQeEnumCastInsert, DbtQeEnumCastUpdate, DbtQeEnumCast, DbtQeEnumCastRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtQeEnumCast>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -135,6 +135,7 @@ class DbtQeEnumCast extends \Illuminate\Database\Eloquent\Model<DbtQeEnumCastFie
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtQeEnumCastFields,
             DbtQeEnumCast,
+            DbtQeEnumCastRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -144,6 +145,7 @@ class DbtQeEnumCast extends \Illuminate\Database\Eloquent\Model<DbtQeEnumCastFie
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtQeEnumCastFields,
             DbtQeEnumCast,
+            DbtQeEnumCastRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -154,6 +156,7 @@ class DbtQeEnumCast extends \Illuminate\Database\Eloquent\Model<DbtQeEnumCastFie
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtQeEnumCastFields,
             DbtQeEnumCast,
+            DbtQeEnumCastRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -175,6 +178,7 @@ class DbtQeEnumCast extends \Illuminate\Database\Eloquent\Model<DbtQeEnumCastFie
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtQeEnumCastFields,
             DbtQeEnumCast,
+            DbtQeEnumCastRelations,
         > $scope,
     ): DbtQeEnumCastQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -544,5 +548,12 @@ class DbtQeEnumCast extends \Illuminate\Database\Eloquent\Model<DbtQeEnumCastFie
     <<__Override>>
     protected function modelForRelations(): DbtQeEnumCast {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtQeEnumCastRelations, T> $label,
+    ): T {
+        return DbtQeEnumCastRelations::valueOf($label);
     }
 }

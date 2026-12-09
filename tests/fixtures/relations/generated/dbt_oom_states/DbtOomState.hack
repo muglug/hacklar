@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtOomState extends \Illuminate\Database\Eloquent\Model<DbtOomStateFields, DbtOomStateInsert, DbtOomStateUpdate, DbtOomState> {
+class DbtOomState extends \Illuminate\Database\Eloquent\Model<DbtOomStateFields, DbtOomStateInsert, DbtOomStateUpdate, DbtOomState, DbtOomStateRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtOomState>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -154,6 +154,7 @@ class DbtOomState extends \Illuminate\Database\Eloquent\Model<DbtOomStateFields,
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtOomStateFields,
             DbtOomState,
+            DbtOomStateRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -163,6 +164,7 @@ class DbtOomState extends \Illuminate\Database\Eloquent\Model<DbtOomStateFields,
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtOomStateFields,
             DbtOomState,
+            DbtOomStateRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -173,6 +175,7 @@ class DbtOomState extends \Illuminate\Database\Eloquent\Model<DbtOomStateFields,
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtOomStateFields,
             DbtOomState,
+            DbtOomStateRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -194,6 +197,7 @@ class DbtOomState extends \Illuminate\Database\Eloquent\Model<DbtOomStateFields,
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtOomStateFields,
             DbtOomState,
+            DbtOomStateRelations,
         > $scope,
     ): DbtOomStateQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -596,6 +600,7 @@ class DbtOomState extends \Illuminate\Database\Eloquent\Model<DbtOomStateFields,
         ?\Illuminate\Database\Eloquent\Relations\MorphTo<
             DbtOomStateFields,
             DbtOomState,
+            DbtOomStateRelations,
             DbtOomStateQuery,
             int,
             DbtOomStateStateful,
@@ -639,6 +644,7 @@ class DbtOomState extends \Illuminate\Database\Eloquent\Model<DbtOomStateFields,
     ): \Illuminate\Database\Eloquent\Relations\MorphTo<
         DbtOomStateFields,
         DbtOomState,
+        DbtOomStateRelations,
         DbtOomStateQuery,
         int,
         DbtOomStateStateful,
@@ -677,7 +683,7 @@ class DbtOomState extends \Illuminate\Database\Eloquent\Model<DbtOomStateFields,
                 $relation,
             ),
             ($model, $target) ==> {
-                $model->setRelation(DbtOomStateRelations::stateful, $target);
+                $model->setRelation(#stateful, $target);
             },
             $type ==> self::createStatefulModel($this->getConnection(), $type),
             $target ==> $this->assignStatefulTarget($target),
@@ -713,7 +719,7 @@ class DbtOomState extends \Illuminate\Database\Eloquent\Model<DbtOomStateFields,
         list($type, $id) = self::statefulKeys($target);
         $this->setAttribute(#stateful_type, $type);
         $this->setAttribute(#stateful_id, $id);
-        $this->setRelation(DbtOomStateRelations::stateful, $target);
+        $this->setRelation(#stateful, $target);
     }
 
     public static async function loadStateful(
@@ -741,6 +747,7 @@ class DbtOomState extends \Illuminate\Database\Eloquent\Model<DbtOomStateFields,
         ?\Illuminate\Database\Eloquent\Relations\MorphTo<
             DbtOomStateFields,
             DbtOomState,
+            DbtOomStateRelations,
             DbtOomStateQuery,
             int,
             DbtOomStateStateful,
@@ -862,6 +869,13 @@ class DbtOomState extends \Illuminate\Database\Eloquent\Model<DbtOomStateFields,
     <<__Override>>
     protected function modelForRelations(): DbtOomState {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtOomStateRelations, T> $label,
+    ): T {
+        return DbtOomStateRelations::valueOf($label);
     }
 
     <<__Override>>

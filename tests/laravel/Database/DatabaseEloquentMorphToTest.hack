@@ -54,16 +54,16 @@ final class DatabaseEloquentMorphToTest extends TestCase {
         $relation->addEagerConstraints(vec[$one, $two, $missing]);
         $models = $relation->initRelation(vec[$one, $two, $missing], 'subject');
         self::assertSame($models, $relation->match($models, vec[], 'subject'));
-        self::assertNull($missing->getRelation(Models\NotesRelations::subject));
+        self::assertNull($missing->getRelation(#subject));
 
         $loaded = await $relation->getEager();
 
         self::assertSame(vec[$one, $two, $missing], $loaded);
-        $post = $one->getRelation(Models\NotesRelations::subject);
-        $member = $two->getRelation(Models\NotesRelations::subject);
+        $post = $one->getRelation(#subject);
+        $member = $two->getRelation(#subject);
         self::assertTrue($post is Models\NotesSubjectPost);
         self::assertTrue($member is Models\NotesSubjectMember);
-        self::assertNull($missing->getRelation(Models\NotesRelations::subject));
+        self::assertNull($missing->getRelation(#subject));
     }
 
     public async function testPerTypeCallbacksApplyToEagerResults(
@@ -78,8 +78,7 @@ final class DatabaseEloquentMorphToTest extends TestCase {
             ->withTrashed()
             ->morphWithCount(shape())
             ->morphWith(shape(
-                'post' => (Models\PostsQuery $query) ==>
-                    $query->with(Models\PostsRelations::author),
+                'post' => (Models\PostsQuery $query) ==> $query->with(#author),
             ))
             ->constrain(shape(
                 'member' => (Models\UsersQuery $query) ==>
@@ -88,13 +87,11 @@ final class DatabaseEloquentMorphToTest extends TestCase {
         $relation->addEagerConstraints(vec[$one, $two]);
         await $relation->getEager();
 
-        $post = $one->getRelation(Models\NotesRelations::subject);
+        $post = $one->getRelation(#subject);
         self::assertTrue($post is Models\NotesSubjectPost);
         invariant($post is Models\NotesSubjectPost, 'post target');
-        self::assertTrue(
-            $post->model->relationLoaded(Models\PostsRelations::author),
-        );
-        self::assertNull($two->getRelation(Models\NotesRelations::subject));
+        self::assertTrue($post->model->relationLoaded(#author));
+        self::assertNull($two->getRelation(#subject));
     }
 
     public async function testAssociateMethodSetsForeignKeyAndTypeOnModel(
@@ -110,10 +107,7 @@ final class DatabaseEloquentMorphToTest extends TestCase {
         self::assertSame($note, $parent);
         self::assertSame(1, $parent->subject_id);
         self::assertSame('member', $parent->subject_type);
-        self::assertSame(
-            $target,
-            $parent->getRelation(Models\NotesRelations::subject),
-        );
+        self::assertSame($target, $parent->getRelation(#subject));
         self::assertTrue($relation->is($target));
         self::assertTrue(
             $relation->isNot(
@@ -135,10 +129,8 @@ final class DatabaseEloquentMorphToTest extends TestCase {
 
         self::assertNull($parent->subject_id);
         self::assertNull($parent->subject_type);
-        self::assertTrue(
-            $parent->relationLoaded(Models\NotesRelations::subject),
-        );
-        self::assertNull($parent->getRelation(Models\NotesRelations::subject));
+        self::assertTrue($parent->relationLoaded(#subject));
+        self::assertNull($parent->getRelation(#subject));
     }
 
     public async function testCreateModelByType(): Awaitable<void> {

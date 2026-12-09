@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtRoComment extends \Illuminate\Database\Eloquent\Model<DbtRoCommentFields, DbtRoCommentInsert, DbtRoCommentUpdate, DbtRoComment> {
+class DbtRoComment extends \Illuminate\Database\Eloquent\Model<DbtRoCommentFields, DbtRoCommentInsert, DbtRoCommentUpdate, DbtRoComment, DbtRoCommentRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtRoComment>;
 
     use \Illuminate\Database\Eloquent\SoftDeletes<
@@ -18,6 +18,7 @@ class DbtRoComment extends \Illuminate\Database\Eloquent\Model<DbtRoCommentField
         DbtRoCommentInsert,
         DbtRoCommentUpdate,
         DbtRoComment,
+        DbtRoCommentRelations,
     >;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -95,10 +96,12 @@ class DbtRoComment extends \Illuminate\Database\Eloquent\Model<DbtRoCommentField
     ): \Illuminate\Database\Eloquent\SoftDeletingScope<
         DbtRoCommentFields,
         DbtRoComment,
+        DbtRoCommentRelations,
     > {
         return new \Illuminate\Database\Eloquent\SoftDeletingScope<
             DbtRoCommentFields,
             DbtRoComment,
+            DbtRoCommentRelations,
         >(#deleted_at, $model ==> $model->softDeleteColumns());
     }
 
@@ -165,6 +168,7 @@ class DbtRoComment extends \Illuminate\Database\Eloquent\Model<DbtRoCommentField
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtRoCommentFields,
             DbtRoComment,
+            DbtRoCommentRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -174,6 +178,7 @@ class DbtRoComment extends \Illuminate\Database\Eloquent\Model<DbtRoCommentField
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtRoCommentFields,
             DbtRoComment,
+            DbtRoCommentRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -184,6 +189,7 @@ class DbtRoComment extends \Illuminate\Database\Eloquent\Model<DbtRoCommentField
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtRoCommentFields,
             DbtRoComment,
+            DbtRoCommentRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -205,6 +211,7 @@ class DbtRoComment extends \Illuminate\Database\Eloquent\Model<DbtRoCommentField
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtRoCommentFields,
             DbtRoComment,
+            DbtRoCommentRelations,
         > $scope,
     ): DbtRoCommentQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -609,5 +616,12 @@ class DbtRoComment extends \Illuminate\Database\Eloquent\Model<DbtRoCommentField
     <<__Override>>
     protected function modelForRelations(): DbtRoComment {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtRoCommentRelations, T> $label,
+    ): T {
+        return DbtRoCommentRelations::valueOf($label);
     }
 }

@@ -8,7 +8,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\Table('ele_broadcast_items'),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class EleBroadcastItem extends \Illuminate\Database\Eloquent\Model<EleBroadcastItemFields, EleBroadcastItemInsert, EleBroadcastItemUpdate, EleBroadcastItem> {
+class EleBroadcastItem extends \Illuminate\Database\Eloquent\Model<EleBroadcastItemFields, EleBroadcastItemInsert, EleBroadcastItemUpdate, EleBroadcastItem, EleBroadcastItemRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<EleBroadcastItem>;
 
     use \Illuminate\Database\Eloquent\SoftDeletes<
@@ -16,6 +16,7 @@ class EleBroadcastItem extends \Illuminate\Database\Eloquent\Model<EleBroadcastI
         EleBroadcastItemInsert,
         EleBroadcastItemUpdate,
         EleBroadcastItem,
+        EleBroadcastItemRelations,
     >;
 
     use \Illuminate\Database\Eloquent\BroadcastsEvents<
@@ -23,6 +24,7 @@ class EleBroadcastItem extends \Illuminate\Database\Eloquent\Model<EleBroadcastI
         EleBroadcastItemInsert,
         EleBroadcastItemUpdate,
         EleBroadcastItem,
+        EleBroadcastItemRelations,
     >;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -90,10 +92,12 @@ class EleBroadcastItem extends \Illuminate\Database\Eloquent\Model<EleBroadcastI
     ): \Illuminate\Database\Eloquent\SoftDeletingScope<
         EleBroadcastItemFields,
         EleBroadcastItem,
+        EleBroadcastItemRelations,
     > {
         return new \Illuminate\Database\Eloquent\SoftDeletingScope<
             EleBroadcastItemFields,
             EleBroadcastItem,
+            EleBroadcastItemRelations,
         >(#deleted_at, $model ==> $model->softDeleteColumns());
     }
 
@@ -162,6 +166,7 @@ class EleBroadcastItem extends \Illuminate\Database\Eloquent\Model<EleBroadcastI
         \Illuminate\Database\Eloquent\GlobalScope<
             EleBroadcastItemFields,
             EleBroadcastItem,
+            EleBroadcastItemRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -171,6 +176,7 @@ class EleBroadcastItem extends \Illuminate\Database\Eloquent\Model<EleBroadcastI
         \Illuminate\Database\Eloquent\GlobalScope<
             EleBroadcastItemFields,
             EleBroadcastItem,
+            EleBroadcastItemRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -181,6 +187,7 @@ class EleBroadcastItem extends \Illuminate\Database\Eloquent\Model<EleBroadcastI
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             EleBroadcastItemFields,
             EleBroadcastItem,
+            EleBroadcastItemRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -202,6 +209,7 @@ class EleBroadcastItem extends \Illuminate\Database\Eloquent\Model<EleBroadcastI
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             EleBroadcastItemFields,
             EleBroadcastItem,
+            EleBroadcastItemRelations,
         > $scope,
     ): EleBroadcastItemQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -573,5 +581,12 @@ class EleBroadcastItem extends \Illuminate\Database\Eloquent\Model<EleBroadcastI
     <<__Override>>
     protected function modelForRelations(): EleBroadcastItem {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<EleBroadcastItemRelations, T> $label,
+    ): T {
+        return EleBroadcastItemRelations::valueOf($label);
     }
 }

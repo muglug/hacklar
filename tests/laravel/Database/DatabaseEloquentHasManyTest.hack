@@ -31,10 +31,7 @@ final class DatabaseEloquentHasManyTest extends TestCase {
         $models = $relation->initRelation(vec[$model], 'posts');
 
         self::assertSame(vec[$model], $models);
-        self::assertSame(
-            vec[],
-            $model->getRelation(Models\RelUserRelations::posts),
-        );
+        self::assertSame(vec[], $model->getRelation(#posts));
     }
 
     public async function testEagerConstraintsAreProperlyAdded(
@@ -67,16 +64,14 @@ final class DatabaseEloquentHasManyTest extends TestCase {
             'posts',
         );
 
-        $first = $models[0]->getRelation(Models\RelUserRelations::posts);
+        $first = $models[0]->getRelation(#posts);
         self::assertCount(1, $first);
         self::assertSame(1, $first[0]->user_id);
-        $second = $models[1]->getRelation(Models\RelUserRelations::posts);
+        $second = $models[1]->getRelation(#posts);
         self::assertCount(2, $second);
         self::assertSame(2, $second[0]->user_id);
         self::assertSame(2, $second[1]->user_id);
-        self::assertFalse(
-            $models[2]->relationLoaded(Models\RelUserRelations::posts),
-        );
+        self::assertFalse($models[2]->relationLoaded(#posts));
     }
 
     private static function user(

@@ -8,11 +8,13 @@ enum class DbtClmVideoRelations: Hacklar\NamedRelation<DbtClmVideo> {
         DbtClmVideo,
         DbtClmImageFields,
         DbtClmImage,
+        DbtClmImageRelations,
         vec<DbtClmImage>,
     > images = new Hacklar\AggregateRelationLabel<
         DbtClmVideo,
         DbtClmImageFields,
         DbtClmImage,
+        DbtClmImageRelations,
         vec<DbtClmImage>,
     >(
         'images',
@@ -26,11 +28,11 @@ enum class DbtClmVideoRelations: Hacklar\NamedRelation<DbtClmVideo> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==>
             \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as DbtClmImage),
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
         ($db)[defaults] ==>
             DbtClmImage::query($db)->where(#imageable_type, 'video'),
         'id',

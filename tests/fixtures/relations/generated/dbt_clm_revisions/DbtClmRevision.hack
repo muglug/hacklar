@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtClmRevision extends \Illuminate\Database\Eloquent\Model<DbtClmRevisionFields, DbtClmRevisionInsert, DbtClmRevisionUpdate, DbtClmRevision> {
+class DbtClmRevision extends \Illuminate\Database\Eloquent\Model<DbtClmRevisionFields, DbtClmRevisionInsert, DbtClmRevisionUpdate, DbtClmRevision, DbtClmRevisionRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtClmRevision>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -123,6 +123,7 @@ class DbtClmRevision extends \Illuminate\Database\Eloquent\Model<DbtClmRevisionF
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtClmRevisionFields,
             DbtClmRevision,
+            DbtClmRevisionRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -132,6 +133,7 @@ class DbtClmRevision extends \Illuminate\Database\Eloquent\Model<DbtClmRevisionF
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtClmRevisionFields,
             DbtClmRevision,
+            DbtClmRevisionRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -142,6 +144,7 @@ class DbtClmRevision extends \Illuminate\Database\Eloquent\Model<DbtClmRevisionF
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtClmRevisionFields,
             DbtClmRevision,
+            DbtClmRevisionRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -163,6 +166,7 @@ class DbtClmRevision extends \Illuminate\Database\Eloquent\Model<DbtClmRevisionF
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtClmRevisionFields,
             DbtClmRevision,
+            DbtClmRevisionRelations,
         > $scope,
     ): DbtClmRevisionQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -531,5 +535,12 @@ class DbtClmRevision extends \Illuminate\Database\Eloquent\Model<DbtClmRevisionF
     <<__Override>>
     protected function modelForRelations(): DbtClmRevision {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtClmRevisionRelations, T> $label,
+    ): T {
+        return DbtClmRevisionRelations::valueOf($label);
     }
 }

@@ -6,14 +6,23 @@ use type Hacklar\{Column, Comparison, Sql};
 abstract class MorphOneOrMany<
     TFields,
     TModel,
+    TRelations,
     TParent,
-    TQuery as Builder<TFields, TModel>,
+    TQuery as Builder<TFields, TModel, TRelations>,
     TKey as ?arraykey,
     TCreate,
     TResult,
 >
-    extends
-        HasOneOrMany<TFields, TModel, TParent, TQuery, TKey, TCreate, TResult> {
+    extends HasOneOrMany<
+        TFields,
+        TModel,
+        TRelations,
+        TParent,
+        TQuery,
+        TKey,
+        TCreate,
+        TResult,
+    > {
     public function __construct(
         TQuery $query,
         TParent $parent,

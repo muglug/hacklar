@@ -8,11 +8,13 @@ enum class DbtMoVideoRelations: Hacklar\NamedRelation<DbtMoVideo> {
         DbtMoVideo,
         DbtMoViewFields,
         DbtMoView,
+        DbtMoViewRelations,
         vec<DbtMoView>,
     > views = new Hacklar\AggregateRelationLabel<
         DbtMoVideo,
         DbtMoViewFields,
         DbtMoView,
+        DbtMoViewRelations,
         vec<DbtMoView>,
     >(
         'views',
@@ -26,11 +28,11 @@ enum class DbtMoVideoRelations: Hacklar\NamedRelation<DbtMoVideo> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==>
             \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as DbtMoView),
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
         ($db)[defaults] ==> DbtMoView::query($db),
         'id',
         'video_id',
@@ -39,11 +41,13 @@ enum class DbtMoVideoRelations: Hacklar\NamedRelation<DbtMoVideo> {
         DbtMoVideo,
         DbtMoCommentFields,
         DbtMoComment,
+        DbtMoCommentRelations,
         vec<DbtMoComment>,
     > comments = new Hacklar\AggregateRelationLabel<
         DbtMoVideo,
         DbtMoCommentFields,
         DbtMoComment,
+        DbtMoCommentRelations,
         vec<DbtMoComment>,
     >(
         'comments',
@@ -57,11 +61,11 @@ enum class DbtMoVideoRelations: Hacklar\NamedRelation<DbtMoVideo> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==>
             \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as DbtMoComment),
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
         ($db)[defaults] ==>
             DbtMoComment::query($db)->where(#commentable_type, 'video'),
         'id',

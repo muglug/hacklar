@@ -8,7 +8,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\Table('rel_post_tag'),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class RelPostTag extends \Illuminate\Database\Eloquent\Relations\Pivot<RelPostTagFields, RelPostTagInsert, nothing, RelPostTag> {
+class RelPostTag extends \Illuminate\Database\Eloquent\Relations\Pivot<RelPostTagFields, RelPostTagInsert, nothing, RelPostTag, RelPostTagRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<RelPostTag>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -130,13 +130,21 @@ class RelPostTag extends \Illuminate\Database\Eloquent\Relations\Pivot<RelPostTa
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<RelPostTagFields, RelPostTag>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            RelPostTagFields,
+            RelPostTag,
+            RelPostTagRelations,
+        >,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<RelPostTagFields, RelPostTag>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            RelPostTagFields,
+            RelPostTag,
+            RelPostTagRelations,
+        >,
     >> {
         return static::$globalScopes;
     }
@@ -146,6 +154,7 @@ class RelPostTag extends \Illuminate\Database\Eloquent\Relations\Pivot<RelPostTa
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             RelPostTagFields,
             RelPostTag,
+            RelPostTagRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -167,6 +176,7 @@ class RelPostTag extends \Illuminate\Database\Eloquent\Relations\Pivot<RelPostTa
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             RelPostTagFields,
             RelPostTag,
+            RelPostTagRelations,
         > $scope,
     ): RelPostTagQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -496,5 +506,12 @@ class RelPostTag extends \Illuminate\Database\Eloquent\Relations\Pivot<RelPostTa
     <<__Override>>
     protected function modelForRelations(): RelPostTag {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<RelPostTagRelations, T> $label,
+    ): T {
+        return RelPostTagRelations::valueOf($label);
     }
 }

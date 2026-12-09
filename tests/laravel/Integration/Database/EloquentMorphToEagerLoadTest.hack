@@ -24,13 +24,11 @@ final class EloquentMorphToEagerLoadTest extends TestCase {
     ): Awaitable<void> {
         $db = await self::seed();
         $comments = await Models\DbtMoKeyedComment::query($db)
-            ->with(Models\DbtMoKeyedCommentRelations::commentable)
+            ->with(#commentable)
             ->where(#commentable_type, 'article')
             ->get();
 
-        $article = $comments[0]->getRelation(
-            Models\DbtMoKeyedCommentRelations::commentable,
-        );
+        $article = $comments[0]->getRelation(#commentable);
         self::assertNotNull($article);
         self::assertInstanceOf(
             Models\DbtMoKeyedCommentCommentableArticle::class,
@@ -50,13 +48,11 @@ final class EloquentMorphToEagerLoadTest extends TestCase {
     ): Awaitable<void> {
         $db = await self::seed();
         $comments = await Models\DbtMoKeyedComment::query($db)
-            ->with(Models\DbtMoKeyedCommentRelations::commentable)
+            ->with(#commentable)
             ->where(#commentable_type, 'video')
             ->get();
 
-        $video = $comments[0]->getRelation(
-            Models\DbtMoKeyedCommentRelations::commentable,
-        );
+        $video = $comments[0]->getRelation(#commentable);
         self::assertNotNull($video);
         invariant($video is Models\DbtMoKeyedCommentCommentableVideo, 'video');
         self::assertSame(

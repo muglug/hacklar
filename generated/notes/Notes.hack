@@ -8,7 +8,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\Table('notes'),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert, NotesUpdate, Notes> {
+class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert, NotesUpdate, Notes, NotesRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<Notes>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -139,23 +139,32 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<NotesFields, Notes>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            NotesFields,
+            Notes,
+            NotesRelations,
+        >,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<NotesFields, Notes>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            NotesFields,
+            Notes,
+            NotesRelations,
+        >,
     >> {
         return static::$globalScopes;
     }
 
     <<__Override>>
     public static function setAllGlobalScopes(
-        dict<string, dict<
-            string,
-            \Illuminate\Database\Eloquent\GlobalScope<NotesFields, Notes>,
-        >> $scopes,
+        dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
+            NotesFields,
+            Notes,
+            NotesRelations,
+        >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
     }
@@ -173,7 +182,11 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
     }
 
     public function newQueryWithoutScope(
-        \Illuminate\Database\Eloquent\GlobalScopeKey<NotesFields, Notes> $scope,
+        \Illuminate\Database\Eloquent\GlobalScopeKey<
+            NotesFields,
+            Notes,
+            NotesRelations,
+        > $scope,
     ): NotesQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
     }
@@ -547,6 +560,7 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
         ?\Illuminate\Database\Eloquent\Relations\MorphTo<
             NotesFields,
             Notes,
+            NotesRelations,
             NotesQuery,
             int,
             NotesSubject,
@@ -608,6 +622,7 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
     ): \Illuminate\Database\Eloquent\Relations\MorphTo<
         NotesFields,
         Notes,
+        NotesRelations,
         NotesQuery,
         int,
         NotesSubject,
@@ -646,7 +661,7 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
                 $relation,
             ),
             ($model, $target) ==> {
-                $model->setRelation(NotesRelations::subject, $target);
+                $model->setRelation(#subject, $target);
             },
             $type ==> self::createSubjectModel($this->getConnection(), $type),
             $target ==> $this->assignSubjectTarget($target),
@@ -684,7 +699,7 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
         list($type, $id) = self::subjectKeys($target);
         $this->setAttribute(#subject_type, $type);
         $this->setAttribute(#subject_id, $id);
-        $this->setRelation(NotesRelations::subject, $target);
+        $this->setRelation(#subject, $target);
     }
 
     public static async function loadSubject(
@@ -712,6 +727,7 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
         ?\Illuminate\Database\Eloquent\Relations\MorphTo<
             NotesFields,
             Notes,
+            NotesRelations,
             NotesQuery,
             int,
             NotesSubject,
@@ -873,10 +889,18 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
         return $this;
     }
 
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<NotesRelations, T> $label,
+    ): T {
+        return NotesRelations::valueOf($label);
+    }
+
     public function linkedPosts(
     ): \Illuminate\Database\Eloquent\Relations\MorphToMany<
         PostsFields,
         Posts,
+        PostsRelations,
         Notes,
         PostsQuery,
         int,
@@ -904,7 +928,8 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
     public static async function loadLinkedPosts(
         Hacklar\Executor $db,
         vec<Notes> $parents,
-        ?Hacklar\EagerConstraint<PostsFields, Posts> $constraint = null,
+        ?Hacklar\EagerConstraint<PostsFields, Posts, PostsRelations>
+            $constraint = null,
     ): Awaitable<dict<int, vec<Posts>>> {
         $query = Posts::query($db);
         if ($constraint is nonnull) $query = $query->callScope($constraint);
@@ -946,6 +971,7 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
     ): \Illuminate\Database\Eloquent\Relations\MorphToMany<
         UsersFields,
         Users,
+        UsersRelations,
         Notes,
         UsersQuery,
         int,
@@ -973,7 +999,8 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
     public static async function loadLinkedMembers(
         Hacklar\Executor $db,
         vec<Notes> $parents,
-        ?Hacklar\EagerConstraint<UsersFields, Users> $constraint = null,
+        ?Hacklar\EagerConstraint<UsersFields, Users, UsersRelations>
+            $constraint = null,
     ): Awaitable<dict<int, vec<Users>>> {
         $query = Users::query($db);
         if ($constraint is nonnull) $query = $query->callScope($constraint);

@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtMdaTag extends \Illuminate\Database\Eloquent\Model<DbtMdaTagFields, DbtMdaTagInsert, DbtMdaTagUpdate, DbtMdaTag> {
+class DbtMdaTag extends \Illuminate\Database\Eloquent\Model<DbtMdaTagFields, DbtMdaTagInsert, DbtMdaTagUpdate, DbtMdaTag, DbtMdaTagRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtMdaTag>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -117,13 +117,21 @@ class DbtMdaTag extends \Illuminate\Database\Eloquent\Model<DbtMdaTagFields, Dbt
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtMdaTagFields, DbtMdaTag>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtMdaTagFields,
+            DbtMdaTag,
+            DbtMdaTagRelations,
+        >,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtMdaTagFields, DbtMdaTag>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtMdaTagFields,
+            DbtMdaTag,
+            DbtMdaTagRelations,
+        >,
     >> {
         return static::$globalScopes;
     }
@@ -133,6 +141,7 @@ class DbtMdaTag extends \Illuminate\Database\Eloquent\Model<DbtMdaTagFields, Dbt
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtMdaTagFields,
             DbtMdaTag,
+            DbtMdaTagRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -151,8 +160,11 @@ class DbtMdaTag extends \Illuminate\Database\Eloquent\Model<DbtMdaTagFields, Dbt
     }
 
     public function newQueryWithoutScope(
-        \Illuminate\Database\Eloquent\GlobalScopeKey<DbtMdaTagFields, DbtMdaTag>
-            $scope,
+        \Illuminate\Database\Eloquent\GlobalScopeKey<
+            DbtMdaTagFields,
+            DbtMdaTag,
+            DbtMdaTagRelations,
+        > $scope,
     ): DbtMdaTagQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
     }
@@ -518,5 +530,12 @@ class DbtMdaTag extends \Illuminate\Database\Eloquent\Model<DbtMdaTagFields, Dbt
     <<__Override>>
     protected function modelForRelations(): DbtMdaTag {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtMdaTagRelations, T> $label,
+    ): T {
+        return DbtMdaTagRelations::valueOf($label);
     }
 }

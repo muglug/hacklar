@@ -4,10 +4,15 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class DbtExplainQuery
-    extends \Illuminate\Database\Eloquent\Builder<DbtExplainFields, DbtExplain>
+    extends \Illuminate\Database\Eloquent\Builder<
+        DbtExplainFields,
+        DbtExplain,
+        DbtExplainRelations,
+    >
     implements \HackCompat\Database\RowWrites<
         DbtExplainFields,
         DbtExplain,
+        DbtExplainRelations,
         DbtExplainInsert,
         DbtExplainUpdate,
     > {
@@ -66,6 +71,12 @@ final class DbtExplainQuery
         \HH\EnumClass\Label<DbtExplainFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtExplainFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtExplainRelations, T> $label,
+    ): T {
+        return DbtExplainRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

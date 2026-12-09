@@ -9,7 +9,8 @@ use type Hacklar\{AggregateRelationLabel, Column};
  * intermediate model's distant relation.
  *
  * Hack differences:
- * - Both relations are typed has-one or has-many labels, where Laravel
+ * - Both relations are typed has-one or has-many labels of the models'
+ *   relations enums, where Laravel
  *   takes relationship names or callbacks; the magic hasX() methods are
  *   left out.
  * - has() always returns a HasManyThrough, since its type cannot depend
@@ -21,6 +22,7 @@ final class PendingHasThroughRelationship<
     TRoot,
     TIntermediateFields,
     TIntermediate as EloquentModel,
+    TIntermediateRelations,
     TLocalValue,
 > {
     public function __construct(
@@ -30,32 +32,44 @@ final class PendingHasThroughRelationship<
             TRoot,
             TIntermediateFields,
             TIntermediate,
+            TIntermediateRelations,
             TLocalValue,
         > $localRelationship,
     ) {}
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function has<TFields, TRelated, TValue>(
-        AggregateRelationLabel<TIntermediate, TFields, TRelated, TValue>
-            $callback,
+    public function has<TFields, TRelated, TRelatedRelations, TValue>(
+        \HH\EnumClass\Label<
+            TIntermediateRelations,
+            AggregateRelationLabel<
+                TIntermediate,
+                TFields,
+                TRelated,
+                TRelatedRelations,
+                TValue,
+            >,
+        > $callback,
     ): Relations\HasManyThrough<
         TFields,
         TRelated,
+        TRelatedRelations,
         TRoot,
-        Builder<TFields, TRelated>,
+        Builder<TFields, TRelated, TRelatedRelations>,
         arraykey,
     > {
         $db = $this->rootModel->getConnection();
         $intermediateQuery = $this->localRelationship->newRelatedQuery($db);
         $intermediate = $intermediateQuery->getModel();
+        $callback = $intermediateQuery->relation($callback);
         $localKey = $this->localRelationship->getParentKeyName();
         $root = $this->rootModel;
         $secondKey = $callback->getRelatedKeyName();
         return new Relations\HasManyThrough<
             TFields,
             TRelated,
+            TRelatedRelations,
             TRoot,
-            Builder<TFields, TRelated>,
+            Builder<TFields, TRelated, TRelatedRelations>,
             arraykey,
         >(
             $callback->newRelatedQuery($db),

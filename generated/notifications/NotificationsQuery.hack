@@ -7,10 +7,12 @@ final class NotificationsQuery
     extends \Illuminate\Database\Eloquent\Builder<
         NotificationsFields,
         Notifications,
+        NotificationsRelations,
     >
     implements \HackCompat\Database\RowWrites<
         NotificationsFields,
         Notifications,
+        NotificationsRelations,
         NotificationsInsert,
         NotificationsUpdate,
     > {
@@ -78,6 +80,12 @@ final class NotificationsQuery
         \HH\EnumClass\Label<NotificationsFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return NotificationsFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<NotificationsRelations, T> $label,
+    ): T {
+        return NotificationsRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

@@ -8,7 +8,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\Table('dbt_paginate_posts'),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtPaginatePost extends \Illuminate\Database\Eloquent\Model<DbtPaginatePostFields, DbtPaginatePostInsert, DbtPaginatePostUpdate, DbtPaginatePost> {
+class DbtPaginatePost extends \Illuminate\Database\Eloquent\Model<DbtPaginatePostFields, DbtPaginatePostInsert, DbtPaginatePostUpdate, DbtPaginatePost, DbtPaginatePostRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtPaginatePost>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -151,6 +151,7 @@ class DbtPaginatePost extends \Illuminate\Database\Eloquent\Model<DbtPaginatePos
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtPaginatePostFields,
             DbtPaginatePost,
+            DbtPaginatePostRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -160,6 +161,7 @@ class DbtPaginatePost extends \Illuminate\Database\Eloquent\Model<DbtPaginatePos
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtPaginatePostFields,
             DbtPaginatePost,
+            DbtPaginatePostRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -170,6 +172,7 @@ class DbtPaginatePost extends \Illuminate\Database\Eloquent\Model<DbtPaginatePos
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtPaginatePostFields,
             DbtPaginatePost,
+            DbtPaginatePostRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -191,6 +194,7 @@ class DbtPaginatePost extends \Illuminate\Database\Eloquent\Model<DbtPaginatePos
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtPaginatePostFields,
             DbtPaginatePost,
+            DbtPaginatePostRelations,
         > $scope,
     ): DbtPaginatePostQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -583,5 +587,12 @@ class DbtPaginatePost extends \Illuminate\Database\Eloquent\Model<DbtPaginatePos
     <<__Override>>
     protected function modelForRelations(): DbtPaginatePost {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtPaginatePostRelations, T> $label,
+    ): T {
+        return DbtPaginatePostRelations::valueOf($label);
     }
 }

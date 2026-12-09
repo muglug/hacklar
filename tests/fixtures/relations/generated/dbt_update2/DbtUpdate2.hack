@@ -9,7 +9,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\Fillable(vec['name']),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtUpdate2 extends \Illuminate\Database\Eloquent\Model<DbtUpdate2Fields, DbtUpdate2Insert, DbtUpdate2Update, DbtUpdate2> {
+class DbtUpdate2 extends \Illuminate\Database\Eloquent\Model<DbtUpdate2Fields, DbtUpdate2Insert, DbtUpdate2Update, DbtUpdate2, DbtUpdate2Relations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtUpdate2>;
 
     use \Illuminate\Database\Eloquent\SoftDeletes<
@@ -17,6 +17,7 @@ class DbtUpdate2 extends \Illuminate\Database\Eloquent\Model<DbtUpdate2Fields, D
         DbtUpdate2Insert,
         DbtUpdate2Update,
         DbtUpdate2,
+        DbtUpdate2Relations,
     >;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -114,10 +115,12 @@ class DbtUpdate2 extends \Illuminate\Database\Eloquent\Model<DbtUpdate2Fields, D
     ): \Illuminate\Database\Eloquent\SoftDeletingScope<
         DbtUpdate2Fields,
         DbtUpdate2,
+        DbtUpdate2Relations,
     > {
         return new \Illuminate\Database\Eloquent\SoftDeletingScope<
             DbtUpdate2Fields,
             DbtUpdate2,
+            DbtUpdate2Relations,
         >(#deleted_at, $model ==> $model->softDeleteColumns());
     }
 
@@ -179,13 +182,21 @@ class DbtUpdate2 extends \Illuminate\Database\Eloquent\Model<DbtUpdate2Fields, D
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtUpdate2Fields, DbtUpdate2>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtUpdate2Fields,
+            DbtUpdate2,
+            DbtUpdate2Relations,
+        >,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtUpdate2Fields, DbtUpdate2>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtUpdate2Fields,
+            DbtUpdate2,
+            DbtUpdate2Relations,
+        >,
     >> {
         return static::$globalScopes;
     }
@@ -195,6 +206,7 @@ class DbtUpdate2 extends \Illuminate\Database\Eloquent\Model<DbtUpdate2Fields, D
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtUpdate2Fields,
             DbtUpdate2,
+            DbtUpdate2Relations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -216,6 +228,7 @@ class DbtUpdate2 extends \Illuminate\Database\Eloquent\Model<DbtUpdate2Fields, D
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtUpdate2Fields,
             DbtUpdate2,
+            DbtUpdate2Relations,
         > $scope,
     ): DbtUpdate2Query {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -637,5 +650,12 @@ class DbtUpdate2 extends \Illuminate\Database\Eloquent\Model<DbtUpdate2Fields, D
     <<__Override>>
     protected function modelForRelations(): DbtUpdate2 {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtUpdate2Relations, T> $label,
+    ): T {
+        return DbtUpdate2Relations::valueOf($label);
     }
 }

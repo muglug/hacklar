@@ -7,11 +7,13 @@ final class DbtRefreshPostQuery
     extends \Illuminate\Database\Eloquent\Builder<
         DbtRefreshPostFields,
         DbtRefreshPost,
+        DbtRefreshPostRelations,
     >
     implements
         \HackCompat\Database\RowWrites<
             DbtRefreshPostFields,
             DbtRefreshPost,
+            DbtRefreshPostRelations,
             DbtRefreshPostInsert,
             DbtRefreshPostUpdate,
         >,
@@ -72,6 +74,12 @@ final class DbtRefreshPostQuery
         \HH\EnumClass\Label<DbtRefreshPostFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtRefreshPostFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtRefreshPostRelations, T> $label,
+    ): T {
+        return DbtRefreshPostRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

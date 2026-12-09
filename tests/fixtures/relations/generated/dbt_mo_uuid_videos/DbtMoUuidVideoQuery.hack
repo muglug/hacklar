@@ -7,10 +7,12 @@ final class DbtMoUuidVideoQuery
     extends \Illuminate\Database\Eloquent\Builder<
         DbtMoUuidVideoFields,
         DbtMoUuidVideo,
+        DbtMoUuidVideoRelations,
     >
     implements \HackCompat\Database\RowWrites<
         DbtMoUuidVideoFields,
         DbtMoUuidVideo,
+        DbtMoUuidVideoRelations,
         DbtMoUuidVideoInsert,
         DbtMoUuidVideoUpdate,
     > {
@@ -68,6 +70,12 @@ final class DbtMoUuidVideoQuery
         \HH\EnumClass\Label<DbtMoUuidVideoFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtMoUuidVideoFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtMoUuidVideoRelations, T> $label,
+    ): T {
+        return DbtMoUuidVideoRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtGsItem extends \Illuminate\Database\Eloquent\Model<DbtGsItemFields, DbtGsItemInsert, DbtGsItemUpdate, DbtGsItem> {
+class DbtGsItem extends \Illuminate\Database\Eloquent\Model<DbtGsItemFields, DbtGsItemInsert, DbtGsItemUpdate, DbtGsItem, DbtGsItemRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtGsItem>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -241,13 +241,21 @@ class DbtGsItem extends \Illuminate\Database\Eloquent\Model<DbtGsItemFields, Dbt
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtGsItemFields, DbtGsItem>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtGsItemFields,
+            DbtGsItem,
+            DbtGsItemRelations,
+        >,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtGsItemFields, DbtGsItem>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtGsItemFields,
+            DbtGsItem,
+            DbtGsItemRelations,
+        >,
     >> {
         return static::$globalScopes;
     }
@@ -257,6 +265,7 @@ class DbtGsItem extends \Illuminate\Database\Eloquent\Model<DbtGsItemFields, Dbt
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtGsItemFields,
             DbtGsItem,
+            DbtGsItemRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -275,8 +284,11 @@ class DbtGsItem extends \Illuminate\Database\Eloquent\Model<DbtGsItemFields, Dbt
     }
 
     public function newQueryWithoutScope(
-        \Illuminate\Database\Eloquent\GlobalScopeKey<DbtGsItemFields, DbtGsItem>
-            $scope,
+        \Illuminate\Database\Eloquent\GlobalScopeKey<
+            DbtGsItemFields,
+            DbtGsItem,
+            DbtGsItemRelations,
+        > $scope,
     ): DbtGsItemQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
     }
@@ -758,5 +770,12 @@ class DbtGsItem extends \Illuminate\Database\Eloquent\Model<DbtGsItemFields, Dbt
     <<__Override>>
     protected function modelForRelations(): DbtGsItem {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtGsItemRelations, T> $label,
+    ): T {
+        return DbtGsItemRelations::valueOf($label);
     }
 }

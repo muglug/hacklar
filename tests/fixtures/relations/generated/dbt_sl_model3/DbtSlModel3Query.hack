@@ -4,11 +4,15 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class DbtSlModel3Query
-    extends
-        \Illuminate\Database\Eloquent\Builder<DbtSlModel3Fields, DbtSlModel3>
+    extends \Illuminate\Database\Eloquent\Builder<
+        DbtSlModel3Fields,
+        DbtSlModel3,
+        DbtSlModel3Relations,
+    >
     implements \HackCompat\Database\RowWrites<
         DbtSlModel3Fields,
         DbtSlModel3,
+        DbtSlModel3Relations,
         DbtSlModel3Insert,
         DbtSlModel3Update,
     > {
@@ -66,6 +70,12 @@ final class DbtSlModel3Query
         \HH\EnumClass\Label<DbtSlModel3Fields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtSlModel3Fields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtSlModel3Relations, T> $label,
+    ): T {
+        return DbtSlModel3Relations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

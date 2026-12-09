@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtMdaPost extends \Illuminate\Database\Eloquent\Model<DbtMdaPostFields, DbtMdaPostInsert, DbtMdaPostUpdate, DbtMdaPost> {
+class DbtMdaPost extends \Illuminate\Database\Eloquent\Model<DbtMdaPostFields, DbtMdaPostInsert, DbtMdaPostUpdate, DbtMdaPost, DbtMdaPostRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtMdaPost>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -140,13 +140,21 @@ class DbtMdaPost extends \Illuminate\Database\Eloquent\Model<DbtMdaPostFields, D
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtMdaPostFields, DbtMdaPost>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtMdaPostFields,
+            DbtMdaPost,
+            DbtMdaPostRelations,
+        >,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtMdaPostFields, DbtMdaPost>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtMdaPostFields,
+            DbtMdaPost,
+            DbtMdaPostRelations,
+        >,
     >> {
         return static::$globalScopes;
     }
@@ -156,6 +164,7 @@ class DbtMdaPost extends \Illuminate\Database\Eloquent\Model<DbtMdaPostFields, D
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtMdaPostFields,
             DbtMdaPost,
+            DbtMdaPostRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -177,6 +186,7 @@ class DbtMdaPost extends \Illuminate\Database\Eloquent\Model<DbtMdaPostFields, D
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtMdaPostFields,
             DbtMdaPost,
+            DbtMdaPostRelations,
         > $scope,
     ): DbtMdaPostQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -564,9 +574,17 @@ class DbtMdaPost extends \Illuminate\Database\Eloquent\Model<DbtMdaPostFields, D
         return $this;
     }
 
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtMdaPostRelations, T> $label,
+    ): T {
+        return DbtMdaPostRelations::valueOf($label);
+    }
+
     public function comments(): \Illuminate\Database\Eloquent\Relations\HasMany<
         DbtMdaCommentFields,
         DbtMdaComment,
+        DbtMdaCommentRelations,
         DbtMdaPost,
         DbtMdaCommentQuery,
         int,
@@ -575,6 +593,7 @@ class DbtMdaPost extends \Illuminate\Database\Eloquent\Model<DbtMdaPostFields, D
         return $this->hasMany<
             DbtMdaCommentFields,
             DbtMdaComment,
+            DbtMdaCommentRelations,
             DbtMdaCommentQuery,
             int,
             DbtMdaCommentPostIdCreateAttributes,
@@ -606,8 +625,11 @@ class DbtMdaPost extends \Illuminate\Database\Eloquent\Model<DbtMdaPostFields, D
     public static async function loadComments(
         Hacklar\Executor $db,
         vec<DbtMdaPost> $parents,
-        ?Hacklar\EagerConstraint<DbtMdaCommentFields, DbtMdaComment>
-            $constraint = null,
+        ?Hacklar\EagerConstraint<
+            DbtMdaCommentFields,
+            DbtMdaComment,
+            DbtMdaCommentRelations,
+        > $constraint = null,
     ): Awaitable<dict<int, vec<DbtMdaComment>>> {
         $query = DbtMdaComment::query($db);
         if ($constraint is nonnull)
@@ -654,6 +676,7 @@ class DbtMdaPost extends \Illuminate\Database\Eloquent\Model<DbtMdaPostFields, D
     public function image(): \Illuminate\Database\Eloquent\Relations\HasOne<
         DbtMdaImageFields,
         DbtMdaImage,
+        DbtMdaImageRelations,
         DbtMdaPost,
         DbtMdaImageQuery,
         int,
@@ -662,6 +685,7 @@ class DbtMdaPost extends \Illuminate\Database\Eloquent\Model<DbtMdaPostFields, D
         return $this->hasOne<
             DbtMdaImageFields,
             DbtMdaImage,
+            DbtMdaImageRelations,
             DbtMdaImageQuery,
             int,
             DbtMdaImagePostIdCreateAttributes,
@@ -693,8 +717,11 @@ class DbtMdaPost extends \Illuminate\Database\Eloquent\Model<DbtMdaPostFields, D
     public static async function loadImage(
         Hacklar\Executor $db,
         vec<DbtMdaPost> $parents,
-        ?Hacklar\EagerConstraint<DbtMdaImageFields, DbtMdaImage> $constraint =
-            null,
+        ?Hacklar\EagerConstraint<
+            DbtMdaImageFields,
+            DbtMdaImage,
+            DbtMdaImageRelations,
+        > $constraint = null,
     ): Awaitable<dict<int, ?DbtMdaImage>> {
         $query = DbtMdaImage::query($db);
         if ($constraint is nonnull) $query = $query->callScope($constraint);

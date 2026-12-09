@@ -9,7 +9,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\Unguarded(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtMoPost extends \Illuminate\Database\Eloquent\Model<DbtMoPostFields, DbtMoPostInsert, DbtMoPostUpdate, DbtMoPost> {
+class DbtMoPost extends \Illuminate\Database\Eloquent\Model<DbtMoPostFields, DbtMoPostInsert, DbtMoPostUpdate, DbtMoPost, DbtMoPostRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtMoPost>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -147,13 +147,21 @@ class DbtMoPost extends \Illuminate\Database\Eloquent\Model<DbtMoPostFields, Dbt
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtMoPostFields, DbtMoPost>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtMoPostFields,
+            DbtMoPost,
+            DbtMoPostRelations,
+        >,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtMoPostFields, DbtMoPost>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtMoPostFields,
+            DbtMoPost,
+            DbtMoPostRelations,
+        >,
     >> {
         return static::$globalScopes;
     }
@@ -163,6 +171,7 @@ class DbtMoPost extends \Illuminate\Database\Eloquent\Model<DbtMoPostFields, Dbt
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtMoPostFields,
             DbtMoPost,
+            DbtMoPostRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -181,8 +190,11 @@ class DbtMoPost extends \Illuminate\Database\Eloquent\Model<DbtMoPostFields, Dbt
     }
 
     public function newQueryWithoutScope(
-        \Illuminate\Database\Eloquent\GlobalScopeKey<DbtMoPostFields, DbtMoPost>
-            $scope,
+        \Illuminate\Database\Eloquent\GlobalScopeKey<
+            DbtMoPostFields,
+            DbtMoPost,
+            DbtMoPostRelations,
+        > $scope,
     ): DbtMoPostQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
     }
@@ -574,36 +586,50 @@ class DbtMoPost extends \Illuminate\Database\Eloquent\Model<DbtMoPostFields, Dbt
         return $this;
     }
 
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtMoPostRelations, T> $label,
+    ): T {
+        return DbtMoPostRelations::valueOf($label);
+    }
+
     public function user(): \Illuminate\Database\Eloquent\Relations\BelongsTo<
         DbtMoUserFields,
         DbtMoUser,
+        DbtMoUserRelations,
         DbtMoPost,
         DbtMoUserQuery,
         int,
     > {
-        return
-            $this->belongsTo<DbtMoUserFields, DbtMoUser, DbtMoUserQuery, int>(
-                DbtMoUser::query($this->getConnection()),
-                'user_id',
-                DbtMoUserFields::id,
-                'user',
-                () ==> ($this->getAttributes()['user_id'] ?? null) is null
-                    ? null
-                    : $this->getAttribute(#user_id),
-                $owner ==> {
-                    $this->setAttribute(
-                        #user_id,
-                        $owner is null ? null : $owner->getAttribute(#id),
-                    );
-                    $this->setRelation(DbtMoPostRelations::user, $owner);
-                },
-            );
+        return $this->belongsTo<
+            DbtMoUserFields,
+            DbtMoUser,
+            DbtMoUserRelations,
+            DbtMoUserQuery,
+            int,
+        >(
+            DbtMoUser::query($this->getConnection()),
+            'user_id',
+            DbtMoUserFields::id,
+            'user',
+            () ==> ($this->getAttributes()['user_id'] ?? null) is null
+                ? null
+                : $this->getAttribute(#user_id),
+            $owner ==> {
+                $this->setAttribute(
+                    #user_id,
+                    $owner is null ? null : $owner->getAttribute(#id),
+                );
+                $this->setRelation(#user, $owner);
+            },
+        );
     }
 
     public static async function loadUser(
         Hacklar\Executor $db,
         vec<DbtMoPost> $parents,
-        ?Hacklar\EagerConstraint<DbtMoUserFields, DbtMoUser> $constraint = null,
+        ?Hacklar\EagerConstraint<DbtMoUserFields, DbtMoUser, DbtMoUserRelations>
+            $constraint = null,
     ): Awaitable<dict<int, ?DbtMoUser>> {
         $query = DbtMoUser::query($db);
         if ($constraint is nonnull) $query = $query->callScope($constraint);
@@ -625,6 +651,7 @@ class DbtMoPost extends \Illuminate\Database\Eloquent\Model<DbtMoPostFields, Dbt
     public function likes(): \Illuminate\Database\Eloquent\Relations\HasMany<
         DbtMoLikeFields,
         DbtMoLike,
+        DbtMoLikeRelations,
         DbtMoPost,
         DbtMoLikeQuery,
         int,
@@ -633,6 +660,7 @@ class DbtMoPost extends \Illuminate\Database\Eloquent\Model<DbtMoPostFields, Dbt
         return $this->hasMany<
             DbtMoLikeFields,
             DbtMoLike,
+            DbtMoLikeRelations,
             DbtMoLikeQuery,
             int,
             DbtMoLikePostIdCreateAttributes,
@@ -664,7 +692,8 @@ class DbtMoPost extends \Illuminate\Database\Eloquent\Model<DbtMoPostFields, Dbt
     public static async function loadLikes(
         Hacklar\Executor $db,
         vec<DbtMoPost> $parents,
-        ?Hacklar\EagerConstraint<DbtMoLikeFields, DbtMoLike> $constraint = null,
+        ?Hacklar\EagerConstraint<DbtMoLikeFields, DbtMoLike, DbtMoLikeRelations>
+            $constraint = null,
     ): Awaitable<dict<int, vec<DbtMoLike>>> {
         $query = DbtMoLike::query($db);
         if ($constraint is nonnull)
@@ -728,6 +757,7 @@ class DbtMoPost extends \Illuminate\Database\Eloquent\Model<DbtMoPostFields, Dbt
     ): \Illuminate\Database\Eloquent\Relations\MorphOne<
         DbtMoAttachmentFields,
         DbtMoAttachment,
+        DbtMoAttachmentRelations,
         DbtMoPost,
         DbtMoAttachmentQuery,
         ?int,
@@ -736,6 +766,7 @@ class DbtMoPost extends \Illuminate\Database\Eloquent\Model<DbtMoPostFields, Dbt
         return $this->morphOne<
             DbtMoAttachmentFields,
             DbtMoAttachment,
+            DbtMoAttachmentRelations,
             DbtMoAttachmentQuery,
             ?int,
             DbtMoAttachmentAttachableCreateAttributes,
@@ -770,8 +801,11 @@ class DbtMoPost extends \Illuminate\Database\Eloquent\Model<DbtMoPostFields, Dbt
     public static async function loadAttachment(
         Hacklar\Executor $db,
         vec<DbtMoPost> $parents,
-        ?Hacklar\EagerConstraint<DbtMoAttachmentFields, DbtMoAttachment>
-            $constraint = null,
+        ?Hacklar\EagerConstraint<
+            DbtMoAttachmentFields,
+            DbtMoAttachment,
+            DbtMoAttachmentRelations,
+        > $constraint = null,
     ): Awaitable<dict<int, ?DbtMoAttachment>> {
         $query = DbtMoAttachment::query($db);
         if ($constraint is nonnull) $query = $query->callScope($constraint);
@@ -813,6 +847,7 @@ class DbtMoPost extends \Illuminate\Database\Eloquent\Model<DbtMoPostFields, Dbt
     ): \Illuminate\Database\Eloquent\Relations\MorphMany<
         DbtMoCommentFields,
         DbtMoComment,
+        DbtMoCommentRelations,
         DbtMoPost,
         DbtMoCommentQuery,
         ?int,
@@ -821,6 +856,7 @@ class DbtMoPost extends \Illuminate\Database\Eloquent\Model<DbtMoPostFields, Dbt
         return $this->morphMany<
             DbtMoCommentFields,
             DbtMoComment,
+            DbtMoCommentRelations,
             DbtMoCommentQuery,
             ?int,
             DbtMoCommentCommentableCreateAttributes,
@@ -855,8 +891,11 @@ class DbtMoPost extends \Illuminate\Database\Eloquent\Model<DbtMoPostFields, Dbt
     public static async function loadComments(
         Hacklar\Executor $db,
         vec<DbtMoPost> $parents,
-        ?Hacklar\EagerConstraint<DbtMoCommentFields, DbtMoComment> $constraint =
-            null,
+        ?Hacklar\EagerConstraint<
+            DbtMoCommentFields,
+            DbtMoComment,
+            DbtMoCommentRelations,
+        > $constraint = null,
     ): Awaitable<dict<int, vec<DbtMoComment>>> {
         $query = DbtMoComment::query($db);
         if ($constraint is nonnull)

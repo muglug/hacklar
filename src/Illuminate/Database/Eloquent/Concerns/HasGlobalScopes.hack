@@ -11,7 +11,7 @@ use type Illuminate\Database\Eloquent\{
 };
 use type Hacklar\ModelScopeProvider;
 
-trait HasGlobalScopes<TFields, TModel> {
+trait HasGlobalScopes<TFields, TModel, TRelations> {
     private static keyset<string> $bootedScopedModels = keyset[];
     private static keyset<string> $bootingScopedModels = keyset[];
     // Each generated class keeps its own typed scope registry, so the
@@ -19,9 +19,10 @@ trait HasGlobalScopes<TFields, TModel> {
     private static dict<string, (function(): void)> $globalScopeResets = dict[];
 
     abstract public static function getAllGlobalScopes(
-    ): dict<string, dict<string, GlobalScope<TFields, TModel>>>;
+    ): dict<string, dict<string, GlobalScope<TFields, TModel, TRelations>>>;
     abstract public static function setAllGlobalScopes(
-        dict<string, dict<string, GlobalScope<TFields, TModel>>> $scopes,
+        dict<string, dict<string, GlobalScope<TFields, TModel, TRelations>>>
+            $scopes,
     ): void;
 
     // Laravel's clearBootedModels() empties static::$globalScopes.
@@ -95,9 +96,9 @@ trait HasGlobalScopes<TFields, TModel> {
 
     <<__NeedsConcrete>>
     public static function addGlobalScope(
-        GlobalScopeRegistration<TFields, TModel> $scope,
-        ?GlobalScope<TFields, TModel> $implementation = null,
-    ): GlobalScope<TFields, TModel> {
+        GlobalScopeRegistration<TFields, TModel, TRelations> $scope,
+        ?GlobalScope<TFields, TModel, TRelations> $implementation = null,
+    ): GlobalScope<TFields, TModel, TRelations> {
         if ($scope is string) {
             if ($implementation is null)
                 throw new \InvalidArgumentException(
@@ -106,7 +107,7 @@ trait HasGlobalScopes<TFields, TModel> {
             $identifier = $scope;
         } else {
             $implementation = $scope;
-            $identifier = $scope is Scope<_, _>
+            $identifier = $scope is Scope<_, _, _>
                 ? \get_class($scope)
                 : \spl_object_hash($scope) as string;
         }
@@ -122,8 +123,10 @@ trait HasGlobalScopes<TFields, TModel> {
 
     <<__NeedsConcrete>>
     public static function addGlobalScopes(
-        KeyedContainer<arraykey, GlobalScopeRegistration<TFields, TModel>>
-            $scopes,
+        KeyedContainer<
+            arraykey,
+            GlobalScopeRegistration<TFields, TModel, TRelations>,
+        > $scopes,
     ): void {
         foreach ($scopes as $identifier => $scope) {
             if ($identifier is int) {
@@ -140,21 +143,21 @@ trait HasGlobalScopes<TFields, TModel> {
 
     <<__NeedsConcrete>>
     public static function getGlobalScope(
-        GlobalScopeKey<TFields, TModel> $scope,
-    ): ?GlobalScope<TFields, TModel> {
+        GlobalScopeKey<TFields, TModel, TRelations> $scope,
+    ): ?GlobalScope<TFields, TModel, TRelations> {
         $identifier = $scope is string ? $scope : \get_class($scope);
         return static::getAllGlobalScopes()[nameof static][$identifier] ?? null;
     }
 
     <<__NeedsConcrete>>
     public static function hasGlobalScope(
-        GlobalScopeKey<TFields, TModel> $scope,
+        GlobalScopeKey<TFields, TModel, TRelations> $scope,
     ): bool {
         return static::getGlobalScope($scope) is nonnull;
     }
 
     public function getGlobalScopes(
-    ): dict<string, GlobalScope<TFields, TModel>> {
+    ): dict<string, GlobalScope<TFields, TModel, TRelations>> {
         return static::getAllGlobalScopes()[nameof static] ?? dict[];
     }
 }

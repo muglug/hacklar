@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtBcofSource extends \Illuminate\Database\Eloquent\Model<DbtBcofSourceFields, DbtBcofSourceInsert, DbtBcofSourceUpdate, DbtBcofSource> {
+class DbtBcofSource extends \Illuminate\Database\Eloquent\Model<DbtBcofSourceFields, DbtBcofSourceInsert, DbtBcofSourceUpdate, DbtBcofSource, DbtBcofSourceRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtBcofSource>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -111,6 +111,7 @@ class DbtBcofSource extends \Illuminate\Database\Eloquent\Model<DbtBcofSourceFie
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtBcofSourceFields,
             DbtBcofSource,
+            DbtBcofSourceRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -120,6 +121,7 @@ class DbtBcofSource extends \Illuminate\Database\Eloquent\Model<DbtBcofSourceFie
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtBcofSourceFields,
             DbtBcofSource,
+            DbtBcofSourceRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -130,6 +132,7 @@ class DbtBcofSource extends \Illuminate\Database\Eloquent\Model<DbtBcofSourceFie
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtBcofSourceFields,
             DbtBcofSource,
+            DbtBcofSourceRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -151,6 +154,7 @@ class DbtBcofSource extends \Illuminate\Database\Eloquent\Model<DbtBcofSourceFie
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtBcofSourceFields,
             DbtBcofSource,
+            DbtBcofSourceRelations,
         > $scope,
     ): DbtBcofSourceQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -496,10 +500,18 @@ class DbtBcofSource extends \Illuminate\Database\Eloquent\Model<DbtBcofSourceFie
         return $this;
     }
 
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtBcofSourceRelations, T> $label,
+    ): T {
+        return DbtBcofSourceRelations::valueOf($label);
+    }
+
     public function related(
     ): \Illuminate\Database\Eloquent\Relations\BelongsToMany<
         DbtBcofRelatedFields,
         DbtBcofRelated,
+        DbtBcofRelatedRelations,
         DbtBcofSource,
         DbtBcofRelatedQuery,
         int,
@@ -525,8 +537,11 @@ class DbtBcofSource extends \Illuminate\Database\Eloquent\Model<DbtBcofSourceFie
     public static async function loadRelated(
         Hacklar\Executor $db,
         vec<DbtBcofSource> $parents,
-        ?Hacklar\EagerConstraint<DbtBcofRelatedFields, DbtBcofRelated>
-            $constraint = null,
+        ?Hacklar\EagerConstraint<
+            DbtBcofRelatedFields,
+            DbtBcofRelated,
+            DbtBcofRelatedRelations,
+        > $constraint = null,
     ): Awaitable<dict<int, vec<DbtBcofRelated>>> {
         $query = DbtBcofRelated::query($db);
         if ($constraint is nonnull) $query = $query->callScope($constraint);

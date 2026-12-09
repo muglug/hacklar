@@ -20,13 +20,13 @@ enum class DbtPiLikeRelations: Hacklar\NamedRelation<DbtPiLike> {
         ($db, $models, $counts, $constraints)[defaults] ==>
             DbtPiLike::loadLikeableValues($db, $models, $counts, $constraints),
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==> {
             if ($value is null) return null;
             if ($value is DbtPiLikeLikeablePost) return $value;
             return $value as DbtPiLikeLikeableComment;
         },
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
     );
 }

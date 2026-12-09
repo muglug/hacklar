@@ -8,7 +8,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\Table('dbt_roles'),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtRole extends \Illuminate\Database\Eloquent\Model<DbtRoleFields, DbtRoleInsert, DbtRoleUpdate, DbtRole> {
+class DbtRole extends \Illuminate\Database\Eloquent\Model<DbtRoleFields, DbtRoleInsert, DbtRoleUpdate, DbtRole, DbtRoleRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtRole>;
 
     use \Illuminate\Database\Eloquent\SoftDeletes<
@@ -16,6 +16,7 @@ class DbtRole extends \Illuminate\Database\Eloquent\Model<DbtRoleFields, DbtRole
         DbtRoleInsert,
         DbtRoleUpdate,
         DbtRole,
+        DbtRoleRelations,
     >;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -90,10 +91,15 @@ class DbtRole extends \Illuminate\Database\Eloquent\Model<DbtRoleFields, DbtRole
 
     <<__Override>>
     protected static function newSoftDeletingScope(
-    ): \Illuminate\Database\Eloquent\SoftDeletingScope<DbtRoleFields, DbtRole> {
+    ): \Illuminate\Database\Eloquent\SoftDeletingScope<
+        DbtRoleFields,
+        DbtRole,
+        DbtRoleRelations,
+    > {
         return new \Illuminate\Database\Eloquent\SoftDeletingScope<
             DbtRoleFields,
             DbtRole,
+            DbtRoleRelations,
         >(#deleted_at, $model ==> $model->softDeleteColumns());
     }
 
@@ -153,23 +159,32 @@ class DbtRole extends \Illuminate\Database\Eloquent\Model<DbtRoleFields, DbtRole
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtRoleFields, DbtRole>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtRoleFields,
+            DbtRole,
+            DbtRoleRelations,
+        >,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtRoleFields, DbtRole>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtRoleFields,
+            DbtRole,
+            DbtRoleRelations,
+        >,
     >> {
         return static::$globalScopes;
     }
 
     <<__Override>>
     public static function setAllGlobalScopes(
-        dict<string, dict<
-            string,
-            \Illuminate\Database\Eloquent\GlobalScope<DbtRoleFields, DbtRole>,
-        >> $scopes,
+        dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
+            DbtRoleFields,
+            DbtRole,
+            DbtRoleRelations,
+        >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
     }
@@ -187,8 +202,11 @@ class DbtRole extends \Illuminate\Database\Eloquent\Model<DbtRoleFields, DbtRole
     }
 
     public function newQueryWithoutScope(
-        \Illuminate\Database\Eloquent\GlobalScopeKey<DbtRoleFields, DbtRole>
-            $scope,
+        \Illuminate\Database\Eloquent\GlobalScopeKey<
+            DbtRoleFields,
+            DbtRole,
+            DbtRoleRelations,
+        > $scope,
     ): DbtRoleQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
     }
@@ -583,5 +601,12 @@ class DbtRole extends \Illuminate\Database\Eloquent\Model<DbtRoleFields, DbtRole
     <<__Override>>
     protected function modelForRelations(): DbtRole {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtRoleRelations, T> $label,
+    ): T {
+        return DbtRoleRelations::valueOf($label);
     }
 }

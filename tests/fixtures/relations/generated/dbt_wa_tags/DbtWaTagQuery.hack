@@ -4,10 +4,15 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class DbtWaTagQuery
-    extends \Illuminate\Database\Eloquent\Builder<DbtWaTagFields, DbtWaTag>
+    extends \Illuminate\Database\Eloquent\Builder<
+        DbtWaTagFields,
+        DbtWaTag,
+        DbtWaTagRelations,
+    >
     implements \HackCompat\Database\RowWrites<
         DbtWaTagFields,
         DbtWaTag,
+        DbtWaTagRelations,
         DbtWaTagInsert,
         DbtWaTagUpdate,
     > {
@@ -60,6 +65,12 @@ final class DbtWaTagQuery
         \HH\EnumClass\Label<DbtWaTagFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtWaTagFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtWaTagRelations, T> $label,
+    ): T {
+        return DbtWaTagRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

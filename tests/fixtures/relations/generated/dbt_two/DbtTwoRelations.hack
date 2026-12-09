@@ -8,11 +8,13 @@ enum class DbtTwoRelations: Hacklar\NamedRelation<DbtTwo> {
         DbtTwo,
         DbtThreeFields,
         DbtThree,
+        DbtThreeRelations,
         vec<DbtThree>,
     > threes = new Hacklar\AggregateRelationLabel<
         DbtTwo,
         DbtThreeFields,
         DbtThree,
+        DbtThreeRelations,
         vec<DbtThree>,
     >(
         'threes',
@@ -26,11 +28,11 @@ enum class DbtTwoRelations: Hacklar\NamedRelation<DbtTwo> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==>
             \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as DbtThree),
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
         ($db)[defaults] ==> DbtThree::query($db),
         'id',
         'two_id',

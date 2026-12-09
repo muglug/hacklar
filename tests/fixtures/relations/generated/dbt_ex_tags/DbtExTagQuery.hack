@@ -4,10 +4,15 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class DbtExTagQuery
-    extends \Illuminate\Database\Eloquent\Builder<DbtExTagFields, DbtExTag>
+    extends \Illuminate\Database\Eloquent\Builder<
+        DbtExTagFields,
+        DbtExTag,
+        DbtExTagRelations,
+    >
     implements \HackCompat\Database\RowWrites<
         DbtExTagFields,
         DbtExTag,
+        DbtExTagRelations,
         DbtExTagInsert,
         DbtExTagUpdate,
     > {
@@ -60,6 +65,12 @@ final class DbtExTagQuery
         \HH\EnumClass\Label<DbtExTagFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtExTagFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtExTagRelations, T> $label,
+    ): T {
+        return DbtExTagRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

@@ -23,11 +23,12 @@ use type Hacklar\{Column, Comparison, Direction, Sql};
 class BelongsToMany<
     TFields,
     TModel,
+    TRelations,
     TParent,
-    TQuery as Builder<TFields, TModel>,
+    TQuery as Builder<TFields, TModel, TRelations>,
     T as arraykey,
     TPivot,
-> extends Relation<TFields, TModel, TParent, TQuery, vec<TModel>> {
+> extends Relation<TFields, TModel, TRelations, TParent, TQuery, vec<TModel>> {
     use Concerns\InteractsWithDictionary;
     use Concerns\InteractsWithPivotTable<T, TPivot>;
     use Concerns\SupportsPivotInverseRelations<TParent, TModel, TPivot>;
@@ -129,7 +130,7 @@ class BelongsToMany<
         $dictionary = $this->buildDictionary($results);
         foreach ($models as $model) {
             invariant(
-                $model is Model<_, _, _, _>,
+                $model is Model<_, _, _, _, _>,
                 'Expected a parent Eloquent model',
             );
             $value = $model->getAttributes()[$this->parentKey] ?? null;
@@ -148,7 +149,7 @@ class BelongsToMany<
         $byKey = dict[];
         foreach ($results as $result) {
             invariant(
-                $result is Model<_, _, _, _>,
+                $result is Model<_, _, _, _, _>,
                 'Expected a related Eloquent model',
             );
             $value =
@@ -244,7 +245,7 @@ class BelongsToMany<
     protected function guessInverseRelation(): string {
         $parent = $this->parent;
         invariant(
-            $parent is Model<_, _, _, _>,
+            $parent is Model<_, _, _, _, _>,
             'Expected a parent Eloquent model',
         );
         $basename = C\lastx(Str\split(\get_class($parent), '\\'));
@@ -257,10 +258,10 @@ class BelongsToMany<
     protected function touchingParent(): bool {
         $related = $this->getRelated();
         invariant(
-            $related is Model<_, _, _, _>,
+            $related is Model<_, _, _, _, _>,
             'Expected a related Eloquent model',
         );
-        return $related->touches($this->guessInverseRelation());
+        return $related->touchesNamed($this->guessInverseRelation());
     }
 
     // Touch the parent and the related models when either side touches.
@@ -268,12 +269,13 @@ class BelongsToMany<
     public async function touchIfTouching(): Awaitable<void> {
         $parent = $this->parent;
         invariant(
-            $parent is Model<_, _, _, _>,
+            $parent is Model<_, _, _, _, _>,
             'Expected a parent Eloquent model',
         );
         if ($this->touchingParent()) await $parent->touch();
         $name = $this->relationName;
-        if ($name is nonnull && $parent->touches($name)) await $this->touch();
+        if ($name is nonnull && $parent->touchesNamed($name))
+            await $this->touch();
     }
 
     // The query's executor, on which pivot writes open their transaction.
@@ -293,15 +295,26 @@ class BelongsToMany<
     }
 
     private static function rows<TInsert, TUpdate>(
-        \HackCompat\Database\RowWrites<TFields, TModel, TInsert, TUpdate>
-            $query,
-    ): \HackCompat\Database\RowWrites<TFields, TModel, TInsert, TUpdate> {
+        \HackCompat\Database\RowWrites<
+            TFields,
+            TModel,
+            TRelations,
+            TInsert,
+            TUpdate,
+        > $query,
+    ): \HackCompat\Database\RowWrites<
+        TFields,
+        TModel,
+        TRelations,
+        TInsert,
+        TUpdate,
+    > {
         return $query;
     }
 
     private static function modelExists(TModel $model): bool {
         invariant(
-            $model is Model<_, _, _, _>,
+            $model is Model<_, _, _, _, _>,
             'Expected a related Eloquent model',
         );
         return $model->exists;
@@ -312,7 +325,7 @@ class BelongsToMany<
         dict<string, \HackCompat\Scalar> $joining,
     ): Awaitable<void> {
         invariant(
-            $model is Model<_, _, _, _>,
+            $model is Model<_, _, _, _, _>,
             'Expected a related Eloquent model',
         );
         $key = $this->decodeRelatedKey(
@@ -334,6 +347,7 @@ class BelongsToMany<
         TQuery as \HackCompat\Database\RowWrites<
             TFields,
             TModel,
+            TRelations,
             TInsert,
             TUpdate,
         > {
@@ -349,6 +363,7 @@ class BelongsToMany<
         TQuery as \HackCompat\Database\RowWrites<
             TFields,
             TModel,
+            TRelations,
             TInsert,
             TUpdate,
         > {
@@ -357,7 +372,7 @@ class BelongsToMany<
         // The relation query's withAttributes() values, under the given
         // attributes, as Laravel's create() merges them.
         $pending = $this->query->getPendingAttributes();
-        if (!C\is_empty($pending) && $instance is Model<_, _, _, _>)
+        if (!C\is_empty($pending) && $instance is Model<_, _, _, _, _>)
             $instance->setRawAttributes(
                 Dict\merge($pending, $instance->getAttributes()),
             );
@@ -374,6 +389,7 @@ class BelongsToMany<
         TQuery as \HackCompat\Database\RowWrites<
             TFields,
             TModel,
+            TRelations,
             TInsert,
             TUpdate,
         > {
@@ -393,6 +409,7 @@ class BelongsToMany<
         TQuery as \HackCompat\Database\RowWrites<
             TFields,
             TModel,
+            TRelations,
             TInsert,
             TUpdate,
         > {
@@ -409,6 +426,7 @@ class BelongsToMany<
         TQuery as \HackCompat\Database\RowWrites<
             TFields,
             TModel,
+            TRelations,
             TInsert,
             TUpdate,
         > {
@@ -430,6 +448,7 @@ class BelongsToMany<
         TQuery as \HackCompat\Database\RowWrites<
             TFields,
             TModel,
+            TRelations,
             TInsert,
             TUpdate,
         >,
@@ -459,6 +478,7 @@ class BelongsToMany<
         TQuery as \HackCompat\Database\RowWrites<
             TFields,
             TModel,
+            TRelations,
             TInsert,
             TUpdate,
         >,
@@ -485,7 +505,7 @@ class BelongsToMany<
         dict<string, \HackCompat\Scalar> $joining,
     ): Awaitable<TModel> {
         invariant(
-            $instance is Model<_, _, _, _>,
+            $instance is Model<_, _, _, _, _>,
             'Expected a related Eloquent model',
         );
         await $instance->save();
@@ -501,6 +521,7 @@ class BelongsToMany<
         TQuery as \HackCompat\Database\RowWrites<
             TFields,
             TModel,
+            TRelations,
             TInsert,
             TUpdate,
         > {
@@ -522,6 +543,7 @@ class BelongsToMany<
         TQuery as \HackCompat\Database\RowWrites<
             TFields,
             TModel,
+            TRelations,
             TInsert,
             TUpdate,
         > {
@@ -540,6 +562,7 @@ class BelongsToMany<
         TQuery as \HackCompat\Database\RowWrites<
             TFields,
             TModel,
+            TRelations,
             TInsert,
             TUpdate,
         > {
@@ -559,6 +582,7 @@ class BelongsToMany<
         TQuery as \HackCompat\Database\RowWrites<
             TFields,
             TModel,
+            TRelations,
             TInsert,
             TUpdate,
         > {
@@ -595,6 +619,7 @@ class BelongsToMany<
         TQuery as \HackCompat\Database\RowWrites<
             TFields,
             TModel,
+            TRelations,
             TInsert,
             TUpdate,
         > {
@@ -615,6 +640,7 @@ class BelongsToMany<
         TQuery as \HackCompat\Database\RowWrites<
             TFields,
             TModel,
+            TRelations,
             TInsert,
             TUpdate,
         > {
@@ -658,6 +684,7 @@ class BelongsToMany<
         TQuery as \HackCompat\Database\RowWrites<
             TFields,
             TModel,
+            TRelations,
             TInsert,
             TUpdate,
         > {
@@ -755,7 +782,7 @@ class BelongsToMany<
 
     public function getPivotClass(): string {
         $pivot = $this->newPivot();
-        invariant($pivot is Pivot<_, _, _, _>, 'Expected a pivot model');
+        invariant($pivot is Pivot<_, _, _, _, _>, 'Expected a pivot model');
         return \get_class($pivot);
     }
 
@@ -877,7 +904,7 @@ class BelongsToMany<
         dict<string, \HackCompat\Scalar> $pivotAttributes = dict[],
     ): Awaitable<TModel> {
         invariant(
-            $model is Model<_, _, _, _>,
+            $model is Model<_, _, _, _, _>,
             'Expected a related Eloquent model',
         );
         await $model->save();
@@ -926,7 +953,7 @@ class BelongsToMany<
     protected function parentTable(): string {
         $parent = $this->parent;
         invariant(
-            $parent is Model<_, _, _, _>,
+            $parent is Model<_, _, _, _, _>,
             'Expected a parent Eloquent model',
         );
         return $parent->getTable();
@@ -935,7 +962,7 @@ class BelongsToMany<
     protected function relatedTable(): string {
         $related = $this->getRelated();
         invariant(
-            $related is Model<_, _, _, _>,
+            $related is Model<_, _, _, _, _>,
             'Expected a related Eloquent model',
         );
         return $related->getTable();
@@ -1008,7 +1035,7 @@ class BelongsToMany<
         if ($columns is null) return dict[];
         $parent = $this->parent;
         invariant(
-            $parent is Model<_, _, _, _>,
+            $parent is Model<_, _, _, _, _>,
             'Expected a parent Eloquent model',
         );
         $now = $parent->freshTimestampString();
@@ -1024,7 +1051,7 @@ class BelongsToMany<
         bool $exists,
     ): TPivot {
         $pivot = ($this->pivotFactory)($attributes, $exists);
-        if ($pivot is Pivot<_, _, _, _>) {
+        if ($pivot is Pivot<_, _, _, _, _>) {
             $pivot->setPivotKeys(
                 $this->foreignPivotKey,
                 $this->relatedPivotKey,

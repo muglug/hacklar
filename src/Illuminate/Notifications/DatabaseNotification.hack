@@ -10,8 +10,14 @@ use type Illuminate\Database\Eloquent\Model;
  * relation is the table's generated morph_to. data stays the JSON text
  * column (decode it with data()); Laravel casts it to an array.
  */
-abstract class DatabaseNotification<TFields, TInsert, TUpdate, TModel>
-    extends Model<TFields, TInsert, TUpdate, TModel>
+abstract class DatabaseNotification<
+    TFields,
+    TInsert,
+    TUpdate,
+    TModel,
+    TRelations,
+>
+    extends Model<TFields, TInsert, TUpdate, TModel, TRelations>
     implements \HackCompat\Notifications\ReadableNotification {
     // The "type" of the primary key ID.
     protected string $keyType = 'string';
@@ -23,7 +29,7 @@ abstract class DatabaseNotification<TFields, TInsert, TUpdate, TModel>
     // one ReadableNotification inherits from EloquentModel.
     <<__Override>>
     abstract public function newQuery(
-    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel>;
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel, TRelations>;
 
     // Get the notifiable entity that the notification belongs to: the
     // table's generated notifiable morph_to, which bin/models requires.

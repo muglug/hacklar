@@ -8,11 +8,13 @@ enum class DbtGsItem2Relations: Hacklar\NamedRelation<DbtGsItem2> {
         DbtGsItem2,
         DbtGsItemFields,
         DbtGsItem,
+        DbtGsItemRelations,
         vec<DbtGsItem>,
     > related = new Hacklar\AggregateRelationLabel<
         DbtGsItem2,
         DbtGsItemFields,
         DbtGsItem,
+        DbtGsItemRelations,
         vec<DbtGsItem>,
     >(
         'related',
@@ -26,11 +28,11 @@ enum class DbtGsItem2Relations: Hacklar\NamedRelation<DbtGsItem2> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==>
             \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as DbtGsItem),
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
         ($db)[defaults] ==> DbtGsItem::query($db),
         'id',
         'related_id',

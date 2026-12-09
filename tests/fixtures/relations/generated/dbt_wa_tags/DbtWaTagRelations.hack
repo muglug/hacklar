@@ -8,11 +8,13 @@ enum class DbtWaTagRelations: Hacklar\NamedRelation<DbtWaTag> {
         DbtWaTag,
         DbtWaPostFields,
         DbtWaPost,
+        DbtWaPostRelations,
         vec<DbtWaPost>,
     > morphedPosts = new Hacklar\AggregateRelationLabel<
         DbtWaTag,
         DbtWaPostFields,
         DbtWaPost,
+        DbtWaPostRelations,
         vec<DbtWaPost>,
     >(
         'morphedPosts',
@@ -27,11 +29,11 @@ enum class DbtWaTagRelations: Hacklar\NamedRelation<DbtWaTag> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==>
             \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as DbtWaPost),
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
         ($db)[defaults] ==> DbtWaPost::query($db),
         'id',
         'id',

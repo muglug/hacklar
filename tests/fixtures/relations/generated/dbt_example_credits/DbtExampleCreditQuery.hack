@@ -7,10 +7,12 @@ final class DbtExampleCreditQuery
     extends \Illuminate\Database\Eloquent\Builder<
         DbtExampleCreditFields,
         DbtExampleCredit,
+        DbtExampleCreditRelations,
     >
     implements \HackCompat\Database\RowWrites<
         DbtExampleCreditFields,
         DbtExampleCredit,
+        DbtExampleCreditRelations,
         DbtExampleCreditInsert,
         DbtExampleCreditUpdate,
     > {
@@ -68,6 +70,12 @@ final class DbtExampleCreditQuery
         \HH\EnumClass\Label<DbtExampleCreditFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtExampleCreditFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtExampleCreditRelations, T> $label,
+    ): T {
+        return DbtExampleCreditRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

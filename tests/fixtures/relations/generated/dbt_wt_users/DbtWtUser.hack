@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtWtUser extends \Illuminate\Database\Eloquent\Model<DbtWtUserFields, DbtWtUserInsert, DbtWtUserUpdate, DbtWtUser> {
+class DbtWtUser extends \Illuminate\Database\Eloquent\Model<DbtWtUserFields, DbtWtUserInsert, DbtWtUserUpdate, DbtWtUser, DbtWtUserRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtWtUser>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -106,13 +106,21 @@ class DbtWtUser extends \Illuminate\Database\Eloquent\Model<DbtWtUserFields, Dbt
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtWtUserFields, DbtWtUser>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtWtUserFields,
+            DbtWtUser,
+            DbtWtUserRelations,
+        >,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtWtUserFields, DbtWtUser>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtWtUserFields,
+            DbtWtUser,
+            DbtWtUserRelations,
+        >,
     >> {
         return static::$globalScopes;
     }
@@ -122,6 +130,7 @@ class DbtWtUser extends \Illuminate\Database\Eloquent\Model<DbtWtUserFields, Dbt
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtWtUserFields,
             DbtWtUser,
+            DbtWtUserRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -140,8 +149,11 @@ class DbtWtUser extends \Illuminate\Database\Eloquent\Model<DbtWtUserFields, Dbt
     }
 
     public function newQueryWithoutScope(
-        \Illuminate\Database\Eloquent\GlobalScopeKey<DbtWtUserFields, DbtWtUser>
-            $scope,
+        \Illuminate\Database\Eloquent\GlobalScopeKey<
+            DbtWtUserFields,
+            DbtWtUser,
+            DbtWtUserRelations,
+        > $scope,
     ): DbtWtUserQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
     }
@@ -473,10 +485,18 @@ class DbtWtUser extends \Illuminate\Database\Eloquent\Model<DbtWtUserFields, Dbt
         return $this;
     }
 
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtWtUserRelations, T> $label,
+    ): T {
+        return DbtWtUserRelations::valueOf($label);
+    }
+
     public function articles(
     ): \Illuminate\Database\Eloquent\Relations\BelongsToMany<
         DbtWtArticleFields,
         DbtWtArticle,
+        DbtWtArticleRelations,
         DbtWtUser,
         DbtWtArticleQuery,
         int,
@@ -502,8 +522,11 @@ class DbtWtUser extends \Illuminate\Database\Eloquent\Model<DbtWtUserFields, Dbt
     public static async function loadArticles(
         Hacklar\Executor $db,
         vec<DbtWtUser> $parents,
-        ?Hacklar\EagerConstraint<DbtWtArticleFields, DbtWtArticle> $constraint =
-            null,
+        ?Hacklar\EagerConstraint<
+            DbtWtArticleFields,
+            DbtWtArticle,
+            DbtWtArticleRelations,
+        > $constraint = null,
     ): Awaitable<dict<int, vec<DbtWtArticle>>> {
         $query = DbtWtArticle::query($db);
         if ($constraint is nonnull) $query = $query->callScope($constraint);

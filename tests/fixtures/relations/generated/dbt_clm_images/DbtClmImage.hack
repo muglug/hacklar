@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtClmImage extends \Illuminate\Database\Eloquent\Model<DbtClmImageFields, DbtClmImageInsert, DbtClmImageUpdate, DbtClmImage> {
+class DbtClmImage extends \Illuminate\Database\Eloquent\Model<DbtClmImageFields, DbtClmImageInsert, DbtClmImageUpdate, DbtClmImage, DbtClmImageRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtClmImage>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -143,6 +143,7 @@ class DbtClmImage extends \Illuminate\Database\Eloquent\Model<DbtClmImageFields,
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtClmImageFields,
             DbtClmImage,
+            DbtClmImageRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -152,6 +153,7 @@ class DbtClmImage extends \Illuminate\Database\Eloquent\Model<DbtClmImageFields,
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtClmImageFields,
             DbtClmImage,
+            DbtClmImageRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -162,6 +164,7 @@ class DbtClmImage extends \Illuminate\Database\Eloquent\Model<DbtClmImageFields,
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtClmImageFields,
             DbtClmImage,
+            DbtClmImageRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -183,6 +186,7 @@ class DbtClmImage extends \Illuminate\Database\Eloquent\Model<DbtClmImageFields,
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtClmImageFields,
             DbtClmImage,
+            DbtClmImageRelations,
         > $scope,
     ): DbtClmImageQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -575,6 +579,7 @@ class DbtClmImage extends \Illuminate\Database\Eloquent\Model<DbtClmImageFields,
         ?\Illuminate\Database\Eloquent\Relations\MorphTo<
             DbtClmImageFields,
             DbtClmImage,
+            DbtClmImageRelations,
             DbtClmImageQuery,
             int,
             DbtClmImageImageable,
@@ -640,6 +645,7 @@ class DbtClmImage extends \Illuminate\Database\Eloquent\Model<DbtClmImageFields,
     ): \Illuminate\Database\Eloquent\Relations\MorphTo<
         DbtClmImageFields,
         DbtClmImage,
+        DbtClmImageRelations,
         DbtClmImageQuery,
         int,
         DbtClmImageImageable,
@@ -678,7 +684,7 @@ class DbtClmImage extends \Illuminate\Database\Eloquent\Model<DbtClmImageFields,
                 $relation,
             ),
             ($model, $target) ==> {
-                $model->setRelation(DbtClmImageRelations::imageable, $target);
+                $model->setRelation(#imageable, $target);
             },
             $type ==> self::createImageableModel($this->getConnection(), $type),
             $target ==> $this->assignImageableTarget($target),
@@ -716,7 +722,7 @@ class DbtClmImage extends \Illuminate\Database\Eloquent\Model<DbtClmImageFields,
         list($type, $id) = self::imageableKeys($target);
         $this->setAttribute(#imageable_type, $type);
         $this->setAttribute(#imageable_id, $id);
-        $this->setRelation(DbtClmImageRelations::imageable, $target);
+        $this->setRelation(#imageable, $target);
     }
 
     public static async function loadImageable(
@@ -744,6 +750,7 @@ class DbtClmImage extends \Illuminate\Database\Eloquent\Model<DbtClmImageFields,
         ?\Illuminate\Database\Eloquent\Relations\MorphTo<
             DbtClmImageFields,
             DbtClmImage,
+            DbtClmImageRelations,
             DbtClmImageQuery,
             int,
             DbtClmImageImageable,
@@ -908,6 +915,13 @@ class DbtClmImage extends \Illuminate\Database\Eloquent\Model<DbtClmImageFields,
     <<__Override>>
     protected function modelForRelations(): DbtClmImage {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtClmImageRelations, T> $label,
+    ): T {
+        return DbtClmImageRelations::valueOf($label);
     }
 
     <<__Override>>

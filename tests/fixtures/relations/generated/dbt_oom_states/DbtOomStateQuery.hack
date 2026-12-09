@@ -4,11 +4,15 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class DbtOomStateQuery
-    extends
-        \Illuminate\Database\Eloquent\Builder<DbtOomStateFields, DbtOomState>
+    extends \Illuminate\Database\Eloquent\Builder<
+        DbtOomStateFields,
+        DbtOomState,
+        DbtOomStateRelations,
+    >
     implements \HackCompat\Database\RowWrites<
         DbtOomStateFields,
         DbtOomState,
+        DbtOomStateRelations,
         DbtOomStateInsert,
         DbtOomStateUpdate,
     > {
@@ -68,6 +72,12 @@ final class DbtOomStateQuery
         \HH\EnumClass\Label<DbtOomStateFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtOomStateFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtOomStateRelations, T> $label,
+    ): T {
+        return DbtOomStateRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

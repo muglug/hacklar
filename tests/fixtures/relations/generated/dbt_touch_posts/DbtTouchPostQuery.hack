@@ -4,11 +4,15 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class DbtTouchPostQuery
-    extends
-        \Illuminate\Database\Eloquent\Builder<DbtTouchPostFields, DbtTouchPost>
+    extends \Illuminate\Database\Eloquent\Builder<
+        DbtTouchPostFields,
+        DbtTouchPost,
+        DbtTouchPostRelations,
+    >
     implements \HackCompat\Database\RowWrites<
         DbtTouchPostFields,
         DbtTouchPost,
+        DbtTouchPostRelations,
         DbtTouchPostInsert,
         DbtTouchPostUpdate,
     > {
@@ -67,6 +71,12 @@ final class DbtTouchPostQuery
         \HH\EnumClass\Label<DbtTouchPostFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtTouchPostFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtTouchPostRelations, T> $label,
+    ): T {
+        return DbtTouchPostRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

@@ -8,7 +8,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\Table('rel_positions'),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class RelPosition extends \Illuminate\Database\Eloquent\Model<RelPositionFields, RelPositionInsert, RelPositionUpdate, RelPosition> {
+class RelPosition extends \Illuminate\Database\Eloquent\Model<RelPositionFields, RelPositionInsert, RelPositionUpdate, RelPosition, RelPositionRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<RelPosition>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -118,6 +118,7 @@ class RelPosition extends \Illuminate\Database\Eloquent\Model<RelPositionFields,
         \Illuminate\Database\Eloquent\GlobalScope<
             RelPositionFields,
             RelPosition,
+            RelPositionRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -127,6 +128,7 @@ class RelPosition extends \Illuminate\Database\Eloquent\Model<RelPositionFields,
         \Illuminate\Database\Eloquent\GlobalScope<
             RelPositionFields,
             RelPosition,
+            RelPositionRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -137,6 +139,7 @@ class RelPosition extends \Illuminate\Database\Eloquent\Model<RelPositionFields,
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             RelPositionFields,
             RelPosition,
+            RelPositionRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -158,6 +161,7 @@ class RelPosition extends \Illuminate\Database\Eloquent\Model<RelPositionFields,
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             RelPositionFields,
             RelPosition,
+            RelPositionRelations,
         > $scope,
     ): RelPositionQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -502,10 +506,18 @@ class RelPosition extends \Illuminate\Database\Eloquent\Model<RelPositionFields,
         return $this;
     }
 
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<RelPositionRelations, T> $label,
+    ): T {
+        return RelPositionRelations::valueOf($label);
+    }
+
     public function contract(
     ): \Illuminate\Database\Eloquent\Relations\HasOneThrough<
         RelContractFields,
         RelContract,
+        RelContractRelations,
         RelPosition,
         RelContractQuery,
         int,
@@ -523,8 +535,11 @@ class RelPosition extends \Illuminate\Database\Eloquent\Model<RelPositionFields,
     public static async function loadContract(
         Hacklar\Executor $db,
         vec<RelPosition> $parents,
-        ?Hacklar\EagerConstraint<RelContractFields, RelContract> $constraint =
-            null,
+        ?Hacklar\EagerConstraint<
+            RelContractFields,
+            RelContract,
+            RelContractRelations,
+        > $constraint = null,
     ): Awaitable<dict<int, ?RelContract>> {
         $query = RelContract::query($db);
         if ($constraint is nonnull) $query = $query->callScope($constraint);

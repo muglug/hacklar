@@ -20,7 +20,7 @@ use type HackCompat\Database\EloquentModel;
  *   Model; each model loads its aggregates with Model::loadAggregate().
  * - fresh() reloads each model by its key on its own connection.
  * - toQuery() is available when TModel is a Model, through a where
- *   constraint, since Hack cannot bound TModel by Model<_, _, _, _>.
+ *   constraint, since Hack cannot bound TModel by Model<_, _, _, _, _>.
  * - Relationship autoloading takes the relation's name: the typed
  *   relations load by name through loadMissingRelationPaths().
  */
@@ -125,7 +125,9 @@ class Collection<TModel as EloquentModel>
             TRelatedInsert,
             TRelatedUpdate,
             TRelated,
+            TRelatedRelations,
         >,
+        TRelatedRelations,
     >(
         \Hacklar\MorphToRelationLabel<TModel, TValue> $relation,
         (function(TValue): ?TRelated) $target,
@@ -140,15 +142,23 @@ class Collection<TModel as EloquentModel>
                 $target,
             ) as $model
         )
-            await $model->loadCount(...$relations);
+            await $model->loadAggregate(
+                ...Vec\map($relations, $relation ==> $relation->count())
+            );
         return $this;
     }
 
     // Laravel's loadAggregate: the models' relation aggregates, loaded in
     // one query on their keys.
-    public async function loadAggregate<TFields, TInsert, TUpdate, TSelf>(
-        \Hacklar\RelationAggregate<TSelf, mixed> ...$relations
-    ): Awaitable<this> where TModel as Model<TFields, TInsert, TUpdate, TSelf> {
+    public async function loadAggregate<
+        TFields,
+        TInsert,
+        TUpdate,
+        TSelf,
+        TRelations,
+    >(\Hacklar\RelationAggregate<TSelf, mixed> ...$relations): Awaitable<this>
+    where
+        TModel as Model<TFields, TInsert, TUpdate, TSelf, TRelations> {
         $first = C\first($this->items);
         if ($first is null) return $this;
         await $first->loadAggregateForModels(vec($this->items), ...$relations);
@@ -156,21 +166,33 @@ class Collection<TModel as EloquentModel>
     }
 
     /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
-    public function loadCount<TFields, TInsert, TUpdate, TSelf>(
+    public function loadCount<TFields, TInsert, TUpdate, TSelf, TRelations>(
         \Hacklar\AggregateRelation<TSelf> ...$relations
-    ): Awaitable<this> where TModel as Model<TFields, TInsert, TUpdate, TSelf> {
-        return $this->loadAggregate<TFields, TInsert, TUpdate, TSelf>(
-            ...Vec\map($relations, $relation ==> $relation->count())
-        );
+    ): Awaitable<this>
+    where
+        TModel as Model<TFields, TInsert, TUpdate, TSelf, TRelations> {
+        return $this->loadAggregate<
+            TFields,
+            TInsert,
+            TUpdate,
+            TSelf,
+            TRelations,
+        >(...Vec\map($relations, $relation ==> $relation->count()));
     }
 
     /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
-    public function loadExists<TFields, TInsert, TUpdate, TSelf>(
+    public function loadExists<TFields, TInsert, TUpdate, TSelf, TRelations>(
         \Hacklar\AggregateRelation<TSelf> ...$relations
-    ): Awaitable<this> where TModel as Model<TFields, TInsert, TUpdate, TSelf> {
-        return $this->loadAggregate<TFields, TInsert, TUpdate, TSelf>(
-            ...Vec\map($relations, $relation ==> $relation->exists())
-        );
+    ): Awaitable<this>
+    where
+        TModel as Model<TFields, TInsert, TUpdate, TSelf, TRelations> {
+        return $this->loadAggregate<
+            TFields,
+            TInsert,
+            TUpdate,
+            TSelf,
+            TRelations,
+        >(...Vec\map($relations, $relation ==> $relation->exists()));
     }
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
@@ -181,20 +203,29 @@ class Collection<TModel as EloquentModel>
         TSelf,
         TRelatedFields,
         TRelated,
+        TRelatedRelations,
         TResult,
         T as ?num,
+        TRelations,
     >(
         \Hacklar\AggregateRelationLabel<
             TSelf,
             TRelatedFields,
             TRelated,
+            TRelatedRelations,
             TResult,
         > $relations,
         \HH\MemberOf<TRelatedFields, \Hacklar\Column<T>> $column,
-    ): Awaitable<this> where TModel as Model<TFields, TInsert, TUpdate, TSelf> {
-        return $this->loadAggregate<TFields, TInsert, TUpdate, TSelf>(
-            $relations->sum($column),
-        );
+    ): Awaitable<this>
+    where
+        TModel as Model<TFields, TInsert, TUpdate, TSelf, TRelations> {
+        return $this->loadAggregate<
+            TFields,
+            TInsert,
+            TUpdate,
+            TSelf,
+            TRelations,
+        >($relations->sum($column));
     }
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
@@ -205,20 +236,29 @@ class Collection<TModel as EloquentModel>
         TSelf,
         TRelatedFields,
         TRelated,
+        TRelatedRelations,
         TResult,
         T as ?num,
+        TRelations,
     >(
         \Hacklar\AggregateRelationLabel<
             TSelf,
             TRelatedFields,
             TRelated,
+            TRelatedRelations,
             TResult,
         > $relations,
         \HH\MemberOf<TRelatedFields, \Hacklar\Column<T>> $column,
-    ): Awaitable<this> where TModel as Model<TFields, TInsert, TUpdate, TSelf> {
-        return $this->loadAggregate<TFields, TInsert, TUpdate, TSelf>(
-            $relations->avg($column),
-        );
+    ): Awaitable<this>
+    where
+        TModel as Model<TFields, TInsert, TUpdate, TSelf, TRelations> {
+        return $this->loadAggregate<
+            TFields,
+            TInsert,
+            TUpdate,
+            TSelf,
+            TRelations,
+        >($relations->avg($column));
     }
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
@@ -229,20 +269,29 @@ class Collection<TModel as EloquentModel>
         TSelf,
         TRelatedFields,
         TRelated,
+        TRelatedRelations,
         TResult,
         T as \HackCompat\Scalar,
+        TRelations,
     >(
         \Hacklar\AggregateRelationLabel<
             TSelf,
             TRelatedFields,
             TRelated,
+            TRelatedRelations,
             TResult,
         > $relations,
         \HH\MemberOf<TRelatedFields, \Hacklar\Column<T>> $column,
-    ): Awaitable<this> where TModel as Model<TFields, TInsert, TUpdate, TSelf> {
-        return $this->loadAggregate<TFields, TInsert, TUpdate, TSelf>(
-            $relations->min($column),
-        );
+    ): Awaitable<this>
+    where
+        TModel as Model<TFields, TInsert, TUpdate, TSelf, TRelations> {
+        return $this->loadAggregate<
+            TFields,
+            TInsert,
+            TUpdate,
+            TSelf,
+            TRelations,
+        >($relations->min($column));
     }
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
@@ -253,27 +302,36 @@ class Collection<TModel as EloquentModel>
         TSelf,
         TRelatedFields,
         TRelated,
+        TRelatedRelations,
         TResult,
         T as \HackCompat\Scalar,
+        TRelations,
     >(
         \Hacklar\AggregateRelationLabel<
             TSelf,
             TRelatedFields,
             TRelated,
+            TRelatedRelations,
             TResult,
         > $relations,
         \HH\MemberOf<TRelatedFields, \Hacklar\Column<T>> $column,
-    ): Awaitable<this> where TModel as Model<TFields, TInsert, TUpdate, TSelf> {
-        return $this->loadAggregate<TFields, TInsert, TUpdate, TSelf>(
-            $relations->max($column),
-        );
+    ): Awaitable<this>
+    where
+        TModel as Model<TFields, TInsert, TUpdate, TSelf, TRelations> {
+        return $this->loadAggregate<
+            TFields,
+            TInsert,
+            TUpdate,
+            TSelf,
+            TRelations,
+        >($relations->max($column));
     }
 
     // Laravel's toQuery: a query for the collection's models by key.
-    public function toQuery<TFields, TInsert, TUpdate, TSelf>(): Builder<
-        TFields,
-        TSelf,
-    > where TModel as Model<TFields, TInsert, TUpdate, TSelf> {
+    public function toQuery<TFields, TInsert, TUpdate, TSelf, TRelations>(
+    ): Builder<TFields, TSelf, TRelations>
+    where
+        TModel as Model<TFields, TInsert, TUpdate, TSelf, TRelations> {
         $first = C\first($this->items);
         if ($first is null)
             throw new \LogicException(
@@ -494,7 +552,7 @@ class Collection<TModel as EloquentModel>
     public function getQueueableIds(): vec<mixed> {
         return Vec\map(
             $this->items,
-            $model ==> $model is Model<_, _, _, _>
+            $model ==> $model is Model<_, _, _, _, _>
                 ? $model->getQueueableId()
                 : $model->getKey(),
         );

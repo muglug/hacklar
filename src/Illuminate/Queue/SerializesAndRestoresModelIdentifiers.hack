@@ -97,11 +97,17 @@ trait SerializesAndRestoresModelIdentifiers {
         TInsert,
         TUpdate,
         TModel,
+        TRelations,
     >(
-        \Illuminate\Database\Eloquent\Model<TFields, TInsert, TUpdate, TModel>
-            $model,
+        \Illuminate\Database\Eloquent\Model<
+            TFields,
+            TInsert,
+            TUpdate,
+            TModel,
+            TRelations,
+        > $model,
         \Illuminate\Database\Eloquent\RestorationKeys<\HackCompat\Scalar> $ids,
-    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel, TRelations> {
         $query = $model->newQueryWithoutScopes();
         $key = $model->getKeyName();
         return $ids is vec<_>

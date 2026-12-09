@@ -8,11 +8,13 @@ enum class DbtRefreshPostRelations: Hacklar\NamedRelation<DbtRefreshPost> {
         DbtRefreshPost,
         DbtRefreshPostFields,
         DbtRefreshPost,
+        DbtRefreshPostRelations,
         vec<DbtRefreshPost>,
     > children = new Hacklar\AggregateRelationLabel<
         DbtRefreshPost,
         DbtRefreshPostFields,
         DbtRefreshPost,
+        DbtRefreshPostRelations,
         vec<DbtRefreshPost>,
     >(
         'children',
@@ -27,13 +29,13 @@ enum class DbtRefreshPostRelations: Hacklar\NamedRelation<DbtRefreshPost> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==> \HH\Lib\Vec\map(
             $value as vec<_>,
             $item ==> $item as DbtRefreshPost,
         ),
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
         ($db)[defaults] ==> DbtRefreshPost::query($db),
         'id',
         'id',

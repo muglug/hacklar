@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtEventModel extends \Illuminate\Database\Eloquent\Model<DbtEventModelFields, DbtEventModelInsert, DbtEventModelUpdate, DbtEventModel> {
+class DbtEventModel extends \Illuminate\Database\Eloquent\Model<DbtEventModelFields, DbtEventModelInsert, DbtEventModelUpdate, DbtEventModel, DbtEventModelRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtEventModel>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -111,6 +111,7 @@ class DbtEventModel extends \Illuminate\Database\Eloquent\Model<DbtEventModelFie
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtEventModelFields,
             DbtEventModel,
+            DbtEventModelRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -120,6 +121,7 @@ class DbtEventModel extends \Illuminate\Database\Eloquent\Model<DbtEventModelFie
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtEventModelFields,
             DbtEventModel,
+            DbtEventModelRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -130,6 +132,7 @@ class DbtEventModel extends \Illuminate\Database\Eloquent\Model<DbtEventModelFie
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtEventModelFields,
             DbtEventModel,
+            DbtEventModelRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -151,6 +154,7 @@ class DbtEventModel extends \Illuminate\Database\Eloquent\Model<DbtEventModelFie
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtEventModelFields,
             DbtEventModel,
+            DbtEventModelRelations,
         > $scope,
     ): DbtEventModelQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -494,5 +498,12 @@ class DbtEventModel extends \Illuminate\Database\Eloquent\Model<DbtEventModelFie
     <<__Override>>
     protected function modelForRelations(): DbtEventModel {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtEventModelRelations, T> $label,
+    ): T {
+        return DbtEventModelRelations::valueOf($label);
     }
 }

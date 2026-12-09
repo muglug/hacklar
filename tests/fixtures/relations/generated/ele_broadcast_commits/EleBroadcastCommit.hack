@@ -8,7 +8,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\Table('ele_broadcast_commits'),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class EleBroadcastCommit extends \Illuminate\Database\Eloquent\Model<EleBroadcastCommitFields, EleBroadcastCommitInsert, EleBroadcastCommitUpdate, EleBroadcastCommit> {
+class EleBroadcastCommit extends \Illuminate\Database\Eloquent\Model<EleBroadcastCommitFields, EleBroadcastCommitInsert, EleBroadcastCommitUpdate, EleBroadcastCommit, EleBroadcastCommitRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<EleBroadcastCommit>;
 
     use \Illuminate\Database\Eloquent\BroadcastsEventsAfterCommit<
@@ -16,6 +16,7 @@ class EleBroadcastCommit extends \Illuminate\Database\Eloquent\Model<EleBroadcas
         EleBroadcastCommitInsert,
         EleBroadcastCommitUpdate,
         EleBroadcastCommit,
+        EleBroadcastCommitRelations,
     >;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -129,6 +130,7 @@ class EleBroadcastCommit extends \Illuminate\Database\Eloquent\Model<EleBroadcas
         \Illuminate\Database\Eloquent\GlobalScope<
             EleBroadcastCommitFields,
             EleBroadcastCommit,
+            EleBroadcastCommitRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -138,6 +140,7 @@ class EleBroadcastCommit extends \Illuminate\Database\Eloquent\Model<EleBroadcas
         \Illuminate\Database\Eloquent\GlobalScope<
             EleBroadcastCommitFields,
             EleBroadcastCommit,
+            EleBroadcastCommitRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -148,6 +151,7 @@ class EleBroadcastCommit extends \Illuminate\Database\Eloquent\Model<EleBroadcas
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             EleBroadcastCommitFields,
             EleBroadcastCommit,
+            EleBroadcastCommitRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -169,6 +173,7 @@ class EleBroadcastCommit extends \Illuminate\Database\Eloquent\Model<EleBroadcas
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             EleBroadcastCommitFields,
             EleBroadcastCommit,
+            EleBroadcastCommitRelations,
         > $scope,
     ): EleBroadcastCommitQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -512,5 +517,12 @@ class EleBroadcastCommit extends \Illuminate\Database\Eloquent\Model<EleBroadcas
     <<__Override>>
     protected function modelForRelations(): EleBroadcastCommit {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<EleBroadcastCommitRelations, T> $label,
+    ): T {
+        return EleBroadcastCommitRelations::valueOf($label);
     }
 }

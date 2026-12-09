@@ -22,63 +22,51 @@ final class EloquentMorphCountEagerLoadingTest extends TestCase {
     public async function testWithMorphCountLoading(): Awaitable<void> {
         $db = await self::seed();
         $comments = await Models\DbtMoComment::query($db)
-            ->with(
-                Models\DbtMoCommentRelations::commentable->morphWithCount(shape(
-                    'post' => vec[Models\DbtMoPostRelations::likes->count()],
-                )),
+            ->withEager(
+                Models\DbtMoComment::relation(#commentable)->morphWithCount(
+                    shape(
+                        'post' =>
+                            vec[Models\DbtMoPost::relation(#likes)->count()],
+                    ),
+                ),
             )
             ->orderBy(#id)
             ->get();
 
-        self::assertTrue(
-            $comments[0]->relationLoaded(
-                Models\DbtMoCommentRelations::commentable,
-            ),
-        );
+        self::assertTrue($comments[0]->relationLoaded(#commentable));
         self::assertSame(
             2,
-            morph_post(
-                $comments[0]->getRelation(
-                    Models\DbtMoCommentRelations::commentable,
-                ),
-            )?->getAggregate(Models\DbtMoPostRelations::likes->count()),
-        );
-        self::assertTrue(
-            $comments[1]->relationLoaded(
-                Models\DbtMoCommentRelations::commentable,
+            morph_post($comments[0]->getRelation(#commentable))?->getAggregate(
+                Models\DbtMoPost::relation(#likes)->count(),
             ),
         );
-        self::assertNotNull(morph_video(
-            $comments[1]->getRelation(
-                Models\DbtMoCommentRelations::commentable,
-            ),
-        ));
+        self::assertTrue($comments[1]->relationLoaded(#commentable));
+        self::assertNotNull(
+            morph_video($comments[1]->getRelation(#commentable)),
+        );
     }
 
     public async function testWithMorphCountLoadingWithSingleRelation(
     ): Awaitable<void> {
         $db = await self::seed();
         $comments = await Models\DbtMoComment::query($db)
-            ->with(
-                Models\DbtMoCommentRelations::commentable->morphWithCount(shape(
-                    'post' => vec[Models\DbtMoPostRelations::likes->count()],
-                )),
+            ->withEager(
+                Models\DbtMoComment::relation(#commentable)->morphWithCount(
+                    shape(
+                        'post' =>
+                            vec[Models\DbtMoPost::relation(#likes)->count()],
+                    ),
+                ),
             )
             ->orderBy(#id)
             ->get();
 
-        self::assertTrue(
-            $comments[0]->relationLoaded(
-                Models\DbtMoCommentRelations::commentable,
-            ),
-        );
+        self::assertTrue($comments[0]->relationLoaded(#commentable));
         self::assertSame(
             2,
-            morph_post(
-                $comments[0]->getRelation(
-                    Models\DbtMoCommentRelations::commentable,
-                ),
-            )?->getAggregate(Models\DbtMoPostRelations::likes->count()),
+            morph_post($comments[0]->getRelation(#commentable))?->getAggregate(
+                Models\DbtMoPost::relation(#likes)->count(),
+            ),
         );
     }
 

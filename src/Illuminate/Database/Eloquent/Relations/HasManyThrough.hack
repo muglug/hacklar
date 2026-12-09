@@ -5,13 +5,15 @@ use type Illuminate\Database\Eloquent\Builder;
 final class HasManyThrough<
     TFields,
     TModel,
+    TRelations,
     TParent,
-    TQuery as Builder<TFields, TModel>,
+    TQuery as Builder<TFields, TModel, TRelations>,
     TKey as arraykey,
 >
     extends HasOneOrManyThrough<
         TFields,
         TModel,
+        TRelations,
         TParent,
         TQuery,
         TKey,
@@ -41,8 +43,15 @@ final class HasManyThrough<
 
     // The same query narrowed to a single related model.
     public function one(
-    ): HasOneThrough<TFields, TModel, TParent, TQuery, TKey> {
-        return new HasOneThrough<TFields, TModel, TParent, TQuery, TKey>(
+    ): HasOneThrough<TFields, TModel, TRelations, TParent, TQuery, TKey> {
+        return new HasOneThrough<
+            TFields,
+            TModel,
+            TRelations,
+            TParent,
+            TQuery,
+            TKey,
+        >(
             $this->query,
             $this->parent,
             $this->throughTable,

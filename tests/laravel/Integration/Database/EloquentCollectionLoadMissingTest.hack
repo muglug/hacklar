@@ -27,40 +27,33 @@ final class EloquentCollectionLoadMissingTest extends TestCase {
         $db = await self::seed();
         $posts = new EloquentCollection(
             await Models\DbtClmPost::query($db)
-                ->with(
-                    Models\DbtClmPostRelations::comments,
-                    Models\DbtClmPostRelations::user,
-                )
+                ->with(#comments, #user)
                 ->get(),
         );
 
         $db->enableQueryLog();
 
         await $posts->loadMissing(
-            Models\DbtClmPostRelations::comments->with(
-                Models\DbtClmCommentRelations::parent->with(
-                    Models\DbtClmCommentRelations::revisions->constrain(
+            Models\DbtClmPost::relation(#comments)->with(
+                Models\DbtClmComment::relation(#parent)->with(
+                    Models\DbtClmComment::relation(#revisions)->constrain(
                         $query ==> $query->select(#comment_id),
                     ),
                 ),
             ),
-            Models\DbtClmPostRelations::user->constrain(
+            Models\DbtClmPost::relation(#user)->constrain(
                 $query ==> $query->select(#id),
             ),
         );
 
         self::assertCount(2, $db->getQueryLog());
         $comments = self::comments(vec($posts->all())[0]);
-        self::assertTrue(
-            $comments[0]->relationLoaded(Models\DbtClmCommentRelations::parent),
-        );
+        self::assertTrue($comments[0]->relationLoaded(#parent));
         $parent = self::parent($comments[1]);
-        self::assertTrue(
-            $parent->relationLoaded(Models\DbtClmCommentRelations::revisions),
-        );
+        self::assertTrue($parent->relationLoaded(#revisions));
         self::assertArrayNotHasKey(
             'id',
-            $parent->getRelation(Models\DbtClmCommentRelations::revisions)[0]
+            $parent->getRelation(#revisions)[0]
                 ->getAttributes(),
         );
     }
@@ -72,8 +65,8 @@ final class EloquentCollectionLoadMissingTest extends TestCase {
         $db->enableQueryLog();
 
         await $posts->loadMissing(
-            Models\DbtClmPostRelations::comments->with(
-                Models\DbtClmCommentRelations::parent->constrain(
+            Models\DbtClmPost::relation(#comments)->with(
+                Models\DbtClmComment::relation(#parent)->constrain(
                     $query ==> $query->select(#id),
                 ),
             ),
@@ -81,9 +74,7 @@ final class EloquentCollectionLoadMissingTest extends TestCase {
 
         self::assertCount(1, $db->getQueryLog());
         $comments = self::comments(vec($posts->all())[0]);
-        self::assertTrue(
-            $comments[0]->relationLoaded(Models\DbtClmCommentRelations::parent),
-        );
+        self::assertTrue($comments[0]->relationLoaded(#parent));
         self::assertArrayNotHasKey(
             'post_id',
             self::parent($comments[1])->getAttributes(),
@@ -98,28 +89,26 @@ final class EloquentCollectionLoadMissingTest extends TestCase {
         $db->enableQueryLog();
 
         await $posts->loadMissing(
-            Models\DbtClmPostRelations::comments->with(
-                Models\DbtClmCommentRelations::parent->with(
-                    Models\DbtClmCommentRelations::parent,
+            Models\DbtClmPost::relation(#comments)->with(
+                Models\DbtClmComment::relation(#parent)->with(
+                    Models\DbtClmComment::relation(#parent),
                 ),
             ),
         );
 
         self::assertCount(2, $db->getQueryLog());
         $comments = self::comments(vec($posts->all())[0]);
-        self::assertTrue(
-            $comments[0]->relationLoaded(Models\DbtClmCommentRelations::parent),
-        );
+        self::assertTrue($comments[0]->relationLoaded(#parent));
         self::assertTrue(
             self::parent($comments[1])
-                ->relationLoaded(Models\DbtClmCommentRelations::parent),
+                ->relationLoaded(#parent),
         );
     }
 
     public async function testLoadMissingWithoutInitialLoad(): Awaitable<void> {
         $db = await self::seed();
         $user = await Models\DbtClmUser::query($db)->firstOrFail();
-        await $user->loadMissing(self::postChain());
+        await $user->loadMissingEager(self::postChain());
 
         self::assertPostChain($user);
     }
@@ -129,29 +118,25 @@ final class EloquentCollectionLoadMissingTest extends TestCase {
         $db = await self::seed();
         $posts = new EloquentCollection(
             await Models\DbtClmPost::query($db)
-                ->with(Models\DbtClmPostRelations::user)
+                ->with(#user)
                 ->get(),
         );
 
         $db->enableQueryLog();
 
         await $posts->loadMissing(
-            Models\DbtClmPostRelations::comments->with(
-                Models\DbtClmCommentRelations::parent,
+            Models\DbtClmPost::relation(#comments)->with(
+                Models\DbtClmComment::relation(#parent),
             ),
-            Models\DbtClmPostRelations::user,
+            Models\DbtClmPost::relation(#user),
         );
 
         self::assertCount(2, $db->getQueryLog());
         self::assertTrue(
             self::comments(vec($posts->all())[0])[0]
-                ->relationLoaded(Models\DbtClmCommentRelations::parent),
+                ->relationLoaded(#parent),
         );
-        self::assertTrue(
-            vec($posts->all())[0]->relationLoaded(
-                Models\DbtClmPostRelations::user,
-            ),
-        );
+        self::assertTrue(vec($posts->all())[0]->relationLoaded(#user));
     }
 
     public async function testLoadMissingWithMultipleDotNotationRelations(
@@ -162,30 +147,22 @@ final class EloquentCollectionLoadMissingTest extends TestCase {
         $db->enableQueryLog();
 
         await $posts->loadMissing(
-            Models\DbtClmPostRelations::comments->with(
-                Models\DbtClmCommentRelations::parent,
+            Models\DbtClmPost::relation(#comments)->with(
+                Models\DbtClmComment::relation(#parent),
             ),
-            Models\DbtClmPostRelations::user->with(
-                Models\DbtClmUserRelations::posts,
+            Models\DbtClmPost::relation(#user)->with(
+                Models\DbtClmUser::relation(#posts),
             ),
         );
 
         self::assertCount(3, $db->getQueryLog());
         self::assertTrue(
             self::comments(vec($posts->all())[0])[0]
-                ->relationLoaded(Models\DbtClmCommentRelations::parent),
+                ->relationLoaded(#parent),
         );
-        self::assertTrue(
-            vec($posts->all())[0]->relationLoaded(
-                Models\DbtClmPostRelations::user,
-            ),
-        );
-        $user = vec($posts->all())[0]->getRelation(
-            Models\DbtClmPostRelations::user,
-        );
-        self::assertTrue(
-            $user?->relationLoaded(Models\DbtClmUserRelations::posts) ?? false,
-        );
+        self::assertTrue(vec($posts->all())[0]->relationLoaded(#user));
+        $user = vec($posts->all())[0]->getRelation(#user);
+        self::assertTrue($user?->relationLoaded(#posts) ?? false);
     }
 
     public async function testLoadMissingWithNestedArrayWithColon(
@@ -196,8 +173,8 @@ final class EloquentCollectionLoadMissingTest extends TestCase {
         $db->enableQueryLog();
 
         await $posts->loadMissing(
-            Models\DbtClmPostRelations::comments->with(
-                Models\DbtClmCommentRelations::parent->constrain(
+            Models\DbtClmPost::relation(#comments)->with(
+                Models\DbtClmComment::relation(#parent)->constrain(
                     $query ==> $query->select(#id),
                 ),
             ),
@@ -205,9 +182,7 @@ final class EloquentCollectionLoadMissingTest extends TestCase {
 
         self::assertCount(1, $db->getQueryLog());
         $comments = self::comments(vec($posts->all())[0]);
-        self::assertTrue(
-            $comments[0]->relationLoaded(Models\DbtClmCommentRelations::parent),
-        );
+        self::assertTrue($comments[0]->relationLoaded(#parent));
         self::assertArrayNotHasKey(
             'post_id',
             self::parent($comments[1])->getAttributes(),
@@ -221,15 +196,15 @@ final class EloquentCollectionLoadMissingTest extends TestCase {
         $db->enableQueryLog();
 
         await $posts->loadMissing(
-            Models\DbtClmPostRelations::comments->with(
-                Models\DbtClmCommentRelations::parent,
+            Models\DbtClmPost::relation(#comments)->with(
+                Models\DbtClmComment::relation(#parent),
             ),
         );
 
         self::assertCount(1, $db->getQueryLog());
         self::assertTrue(
             self::comments(vec($posts->all())[0])[0]
-                ->relationLoaded(Models\DbtClmCommentRelations::parent),
+                ->relationLoaded(#parent),
         );
     }
 
@@ -241,8 +216,8 @@ final class EloquentCollectionLoadMissingTest extends TestCase {
         $db->enableQueryLog();
 
         await $posts->loadMissing(
-            Models\DbtClmPostRelations::comments->with(
-                Models\DbtClmCommentRelations::parent->constrain(
+            Models\DbtClmPost::relation(#comments)->with(
+                Models\DbtClmComment::relation(#parent)->constrain(
                     $query ==> $query->select(#id),
                 ),
             ),
@@ -250,9 +225,7 @@ final class EloquentCollectionLoadMissingTest extends TestCase {
 
         self::assertCount(1, $db->getQueryLog());
         $comments = self::comments(vec($posts->all())[0]);
-        self::assertTrue(
-            $comments[0]->relationLoaded(Models\DbtClmCommentRelations::parent),
-        );
+        self::assertTrue($comments[0]->relationLoaded(#parent));
         self::assertArrayNotHasKey(
             'post_id',
             self::parent($comments[1])->getAttributes(),
@@ -295,26 +268,22 @@ final class EloquentCollectionLoadMissingTest extends TestCase {
             await Models\DbtClmActivity::query($db)->get(),
         );
         await $activities->loadMissing(
-            Models\DbtClmActivityRelations::subject->morphWith(
+            Models\DbtClmActivity::relation(#subject)->morphWith(
                 $subject ==> $subject is Models\DbtClmActivitySubjectPost
                     ? $subject->model
                     : null,
-                Models\DbtClmPostRelations::images,
+                Models\DbtClmPost::relation(#images),
             ),
-            Models\DbtClmActivityRelations::subject->morphWith(
+            Models\DbtClmActivity::relation(#subject)->morphWith(
                 $subject ==> $subject is Models\DbtClmActivitySubjectVideo
                     ? $subject->model
                     : null,
-                Models\DbtClmVideoRelations::images,
+                Models\DbtClmVideo::relation(#images),
             ),
         );
 
-        $first = vec($activities->all())[0]->getRelation(
-            Models\DbtClmActivityRelations::subject,
-        );
-        $second = vec($activities->all())[1]->getRelation(
-            Models\DbtClmActivityRelations::subject,
-        );
+        $first = vec($activities->all())[0]->getRelation(#subject);
+        $second = vec($activities->all())[1]->getRelation(#subject);
         invariant($first is Models\DbtClmActivitySubjectPost, 'post subject');
         invariant(
             $second is Models\DbtClmActivitySubjectVideo,
@@ -323,7 +292,7 @@ final class EloquentCollectionLoadMissingTest extends TestCase {
         self::assertEquals(
             vec['post image'],
             Vec\map(
-                $first->model->getRelation(Models\DbtClmPostRelations::images),
+                $first->model->getRelation(#images),
                 $image ==> $image->name,
             ),
         );
@@ -331,7 +300,7 @@ final class EloquentCollectionLoadMissingTest extends TestCase {
             vec['video image'],
             Vec\map(
                 $second->model
-                    ->getRelation(Models\DbtClmVideoRelations::images),
+                    ->getRelation(#images),
                 $image ==> $image->name,
             ),
         );
@@ -349,33 +318,28 @@ final class EloquentCollectionLoadMissingTest extends TestCase {
 
     // posts.postRelation.postSubRelations.postSubSubRelations.
     private static function postChain(): \Hacklar\EagerLoad<Models\DbtClmUser> {
-        return Models\DbtClmUserRelations::posts->with(
-            Models\DbtClmPostRelations::postRelation->with(
-                Models\DbtClmPostRelationRelations::postSubRelations->with(
-                    Models\DbtClmPostSubRelationRelations::postSubSubRelations,
+        return Models\DbtClmUser::relation(#posts)->with(
+            Models\DbtClmPost::relation(#postRelation)->with(
+                Models\DbtClmPostRelation::relation(#postSubRelations)->with(
+                    Models\DbtClmPostSubRelation::relation(
+                        #postSubSubRelations,
+                    ),
                 ),
             ),
         );
     }
 
     private static function assertPostChain(Models\DbtClmUser $user): void {
-        $posts = $user->getRelation(Models\DbtClmUserRelations::posts);
+        $posts = $user->getRelation(#posts);
         self::assertCount(2, $posts);
-        self::assertNull(
-            $posts[0]->getRelation(Models\DbtClmPostRelations::postRelation),
-        );
-        $relation =
-            $posts[1]->getRelation(Models\DbtClmPostRelations::postRelation);
+        self::assertNull($posts[0]->getRelation(#postRelation));
+        $relation = $posts[1]->getRelation(#postRelation);
         self::assertInstanceOf(Models\DbtClmPostRelation::class, $relation);
         invariant($relation is nonnull, 'post relation');
-        $subs = $relation->getRelation(
-            Models\DbtClmPostRelationRelations::postSubRelations,
-        );
+        $subs = $relation->getRelation(#postSubRelations);
         self::assertCount(1, $subs);
         self::assertInstanceOf(Models\DbtClmPostSubRelation::class, $subs[0]);
-        $subSubs = $subs[0]->getRelation(
-            Models\DbtClmPostSubRelationRelations::postSubSubRelations,
-        );
+        $subSubs = $subs[0]->getRelation(#postSubSubRelations);
         self::assertCount(1, $subSubs);
         self::assertInstanceOf(
             Models\DbtClmPostSubSubRelation::class,
@@ -386,13 +350,13 @@ final class EloquentCollectionLoadMissingTest extends TestCase {
     private static function comments(
         Models\DbtClmPost $post,
     ): vec<Models\DbtClmComment> {
-        return $post->getRelation(Models\DbtClmPostRelations::comments);
+        return $post->getRelation(#comments);
     }
 
     private static function parent(
         Models\DbtClmComment $comment,
     ): Models\DbtClmComment {
-        $parent = $comment->getRelation(Models\DbtClmCommentRelations::parent);
+        $parent = $comment->getRelation(#parent);
         invariant($parent is nonnull, 'The comment has a parent');
         return $parent;
     }
@@ -402,7 +366,7 @@ final class EloquentCollectionLoadMissingTest extends TestCase {
     ): Awaitable<EloquentCollection<Models\DbtClmPost>> {
         return new EloquentCollection(
             await Models\DbtClmPost::query($db)
-                ->with(Models\DbtClmPostRelations::comments)
+                ->with(#comments)
                 ->get(),
         );
     }

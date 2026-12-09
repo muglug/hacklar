@@ -7,10 +7,12 @@ final class DbtClmCommentQuery
     extends \Illuminate\Database\Eloquent\Builder<
         DbtClmCommentFields,
         DbtClmComment,
+        DbtClmCommentRelations,
     >
     implements \HackCompat\Database\RowWrites<
         DbtClmCommentFields,
         DbtClmComment,
+        DbtClmCommentRelations,
         DbtClmCommentInsert,
         DbtClmCommentUpdate,
     > {
@@ -68,6 +70,12 @@ final class DbtClmCommentQuery
         \HH\EnumClass\Label<DbtClmCommentFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtClmCommentFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtClmCommentRelations, T> $label,
+    ): T {
+        return DbtClmCommentRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtLcComment extends \Illuminate\Database\Eloquent\Model<DbtLcCommentFields, DbtLcCommentInsert, DbtLcCommentUpdate, DbtLcComment> {
+class DbtLcComment extends \Illuminate\Database\Eloquent\Model<DbtLcCommentFields, DbtLcCommentInsert, DbtLcCommentUpdate, DbtLcComment, DbtLcCommentRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtLcComment>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -120,6 +120,7 @@ class DbtLcComment extends \Illuminate\Database\Eloquent\Model<DbtLcCommentField
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtLcCommentFields,
             DbtLcComment,
+            DbtLcCommentRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -129,6 +130,7 @@ class DbtLcComment extends \Illuminate\Database\Eloquent\Model<DbtLcCommentField
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtLcCommentFields,
             DbtLcComment,
+            DbtLcCommentRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -139,6 +141,7 @@ class DbtLcComment extends \Illuminate\Database\Eloquent\Model<DbtLcCommentField
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtLcCommentFields,
             DbtLcComment,
+            DbtLcCommentRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -160,6 +163,7 @@ class DbtLcComment extends \Illuminate\Database\Eloquent\Model<DbtLcCommentField
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtLcCommentFields,
             DbtLcComment,
+            DbtLcCommentRelations,
         > $scope,
     ): DbtLcCommentQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -525,5 +529,12 @@ class DbtLcComment extends \Illuminate\Database\Eloquent\Model<DbtLcCommentField
     <<__Override>>
     protected function modelForRelations(): DbtLcComment {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtLcCommentRelations, T> $label,
+    ): T {
+        return DbtLcCommentRelations::valueOf($label);
     }
 }

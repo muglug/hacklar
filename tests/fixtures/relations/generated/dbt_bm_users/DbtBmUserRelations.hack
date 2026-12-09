@@ -8,11 +8,13 @@ enum class DbtBmUserRelations: Hacklar\NamedRelation<DbtBmUser> {
         DbtBmUser,
         DbtBmArticleFields,
         DbtBmArticle,
+        DbtBmArticleRelations,
         vec<DbtBmArticle>,
     > articles = new Hacklar\AggregateRelationLabel<
         DbtBmUser,
         DbtBmArticleFields,
         DbtBmArticle,
+        DbtBmArticleRelations,
         vec<DbtBmArticle>,
     >(
         'articles',
@@ -26,11 +28,11 @@ enum class DbtBmUserRelations: Hacklar\NamedRelation<DbtBmUser> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==>
             \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as DbtBmArticle),
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
         ($db)[defaults] ==> DbtBmArticle::query($db),
         'id',
         'id',
@@ -44,11 +46,13 @@ enum class DbtBmUserRelations: Hacklar\NamedRelation<DbtBmUser> {
         DbtBmUser,
         DbtBmLazyArticleFields,
         DbtBmLazyArticle,
+        DbtBmLazyArticleRelations,
         vec<DbtBmLazyArticle>,
     > lazyArticles = new Hacklar\AggregateRelationLabel<
         DbtBmUser,
         DbtBmLazyArticleFields,
         DbtBmLazyArticle,
+        DbtBmLazyArticleRelations,
         vec<DbtBmLazyArticle>,
     >(
         'lazyArticles',
@@ -63,13 +67,13 @@ enum class DbtBmUserRelations: Hacklar\NamedRelation<DbtBmUser> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==> \HH\Lib\Vec\map(
             $value as vec<_>,
             $item ==> $item as DbtBmLazyArticle,
         ),
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
         ($db)[defaults] ==> DbtBmLazyArticle::query($db),
         'id',
         'aid',

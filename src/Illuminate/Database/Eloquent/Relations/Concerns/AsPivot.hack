@@ -10,8 +10,8 @@ use type Hacklar\{Comparison, Sql};
  * is fixed by the class and fromAttributes() checks that it matches.
  * Attributes are raw column values, as for the model's raw attributes.
  */
-trait AsPivot<TFields, TInsert, TUpdate, TModel> {
-    require extends Model<TFields, TInsert, TUpdate, TModel>;
+trait AsPivot<TFields, TInsert, TUpdate, TModel, TRelations> {
+    require extends Model<TFields, TInsert, TUpdate, TModel, TRelations>;
 
     // The parent model of the relation that created the pivot.
     public mixed $pivotParent = null;
@@ -28,7 +28,7 @@ trait AsPivot<TFields, TInsert, TUpdate, TModel> {
         bool $exists = false,
     ): this {
         invariant(
-            $parent is Model<_, _, _, _>,
+            $parent is Model<_, _, _, _, _>,
             'A pivot parent must be an Eloquent model',
         );
         $instance = new static($parent->getConnection());
@@ -136,7 +136,7 @@ trait AsPivot<TFields, TInsert, TUpdate, TModel> {
     <<__Override>>
     public function getCreatedAtColumn(): ?string {
         $parent = $this->pivotParent;
-        return $parent is Model<_, _, _, _>
+        return $parent is Model<_, _, _, _, _>
             ? $parent->getCreatedAtColumn()
             : parent::getCreatedAtColumn();
     }
@@ -144,7 +144,7 @@ trait AsPivot<TFields, TInsert, TUpdate, TModel> {
     <<__Override>>
     public function getUpdatedAtColumn(): ?string {
         $parent = $this->pivotParent;
-        return $parent is Model<_, _, _, _>
+        return $parent is Model<_, _, _, _, _>
             ? $parent->getUpdatedAtColumn()
             : parent::getUpdatedAtColumn();
     }

@@ -8,7 +8,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\Table('dbt_fresh_users'),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtFreshUser extends \Illuminate\Database\Eloquent\Model<DbtFreshUserFields, DbtFreshUserInsert, DbtFreshUserUpdate, DbtFreshUser> {
+class DbtFreshUser extends \Illuminate\Database\Eloquent\Model<DbtFreshUserFields, DbtFreshUserInsert, DbtFreshUserUpdate, DbtFreshUser, DbtFreshUserRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtFreshUser>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -137,6 +137,7 @@ class DbtFreshUser extends \Illuminate\Database\Eloquent\Model<DbtFreshUserField
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtFreshUserFields,
             DbtFreshUser,
+            DbtFreshUserRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -146,6 +147,7 @@ class DbtFreshUser extends \Illuminate\Database\Eloquent\Model<DbtFreshUserField
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtFreshUserFields,
             DbtFreshUser,
+            DbtFreshUserRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -156,6 +158,7 @@ class DbtFreshUser extends \Illuminate\Database\Eloquent\Model<DbtFreshUserField
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtFreshUserFields,
             DbtFreshUser,
+            DbtFreshUserRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -177,6 +180,7 @@ class DbtFreshUser extends \Illuminate\Database\Eloquent\Model<DbtFreshUserField
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtFreshUserFields,
             DbtFreshUser,
+            DbtFreshUserRelations,
         > $scope,
     ): DbtFreshUserQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -559,5 +563,12 @@ class DbtFreshUser extends \Illuminate\Database\Eloquent\Model<DbtFreshUserField
     <<__Override>>
     protected function modelForRelations(): DbtFreshUser {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtFreshUserRelations, T> $label,
+    ): T {
+        return DbtFreshUserRelations::valueOf($label);
     }
 }

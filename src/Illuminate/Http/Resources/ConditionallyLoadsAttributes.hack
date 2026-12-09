@@ -210,7 +210,7 @@ trait ConditionallyLoadsAttributes {
         mixed ...$default
     ): mixed {
         $model = $this->wrappedResource();
-        invariant($model is Model<_, _, _, _>, '%s', self::NOT_A_MODEL);
+        invariant($model is Model<_, _, _, _, _>, '%s', self::NOT_A_MODEL);
         if (!C\contains_key($model->getAttributes(), $attribute))
             return self::defaultValue($default);
         $current = $model->attributesToArray()[$attribute] ?? null;
@@ -236,7 +236,7 @@ trait ConditionallyLoadsAttributes {
         mixed ...$default
     ): mixed {
         $model = $this->wrappedResource();
-        invariant($model is Model<_, _, _, _>, '%s', self::NOT_A_MODEL);
+        invariant($model is Model<_, _, _, _, _>, '%s', self::NOT_A_MODEL);
         if (!$model->hasAppended($attribute))
             return self::defaultValue($default);
         $current = $model->attributesToArray()[$attribute] ?? null;
@@ -251,7 +251,7 @@ trait ConditionallyLoadsAttributes {
         mixed ...$default
     ): mixed {
         $model = $this->wrappedResource();
-        invariant($model is Model<_, _, _, _>, '%s', self::NOT_A_MODEL);
+        invariant($model is Model<_, _, _, _, _>, '%s', self::NOT_A_MODEL);
         $relations = $model->getRelations();
         if (!C\contains_key($relations, $relationship))
             return self::defaultValue($default);
@@ -307,7 +307,7 @@ trait ConditionallyLoadsAttributes {
         vec<mixed> $default,
     ): mixed {
         $model = $this->wrappedResource();
-        invariant($model is Model<_, _, _, _>, '%s', self::NOT_A_MODEL);
+        invariant($model is Model<_, _, _, _, _>, '%s', self::NOT_A_MODEL);
         $attributes = $model->attributesToArray();
         if (!C\contains_key($attributes, $attribute))
             return self::defaultValue($default);
@@ -351,9 +351,9 @@ trait ConditionallyLoadsAttributes {
     // custom accessor. The table is a table name or the pivot model's class.
     protected function hasPivotLoadedAs(string $accessor, string $table): bool {
         $resource = $this->wrappedResource();
-        if (!($resource is Model<_, _, _, _>)) return false;
+        if (!($resource is Model<_, _, _, _, _>)) return false;
         $pivot = $resource->getRelations()[$accessor] ?? null;
-        return $pivot is Model<_, _, _, _> &&
+        return $pivot is Model<_, _, _, _, _> &&
             (\get_class($pivot) === $table || $pivot->getTable() === $table);
     }
 

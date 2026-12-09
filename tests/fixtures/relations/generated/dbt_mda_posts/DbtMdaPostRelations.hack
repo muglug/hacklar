@@ -8,11 +8,13 @@ enum class DbtMdaPostRelations: Hacklar\NamedRelation<DbtMdaPost> {
         DbtMdaPost,
         DbtMdaCommentFields,
         DbtMdaComment,
+        DbtMdaCommentRelations,
         vec<DbtMdaComment>,
     > comments = new Hacklar\AggregateRelationLabel<
         DbtMdaPost,
         DbtMdaCommentFields,
         DbtMdaComment,
+        DbtMdaCommentRelations,
         vec<DbtMdaComment>,
     >(
         'comments',
@@ -26,11 +28,11 @@ enum class DbtMdaPostRelations: Hacklar\NamedRelation<DbtMdaPost> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==>
             \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as DbtMdaComment),
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
         ($db)[defaults] ==> DbtMdaComment::query($db),
         'id',
         'post_id',
@@ -39,11 +41,13 @@ enum class DbtMdaPostRelations: Hacklar\NamedRelation<DbtMdaPost> {
         DbtMdaPost,
         DbtMdaImageFields,
         DbtMdaImage,
+        DbtMdaImageRelations,
         ?DbtMdaImage,
     > image = new Hacklar\AggregateRelationLabel<
         DbtMdaPost,
         DbtMdaImageFields,
         DbtMdaImage,
+        DbtMdaImageRelations,
         ?DbtMdaImage,
     >(
         'image',
@@ -57,11 +61,11 @@ enum class DbtMdaPostRelations: Hacklar\NamedRelation<DbtMdaPost> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==> $value as ?DbtMdaImage,
         ($model, $relation)[defaults] ==> {
-            $related = $model->getRelation($relation);
+            $related = $model->relationValue($relation);
             return $related is null ? vec[] : vec[$related];
         },
         ($db)[defaults] ==> DbtMdaImage::query($db),

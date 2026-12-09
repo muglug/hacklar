@@ -48,7 +48,7 @@ final class EloquentWithCountTest extends TestCase {
 
         $results = await Models\DbtOne::query($db)
             ->withAggregate(
-                Models\DbtOneRelations::twos->count(
+                Models\DbtOne::relation(#twos)->count(
                     null,
                     $query ==> $query->where(#id, 1, Comparison::GTE),
                 ),
@@ -67,11 +67,11 @@ final class EloquentWithCountTest extends TestCase {
         await $one->fours()->create(shape());
 
         $result = await Models\DbtOne::query($db)
-            ->withCount(Models\DbtOneRelations::fours)
+            ->withCount(#fours)
             ->firstOrFail();
         self::assertSame(
             0,
-            $result->getAggregate(Models\DbtOneRelations::fours->count()),
+            $result->getAggregate(Models\DbtOne::relation(#fours)->count()),
         );
     }
 
@@ -81,12 +81,12 @@ final class EloquentWithCountTest extends TestCase {
             ->create(shape());
         await Models\DbtOne::create(shape(), $db);
 
-        $exists = Models\DbtOneRelations::twos->exists();
+        $exists = Models\DbtOne::relation(#twos)->exists();
         self::assertSame(
             vec[true, false],
             Vec\map(
                 await Models\DbtOne::query($db)
-                    ->withExists(Models\DbtOneRelations::twos)
+                    ->withExists(#twos)
                     ->orderBy(#id)
                     ->get(),
                 $model ==> $model->getAggregate($exists),
@@ -96,7 +96,7 @@ final class EloquentWithCountTest extends TestCase {
         $loaded = new EloquentCollection(
             await Models\DbtOne::query($db)->orderBy(#id)->get(),
         );
-        await $loaded->loadExists(Models\DbtOneRelations::twos);
+        await $loaded->loadExists(Models\DbtOne::relation(#twos));
         self::assertSame(
             vec[true, false],
             Vec\map($loaded->all(), $model ==> $model->getAggregate($exists)),

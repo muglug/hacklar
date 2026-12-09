@@ -58,7 +58,7 @@ final class DatabaseEloquentModelTest extends TestCase {
     public async function testPushEmptyOneRelation(): Awaitable<void> {
         $db = await relation_database();
         $user = await self::user($db);
-        $user->setRelation(Models\RelUserRelations::contract, null);
+        $user->setRelation(#contract, null);
 
         self::assertTrue(await $user->push());
         self::assertSame(1, await Models\RelUser::query($db)->count());
@@ -71,7 +71,7 @@ final class DatabaseEloquentModelTest extends TestCase {
             $db,
             shape('id' => 1, 'user_id' => 1, 'title' => 'Draft'),
         );
-        $user->setRelation(Models\RelUserRelations::contract, $contract);
+        $user->setRelation(#contract, $contract);
 
         self::assertTrue(await $user->push());
         self::assertTrue($contract->exists);
@@ -84,7 +84,7 @@ final class DatabaseEloquentModelTest extends TestCase {
     public async function testPushEmptyManyRelation(): Awaitable<void> {
         $db = await relation_database();
         $user = await self::user($db);
-        $user->setRelation(Models\RelUserRelations::posts, vec[]);
+        $user->setRelation(#posts, vec[]);
 
         self::assertTrue(await $user->push());
         self::assertSame(0, await Models\RelPost::query($db)->count());
@@ -101,10 +101,7 @@ final class DatabaseEloquentModelTest extends TestCase {
             $db,
             shape('id' => 2, 'user_id' => 1, 'title' => 'Second'),
         );
-        $user->setRelation(
-            Models\RelUserRelations::posts,
-            vec[$first, $second],
-        );
+        $user->setRelation(#posts, vec[$first, $second]);
 
         self::assertTrue(await $user->push());
         self::assertTrue($first->exists);
@@ -122,8 +119,8 @@ final class DatabaseEloquentModelTest extends TestCase {
             $db,
             shape('id' => 1, 'user_id' => 1, 'title' => 'First'),
         );
-        $post->setRelation(Models\RelPostRelations::user, $user);
-        $user->setRelation(Models\RelUserRelations::posts, vec[$post]);
+        $post->setRelation(#user, $user);
+        $user->setRelation(#posts, vec[$post]);
 
         self::assertTrue(await $user->push());
         self::assertSame(1, await Models\RelPost::query($db)->count());
@@ -153,7 +150,7 @@ final class DatabaseEloquentModelTest extends TestCase {
     public async function testArrayAccessToAttributes(): Awaitable<void> {
         $db = await relation_database();
         $tag = new Models\RelTag($db, shape('id' => 1, 'name' => 'Tag'));
-        $tag->setRelation(Models\RelTagRelations::posts, vec[]);
+        $tag->setRelation(#posts, vec[]);
 
         self::assertSame('Tag', $tag->offsetGet('name'));
         self::assertSame(vec[], $tag->offsetGet('posts'));
@@ -166,7 +163,7 @@ final class DatabaseEloquentModelTest extends TestCase {
         $tag->offsetUnset('name');
         self::assertFalse($tag->offsetExists('name'));
         $tag->offsetUnset('posts');
-        self::assertFalse($tag->relationLoaded(Models\RelTagRelations::posts));
+        self::assertFalse($tag->relationLoaded(#posts));
     }
 
     public async function testCorrectMorphClassIsReturned(): Awaitable<void> {
@@ -398,15 +395,10 @@ final class DatabaseEloquentModelTest extends TestCase {
         $db = await relation_database();
         $user = await self::user($db);
         $user->setRelations(dict['posts' => vec[]]);
-        self::assertTrue($user->relationLoaded(Models\RelUserRelations::posts));
-        self::assertSame(
-            vec[],
-            $user->getRelation(Models\RelUserRelations::posts),
-        );
+        self::assertTrue($user->relationLoaded(#posts));
+        self::assertSame(vec[], $user->getRelation(#posts));
         $user->setRelations(dict[]);
-        self::assertFalse(
-            $user->relationLoaded(Models\RelUserRelations::posts),
-        );
+        self::assertFalse($user->relationLoaded(#posts));
     }
 
     public async function testStaticQueriesUseTheResolvedConnection(

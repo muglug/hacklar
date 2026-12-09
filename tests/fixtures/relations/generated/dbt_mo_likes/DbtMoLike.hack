@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtMoLike extends \Illuminate\Database\Eloquent\Model<DbtMoLikeFields, DbtMoLikeInsert, DbtMoLikeUpdate, DbtMoLike> {
+class DbtMoLike extends \Illuminate\Database\Eloquent\Model<DbtMoLikeFields, DbtMoLikeInsert, DbtMoLikeUpdate, DbtMoLike, DbtMoLikeRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtMoLike>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -117,13 +117,21 @@ class DbtMoLike extends \Illuminate\Database\Eloquent\Model<DbtMoLikeFields, Dbt
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtMoLikeFields, DbtMoLike>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtMoLikeFields,
+            DbtMoLike,
+            DbtMoLikeRelations,
+        >,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtMoLikeFields, DbtMoLike>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtMoLikeFields,
+            DbtMoLike,
+            DbtMoLikeRelations,
+        >,
     >> {
         return static::$globalScopes;
     }
@@ -133,6 +141,7 @@ class DbtMoLike extends \Illuminate\Database\Eloquent\Model<DbtMoLikeFields, Dbt
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtMoLikeFields,
             DbtMoLike,
+            DbtMoLikeRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -151,8 +160,11 @@ class DbtMoLike extends \Illuminate\Database\Eloquent\Model<DbtMoLikeFields, Dbt
     }
 
     public function newQueryWithoutScope(
-        \Illuminate\Database\Eloquent\GlobalScopeKey<DbtMoLikeFields, DbtMoLike>
-            $scope,
+        \Illuminate\Database\Eloquent\GlobalScopeKey<
+            DbtMoLikeFields,
+            DbtMoLike,
+            DbtMoLikeRelations,
+        > $scope,
     ): DbtMoLikeQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
     }
@@ -517,37 +529,51 @@ class DbtMoLike extends \Illuminate\Database\Eloquent\Model<DbtMoLikeFields, Dbt
         return $this;
     }
 
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtMoLikeRelations, T> $label,
+    ): T {
+        return DbtMoLikeRelations::valueOf($label);
+    }
+
     public function post(): \Illuminate\Database\Eloquent\Relations\BelongsTo<
         DbtMoPostFields,
         DbtMoPost,
+        DbtMoPostRelations,
         DbtMoLike,
         DbtMoPostQuery,
         int,
     > {
-        return
-            $this->belongsTo<DbtMoPostFields, DbtMoPost, DbtMoPostQuery, int>(
-                DbtMoPost::query($this->getConnection()),
-                'post_id',
-                DbtMoPostFields::id,
-                'post',
-                () ==> ($this->getAttributes()['post_id'] ?? null) is null
-                    ? null
-                    : $this->getAttribute(#post_id),
-                $owner ==> {
-                    invariant(
-                        $owner is nonnull,
-                        'A required foreign key cannot be dissociated',
-                    );
-                    $this->setAttribute(#post_id, $owner->getAttribute(#id));
-                    $this->setRelation(DbtMoLikeRelations::post, $owner);
-                },
-            );
+        return $this->belongsTo<
+            DbtMoPostFields,
+            DbtMoPost,
+            DbtMoPostRelations,
+            DbtMoPostQuery,
+            int,
+        >(
+            DbtMoPost::query($this->getConnection()),
+            'post_id',
+            DbtMoPostFields::id,
+            'post',
+            () ==> ($this->getAttributes()['post_id'] ?? null) is null
+                ? null
+                : $this->getAttribute(#post_id),
+            $owner ==> {
+                invariant(
+                    $owner is nonnull,
+                    'A required foreign key cannot be dissociated',
+                );
+                $this->setAttribute(#post_id, $owner->getAttribute(#id));
+                $this->setRelation(#post, $owner);
+            },
+        );
     }
 
     public static async function loadPost(
         Hacklar\Executor $db,
         vec<DbtMoLike> $parents,
-        ?Hacklar\EagerConstraint<DbtMoPostFields, DbtMoPost> $constraint = null,
+        ?Hacklar\EagerConstraint<DbtMoPostFields, DbtMoPost, DbtMoPostRelations>
+            $constraint = null,
     ): Awaitable<dict<int, ?DbtMoPost>> {
         $query = DbtMoPost::query($db);
         if ($constraint is nonnull) $query = $query->callScope($constraint);

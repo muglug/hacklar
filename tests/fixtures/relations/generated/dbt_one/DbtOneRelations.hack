@@ -8,11 +8,13 @@ enum class DbtOneRelations: Hacklar\NamedRelation<DbtOne> {
         DbtOne,
         DbtTwoFields,
         DbtTwo,
+        DbtTwoRelations,
         vec<DbtTwo>,
     > twos = new Hacklar\AggregateRelationLabel<
         DbtOne,
         DbtTwoFields,
         DbtTwo,
+        DbtTwoRelations,
         vec<DbtTwo>,
     >(
         'twos',
@@ -26,10 +28,10 @@ enum class DbtOneRelations: Hacklar\NamedRelation<DbtOne> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==> \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as DbtTwo),
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
         ($db)[defaults] ==> DbtTwo::query($db),
         'id',
         'one_id',
@@ -38,11 +40,13 @@ enum class DbtOneRelations: Hacklar\NamedRelation<DbtOne> {
         DbtOne,
         DbtFourFields,
         DbtFour,
+        DbtFourRelations,
         vec<DbtFour>,
     > fours = new Hacklar\AggregateRelationLabel<
         DbtOne,
         DbtFourFields,
         DbtFour,
+        DbtFourRelations,
         vec<DbtFour>,
     >(
         'fours',
@@ -56,11 +60,11 @@ enum class DbtOneRelations: Hacklar\NamedRelation<DbtOne> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==>
             \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as DbtFour),
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
         ($db)[defaults] ==> DbtFour::query($db),
         'id',
         'one_id',

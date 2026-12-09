@@ -8,7 +8,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\Table('follows'),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class Follows extends \Illuminate\Database\Eloquent\Relations\Pivot<FollowsFields, FollowsInsert, nothing, Follows> {
+class Follows extends \Illuminate\Database\Eloquent\Relations\Pivot<FollowsFields, FollowsInsert, nothing, Follows, FollowsRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<Follows>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -101,23 +101,32 @@ class Follows extends \Illuminate\Database\Eloquent\Relations\Pivot<FollowsField
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<FollowsFields, Follows>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            FollowsFields,
+            Follows,
+            FollowsRelations,
+        >,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<FollowsFields, Follows>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            FollowsFields,
+            Follows,
+            FollowsRelations,
+        >,
     >> {
         return static::$globalScopes;
     }
 
     <<__Override>>
     public static function setAllGlobalScopes(
-        dict<string, dict<
-            string,
-            \Illuminate\Database\Eloquent\GlobalScope<FollowsFields, Follows>,
-        >> $scopes,
+        dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
+            FollowsFields,
+            Follows,
+            FollowsRelations,
+        >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
     }
@@ -135,8 +144,11 @@ class Follows extends \Illuminate\Database\Eloquent\Relations\Pivot<FollowsField
     }
 
     public function newQueryWithoutScope(
-        \Illuminate\Database\Eloquent\GlobalScopeKey<FollowsFields, Follows>
-            $scope,
+        \Illuminate\Database\Eloquent\GlobalScopeKey<
+            FollowsFields,
+            Follows,
+            FollowsRelations,
+        > $scope,
     ): FollowsQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
     }
@@ -434,5 +446,12 @@ class Follows extends \Illuminate\Database\Eloquent\Relations\Pivot<FollowsField
     <<__Override>>
     protected function modelForRelations(): Follows {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<FollowsRelations, T> $label,
+    ): T {
+        return FollowsRelations::valueOf($label);
     }
 }

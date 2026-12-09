@@ -4,11 +4,15 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class DbtMdaAvatarQuery
-    extends
-        \Illuminate\Database\Eloquent\Builder<DbtMdaAvatarFields, DbtMdaAvatar>
+    extends \Illuminate\Database\Eloquent\Builder<
+        DbtMdaAvatarFields,
+        DbtMdaAvatar,
+        DbtMdaAvatarRelations,
+    >
     implements \HackCompat\Database\RowWrites<
         DbtMdaAvatarFields,
         DbtMdaAvatar,
+        DbtMdaAvatarRelations,
         DbtMdaAvatarInsert,
         DbtMdaAvatarUpdate,
     > {
@@ -66,6 +70,12 @@ final class DbtMdaAvatarQuery
         \HH\EnumClass\Label<DbtMdaAvatarFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtMdaAvatarFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtMdaAvatarRelations, T> $label,
+    ): T {
+        return DbtMdaAvatarRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

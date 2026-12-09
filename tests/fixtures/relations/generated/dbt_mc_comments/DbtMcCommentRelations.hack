@@ -25,13 +25,13 @@ enum class DbtMcCommentRelations: Hacklar\NamedRelation<DbtMcComment> {
                 $constraints,
             ),
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==> {
             if ($value is null) return null;
             if ($value is DbtMcCommentCommentablePost) return $value;
             return $value as DbtMcCommentCommentableVideo;
         },
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
     );
 }

@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtMdaImage extends \Illuminate\Database\Eloquent\Model<DbtMdaImageFields, DbtMdaImageInsert, DbtMdaImageUpdate, DbtMdaImage> {
+class DbtMdaImage extends \Illuminate\Database\Eloquent\Model<DbtMdaImageFields, DbtMdaImageInsert, DbtMdaImageUpdate, DbtMdaImage, DbtMdaImageRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtMdaImage>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -120,6 +120,7 @@ class DbtMdaImage extends \Illuminate\Database\Eloquent\Model<DbtMdaImageFields,
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtMdaImageFields,
             DbtMdaImage,
+            DbtMdaImageRelations,
         >,
     >> $globalScopes = dict[];
 
@@ -129,6 +130,7 @@ class DbtMdaImage extends \Illuminate\Database\Eloquent\Model<DbtMdaImageFields,
         \Illuminate\Database\Eloquent\GlobalScope<
             DbtMdaImageFields,
             DbtMdaImage,
+            DbtMdaImageRelations,
         >,
     >> {
         return static::$globalScopes;
@@ -139,6 +141,7 @@ class DbtMdaImage extends \Illuminate\Database\Eloquent\Model<DbtMdaImageFields,
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtMdaImageFields,
             DbtMdaImage,
+            DbtMdaImageRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -160,6 +163,7 @@ class DbtMdaImage extends \Illuminate\Database\Eloquent\Model<DbtMdaImageFields,
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtMdaImageFields,
             DbtMdaImage,
+            DbtMdaImageRelations,
         > $scope,
     ): DbtMdaImageQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -525,5 +529,12 @@ class DbtMdaImage extends \Illuminate\Database\Eloquent\Model<DbtMdaImageFields,
     <<__Override>>
     protected function modelForRelations(): DbtMdaImage {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtMdaImageRelations, T> $label,
+    ): T {
+        return DbtMdaImageRelations::valueOf($label);
     }
 }

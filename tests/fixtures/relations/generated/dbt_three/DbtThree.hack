@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtThree extends \Illuminate\Database\Eloquent\Model<DbtThreeFields, DbtThreeInsert, DbtThreeUpdate, DbtThree> {
+class DbtThree extends \Illuminate\Database\Eloquent\Model<DbtThreeFields, DbtThreeInsert, DbtThreeUpdate, DbtThree, DbtThreeRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtThree>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -117,23 +117,32 @@ class DbtThree extends \Illuminate\Database\Eloquent\Model<DbtThreeFields, DbtTh
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtThreeFields, DbtThree>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtThreeFields,
+            DbtThree,
+            DbtThreeRelations,
+        >,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtThreeFields, DbtThree>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtThreeFields,
+            DbtThree,
+            DbtThreeRelations,
+        >,
     >> {
         return static::$globalScopes;
     }
 
     <<__Override>>
     public static function setAllGlobalScopes(
-        dict<string, dict<
-            string,
-            \Illuminate\Database\Eloquent\GlobalScope<DbtThreeFields, DbtThree>,
-        >> $scopes,
+        dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
+            DbtThreeFields,
+            DbtThree,
+            DbtThreeRelations,
+        >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
     }
@@ -151,8 +160,11 @@ class DbtThree extends \Illuminate\Database\Eloquent\Model<DbtThreeFields, DbtTh
     }
 
     public function newQueryWithoutScope(
-        \Illuminate\Database\Eloquent\GlobalScopeKey<DbtThreeFields, DbtThree>
-            $scope,
+        \Illuminate\Database\Eloquent\GlobalScopeKey<
+            DbtThreeFields,
+            DbtThree,
+            DbtThreeRelations,
+        > $scope,
     ): DbtThreeQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
     }
@@ -513,5 +525,12 @@ class DbtThree extends \Illuminate\Database\Eloquent\Model<DbtThreeFields, DbtTh
     <<__Override>>
     protected function modelForRelations(): DbtThree {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtThreeRelations, T> $label,
+    ): T {
+        return DbtThreeRelations::valueOf($label);
     }
 }

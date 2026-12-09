@@ -11,7 +11,7 @@ use namespace Hacklar;
     ),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert, UsersUpdate, Users> {
+class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert, UsersUpdate, Users, UsersRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<Users>;
 
     use \Illuminate\Database\Eloquent\Factories\HasFactory<
@@ -161,23 +161,32 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<UsersFields, Users>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            UsersFields,
+            Users,
+            UsersRelations,
+        >,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<UsersFields, Users>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            UsersFields,
+            Users,
+            UsersRelations,
+        >,
     >> {
         return static::$globalScopes;
     }
 
     <<__Override>>
     public static function setAllGlobalScopes(
-        dict<string, dict<
-            string,
-            \Illuminate\Database\Eloquent\GlobalScope<UsersFields, Users>,
-        >> $scopes,
+        dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
+            UsersFields,
+            Users,
+            UsersRelations,
+        >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
     }
@@ -195,7 +204,11 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
     }
 
     public function newQueryWithoutScope(
-        \Illuminate\Database\Eloquent\GlobalScopeKey<UsersFields, Users> $scope,
+        \Illuminate\Database\Eloquent\GlobalScopeKey<
+            UsersFields,
+            Users,
+            UsersRelations,
+        > $scope,
     ): UsersQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
     }
@@ -562,9 +575,17 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
         return $this;
     }
 
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<UsersRelations, T> $label,
+    ): T {
+        return UsersRelations::valueOf($label);
+    }
+
     public function posts(): \Illuminate\Database\Eloquent\Relations\HasMany<
         PostsFields,
         Posts,
+        PostsRelations,
         Users,
         PostsQuery,
         int,
@@ -573,6 +594,7 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
         return $this->hasMany<
             PostsFields,
             Posts,
+            PostsRelations,
             PostsQuery,
             int,
             PostsUserIdCreateAttributes,
@@ -604,7 +626,8 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
     public static async function loadPosts(
         Hacklar\Executor $db,
         vec<Users> $parents,
-        ?Hacklar\EagerConstraint<PostsFields, Posts> $constraint = null,
+        ?Hacklar\EagerConstraint<PostsFields, Posts, PostsRelations>
+            $constraint = null,
     ): Awaitable<dict<int, vec<Posts>>> {
         $query = Posts::query($db);
         if ($constraint is nonnull)
@@ -673,6 +696,7 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
     public function topPost(): \Illuminate\Database\Eloquent\Relations\HasOne<
         PostsFields,
         Posts,
+        PostsRelations,
         Users,
         PostsQuery,
         int,
@@ -681,6 +705,7 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
         return $this->hasOne<
             PostsFields,
             Posts,
+            PostsRelations,
             PostsQuery,
             int,
             PostsUserIdCreateAttributes,
@@ -713,7 +738,8 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
     public static async function loadTopPost(
         Hacklar\Executor $db,
         vec<Users> $parents,
-        ?Hacklar\EagerConstraint<PostsFields, Posts> $constraint = null,
+        ?Hacklar\EagerConstraint<PostsFields, Posts, PostsRelations>
+            $constraint = null,
     ): Awaitable<dict<int, ?Posts>> {
         $query = Posts::query($db);
         if ($constraint is nonnull) $query = $query->callScope($constraint);
@@ -742,6 +768,7 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
     ): \Illuminate\Database\Eloquent\Relations\HasManyThrough<
         PostsFields,
         Posts,
+        PostsRelations,
         Users,
         PostsQuery,
         int,
@@ -759,7 +786,8 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
     public static async function loadFollowingPosts(
         Hacklar\Executor $db,
         vec<Users> $parents,
-        ?Hacklar\EagerConstraint<PostsFields, Posts> $constraint = null,
+        ?Hacklar\EagerConstraint<PostsFields, Posts, PostsRelations>
+            $constraint = null,
     ): Awaitable<dict<int, vec<Posts>>> {
         $query = Posts::query($db);
         if ($constraint is nonnull) $query = $query->callScope($constraint);
@@ -798,6 +826,7 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
     ): \Illuminate\Database\Eloquent\Relations\BelongsToMany<
         UsersFields,
         Users,
+        UsersRelations,
         Users,
         UsersQuery,
         int,
@@ -819,7 +848,8 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
     public static async function loadFollowing(
         Hacklar\Executor $db,
         vec<Users> $parents,
-        ?Hacklar\EagerConstraint<UsersFields, Users> $constraint = null,
+        ?Hacklar\EagerConstraint<UsersFields, Users, UsersRelations>
+            $constraint = null,
     ): Awaitable<dict<int, vec<Users>>> {
         $query = Users::query($db);
         if ($constraint is nonnull) $query = $query->callScope($constraint);
@@ -871,6 +901,7 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
     ): \Illuminate\Database\Eloquent\Relations\MorphOne<
         NotesFields,
         Notes,
+        NotesRelations,
         Users,
         NotesQuery,
         ?int,
@@ -879,6 +910,7 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
         return $this->morphOne<
             NotesFields,
             Notes,
+            NotesRelations,
             NotesQuery,
             ?int,
             NotesSubjectCreateAttributes,
@@ -913,7 +945,8 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
     public static async function loadProfileNote(
         Hacklar\Executor $db,
         vec<Users> $parents,
-        ?Hacklar\EagerConstraint<NotesFields, Notes> $constraint = null,
+        ?Hacklar\EagerConstraint<NotesFields, Notes, NotesRelations>
+            $constraint = null,
     ): Awaitable<dict<int, ?Notes>> {
         $query = Notes::query($db);
         if ($constraint is nonnull) $query = $query->callScope($constraint);
@@ -955,6 +988,7 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
     ): \Illuminate\Database\Eloquent\Relations\MorphMany<
         NotificationsFields,
         Notifications,
+        NotificationsRelations,
         Users,
         NotificationsQuery,
         int,
@@ -963,6 +997,7 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
         return $this->morphMany<
             NotificationsFields,
             Notifications,
+            NotificationsRelations,
             NotificationsQuery,
             int,
             NotificationsNotifiableCreateAttributes,
@@ -997,8 +1032,11 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
     public static async function loadNotifications(
         Hacklar\Executor $db,
         vec<Users> $parents,
-        ?Hacklar\EagerConstraint<NotificationsFields, Notifications>
-            $constraint = null,
+        ?Hacklar\EagerConstraint<
+            NotificationsFields,
+            Notifications,
+            NotificationsRelations,
+        > $constraint = null,
     ): Awaitable<dict<int, vec<Notifications>>> {
         $query = Notifications::query($db);
         if ($constraint is nonnull)
@@ -1056,6 +1094,7 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
     ): \Illuminate\Database\Eloquent\Relations\MorphToMany<
         NotesFields,
         Notes,
+        NotesRelations,
         Users,
         NotesQuery,
         int,
@@ -1084,7 +1123,8 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
     public static async function loadLinkedNotes(
         Hacklar\Executor $db,
         vec<Users> $parents,
-        ?Hacklar\EagerConstraint<NotesFields, Notes> $constraint = null,
+        ?Hacklar\EagerConstraint<NotesFields, Notes, NotesRelations>
+            $constraint = null,
     ): Awaitable<dict<int, vec<Notes>>> {
         $query = Notes::query($db);
         if ($constraint is nonnull) $query = $query->callScope($constraint);

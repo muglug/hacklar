@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtJcCast extends \Illuminate\Database\Eloquent\Model<DbtJcCastFields, DbtJcCastInsert, DbtJcCastUpdate, DbtJcCast> {
+class DbtJcCast extends \Illuminate\Database\Eloquent\Model<DbtJcCastFields, DbtJcCastInsert, DbtJcCastUpdate, DbtJcCast, DbtJcCastRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtJcCast>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -192,13 +192,21 @@ class DbtJcCast extends \Illuminate\Database\Eloquent\Model<DbtJcCastFields, Dbt
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtJcCastFields, DbtJcCast>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtJcCastFields,
+            DbtJcCast,
+            DbtJcCastRelations,
+        >,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtJcCastFields, DbtJcCast>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtJcCastFields,
+            DbtJcCast,
+            DbtJcCastRelations,
+        >,
     >> {
         return static::$globalScopes;
     }
@@ -208,6 +216,7 @@ class DbtJcCast extends \Illuminate\Database\Eloquent\Model<DbtJcCastFields, Dbt
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtJcCastFields,
             DbtJcCast,
+            DbtJcCastRelations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -226,8 +235,11 @@ class DbtJcCast extends \Illuminate\Database\Eloquent\Model<DbtJcCastFields, Dbt
     }
 
     public function newQueryWithoutScope(
-        \Illuminate\Database\Eloquent\GlobalScopeKey<DbtJcCastFields, DbtJcCast>
-            $scope,
+        \Illuminate\Database\Eloquent\GlobalScopeKey<
+            DbtJcCastFields,
+            DbtJcCast,
+            DbtJcCastRelations,
+        > $scope,
     ): DbtJcCastQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
     }
@@ -659,5 +671,12 @@ class DbtJcCast extends \Illuminate\Database\Eloquent\Model<DbtJcCastFields, Dbt
     <<__Override>>
     protected function modelForRelations(): DbtJcCast {
         return $this;
+    }
+
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtJcCastRelations, T> $label,
+    ): T {
+        return DbtJcCastRelations::valueOf($label);
     }
 }

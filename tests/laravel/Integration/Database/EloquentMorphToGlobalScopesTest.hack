@@ -23,23 +23,19 @@ final class EloquentMorphToGlobalScopesTest extends TestCase {
     public async function testWithGlobalScopes(): Awaitable<void> {
         $db = await self::seed();
         $comments = await Models\DbtMoAction::query($db)
-            ->with(Models\DbtMoActionRelations::target)
+            ->with(#target)
             ->orderBy(#id)
             ->get();
 
-        self::assertNotNull(
-            $comments[0]->getRelation(Models\DbtMoActionRelations::target),
-        );
-        self::assertNull(
-            $comments[1]->getRelation(Models\DbtMoActionRelations::target),
-        );
+        self::assertNotNull($comments[0]->getRelation(#target));
+        self::assertNull($comments[1]->getRelation(#target));
     }
 
     public async function testWithoutGlobalScope(): Awaitable<void> {
         $db = await self::seed();
         $comments = await Models\DbtMoAction::query($db)
-            ->with(
-                Models\DbtMoActionRelations::target->constrain(shape(
+            ->withEager(
+                Models\DbtMoAction::relation(#target)->constrain(shape(
                     'user' => (Models\DbtMoUserQuery $query) ==>
                         $query->withoutGlobalScopes(vec[
                             nameof SoftDeletingScope,
@@ -49,19 +45,15 @@ final class EloquentMorphToGlobalScopesTest extends TestCase {
             ->orderBy(#id)
             ->get();
 
-        self::assertNotNull(
-            $comments[0]->getRelation(Models\DbtMoActionRelations::target),
-        );
-        self::assertNotNull(
-            $comments[1]->getRelation(Models\DbtMoActionRelations::target),
-        );
+        self::assertNotNull($comments[0]->getRelation(#target));
+        self::assertNotNull($comments[1]->getRelation(#target));
     }
 
     public async function testWithoutGlobalScopes(): Awaitable<void> {
         $db = await self::seed();
         $comments = await Models\DbtMoAction::query($db)
-            ->with(
-                Models\DbtMoActionRelations::target->constrain(shape(
+            ->withEager(
+                Models\DbtMoAction::relation(#target)->constrain(shape(
                     'user' => (Models\DbtMoUserQuery $query) ==>
                         $query->withoutGlobalScopes(),
                 )),
@@ -69,12 +61,8 @@ final class EloquentMorphToGlobalScopesTest extends TestCase {
             ->orderBy(#id)
             ->get();
 
-        self::assertNotNull(
-            $comments[0]->getRelation(Models\DbtMoActionRelations::target),
-        );
-        self::assertNotNull(
-            $comments[1]->getRelation(Models\DbtMoActionRelations::target),
-        );
+        self::assertNotNull($comments[0]->getRelation(#target));
+        self::assertNotNull($comments[1]->getRelation(#target));
     }
 
     public async function testLazyLoading(): Awaitable<void> {

@@ -7,10 +7,12 @@ final class DbtWaTaggableQuery
     extends \Illuminate\Database\Eloquent\Builder<
         DbtWaTaggableFields,
         DbtWaTaggable,
+        DbtWaTaggableRelations,
     >
     implements \HackCompat\Database\RowWrites<
         DbtWaTaggableFields,
         DbtWaTaggable,
+        DbtWaTaggableRelations,
         DbtWaTaggableInsert,
         DbtWaTaggableUpdate,
     > {
@@ -71,6 +73,12 @@ final class DbtWaTaggableQuery
         \HH\EnumClass\Label<DbtWaTaggableFields, Hacklar\NamedColumn> $key,
     ): Hacklar\NamedColumn {
         return DbtWaTaggableFields::valueOf($key);
+    }
+
+    public function relation<T>(
+        \HH\EnumClass\Label<DbtWaTaggableRelations, T> $label,
+    ): T {
+        return DbtWaTaggableRelations::valueOf($label);
     }
 
     protected function newModelFromBuilder(

@@ -8,11 +8,13 @@ enum class DbtOoUserRelations: Hacklar\NamedRelation<DbtOoUser> {
         DbtOoUser,
         DbtOoLoginFields,
         DbtOoLogin,
+        DbtOoLoginRelations,
         vec<DbtOoLogin>,
     > logins = new Hacklar\AggregateRelationLabel<
         DbtOoUser,
         DbtOoLoginFields,
         DbtOoLogin,
+        DbtOoLoginRelations,
         vec<DbtOoLogin>,
     >(
         'logins',
@@ -26,11 +28,11 @@ enum class DbtOoUserRelations: Hacklar\NamedRelation<DbtOoUser> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==>
             \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as DbtOoLogin),
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
         ($db)[defaults] ==> DbtOoLogin::query($db),
         'id',
         'user_id',
@@ -39,11 +41,13 @@ enum class DbtOoUserRelations: Hacklar\NamedRelation<DbtOoUser> {
         DbtOoUser,
         DbtOoStateFields,
         DbtOoState,
+        DbtOoStateRelations,
         vec<DbtOoState>,
     > states = new Hacklar\AggregateRelationLabel<
         DbtOoUser,
         DbtOoStateFields,
         DbtOoState,
+        DbtOoStateRelations,
         vec<DbtOoState>,
     >(
         'states',
@@ -57,11 +61,11 @@ enum class DbtOoUserRelations: Hacklar\NamedRelation<DbtOoUser> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==>
             \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as DbtOoState),
-        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($model, $relation)[defaults] ==> $model->relationValue($relation),
         ($db)[defaults] ==> DbtOoState::query($db),
         'id',
         'user_id',
@@ -70,11 +74,13 @@ enum class DbtOoUserRelations: Hacklar\NamedRelation<DbtOoUser> {
         DbtOoUser,
         DbtOoLoginFields,
         DbtOoLogin,
+        DbtOoLoginRelations,
         ?DbtOoLogin,
     > latestLogin = new Hacklar\AggregateRelationLabel<
         DbtOoUser,
         DbtOoLoginFields,
         DbtOoLogin,
+        DbtOoLoginRelations,
         ?DbtOoLogin,
     >(
         'latestLogin',
@@ -89,11 +95,11 @@ enum class DbtOoUserRelations: Hacklar\NamedRelation<DbtOoUser> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==> $value as ?DbtOoLogin,
         ($model, $relation)[defaults] ==> {
-            $related = $model->getRelation($relation);
+            $related = $model->relationValue($relation);
             return $related is null ? vec[] : vec[$related];
         },
         ($db)[defaults] ==> DbtOoLogin::query($db)->whereOneOfMany(
@@ -109,11 +115,13 @@ enum class DbtOoUserRelations: Hacklar\NamedRelation<DbtOoUser> {
         DbtOoUser,
         DbtOoStateFields,
         DbtOoState,
+        DbtOoStateRelations,
         ?DbtOoState,
     > latestUpdatedState = new Hacklar\AggregateRelationLabel<
         DbtOoUser,
         DbtOoStateFields,
         DbtOoState,
+        DbtOoStateRelations,
         ?DbtOoState,
     >(
         'latestUpdatedState',
@@ -131,11 +139,11 @@ enum class DbtOoUserRelations: Hacklar\NamedRelation<DbtOoUser> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==> $value as ?DbtOoState,
         ($model, $relation)[defaults] ==> {
-            $related = $model->getRelation($relation);
+            $related = $model->relationValue($relation);
             return $related is null ? vec[] : vec[$related];
         },
         ($db)[defaults] ==> DbtOoState::query($db)->whereOneOfMany(
@@ -151,11 +159,13 @@ enum class DbtOoUserRelations: Hacklar\NamedRelation<DbtOoUser> {
         DbtOoUser,
         DbtOoStateFields,
         DbtOoState,
+        DbtOoStateRelations,
         ?DbtOoState,
     > oldestUpdatedState = new Hacklar\AggregateRelationLabel<
         DbtOoUser,
         DbtOoStateFields,
         DbtOoState,
+        DbtOoStateRelations,
         ?DbtOoState,
     >(
         'oldestUpdatedState',
@@ -173,11 +183,11 @@ enum class DbtOoUserRelations: Hacklar\NamedRelation<DbtOoUser> {
             });
         },
         ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
+            $model->cacheRelation($relation, $value);
         },
         $value ==> $value as ?DbtOoState,
         ($model, $relation)[defaults] ==> {
-            $related = $model->getRelation($relation);
+            $related = $model->relationValue($relation);
             return $related is null ? vec[] : vec[$related];
         },
         ($db)[defaults] ==> DbtOoState::query($db)->whereOneOfMany(

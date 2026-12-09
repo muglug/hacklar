@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtOne extends \Illuminate\Database\Eloquent\Model<DbtOneFields, DbtOneInsert, DbtOneUpdate, DbtOne> {
+class DbtOne extends \Illuminate\Database\Eloquent\Model<DbtOneFields, DbtOneInsert, DbtOneUpdate, DbtOne, DbtOneRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtOne>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -106,23 +106,32 @@ class DbtOne extends \Illuminate\Database\Eloquent\Model<DbtOneFields, DbtOneIns
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtOneFields, DbtOne>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtOneFields,
+            DbtOne,
+            DbtOneRelations,
+        >,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtOneFields, DbtOne>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtOneFields,
+            DbtOne,
+            DbtOneRelations,
+        >,
     >> {
         return static::$globalScopes;
     }
 
     <<__Override>>
     public static function setAllGlobalScopes(
-        dict<string, dict<
-            string,
-            \Illuminate\Database\Eloquent\GlobalScope<DbtOneFields, DbtOne>,
-        >> $scopes,
+        dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
+            DbtOneFields,
+            DbtOne,
+            DbtOneRelations,
+        >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
     }
@@ -140,8 +149,11 @@ class DbtOne extends \Illuminate\Database\Eloquent\Model<DbtOneFields, DbtOneIns
     }
 
     public function newQueryWithoutScope(
-        \Illuminate\Database\Eloquent\GlobalScopeKey<DbtOneFields, DbtOne>
-            $scope,
+        \Illuminate\Database\Eloquent\GlobalScopeKey<
+            DbtOneFields,
+            DbtOne,
+            DbtOneRelations,
+        > $scope,
     ): DbtOneQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
     }
@@ -480,9 +492,17 @@ class DbtOne extends \Illuminate\Database\Eloquent\Model<DbtOneFields, DbtOneIns
         return $this;
     }
 
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtOneRelations, T> $label,
+    ): T {
+        return DbtOneRelations::valueOf($label);
+    }
+
     public function twos(): \Illuminate\Database\Eloquent\Relations\HasMany<
         DbtTwoFields,
         DbtTwo,
+        DbtTwoRelations,
         DbtOne,
         DbtTwoQuery,
         int,
@@ -491,6 +511,7 @@ class DbtOne extends \Illuminate\Database\Eloquent\Model<DbtOneFields, DbtOneIns
         return $this->hasMany<
             DbtTwoFields,
             DbtTwo,
+            DbtTwoRelations,
             DbtTwoQuery,
             int,
             DbtTwoOneIdCreateAttributes,
@@ -522,7 +543,8 @@ class DbtOne extends \Illuminate\Database\Eloquent\Model<DbtOneFields, DbtOneIns
     public static async function loadTwos(
         Hacklar\Executor $db,
         vec<DbtOne> $parents,
-        ?Hacklar\EagerConstraint<DbtTwoFields, DbtTwo> $constraint = null,
+        ?Hacklar\EagerConstraint<DbtTwoFields, DbtTwo, DbtTwoRelations>
+            $constraint = null,
     ): Awaitable<dict<int, vec<DbtTwo>>> {
         $query = DbtTwo::query($db);
         if ($constraint is nonnull)
@@ -569,6 +591,7 @@ class DbtOne extends \Illuminate\Database\Eloquent\Model<DbtOneFields, DbtOneIns
     public function fours(): \Illuminate\Database\Eloquent\Relations\HasMany<
         DbtFourFields,
         DbtFour,
+        DbtFourRelations,
         DbtOne,
         DbtFourQuery,
         int,
@@ -577,6 +600,7 @@ class DbtOne extends \Illuminate\Database\Eloquent\Model<DbtOneFields, DbtOneIns
         return $this->hasMany<
             DbtFourFields,
             DbtFour,
+            DbtFourRelations,
             DbtFourQuery,
             int,
             DbtFourOneIdCreateAttributes,
@@ -608,7 +632,8 @@ class DbtOne extends \Illuminate\Database\Eloquent\Model<DbtOneFields, DbtOneIns
     public static async function loadFours(
         Hacklar\Executor $db,
         vec<DbtOne> $parents,
-        ?Hacklar\EagerConstraint<DbtFourFields, DbtFour> $constraint = null,
+        ?Hacklar\EagerConstraint<DbtFourFields, DbtFour, DbtFourRelations>
+            $constraint = null,
     ): Awaitable<dict<int, vec<DbtFour>>> {
         $query = DbtFour::query($db);
         if ($constraint is nonnull)

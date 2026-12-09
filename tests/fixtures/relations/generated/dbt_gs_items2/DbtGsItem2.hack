@@ -10,7 +10,7 @@ use namespace Hacklar;
     \Illuminate\Database\Eloquent\Attributes\WithoutTimestamps(),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class DbtGsItem2 extends \Illuminate\Database\Eloquent\Model<DbtGsItem2Fields, DbtGsItem2Insert, DbtGsItem2Update, DbtGsItem2> {
+class DbtGsItem2 extends \Illuminate\Database\Eloquent\Model<DbtGsItem2Fields, DbtGsItem2Insert, DbtGsItem2Update, DbtGsItem2, DbtGsItem2Relations> {
     use \Illuminate\Database\Eloquent\HasCollection<DbtGsItem2>;
 
     const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
@@ -241,13 +241,21 @@ class DbtGsItem2 extends \Illuminate\Database\Eloquent\Model<DbtGsItem2Fields, D
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtGsItem2Fields, DbtGsItem2>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtGsItem2Fields,
+            DbtGsItem2,
+            DbtGsItem2Relations,
+        >,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<DbtGsItem2Fields, DbtGsItem2>,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            DbtGsItem2Fields,
+            DbtGsItem2,
+            DbtGsItem2Relations,
+        >,
     >> {
         return static::$globalScopes;
     }
@@ -257,6 +265,7 @@ class DbtGsItem2 extends \Illuminate\Database\Eloquent\Model<DbtGsItem2Fields, D
         dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
             DbtGsItem2Fields,
             DbtGsItem2,
+            DbtGsItem2Relations,
         >>> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -278,6 +287,7 @@ class DbtGsItem2 extends \Illuminate\Database\Eloquent\Model<DbtGsItem2Fields, D
         \Illuminate\Database\Eloquent\GlobalScopeKey<
             DbtGsItem2Fields,
             DbtGsItem2,
+            DbtGsItem2Relations,
         > $scope,
     ): DbtGsItem2Query {
         return $this->newQuery()->withoutGlobalScope($scope);
@@ -752,9 +762,17 @@ class DbtGsItem2 extends \Illuminate\Database\Eloquent\Model<DbtGsItem2Fields, D
         return $this;
     }
 
+    <<__Override>>
+    public static function relation<T>(
+        \HH\EnumClass\Label<DbtGsItem2Relations, T> $label,
+    ): T {
+        return DbtGsItem2Relations::valueOf($label);
+    }
+
     public function related(): \Illuminate\Database\Eloquent\Relations\HasMany<
         DbtGsItemFields,
         DbtGsItem,
+        DbtGsItemRelations,
         DbtGsItem2,
         DbtGsItemQuery,
         ?int,
@@ -763,6 +781,7 @@ class DbtGsItem2 extends \Illuminate\Database\Eloquent\Model<DbtGsItem2Fields, D
         return $this->hasMany<
             DbtGsItemFields,
             DbtGsItem,
+            DbtGsItemRelations,
             DbtGsItemQuery,
             ?int,
             DbtGsItemRelatedIdCreateAttributes,
@@ -794,7 +813,8 @@ class DbtGsItem2 extends \Illuminate\Database\Eloquent\Model<DbtGsItem2Fields, D
     public static async function loadRelated(
         Hacklar\Executor $db,
         vec<DbtGsItem2> $parents,
-        ?Hacklar\EagerConstraint<DbtGsItemFields, DbtGsItem> $constraint = null,
+        ?Hacklar\EagerConstraint<DbtGsItemFields, DbtGsItem, DbtGsItemRelations>
+            $constraint = null,
     ): Awaitable<dict<int, vec<DbtGsItem>>> {
         $query = DbtGsItem::query($db);
         if ($constraint is nonnull)
