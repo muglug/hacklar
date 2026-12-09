@@ -268,6 +268,231 @@ final class SupportTestingMailFakeTest extends TestCase {
 
         $this->fake->assertOutgoingCount(2);
     }
+
+    public async function testAssertSentToMultiple(): Awaitable<void> {
+        await $this->fake
+            ->to('dries@laravel.com')
+            ->send(new MailFakeMailableStub());
+        await $this->fake
+            ->to('taylor@laravel.com')
+            ->send(new MailFakeMailableStub());
+        await $this->fake
+            ->to(vec['nuno@laravel.com', 'jess@laravel.com'])
+            ->send(new MailFakeMailableStub());
+
+        $this->fake->assertSent(MailFakeMailableStub::class, 3);
+        $this->fake->assertSent(
+            MailFakeMailableStub::class,
+            vec[
+                'taylor@laravel.com',
+                'dries@laravel.com',
+                'nuno@laravel.com',
+                'jess@laravel.com',
+            ],
+        );
+    }
+
+    public async function testAssertNotSentWithString(): Awaitable<void> {
+        $this->fake
+            ->assertNotSent(MailFakeMailableStub::class, 'taylor@laravel.com');
+
+        await $this->fake
+            ->to('taylor@laravel.com')
+            ->send(new MailFakeMailableStub());
+
+        self::assertThrows(
+            \HH\InvariantException::class,
+            () ==> $this->fake
+                ->assertNotSent(
+                    MailFakeMailableStub::class,
+                    'taylor@laravel.com',
+                ),
+            'The unexpected ['.
+            nameof MailFakeMailableStub.
+            '] mailable was sent to address [taylor@laravel.com].',
+        );
+    }
+
+    public async function testAssertNotSentWithArray(): Awaitable<void> {
+        $addresses = vec['taylor@laravel.com', 'dries@laravel.com'];
+        $this->fake->assertNotSent(MailFakeMailableStub::class, $addresses);
+
+        await $this->fake
+            ->to('dries@laravel.com')
+            ->send(new MailFakeMailableStub());
+
+        self::assertThrows(
+            \HH\InvariantException::class,
+            () ==> $this->fake
+                ->assertNotSent(MailFakeMailableStub::class, $addresses),
+            'The unexpected ['.
+            nameof MailFakeMailableStub.
+            '] mailable was sent to address [dries@laravel.com].',
+        );
+    }
+
+    public async function testAssertQueuedTo(): Awaitable<void> {
+        self::assertThrows(
+            \HH\InvariantException::class,
+            () ==> $this->fake
+                ->assertQueued(
+                    MailFakeMailableStub::class,
+                    'taylor@laravel.com',
+                ),
+            'The expected ['.
+            nameof MailFakeMailableStub.
+            '] mailable was not queued to address [taylor@laravel.com].',
+        );
+
+        await $this->fake
+            ->to('taylor@laravel.com')
+            ->queue(new MailFakeMailableStub());
+
+        $this->fake
+            ->assertQueued(MailFakeMailableStub::class, 'taylor@laravel.com');
+    }
+
+    public async function testAssertQueuedToMultiple(): Awaitable<void> {
+        await $this->fake
+            ->to('dries@laravel.com')
+            ->queue(new MailFakeMailableStub());
+        await $this->fake
+            ->to('taylor@laravel.com')
+            ->queue(new MailFakeMailableStub());
+        await $this->fake
+            ->to(vec['nuno@laravel.com', 'jess@laravel.com'])
+            ->queue(new MailFakeMailableStub());
+
+        $this->fake->assertQueued(MailFakeMailableStub::class, 3);
+        $this->fake->assertQueued(
+            MailFakeMailableStub::class,
+            vec[
+                'taylor@laravel.com',
+                'dries@laravel.com',
+                'nuno@laravel.com',
+                'jess@laravel.com',
+            ],
+        );
+    }
+
+    public async function testAssertSentOnce(): Awaitable<void> {
+        await $this->fake
+            ->to('taylor@laravel.com')
+            ->send(new MailFakeMailableStub());
+
+        $this->fake->assertSentOnce(MailFakeMailableStub::class);
+
+        await $this->fake
+            ->to('taylor@laravel.com')
+            ->send(new MailFakeMailableStub());
+
+        self::assertThrows(
+            \HH\InvariantException::class,
+            () ==> $this->fake->assertSentOnce(MailFakeMailableStub::class),
+            'The expected ['.
+            nameof MailFakeMailableStub.
+            '] mailable was sent 2 times instead of 1 time.',
+        );
+    }
+
+    public async function testAssertQueuedOnce(): Awaitable<void> {
+        await $this->fake
+            ->to('taylor@laravel.com')
+            ->queue(new MailFakeMailableStub());
+
+        $this->fake->assertQueuedOnce(MailFakeMailableStub::class);
+
+        await $this->fake
+            ->to('taylor@laravel.com')
+            ->queue(new MailFakeMailableStub());
+
+        self::assertThrows(
+            \HH\InvariantException::class,
+            () ==> $this->fake->assertQueuedOnce(MailFakeMailableStub::class),
+            'The expected ['.
+            nameof MailFakeMailableStub.
+            '] mailable was queued 2 times instead of 1 time.',
+        );
+    }
+
+    public async function testAssertQueuedTimesCalledDirectly(
+    ): Awaitable<void> {
+        await $this->fake
+            ->to('taylor@laravel.com')
+            ->queue(new MailFakeMailableStub());
+        await $this->fake
+            ->to('taylor@laravel.com')
+            ->queue(new MailFakeMailableStub());
+
+        self::assertThrows(
+            \HH\InvariantException::class,
+            () ==>
+                $this->fake->assertQueuedTimes(MailFakeMailableStub::class, 1),
+            'The expected ['.
+            nameof MailFakeMailableStub.
+            '] mailable was queued 2 times instead of 1 time.',
+        );
+
+        $this->fake->assertQueuedTimes(MailFakeMailableStub::class, 2);
+    }
+
+    public async function testAssertNotQueuedWithString(): Awaitable<void> {
+        $this->fake
+            ->assertNotQueued(
+                MailFakeMailableStub::class,
+                'taylor@laravel.com',
+            );
+
+        await $this->fake
+            ->to('taylor@laravel.com')
+            ->queue(new MailFakeMailableStub());
+
+        self::assertThrows(
+            \HH\InvariantException::class,
+            () ==> $this->fake->assertNotQueued(
+                MailFakeMailableStub::class,
+                'taylor@laravel.com',
+            ),
+            'The unexpected ['.
+            nameof MailFakeMailableStub.
+            '] mailable was queued to address [taylor@laravel.com].',
+        );
+    }
+
+    public async function testAssertNotQueuedWithArray(): Awaitable<void> {
+        $addresses = vec['taylor@laravel.com', 'dries@laravel.com'];
+        $this->fake->assertNotQueued(MailFakeMailableStub::class, $addresses);
+
+        await $this->fake
+            ->to('dries@laravel.com')
+            ->queue(new MailFakeMailableStub());
+
+        self::assertThrows(
+            \HH\InvariantException::class,
+            () ==> $this->fake
+                ->assertNotQueued(MailFakeMailableStub::class, $addresses),
+            'The unexpected ['.
+            nameof MailFakeMailableStub.
+            '] mailable was queued to address [dries@laravel.com].',
+        );
+    }
+
+    public async function testAssertQueuedCount(): Awaitable<void> {
+        await $this->fake
+            ->to('taylor@laravel.com')
+            ->queue(new MailFakeMailableStub());
+        await $this->fake
+            ->to('taylor@laravel.com')
+            ->queue(new MailFakeMailableStub());
+
+        self::assertThrows(
+            \HH\InvariantException::class,
+            () ==> $this->fake->assertQueuedCount(1),
+            'The total number of mailables queued was 2 instead of 1.',
+        );
+
+        $this->fake->assertQueuedCount(2);
+    }
 }
 
 final class MailFakeMailableStub extends Mailable {}

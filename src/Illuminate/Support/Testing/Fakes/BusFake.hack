@@ -104,13 +104,16 @@ final class BusFake implements QueueingDispatcher, Fake {
         $this->assertDispatchedTimes($command, 1);
     }
 
+    // Laravel picks the command from a closure's parameter type; here the
+    // filter follows the count.
     public function assertDispatchedTimes(
         string $command,
         int $times = 1,
+        ?BusCommandFilter $callback = null,
     ): void {
-        $count = C\count($this->dispatched($command)) +
-            C\count($this->dispatchedAfterResponse($command)) +
-            C\count($this->dispatchedSync($command));
+        $count = C\count($this->dispatched($command, $callback)) +
+            C\count($this->dispatchedAfterResponse($command, $callback)) +
+            C\count($this->dispatchedSync($command, $callback));
         invariant(
             $times === $count,
             '%s',
@@ -169,11 +172,14 @@ final class BusFake implements QueueingDispatcher, Fake {
         );
     }
 
+    // Laravel picks the command from a closure's parameter type; here the
+    // filter follows the count.
     public function assertDispatchedSyncTimes(
         string $command,
         int $times = 1,
+        ?BusCommandFilter $callback = null,
     ): void {
-        $count = C\count($this->dispatchedSync($command));
+        $count = C\count($this->dispatchedSync($command, $callback));
         invariant(
             $times === $count,
             '%s',
@@ -215,11 +221,14 @@ final class BusFake implements QueueingDispatcher, Fake {
         );
     }
 
+    // Laravel picks the command from a closure's parameter type; here the
+    // filter follows the count.
     public function assertDispatchedAfterResponseTimes(
         string $command,
         int $times = 1,
+        ?BusCommandFilter $callback = null,
     ): void {
-        $count = C\count($this->dispatchedAfterResponse($command));
+        $count = C\count($this->dispatchedAfterResponse($command, $callback));
         invariant(
             $times === $count,
             '%s',

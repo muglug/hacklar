@@ -6,6 +6,13 @@ use type Illuminate\Container\Container;
 // A job that may be chained: a job, a batch or a chained batch.
 case type Chainable = \Hacklar\QueuedCommand | ChainedBatch | PendingBatch;
 
+// What PendingChain::prepend() and append() take: one job, or a list of
+// jobs (Laravel wraps the argument in a collection).
+case type ChainJobs = \Hacklar\QueuedCommand
+    | ChainedBatch
+    | PendingBatch
+    | vec<Chainable>;
+
 /**
  * Laravel's ChainedBatch: a batch inside a chain, queued as a job that
  * dispatches the batch and moves the rest of the chain into the batch's

@@ -98,6 +98,9 @@ final class JobQueue
     private string $route;
     private string $sqlPartition;
     private string $connection;
+    // The connection's default queue, for a queue opened on another lane
+    // by forRoute(): commands without a queue go there.
+    private ?string $defaultLane = null;
     private dict<string, (function(
         \Laravel\Workflow\Workflow,
         string,
@@ -172,9 +175,11 @@ final class JobQueue
     // registered jobs; chained jobs are dispatched through it.
     // Resolves the queue for a bus command's connection and queue names,
     // with this queue's connection and queue as the defaults.
+    // A command without a queue goes to its connection's default queue, as
+    // Laravel's does, also when it is dispatched from a lane's worker.
     public function resolver(): \Illuminate\Bus\QueueResolver {
         return (?string $connection, ?string $lane) ==>
-            $connection is null && $lane is null
+            $connection is null && $lane is null && $this->defaultLane is null
                 ? $this
                 : $this->forRoute($connection ?? $this->connection, $lane);
     }
@@ -190,7 +195,7 @@ final class JobQueue
                 'A queue catalog is required to select connection %s',
                 $connection,
             );
-            $lane ??= $this->queue;
+            $lane ??= $this->defaultLane ?? $this->queue;
             if ($lane === $this->queue) return $this;
             invariant(
                 $this->immediate is null && $this->transport is null,
@@ -204,6 +209,7 @@ final class JobQueue
                 $lane,
                 $connection,
             );
+            $target->defaultLane = $this->defaultLane ?? $this->queue;
         } else {
             list($connection, $lane) = $catalog->select($connection, $lane);
             if ($connection === $this->connection && $lane === $this->queue)
@@ -220,6 +226,8 @@ final class JobQueue
                 $this->logger,
                 $this->shortPoll,
             );
+            $default = $catalog->select($connection, null)[1];
+            if ($default !== $lane) $target->defaultLane = $default;
         }
 
         $target->handlers = $this->handlers;

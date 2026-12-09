@@ -1,9 +1,14 @@
 namespace Hacklar\Test\Laravel\Support;
 
-use namespace HH\Lib\C;
+use namespace HH\Lib\{C, Vec};
 use type Hacklar\QueuedCommand;
 use type Hacklar\Test\Laravel\TestCase;
-use type Illuminate\Support\Testing\Fakes\{BatchRepositoryFake, BusFake};
+use type Illuminate\Bus\BatchJob;
+use type Illuminate\Support\Testing\Fakes\{
+    BatchRepositoryFake,
+    BusFake,
+    PendingBatchFake,
+};
 
 /**
  * Port of laravel/framework tests/Support/SupportTestingBusFakeTest.php.
@@ -24,12 +29,21 @@ use type Illuminate\Support\Testing\Fakes\{BatchRepositoryFake, BusFake};
  * testAssertDispatchedWithIgnoreClass, testDispatchedFakingOnlyGivenJobs,
  * (testAssertDispatchedWithIgnoreCallback is kept without the double),
  * testDispatchAfterResponseWithHandler), the closure-typed assertions
- * (testAssertDispatchedWithClosure and the other *Closure cases, which
+ * (testAssertDispatchedWithClosure, testAssertDispatchedAfterResponseClosure,
+ * testAssertDispatchedSyncClosure, testAssertNotDispatchedWithClosure,
+ * testAssertNotDispatchedAfterResponseClosure,
+ * testAssertNotDispatchedSyncClosure and
+ * testCanAssertJobsOnPendingBatchFakeWithClosures, which
  * pick the command class from the closure's parameter type by
  * reflection), testAssertDispatchedWithArrayOfProperties (property
- * matching by reflection), the fake batch
- * timestamp and job counter cases, and the PendingBatchFake job
- * assertions.
+ * matching by reflection). The *TimesWithCallbackFunction cases pass the
+ * job name and the filter after the count, where Laravel reads the class
+ * from the closure's parameter type. testCanAssertJobsOnPendingBatchFake
+ * matches the batched jobs by truth tests on their payloads, where
+ * Laravel compares serialized job objects. dispatchNow() takes a closure,
+ * so testAssertDispatchedNow asserts a dispatched 'Closure' and
+ * testAssertDispatchedTimesWithCallbackFunction dispatches its second job
+ * synchronously.
  */
 final class SupportTestingBusFakeTest extends TestCase {
     private BusFake $fake;
@@ -490,6 +504,285 @@ final class SupportTestingBusFakeTest extends TestCase {
             $command ==> $command !== $job,
         );
     }
+
+    public async function testAssertDispatchedNow(): Awaitable<void> {
+        await $this->fake->dispatchNow(async () ==> null);
+
+        $this->fake->assertDispatched('Closure');
+    }
+
+    public async function testAssertDispatchedAfterResponseWithCallbackInt(
+    ): Awaitable<void> {
+        await $this->fake->dispatchAfterResponse(bus_job_stub());
+        await $this->fake->dispatchAfterResponse(bus_job_stub());
+
+        self::assertThrows(
+            \HH\InvariantException::class,
+            () ==> $this->fake->assertDispatchedAfterResponse(BUS_JOB_STUB, 1),
+            'The expected [BusJobStub] job was pushed 2 times instead of 1 time.',
+        );
+
+        $this->fake->assertDispatchedAfterResponse(BUS_JOB_STUB, 2);
+    }
+
+    public async function testAssertDispatchedSyncWithCallbackInt(
+    ): Awaitable<void> {
+        await $this->fake->dispatchSync(bus_job_stub());
+        await $this->fake->dispatchSync(bus_job_stub());
+
+        self::assertThrows(
+            \HH\InvariantException::class,
+            () ==> $this->fake->assertDispatchedSync(BUS_JOB_STUB, 1),
+            'The expected [BusJobStub] job was synchronously pushed 2 times instead of 1 time.',
+        );
+
+        $this->fake->assertDispatchedSync(BUS_JOB_STUB, 2);
+    }
+
+    public async function testAssertDispatchedAfterResponseWithCallbackFunction(
+    ): Awaitable<void> {
+        await $this->fake->dispatchAfterResponse(other_bus_job_stub());
+        await $this->fake->dispatchAfterResponse(other_bus_job_stub(1));
+
+        self::assertThrows(
+            \HH\InvariantException::class,
+            () ==> $this->fake->assertDispatchedAfterResponse(
+                OTHER_BUS_JOB_STUB,
+                $job ==> other_bus_job_id($job) === 0,
+            ),
+            'The expected [OtherBusJobStub] job was not dispatched after sending the response.',
+        );
+
+        $this->fake->assertDispatchedAfterResponse(
+            OTHER_BUS_JOB_STUB,
+            $job ==> other_bus_job_id($job) is null,
+        );
+        $this->fake->assertDispatchedAfterResponse(
+            OTHER_BUS_JOB_STUB,
+            $job ==> other_bus_job_id($job) === 1,
+        );
+    }
+
+    public async function testAssertDispatchedSyncWithCallbackFunction(
+    ): Awaitable<void> {
+        await $this->fake->dispatchSync(other_bus_job_stub());
+        await $this->fake->dispatchSync(other_bus_job_stub(1));
+
+        self::assertThrows(
+            \HH\InvariantException::class,
+            () ==> $this->fake->assertDispatchedSync(
+                OTHER_BUS_JOB_STUB,
+                $job ==> other_bus_job_id($job) === 0,
+            ),
+            'The expected [OtherBusJobStub] job was not dispatched synchronously.',
+        );
+
+        $this->fake->assertDispatchedSync(
+            OTHER_BUS_JOB_STUB,
+            $job ==> other_bus_job_id($job) is null,
+        );
+        $this->fake->assertDispatchedSync(
+            OTHER_BUS_JOB_STUB,
+            $job ==> other_bus_job_id($job) === 1,
+        );
+    }
+
+    public async function testAssertDispatchedTimesWithCallbackFunction(
+    ): Awaitable<void> {
+        await $this->fake->dispatch(other_bus_job_stub(0));
+        await $this->fake->dispatchSync(other_bus_job_stub(1));
+        await $this->fake->dispatchAfterResponse(other_bus_job_stub(1));
+
+        self::assertThrows(
+            \HH\InvariantException::class,
+            () ==> $this->fake->assertDispatchedTimes(
+                OTHER_BUS_JOB_STUB,
+                2,
+                $job ==> other_bus_job_id($job) === 0,
+            ),
+            'The expected [OtherBusJobStub] job was pushed 1 time instead of 2 times.',
+        );
+
+        $this->fake->assertDispatchedTimes(
+            OTHER_BUS_JOB_STUB,
+            1,
+            $job ==> other_bus_job_id($job) === 0,
+        );
+        $this->fake->assertDispatchedTimes(
+            OTHER_BUS_JOB_STUB,
+            2,
+            $job ==> other_bus_job_id($job) === 1,
+        );
+    }
+
+    public async function testAssertDispatchedSyncTimesWithCallbackFunction(
+    ): Awaitable<void> {
+        await $this->fake->dispatchSync(other_bus_job_stub(0));
+        await $this->fake->dispatchSync(other_bus_job_stub(1));
+        await $this->fake->dispatchSync(other_bus_job_stub(1));
+
+        self::assertThrows(
+            \HH\InvariantException::class,
+            () ==> $this->fake->assertDispatchedSyncTimes(
+                OTHER_BUS_JOB_STUB,
+                2,
+                $job ==> other_bus_job_id($job) === 0,
+            ),
+            'The expected [OtherBusJobStub] job was synchronously pushed 1 time instead of 2 times.',
+        );
+
+        $this->fake->assertDispatchedSyncTimes(
+            OTHER_BUS_JOB_STUB,
+            1,
+            $job ==> other_bus_job_id($job) === 0,
+        );
+        $this->fake->assertDispatchedSyncTimes(
+            OTHER_BUS_JOB_STUB,
+            2,
+            $job ==> other_bus_job_id($job) === 1,
+        );
+    }
+
+    public async function testAssertDispatchedAfterResponseTimes(
+    ): Awaitable<void> {
+        await $this->fake->dispatchAfterResponse(bus_job_stub());
+        await $this->fake->dispatchAfterResponse(bus_job_stub());
+
+        self::assertThrows(
+            \HH\InvariantException::class,
+            () ==> $this->fake
+                ->assertDispatchedAfterResponseTimes(BUS_JOB_STUB, 1),
+            'The expected [BusJobStub] job was pushed 2 times instead of 1 time.',
+        );
+
+        $this->fake->assertDispatchedAfterResponseTimes(BUS_JOB_STUB, 2);
+    }
+
+    public async function testAssertDispatchedAfterResponseTimesWithCallbackFunction(
+    ): Awaitable<void> {
+        await $this->fake->dispatchAfterResponse(other_bus_job_stub(0));
+        await $this->fake->dispatchAfterResponse(other_bus_job_stub(1));
+        await $this->fake->dispatchAfterResponse(other_bus_job_stub(1));
+
+        self::assertThrows(
+            \HH\InvariantException::class,
+            () ==> $this->fake->assertDispatchedAfterResponseTimes(
+                OTHER_BUS_JOB_STUB,
+                2,
+                $job ==> other_bus_job_id($job) === 0,
+            ),
+            'The expected [OtherBusJobStub] job was pushed 1 time instead of 2 times.',
+        );
+
+        $this->fake->assertDispatchedAfterResponseTimes(
+            OTHER_BUS_JOB_STUB,
+            1,
+            $job ==> other_bus_job_id($job) === 0,
+        );
+        $this->fake->assertDispatchedAfterResponseTimes(
+            OTHER_BUS_JOB_STUB,
+            2,
+            $job ==> other_bus_job_id($job) === 1,
+        );
+    }
+
+    public async function testCancelledBatchesHaveImmutableCancelledAtTimestamp(
+    ): Awaitable<void> {
+        $batch = await $this->fake->batch(vec[])->dispatch();
+        await $batch->cancel();
+
+        self::assertTrue($batch->cancelledAt is \DateTimeImmutable);
+    }
+
+    public async function testFinishedBatchesHaveImmutableFinishedAtTimestamp(
+    ): Awaitable<void> {
+        $repository = new BatchRepositoryFake();
+        $fake = new BusFake(null, vec[], $repository);
+        $batch = await $fake->batch(vec[])->dispatch();
+        await $repository->markAsFinished($batch->id);
+
+        self::assertTrue($batch->finishedAt is \DateTimeImmutable);
+    }
+
+    public async function testIncrementFailedJobsInFakeBatch(
+    ): Awaitable<void> {
+        $this->fake->assertNothingBatched();
+        $batch = await $this->fake->dispatchFakeBatch('my fake job batch');
+        $this->fake->assertBatchCount(1);
+        self::assertSame('my fake job batch', $batch->name);
+        self::assertSame(0, $batch->totalJobs);
+
+        await $batch->incrementFailedJobs($batch->id);
+
+        self::assertSame(0, $batch->failedJobs);
+        self::assertSame(0, $batch->pendingJobs);
+    }
+
+    public async function testDecrementPendingJobsInFakeBatch(
+    ): Awaitable<void> {
+        $this->fake->assertNothingBatched();
+        $batch = await $this->fake->dispatchFakeBatch('my fake job batch');
+        $this->fake->assertBatchCount(1);
+        self::assertSame('my fake job batch', $batch->name);
+        self::assertSame(0, $batch->totalJobs);
+
+        await $batch->decrementPendingJobs($batch->id);
+
+        self::assertSame(0, $batch->failedJobs);
+        self::assertSame(0, $batch->pendingJobs);
+    }
+
+    public async function testCanSerializeAndRestoreCommandsInBatch(
+    ): Awaitable<void> {
+        $serializing = (new BusFake())->serializeAndRestore();
+        $hello = (PendingBatchFake $batch) ==> C\count($batch->jobs) === 1 &&
+            batch_job_value($batch->jobs[0]) === 'hello';
+
+        await $this->fake->batch(vec[serialization_job('hello')])->dispatch();
+        $this->fake->assertBatched($hello);
+
+        await $serializing->batch(vec[serialization_job('hello')])->dispatch();
+        $serializing->assertBatched($hello);
+    }
+
+    public async function testCanAssertJobsOnPendingBatchFake(
+    ): Awaitable<void> {
+        await $this->fake
+            ->batch(vec[
+                serialization_job('foo'),
+                serialization_job('bar'),
+                serialization_job('baz'),
+            ])
+            ->dispatch();
+
+        $jobs = (vec<string> $values) ==> (PendingBatchFake $batch) ==>
+            $batch->hasJobs(Vec\map(
+                $values,
+                $value ==> (BatchJob $job) ==> batch_job_value($job) === $value,
+            ));
+
+        $this->fake->assertBatched($jobs(vec['foo', 'bar', 'baz']));
+        $this->fake->assertBatched(vec[
+            SERIALIZATION_JOB,
+            SERIALIZATION_JOB,
+            SERIALIZATION_JOB,
+        ]);
+
+        foreach (
+            vec[
+                vec['baz', 'foo', 'bar'],
+                vec['foo', 'baaar', 'baz'],
+                vec['foo', 'baz'],
+                vec['foo', 'bar', 'baz', 'qux'],
+            ] as $values
+        ) {
+            self::assertThrows(
+                \HH\InvariantException::class,
+                () ==> $this->fake->assertBatched($jobs($values)),
+                'The expected batch was not dispatched.',
+            );
+        }
+    }
 }
 
 const string BUS_JOB_STUB = 'BusJobStub';
@@ -510,6 +803,18 @@ function other_bus_job_id(mixed $job): ?int {
     if (!($job is QueuedCommand)) return null;
     $payload = $job->entry['payload'];
     return $payload === '' ? null : (int)$payload;
+}
+
+const string SERIALIZATION_JOB = 'BusFakeJobWithSerialization';
+
+function serialization_job(string $value): QueuedCommand {
+    return new QueuedCommand(
+        shape('name' => SERIALIZATION_JOB, 'payload' => $value),
+    );
+}
+
+function batch_job_value(BatchJob $job): ?string {
+    return $job is QueuedCommand ? $job->entry['payload'] : null;
 }
 
 function chained_job_stub(): QueuedCommand {

@@ -24,7 +24,9 @@ use type Illuminate\Support\Testing\Fakes\QueueFake;
  * - testAssertPushedWithClosure, testAssertNotPushedWithClosure and
  *   testAssertPushedOnWithClosure: the job is not read from a closure's
  *   parameter type (no closure reflection).
- * - testAssertPushedWithArrayOfProperties...: jobs have no properties to
+ * - testAssertPushedWithArrayOfProperties and
+ *   testAssertPushedWithArrayOfPropertiesDoesNotMatchMissingOrMismatchedProperties:
+ *   jobs have no properties to
  *   match.
  * - testBulkRespectsDelayAttribute: a command carries no class to read
  *   the Delay attribute from; testBulkRespectsRuntimeDelay is kept.
@@ -642,6 +644,120 @@ final class SupportTestingQueueFakeTest extends TestCase {
 
     private static function closure(): string {
         return (new CallQueuedClosure('test', async $_job ==> {}))->jobName();
+    }
+
+    public async function testPendingJobsAcceptsUnitEnums(): Awaitable<void> {
+        list($fake, $_queue, $db) = await $this->fake();
+        await $fake->push(self::JOB, '', 'foo');
+        await $fake->push(self::OTHER, '', 'bar');
+
+        $pending = $fake->pendingJobs('foo');
+
+        self::assertSame(1, $pending->count());
+        self::assertSame(self::JOB, ($pending->first() as InspectedJob)->name);
+        await $db->close();
+    }
+
+    public async function testTotalPendingSize(): Awaitable<void> {
+        list($fake, $_queue, $db) = await $this->fake();
+        await $fake->push(self::JOB, '', 'foo');
+        await $fake->push(self::OTHER, '', 'bar');
+
+        self::assertSame(2, $fake->totalPendingSize());
+        await $db->close();
+    }
+
+    public async function testAllDelayedJobs(): Awaitable<void> {
+        list($fake, $_queue, $db) = await $this->fake();
+        await $fake->later(10, self::JOB, '', 'foo');
+        await $fake->later(10, self::OTHER, '', 'bar');
+
+        $delayed = $fake->allDelayedJobs()->all();
+
+        self::assertCount(2, $delayed);
+        self::assertCount(
+            2,
+            \HH\Lib\Keyset\map($delayed, $job ==> (string)$job->uuid),
+        );
+        self::assertTrue(C\any($delayed, $job ==> $job->name === self::JOB));
+        self::assertTrue(C\any($delayed, $job ==> $job->name === self::OTHER));
+        await $db->close();
+    }
+
+    public async function testTotalDelayedSize(): Awaitable<void> {
+        list($fake, $_queue, $db) = await $this->fake();
+        await $fake->later(10, self::JOB, '', 'foo');
+        await $fake->later(10, self::OTHER, '', 'bar');
+
+        self::assertSame(2, $fake->totalDelayedSize());
+        await $db->close();
+    }
+
+    public async function testDelayedSize(): Awaitable<void> {
+        list($fake, $_queue, $db) = await $this->fake();
+        await $fake->later(10, self::JOB, '', 'foo');
+        await $fake->later(10, self::OTHER, '', 'bar');
+
+        self::assertSame(1, $fake->delayedSize('foo'));
+        self::assertSame(1, $fake->delayedSize('bar'));
+        self::assertSame(0, $fake->delayedSize('baz'));
+        await $db->close();
+    }
+
+    public async function testAllReservedJobs(): Awaitable<void> {
+        list($fake, $_queue, $db) = await $this->fake();
+        $fake->reserve(self::JOB, 'foo');
+        $fake->reserve(self::OTHER, 'bar');
+
+        $reserved = $fake->allReservedJobs()->all();
+
+        self::assertCount(2, $reserved);
+        self::assertTrue(C\any($reserved, $job ==> $job->name === self::JOB));
+        self::assertTrue(C\any($reserved, $job ==> $job->name === self::OTHER));
+        await $db->close();
+    }
+
+    public async function testTotalReservedSize(): Awaitable<void> {
+        list($fake, $_queue, $db) = await $this->fake();
+        $fake->reserve(self::JOB, 'foo');
+        $fake->reserve(self::OTHER, 'bar');
+
+        self::assertSame(2, $fake->totalReservedSize());
+        await $db->close();
+    }
+
+    public async function testReservedSize(): Awaitable<void> {
+        list($fake, $_queue, $db) = await $this->fake();
+        $fake->reserve(self::JOB, 'foo');
+        $fake->reserve(self::OTHER, 'bar');
+
+        self::assertSame(1, $fake->reservedSize('foo'));
+        self::assertSame(1, $fake->reservedSize('bar'));
+        self::assertSame(0, $fake->reservedSize('baz'));
+        await $db->close();
+    }
+
+    public async function testRawPushesAcceptUnitEnums(): Awaitable<void> {
+        list($fake, $_queue, $db) = await $this->fake();
+        $fake->pushRaw('some-payload', 'foo', dict['options' => 'yeah']);
+
+        self::assertEquals(
+            vec[shape(
+                'payload' => 'some-payload',
+                'queue' => 'foo',
+                'options' => dict['options' => 'yeah'],
+            )],
+            $fake->rawPushes(),
+        );
+        self::assertCount(
+            1,
+            $fake->pushedRaw(
+                ($payload, $queue, $options) ==> $payload === 'some-payload' &&
+                    $queue === 'foo' &&
+                    ($options['options'] ?? null) === 'yeah',
+            ),
+        );
+        await $db->close();
     }
 }
 
