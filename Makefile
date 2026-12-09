@@ -686,6 +686,15 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Broadcasting/MercureBroadcasterTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/CacheStorageStoreTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Session/SessionServiceProviderTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Support/ExceptionsFacadeTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/Configuration/MiddlewareTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Foundation/MaintenanceModeTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/SupportHelpersTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Support/StorageFacadeTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Filesystem/StorageTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Console/CommandTrapTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Http/EventStreamResponseTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Foundation/Console/ClosureCommandTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseTransactionsManagerTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseTransactionsTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseQueryExceptionTest.hack

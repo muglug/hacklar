@@ -36,6 +36,7 @@ trait InteractsWithTestCaseLifecycle {
 
     // Create the application and set up the testing traits.
     protected async function setUpTheTestEnvironment(): Awaitable<void> {
+        \Illuminate\Support\Facades\Facade::clearResolvedInstances();
         if (!$this->hasApplication) await $this->refreshApplication();
         await $this->setUpTraits();
         foreach ($this->afterApplicationCreatedCallbacks as $callback)
@@ -74,6 +75,9 @@ trait InteractsWithTestCaseLifecycle {
     protected async function refreshApplication(): Awaitable<void> {
         $this->app = await $this->createApplication();
         $this->hasApplication = true;
+        // Laravel's RegisterFacades bootstrapper runs when the testing
+        // application boots.
+        \Illuminate\Support\Facades\Facade::setFacadeApplication($this->app);
         // As Laravel's FoundationServiceProvider does when running tests:
         // reported exceptions are collected for TestResponse.
         $exceptions = new LoggedExceptionCollection();

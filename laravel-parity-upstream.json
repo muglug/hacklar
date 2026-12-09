@@ -3559,6 +3559,10 @@
       "git_blob": "6f98ef21e43212672b23f4d7b525e0c38d5375d2",
       "sha256": "7de67617648a40cce983080c7386562e5b4e9cc40e75b4935ec3bf9417d6912d"
     },
+    "src/Illuminate/Http/StreamedEvent.php": {
+      "git_blob": "5dd3c57071139ace7dcf56a65c71ffc907143835",
+      "sha256": "a44687ceeec1749f8499f286b8cddd782a740382c6e398d4a3fa55d3d4cf2e2b"
+    },
     "src/Illuminate/Http/Testing/File.php": {
       "git_blob": "9a8cd4382a0312514afb07321dec56b69877c21b",
       "sha256": "8b12b63a22b974fae08908528ec6cefe0bad04b834d6e17caa2fd800a8e855b9"
@@ -202032,6 +202036,47 @@
           "return_type": "",
           "doc_return": "never",
           "signature": "function throwResponse()"
+        }
+      }
+    },
+    "Illuminate\\Http\\StreamedEvent": {
+      "kind": "class",
+      "path": "src/Illuminate/Http/StreamedEvent.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Http\\StreamedEvent",
+          "path": "src/Illuminate/Http/StreamedEvent.php",
+          "line": 20,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "event",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "data",
+              "type": "mixed",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(string $event, mixed $data)"
         }
       }
     },

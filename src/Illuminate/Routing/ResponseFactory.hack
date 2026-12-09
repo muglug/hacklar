@@ -10,7 +10,12 @@ use type Illuminate\Contracts\View\{
     ViewData,
     ViewNames,
 };
-use type Illuminate\Http\{JsonResponse, RedirectResponse, Response};
+use type Illuminate\Http\{
+    JsonResponse,
+    RedirectResponse,
+    Response,
+    StreamedEvent,
+};
 use type Illuminate\Routing\Exceptions\StreamedResponseException;
 
 /**
@@ -123,7 +128,8 @@ class ResponseFactory implements FactoryContract {
     public function eventStream(
         (function(): Traversable<mixed>) $callback,
         dict<string, string> $headers = dict[],
-        ?string $endStreamWith = '</stream>',
+        ?\Illuminate\Contracts\Routing\EventStreamEnd $endStreamWith =
+            '</stream>',
     ): Response {
         return $this->stream(
             () ==> self::events($callback, $endStreamWith),
@@ -136,25 +142,49 @@ class ResponseFactory implements FactoryContract {
         );
     }
 
+    // The stream's events, then the closing event. An exception thrown
+    // while streaming is reported, not sent to the client, and ends the
+    // stream.
     private static function events(
         (function(): Traversable<mixed>) $callback,
-        ?string $endStreamWith,
+        ?\Illuminate\Contracts\Routing\EventStreamEnd $endStreamWith,
     ): \Generator<int, string, void> {
-        foreach ($callback() as $message) {
-            if (\connection_aborted()) return;
-            yield self::event($message);
+        try {
+            foreach ($callback() as $message) {
+                if (\connection_aborted()) break;
+                yield $message is StreamedEvent
+                    ? self::event($message->event, $message->data)
+                    : self::event('update', $message);
+            }
+            if ($endStreamWith is StreamedEvent)
+                yield self::event($endStreamWith->event, $endStreamWith->data);
+            else if (
+                $endStreamWith is nonnull && Str\trim($endStreamWith) !== ''
+            )
+                yield self::event('update', $endStreamWith);
+        } catch (\Throwable $e) {
+            self::report($e);
         }
-        if ($endStreamWith is nonnull && Str\trim($endStreamWith) !== '')
-            yield self::event($endStreamWith);
     }
 
-    private static function event(mixed $message): string {
+    private static function event(string $event, mixed $message): string {
         $data = $message is string || $message is num
             ? (string)$message
             : self::encode($message, 0);
-        return "event: update\ndata: ".
+        return "event: ".
+            $event.
+            "\ndata: ".
             Regex\replace($data, re"/\r\n|\r|\n/", "\ndata: ").
             "\n\n";
+    }
+
+    // Laravel's report() helper; the handler takes a request, so a blank
+    // one is passed.
+    private static function report(\Throwable $e): void {
+        $container = \Illuminate\Container\Container::getInstance();
+        if ($container->bound<\Illuminate\Foundation\Exceptions\Handler>())
+            $container->get<\Illuminate\Foundation\Exceptions\Handler>()
+                ->report(\Illuminate\Http\Request::create('/'), $e);
     }
 
     // Create a new streamed response instance.

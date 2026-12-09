@@ -194,7 +194,7 @@ final class Kernel implements KernelContract {
     /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function command(
         string $signature,
-        (function(vec<string>): Awaitable<void>) $callback,
+        ClosureCommandCallback $callback,
     ): ClosureCommand {
         $command = new ClosureCommand($signature, $callback);
         $command->register($this->getArtisan());

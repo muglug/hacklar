@@ -7,7 +7,8 @@ use type Illuminate\Foundation\Console\Kernel;
 /**
  * Port of laravel/framework tests/Foundation/Console/KernelTest.php.
  *
- * Closure commands get the arguments as a vec<string>.
+ * Closure commands get the command (Laravel's $this) and the arguments
+ * as a vec<string>.
  * Left out: the findCommand cases, as commands are closures on the
  * console application rather than lazily constructed Command objects, so
  * there is no findCommand() or container command loader; and the
@@ -18,7 +19,7 @@ final class KernelTest extends TestCase {
     public function testClosureCommandsAreOnlyRegisteredWithTheKernelThatDefinedThem(
     ): void {
         $kernel = self::makeKernel();
-        $kernel->command('kernel-test-closure-command', async $_ ==> {});
+        $kernel->command('kernel-test-closure-command', async ($_, $_) ==> {});
 
         self::assertTrue(
             $kernel->getArtisan()->has('kernel-test-closure-command'),
@@ -36,7 +37,7 @@ final class KernelTest extends TestCase {
         $received = new \HH\Lib\Ref(vec[]);
         $kernel->command(
             'kernel-test-greet {name}',
-            async $arguments ==> {
+            async ($_, $arguments) ==> {
                 $received->value = $arguments;
             },
         )

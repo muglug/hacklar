@@ -79,7 +79,7 @@ final class ExceptionHandlerFake implements Fake {
     // Report or log an exception: faked ones are recorded.
     public function report(Request $request, \Throwable $error): int {
         if (!$this->isFakedException($error)) {
-            return $this->requireHandler()->report($request, $error);
+            return $this->requireHandler()->reportWithoutFake($request, $error);
         }
         if (!$this->shouldReport($error)) return 500;
         $this->reported[] = $error;

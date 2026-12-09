@@ -245,7 +245,7 @@ final class Middleware {
         vec<RouteMiddleware> $append = vec[],
         vec<RouteMiddleware> $prepend = vec[],
         vec<RouteMiddleware> $remove = vec[],
-        vec<(RouteMiddleware, RouteMiddleware)> $replace = vec[],
+        vec<(RouteMiddleware, RouteMiddlewareList)> $replace = vec[],
     ): this {
         return $this->modifyGroup('web', $append, $prepend, $remove, $replace);
     }
@@ -254,7 +254,7 @@ final class Middleware {
         vec<RouteMiddleware> $append = vec[],
         vec<RouteMiddleware> $prepend = vec[],
         vec<RouteMiddleware> $remove = vec[],
-        vec<(RouteMiddleware, RouteMiddleware)> $replace = vec[],
+        vec<(RouteMiddleware, RouteMiddlewareList)> $replace = vec[],
     ): this {
         return $this->modifyGroup('api', $append, $prepend, $remove, $replace);
     }
@@ -264,7 +264,7 @@ final class Middleware {
         vec<RouteMiddleware> $append,
         vec<RouteMiddleware> $prepend,
         vec<RouteMiddleware> $remove,
-        vec<(RouteMiddleware, RouteMiddleware)> $replace,
+        vec<(RouteMiddleware, RouteMiddlewareList)> $replace,
     ): this {
         if (!C\is_empty($append)) $this->appendToGroup($group, $append);
         if (!C\is_empty($prepend)) $this->prependToGroup($group, $prepend);

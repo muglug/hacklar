@@ -67,6 +67,8 @@ final class Handler {
     // still rendered; any other error is rethrown. Laravel swaps the
     // handler binding for an anonymous class instead.
     private ?vec<classname<\Throwable>> $rethrowExcept = null;
+    private ?\Illuminate\Support\Testing\Fakes\ExceptionHandlerFake $fake =
+        null;
     public function __construct(
         private bool $debug = false,
         private ?\Illuminate\Log\Logger $logger = null,
@@ -83,6 +85,13 @@ final class Handler {
     // Report and render errors again.
     public function withHandling(): void {
         $this->rethrowExcept = null;
+    }
+
+    // Send reports to the given fake (Exceptions::fake()), or stop.
+    public function setFake(
+        ?\Illuminate\Support\Testing\Fakes\ExceptionHandlerFake $fake,
+    ): void {
+        $this->fake = $fake;
     }
 
     public function handlesExceptions(): bool {
@@ -372,7 +381,20 @@ final class Handler {
     }
 
     // Report an error and return the status its response will carry.
+    // While Exceptions::fake() is active the fake receives every report,
+    // as Laravel's fake replaces the ExceptionHandler binding.
     public function report(
+        \Illuminate\Http\Request $request,
+        \Throwable $e,
+    ): int {
+        $fake = $this->fake;
+        if ($fake is nonnull) return $fake->report($request, $e);
+        return $this->reportWithoutFake($request, $e);
+    }
+
+    // Report an error through this handler alone; the fake calls this for
+    // the exceptions it does not fake.
+    public function reportWithoutFake(
         \Illuminate\Http\Request $request,
         \Throwable $e,
     ): int {
@@ -625,7 +647,7 @@ final class Handler {
             $response = await $this->unauthenticated($request, $e);
         } else if ($e is ValidationException) {
             $response =
-                await $this->convertValidationExceptionToResponse($e, $request);
+                $this->convertValidationExceptionToResponse($e, $request);
         } else {
             $response = await $this->renderExceptionResponse($request, $e);
         }
@@ -668,19 +690,17 @@ final class Handler {
     }
 
     // The exception's own response, a JSON error list, or a redirect back
-    // with the errors flashed. Without a redirect target a browser gets the
-    // HTML error page where Laravel redirects to the previous URL.
-    protected async function convertValidationExceptionToResponse(
+    // (to the exception's target or the previous URL) with the errors
+    // flashed.
+    protected function convertValidationExceptionToResponse(
         ValidationException $e,
         \Illuminate\Http\Request $request,
-    ): Awaitable<\Illuminate\Http\Response> {
+    ): \Illuminate\Http\Response {
         $response = $e->getResponse();
         if ($response is nonnull) return $response;
-        if ($this->shouldReturnJson($request, $e))
-            return $this->invalidJson($request, $e);
-        if ($e->redirectTo is nonnull && !$request->expectsJson())
-            return $this->invalid($request, $e);
-        return await $this->renderExceptionResponse($request, $e);
+        return $this->shouldReturnJson($request, $e)
+            ? $this->invalidJson($request, $e)
+            : $this->invalid($request, $e);
     }
 
     protected function invalid(

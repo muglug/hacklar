@@ -1,7 +1,16 @@
 namespace Illuminate\Contracts\Routing;
 
 use type Illuminate\Contracts\View\{ViewData, ViewNames};
-use type Illuminate\Http\{JsonResponse, RedirectResponse, Response};
+use type Illuminate\Http\{
+    JsonResponse,
+    RedirectResponse,
+    Response,
+    StreamedEvent,
+};
+
+// eventStream()'s closing message: data sent as an "update" event, or a
+// named event.
+case type EventStreamEnd = string | StreamedEvent;
 
 /**
  * Laravel's ResponseFactory contract. Rendering a view may wait on I/O, so
@@ -57,7 +66,7 @@ interface ResponseFactory {
     public function eventStream(
         (function(): Traversable<mixed>) $callback,
         dict<string, string> $headers = dict[],
-        ?string $endStreamWith = '</stream>',
+        ?EventStreamEnd $endStreamWith = '</stream>',
     ): Response;
 
     // Create a new streamed response instance.

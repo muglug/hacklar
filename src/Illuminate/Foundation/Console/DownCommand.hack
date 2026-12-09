@@ -83,7 +83,7 @@ final class DownCommand extends \Illuminate\Console\Command {
         CommandInput $input,
     ): Awaitable<MaintenanceModePayload> {
         $redirect = self::redirectPath($input->option('redirect'));
-        $retry = self::getRetryTime($input->option('retry'));
+        $retry = $this->getRetryTime($input->option('retry'));
         $refresh = $input->option('refresh') is null
             ? null
             : (string)$input->integerBetween('refresh', 0, 0, \PHP_INT_MAX);
@@ -95,7 +95,7 @@ final class DownCommand extends \Illuminate\Console\Command {
             $template =
                 await $this->prerenderView($view, $input->option('retry'));
         return shape(
-            'except' => $this->app->maintenanceExcludedPaths(),
+            'except' => $this->excludedPaths(),
             'redirect' => $redirect,
             'retry' => $retry,
             'refresh' => $refresh,
@@ -103,6 +103,17 @@ final class DownCommand extends \Illuminate\Console\Command {
             'status' => $status,
             'template' => $template,
         );
+    }
+
+    // The paths the maintenance middleware lets through: the application's
+    // and those set with PreventRequestsDuringMaintenance::except().
+    private function excludedPaths(): vec<string> {
+        return (
+            new \Illuminate\Foundation\Http\Middleware\PreventRequestsDuringMaintenance(
+                $this->app,
+                $this->app->maintenanceExcludedPaths(),
+            )
+        )->getExcludedPaths();
     }
 
     private static function redirectPath(?string $path): ?string {
@@ -114,20 +125,21 @@ final class DownCommand extends \Illuminate\Console\Command {
         return '/'.Str\trim($path, '/');
     }
 
-    private static function getRetryTime(?string $retry): ?arraykey {
+    // Seconds, or a date Laravel's Carbon::parse() reads (absolute, relative
+    // to the application's clock, or @timestamp) as an HTTP date in GMT.
+    // Dates without a zone are read in the default timezone.
+    private function getRetryTime(?string $retry): ?arraykey {
         if ($retry is null || $retry === '') return null;
         if (\is_numeric($retry)) {
             $seconds = (int)$retry;
             return $seconds > 0 ? $seconds : null;
         }
-        try {
-            $utc = new \DateTimeZone('UTC');
-            $date = new \DateTimeImmutable($retry, $utc);
-            return $date->setTimezone($utc)->format('D, d M Y H:i:s \\G\\M\\T')
-                as string;
-        } catch (\Exception $_) {
-            return null;
-        }
+        $now = $this->app->bound<\Hacklar\Clock>()
+            ? $this->app->get<\Hacklar\Clock>()->timestamp()
+            : \time();
+        $timestamp = \strtotime($retry, $now);
+        if (!($timestamp is int)) return null;
+        return \gmdate('D, d M Y H:i:s \\G\\M\\T', $timestamp) as string;
     }
 
     private static function getSecret(CommandInput $input): ?string {
