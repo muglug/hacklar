@@ -395,26 +395,29 @@ class DbtUpdate4 extends \Illuminate\Database\Eloquent\Model<DbtUpdate4Fields, D
 
     <<__NeedsConcrete>>
     public static async function create(
-        Hacklar\Executor $db,
         DbtUpdate4Insert $attributes,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<DbtUpdate4> {
-        $model = new static($db, $attributes);
+        $model = new static(
+            ($db ?? static::resolveConnection(static::connectionFor())),
+            $attributes,
+        );
         await $model->save();
         return $model;
     }
 
     <<__NeedsConcrete>>
     public static function find(
-        Hacklar\Executor $db,
         int $id,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<?DbtUpdate4> {
         return static::query($db)->find($id);
     }
 
     <<__NeedsConcrete>>
     public static function findOrFail(
-        Hacklar\Executor $db,
         int $id,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<DbtUpdate4> {
         return static::query($db)->findOrFail($id);
     }
@@ -534,8 +537,8 @@ class DbtUpdate4 extends \Illuminate\Database\Eloquent\Model<DbtUpdate4Fields, D
 
     <<__NeedsConcrete>>
     public static function findRow(
-        Hacklar\Executor $db,
         int $id,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<?DbtUpdate4Row> {
         return Hacklar\EloquentRows::first(
             static::query($db)->where(#id, $id),
@@ -580,38 +583,48 @@ class DbtUpdate4 extends \Illuminate\Database\Eloquent\Model<DbtUpdate4Fields, D
         );
     }
 
+    <<__NeedsConcrete>>
     public static function insert(
-        Hacklar\Executor $db,
         DbtUpdate4Insert $row,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<int> {
         return Hacklar\Writes::insert(
-            $db,
+            ($db ?? static::resolveConnection(static::connectionFor())),
             DbtUpdate4Query::TABLE,
             vec[self::fields($row)],
         );
     }
 
+    <<__NeedsConcrete>>
     public static function insertMany(
-        Hacklar\Executor $db,
         vec<DbtUpdate4Insert> $rows,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<int> {
         $values = vec[];
         foreach ($rows as $row)
             $values[] = self::fields($row);
-        return Hacklar\Writes::insert($db, DbtUpdate4Query::TABLE, $values);
+        return Hacklar\Writes::insert(
+            ($db ?? static::resolveConnection(static::connectionFor())),
+            DbtUpdate4Query::TABLE,
+            $values,
+        );
     }
 
     <<__NeedsConcrete>>
     public static function upsert(
-        Hacklar\Executor $db,
         DbtUpdate4Insert $row,
         DbtUpdate4Update $changes,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<int> {
         $update = Hacklar\Writes::fields(
             Shapes::toDict($changes),
             DbtUpdate4Query::UPDATE_FIELDS,
         );
-        return (new static($db))->upsertWithTimestamps(
+        return (
+            new static((
+                $db ?? static::resolveConnection(static::connectionFor())
+            ))
+        )->upsertWithTimestamps(
             DbtUpdate4Query::class,
             self::fields($row),
             $update,
@@ -620,14 +633,17 @@ class DbtUpdate4 extends \Illuminate\Database\Eloquent\Model<DbtUpdate4Fields, D
 
     <<__NeedsConcrete>>
     public static async function upsertMany(
-        Hacklar\Executor $db,
         vec<DbtUpdate4Insert> $rows,
         vec<\Hacklar\UpsertColumn<DbtUpdate4Fields>> $uniqueBy,
         ?vec<\Hacklar\UpsertColumn<DbtUpdate4Fields>> $update = null,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<int> {
         if (\HH\Lib\C\is_empty($rows)) return 0;
-        return await (new static($db))->newModelQuery()
-            ->upsert($rows, $uniqueBy, $update);
+        return await (
+            new static((
+                $db ?? static::resolveConnection(static::connectionFor())
+            ))
+        )->newModelQuery()->upsert($rows, $uniqueBy, $update);
     }
 
     public async function upsertRowsForQuery(

@@ -247,17 +247,20 @@ final class EloquentWhereHasTest extends TestCase {
             vec[tuple(1, 'public', 'test'), tuple(2, 'private', 'test2')] as
                 list($id, $title, $tag)
         ) {
-            $user = await Models\RelUser::create($db, shape(
-                'id' => $id,
-                'email' => 'user'.$id.'@example.com',
-                'country_id' => 0,
-                'position_id' => 0,
-            ));
+            $user = await Models\RelUser::create(
+                shape(
+                    'id' => $id,
+                    'email' => 'user'.$id.'@example.com',
+                    'country_id' => 0,
+                    'position_id' => 0,
+                ),
+                $db,
+            );
             $post = await $user->posts()
                 ->create(shape('id' => $id, 'title' => $title));
             await Models\RelTag::create(
-                $db,
                 shape('id' => $id, 'name' => $tag),
+                $db,
             );
             await $post->tags()->attach($db, keyset[$id]);
         }

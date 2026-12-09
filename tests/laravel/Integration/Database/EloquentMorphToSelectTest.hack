@@ -93,7 +93,7 @@ final class EloquentMorphToSelectTest extends TestCase {
 
     private static async function seed(): Awaitable<Connection> {
         $db = await integration_database();
-        $post = await Models\DbtMoPost::create($db, shape());
+        $post = await Models\DbtMoPost::create(shape(), $db);
         await (new Models\DbtMoComment($db))->commentableRelation()
             ->associate(new Models\DbtMoCommentCommentablePost($post))
             ->save();

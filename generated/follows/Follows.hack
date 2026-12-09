@@ -254,28 +254,31 @@ class Follows extends \Illuminate\Database\Eloquent\Relations\Pivot<FollowsField
 
     <<__NeedsConcrete>>
     public static async function create(
-        Hacklar\Executor $db,
         FollowsInsert $attributes,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<Follows> {
-        $model = new static($db, $attributes);
+        $model = new static(
+            ($db ?? static::resolveConnection(static::connectionFor())),
+            $attributes,
+        );
         await $model->save();
         return $model;
     }
 
     <<__NeedsConcrete>>
     public static function find(
-        Hacklar\Executor $db,
         int $follower_id,
         int $followed_id,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<?Follows> {
         return static::query($db)->find($follower_id, $followed_id);
     }
 
     <<__NeedsConcrete>>
     public static function findOrFail(
-        Hacklar\Executor $db,
         int $follower_id,
         int $followed_id,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<Follows> {
         return static::query($db)->findOrFail($follower_id, $followed_id);
     }
@@ -345,9 +348,9 @@ class Follows extends \Illuminate\Database\Eloquent\Relations\Pivot<FollowsField
 
     <<__NeedsConcrete>>
     public static function findRow(
-        Hacklar\Executor $db,
         int $follower_id,
         int $followed_id,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<?FollowsRow> {
         return Hacklar\EloquentRows::first(
             static::query($db)->where(#follower_id, $follower_id)
@@ -401,25 +404,31 @@ class Follows extends \Illuminate\Database\Eloquent\Relations\Pivot<FollowsField
             Hacklar\Writes::fields(Shapes::toDict($row), FollowsQuery::FIELDS);
     }
 
+    <<__NeedsConcrete>>
     public static function insert(
-        Hacklar\Executor $db,
         FollowsInsert $row,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<int> {
         return Hacklar\Writes::insert(
-            $db,
+            ($db ?? static::resolveConnection(static::connectionFor())),
             FollowsQuery::TABLE,
             vec[self::fields($row)],
         );
     }
 
+    <<__NeedsConcrete>>
     public static function insertMany(
-        Hacklar\Executor $db,
         vec<FollowsInsert> $rows,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<int> {
         $values = vec[];
         foreach ($rows as $row)
             $values[] = self::fields($row);
-        return Hacklar\Writes::insert($db, FollowsQuery::TABLE, $values);
+        return Hacklar\Writes::insert(
+            ($db ?? static::resolveConnection(static::connectionFor())),
+            FollowsQuery::TABLE,
+            $values,
+        );
     }
 
     <<__Override>>

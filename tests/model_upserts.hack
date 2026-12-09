@@ -36,10 +36,9 @@ async function upsert_conflict_targets(Hacklar\Executor $db): Awaitable<void> {
     ));
     $email = vec[Models\UsersFields::email];
     $emailUpdate = vec[Models\UsersFields::email];
-    $empty = await Models\Users::upsertMany($db, vec[], vec[]);
+    $empty = await Models\Users::upsertMany(vec[], vec[], null, $db);
     $emptyQuery = await Models\Users::query($db)->upsert(vec[], vec[]);
     $added = await Models\Users::upsertMany(
-        $db,
         vec[
             shape(
                 'id' => 1,
@@ -56,6 +55,7 @@ async function upsert_conflict_targets(Hacklar\Executor $db): Awaitable<void> {
         ],
         $email,
         vec[],
+        $db,
     );
     invariant(
         $empty === 0 && $emptyQuery === 0 && $added === 2,
@@ -196,10 +196,13 @@ async function upsert_optional_timestamps(
         'CREATE TEMPORARY TABLE soft_delete_records (id BIGINT PRIMARY KEY, name VARCHAR(120) NOT NULL UNIQUE, archived_at DATETIME NULL, updated_at DATETIME NULL)',
     ));
     $old = '2012-01-01 00:00:00';
-    await Models\SoftDeleteRecord::insertMany($db, vec[
-        shape('id' => 1, 'name' => 'Keep first', 'updated_at' => $old),
-        shape('id' => 2, 'name' => 'Keep second', 'updated_at' => $old),
-    ]);
+    await Models\SoftDeleteRecord::insertMany(
+        vec[
+            shape('id' => 1, 'name' => 'Keep first', 'updated_at' => $old),
+            shape('id' => 2, 'name' => 'Keep second', 'updated_at' => $old),
+        ],
+        $db,
+    );
     $model = new BatchClockRecord($db);
     $target = vec[Models\SoftDeleteRecordFields::id];
     $updated = await $model->newQuery()->upsert(

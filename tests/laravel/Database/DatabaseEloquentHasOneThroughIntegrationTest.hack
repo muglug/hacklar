@@ -131,7 +131,7 @@ final class DatabaseEloquentHasOneThroughIntegrationTest extends TestCase {
     public async function testChunkReturnsCorrectModels(): Awaitable<void> {
         $db = await self::seedData();
         await self::seedDataExtended($db);
-        $position = await Models\RelPosition::find($db, 2);
+        $position = await Models\RelPosition::find(2, $db);
         invariant($position is nonnull, 'Seeded position');
 
         $titles = new Ref(vec[]);
@@ -146,7 +146,7 @@ final class DatabaseEloquentHasOneThroughIntegrationTest extends TestCase {
     public async function testCursorReturnsCorrectModels(): Awaitable<void> {
         $db = await self::seedData();
         await self::seedDataExtended($db);
-        $position = await Models\RelPosition::find($db, 2);
+        $position = await Models\RelPosition::find(2, $db);
         invariant($position is nonnull, 'Seeded position');
 
         $titles = vec[];
@@ -158,7 +158,7 @@ final class DatabaseEloquentHasOneThroughIntegrationTest extends TestCase {
     public async function testEachReturnsCorrectModels(): Awaitable<void> {
         $db = await self::seedData();
         await self::seedDataExtended($db);
-        $position = await Models\RelPosition::find($db, 2);
+        $position = await Models\RelPosition::find(2, $db);
         invariant($position is nonnull, 'Seeded position');
 
         $titles = new Ref(vec[]);
@@ -172,7 +172,7 @@ final class DatabaseEloquentHasOneThroughIntegrationTest extends TestCase {
     public async function testLazyReturnsCorrectModels(): Awaitable<void> {
         $db = await self::seedData();
         await self::seedDataExtended($db);
-        $position = await Models\RelPosition::find($db, 2);
+        $position = await Models\RelPosition::find(2, $db);
         invariant($position is nonnull, 'Seeded position');
 
         $titles = vec[];
@@ -241,8 +241,8 @@ final class DatabaseEloquentHasOneThroughIntegrationTest extends TestCase {
         string $name,
     ): Awaitable<Models\RelPosition> {
         return await Models\RelPosition::create(
-            $db,
             shape('id' => $id, 'name' => $name),
+            $db,
         );
     }
 
@@ -252,12 +252,15 @@ final class DatabaseEloquentHasOneThroughIntegrationTest extends TestCase {
         int $position,
         string $email,
     ): Awaitable<Models\RelUser> {
-        return await Models\RelUser::create($db, shape(
-            'id' => $id,
-            'email' => $email,
-            'country_id' => 0,
-            'position_id' => $position,
-        ));
+        return await Models\RelUser::create(
+            shape(
+                'id' => $id,
+                'email' => $email,
+                'country_id' => 0,
+                'position_id' => $position,
+            ),
+            $db,
+        );
     }
 
     private static async function seedData(): Awaitable<Connection> {

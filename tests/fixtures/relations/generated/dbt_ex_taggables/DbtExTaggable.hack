@@ -328,30 +328,33 @@ class DbtExTaggable extends \Illuminate\Database\Eloquent\Relations\MorphPivot<D
 
     <<__NeedsConcrete>>
     public static async function create(
-        Hacklar\Executor $db,
         DbtExTaggableInsert $attributes,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<DbtExTaggable> {
-        $model = new static($db, $attributes);
+        $model = new static(
+            ($db ?? static::resolveConnection(static::connectionFor())),
+            $attributes,
+        );
         await $model->save();
         return $model;
     }
 
     <<__NeedsConcrete>>
     public static function find(
-        Hacklar\Executor $db,
         int $tag_id,
         int $taggable_id,
         string $taggable_type,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<?DbtExTaggable> {
         return static::query($db)->find($tag_id, $taggable_id, $taggable_type);
     }
 
     <<__NeedsConcrete>>
     public static function findOrFail(
-        Hacklar\Executor $db,
         int $tag_id,
         int $taggable_id,
         string $taggable_type,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<DbtExTaggable> {
         return static::query($db)->findOrFail(
             $tag_id,
@@ -460,10 +463,10 @@ class DbtExTaggable extends \Illuminate\Database\Eloquent\Relations\MorphPivot<D
 
     <<__NeedsConcrete>>
     public static function findRow(
-        Hacklar\Executor $db,
         int $tag_id,
         int $taggable_id,
         string $taggable_type,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<?DbtExTaggableRow> {
         return Hacklar\EloquentRows::first(
             static::query($db)->where(#tag_id, $tag_id)
@@ -526,38 +529,45 @@ class DbtExTaggable extends \Illuminate\Database\Eloquent\Relations\MorphPivot<D
         );
     }
 
+    <<__NeedsConcrete>>
     public static function insert(
-        Hacklar\Executor $db,
         DbtExTaggableInsert $row,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<int> {
         return Hacklar\Writes::insert(
-            $db,
+            ($db ?? static::resolveConnection(static::connectionFor())),
             DbtExTaggableQuery::TABLE,
             vec[self::fields($row)],
         );
     }
 
+    <<__NeedsConcrete>>
     public static function insertMany(
-        Hacklar\Executor $db,
         vec<DbtExTaggableInsert> $rows,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<int> {
         $values = vec[];
         foreach ($rows as $row)
             $values[] = self::fields($row);
-        return Hacklar\Writes::insert($db, DbtExTaggableQuery::TABLE, $values);
+        return Hacklar\Writes::insert(
+            ($db ?? static::resolveConnection(static::connectionFor())),
+            DbtExTaggableQuery::TABLE,
+            $values,
+        );
     }
 
+    <<__NeedsConcrete>>
     public static function upsert(
-        Hacklar\Executor $db,
         DbtExTaggableInsert $row,
         DbtExTaggableUpdate $changes,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<int> {
         $update = Hacklar\Writes::fields(
             Shapes::toDict($changes),
             DbtExTaggableQuery::UPDATE_FIELDS,
         );
         return Hacklar\Writes::insert(
-            $db,
+            ($db ?? static::resolveConnection(static::connectionFor())),
             DbtExTaggableQuery::TABLE,
             vec[self::fields($row)],
             $update,
@@ -566,14 +576,17 @@ class DbtExTaggable extends \Illuminate\Database\Eloquent\Relations\MorphPivot<D
 
     <<__NeedsConcrete>>
     public static async function upsertMany(
-        Hacklar\Executor $db,
         vec<DbtExTaggableInsert> $rows,
         vec<\Hacklar\UpsertColumn<DbtExTaggableFields>> $uniqueBy,
         ?vec<\Hacklar\UpsertColumn<DbtExTaggableFields>> $update = null,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<int> {
         if (\HH\Lib\C\is_empty($rows)) return 0;
-        return await (new static($db))->newModelQuery()
-            ->upsert($rows, $uniqueBy, $update);
+        return await (
+            new static((
+                $db ?? static::resolveConnection(static::connectionFor())
+            ))
+        )->newModelQuery()->upsert($rows, $uniqueBy, $update);
     }
 
     public async function upsertRowsForQuery(

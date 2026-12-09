@@ -88,7 +88,7 @@ class GeneratorTest(unittest.TestCase):
         """)
         files = models["render"](self.snapshot)
         signature = "string $label, float $point, int $id): Awaitable<Notes>"
-        self.assertIn("findOrFail(Hacklar\\Executor $db, " + signature, files["Notes.hack"])
+        self.assertIn("findOrFail(string $label, float $point, int $id, ?Hacklar\\Executor $db = null): Awaitable<Notes>", files["Notes.hack"])
         self.assertIn("static::query($db)->findOrFail($label, $point, $id)", files["Notes.hack"])
         self.assertIn("findOrFail(" + signature, files["NotesQuery.hack"])
         self.assertIn("->where(#label, $label)->where(#point, $point)->where(#id, $id)", files["NotesQuery.hack"])
@@ -166,7 +166,7 @@ class GeneratorTest(unittest.TestCase):
                 [models["HAKANA_BIN"], "format", "--root", ROOT],
                 input=contents, text=True, capture_output=True, check=True,
             ).stdout
-            self.assertEqual(formatted, (fixture / "generated" / name).read_text(), name)
+            self.assertEqual(formatted, (fixture / "generated" / "soft_delete_records" / name).read_text(), name)
 
         config = self.snapshot.with_suffix(".json")
         self.snapshot.write_text("""
@@ -226,11 +226,11 @@ class GeneratorTest(unittest.TestCase):
         self.assertIn("?'created_at' => string", create)
         self.assertIn("?'updated_at' => string", create)
         self.assertIn("?NotesCreateAttributes $attributes = null", code["Notes.hack"])
-        self.assertIn("function create(Hacklar\\Executor $db, NotesCreateAttributes $attributes)", code["Notes.hack"])
-        self.assertIn("function insert(Hacklar\\Executor $db, NotesInsert $row)", code["Notes.hack"])
-        self.assertIn("function upsert(Hacklar\\Executor $db, NotesInsert $row, NotesUpdate $changes)", code["Notes.hack"])
+        self.assertIn("function create(NotesCreateAttributes $attributes, ?Hacklar\\Executor $db = null)", code["Notes.hack"])
+        self.assertIn("function insert(NotesInsert $row, ?Hacklar\\Executor $db = null)", code["Notes.hack"])
+        self.assertIn("function upsert(NotesInsert $row, NotesUpdate $changes, ?Hacklar\\Executor $db = null)", code["Notes.hack"])
         self.assertIn("public function upsert(vec<NotesInsert> $rows", code["NotesQuery.hack"])
-        self.assertIn("function upsertMany(Hacklar\\Executor $db, vec<NotesInsert> $rows", code["Notes.hack"])
+        self.assertIn("function upsertMany(vec<NotesInsert> $rows", code["Notes.hack"])
         self.assertIn("upsertWithTimestamps(NotesQuery::class, self::fields($row), $update)", code["Notes.hack"])
         config = self.snapshot.with_suffix(".json")
         config.write_text(json.dumps({"timestamps": {"updated_at": "revised_at"}}))

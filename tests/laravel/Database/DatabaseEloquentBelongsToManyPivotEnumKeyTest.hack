@@ -32,7 +32,7 @@ final class DatabaseEloquentBelongsToManyPivotEnumKeyTest extends TestCase {
     public async function testSyncAcceptsBackedEnumIds(): Awaitable<void> {
         $db = await belongs_to_many_database();
         $user =
-            await Models\DbtOfUser::create($db, shape('email' => 'a@b.test'));
+            await Models\DbtOfUser::create(shape('email' => 'a@b.test'), $db);
         await Models\DbtOfRole::query($db)->insert(vec[
             shape('id' => 5, 'name' => 'editor'),
             shape('id' => 6, 'name' => 'viewer'),
@@ -51,7 +51,7 @@ final class DatabaseEloquentBelongsToManyPivotEnumKeyTest extends TestCase {
     public async function testToggleAcceptsBackedEnumIds(): Awaitable<void> {
         $db = await belongs_to_many_database();
         $user =
-            await Models\DbtOfUser::create($db, shape('email' => 'a@b.test'));
+            await Models\DbtOfUser::create(shape('email' => 'a@b.test'), $db);
         await Models\DbtOfRole::query($db)
             ->insert(vec[shape('id' => 5, 'name' => 'editor')]);
 

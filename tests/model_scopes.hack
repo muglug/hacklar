@@ -228,36 +228,39 @@ async function model_scope_tests(): Awaitable<void> {
         await $db->execute(Hacklar\Sql::raw(
             'CREATE TEMPORARY TABLE users (id BIGINT PRIMARY KEY, name VARCHAR(120) NOT NULL, email VARCHAR(255) NOT NULL, bio TEXT, score INTEGER NOT NULL DEFAULT 0)',
         ));
-        await Models\Users::insertMany($db, vec[
-            shape(
-                'id' => 1,
-                'name' => 'Visible',
-                'email' => 'a@example.org',
-                'bio' => 'contact',
-                'score' => 20,
-            ),
-            shape(
-                'id' => 2,
-                'name' => 'Hidden',
-                'email' => 'b@example.org',
-                'bio' => 'contact',
-                'score' => 0,
-            ),
-            shape(
-                'id' => 3,
-                'name' => 'Special',
-                'email' => 'c@example.org',
-                'bio' => null,
-                'score' => 0,
-            ),
-            shape(
-                'id' => 4,
-                'name' => 'Special',
-                'email' => 'd@example.org',
-                'bio' => 'contact',
-                'score' => 0,
-            ),
-        ]);
+        await Models\Users::insertMany(
+            vec[
+                shape(
+                    'id' => 1,
+                    'name' => 'Visible',
+                    'email' => 'a@example.org',
+                    'bio' => 'contact',
+                    'score' => 20,
+                ),
+                shape(
+                    'id' => 2,
+                    'name' => 'Hidden',
+                    'email' => 'b@example.org',
+                    'bio' => 'contact',
+                    'score' => 0,
+                ),
+                shape(
+                    'id' => 3,
+                    'name' => 'Special',
+                    'email' => 'c@example.org',
+                    'bio' => null,
+                    'score' => 0,
+                ),
+                shape(
+                    'id' => 4,
+                    'name' => 'Special',
+                    'email' => 'd@example.org',
+                    'bio' => 'contact',
+                    'score' => 0,
+                ),
+            ],
+            $db,
+        );
         await declarative_global_scope_reads($db);
         await local_scope_reads($db);
         await declared_local_scope_reads($db);
@@ -329,7 +332,7 @@ async function extended_global_scope_operations(
         $removed = (clone $query)->withoutGlobalScope($scope)->where(#id, 1);
         $retained = await $removed->callMacro($macro, 0);
         $updated = await $removed->delete();
-        $row = await Models\Users::findOrFail($db, 1);
+        $row = await Models\Users::findOrFail(1, $db);
         invariant(
             $retained === 1 && $updated === 1 && $row->score === 99,
             'Removing a predicate keeps installed macros and the custom delete operation',
@@ -493,11 +496,14 @@ async function local_scope_reads(Hacklar\Executor $db): Awaitable<void> {
     await $db->execute(Hacklar\Sql::raw(
         'CREATE TEMPORARY TABLE posts (id BIGINT PRIMARY KEY, user_id BIGINT NOT NULL, title VARCHAR(200) NOT NULL, rating DOUBLE, metadata TEXT)',
     ));
-    await Models\Posts::insert($db, shape(
-        'id' => 10,
-        'user_id' => 4,
-        'title' => 'Visible through the scope',
-    ));
+    await Models\Posts::insert(
+        shape(
+            'id' => 10,
+            'user_id' => 4,
+            'title' => 'Visible through the scope',
+        ),
+        $db,
+    );
 
     $name = 'Visible';
     $posts = Models\UsersRelations::posts;
@@ -711,7 +717,7 @@ async function global_scope_restoration(Hacklar\Executor $db): Awaitable<void> {
         await Models\Users::query($db)->whereIn(#id, vec[2, 4])->delete();
     $hidden = (await (new Models\Users($db))->newQueryWithoutScopes()->find(2))
         as nonnull;
-    $notFound = await Models\Users::find($db, 2);
+    $notFound = await Models\Users::find(2, $db);
     invariant(
         $updated === 1 &&
             $deleted === 1 &&
@@ -736,11 +742,14 @@ async function global_scope_restoration(Hacklar\Executor $db): Awaitable<void> {
             $many === vec[2, 3],
         'Queued identifiers restore hidden models without registering their global scopes',
     );
-    $created = await Models\Users::create($db, shape(
-        'id' => 5,
-        'name' => 'New hidden',
-        'email' => 'e@example.org',
-    ));
+    $created = await Models\Users::create(
+        shape(
+            'id' => 5,
+            'name' => 'New hidden',
+            'email' => 'e@example.org',
+        ),
+        $db,
+    );
     $deletedHidden = await $created->delete();
     $gone = await $created->newQueryForRestoration(5)->exists();
     invariant(

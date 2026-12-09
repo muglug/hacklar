@@ -123,13 +123,22 @@ final class QueryBuilderWhereLikeTest extends TestCase {
 
     private static async function seed(): Awaitable<Connection> {
         $db = await integration_database();
-        await Models\DbtLikeUser::insertMany($db, vec[
-            shape('name' => 'John Doe', 'email' => 'John.Doe@example.com'),
-            shape('name' => 'Jane Doe', 'email' => 'janedoe@example.com'),
-            shape('name' => 'Dale doe', 'email' => 'Dale.Doe@example.com'),
-            shape('name' => 'Earl Smith', 'email' => 'Earl.Smith@example.com'),
-            shape('name' => 'tim smith', 'email' => 'tim.smith@example.com'),
-        ]);
+        await Models\DbtLikeUser::insertMany(
+            vec[
+                shape('name' => 'John Doe', 'email' => 'John.Doe@example.com'),
+                shape('name' => 'Jane Doe', 'email' => 'janedoe@example.com'),
+                shape('name' => 'Dale doe', 'email' => 'Dale.Doe@example.com'),
+                shape(
+                    'name' => 'Earl Smith',
+                    'email' => 'Earl.Smith@example.com',
+                ),
+                shape(
+                    'name' => 'tim smith',
+                    'email' => 'tim.smith@example.com',
+                ),
+            ],
+            $db,
+        );
         return $db;
     }
 }

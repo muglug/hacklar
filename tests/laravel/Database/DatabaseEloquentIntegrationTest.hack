@@ -97,12 +97,12 @@ final class DatabaseEloquentIntegrationTest extends TestCase {
             $tags = vec[];
             foreach (vec[1, 2, 3] as $id) {
                 $posts[] = await Models\RelPost::create(
-                    $db,
                     shape('id' => $id, 'user_id' => 1, 'title' => 'Post'),
+                    $db,
                 );
                 $tags[] = await Models\RelTag::create(
-                    $db,
                     shape('id' => $id, 'name' => 'Tag'),
+                    $db,
                 );
             }
             await $posts[0]->tags()->attach($db, keyset[1]);
@@ -208,18 +208,18 @@ final class DatabaseEloquentIntegrationTest extends TestCase {
         try {
             await self::user($db, 1);
             $post = await Models\RelPost::create(
-                $db,
                 shape('id' => 1, 'user_id' => 1, 'title' => 'taylor'),
+                $db,
             );
             await Models\RelPost::create(
-                $db,
                 shape('id' => 2, 'user_id' => 1, 'title' => 'untagged'),
+                $db,
             );
             await Models\RelTag::create(
-                $db,
                 shape('id' => 1, 'name' => 'abigail'),
+                $db,
             );
-            await Models\RelTag::create($db, shape('id' => 2, 'name' => 'foo'));
+            await Models\RelTag::create(shape('id' => 2, 'name' => 'foo'), $db);
             await $post->tags()->attach($db, keyset[1, 2]);
 
             $results = await Models\RelPost::withWhereHas(
@@ -251,12 +251,12 @@ final class DatabaseEloquentIntegrationTest extends TestCase {
             await self::user($db, 1);
             await self::user($db, 2);
             await Models\RelPost::create(
-                $db,
                 shape('id' => 1, 'user_id' => 1, 'title' => 'Parent Post'),
+                $db,
             );
             await Models\RelPost::create(
-                $db,
                 shape('id' => 2, 'user_id' => 2, 'title' => 'Child Post'),
+                $db,
             );
 
             $results = await Models\RelPost::withWhereHas(
@@ -286,8 +286,8 @@ final class DatabaseEloquentIntegrationTest extends TestCase {
             await self::user($db, 2);
             foreach (vec[1, 2] as $id)
                 await Models\RelPost::create(
-                    $db,
                     shape('id' => $id, 'user_id' => 1, 'title' => 'Post'),
+                    $db,
                 );
 
             $results = await Models\RelUser::withWhereHas(
@@ -312,16 +312,16 @@ final class DatabaseEloquentIntegrationTest extends TestCase {
             await self::user($db, 1);
             await self::user($db, 2);
             await Models\RelPost::create(
-                $db,
                 shape('id' => 1, 'user_id' => 1, 'title' => 'public'),
+                $db,
             );
             await Models\RelPost::create(
-                $db,
                 shape('id' => 2, 'user_id' => 1, 'title' => 'private'),
+                $db,
             );
             await Models\RelPost::create(
-                $db,
                 shape('id' => 3, 'user_id' => 2, 'title' => 'private'),
+                $db,
             );
 
             $results = await Models\RelUser::query($db)
@@ -353,8 +353,8 @@ final class DatabaseEloquentIntegrationTest extends TestCase {
             await self::user($db, 2);
             foreach (vec[1, 2, 3] as $id)
                 await Models\RelPost::create(
-                    $db,
                     shape('id' => $id, 'user_id' => 1, 'title' => 'Post '.$id),
+                    $db,
                 );
             $posts = Models\RelUserRelations::posts;
 
@@ -411,12 +411,15 @@ final class DatabaseEloquentIntegrationTest extends TestCase {
         Connection $db,
         int $id,
     ): Awaitable<Models\RelUser> {
-        return await Models\RelUser::create($db, shape(
-            'id' => $id,
-            'email' => 'user'.$id.'@example.com',
-            'country_id' => 0,
-            'position_id' => 0,
-        ));
+        return await Models\RelUser::create(
+            shape(
+                'id' => $id,
+                'email' => 'user'.$id.'@example.com',
+                'country_id' => 0,
+                'position_id' => 0,
+            ),
+            $db,
+        );
     }
 }
 

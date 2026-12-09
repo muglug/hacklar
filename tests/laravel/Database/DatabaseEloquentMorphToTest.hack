@@ -102,7 +102,7 @@ final class DatabaseEloquentMorphToTest extends TestCase {
         $db = await self::database();
         $note = self::note($db, 1, null, null);
         $relation = $note->subjectRelation();
-        $user = await Models\Users::findOrFail($db, 1);
+        $user = await Models\Users::findOrFail(1, $db);
         $target = new Models\NotesSubjectMember($user);
 
         $parent = $relation->associate($target);
@@ -118,7 +118,7 @@ final class DatabaseEloquentMorphToTest extends TestCase {
         self::assertTrue(
             $relation->isNot(
                 new Models\NotesSubjectPost(
-                    await Models\Posts::findOrFail($db, 1),
+                    await Models\Posts::findOrFail(1, $db),
                 ),
             ),
         );
@@ -201,9 +201,9 @@ final class DatabaseEloquentMorphToTest extends TestCase {
         await self::note($db, 3, null, null)->save();
         $relation = self::note($db, 9, null, null)->subjectRelation();
         $post =
-            new Models\NotesSubjectPost(await Models\Posts::findOrFail($db, 1));
+            new Models\NotesSubjectPost(await Models\Posts::findOrFail(1, $db));
         $member = new Models\NotesSubjectMember(
-            await Models\Users::findOrFail($db, 1),
+            await Models\Users::findOrFail(1, $db),
         );
         $ids = async (Models\NotesQuery $query) ==>
             await $query->orderBy(#id)->pluck(#id);
@@ -269,16 +269,22 @@ final class DatabaseEloquentMorphToTest extends TestCase {
         await $db->execute(Sql::raw(
             'CREATE TABLE notes (id BIGINT PRIMARY KEY, body TEXT NOT NULL, subject_type VARCHAR(40), subject_id BIGINT)',
         ));
-        await Models\Users::create($db, shape(
-            'id' => 1,
-            'name' => 'Ada',
-            'email' => 'ada@example.test',
-        ));
-        await Models\Posts::create($db, shape(
-            'id' => 1,
-            'user_id' => 1,
-            'title' => 'First',
-        ));
+        await Models\Users::create(
+            shape(
+                'id' => 1,
+                'name' => 'Ada',
+                'email' => 'ada@example.test',
+            ),
+            $db,
+        );
+        await Models\Posts::create(
+            shape(
+                'id' => 1,
+                'user_id' => 1,
+                'title' => 'First',
+            ),
+            $db,
+        );
         return $db;
     }
 

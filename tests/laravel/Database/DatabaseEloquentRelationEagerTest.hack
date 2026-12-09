@@ -136,8 +136,8 @@ final class DatabaseEloquentRelationEagerTest extends TestCase {
         $one = await self::user($db, 1);
         $two = await self::user($db, 2);
         await Models\RelContract::create(
-            $db,
             shape('id' => 1, 'user_id' => 1, 'title' => 'First'),
+            $db,
         );
 
         $models = vec[$one, $two];
@@ -205,12 +205,12 @@ final class DatabaseEloquentRelationEagerTest extends TestCase {
     public async function testHasManyThroughEagerMatching(): Awaitable<void> {
         $db = await self::database();
         $usa = await Models\RelCountry::create(
-            $db,
             shape('id' => 1, 'name' => 'United States', 'shortname' => 'us'),
+            $db,
         );
         $uk = await Models\RelCountry::create(
-            $db,
             shape('id' => 2, 'name' => 'United Kingdom', 'shortname' => 'uk'),
+            $db,
         );
         await self::user($db, 1, 1);
         await self::user($db, 2, 1);
@@ -236,22 +236,25 @@ final class DatabaseEloquentRelationEagerTest extends TestCase {
     public async function testHasOneThroughEagerMatching(): Awaitable<void> {
         $db = await self::database();
         $position = await Models\RelPosition::create(
-            $db,
             shape('id' => 1, 'name' => 'Developer'),
+            $db,
         );
         $empty = await Models\RelPosition::create(
-            $db,
             shape('id' => 2, 'name' => 'Manager'),
-        );
-        await Models\RelUser::create($db, shape(
-            'id' => 1,
-            'email' => 'one@example.com',
-            'country_id' => 0,
-            'position_id' => 1,
-        ));
-        await Models\RelContract::create(
             $db,
+        );
+        await Models\RelUser::create(
+            shape(
+                'id' => 1,
+                'email' => 'one@example.com',
+                'country_id' => 0,
+                'position_id' => 1,
+            ),
+            $db,
+        );
+        await Models\RelContract::create(
             shape('id' => 1, 'user_id' => 1, 'title' => 'First'),
+            $db,
         );
 
         $models = vec[$position, $empty];
@@ -344,12 +347,15 @@ final class DatabaseEloquentRelationEagerTest extends TestCase {
         int $id,
         int $country = 0,
     ): Awaitable<Models\RelUser> {
-        return await Models\RelUser::create($db, shape(
-            'id' => $id,
-            'email' => 'user'.$id.'@example.com',
-            'country_id' => $country,
-            'position_id' => 0,
-        ));
+        return await Models\RelUser::create(
+            shape(
+                'id' => $id,
+                'email' => 'user'.$id.'@example.com',
+                'country_id' => $country,
+                'position_id' => 0,
+            ),
+            $db,
+        );
     }
 
     private static async function post(
@@ -358,8 +364,8 @@ final class DatabaseEloquentRelationEagerTest extends TestCase {
         int $user,
     ): Awaitable<Models\RelPost> {
         return await Models\RelPost::create(
-            $db,
             shape('id' => $id, 'user_id' => $user, 'title' => 'Post '.$id),
+            $db,
         );
     }
 }

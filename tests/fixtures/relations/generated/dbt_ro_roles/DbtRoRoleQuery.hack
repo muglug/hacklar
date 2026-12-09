@@ -161,7 +161,7 @@ final class DbtRoRoleQuery
             $write ==>
                 ($write ? $this->useWritePdo() : clone $this)->find($key),
             () ==> $this->withSavepointIfNeeded(
-                () ==> $prototype::create($this->db, $attributes),
+                () ==> $prototype::create($attributes, $this->db),
             ),
             $model ==> $model->restore(),
         );

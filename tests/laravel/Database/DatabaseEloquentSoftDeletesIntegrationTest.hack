@@ -83,12 +83,12 @@ final class DatabaseEloquentSoftDeletesIntegrationTest extends TestCase {
     private static async function seed(): Awaitable<void> {
         $db = await eloquent_database();
         await Models\EleSoftPrunable::create(
-            $db,
             shape('id' => 1, 'name' => 'taylor'),
+            $db,
         );
         await Models\EleSoftPrunable::create(
-            $db,
             shape('id' => 2, 'name' => 'abigail'),
+            $db,
         );
         $trashed = await Models\EleSoftPrunable::query($db)->findOrFail(1);
         await $trashed->delete();

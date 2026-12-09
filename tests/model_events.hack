@@ -307,8 +307,8 @@ async function application_model_events(Connection $db): Awaitable<void> {
             ApplicationEventUser::getEventDispatcher() is null,
         'App listeners mutate the live model, veto before writes and remain isolated',
     );
-    $persisted = await Models\Users::findOrFail($db, 80);
-    $missing = await Models\Users::find($db, 81);
+    $persisted = await Models\Users::findOrFail(80, $db);
+    $missing = await Models\Users::find(81, $db);
     invariant(
         $persisted->bio === 'app' && $missing is null,
         'The database reflects both decisions',
@@ -370,7 +370,7 @@ async function application_model_events(Connection $db): Awaitable<void> {
     } catch (ModelEventCallbackFailed $_) {
         // Check the database and listeners after the save rolls back.
     }
-    $missing = await Models\Users::find($db, 88);
+    $missing = await Models\Users::find(88, $db);
     invariant(
         $committed->value === vec[87] && $missing is null,
         'Commit dispatches application listeners and rollback discards them',
@@ -617,12 +617,15 @@ async function declared_model_observers(Connection $db): Awaitable<void> {
             },
         ]),
     );
-    $child = await ChildObservedUser::create($db, shape(
-        'id' => 20,
-        'name' => 'Child',
-        'email' => 'child-observer@example.org',
-    ));
-    $other = await ChildObservedUser::findOrFail($db, 20);
+    $child = await ChildObservedUser::create(
+        shape(
+            'id' => 20,
+            'name' => 'Child',
+            'email' => 'child-observer@example.org',
+        ),
+        $db,
+    );
+    $other = await ChildObservedUser::findOrFail(20, $db);
     invariant(
         $child is ChildObservedUser &&
             $child->trace ===
@@ -631,11 +634,14 @@ async function declared_model_observers(Connection $db): Awaitable<void> {
             ParentUserObserver::$registrations === 1,
         'Explicit registration boots discovered listeners first and repeated models do not duplicate them',
     );
-    $parent = await DeclaredObserverUser::create($db, shape(
-        'id' => 21,
-        'name' => 'Parent',
-        'email' => 'parent-observer@example.org',
-    ));
+    $parent = await DeclaredObserverUser::create(
+        shape(
+            'id' => 21,
+            'name' => 'Parent',
+            'email' => 'parent-observer@example.org',
+        ),
+        $db,
+    );
     invariant(
         $parent is DeclaredObserverUser && $parent->trace === vec['parent'],
         'Parent models keep their own listener list',
@@ -653,22 +659,28 @@ async function declared_model_observers(Connection $db): Awaitable<void> {
         );
     }
     RetryUserObserver::$wrongModel = false;
-    $retried = await RetriedObservedUser::create($db, shape(
-        'id' => 22,
-        'name' => 'Retry',
-        'email' => 'retry-observer@example.org',
-    ));
+    $retried = await RetriedObservedUser::create(
+        shape(
+            'id' => 22,
+            'name' => 'Retry',
+            'email' => 'retry-observer@example.org',
+        ),
+        $db,
+    );
     invariant(
         $retried is RetriedObservedUser &&
             $retried->trace === vec['parent', 'retried'],
         'A boot retry does not duplicate listeners registered before the failure',
     );
     ChildObservedUser::flushEventListeners();
-    $unobserved = await ChildObservedUser::create($db, shape(
-        'id' => 23,
-        'name' => 'Flushed',
-        'email' => 'flush-observer@example.org',
-    ));
+    $unobserved = await ChildObservedUser::create(
+        shape(
+            'id' => 23,
+            'name' => 'Flushed',
+            'email' => 'flush-observer@example.org',
+        ),
+        $db,
+    );
     invariant(
         $unobserved is ChildObservedUser && $unobserved->trace === vec[],
         'Flushing listeners leaves the concrete model booted',
@@ -731,7 +743,7 @@ async function custom_model_events(Connection $db): Awaitable<void> {
     $trace->value = vec[];
     $before->value = Hacklar\EventDecision::veto();
     $vetoed = await $user->update(shape('name' => 'Vetoed'));
-    $persisted = await Models\Users::findOrFail($db, 4);
+    $persisted = await Models\Users::findOrFail(4, $db);
     invariant(
         !$vetoed &&
             $persisted->name === 'Custom' &&
@@ -762,7 +774,7 @@ async function custom_model_events(Connection $db): Awaitable<void> {
         $trace->value[] = 'committed';
     });
     await $db->transaction(async $tx ==> {
-        $row = await DispatchedEventUser::findOrFail($tx, 4);
+        $row = await DispatchedEventUser::findOrFail(4, $tx);
         $updated = await $row->update(shape('name' => 'Transactional'));
         invariant(
             $updated &&
@@ -784,7 +796,7 @@ async function custom_model_events(Connection $db): Awaitable<void> {
         });
         invariant_violation('Expected the ambient transaction to roll back');
     } catch (ModelEventCallbackFailed $_) {
-        $persisted = await Models\Users::findOrFail($db, 4);
+        $persisted = await Models\Users::findOrFail(4, $db);
         invariant(
             $persisted->name === 'Transactional' &&
                 $trace->value ===
@@ -954,7 +966,7 @@ async function model_event_lifecycle(Hacklar\Executor $db): Awaitable<void> {
     $events->value = vec[];
     $decision->value = Hacklar\EventDecision::veto();
     $denied = await $user->update(shape('name' => 'Vetoed'));
-    $persisted = (await Models\Users::find($db, 1)) as nonnull;
+    $persisted = (await Models\Users::find(1, $db)) as nonnull;
     invariant(
         !$denied &&
             $persisted->name === 'Initial' &&
@@ -987,7 +999,7 @@ async function model_event_lifecycle(Hacklar\Executor $db): Awaitable<void> {
     $events->value = vec[];
     $decision->value = null;
     $continued = await $user->update(shape('score' => 7));
-    $retrieved = (await EventUser::find($db, 1)) as nonnull;
+    $retrieved = (await EventUser::find(1, $db)) as nonnull;
     $retrievedId = \spl_object_hash($retrieved) as string;
     invariant(
         $continued &&
@@ -1019,16 +1031,19 @@ async function model_event_lifecycle(Hacklar\Executor $db): Awaitable<void> {
         if ($model->exists) $base->value++;
         return null;
     });
-    $savedBase = await Models\Users::create($db, shape(
-        'id' => 2,
-        'name' => 'Base instance',
-        'email' => 'base@example.org',
-    ));
+    $savedBase = await Models\Users::create(
+        shape(
+            'id' => 2,
+            'name' => 'Base instance',
+            'email' => 'base@example.org',
+        ),
+        $db,
+    );
     invariant($savedBase->exists, 'The base fixture was saved');
     EventUser::flushEventListeners();
     $events->value = vec[];
-    $baseLookup = await Models\Users::find($db, 2);
-    $childLookup = await EventUser::find($db, 2);
+    $baseLookup = await Models\Users::find(2, $db);
+    $childLookup = await EventUser::find(2, $db);
     invariant(
         $baseLookup is nonnull &&
             $childLookup is nonnull &&
@@ -1064,9 +1079,9 @@ async function model_event_quiet(Hacklar\Executor $db): Awaitable<void> {
     );
     $silent = Models\Users::withoutEvents(async () ==> {
         await \HH\Asio\later();
-        return await EventUser::withoutEvents(() ==> EventUser::find($db, 3));
+        return await EventUser::withoutEvents(() ==> EventUser::find(3, $db));
     });
-    $normal = await EventUser::find($db, 3);
+    $normal = await EventUser::find(3, $db);
     $quiet = await $silent;
     invariant(
         $normal is EventUser &&
@@ -1083,7 +1098,7 @@ async function model_event_quiet(Hacklar\Executor $db): Awaitable<void> {
         });
         invariant_violation('Expected callback failure');
     } catch (ModelEventCallbackFailed $_) {
-        $lookup = await EventUser::find($db, 3);
+        $lookup = await EventUser::find(3, $db);
         invariant(
             $lookup is nonnull && $count->value === 2,
             'Failure unwinds silence',
@@ -1123,8 +1138,8 @@ async function model_event_soft_deletes(Hacklar\Executor $db): Awaitable<void> {
         return null;
     });
     $record = await Models\SoftDeleteRecord::create(
-        $db,
         shape('id' => 1, 'name' => 'Archive'),
+        $db,
     );
     $archived = await $record->delete();
     $vetoed = await $record->restore();
@@ -1148,8 +1163,8 @@ async function model_event_soft_deletes(Hacklar\Executor $db): Awaitable<void> {
     $allow->value = true;
     $events->value = vec[];
     $next = await Models\SoftDeleteRecord::create(
-        $db,
         shape('id' => 2, 'name' => 'Archive again'),
+        $db,
     );
     await $next->delete();
     await $next->restore();

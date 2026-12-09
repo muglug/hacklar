@@ -297,28 +297,31 @@ class DbtOfRoleUser extends \Illuminate\Database\Eloquent\Relations\Pivot<DbtOfR
 
     <<__NeedsConcrete>>
     public static async function create(
-        Hacklar\Executor $db,
         DbtOfRoleUserInsert $attributes,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<DbtOfRoleUser> {
-        $model = new static($db, $attributes);
+        $model = new static(
+            ($db ?? static::resolveConnection(static::connectionFor())),
+            $attributes,
+        );
         await $model->save();
         return $model;
     }
 
     <<__NeedsConcrete>>
     public static function find(
-        Hacklar\Executor $db,
         int $user_id,
         int $role_id,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<?DbtOfRoleUser> {
         return static::query($db)->find($user_id, $role_id);
     }
 
     <<__NeedsConcrete>>
     public static function findOrFail(
-        Hacklar\Executor $db,
         int $user_id,
         int $role_id,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<DbtOfRoleUser> {
         return static::query($db)->findOrFail($user_id, $role_id);
     }
@@ -416,9 +419,9 @@ class DbtOfRoleUser extends \Illuminate\Database\Eloquent\Relations\Pivot<DbtOfR
 
     <<__NeedsConcrete>>
     public static function findRow(
-        Hacklar\Executor $db,
         int $user_id,
         int $role_id,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<?DbtOfRoleUserRow> {
         return Hacklar\EloquentRows::first(
             static::query($db)->where(#user_id, $user_id)
@@ -475,38 +478,45 @@ class DbtOfRoleUser extends \Illuminate\Database\Eloquent\Relations\Pivot<DbtOfR
         );
     }
 
+    <<__NeedsConcrete>>
     public static function insert(
-        Hacklar\Executor $db,
         DbtOfRoleUserInsert $row,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<int> {
         return Hacklar\Writes::insert(
-            $db,
+            ($db ?? static::resolveConnection(static::connectionFor())),
             DbtOfRoleUserQuery::TABLE,
             vec[self::fields($row)],
         );
     }
 
+    <<__NeedsConcrete>>
     public static function insertMany(
-        Hacklar\Executor $db,
         vec<DbtOfRoleUserInsert> $rows,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<int> {
         $values = vec[];
         foreach ($rows as $row)
             $values[] = self::fields($row);
-        return Hacklar\Writes::insert($db, DbtOfRoleUserQuery::TABLE, $values);
+        return Hacklar\Writes::insert(
+            ($db ?? static::resolveConnection(static::connectionFor())),
+            DbtOfRoleUserQuery::TABLE,
+            $values,
+        );
     }
 
+    <<__NeedsConcrete>>
     public static function upsert(
-        Hacklar\Executor $db,
         DbtOfRoleUserInsert $row,
         DbtOfRoleUserUpdate $changes,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<int> {
         $update = Hacklar\Writes::fields(
             Shapes::toDict($changes),
             DbtOfRoleUserQuery::UPDATE_FIELDS,
         );
         return Hacklar\Writes::insert(
-            $db,
+            ($db ?? static::resolveConnection(static::connectionFor())),
             DbtOfRoleUserQuery::TABLE,
             vec[self::fields($row)],
             $update,
@@ -515,14 +525,17 @@ class DbtOfRoleUser extends \Illuminate\Database\Eloquent\Relations\Pivot<DbtOfR
 
     <<__NeedsConcrete>>
     public static async function upsertMany(
-        Hacklar\Executor $db,
         vec<DbtOfRoleUserInsert> $rows,
         vec<\Hacklar\UpsertColumn<DbtOfRoleUserFields>> $uniqueBy,
         ?vec<\Hacklar\UpsertColumn<DbtOfRoleUserFields>> $update = null,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<int> {
         if (\HH\Lib\C\is_empty($rows)) return 0;
-        return await (new static($db))->newModelQuery()
-            ->upsert($rows, $uniqueBy, $update);
+        return await (
+            new static((
+                $db ?? static::resolveConnection(static::connectionFor())
+            ))
+        )->newModelQuery()->upsert($rows, $uniqueBy, $update);
     }
 
     public async function upsertRowsForQuery(

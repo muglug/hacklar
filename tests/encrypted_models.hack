@@ -13,12 +13,15 @@ async function encrypted_models_test(): Awaitable<void> {
         await $db->execute(Hacklar\Sql::raw(
             'CREATE TEMPORARY TABLE secrets (secret_key VARCHAR(190) PRIMARY KEY, contents TEXT NOT NULL, labels TEXT, metadata TEXT)',
         ));
-        $written = await Models\Secrets::insert($db, shape(
-            'secret_key' => 'one',
-            'contents' => 'private',
-            'labels' => vec['a'],
-            'metadata' => dict['a' => vec[2]],
-        ));
+        $written = await Models\Secrets::insert(
+            shape(
+                'secret_key' => 'one',
+                'contents' => 'private',
+                'labels' => vec['a'],
+                'metadata' => dict['a' => vec[2]],
+            ),
+            $db,
+        );
         invariant($written === 1, "Expected affected rows");
         $select = Hacklar\Sql::raw(
             'SELECT contents, labels, metadata FROM secrets WHERE secret_key = ',
@@ -29,22 +32,25 @@ async function encrypted_models_test(): Awaitable<void> {
             $ciphertext is string && $ciphertext !== 'private',
             'Raw storage contains ciphertext',
         );
-        $one = (await Models\Secrets::findRow($db, 'one')) as nonnull;
+        $one = (await Models\Secrets::findRow('one', $db)) as nonnull;
         invariant(
             $one['contents'] === 'private' &&
                 $one['labels'] === vec['a'] &&
                 $one['metadata'] === dict['a' => vec[2]],
             'Typed hydration',
         );
-        $written = await Models\Secrets::insertMany($db, vec[
-            shape('secret_key' => 'two', 'contents' => 'b'),
-            shape('secret_key' => 'three', 'contents' => 'c'),
-        ]);
+        $written = await Models\Secrets::insertMany(
+            vec[
+                shape('secret_key' => 'two', 'contents' => 'b'),
+                shape('secret_key' => 'three', 'contents' => 'c'),
+            ],
+            $db,
+        );
         invariant($written === 2, "Expected affected rows");
         $written = await Models\Secrets::upsert(
-            $db,
             shape('secret_key' => 'one', 'contents' => 'insert'),
             shape('contents' => 'changed'),
+            $db,
         );
         invariant($written >= 1, "Expected affected rows");
         $query = Models\Secrets::query($db)->where(#secret_key, 'one');
@@ -107,7 +113,7 @@ async function encrypted_models_test(): Awaitable<void> {
             (await (clone $query)->delete()) === 1,
             'Delete selected secret',
         );
-        await Models\Secrets::insert($db, shape('contents' => 'generated'));
+        await Models\Secrets::insert(shape('contents' => 'generated'), $db);
         $keys = await Models\Secrets::query($db)->pluck(#secret_key);
         invariant(
             \HH\Lib\C\any(
@@ -141,10 +147,13 @@ async function encrypted_models_test(): Awaitable<void> {
                 \HH\Lib\Str\length(\Illuminate\Support\Str::ulid()) === 26,
             'Time-ordered identifiers',
         );
-        $attached = await Models\Secrets::create($db, shape(
-            'contents' => 'instance secret',
-            'labels' => vec['first'],
-        ));
+        $attached = await Models\Secrets::create(
+            shape(
+                'contents' => 'instance secret',
+                'labels' => vec['first'],
+            ),
+            $db,
+        );
         invariant(
             $attached->exists &&
                 $attached->getAttribute(#contents) === 'instance secret' &&
@@ -183,7 +192,7 @@ async function encrypted_models_test(): Awaitable<void> {
             'Encrypted setters save on the instance',
         );
         $key = $attached->getAttribute(#secret_key);
-        $reloaded = (await Models\Secrets::find($db, $key)) as nonnull;
+        $reloaded = (await Models\Secrets::find($key, $db)) as nonnull;
         invariant(
             $reloaded->getAttribute(#contents) === 'changed secret' &&
                 $reloaded->getAttribute(#labels) === vec['second'] &&

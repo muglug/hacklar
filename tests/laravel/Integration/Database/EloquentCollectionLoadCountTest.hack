@@ -115,13 +115,13 @@ final class EloquentCollectionLoadCountTest extends TestCase {
 
     private static async function seed(): Awaitable<Connection> {
         $db = await integration_database();
-        $post = await Models\DbtLcPost::create($db, shape());
+        $post = await Models\DbtLcPost::create(shape(), $db);
         await $post->comments()->saveMany(vec[
             new Models\DbtLcComment($db),
             new Models\DbtLcComment($db),
         ]);
         await $post->likes()->save(new Models\DbtLcLike($db));
-        await Models\DbtLcPost::create($db, shape());
+        await Models\DbtLcPost::create(shape(), $db);
         return $db;
     }
 }

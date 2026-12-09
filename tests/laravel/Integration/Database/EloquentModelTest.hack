@@ -32,7 +32,7 @@ final class EloquentModelTest extends TestCase {
     public async function testUserCanUpdateNullableDate(): Awaitable<void> {
         $db = await integration_database();
         $user =
-            await Models\DbtModel1::create($db, shape('nullable_date' => null));
+            await Models\DbtModel1::create(shape('nullable_date' => null), $db);
 
         $now = (string)\date('Y-m-d H:i:s');
         $user->fill(shape('nullable_date' => $now));
@@ -49,8 +49,8 @@ final class EloquentModelTest extends TestCase {
         $db = await integration_database();
         $originalName = Str::random();
         $user = await Models\DbtModel2::create(
-            $db,
             shape('name' => $originalName, 'title' => Str::random()),
+            $db,
         );
 
         self::assertEmpty($user->getDirty());
@@ -81,8 +81,8 @@ final class EloquentModelTest extends TestCase {
         $db = await integration_database();
         $originalName = Str::random();
         $user = await Models\DbtModel2::create(
-            $db,
             shape('name' => $originalName, 'title' => Str::random()),
+            $db,
         );
 
         self::assertEmpty($user->getDirty());

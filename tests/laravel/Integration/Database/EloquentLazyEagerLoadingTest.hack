@@ -18,7 +18,7 @@ use type Hacklar\Test\Laravel\TestCase;
 final class EloquentLazyEagerLoadingTest extends TestCase {
     public async function testItBasic(): Awaitable<void> {
         $db = await integration_database();
-        $one = await Models\DbtLazyOne::create($db, shape());
+        $one = await Models\DbtLazyOne::create(shape(), $db);
         await $one->twos()->create(shape());
         await $one->threes()->create(shape());
 

@@ -250,26 +250,29 @@ class RelImage extends \Illuminate\Database\Eloquent\Model<RelImageFields, RelIm
 
     <<__NeedsConcrete>>
     public static async function create(
-        Hacklar\Executor $db,
         RelImageInsert $attributes,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<RelImage> {
-        $model = new static($db, $attributes);
+        $model = new static(
+            ($db ?? static::resolveConnection(static::connectionFor())),
+            $attributes,
+        );
         await $model->save();
         return $model;
     }
 
     <<__NeedsConcrete>>
     public static function find(
-        Hacklar\Executor $db,
         int $id,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<?RelImage> {
         return static::query($db)->find($id);
     }
 
     <<__NeedsConcrete>>
     public static function findOrFail(
-        Hacklar\Executor $db,
         int $id,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<RelImage> {
         return static::query($db)->findOrFail($id);
     }
@@ -360,8 +363,8 @@ class RelImage extends \Illuminate\Database\Eloquent\Model<RelImageFields, RelIm
 
     <<__NeedsConcrete>>
     public static function findRow(
-        Hacklar\Executor $db,
         int $id,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<?RelImageRow> {
         return Hacklar\EloquentRows::first(
             static::query($db)->where(#id, $id),
@@ -404,38 +407,45 @@ class RelImage extends \Illuminate\Database\Eloquent\Model<RelImageFields, RelIm
             Hacklar\Writes::fields(Shapes::toDict($row), RelImageQuery::FIELDS);
     }
 
+    <<__NeedsConcrete>>
     public static function insert(
-        Hacklar\Executor $db,
         RelImageInsert $row,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<int> {
         return Hacklar\Writes::insert(
-            $db,
+            ($db ?? static::resolveConnection(static::connectionFor())),
             RelImageQuery::TABLE,
             vec[self::fields($row)],
         );
     }
 
+    <<__NeedsConcrete>>
     public static function insertMany(
-        Hacklar\Executor $db,
         vec<RelImageInsert> $rows,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<int> {
         $values = vec[];
         foreach ($rows as $row)
             $values[] = self::fields($row);
-        return Hacklar\Writes::insert($db, RelImageQuery::TABLE, $values);
+        return Hacklar\Writes::insert(
+            ($db ?? static::resolveConnection(static::connectionFor())),
+            RelImageQuery::TABLE,
+            $values,
+        );
     }
 
+    <<__NeedsConcrete>>
     public static function upsert(
-        Hacklar\Executor $db,
         RelImageInsert $row,
         RelImageUpdate $changes,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<int> {
         $update = Hacklar\Writes::fields(
             Shapes::toDict($changes),
             RelImageQuery::UPDATE_FIELDS,
         );
         return Hacklar\Writes::insert(
-            $db,
+            ($db ?? static::resolveConnection(static::connectionFor())),
             RelImageQuery::TABLE,
             vec[self::fields($row)],
             $update,
@@ -444,14 +454,17 @@ class RelImage extends \Illuminate\Database\Eloquent\Model<RelImageFields, RelIm
 
     <<__NeedsConcrete>>
     public static async function upsertMany(
-        Hacklar\Executor $db,
         vec<RelImageInsert> $rows,
         vec<\Hacklar\UpsertColumn<RelImageFields>> $uniqueBy,
         ?vec<\Hacklar\UpsertColumn<RelImageFields>> $update = null,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<int> {
         if (\HH\Lib\C\is_empty($rows)) return 0;
-        return await (new static($db))->newModelQuery()
-            ->upsert($rows, $uniqueBy, $update);
+        return await (
+            new static((
+                $db ?? static::resolveConnection(static::connectionFor())
+            ))
+        )->newModelQuery()->upsert($rows, $uniqueBy, $update);
     }
 
     public async function upsertRowsForQuery(

@@ -74,7 +74,7 @@ async function typed_model_worker_contract(
     $model = worker_reference_model(async ($executor, $id) ==> {
         if ($unavailable->value)
             throw new ModelLookupUnavailable('Database busy');
-        return await Models\Users::find($executor, $id);
+        return await Models\Users::find($id, $executor);
     });
     $job = new Hacklar\TypedJob($jobName, $model->required());
     $handled = new Ref<vec<(int, string)>>(vec[]);
@@ -261,22 +261,31 @@ async function typed_model_relation_restoration(
     $author = Models\PostsRelations::author;
     $following = Models\UsersRelations::following;
     $subject = Models\NotesRelations::subject;
-    $post = await Models\Posts::create($db, shape(
-        'id' => 85211,
-        'user_id' => $owner->id,
-        'title' => 'Queued title',
-    ));
-    await Models\Posts::insert($db, shape(
-        'id' => 85212,
-        'user_id' => $other->id,
-        'title' => 'Other post',
-    ));
-    $note = await Models\Notes::create($db, shape(
-        'id' => 85221,
-        'body' => 'Queue morph subject',
-        'subject_type' => 'post',
-        'subject_id' => $post->id,
-    ));
+    $post = await Models\Posts::create(
+        shape(
+            'id' => 85211,
+            'user_id' => $owner->id,
+            'title' => 'Queued title',
+        ),
+        $db,
+    );
+    await Models\Posts::insert(
+        shape(
+            'id' => 85212,
+            'user_id' => $other->id,
+            'title' => 'Other post',
+        ),
+        $db,
+    );
+    $note = await Models\Notes::create(
+        shape(
+            'id' => 85221,
+            'body' => 'Queue morph subject',
+            'subject_type' => 'post',
+            'subject_id' => $post->id,
+        ),
+        $db,
+    );
 
     $owner->setRelation($following, vec[$owner]);
     invariant(
@@ -369,12 +378,15 @@ async function typed_model_relation_restoration(
         'Polymorphic paths reload using the persisted discriminator',
     );
 
-    await Models\Follows::insertMany($db, vec[
-        shape('follower_id' => $owner->id, 'followed_id' => $other->id),
-        shape('follower_id' => $other->id, 'followed_id' => $owner->id),
-    ]);
-    $first = await Models\Follows::findOrFail($db, $owner->id, $other->id);
-    $second = await Models\Follows::findOrFail($db, $other->id, $owner->id);
+    await Models\Follows::insertMany(
+        vec[
+            shape('follower_id' => $owner->id, 'followed_id' => $other->id),
+            shape('follower_id' => $other->id, 'followed_id' => $owner->id),
+        ],
+        $db,
+    );
+    $first = await Models\Follows::findOrFail($owner->id, $other->id, $db);
+    $second = await Models\Follows::findOrFail($other->id, $owner->id, $db);
     $combined = Models\Follows::jobModel()->many();
     $probe->queries = 0;
     $pairs = await $combined->hydrate(
@@ -394,11 +406,14 @@ async function created_worker_user(
     int $id,
     string $name,
 ): Awaitable<Models\Users> {
-    return await Models\Users::create($db, shape(
-        'id' => $id,
-        'name' => $name,
-        'email' => 'queued-model-'.(string)$id.'@example.test',
-    ));
+    return await Models\Users::create(
+        shape(
+            'id' => $id,
+            'name' => $name,
+            'email' => 'queued-model-'.(string)$id.'@example.test',
+        ),
+        $db,
+    );
 }
 
 async function typed_job_missing_provider_contract(

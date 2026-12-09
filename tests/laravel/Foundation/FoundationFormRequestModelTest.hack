@@ -273,12 +273,15 @@ final class FoundationFormRequestModelTest extends TestCase {
     ): Awaitable<Connection> {
         $db = await eloquent_database();
         foreach ($ids as $id)
-            await Models\RelUser::create($db, shape(
-                'id' => $id,
-                'email' => 'user'.(string)$id.'@laravel.com',
-                'country_id' => $id % 2 === 0 && $id !== 0 ? 2 : 1,
-                'position_id' => 0,
-            ));
+            await Models\RelUser::create(
+                shape(
+                    'id' => $id,
+                    'email' => 'user'.(string)$id.'@laravel.com',
+                    'country_id' => $id % 2 === 0 && $id !== 0 ? 2 : 1,
+                    'position_id' => 0,
+                ),
+                $db,
+            );
         return $db;
     }
 }

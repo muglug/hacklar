@@ -61,7 +61,7 @@ final class EloquentDeleteTest extends TestCase {
     public async function testForceDeletedEventIsFired(): Awaitable<void> {
         $db = await integration_database();
         $observed = new \HH\Lib\Ref(null);
-        $role = await Models\DbtRole::create($db, shape());
+        $role = await Models\DbtRole::create(shape(), $db);
         Models\DbtRole::observe(dict[
             'forceDeleted' => $model ==> {
                 $observed->value = $model;
@@ -83,7 +83,7 @@ final class EloquentDeleteTest extends TestCase {
     public async function testForceDeletingEventIsFired(): Awaitable<void> {
         $db = await integration_database();
         $observed = new \HH\Lib\Ref(null);
-        $role = await Models\DbtRole::create($db, shape());
+        $role = await Models\DbtRole::create(shape(), $db);
         Models\DbtRole::observe(dict[
             'forceDeleted' => $model ==> {
                 $observed->value = $model;
@@ -119,7 +119,7 @@ final class EloquentDeleteTest extends TestCase {
             self::assertTrue($result);
             self::assertFalse($post->exists);
 
-            $role = await Models\DbtRole::create($db, shape());
+            $role = await Models\DbtRole::create(shape(), $db);
             $result = await $role->deleteQuietly();
             self::assertTrue($result);
             self::assertSame('\(^_^)/', $flag->value);

@@ -56,8 +56,8 @@ final class EloquentMorphConstrainTest extends TestCase {
         $db = await integration_database();
         foreach (vec[1, 0] as $visible) {
             $post = await Models\DbtMcPost::create(
-                $db,
                 shape('post_visible' => $visible),
+                $db,
             );
             await (new Models\DbtMcComment($db))->commentableRelation()
                 ->associate(new Models\DbtMcCommentCommentablePost($post))
@@ -65,8 +65,8 @@ final class EloquentMorphConstrainTest extends TestCase {
         }
         foreach (vec[1, 0] as $visible) {
             $video = await Models\DbtMcVideo::create(
-                $db,
                 shape('video_visible' => $visible),
+                $db,
             );
             await (new Models\DbtMcComment($db))->commentableRelation()
                 ->associate(new Models\DbtMcCommentCommentableVideo($video))

@@ -18,22 +18,29 @@ async function verify_job_payload(): Awaitable<void> {
             $db,
             \App\migrations(),
         );
-        await Models\Users::insertMany($db, vec[
-            shape(
-                'id' => 1,
-                'name' => 'Original',
-                'email' => 'original@example.org',
-            ),
-            shape(
-                'id' => 2,
-                'name' => 'Deleted',
-                'email' => 'deleted@example.org',
-            ),
-            shape('id' => 3, 'name' => 'Other', 'email' => 'other@example.org'),
-        ]);
-        $first = (await Models\Users::find($db, 1)) as nonnull;
-        $removed = (await Models\Users::find($db, 2)) as nonnull;
-        $last = (await Models\Users::find($db, 3)) as nonnull;
+        await Models\Users::insertMany(
+            vec[
+                shape(
+                    'id' => 1,
+                    'name' => 'Original',
+                    'email' => 'original@example.org',
+                ),
+                shape(
+                    'id' => 2,
+                    'name' => 'Deleted',
+                    'email' => 'deleted@example.org',
+                ),
+                shape(
+                    'id' => 3,
+                    'name' => 'Other',
+                    'email' => 'other@example.org',
+                ),
+            ],
+            $db,
+        );
+        $first = (await Models\Users::find(1, $db)) as nonnull;
+        $removed = (await Models\Users::find(2, $db)) as nonnull;
+        $last = (await Models\Users::find(3, $db)) as nonnull;
         $model = Models\Users::jobModel();
         $required = $model->required();
         $optional = $model->optional();
@@ -152,15 +159,15 @@ async function model_payload_primary(
             \App\migrations(),
         );
         await Models\Users::insert(
-            $reader,
             shape(
                 'id' => 1,
                 'name' => 'Stale',
                 'email' => 'replica@example.org',
             ),
+            $reader,
         );
         $db = new Hacklar\ReadWriteConnection($writer, $reader, false);
-        $replicated = (await Models\Users::find($db, 1)) as nonnull;
+        $replicated = (await Models\Users::find(1, $db)) as nonnull;
         $restored = await $payload->hydrate($db, '1');
         $collection = await Models\Users::jobModel()->many()
             ->hydrate($db, '[1,3,1]');
@@ -192,9 +199,9 @@ async function model_payload_key_contract(
     \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
     $link = shape('follower_id' => 1, 'followed_id' => 3);
-    await Models\Follows::insert($db, $link);
+    await Models\Follows::insert($link, $db);
     $composite = Models\Follows::jobModel()->required();
-    $original = (await Models\Follows::find($db, 1, 3)) as nonnull;
+    $original = (await Models\Follows::find(1, 3, $db)) as nonnull;
     $found = await $composite->hydrate($db, '[1,3]');
     invariant(
         $composite->encode($original) === '[1,3]' && $found->toRow() === $link,
@@ -205,13 +212,13 @@ async function model_payload_key_contract(
     });
 
     await Models\Notes::insert(
-        $db,
         shape('id' => 7, 'body' => 'Composite primary key'),
+        $db,
     );
     $mixed = shape('note_id' => 7, 'linked_type' => '001', 'linked_id' => 3);
-    await Models\NoteLinks::insert($db, $mixed);
+    await Models\NoteLinks::insert($mixed, $db);
     $mixedKey = Models\NoteLinks::jobModel()->required();
-    $mixedOriginal = (await Models\NoteLinks::find($db, 7, '001', 3))
+    $mixedOriginal = (await Models\NoteLinks::find(7, '001', 3, $db))
         as nonnull;
     $mixedFound = await $mixedKey->hydrate($db, '[7,"001",3]');
     invariant(

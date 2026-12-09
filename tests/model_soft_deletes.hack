@@ -100,7 +100,7 @@ async function model_soft_delete_lifecycle(
                 ],
         'Soft delete updates the shared model and its timestamp snapshot in event order',
     );
-    $invisible = await Models\SoftDeleteRecord::find($db, 1);
+    $invisible = await Models\SoftDeleteRecord::find(1, $db);
     $all = await Models\SoftDeleteRecord::withTrashed()->count();
     $active = await Models\SoftDeleteRecord::withoutTrashed()
         ->count();
@@ -139,7 +139,7 @@ async function model_soft_delete_lifecycle(
     $model->events = vec[];
     $model->now = '2026-12-06 15:03:00';
     $restored = await $model->restore();
-    $fresh = (await Models\SoftDeleteRecord::find($db, 1)) as nonnull;
+    $fresh = (await Models\SoftDeleteRecord::find(1, $db)) as nonnull;
     invariant(
         $restored &&
             $alias->exists &&
@@ -188,12 +188,15 @@ async function model_soft_delete_lifecycle(
 
 async function model_soft_delete_bulk(Hacklar\Executor $db): Awaitable<void> {
     $inserted = await Models\SoftDeleteRecord::insert(
-        $db,
         shape('id' => 2, 'name' => 'Public'),
+        $db,
     );
-    $batch = await Models\SoftDeleteRecord::insertMany($db, vec[
-        shape('id' => 3, 'name' => 'Protected'),
-    ]);
+    $batch = await Models\SoftDeleteRecord::insertMany(
+        vec[
+            shape('id' => 3, 'name' => 'Protected'),
+        ],
+        $db,
+    );
     Models\SoftDeleteRecord::addGlobalScope('public', $query ==> {
         $query->where(#name, 'Protected', Hacklar\Comparison::NE);
     });
@@ -203,9 +206,9 @@ async function model_soft_delete_bulk(Hacklar\Executor $db): Awaitable<void> {
     $skipped = await Models\SoftDeleteRecord::query($db)->where(#id, 2)
         ->update(shape('name' => 'Skipped'));
     $upserted = await Models\SoftDeleteRecord::upsert(
-        $db,
         shape('id' => 2, 'name' => 'Changed'),
         shape('name' => 'Changed'),
+        $db,
     );
     $archived = new \HH\Lib\Ref<vec<string>>(vec[]);
     await Models\SoftDeleteRecord::query($db)->onlyTrashed()->chunkById(
@@ -266,8 +269,8 @@ async function model_soft_delete_creation(
     \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
     await Models\SoftDeleteRecord::insert(
-        $db,
         shape('id' => 10, 'name' => 'Original'),
+        $db,
     );
     await Models\SoftDeleteRecord::query($db)->where(#id, 10)->delete();
 
@@ -371,10 +374,13 @@ async function model_soft_delete_creation_savepoints(
     await $db->execute(Hacklar\Sql::raw(
         'CREATE TEMPORARY TABLE creation_listener_writes (id BIGINT PRIMARY KEY)',
     ));
-    await Models\SoftDeleteRecord::insertMany($db, vec[
-        shape('id' => 30, 'name' => 'Managed match'),
-        shape('id' => 40, 'name' => 'Explicit match'),
-    ]);
+    await Models\SoftDeleteRecord::insertMany(
+        vec[
+            shape('id' => 30, 'name' => 'Managed match'),
+            shape('id' => 40, 'name' => 'Explicit match'),
+        ],
+        $db,
+    );
 
     $outer = new \HH\Lib\Ref<?Hacklar\Transaction>(null);
     $committed = new \HH\Lib\Ref<vec<int>>(vec[]);
@@ -505,7 +511,7 @@ async function model_timestamped_upsert(Hacklar\Executor $db): Awaitable<void> {
     $row = shape('id' => 80, 'name' => 'Timestamped upsert');
     $stamp = '2026-12-06 15:01:00';
     $supplied = '2012-03-04 00:00:00';
-    $insert = await ObservedSoftDeleteRecord::upsert($db, $row, shape());
+    $insert = await ObservedSoftDeleteRecord::upsert($row, shape(), $db);
     $record = await Models\SoftDeleteRecord::query($db)->findOrFail(80);
     invariant(
         $insert === 1 && $record->updated_at === $stamp,
@@ -513,9 +519,9 @@ async function model_timestamped_upsert(Hacklar\Executor $db): Awaitable<void> {
     );
 
     $conflict = await ObservedSoftDeleteRecord::upsert(
-        $db,
         shape('id' => 80, 'name' => 'Incoming data', 'updated_at' => $supplied),
         shape('name' => 'Conflict data'),
+        $db,
     );
     $record = await Models\SoftDeleteRecord::query($db)->findOrFail(80);
     invariant(
@@ -525,7 +531,7 @@ async function model_timestamped_upsert(Hacklar\Executor $db): Awaitable<void> {
         'The conflict takes the incoming timestamp and applies the explicit assignments',
     );
 
-    $implicit = await ObservedSoftDeleteRecord::upsert($db, $row, shape());
+    $implicit = await ObservedSoftDeleteRecord::upsert($row, shape(), $db);
     $record = await Models\SoftDeleteRecord::query($db)->findOrFail(80);
     invariant(
         $implicit > 0 &&
@@ -535,9 +541,9 @@ async function model_timestamped_upsert(Hacklar\Executor $db): Awaitable<void> {
     );
 
     $explicitNull = await ObservedSoftDeleteRecord::upsert(
-        $db,
         shape('id' => 80, 'name' => 'Incoming data', 'updated_at' => $supplied),
         shape('updated_at' => null),
+        $db,
     );
     $record = await Models\SoftDeleteRecord::query($db)->findOrFail(80);
     invariant(
@@ -548,28 +554,28 @@ async function model_timestamped_upsert(Hacklar\Executor $db): Awaitable<void> {
     $withNull =
         shape('id' => 81, 'name' => 'Explicit null', 'updated_at' => null);
     $insertNull =
-        await ObservedSoftDeleteRecord::upsert($db, $withNull, shape());
+        await ObservedSoftDeleteRecord::upsert($withNull, shape(), $db);
     $record = await Models\SoftDeleteRecord::query($db)->findOrFail(81);
     invariant(
         $insertNull === 1 && $record->updated_at is null,
         'An explicit incoming null is also retained on insert',
     );
 
-    await ObservedSoftDeleteRecord::upsert($db, $row, shape());
+    await ObservedSoftDeleteRecord::upsert($row, shape(), $db);
     await ObservedSoftDeleteRecord::withoutTimestamps(async () ==> {
         await ObservedSoftDeleteRecord::upsert(
-            $db,
             shape(
                 'id' => 80,
                 'name' => 'Incoming data',
                 'updated_at' => $supplied,
             ),
             shape('name' => 'Suppressed conflict'),
+            $db,
         );
         await ObservedSoftDeleteRecord::upsert(
-            $db,
             shape('id' => 82, 'name' => 'Suppressed insert'),
             shape(),
+            $db,
         );
     });
     $record = await Models\SoftDeleteRecord::query($db)->findOrFail(80);

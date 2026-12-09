@@ -39,8 +39,8 @@ final class EloquentPivotWithoutTimestampTest extends TestCase {
         }
         $before = (string)\gmdate('Y-m-d H:i:s');
 
-        $user = await Models\DbtPwtUser::create($db, shape('name' => 'Taylor'));
-        $role = await Models\DbtPwtRole::create($db, shape('name' => 'Admin'));
+        $user = await Models\DbtPwtUser::create(shape('name' => 'Taylor'), $db);
+        $role = await Models\DbtPwtRole::create(shape('name' => 'Admin'), $db);
 
         await $user->roles()
             ->withPivot('notes')

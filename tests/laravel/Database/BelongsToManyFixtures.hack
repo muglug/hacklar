@@ -41,8 +41,8 @@ async function seed_belongs_to_many_roles(
     Connection $db,
 ): Awaitable<Models\DbtOfUser> {
     $user = await Models\DbtOfUser::create(
-        $db,
         shape('id' => 1, 'email' => 'taylor@laravel.com'),
+        $db,
     );
     await Models\DbtOfRole::query($db)->insert(vec[
         shape('id' => 1, 'name' => 'Admin'),

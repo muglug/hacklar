@@ -274,26 +274,29 @@ class DbtMyPost extends \Illuminate\Database\Eloquent\Model<DbtMyPostFields, Dbt
 
     <<__NeedsConcrete>>
     public static async function create(
-        Hacklar\Executor $db,
         DbtMyPostInsert $attributes,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<DbtMyPost> {
-        $model = new static($db, $attributes);
+        $model = new static(
+            ($db ?? static::resolveConnection(static::connectionFor())),
+            $attributes,
+        );
         await $model->save();
         return $model;
     }
 
     <<__NeedsConcrete>>
     public static function find(
-        Hacklar\Executor $db,
         int $my_id,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<?DbtMyPost> {
         return static::query($db)->find($my_id);
     }
 
     <<__NeedsConcrete>>
     public static function findOrFail(
-        Hacklar\Executor $db,
         int $my_id,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<DbtMyPost> {
         return static::query($db)->findOrFail($my_id);
     }
@@ -395,8 +398,8 @@ class DbtMyPost extends \Illuminate\Database\Eloquent\Model<DbtMyPostFields, Dbt
 
     <<__NeedsConcrete>>
     public static function findRow(
-        Hacklar\Executor $db,
         int $my_id,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<?DbtMyPostRow> {
         return Hacklar\EloquentRows::first(
             static::query($db)->where(#my_id, $my_id),
@@ -441,38 +444,48 @@ class DbtMyPost extends \Illuminate\Database\Eloquent\Model<DbtMyPostFields, Dbt
         );
     }
 
+    <<__NeedsConcrete>>
     public static function insert(
-        Hacklar\Executor $db,
         DbtMyPostInsert $row,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<int> {
         return Hacklar\Writes::insert(
-            $db,
+            ($db ?? static::resolveConnection(static::connectionFor())),
             DbtMyPostQuery::TABLE,
             vec[self::fields($row)],
         );
     }
 
+    <<__NeedsConcrete>>
     public static function insertMany(
-        Hacklar\Executor $db,
         vec<DbtMyPostInsert> $rows,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<int> {
         $values = vec[];
         foreach ($rows as $row)
             $values[] = self::fields($row);
-        return Hacklar\Writes::insert($db, DbtMyPostQuery::TABLE, $values);
+        return Hacklar\Writes::insert(
+            ($db ?? static::resolveConnection(static::connectionFor())),
+            DbtMyPostQuery::TABLE,
+            $values,
+        );
     }
 
     <<__NeedsConcrete>>
     public static function upsert(
-        Hacklar\Executor $db,
         DbtMyPostInsert $row,
         DbtMyPostUpdate $changes,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<int> {
         $update = Hacklar\Writes::fields(
             Shapes::toDict($changes),
             DbtMyPostQuery::UPDATE_FIELDS,
         );
-        return (new static($db))->upsertWithTimestamps(
+        return (
+            new static((
+                $db ?? static::resolveConnection(static::connectionFor())
+            ))
+        )->upsertWithTimestamps(
             DbtMyPostQuery::class,
             self::fields($row),
             $update,
@@ -481,14 +494,17 @@ class DbtMyPost extends \Illuminate\Database\Eloquent\Model<DbtMyPostFields, Dbt
 
     <<__NeedsConcrete>>
     public static async function upsertMany(
-        Hacklar\Executor $db,
         vec<DbtMyPostInsert> $rows,
         vec<\Hacklar\UpsertColumn<DbtMyPostFields>> $uniqueBy,
         ?vec<\Hacklar\UpsertColumn<DbtMyPostFields>> $update = null,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<int> {
         if (\HH\Lib\C\is_empty($rows)) return 0;
-        return await (new static($db))->newModelQuery()
-            ->upsert($rows, $uniqueBy, $update);
+        return await (
+            new static((
+                $db ?? static::resolveConnection(static::connectionFor())
+            ))
+        )->newModelQuery()->upsert($rows, $uniqueBy, $update);
     }
 
     public async function upsertRowsForQuery(

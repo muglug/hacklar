@@ -16,17 +16,20 @@ final class EloquentPushTest extends TestCase {
     public async function testPushMethodSavesTheRelationshipsRecursively(
     ): Awaitable<void> {
         $db = await relation_database();
-        $user = await Models\RelUser::create($db, shape(
-            'id' => 1,
-            'email' => 'test@example.com',
-            'country_id' => 0,
-            'position_id' => 0,
-        ));
+        $user = await Models\RelUser::create(
+            shape(
+                'id' => 1,
+                'email' => 'test@example.com',
+                'country_id' => 0,
+                'position_id' => 0,
+            ),
+            $db,
+        );
         $post = await $user->posts()
             ->create(shape('id' => 1, 'title' => 'Test title'));
         await Models\RelTag::create(
-            $db,
             shape('id' => 1, 'name' => 'Test tag'),
+            $db,
         );
         await $post->tags()->attach($db, keyset[1]);
 

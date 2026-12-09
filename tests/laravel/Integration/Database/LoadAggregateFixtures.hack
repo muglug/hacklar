@@ -13,24 +13,27 @@ use function Hacklar\Test\Laravel\Database\relation_database;
  */
 async function load_aggregate_database(): Awaitable<Connection> {
     $db = await relation_database();
-    await Models\RelUser::create($db, shape(
-        'id' => 1,
-        'email' => 'user1@example.com',
-        'country_id' => 0,
-        'position_id' => 0,
-    ));
+    await Models\RelUser::create(
+        shape(
+            'id' => 1,
+            'email' => 'user1@example.com',
+            'country_id' => 0,
+            'position_id' => 0,
+        ),
+        $db,
+    );
     foreach (vec[10, 11] as $id)
         await Models\RelPost::create(
-            $db,
             shape('id' => $id, 'user_id' => 1, 'title' => 'Post'),
+            $db,
         );
     await Models\RelContract::create(
-        $db,
         shape('id' => 12, 'user_id' => 1, 'title' => 'Contract'),
+        $db,
     );
     await Models\RelContract::create(
-        $db,
         shape('id' => 13, 'user_id' => 2, 'title' => 'Other'),
+        $db,
     );
     return $db;
 }

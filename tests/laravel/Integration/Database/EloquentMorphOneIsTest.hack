@@ -73,7 +73,7 @@ final class EloquentMorphOneIsTest extends TestCase {
         $connections->add('default', $db, null);
         $connections->add('foo', await SQLiteConnector::open(':memory:'), null);
         Model::setConnectionResolver($connections);
-        $post = await Models\DbtMoPost::create($db, shape());
+        $post = await Models\DbtMoPost::create(shape(), $db);
         await $post->attachmentRelation()->create(shape());
         return $db;
     }

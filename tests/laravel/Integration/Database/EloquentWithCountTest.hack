@@ -42,7 +42,7 @@ final class EloquentWithCountTest extends TestCase {
 
     public async function testItBasic(): Awaitable<void> {
         $db = await integration_database();
-        $one = await Models\DbtOne::create($db, shape());
+        $one = await Models\DbtOne::create(shape(), $db);
         $two = await $one->twos()->create(shape());
         await $two->threes()->create(shape());
 
@@ -63,7 +63,7 @@ final class EloquentWithCountTest extends TestCase {
 
     public async function testGlobalScopes(): Awaitable<void> {
         $db = await integration_database();
-        $one = await Models\DbtOne::create($db, shape());
+        $one = await Models\DbtOne::create(shape(), $db);
         await $one->fours()->create(shape());
 
         $result = await Models\DbtOne::query($db)
@@ -77,9 +77,9 @@ final class EloquentWithCountTest extends TestCase {
 
     public async function testWithExists(): Awaitable<void> {
         $db = await integration_database();
-        await (await Models\DbtOne::create($db, shape()))->twos()
+        await (await Models\DbtOne::create(shape(), $db))->twos()
             ->create(shape());
-        await Models\DbtOne::create($db, shape());
+        await Models\DbtOne::create(shape(), $db);
 
         $exists = Models\DbtOneRelations::twos->exists();
         self::assertSame(

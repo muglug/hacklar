@@ -163,12 +163,15 @@ final class DatabaseEloquentInverseRelationHasManyTest extends TestCase {
     private static async function user(
         Connection $db,
     ): Awaitable<Models\RelUser> {
-        return await Models\RelUser::create($db, shape(
-            'id' => 1,
-            'email' => 'taylor@laravel.com',
-            'country_id' => 0,
-            'position_id' => 0,
-        ));
+        return await Models\RelUser::create(
+            shape(
+                'id' => 1,
+                'email' => 'taylor@laravel.com',
+                'country_id' => 0,
+                'position_id' => 0,
+            ),
+            $db,
+        );
     }
 
     private static async function posts(
@@ -180,8 +183,8 @@ final class DatabaseEloquentInverseRelationHasManyTest extends TestCase {
                 ->create(shape('id' => $i, 'title' => 'Post '.$i));
         }
         await Models\RelPost::create(
-            $db,
             shape('id' => 4, 'user_id' => 2, 'title' => 'Other'),
+            $db,
         );
     }
 }

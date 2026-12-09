@@ -83,7 +83,7 @@ final class EloquentMorphToIsTest extends TestCase {
         $connections->add('default', $db, null);
         $connections->add('foo', await SQLiteConnector::open(':memory:'), null);
         Model::setConnectionResolver($connections);
-        $post = await Models\DbtMoPost::create($db, shape());
+        $post = await Models\DbtMoPost::create(shape(), $db);
         await (new Models\DbtMoComment($db))->commentableRelation()
             ->associate(self::target($post))
             ->save();

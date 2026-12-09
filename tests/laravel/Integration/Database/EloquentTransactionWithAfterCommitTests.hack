@@ -53,7 +53,7 @@ trait EloquentTransactionWithAfterCommitTests {
         $db = await $this->connection();
         self::observeCreated();
 
-        $user1 = await Models\DbtTacUser::create($db, self::rawUser());
+        $user1 = await Models\DbtTacUser::create(self::rawUser(), $db);
 
         self::assertTrue($user1->exists);
         self::assertSame(
@@ -69,7 +69,7 @@ trait EloquentTransactionWithAfterCommitTests {
         self::observeCreated();
 
         $user1 = await $db->transaction(
-            async $_ ==> await Models\DbtTacUser::create($db, self::rawUser()),
+            async $_ ==> await Models\DbtTacUser::create(self::rawUser(), $db),
         );
 
         self::assertTrue($user1->exists);
@@ -173,7 +173,7 @@ trait EloquentTransactionWithAfterCommitTests {
         );
 
         await $db->transaction(async $_ ==> {
-            await Models\DbtTacUser::create($db, self::rawUser());
+            await Models\DbtTacUser::create(self::rawUser(), $db);
             self::assertTrue(
                 TacObserverState::$beforeCalled,
                 'creating should fire immediately inside the transaction',
@@ -207,7 +207,7 @@ trait EloquentTransactionWithAfterCommitTests {
                 },
             ])->afterCommit(),
         );
-        $user = await Models\DbtTacUser::create($db, self::rawUser());
+        $user = await Models\DbtTacUser::create(self::rawUser(), $db);
 
         await $db->transaction(async $_ ==> {
             await $user->update(shape('name' => 'Updated Name'));

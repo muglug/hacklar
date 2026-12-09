@@ -265,20 +265,20 @@ final class EloquentWhereHasMorphTest extends TestCase {
             'CREATE TABLE notes (id BIGINT PRIMARY KEY, body TEXT NOT NULL, subject_type VARCHAR(40), subject_id BIGINT)',
         ));
         await Models\Users::create(
-            $db,
             shape('id' => 1, 'name' => 'Ada', 'email' => 'ada@example.test'),
+            $db,
         );
         await Models\Users::create(
-            $db,
             shape('id' => 2, 'name' => 'foo', 'email' => 'foo@example.test'),
+            $db,
         );
         await Models\Posts::create(
-            $db,
             shape('id' => 1, 'user_id' => 1, 'title' => 'foo'),
+            $db,
         );
         await Models\Posts::create(
-            $db,
             shape('id' => 2, 'user_id' => 1, 'title' => 'bar'),
+            $db,
         );
         foreach (
             vec[
@@ -290,12 +290,15 @@ final class EloquentWhereHasMorphTest extends TestCase {
                 tuple(6, 'post', 99),
             ] as list($id, $type, $key)
         ) {
-            await Models\Notes::create($db, shape(
-                'id' => $id,
-                'body' => 'Note',
-                'subject_type' => $type,
-                'subject_id' => $key,
-            ));
+            await Models\Notes::create(
+                shape(
+                    'id' => $id,
+                    'body' => 'Note',
+                    'subject_type' => $type,
+                    'subject_id' => $key,
+                ),
+                $db,
+            );
         }
         return $db;
     }

@@ -22,7 +22,7 @@ final class EloquentHasManyTest extends TestCase {
     public async function testCanGetHasOneFromHasManyRelationship(
     ): Awaitable<void> {
         $db = await integration_database();
-        $user = await Models\DbtHmUser::create($db, shape());
+        $user = await Models\DbtHmUser::create(shape(), $db);
 
         await $user->logins()
             ->create(shape('login_time' => '2024-01-01 00:00:00'));
@@ -32,19 +32,19 @@ final class EloquentHasManyTest extends TestCase {
 
     public async function testHasOneRelationshipFromHasMany(): Awaitable<void> {
         $db = await integration_database();
-        $user = await Models\DbtHmUser::create($db, shape());
+        $user = await Models\DbtHmUser::create(shape(), $db);
 
         await Models\DbtHmLogin::create(
-            $db,
             shape('user_id' => $user->id, 'login_time' => '2020-09-29'),
+            $db,
         );
         $latestLogin = await Models\DbtHmLogin::create(
-            $db,
             shape('user_id' => $user->id, 'login_time' => '2023-03-14'),
+            $db,
         );
         $oldestLogin = await Models\DbtHmLogin::create(
-            $db,
             shape('user_id' => $user->id, 'login_time' => '2010-01-01'),
+            $db,
         );
 
         $oldest = await $user->logins()
@@ -61,7 +61,7 @@ final class EloquentHasManyTest extends TestCase {
 
     public async function testFirstOrCreate(): Awaitable<void> {
         $db = await integration_database();
-        $user = await Models\DbtHmUser::create($db, shape());
+        $user = await Models\DbtHmUser::create(shape(), $db);
 
         $post1 = await $user->posts()->create(shape('title' => Str::random()));
         $post2 = await $user->posts()->firstOrCreate(
@@ -75,7 +75,7 @@ final class EloquentHasManyTest extends TestCase {
     public async function testFirstOrCreateWithinTransaction(
     ): Awaitable<void> {
         $db = await integration_database();
-        $user = await Models\DbtHmUser::create($db, shape());
+        $user = await Models\DbtHmUser::create(shape(), $db);
 
         $post1 = await $user->posts()->create(shape('title' => Str::random()));
 
@@ -92,7 +92,7 @@ final class EloquentHasManyTest extends TestCase {
 
     public async function testIncrementOrCreate(): Awaitable<void> {
         $db = await integration_database();
-        $user = await Models\DbtHmUser::create($db, shape());
+        $user = await Models\DbtHmUser::create(shape(), $db);
 
         $post1 = await $user->posts()->incrementOrCreate(
             shape('user_id' => $user->id, 'title' => 'foo'),
@@ -113,7 +113,7 @@ final class EloquentHasManyTest extends TestCase {
 
     public async function testCreateOrFirst(): Awaitable<void> {
         $db = await integration_database();
-        $user = await Models\DbtHmUser::create($db, shape());
+        $user = await Models\DbtHmUser::create(shape(), $db);
 
         $post1 = await $user->posts()->createOrFirst(
             shape('user_id' => $user->id, 'title' => Str::random()),
@@ -129,7 +129,7 @@ final class EloquentHasManyTest extends TestCase {
     public async function testCreateOrFirstWithinTransaction(
     ): Awaitable<void> {
         $db = await integration_database();
-        $user = await Models\DbtHmUser::create($db, shape());
+        $user = await Models\DbtHmUser::create(shape(), $db);
 
         $post1 = await $user->posts()->create(shape('title' => Str::random()));
 

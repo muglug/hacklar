@@ -18,10 +18,13 @@ use type Hacklar\Test\Laravel\TestCase;
 final class EloquentModelImmutableDateCastingTest extends TestCase {
     public async function testDatesAreImmutableCastable(): Awaitable<void> {
         $db = await integration_database();
-        $model = await DbtImmutableModel::create($db, shape(
-            'date_field' => '2019-10-01',
-            'datetime_field' => '2019-10-01 10:15:20',
-        ));
+        $model = await DbtImmutableModel::create(
+            shape(
+                'date_field' => '2019-10-01',
+                'datetime_field' => '2019-10-01 10:15:20',
+            ),
+            $db,
+        );
 
         self::assertSame(
             '2019-10-01T00:00:00.000000Z',
@@ -36,10 +39,13 @@ final class EloquentModelImmutableDateCastingTest extends TestCase {
     public async function testDatesAreImmutableAndCustomCastable(
     ): Awaitable<void> {
         $db = await integration_database();
-        $model = await DbtCustomImmutableModel::create($db, shape(
-            'date_field' => '2019-10-01',
-            'datetime_field' => '2019-10-01 10:15:20',
-        ));
+        $model = await DbtCustomImmutableModel::create(
+            shape(
+                'date_field' => '2019-10-01',
+                'datetime_field' => '2019-10-01 10:15:20',
+            ),
+            $db,
+        );
 
         self::assertSame('2019-10', $model->toArray()['date_field'] ?? null);
         self::assertSame(

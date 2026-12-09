@@ -205,13 +205,16 @@ final class EloquentCursorPaginateTest extends TestCase {
     public async function testLatestAndOldestPaginationWithJoin(
     ): Awaitable<void> {
         $db = await integration_database();
-        $user = await Models\DbtCpUser::create($db, shape('name' => 'Taylor'));
+        $user = await Models\DbtCpUser::create(shape('name' => 'Taylor'), $db);
         for ($i = 1; $i <= 3; $i++) {
-            await Models\DbtCpPost::create($db, shape(
-                'title' => 'Title '.$i,
-                'user_id' => $user->id,
-                'created_at' => '2026-01-01 00:0'.$i.':00',
-            ));
+            await Models\DbtCpPost::create(
+                shape(
+                    'title' => 'Title '.$i,
+                    'user_id' => $user->id,
+                    'created_at' => '2026-01-01 00:0'.$i.':00',
+                ),
+                $db,
+            );
         }
         $query = () ==> Models\DbtCpPost::query($db)->join(
             Models\DbtCpUser::query($db)->getQuery(),

@@ -55,85 +55,115 @@ async function model_relation_aggregate_tests(): Awaitable<void> {
 }
 
 async function seed_projection_rows(Hacklar\Executor $db): Awaitable<void> {
-    await Models\Users::insertMany($db, vec[
-        shape(
-            'id' => 1,
-            'name' => 'Owner',
-            'email' => 'owner@example.test',
-            'score' => 1,
-        ),
-        shape(
-            'id' => 2,
-            'name' => 'Followed',
-            'email' => 'followed@example.test',
-            'score' => 2,
-        ),
-        shape(
-            'id' => 3,
-            'name' => 'Hidden',
-            'email' => 'hidden@example.test',
-            'score' => 20,
-        ),
-        shape(
-            'id' => 4,
-            'name' => 'Empty',
-            'email' => 'empty@example.test',
-            'score' => 3,
-        ),
-    ]);
-    await Models\Posts::insertMany($db, vec[
-        shape('id' => 10, 'user_id' => 1, 'title' => 'Alpha', 'rating' => 2.0),
-        shape('id' => 11, 'user_id' => 1, 'title' => 'Hidden', 'rating' => 8.0),
-        shape('id' => 12, 'user_id' => 1, 'title' => 'Victor', 'rating' => 5.0),
-        shape(
-            'id' => 13,
-            'user_id' => 1,
-            'title' => 'Unrated',
-            'rating' => null,
-        ),
-        shape(
-            'id' => 20,
-            'user_id' => 2,
-            'title' => 'Followed',
-            'rating' => 6.0,
-        ),
-        shape(
-            'id' => 21,
-            'user_id' => 3,
-            'title' => 'Another followed',
-            'rating' => 9.0,
-        ),
-        shape(
-            'id' => 22,
-            'user_id' => 21,
-            'title' => 'Missing author',
-            'rating' => null,
-        ),
-    ]);
-    await Models\Follows::insertMany($db, vec[
-        shape('follower_id' => 1, 'followed_id' => 2),
-        shape('follower_id' => 1, 'followed_id' => 3),
-        shape('follower_id' => 2, 'followed_id' => 1),
-    ]);
-    await Models\Notes::insertMany($db, vec[
-        shape(
-            'id' => 51,
-            'body' => 'Profile',
-            'subject_type' => 'member',
-            'subject_id' => 1,
-        ),
-        shape(
-            'id' => 52,
-            'body' => 'Post',
-            'subject_type' => 'post',
-            'subject_id' => 1,
-        ),
-    ]);
-    await Models\NoteLinks::insertMany($db, vec[
-        shape('note_id' => 51, 'linked_type' => 'member', 'linked_id' => 1),
-        shape('note_id' => 52, 'linked_type' => 'member', 'linked_id' => 2),
-        shape('note_id' => 52, 'linked_type' => 'post', 'linked_id' => 1),
-    ]);
+    await Models\Users::insertMany(
+        vec[
+            shape(
+                'id' => 1,
+                'name' => 'Owner',
+                'email' => 'owner@example.test',
+                'score' => 1,
+            ),
+            shape(
+                'id' => 2,
+                'name' => 'Followed',
+                'email' => 'followed@example.test',
+                'score' => 2,
+            ),
+            shape(
+                'id' => 3,
+                'name' => 'Hidden',
+                'email' => 'hidden@example.test',
+                'score' => 20,
+            ),
+            shape(
+                'id' => 4,
+                'name' => 'Empty',
+                'email' => 'empty@example.test',
+                'score' => 3,
+            ),
+        ],
+        $db,
+    );
+    await Models\Posts::insertMany(
+        vec[
+            shape(
+                'id' => 10,
+                'user_id' => 1,
+                'title' => 'Alpha',
+                'rating' => 2.0,
+            ),
+            shape(
+                'id' => 11,
+                'user_id' => 1,
+                'title' => 'Hidden',
+                'rating' => 8.0,
+            ),
+            shape(
+                'id' => 12,
+                'user_id' => 1,
+                'title' => 'Victor',
+                'rating' => 5.0,
+            ),
+            shape(
+                'id' => 13,
+                'user_id' => 1,
+                'title' => 'Unrated',
+                'rating' => null,
+            ),
+            shape(
+                'id' => 20,
+                'user_id' => 2,
+                'title' => 'Followed',
+                'rating' => 6.0,
+            ),
+            shape(
+                'id' => 21,
+                'user_id' => 3,
+                'title' => 'Another followed',
+                'rating' => 9.0,
+            ),
+            shape(
+                'id' => 22,
+                'user_id' => 21,
+                'title' => 'Missing author',
+                'rating' => null,
+            ),
+        ],
+        $db,
+    );
+    await Models\Follows::insertMany(
+        vec[
+            shape('follower_id' => 1, 'followed_id' => 2),
+            shape('follower_id' => 1, 'followed_id' => 3),
+            shape('follower_id' => 2, 'followed_id' => 1),
+        ],
+        $db,
+    );
+    await Models\Notes::insertMany(
+        vec[
+            shape(
+                'id' => 51,
+                'body' => 'Profile',
+                'subject_type' => 'member',
+                'subject_id' => 1,
+            ),
+            shape(
+                'id' => 52,
+                'body' => 'Post',
+                'subject_type' => 'post',
+                'subject_id' => 1,
+            ),
+        ],
+        $db,
+    );
+    await Models\NoteLinks::insertMany(
+        vec[
+            shape('note_id' => 51, 'linked_type' => 'member', 'linked_id' => 1),
+            shape('note_id' => 52, 'linked_type' => 'member', 'linked_id' => 2),
+            shape('note_id' => 52, 'linked_type' => 'post', 'linked_id' => 1),
+        ],
+        $db,
+    );
 }
 
 // Users 1, 2 and 3 have posts (1 has four); user 4 has none.
@@ -445,7 +475,7 @@ async function aggregate_projections(
         !C\contains_key($refreshed->toArray(), 'posts_count'),
         'Refresh clears projections',
     );
-    $saved = await Models\Users::findOrFail($db, 1);
+    $saved = await Models\Users::findOrFail(1, $db);
     invariant(
         $saved->name === 'Updated' && $saved->bio === 'Saved',
         'The attached model remains writable',
@@ -455,38 +485,41 @@ async function aggregate_projections(
 async function polymorphic_eager_counts(
     Hacklar\Executor $connection,
 ): Awaitable<void> {
-    await Models\Notes::insertMany($connection, vec[
-        shape(
-            'id' => 53,
-            'body' => 'Pinned',
-            'subject_type' => 'post',
-            'subject_id' => 10,
-        ),
-        shape(
-            'id' => 54,
-            'body' => 'Other',
-            'subject_type' => 'post',
-            'subject_id' => 10,
-        ),
-        shape(
-            'id' => 55,
-            'body' => 'Empty owner',
-            'subject_type' => 'member',
-            'subject_id' => 4,
-        ),
-        shape(
-            'id' => 56,
-            'body' => 'Hidden target',
-            'subject_type' => 'post',
-            'subject_id' => 11,
-        ),
-        shape(
-            'id' => 57,
-            'body' => 'No target',
-            'subject_type' => null,
-            'subject_id' => null,
-        ),
-    ]);
+    await Models\Notes::insertMany(
+        vec[
+            shape(
+                'id' => 53,
+                'body' => 'Pinned',
+                'subject_type' => 'post',
+                'subject_id' => 10,
+            ),
+            shape(
+                'id' => 54,
+                'body' => 'Other',
+                'subject_type' => 'post',
+                'subject_id' => 10,
+            ),
+            shape(
+                'id' => 55,
+                'body' => 'Empty owner',
+                'subject_type' => 'member',
+                'subject_id' => 4,
+            ),
+            shape(
+                'id' => 56,
+                'body' => 'Hidden target',
+                'subject_type' => 'post',
+                'subject_id' => 11,
+            ),
+            shape(
+                'id' => 57,
+                'body' => 'No target',
+                'subject_type' => null,
+                'subject_id' => null,
+            ),
+        ],
+        $connection,
+    );
     $db = new EagerQueryCounter($connection);
     $subject = Models\NotesRelations::subject;
     $author = Models\PostsRelations::author;
@@ -582,12 +615,15 @@ async function polymorphic_eager_counts(
 async function polymorphic_eager_constraints(
     Hacklar\Executor $connection,
 ): Awaitable<void> {
-    await Models\Notes::insert($connection, shape(
-        'id' => 58,
-        'body' => 'Excluded post',
-        'subject_type' => 'post',
-        'subject_id' => 12,
-    ));
+    await Models\Notes::insert(
+        shape(
+            'id' => 58,
+            'body' => 'Excluded post',
+            'subject_type' => 'post',
+            'subject_id' => 12,
+        ),
+        $connection,
+    );
     $db = new EagerQueryCounter($connection);
     $subject = Models\NotesRelations::subject;
     $author = Models\PostsRelations::author;

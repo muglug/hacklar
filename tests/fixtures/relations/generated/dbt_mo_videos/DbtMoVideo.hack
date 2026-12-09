@@ -277,26 +277,29 @@ class DbtMoVideo extends \Illuminate\Database\Eloquent\Model<DbtMoVideoFields, D
 
     <<__NeedsConcrete>>
     public static async function create(
-        Hacklar\Executor $db,
         DbtMoVideoInsert $attributes,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<DbtMoVideo> {
-        $model = new static($db, $attributes);
+        $model = new static(
+            ($db ?? static::resolveConnection(static::connectionFor())),
+            $attributes,
+        );
         await $model->save();
         return $model;
     }
 
     <<__NeedsConcrete>>
     public static function find(
-        Hacklar\Executor $db,
         int $id,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<?DbtMoVideo> {
         return static::query($db)->find($id);
     }
 
     <<__NeedsConcrete>>
     public static function findOrFail(
-        Hacklar\Executor $db,
         int $id,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<DbtMoVideo> {
         return static::query($db)->findOrFail($id);
     }
@@ -400,8 +403,8 @@ class DbtMoVideo extends \Illuminate\Database\Eloquent\Model<DbtMoVideoFields, D
 
     <<__NeedsConcrete>>
     public static function findRow(
-        Hacklar\Executor $db,
         int $id,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<?DbtMoVideoRow> {
         return Hacklar\EloquentRows::first(
             static::query($db)->where(#id, $id),
@@ -446,38 +449,48 @@ class DbtMoVideo extends \Illuminate\Database\Eloquent\Model<DbtMoVideoFields, D
         );
     }
 
+    <<__NeedsConcrete>>
     public static function insert(
-        Hacklar\Executor $db,
         DbtMoVideoInsert $row,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<int> {
         return Hacklar\Writes::insert(
-            $db,
+            ($db ?? static::resolveConnection(static::connectionFor())),
             DbtMoVideoQuery::TABLE,
             vec[self::fields($row)],
         );
     }
 
+    <<__NeedsConcrete>>
     public static function insertMany(
-        Hacklar\Executor $db,
         vec<DbtMoVideoInsert> $rows,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<int> {
         $values = vec[];
         foreach ($rows as $row)
             $values[] = self::fields($row);
-        return Hacklar\Writes::insert($db, DbtMoVideoQuery::TABLE, $values);
+        return Hacklar\Writes::insert(
+            ($db ?? static::resolveConnection(static::connectionFor())),
+            DbtMoVideoQuery::TABLE,
+            $values,
+        );
     }
 
     <<__NeedsConcrete>>
     public static function upsert(
-        Hacklar\Executor $db,
         DbtMoVideoInsert $row,
         DbtMoVideoUpdate $changes,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<int> {
         $update = Hacklar\Writes::fields(
             Shapes::toDict($changes),
             DbtMoVideoQuery::UPDATE_FIELDS,
         );
-        return (new static($db))->upsertWithTimestamps(
+        return (
+            new static((
+                $db ?? static::resolveConnection(static::connectionFor())
+            ))
+        )->upsertWithTimestamps(
             DbtMoVideoQuery::class,
             self::fields($row),
             $update,
@@ -486,14 +499,17 @@ class DbtMoVideo extends \Illuminate\Database\Eloquent\Model<DbtMoVideoFields, D
 
     <<__NeedsConcrete>>
     public static async function upsertMany(
-        Hacklar\Executor $db,
         vec<DbtMoVideoInsert> $rows,
         vec<\Hacklar\UpsertColumn<DbtMoVideoFields>> $uniqueBy,
         ?vec<\Hacklar\UpsertColumn<DbtMoVideoFields>> $update = null,
+        ?Hacklar\Executor $db = null,
     ): Awaitable<int> {
         if (\HH\Lib\C\is_empty($rows)) return 0;
-        return await (new static($db))->newModelQuery()
-            ->upsert($rows, $uniqueBy, $update);
+        return await (
+            new static((
+                $db ?? static::resolveConnection(static::connectionFor())
+            ))
+        )->newModelQuery()->upsert($rows, $uniqueBy, $update);
     }
 
     public async function upsertRowsForQuery(
@@ -609,11 +625,11 @@ class DbtMoVideo extends \Illuminate\Database\Eloquent\Model<DbtMoVideoFields, D
         DbtMoCommentCommentableInsert $child,
     ): Awaitable<int> {
         return DbtMoComment::insert(
-            $this->getConnection(),
             DbtMoComment::withCommentable(
                 $child,
                 new DbtMoCommentCommentableVideo($this),
             ),
+            $this->getConnection(),
         );
     }
 

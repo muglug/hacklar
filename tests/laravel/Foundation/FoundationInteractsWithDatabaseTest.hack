@@ -65,7 +65,7 @@ final class FoundationModelAssertionsCase extends DatabaseApplicationTestCase {
     ): Awaitable<void> {
         await $this->artisan('migrate')->run();
         $db = $this->getConnection();
-        await \App\Models\RelUser::create($db, self::user());
+        await \App\Models\RelUser::create(self::user(), $db);
 
         await $this->assertModelExists(
             new \App\Models\RelUser($db, self::user()),
@@ -98,7 +98,7 @@ final class FoundationModelAssertionsCase extends DatabaseApplicationTestCase {
     ): Awaitable<void> {
         await $this->artisan('migrate')->run();
         $db = $this->getConnection();
-        await \App\Models\RelUser::create($db, self::user());
+        await \App\Models\RelUser::create(self::user(), $db);
 
         await self::assertThrowsAsync(
             \HackCompat\Testing\AssertionFailedError::class,

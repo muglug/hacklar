@@ -16,7 +16,7 @@ use type Hacklar\Test\Laravel\TestCase;
 final class EloquentMorphCountLazyEagerLoadingTest extends TestCase {
     public async function testLazyEagerLoading(): Awaitable<void> {
         $db = await integration_database();
-        $post = await Models\DbtMoPost::create($db, shape());
+        $post = await Models\DbtMoPost::create(shape(), $db);
         await (new Models\DbtMoLike($db))->post()->associate($post)->save();
         await (new Models\DbtMoLike($db))->post()->associate($post)->save();
         await (new Models\DbtMoComment($db))->commentableRelation()

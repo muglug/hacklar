@@ -94,11 +94,11 @@ final class EloquentMorphToGlobalScopesTest extends TestCase {
 
     private static async function seed(): Awaitable<Connection> {
         $db = await integration_database();
-        $post = await Models\DbtMoUser::create($db, shape());
+        $post = await Models\DbtMoUser::create(shape(), $db);
         await (new Models\DbtMoAction($db))->targetRelation()
             ->associate(new Models\DbtMoActionTargetUser($post))
             ->save();
-        $post = await Models\DbtMoUser::create($db, shape());
+        $post = await Models\DbtMoUser::create(shape(), $db);
         await $post->delete();
         await (new Models\DbtMoAction($db))->targetRelation()
             ->associate(new Models\DbtMoActionTargetUser($post))

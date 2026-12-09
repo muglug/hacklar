@@ -60,15 +60,18 @@ final class EloquentModelLoadMissingTest extends TestCase {
 
     private static async function seed(): Awaitable<Connection> {
         $db = await integration_database();
-        await Models\DbtLmPost::create($db, shape());
-        await Models\DbtLmComment::create($db, shape(
-            'parent_id' => null,
-            'post_id' => 1,
-            'content' => 'Hello <u:1> <u:2>',
-        ));
+        await Models\DbtLmPost::create(shape(), $db);
         await Models\DbtLmComment::create(
+            shape(
+                'parent_id' => null,
+                'post_id' => 1,
+                'content' => 'Hello <u:1> <u:2>',
+            ),
             $db,
+        );
+        await Models\DbtLmComment::create(
             shape('parent_id' => 1, 'post_id' => 1),
+            $db,
         );
         await (await Models\DbtLmPost::query($db)->firstOrFail())
             ->update(shape('first_comment_id' => 1));

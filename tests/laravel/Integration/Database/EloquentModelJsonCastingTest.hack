@@ -22,10 +22,13 @@ use type Hacklar\Test\Laravel\TestCase;
 final class EloquentModelJsonCastingTest extends TestCase {
     public async function testStringsAreCastable(): Awaitable<void> {
         $db = await integration_database();
-        $object = await JsonCast::create($db, shape(
-            'basic_string_as_json_field' => self::json('this is a string'),
-            'json_string_as_json_field' => self::json('{"key1":"value1"}'),
-        ));
+        $object = await JsonCast::create(
+            shape(
+                'basic_string_as_json_field' => self::json('this is a string'),
+                'json_string_as_json_field' => self::json('{"key1":"value1"}'),
+            ),
+            $db,
+        );
 
         $array = $object->toArray();
         self::assertSame(
@@ -40,9 +43,12 @@ final class EloquentModelJsonCastingTest extends TestCase {
 
     public async function testArraysAreCastable(): Awaitable<void> {
         $db = await integration_database();
-        $object = await JsonCast::create($db, shape(
-            'array_as_json_field' => self::json(dict['key1' => 'value1']),
-        ));
+        $object = await JsonCast::create(
+            shape(
+                'array_as_json_field' => self::json(dict['key1' => 'value1']),
+            ),
+            $db,
+        );
 
         self::assertSame(
             dict['key1' => 'value1'],
@@ -52,9 +58,12 @@ final class EloquentModelJsonCastingTest extends TestCase {
 
     public async function testObjectsAreCastable(): Awaitable<void> {
         $db = await integration_database();
-        $user = await JsonCast::create($db, shape(
-            'object_as_json_field' => self::json(dict['key1' => 'value1']),
-        ));
+        $user = await JsonCast::create(
+            shape(
+                'object_as_json_field' => self::json(dict['key1' => 'value1']),
+            ),
+            $db,
+        );
 
         $object = $user->toArray()['object_as_json_field'] ?? null;
         self::assertTrue($object is \stdClass);
@@ -66,9 +75,13 @@ final class EloquentModelJsonCastingTest extends TestCase {
 
     public async function testCollectionsAreCastable(): Awaitable<void> {
         $db = await integration_database();
-        $user = await JsonCast::create($db, shape(
-            'collection_as_json_field' => self::json(dict['key1' => 'value1']),
-        ));
+        $user = await JsonCast::create(
+            shape(
+                'collection_as_json_field' =>
+                    self::json(dict['key1' => 'value1']),
+            ),
+            $db,
+        );
 
         self::assertSame(
             dict['key1' => 'value1'],

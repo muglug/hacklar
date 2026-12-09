@@ -22,7 +22,7 @@ final class EloquentMorphManyTest extends TestCase {
     ): Awaitable<void> {
         $db = await integration_database();
         $created =
-            await Models\DbtMoPost::create($db, shape('title' => 'Random'));
+            await Models\DbtMoPost::create(shape('title' => 'Random'), $db);
         $post = await Models\DbtMoPost::query($db)
             ->withCount(Models\DbtMoPostRelations::comments)
             ->findOrFail($created->id);
@@ -38,7 +38,7 @@ final class EloquentMorphManyTest extends TestCase {
     public async function test_self_referencing_existence_query(
     ): Awaitable<void> {
         $db = await integration_database();
-        $post = await Models\DbtMoPost::create($db, shape('title' => 'foo'));
+        $post = await Models\DbtMoPost::create(shape('title' => 'foo'), $db);
         $comment = (new Models\DbtMoComment($db, shape('name' => 'foo')))
             ->commentableRelation()
             ->associate(new Models\DbtMoCommentCommentablePost($post));
@@ -58,8 +58,8 @@ final class EloquentMorphManyTest extends TestCase {
     public async function testCanMorphOne(): Awaitable<void> {
         $db = await integration_database();
         $post = await Models\DbtMoPost::create(
-            $db,
             shape('title' => 'Your favorite book by C.S. Lewis'),
+            $db,
         );
         $oldestComment = await self::comment(
             $post,

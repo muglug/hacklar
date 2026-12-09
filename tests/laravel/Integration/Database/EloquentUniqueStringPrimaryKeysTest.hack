@@ -24,12 +24,12 @@ final class EloquentUniqueStringPrimaryKeysTest extends TestCase {
     public async function testModelWithUuidPrimaryKeyCanBeCreated(
     ): Awaitable<void> {
         $db = await eloquent_database();
-        $item = await UuidItemWithUniqueName::create($db, shape('name' => ''));
+        $item = await UuidItemWithUniqueName::create(shape('name' => ''), $db);
         self::assertTrue(Str::isUuid($item->id));
         self::assertTrue(Str::isUuid($item->name));
         self::assertSame(
             $item->id,
-            (await Models\EleUuidItem::findOrFail($db, $item->id))->id,
+            (await Models\EleUuidItem::findOrFail($item->id, $db))->id,
         );
     }
 
@@ -37,7 +37,7 @@ final class EloquentUniqueStringPrimaryKeysTest extends TestCase {
     ): Awaitable<void> {
         $db = await eloquent_database();
         $item =
-            await Models\EleOrderedUuidItem::create($db, shape('name' => 'a'));
+            await Models\EleOrderedUuidItem::create(shape('name' => 'a'), $db);
         self::assertTrue(Str::isUuid($item->id));
         self::assertSame('string', $item->getKeyType());
         self::assertFalse($item->getIncrementing());
@@ -46,7 +46,7 @@ final class EloquentUniqueStringPrimaryKeysTest extends TestCase {
     public async function testModelWithUlidPrimaryKeyCanBeCreated(
     ): Awaitable<void> {
         $db = await eloquent_database();
-        $item = await Models\EleUlidItem::create($db, shape('name' => 'a'));
+        $item = await Models\EleUlidItem::create(shape('name' => 'a'), $db);
         self::assertTrue(Str::isUlid($item->id));
         self::assertSame($item->id, Str::lower($item->id));
     }
@@ -72,8 +72,8 @@ final class EloquentUniqueStringPrimaryKeysTest extends TestCase {
         $db = await eloquent_database();
         $id = Str::uuid7();
         $item = await Models\EleUuidItem::create(
-            $db,
             shape('id' => $id, 'name' => 'a'),
+            $db,
         );
         self::assertSame($id, $item->id);
     }

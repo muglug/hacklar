@@ -18,10 +18,13 @@ use type Hacklar\Test\Laravel\TestCase;
 final class QueryingWithEnumsTest extends TestCase {
     public async function testCanQueryWithEnums(): Awaitable<void> {
         $db = await integration_database();
-        await Models\DbtQeEnumCast::insert($db, shape(
-            'string_status' => 'pending',
-            'integer_status' => 1,
-        ));
+        await Models\DbtQeEnumCast::insert(
+            shape(
+                'string_status' => 'pending',
+                'integer_status' => 1,
+            ),
+            $db,
+        );
 
         $record = await Models\DbtQeEnumCast::query($db)
             ->where(#string_status, QeStringStatus::pending)
@@ -42,10 +45,13 @@ final class QueryingWithEnumsTest extends TestCase {
 
     public async function testCanInsertWithEnums(): Awaitable<void> {
         $db = await integration_database();
-        await Models\DbtQeEnumCast::insert($db, shape(
-            'string_status' => QeStringStatus::pending,
-            'integer_status' => QeIntegerStatus::pending,
-        ));
+        await Models\DbtQeEnumCast::insert(
+            shape(
+                'string_status' => QeStringStatus::pending,
+                'integer_status' => QeIntegerStatus::pending,
+            ),
+            $db,
+        );
 
         $record = await Models\DbtQeEnumCast::query($db)
             ->where(#string_status, QeStringStatus::pending)

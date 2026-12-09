@@ -46,7 +46,7 @@ final class EloquentModelCustomEventsTest extends TestCase {
 
         DbtCustomEventModel::flushEventListeners();
 
-        await DbtCustomEventModel::create($db, shape());
+        await DbtCustomEventModel::create(shape(), $db);
 
         self::assertFalse(self::$firedEvent);
     }
@@ -55,7 +55,7 @@ final class EloquentModelCustomEventsTest extends TestCase {
         $db = await integration_database();
         self::$firedEvent = false;
 
-        await DbtCustomEventModel::create($db, shape());
+        await DbtCustomEventModel::create(shape(), $db);
 
         self::assertTrue(self::$firedEvent);
     }

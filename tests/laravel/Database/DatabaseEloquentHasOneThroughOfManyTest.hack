@@ -39,8 +39,8 @@ final class DatabaseEloquentHasOneThroughOfManyTest extends TestCase {
     ): Awaitable<(Connection, Models\RelPosition)> {
         $db = await relation_database();
         $position = await Models\RelPosition::create(
-            $db,
             shape('id' => 1, 'name' => 'President'),
+            $db,
         );
         $first = await self::user($db, 1, 1);
         $last = await self::user($db, 2, 1);
@@ -54,12 +54,15 @@ final class DatabaseEloquentHasOneThroughOfManyTest extends TestCase {
         int $id,
         int $position,
     ): Awaitable<Models\RelUser> {
-        return Models\RelUser::create($db, shape(
-            'id' => $id,
-            'email' => 'user'.$id.'@example.com',
-            'country_id' => 0,
-            'position_id' => $position,
-        ));
+        return Models\RelUser::create(
+            shape(
+                'id' => $id,
+                'email' => 'user'.$id.'@example.com',
+                'country_id' => 0,
+                'position_id' => $position,
+            ),
+            $db,
+        );
     }
 
     public async function testItGetsCorrectResults(): Awaitable<void> {
@@ -104,8 +107,8 @@ final class DatabaseEloquentHasOneThroughOfManyTest extends TestCase {
     public async function testItEagerLoadsCorrectModels(): Awaitable<void> {
         list($db, $position) = await self::seed();
         $other = await Models\RelPosition::create(
-            $db,
             shape('id' => 2, 'name' => 'Engineer'),
+            $db,
         );
         $user = await self::user($db, 3, 2);
         await $user->contract()->create(shape('id' => 3, 'title' => 'c'));
@@ -176,8 +179,8 @@ final class DatabaseEloquentHasOneThroughOfManyTest extends TestCase {
     public async function testIsMethodComparesTheFarParent(): Awaitable<void> {
         list($db, $position) = await self::seed();
         $other = await Models\RelPosition::create(
-            $db,
             shape('id' => 2, 'name' => 'Engineer'),
+            $db,
         );
         $user = await self::user($db, 3, 2);
         $otherContract = await $user->contract()

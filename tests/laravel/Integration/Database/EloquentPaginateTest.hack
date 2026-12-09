@@ -22,8 +22,8 @@ final class EloquentPaginateTest extends TestCase {
         $db = await integration_database();
         for ($i = 1; $i <= 50; $i++) {
             await Models\DbtPaginatePost::create(
-                $db,
                 shape('title' => 'Title '.$i),
+                $db,
             );
         }
 
@@ -74,11 +74,11 @@ final class EloquentPaginateTest extends TestCase {
     ): Awaitable<void> {
         $db = await integration_database();
         for ($i = 1; $i <= 5; $i++) {
-            $user = await Models\DbtPaginateUser::create($db, shape());
+            $user = await Models\DbtPaginateUser::create(shape(), $db);
             for ($j = 1; $j <= 10; $j++) {
                 await Models\DbtPaginatePost::create(
-                    $db,
                     shape('title' => 'Title '.$i, 'user_id' => $user->id),
+                    $db,
                 );
             }
         }
@@ -99,12 +99,12 @@ final class EloquentPaginateTest extends TestCase {
         $db = await integration_database();
         for ($i = 1; $i <= 3; $i++) {
             await Models\DbtPaginatePost::create(
-                $db,
                 shape('title' => 'Hello world'),
+                $db,
             );
             await Models\DbtPaginatePost::create(
-                $db,
                 shape('title' => 'Goodbye world'),
+                $db,
             );
         }
         return $db;

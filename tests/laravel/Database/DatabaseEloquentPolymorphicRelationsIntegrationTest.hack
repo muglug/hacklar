@@ -22,8 +22,8 @@ final class DatabaseEloquentPolymorphicRelationsIntegrationTest
         $db = await relation_database();
         $post = await self::post($db, 1);
         $image = await Models\RelImage::create(
-            $db,
             shape('id' => 1, 'name' => 'image'),
+            $db,
         );
         $tag = await self::tag($db, 1);
         $tag2 = await self::tag($db, 2);
@@ -102,8 +102,8 @@ final class DatabaseEloquentPolymorphicRelationsIntegrationTest
         $db = await relation_database();
         $post = await self::post($db, 1);
         $image = await Models\RelImage::create(
-            $db,
             shape('id' => 1, 'name' => 'image'),
+            $db,
         );
         await self::tag($db, 1);
         await $post->morphTags()->attach($db, keyset[1]);
@@ -118,7 +118,7 @@ final class DatabaseEloquentPolymorphicRelationsIntegrationTest
         );
         self::assertSame('post', $relation->getMorphClass());
         self::assertFalse($relation->getInverse());
-        $inverse = (await Models\RelTag::find($db, 1))?->taggedImages();
+        $inverse = (await Models\RelTag::find(1, $db))?->taggedImages();
         self::assertTrue($inverse?->getInverse() ?? false);
         self::assertSame('image', $inverse?->getMorphClass());
 
@@ -136,8 +136,8 @@ final class DatabaseEloquentPolymorphicRelationsIntegrationTest
         int $id,
     ): Awaitable<Models\RelPost> {
         return await Models\RelPost::create(
-            $db,
             shape('id' => $id, 'user_id' => 1, 'title' => 'Post '.$id),
+            $db,
         );
     }
 
@@ -146,8 +146,8 @@ final class DatabaseEloquentPolymorphicRelationsIntegrationTest
         int $id,
     ): Awaitable<Models\RelTag> {
         return await Models\RelTag::create(
-            $db,
             shape('id' => $id, 'name' => 'tag'.$id),
+            $db,
         );
     }
 }

@@ -10,10 +10,10 @@ use type Illuminate\Database\Connection;
  */
 async function morph_comments_database(): Awaitable<Connection> {
     $db = await integration_database();
-    $user = await Models\DbtMoUser::create($db, shape());
+    $user = await Models\DbtMoUser::create(shape(), $db);
     $post = new Models\DbtMoPost($db);
     await $post->user()->associate($user)->save();
-    $video = await Models\DbtMoVideo::create($db, shape());
+    $video = await Models\DbtMoVideo::create(shape(), $db);
     await (new Models\DbtMoComment($db))->commentableRelation()
         ->associate(new Models\DbtMoCommentCommentablePost($post))
         ->save();

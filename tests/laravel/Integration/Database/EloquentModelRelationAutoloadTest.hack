@@ -85,18 +85,24 @@ final class EloquentModelRelationAutoloadTest extends TestCase {
     private static async function seed(): Awaitable<Connection> {
         $db = await relation_database();
         foreach (vec[1, 2] as $id)
-            await Models\RelUser::create($db, shape(
-                'id' => $id,
-                'email' => 'user'.$id.'@example.com',
-                'country_id' => 0,
-                'position_id' => 0,
-            ));
+            await Models\RelUser::create(
+                shape(
+                    'id' => $id,
+                    'email' => 'user'.$id.'@example.com',
+                    'country_id' => 0,
+                    'position_id' => 0,
+                ),
+                $db,
+            );
         foreach (vec[tuple(1, 1), tuple(2, 1), tuple(3, 2)] as list($id, $user))
-            await Models\RelPost::create($db, shape(
-                'id' => $id,
-                'user_id' => $user,
-                'title' => 'Post '.$id,
-            ));
+            await Models\RelPost::create(
+                shape(
+                    'id' => $id,
+                    'user_id' => $user,
+                    'title' => 'Post '.$id,
+                ),
+                $db,
+            );
         return $db;
     }
 }

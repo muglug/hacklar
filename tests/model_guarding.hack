@@ -23,12 +23,15 @@ async function model_guarding_tests(): Awaitable<void> {
             $db,
             \App\migrations(),
         );
-        $user = await GuardedUser::create($db, shape(
-            'id' => 1,
-            'name' => 'Original',
-            'email' => 'user@example.org',
-            'score' => 100,
-        ));
+        $user = await GuardedUser::create(
+            shape(
+                'id' => 1,
+                'name' => 'Original',
+                'email' => 'user@example.org',
+                'score' => 100,
+            ),
+            $db,
+        );
         invariant(
             $user->getAttribute(#score) === 0,
             'Create applies the allowlist',

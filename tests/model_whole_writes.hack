@@ -49,7 +49,7 @@ async function model_whole_write_tests(): Awaitable<void> {
         ));
 
         $db = new Hacklar\ReadWriteConnection($primary, $replica, false);
-        $user = (await WholeWriteUser::find($db, 1)) as WholeWriteUser;
+        $user = (await WholeWriteUser::find(1, $db)) as WholeWriteUser;
         $alias = $user;
         $identity = \spl_object_hash($user);
         invariant(
@@ -91,8 +91,8 @@ async function model_whole_write_tests(): Awaitable<void> {
             'Direct property writes are visible through typed attribute reads and dirty tracking',
         );
         $saved = await $user->save();
-        $stored = await Models\Users::findRow($primary, 1);
-        $relocated = await Models\Users::findRow($primary, 2);
+        $stored = await Models\Users::findRow(1, $primary);
+        $relocated = await Models\Users::findRow(2, $primary);
         invariant(
             $saved &&
                 $stored is nonnull &&
@@ -108,7 +108,7 @@ async function model_whole_write_tests(): Awaitable<void> {
         $alias->score = 90;
         $user->clock->advance(60);
         $partial = await $user->update(shape('name' => 'Partial'));
-        $partialRow = await Models\Users::findRow($primary, 1);
+        $partialRow = await Models\Users::findRow(1, $primary);
         invariant(
             $partial &&
                 $partialRow is nonnull &&
@@ -125,7 +125,7 @@ async function model_whole_write_tests(): Awaitable<void> {
 
         $user->clock->advance(60);
         $saved = await $user->save();
-        $final = await Models\Users::findRow($primary, 1);
+        $final = await Models\Users::findRow(1, $primary);
         invariant(
             $saved &&
                 $final is nonnull &&

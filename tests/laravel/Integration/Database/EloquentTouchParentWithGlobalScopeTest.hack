@@ -23,8 +23,8 @@ final class EloquentTouchParentWithGlobalScopeTest extends TestCase {
             },
         );
         $post = await Models\DbtTouchPost::create(
-            $db,
             shape('title' => 'x', 'updated_at' => '2016-10-10 10:10:10'),
+            $db,
         );
 
         self::assertSame(
