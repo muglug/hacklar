@@ -1280,7 +1280,14 @@ def render(path):
             related_key = f"$item->getAttribute(#{foreign})" + (f" as {key_type}" if nullable_foreign else "")
             if morph:
                 many = mode == "morph_many"
-                relation_labels.append((method, target_cls, local, many, "morphResults", foreign, filter_query, None))
+                existence = filter_query
+                if mode == "morph_one" and "order_by" in relation:
+                    # Laravel's morphOne()->ofMany(): existence and aggregates see only
+                    # each parent's winning child of this morph type.
+                    existence += (f"->whereOneOfMany({target_cls}Fields::{foreign}, #{order_key}, "
+                                  f"Hacklar\\Direction::{direction.upper()}, null, null, "
+                                  f"Hacklar\\Sql::compare('{kind}', Hacklar\\Comparison::EQ, '{alias}'))")
+                relation_labels.append((method, target_cls, local, many, "morphResults", foreign, existence, None))
                 family = target_cls + camel(inverse)
                 variant = family + camel(alias)
                 writable = not target_options.get("skip_insert", False)

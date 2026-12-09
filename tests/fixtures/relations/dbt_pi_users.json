@@ -1,0 +1,7 @@
+{
+  "class_name": "DbtPiUser",
+  "unguarded": true,
+  "has_many": {
+    "posts": {"table": "dbt_pi_posts", "local": "id", "foreign": "user_id"}
+  }
+}

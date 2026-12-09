@@ -1,0 +1,7 @@
+{
+  "class_name": "DbtPiLike",
+  "unguarded": true,
+  "morph_to": {
+    "likeable": {"type": "likeable_type", "key": "likeable_id", "targets": {"post": "dbt_pi_posts", "comment": "dbt_pi_comments"}}
+  }
+}

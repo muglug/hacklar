@@ -175,10 +175,31 @@ function integration_tables(): vec<Sql> {
             'CREATE TABLE dbt_one (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT)',
         ),
         Sql::raw(
+            'CREATE TABLE dbt_oom_comments (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, commentable_type VARCHAR(255) NULL, commentable_id INTEGER NULL, score INTEGER NOT NULL DEFAULT 0)',
+        ),
+        Sql::raw(
+            'CREATE TABLE dbt_oom_products (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT)',
+        ),
+        Sql::raw(
+            'CREATE TABLE dbt_oom_states (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, stateful_type VARCHAR(255) NOT NULL, stateful_id INTEGER NOT NULL, state VARCHAR(255) NOT NULL, type VARCHAR(255) NULL)',
+        ),
+        Sql::raw(
             'CREATE TABLE dbt_paginate_posts (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, title VARCHAR(255) NULL, user_id INTEGER NOT NULL DEFAULT 0, created_at DATETIME NULL, updated_at DATETIME NULL)',
         ),
         Sql::raw(
             'CREATE TABLE dbt_paginate_users (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, created_at DATETIME NULL, updated_at DATETIME NULL)',
+        ),
+        Sql::raw(
+            'CREATE TABLE dbt_pi_comments (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, commentable_id INTEGER NOT NULL, commentable_type VARCHAR(255) NOT NULL, user_id INTEGER NOT NULL, body TEXT NOT NULL, created_at DATETIME NULL, updated_at DATETIME NULL)',
+        ),
+        Sql::raw(
+            'CREATE TABLE dbt_pi_likes (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, likeable_id INTEGER NOT NULL, likeable_type VARCHAR(255) NOT NULL, created_at DATETIME NULL, updated_at DATETIME NULL)',
+        ),
+        Sql::raw(
+            'CREATE TABLE dbt_pi_posts (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, title VARCHAR(255) NOT NULL, body TEXT NOT NULL, created_at DATETIME NULL, updated_at DATETIME NULL)',
+        ),
+        Sql::raw(
+            'CREATE TABLE dbt_pi_users (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, email VARCHAR(255) NOT NULL UNIQUE, created_at DATETIME NULL, updated_at DATETIME NULL)',
         ),
         Sql::raw(
             'CREATE TABLE dbt_post_posts (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, foreign_id BIGINT NOT NULL, related_id BIGINT NOT NULL)',

@@ -1,0 +1,15 @@
+{
+  "class_name": "DbtOomComment",
+  "timestamps": false,
+  "unguarded": true,
+  "morph_to": {
+    "commentable": {"type": "commentable_type", "key": "commentable_id", "targets": {"comment": "dbt_oom_comments"}}
+  },
+  "morph_many": {
+    "replies": {"table": "dbt_oom_comments", "relation": "commentable", "alias": "comment"}
+  },
+  "morph_one": {
+    "latestReply": {"table": "dbt_oom_comments", "relation": "commentable", "alias": "comment", "order_by": "id", "direction": "desc"},
+    "topReply": {"table": "dbt_oom_comments", "relation": "commentable", "alias": "comment", "order_by": "score", "direction": "desc"}
+  }
+}
