@@ -1,0 +1,3 @@
+CREATE TABLE dbt_th_other_commentables (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT
+);

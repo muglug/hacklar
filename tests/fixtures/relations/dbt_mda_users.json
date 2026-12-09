@@ -1,0 +1,3 @@
+{"class_name": "DbtMdaUser", "timestamps": false, "unguarded": true,
+  "has_many": {"posts": {"table": "dbt_mda_posts", "local": "id", "foreign": "user_id"}},
+  "has_one": {"avatar": {"table": "dbt_mda_avatars", "local": "id", "foreign": "user_id"}}}

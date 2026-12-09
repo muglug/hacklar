@@ -452,6 +452,10 @@ final class DB extends Facade {
         return \Hacklar\ReadWriteConnection::read($db, $sql, $useWritePdo);
     }
 
+    public static function reader(): ?\Illuminate\Database\Connection {
+        return static::getFacadeRoot()->connection()->reader();
+    }
+
     public static function readsFromWriteConnection(): bool {
         return static::getFacadeRoot()->connection()
             ->writer()

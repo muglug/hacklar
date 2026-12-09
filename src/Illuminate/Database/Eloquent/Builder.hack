@@ -1397,6 +1397,34 @@ abstract class Builder<TFields, TModel>
             await $builder->writeFields($builder->addUpdatedAtColumn($values));
     }
 
+    // Laravel's update(['column->path' => $value]): sets the JSON path in
+    // each matching row's document, with the update timestamp.
+    public async function updateJsonPath<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        vec<arraykey> $path,
+        \Hacklar\JsonScalar $value,
+    ): Awaitable<int> {
+        $name = $this->column($key)->name();
+        invariant(
+            C\contains(static::UPDATE_FIELDS, $name) &&
+                !C\contains_key(static::ENCRYPTED, $name),
+            'A JSON path update requires a writable unencrypted column',
+        );
+        $builder = $this->applyScopes();
+        $field = Sql::identifier($name);
+        return await $builder->writeFields(
+            $builder->addUpdatedAtColumn(dict[]),
+            null,
+            vec[
+                $field->then(Sql::raw(' = '))
+                    ->then(
+                        $builder->getGrammar()
+                            ->compileJsonSet($field, $path, $value),
+                    ),
+            ],
+        );
+    }
+
     public async function compareAndUpdateColumn<T as \HackCompat\Scalar>(
         MemberOf<TFields, \Hacklar\Column<T>> $column,
         string $identifier,
@@ -1435,14 +1463,17 @@ abstract class Builder<TFields, TModel>
     private async function writeFields(
         dict<string, \HackCompat\Scalar> $values,
         ?Sql $expected = null,
+        vec<Sql> $assignments = vec[],
     ): Awaitable<int> {
         $predicate = $this->writePredicate();
         if ($expected is nonnull)
             $predicate = Sql::allOf(vec[$predicate, $expected]);
+        if (!C\is_empty($values))
+            $assignments[] = \Hacklar\Writes::assignments($values);
         $sql = \Hacklar\Sql::raw('UPDATE ')
             ->then(\Hacklar\Sql::identifier(static::TABLE))
             ->then(\Hacklar\Sql::raw(' SET '))
-            ->then(\Hacklar\Writes::assignments($values))
+            ->then(\Hacklar\Sql::join($assignments, \Hacklar\Sql::raw(', ')))
             ->then(\Hacklar\Sql::raw(' WHERE '))
             ->then($predicate);
         $r = await $this->db->execute($sql);

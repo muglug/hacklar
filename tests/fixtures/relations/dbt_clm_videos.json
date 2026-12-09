@@ -1,0 +1,2 @@
+{"class_name": "DbtClmVideo", "timestamps": false, "unguarded": true,
+  "morph_many": {"images": {"table": "dbt_clm_images", "relation": "imageable", "alias": "video"}}}

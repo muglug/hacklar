@@ -12,6 +12,17 @@ class ConnectionScope implements \Hacklar\Executor {
         $this->queue = new \Hacklar\SerialQueue();
     }
 
+    // Runs after each statement with its elapsed milliseconds, as
+    // Illuminate\Database\Connection logs a query and fires QueryExecuted.
+    protected ?(function(\Hacklar\Sql, float): Awaitable<void>) $executed =
+        null;
+
+    public function onExecuted(
+        ?(function(\Hacklar\Sql, float): Awaitable<void>) $callback,
+    ): void {
+        $this->executed = $callback;
+    }
+
     public function mapErrorsWith(
         ?(function(\Hacklar\Sql, \Throwable): \Throwable) $mapper,
     ): this {
@@ -22,10 +33,38 @@ class ConnectionScope implements \Hacklar\Executor {
         return $this->driver->dialect();
     }
 
+    // $observe false skips the onExecuted callback, for a connection that
+    // logs the statement itself.
     public function execute(
         \Hacklar\Sql $sql,
+        bool $observe = true,
     ): Awaitable<\HackCompat\QueryResult> {
         invariant($this->active, 'Connection scope has finished');
+        return $this->observed($sql, $observe);
+    }
+
+    private async function observed(
+        \Hacklar\Sql $sql,
+        bool $observe,
+    ): Awaitable<\HackCompat\QueryResult> {
+        $started = (float)\microtime(true);
+        $result = await $this->runStatement($sql);
+        $executed = $observe ? $this->executed : null;
+        // Outside the queue, so a listener's own queries can join the scope.
+        if ($executed is nonnull)
+            await $executed(
+                $sql,
+                \HH\Lib\Math\round(
+                    ((float)\microtime(true) - $started) * 1000.0,
+                    2,
+                ),
+            );
+        return $result;
+    }
+
+    private function runStatement(
+        \Hacklar\Sql $sql,
+    ): Awaitable<\HackCompat\QueryResult> {
         return $this->queue->run(async () ==> {
             try {
                 $driver = $this->driver;

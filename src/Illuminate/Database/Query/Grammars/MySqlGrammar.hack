@@ -98,6 +98,7 @@ class MySqlGrammar extends Grammar {
         vec<Sql> $columns,
         string $value,
         bool $booleanMode,
+        bool $expanded = false,
     ): Sql {
         return Sql::raw('MATCH (')
             ->then(Sql::join($columns, Sql::raw(', ')))
@@ -106,7 +107,13 @@ class MySqlGrammar extends Grammar {
             ->then(
                 $booleanMode
                     ? Sql::raw(' IN BOOLEAN MODE)')
-                    : Sql::raw(' IN NATURAL LANGUAGE MODE)'),
+                    : (
+                        $expanded
+                            ? Sql::raw(
+                                ' IN NATURAL LANGUAGE MODE WITH QUERY EXPANSION)',
+                            )
+                            : Sql::raw(' IN NATURAL LANGUAGE MODE)')
+                    ),
             );
     }
 

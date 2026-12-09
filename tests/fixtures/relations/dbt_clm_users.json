@@ -1,0 +1,2 @@
+{"class_name": "DbtClmUser", "timestamps": false, "unguarded": true,
+  "has_many": {"posts": {"table": "dbt_clm_posts", "local": "id", "foreign": "user_id"}}}

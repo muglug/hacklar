@@ -1,6 +1,6 @@
 namespace Illuminate\Database\Eloquent\Relations;
 
-use namespace HH\Lib\{C, Vec};
+use namespace HH\Lib\{C, Dict, Vec};
 use type Illuminate\Database\Eloquent\{Builder, Model};
 use type Hacklar\{Column, Comparison, ModelEventContext, Sql};
 
@@ -232,9 +232,20 @@ abstract class HasOneOrMany<
         return $model;
     }
 
+    // Points the model at the parent and gives it the withAttributes()
+    // values of the relation's query that it has not set, as Laravel's does.
     protected function setForeignAttributesForCreate(TModel $model): void {
         $this->requireParentKey();
         ($this->associate)($model);
+        $this->applyPendingAttributes($model);
+    }
+
+    private function applyPendingAttributes(TModel $model): TModel {
+        $pending = $this->query->getPendingAttributes();
+        if (C\is_empty($pending) || !$model is Model<_, _, _, _>)
+            return $model;
+        $model->setRawAttributes(Dict\merge($pending, $model->getAttributes()));
+        return $model;
     }
 
     private function requireParentKey(): void {
@@ -251,7 +262,9 @@ abstract class HasOneOrMany<
             throw new \LogicException(
                 'This relation does not support creating models',
             );
-        return $this->applyInverseRelationToModel($new($attributes));
+        return $this->applyInverseRelationToModel(
+            $this->applyPendingAttributes($new($attributes)),
+        );
     }
 
     public function makeMany(vec<TCreate> $records): vec<TModel> {

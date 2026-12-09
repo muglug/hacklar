@@ -1,0 +1,6 @@
+CREATE TABLE dbt_clm_images (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  imageable_type VARCHAR(255) NOT NULL,
+  imageable_id INTEGER NOT NULL,
+  name VARCHAR(255) NOT NULL
+);

@@ -1014,7 +1014,11 @@ async function query_builder_round_two(Hacklar\Executor $db): Awaitable<void> {
             'whereBinary',
         );
         $search = $p()->whereFullText(vec[Models\PostsFields::title], 'Tagged')
-            ->orWhereFullText(vec[Models\PostsFields::title], '+Other', true)
+            ->orWhereFullText(
+                vec[Models\PostsFields::title],
+                '+Other',
+                shape('mode' => 'boolean'),
+            )
             ->toSql()
             ->text();
         invariant(

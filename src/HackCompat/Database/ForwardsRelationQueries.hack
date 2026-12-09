@@ -570,6 +570,10 @@ trait ForwardsRelationQueries<
         return $this->getQuery()->getRelation<TRelation>($name);
     }
 
+    public function getWhereCondition(): ?\Hacklar\Sql {
+        return $this->getQuery()->getWhereCondition();
+    }
+
     public function groupBy<T>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
     ): this {
@@ -1310,9 +1314,9 @@ trait ForwardsRelationQueries<
     public function orWhereFullText(
         vec<\HH\MemberOf<TFields, \Hacklar\NamedColumn>> $columns,
         string $value,
-        bool $booleanMode = false,
+        \Illuminate\Database\Query\FullTextOptions $options = shape(),
     ): this {
-        $this->getQuery()->orWhereFullText($columns, $value, $booleanMode);
+        $this->getQuery()->orWhereFullText($columns, $value, $options);
         return $this;
     }
 
@@ -2117,6 +2121,14 @@ trait ForwardsRelationQueries<
         );
     }
 
+    public function updateJsonPath<T as ?string>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        vec<arraykey> $path,
+        \Hacklar\JsonScalar $value,
+    ): Awaitable<int> {
+        return $this->getQuery()->updateJsonPath<T>($key, $path, $value);
+    }
+
     public function updateOrCreate<TInsert, TUpdate>(
         TInsert $attributes,
         TUpdate $values,
@@ -2386,9 +2398,10 @@ trait ForwardsRelationQueries<
     public function whereFullText(
         vec<\HH\MemberOf<TFields, \Hacklar\NamedColumn>> $columns,
         string $value,
-        bool $booleanMode = false,
+        \Illuminate\Database\Query\FullTextOptions $options = shape(),
+        string $boolean = 'and',
     ): this {
-        $this->getQuery()->whereFullText($columns, $value, $booleanMode);
+        $this->getQuery()->whereFullText($columns, $value, $options, $boolean);
         return $this;
     }
 
@@ -2537,6 +2550,22 @@ trait ForwardsRelationQueries<
         return $this;
     }
 
+    public function whereJsonNotNull<T as ?string>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        vec<arraykey> $path,
+    ): this {
+        $this->getQuery()->whereJsonNotNull<T>($key, $path);
+        return $this;
+    }
+
+    public function whereJsonNull<T as ?string>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        vec<arraykey> $path,
+    ): this {
+        $this->getQuery()->whereJsonNull<T>($key, $path);
+        return $this;
+    }
+
     public function whereJsonOverlaps<T as ?string>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
         vec<arraykey> $path,
@@ -2544,6 +2573,16 @@ trait ForwardsRelationQueries<
         bool $present = true,
     ): this {
         $this->getQuery()->whereJsonOverlaps<T>($key, $path, $values, $present);
+        return $this;
+    }
+
+    public function whereJsonPath<T as ?string>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        vec<arraykey> $path,
+        \Hacklar\JsonScalar $value,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): this {
+        $this->getQuery()->whereJsonPath<T>($key, $path, $value, $operator);
         return $this;
     }
 

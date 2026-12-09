@@ -7,6 +7,9 @@ use type HH\EnumClass\Label;
 // when the query joins other tables, or a checked expression.
 type SelectColumn = shape(?'column' => string, ?'expression' => \Hacklar\Sql);
 
+// Laravel's whereFullText() options.
+type FullTextOptions = shape(?'mode' => string, ?'expanded' => bool);
+
 /**
  * Builds queries against one table. Columns are enum class labels on the
  * table's generated fields class, so the typechecker rejects unknown columns
@@ -101,6 +104,15 @@ abstract class Builder<TFields>
         if ($db is \Hacklar\ReadWriteConnection)
             return $db->writer()->getQueryGrammar();
         return Grammars\Grammar::for($db->dialect());
+    }
+
+    // The where clauses as one condition, or null when there are none, so
+    // a relation can apply another query's constraints to a table it
+    // selects from, as Laravel merges a query's wheres.
+    public function getWhereCondition(): ?\Hacklar\Sql {
+        return C\is_empty($this->clauses) && C\is_empty($this->disjuncts)
+            ? null
+            : $this->predicate();
     }
 
     protected function predicate(): \Hacklar\Sql {
@@ -242,6 +254,45 @@ abstract class Builder<TFields>
         );
     }
 
+    // Laravel's where('column->path', $operator, $value): the path is a
+    // vec of property names and array indexes.
+    public function whereJsonPath<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        vec<arraykey> $path,
+        \Hacklar\JsonScalar $value,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): this {
+        return $this->condition(
+            $this->getGrammar()->compileJsonComparison(
+                $this->document($key),
+                $path,
+                $operator,
+                $value,
+            ),
+        );
+    }
+
+    // Laravel's whereNull('column->path'): the path is missing or null.
+    public function whereJsonNull<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        vec<arraykey> $path,
+    ): this {
+        return $this->condition(
+            $this->getGrammar()->compileJsonNull($this->document($key), $path),
+        );
+    }
+
+    // Laravel's whereNotNull('column->path').
+    public function whereJsonNotNull<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        vec<arraykey> $path,
+    ): this {
+        return $this->condition(
+            $this->getGrammar()
+                ->compileJsonNull($this->document($key), $path, false),
+        );
+    }
+
     public function whereJsonIn<T as ?string>(
         Label<TFields, \Hacklar\Column<T>> $key,
         vec<arraykey> $path,
@@ -319,30 +370,42 @@ abstract class Builder<TFields>
 
     // MySQL MATCH ... AGAINST over FULLTEXT-indexed columns, given as enum
     // class members so columns of any text type can be listed together.
+    // Laravel's options array is a FullTextOptions shape: 'mode' =>
+    // 'boolean' searches in boolean mode and 'expanded' => true adds query
+    // expansion.
     public function whereFullText(
         vec<\HH\MemberOf<TFields, \Hacklar\NamedColumn>> $columns,
         string $value,
-        bool $booleanMode = false,
+        FullTextOptions $options = shape(),
+        string $boolean = 'and',
     ): this {
+        if ($boolean === 'or')
+            return $this->orGroup(
+                $q ==> $q->whereFullText($columns, $value, $options),
+            );
         invariant(!C\is_empty($columns), 'Full text search needs columns');
         $names = Vec\map(
             $columns,
             $column ==>
                 \Hacklar\Sql::column($this->tableName(), $column->name()),
         );
+        $booleanMode = ($options['mode'] ?? null) === 'boolean';
         return $this->condition(
-            $this->getGrammar()->whereFullText($names, $value, $booleanMode),
+            $this->getGrammar()->whereFullText(
+                $names,
+                $value,
+                $booleanMode,
+                !$booleanMode && ($options['expanded'] ?? false),
+            ),
         );
     }
 
     public function orWhereFullText(
         vec<\HH\MemberOf<TFields, \Hacklar\NamedColumn>> $columns,
         string $value,
-        bool $booleanMode = false,
+        FullTextOptions $options = shape(),
     ): this {
-        return $this->orGroup(
-            $q ==> $q->whereFullText($columns, $value, $booleanMode),
-        );
+        return $this->whereFullText($columns, $value, $options, 'or');
     }
 
     // MySQL's case- and padding-sensitive "= binary" comparison.

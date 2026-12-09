@@ -6,6 +6,7 @@ type QueryLogEntry = shape(
     'query' => string,
     'bindings' => vec<\HackCompat\Scalar>,
     'time' => float,
+    'readWriteType' => ?string,
 );
 type RawQueryLogEntry = shape('raw_query' => string, 'time' => float);
 type TransactionDurationHandler = (function(Connection, bool, float): void);
@@ -575,6 +576,18 @@ class Connection
         $tx->mapErrorsWith(
             ($sql, $error) ==> $this->toQueryException($sql, $error),
         );
+        // Statements inside the transaction are logged and fire
+        // QueryExecuted, as every Laravel query does.
+        $tx->onExecuted(async ($sql, $elapsed) ==> {
+            $this->logQuery($sql, $elapsed);
+            if ($this->events is nonnull)
+                await $this->event(new Events\QueryExecuted(
+                    $sql->text(),
+                    $sql->bindings(),
+                    $elapsed,
+                    $this,
+                ));
+        });
         return $tx;
     }
 
@@ -585,7 +598,7 @@ class Connection
     ): Awaitable<\HackCompat\QueryResult> {
         $pretended = $this->pretended;
         if ($pretended is nonnull) {
-            $pretended[] = self::entry($sql, 0.0);
+            $pretended[] = $this->entry($sql, 0.0);
             $this->pretended = $pretended;
             return shape('rows' => vec[], 'affected' => 0);
         }
@@ -636,7 +649,8 @@ class Connection
         $scope = \Hacklar\ConnectionContext::current($this->driver) ??
             $this->manualTransaction?->currentTransaction();
         try {
-            if ($scope is nonnull) return await $scope->execute($query);
+            // This connection logs the statement, so the scope does not.
+            if ($scope is nonnull) return await $scope->execute($query, false);
             $driver = $this->driver;
             return await $this->schedule(() ==> $driver->execute($query));
         } catch (\Throwable $error) {
@@ -740,14 +754,12 @@ class Connection
             $this->dialect() === \Hacklar\Dialect::MYSQL ? 'MySQL' : 'SQLite';
     }
 
-    private static function entry(
-        \Hacklar\Sql $sql,
-        float $time,
-    ): QueryLogEntry {
+    private function entry(\Hacklar\Sql $sql, float $time): QueryLogEntry {
         return shape(
             'query' => $sql->text(),
             'bindings' => $sql->bindings(),
             'time' => $time,
+            'readWriteType' => $this->latestReadWriteTypeUsed,
         );
     }
 
@@ -778,7 +790,8 @@ class Connection
                 $handler['handler']($this, $event);
             }
         }
-        if ($this->loggingQueries) $this->queryLog[] = self::entry($sql, $time);
+        if ($this->loggingQueries)
+            $this->queryLog[] = $this->entry($sql, $time);
     }
 
     // Laravel's listen(): the callback receives each QueryExecuted.
