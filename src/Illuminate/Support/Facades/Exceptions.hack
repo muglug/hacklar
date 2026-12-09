@@ -51,6 +51,9 @@ final class Exceptions extends Facade {
             $handler,
             $exceptions,
         );
+        // The handler sends every report to the fake, as Laravel's fake
+        // replaces the handler binding.
+        $handler?->setFake($fake);
         static::swapFake<
             \Illuminate\Support\Testing\Fakes\ExceptionHandlerFake,
         >($fake);

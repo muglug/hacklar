@@ -120,6 +120,11 @@ final class Application
         $this->instance<Application>($this);
         $this
             ->instance<\Illuminate\Contracts\Foundation\Application>($this);
+        // Laravel binds the ExceptionHandler contract; the handler is the
+        // application's errors property.
+        $this->instance<\Illuminate\Foundation\Exceptions\Handler>(
+            $this->errors,
+        );
         // As Laravel's FoundationServiceProvider does: Uri::route() and its
         // siblings resolve the URL generator, and this router, when called.
         \Illuminate\Support\Uri::setUrlGeneratorResolver(

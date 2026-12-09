@@ -45,7 +45,7 @@ final class Storage extends Facade {
         $disk ??= static::getFacadeRoot()->getDefaultDriver();
         $root = self::testingDiskRoot($disk);
         (new \Illuminate\Filesystem\Filesystem())->cleanDirectory($root);
-        return static::persistentFake($disk, $config, $root);
+        return self::fakeDisk($disk, $config, $root);
     }
 
     // Laravel's persistentFake($disk, $config): the same disk, kept between
@@ -53,11 +53,30 @@ final class Storage extends Facade {
     public static function persistentFake(
         ?string $disk = null,
         dict<string, mixed> $config = dict[],
-        ?string $root = null,
+    ): \Illuminate\Contracts\Filesystem\Filesystem {
+        $disk ??= static::getFacadeRoot()->getDefaultDriver();
+        return self::fakeDisk($disk, $config, self::testingDiskRoot($disk));
+    }
+
+    // Laravel's buildDiskConfiguration(): the configured disk's "throw"
+    // option (false when unset), then the given config, then the root.
+    private static function fakeDisk(
+        string $disk,
+        dict<string, mixed> $config,
+        string $root,
     ): \Illuminate\Contracts\Filesystem\Filesystem {
         $manager = static::getFacadeRoot();
-        $disk ??= $manager->getDefaultDriver();
-        $config['root'] ??= $root ?? self::testingDiskRoot($disk);
+        $app = static::getFacadeApplication();
+        $original =
+            $app is nonnull && $app->bound<\Illuminate\Config\Repository>()
+                ? $app->make<\Illuminate\Config\Repository>()
+                    ->get('filesystems.disks.'.$disk)
+                : null;
+        $throw = $original is KeyedContainer<_, _>
+            ? ($original['throw'] ?? false)
+            : false;
+        $config = \HH\Lib\Dict\merge(dict['throw' => $throw], $config);
+        $config['root'] = $root;
         $fake = $manager->createLocalDriver($config);
         $manager->set($disk, $fake);
         return $fake;
