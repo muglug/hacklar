@@ -666,7 +666,7 @@ class DbtPiLike extends \Illuminate\Database\Eloquent\Model<DbtPiLikeFields, Dbt
             $model ==> $model->likeableReference(),
             $target ==> $target is null
                 ? tuple(null, null)
-                : self::likeableKeys($target),
+                : self::likeableTargetKeys($target),
             ($relation, $type, $id) ==> self::findLikeableWithConstraints(
                 $this->getConnection(),
                 $type,
@@ -861,6 +861,24 @@ class DbtPiLike extends \Illuminate\Database\Eloquent\Model<DbtPiLikeFields, Dbt
         if ($parent is DbtPiLikeLikeablePost)
             return tuple('post', $parent->model->getAttribute(#id));
         return tuple('comment', $parent->model->getAttribute(#id));
+    }
+
+    private static function likeableTargetKeys(
+        DbtPiLikeLikeable $parent,
+    ): (?string, ?int) {
+        if ($parent is DbtPiLikeLikeablePost)
+            return tuple(
+                'post',
+                ($parent->model->getAttributes()['id'] ?? null) is null
+                    ? null
+                    : $parent->model->getAttribute(#id),
+            );
+        return tuple(
+            'comment',
+            ($parent->model->getAttributes()['id'] ?? null) is null
+                ? null
+                : $parent->model->getAttribute(#id),
+        );
     }
 
     public static function withLikeable(

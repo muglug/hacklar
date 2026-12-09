@@ -633,7 +633,7 @@ class DbtMoKeyedComment extends \Illuminate\Database\Eloquent\Model<DbtMoKeyedCo
             $model ==> $model->commentableReference(),
             $target ==> $target is null
                 ? tuple(null, null)
-                : self::commentableKeys($target),
+                : self::commentableTargetKeys($target),
             ($relation, $type, $id) ==> self::findCommentableWithConstraints(
                 $this->getConnection(),
                 $type,
@@ -837,6 +837,24 @@ class DbtMoKeyedComment extends \Illuminate\Database\Eloquent\Model<DbtMoKeyedCo
         if ($parent is DbtMoKeyedCommentCommentableArticle)
             return tuple('article', $parent->model->getAttribute(#slug));
         return tuple('video', $parent->model->getAttribute(#id));
+    }
+
+    private static function commentableTargetKeys(
+        DbtMoKeyedCommentCommentable $parent,
+    ): (?string, ?string) {
+        if ($parent is DbtMoKeyedCommentCommentableArticle)
+            return tuple(
+                'article',
+                ($parent->model->getAttributes()['slug'] ?? null) is null
+                    ? null
+                    : $parent->model->getAttribute(#slug),
+            );
+        return tuple(
+            'video',
+            ($parent->model->getAttributes()['id'] ?? null) is null
+                ? null
+                : $parent->model->getAttribute(#id),
+        );
     }
 
     public static function withCommentable(

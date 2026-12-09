@@ -564,6 +564,11 @@ trait HasAttributes<TFields> {
             case 'json':
             case 'json:unicode':
                 return $this->fromJson($value as string);
+            case 'collection':
+                $decoded = $this->fromJson($value as string);
+                return new \Illuminate\Support\Collection(
+                    $decoded is KeyedContainer<_, _> ? $decoded : dict[],
+                );
             case 'date':
             case 'immutable_date':
                 return $this->asDate($value);

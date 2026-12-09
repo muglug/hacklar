@@ -1185,6 +1185,37 @@ abstract class Builder<TFields, TModel>
             : $perPage;
     }
 
+    // Laravel's Eloquent latest(): without a column, the model's created_at.
+    <<__Override>>
+    public function latest<T>(
+        ?Label<TFields, \Hacklar\Column<T>> $column = null,
+    ): this {
+        if ($column is nonnull) return parent::latest($column);
+        $this->orders[$this->createdAtForOrdering()] = \Hacklar\Direction::DESC;
+        return $this;
+    }
+
+    // Laravel's Eloquent oldest(): without a column, the model's created_at.
+    <<__Override>>
+    public function oldest<T>(
+        ?Label<TFields, \Hacklar\Column<T>> $column = null,
+    ): this {
+        if ($column is nonnull) return parent::oldest($column);
+        $this->orders[$this->createdAtForOrdering()] = \Hacklar\Direction::ASC;
+        return $this;
+    }
+
+    private function createdAtForOrdering(): string {
+        $model = $this->getModel();
+        $column =
+            $model is Model<_, _, _, _> ? $model->getCreatedAtColumn() : null;
+        invariant(
+            $column is nonnull,
+            'latest() and oldest() without a column need a created_at column',
+        );
+        return $column;
+    }
+
     // Finish the order with a unique column so equal sort values page consistently.
     public async function cursorPaginate(
         ?int $perPage = null,
@@ -1222,7 +1253,9 @@ abstract class Builder<TFields, TModel>
                 $value = $values[C\count($equal)];
                 invariant($value is nonnull, 'Cursor columns must be non-null');
                 $clause = $equal;
-                $clause[] = \Hacklar\Sql::compare(
+                // Qualified like the ORDER BY, so a joined query's cursor
+                // column is not ambiguous.
+                $clause[] = $builder->compareColumn(
                     $column,
                     $ascending
                         ? \Hacklar\Comparison::GT
@@ -1230,7 +1263,7 @@ abstract class Builder<TFields, TModel>
                     $value,
                 );
                 $alternatives[] = \Hacklar\Sql::allOf($clause);
-                $equal[] = \Hacklar\Sql::compare(
+                $equal[] = $builder->compareColumn(
                     $column,
                     \Hacklar\Comparison::EQ,
                     $value,
@@ -1621,8 +1654,14 @@ abstract class Builder<TFields, TModel>
 
     // Streams every model of one query.
     public async function cursor(): AsyncGenerator<int, TModel, void> {
-        foreach (await $this->get() as $index => $model)
+        $prevent = \Illuminate\Database\Eloquent\Model::preventsLazyLoading();
+        foreach (await $this->get() as $index => $model) {
+            // As Laravel's cursor(): each model is hydrated alone, so strict
+            // mode applies to it even when there is only one.
+            if ($model is \Illuminate\Database\Eloquent\Model<_, _, _, _>)
+                $model->preventsLazyLoading = $prevent;
             yield $index => $model;
+        }
     }
 
     private function step<T as ?num>(

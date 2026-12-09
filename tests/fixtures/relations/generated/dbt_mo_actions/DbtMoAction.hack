@@ -625,8 +625,9 @@ class DbtMoAction extends \Illuminate\Database\Eloquent\Model<DbtMoActionFields,
             'target_type',
             'target',
             $model ==> $model->targetReference(),
-            $target ==>
-                $target is null ? tuple(null, null) : self::targetKeys($target),
+            $target ==> $target is null
+                ? tuple(null, null)
+                : self::targetTargetKeys($target),
             ($relation, $type, $id) ==> self::findTargetWithConstraints(
                 $this->getConnection(),
                 $type,
@@ -821,6 +822,24 @@ class DbtMoAction extends \Illuminate\Database\Eloquent\Model<DbtMoActionFields,
         if ($parent is DbtMoActionTargetVideo)
             return tuple('video', $parent->model->getAttribute(#id));
         return tuple('user', $parent->model->getAttribute(#id));
+    }
+
+    private static function targetTargetKeys(
+        DbtMoActionTarget $parent,
+    ): (?string, ?int) {
+        if ($parent is DbtMoActionTargetVideo)
+            return tuple(
+                'video',
+                ($parent->model->getAttributes()['id'] ?? null) is null
+                    ? null
+                    : $parent->model->getAttribute(#id),
+            );
+        return tuple(
+            'user',
+            ($parent->model->getAttributes()['id'] ?? null) is null
+                ? null
+                : $parent->model->getAttribute(#id),
+        );
     }
 
     public static function withTarget(

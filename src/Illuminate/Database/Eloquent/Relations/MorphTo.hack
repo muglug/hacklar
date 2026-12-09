@@ -411,11 +411,8 @@ final class MorphTo<
         list($type, $key) = ($this->keysOf)($model);
         list($currentType, $currentKey) = ($this->referenceOf)($this->parent);
         if ($type is null || $type !== $currentType) return false;
-        if ($key is null || $currentKey is null) return false;
-        $same = ($key is int || $currentKey is int)
-            ? (string)$key === (string)$currentKey
-            : $key === $currentKey;
-        if (!$same) return false;
+        // As Laravel's compareKeys(): empty keys never match.
+        if (!$this->compareKeys($currentKey, $key)) return false;
         // As Laravel compares the related model's connection, which is the
         // parent's unless the target names another.
         if ($model is \Hacklar\MorphTarget) {

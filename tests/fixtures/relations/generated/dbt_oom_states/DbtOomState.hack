@@ -648,7 +648,7 @@ class DbtOomState extends \Illuminate\Database\Eloquent\Model<DbtOomStateFields,
             $model ==> $model->statefulReference(),
             $target ==> $target is null
                 ? tuple(null, null)
-                : self::statefulKeys($target),
+                : self::statefulTargetKeys($target),
             ($relation, $type, $id) ==> self::findStatefulWithConstraints(
                 $this->getConnection(),
                 $type,
@@ -804,6 +804,17 @@ class DbtOomState extends \Illuminate\Database\Eloquent\Model<DbtOomStateFields,
         DbtOomStateStateful $parent,
     ): (string, int) {
         return tuple('product', $parent->model->getAttribute(#id));
+    }
+
+    private static function statefulTargetKeys(
+        DbtOomStateStateful $parent,
+    ): (?string, ?int) {
+        return tuple(
+            'product',
+            ($parent->model->getAttributes()['id'] ?? null) is null
+                ? null
+                : $parent->model->getAttribute(#id),
+        );
     }
 
     public static function withStateful(

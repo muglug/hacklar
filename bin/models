@@ -1038,7 +1038,7 @@ def render(path):
              "      dict[" + ", ".join(f"'{alias}' => '{target_key}'" for alias, _, _, target_key in targets) + "],",
              f"      '{kind}', '{method}',",
              f"      $model ==> $model->{method}Reference(),",
-             f"      $target ==> $target is null ? tuple(null, null) : self::{method}Keys($target),",
+             f"      $target ==> $target is null ? tuple(null, null) : self::{method}TargetKeys($target),",
              f"      ($relation, $type, $id) ==> self::find{name}WithConstraints($this->getConnection(), $type, $id, $relation->getMorphableConstraints(), $relation),",
              f"      ($relation, $models) ==> self::load{name}Values($this->getConnection(), $models, $relation->getMorphableEagerLoadCounts(), $relation->getMorphableConstraints(), $relation),",
              f"      ($model, $target) ==> {{ $model->setRelation({cls}Relations::{method}, $target); }},",
@@ -1115,6 +1115,15 @@ def render(path):
             emit(f"    if ($parent is {family}{camel(alias)}) return tuple('{alias}', $parent->model->getAttribute(#{target_key}));")
         alias, _, _, target_key = targets[-1]
         emit(f"    return tuple('{alias}', $parent->model->getAttribute(#{target_key}));", "  }")
+        # Laravel's MorphTo compares a target's key as getKey() reads it: an
+        # unsaved target's missing key is null and never matches. Writes keep
+        # failing fast through {method}Keys.
+        emit("", f"  private static function {method}TargetKeys({family} $parent): (?string, ?{key_type}) {{")
+        for alias, _, _, target_key in targets[:-1]:
+            emit(f"    if ($parent is {family}{camel(alias)})",
+                 f"      return tuple('{alias}', ($parent->model->getAttributes()['{target_key}'] ?? null) is null ? null : $parent->model->getAttribute(#{target_key}));")
+        alias, _, _, target_key = targets[-1]
+        emit(f"    return tuple('{alias}', ($parent->model->getAttributes()['{target_key}'] ?? null) is null ? null : $parent->model->getAttribute(#{target_key}));", "  }")
         if insert:
             emit("", f"  public static function with{name}({family}Insert $row, {parent_type} $parent): {cls}Insert {{",
                  f"    list($type, $key) = self::{method}Keys($parent);",

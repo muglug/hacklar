@@ -630,7 +630,7 @@ class DbtOomComment extends \Illuminate\Database\Eloquent\Model<DbtOomCommentFie
             $model ==> $model->commentableReference(),
             $target ==> $target is null
                 ? tuple(null, null)
-                : self::commentableKeys($target),
+                : self::commentableTargetKeys($target),
             ($relation, $type, $id) ==> self::findCommentableWithConstraints(
                 $this->getConnection(),
                 $type,
@@ -793,6 +793,17 @@ class DbtOomComment extends \Illuminate\Database\Eloquent\Model<DbtOomCommentFie
     ): (?string, ?int) {
         if ($parent is null) return tuple(null, null);
         return tuple('comment', $parent->model->getAttribute(#id));
+    }
+
+    private static function commentableTargetKeys(
+        DbtOomCommentCommentable $parent,
+    ): (?string, ?int) {
+        return tuple(
+            'comment',
+            ($parent->model->getAttributes()['id'] ?? null) is null
+                ? null
+                : $parent->model->getAttribute(#id),
+        );
     }
 
     public static function withCommentable(

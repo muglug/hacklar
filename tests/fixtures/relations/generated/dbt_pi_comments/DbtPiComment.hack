@@ -706,7 +706,7 @@ class DbtPiComment extends \Illuminate\Database\Eloquent\Model<DbtPiCommentField
             $model ==> $model->commentableReference(),
             $target ==> $target is null
                 ? tuple(null, null)
-                : self::commentableKeys($target),
+                : self::commentableTargetKeys($target),
             ($relation, $type, $id) ==> self::findCommentableWithConstraints(
                 $this->getConnection(),
                 $type,
@@ -867,6 +867,17 @@ class DbtPiComment extends \Illuminate\Database\Eloquent\Model<DbtPiCommentField
         DbtPiCommentCommentable $parent,
     ): (string, int) {
         return tuple('post', $parent->model->getAttribute(#id));
+    }
+
+    private static function commentableTargetKeys(
+        DbtPiCommentCommentable $parent,
+    ): (?string, ?int) {
+        return tuple(
+            'post',
+            ($parent->model->getAttributes()['id'] ?? null) is null
+                ? null
+                : $parent->model->getAttribute(#id),
+        );
     }
 
     public static function withCommentable(

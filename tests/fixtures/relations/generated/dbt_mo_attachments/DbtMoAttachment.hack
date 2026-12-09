@@ -612,7 +612,7 @@ class DbtMoAttachment extends \Illuminate\Database\Eloquent\Model<DbtMoAttachmen
             $model ==> $model->attachableReference(),
             $target ==> $target is null
                 ? tuple(null, null)
-                : self::attachableKeys($target),
+                : self::attachableTargetKeys($target),
             ($relation, $type, $id) ==> self::findAttachableWithConstraints(
                 $this->getConnection(),
                 $type,
@@ -774,6 +774,17 @@ class DbtMoAttachment extends \Illuminate\Database\Eloquent\Model<DbtMoAttachmen
     ): (?string, ?int) {
         if ($parent is null) return tuple(null, null);
         return tuple('post', $parent->model->getAttribute(#id));
+    }
+
+    private static function attachableTargetKeys(
+        DbtMoAttachmentAttachable $parent,
+    ): (?string, ?int) {
+        return tuple(
+            'post',
+            ($parent->model->getAttributes()['id'] ?? null) is null
+                ? null
+                : $parent->model->getAttribute(#id),
+        );
     }
 
     public static function withAttachable(

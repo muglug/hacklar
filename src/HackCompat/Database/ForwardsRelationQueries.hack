@@ -857,7 +857,7 @@ trait ForwardsRelationQueries<
     }
 
     public function latest<T>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        ?\HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column = null,
     ): this {
         $this->getQuery()->latest<T>($column);
         return $this;
@@ -1004,7 +1004,7 @@ trait ForwardsRelationQueries<
     }
 
     public function oldest<T>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        ?\HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column = null,
     ): this {
         $this->getQuery()->oldest<T>($column);
         return $this;

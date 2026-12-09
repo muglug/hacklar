@@ -46,6 +46,12 @@ function integration_tables(): vec<Sql> {
             'CREATE TABLE dbt_comments (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, body VARCHAR(255) NULL, post_id INTEGER NOT NULL, created_at DATETIME NULL, updated_at DATETIME NULL)',
         ),
         Sql::raw(
+            'CREATE TABLE dbt_cp_posts (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, title VARCHAR(255) NULL, user_id INTEGER NULL, created_at DATETIME NULL, updated_at DATETIME NULL)',
+        ),
+        Sql::raw(
+            'CREATE TABLE dbt_cp_users (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, name VARCHAR(255) NULL, created_at DATETIME NULL, updated_at DATETIME NULL)',
+        ),
+        Sql::raw(
             'CREATE TABLE dbt_custom_events (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, custom_attribute BOOLEAN NULL, observer_attribute BOOLEAN NULL)',
         ),
         Sql::raw(
@@ -86,6 +92,9 @@ function integration_tables(): vec<Sql> {
         ),
         Sql::raw(
             'CREATE TABLE dbt_immutable (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, date_field DATE NULL, datetime_field DATETIME NULL)',
+        ),
+        Sql::raw(
+            'CREATE TABLE dbt_jc_casts (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, basic_string_as_json_field TEXT NULL, json_string_as_json_field TEXT NULL, array_as_json_field TEXT NULL, object_as_json_field TEXT NULL, collection_as_json_field TEXT NULL)',
         ),
         Sql::raw(
             'CREATE TABLE dbt_json_table (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, json_col TEXT NULL)',
@@ -175,6 +184,15 @@ function integration_tables(): vec<Sql> {
             'CREATE TABLE dbt_one (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT)',
         ),
         Sql::raw(
+            'CREATE TABLE dbt_oo_logins (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL)',
+        ),
+        Sql::raw(
+            'CREATE TABLE dbt_oo_states (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, state VARCHAR(255) NOT NULL, type VARCHAR(255) NOT NULL, user_id INTEGER NOT NULL, created_at DATETIME NULL, updated_at DATETIME NULL)',
+        ),
+        Sql::raw(
+            'CREATE TABLE dbt_oo_users (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT)',
+        ),
+        Sql::raw(
             'CREATE TABLE dbt_oom_comments (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, commentable_type VARCHAR(255) NULL, commentable_id INTEGER NULL, score INTEGER NOT NULL DEFAULT 0)',
         ),
         Sql::raw(
@@ -208,10 +226,25 @@ function integration_tables(): vec<Sql> {
             'CREATE TABLE dbt_posts (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, title VARCHAR(255) NULL, created_at DATETIME NULL, updated_at DATETIME NULL)',
         ),
         Sql::raw(
+            'CREATE TABLE dbt_qe_enum_casts (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, string_status VARCHAR(100) NULL, integer_status INTEGER NULL)',
+        ),
+        Sql::raw(
             'CREATE TABLE dbt_refresh_posts (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, title VARCHAR(255) NOT NULL, created_at DATETIME NULL, updated_at DATETIME NULL, deleted_at DATETIME NULL)',
         ),
         Sql::raw(
             'CREATE TABLE dbt_roles (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, created_at DATETIME NULL, updated_at DATETIME NULL, deleted_at DATETIME NULL)',
+        ),
+        Sql::raw(
+            'CREATE TABLE dbt_sc_casts (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, array_attributes VARCHAR(255) NOT NULL, json_attributes VARCHAR(255) NOT NULL, object_attributes VARCHAR(255) NOT NULL, created_at DATETIME NULL, updated_at DATETIME NULL)',
+        ),
+        Sql::raw(
+            'CREATE TABLE dbt_sl_model1 (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, number INTEGER NOT NULL DEFAULT 1)',
+        ),
+        Sql::raw(
+            'CREATE TABLE dbt_sl_model2 (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, model_1_id INTEGER NOT NULL)',
+        ),
+        Sql::raw(
+            'CREATE TABLE dbt_sl_model3 (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, model_2_id INTEGER NOT NULL)',
         ),
         Sql::raw(
             'CREATE TABLE dbt_three (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, two_id INTEGER NOT NULL)',

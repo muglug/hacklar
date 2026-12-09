@@ -2396,7 +2396,7 @@ abstract class Builder<TFields>
         return $this->newQuery();
     }
 
-    private function compareColumn(
+    protected function compareColumn(
         string $name,
         \Hacklar\Comparison $operator,
         \HackCompat\Scalar $value,

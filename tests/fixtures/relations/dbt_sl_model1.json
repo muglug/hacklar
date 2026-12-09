@@ -1,0 +1,8 @@
+{
+  "class_name": "DbtSlModel1",
+  "timestamps": false,
+  "unguarded": true,
+  "has_many": {
+    "modelTwos": {"table": "dbt_sl_model2", "local": "id", "foreign": "model_1_id"}
+  }
+}

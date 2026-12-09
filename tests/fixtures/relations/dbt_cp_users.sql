@@ -1,0 +1,6 @@
+CREATE TABLE dbt_cp_users (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  name VARCHAR(255) NULL,
+  created_at DATETIME NULL,
+  updated_at DATETIME NULL
+);
