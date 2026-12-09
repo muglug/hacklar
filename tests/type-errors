@@ -25,26 +25,41 @@ with tempfile.TemporaryDirectory() as tmp:
         # The pinned Hakana checker misses these readonly, coeffect,
         # visibility, attribute, observer callback, type bound, and alias regressions.
         sources.extend((root / "tests/invalid-hh").glob("*.bad"))
+    # Every fixture is its own file in one copy of the project, so each
+    # checker runs once; diagnostics are attributed by file name.
+    dests = {}
     for source in sorted(sources):
-        dest = project / "invalid_fixture.hack"
+        dest = project / ("invalid_" + source.name.removesuffix(".hack.bad").replace("-", "_") + ".hack")
         dest.write_text(source.read_text())
-        run = subprocess.run(cmd, cwd=project, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-        errors = [line for line in run.stdout.splitlines() if "ERROR:" in line and dest.name in line]
+        dests[source] = dest
+    run = subprocess.run(cmd, cwd=project, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    if run.returncode != 1:
+        raise SystemExit(f"{args.checker} did not report type errors\n{run.stdout}")
+    blocks = []
+    for line in run.stdout.splitlines():
+        if "ERROR:" in line:
+            blocks.append([line])
+        elif blocks:
+            blocks[-1].append(line)
+    for source, dest in dests.items():
+        mine = ["\n".join(b) for b in blocks if f"/{dest.name}" in b[0] or f"\"{dest.name}\"" in b[0] or f" {dest.name}:" in b[0]]
+        errors = mine
         if args.checker == "hakana":
-            errors = [line for line in errors if any(x in line for x in (
+            errors = [e for e in mine if any(x in e for x in (
                 "InvalidArgument", "TypeVariable", "ReturnStatement", "InvalidReturn", "ShapeField",
                 "LessSpecific", "IncompatibleTypeParameters", "ImpossibleTypeComparison", "MissingRequiredXhpAttribute",
                 "InaccessibleProperty", "NonExistentProperty", "InvalidPropertyAssignmentValue",
             ))]
+        text = "\n".join(mine)
         if source.name == "runtime-sql.hack.bad":
             expected = ("This argument must be a literal format string (Typing[4027])"
                         if args.checker == "hh" else "expects literal-string, parent type string provided")
-            if expected not in run.stdout:
-                raise SystemExit(f"{source.name}: missing literal-string diagnostic\n{run.stdout}")
+            if expected not in text:
+                raise SystemExit(f"{source.name}: missing literal-string diagnostic\n{text}")
         if source.name == "model-property-value.hack.bad":
             expected = "Typing[4110]" if args.checker == "hh" else "InvalidPropertyAssignmentValue"
-            if expected not in run.stdout:
-                raise SystemExit(f"{source.name}: missing property type diagnostic\n{run.stdout}")
-        if run.returncode != 1 or not errors:
+            if expected not in text:
+                raise SystemExit(f"{source.name}: missing property type diagnostic\n{text}")
+        if not errors:
             raise SystemExit(f"{source.name}: missing expected type error\n{run.stdout}")
         print(f"{args.checker} rejected {source.name}")
