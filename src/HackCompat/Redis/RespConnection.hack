@@ -16,6 +16,21 @@ final class RespConnection {
         return $this->closed;
     }
 
+    // Whether an idle socket is still open: a non-blocking read finds no
+    // data. EOF (the server closed it, as CLIENT KILL or a timeout does),
+    // stray bytes or an error close it, so it is never written to.
+    public function isIdleOpen(): bool {
+        if ($this->closed) return false;
+        try {
+            $this->reader->readImpl(1);
+        } catch (\HH\Lib\OS\BlockingIOException $_) {
+            return true;
+        } catch (\Throwable $_) {
+        }
+        $this->close();
+        return false;
+    }
+
     public function close(): void {
         if (!$this->closed) {
             $this->closed = true;

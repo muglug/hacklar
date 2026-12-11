@@ -170,9 +170,13 @@ class PendingCommand {
         $this->consoleOutput = $output;
         $this->flushExpectations();
         list($command, $parameters) = $this->parseCommand();
-        $exitCode = await $this->app
-            ->get<Kernel>()
-            ->call($command, $parameters, $output);
+        try {
+            $exitCode = await $this->app
+                ->get<Kernel>()
+                ->call($command, $parameters, $output);
+        } catch (\Illuminate\Console\PromptValidationException $_) {
+            $exitCode = 1; // Command::FAILURE
+        }
         $expected = $this->expectedExitCode;
         $unexpected = $this->unexpectedExitCode;
         if ($expected is nonnull) {

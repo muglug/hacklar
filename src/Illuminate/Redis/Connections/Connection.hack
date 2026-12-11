@@ -15,7 +15,10 @@ case type RedisCommandEvent = \Illuminate\Redis\Events\CommandExecuted
  * server a socket that finished cleanly goes back to a small idle pool for
  * the next command: HHVM does not release the descriptor of a socket from
  * TCP\connect_async when it is closed, so a socket per command runs out of
- * descriptors. Writes are never retried after an ambiguous network error.
+ * descriptors. An idle socket the server has since closed is dropped
+ * before it is written to, so commands after CLIENT KILL or an idle
+ * timeout open a new one. Writes are never retried after an ambiguous
+ * network error.
  *
  * Laravel's command($method, $parameters) and its __call forwarding of
  * method names are one typed entry point here: command() and request()
@@ -287,7 +290,7 @@ final class Connection implements \Illuminate\Contracts\Redis\Connection {
             $connection = C\lastx($idle);
             $idle = \HH\Lib\Vec\take($idle, C\count($idle) - 1);
             $this->idle->value = $idle;
-            if (!$connection->isClosed()) return $connection;
+            if ($connection->isIdleOpen()) return $connection;
         }
         return await $this->open(tuple($this->host, $this->port));
     }

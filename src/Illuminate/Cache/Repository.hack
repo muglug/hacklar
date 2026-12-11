@@ -334,6 +334,38 @@ class Repository implements \Illuminate\Contracts\Cache\Repository {
     protected async function putManyForever(
         dict<string, mixed> $values,
     ): Awaitable<bool> {
+        $store = $this->store;
+        if (
+            C\count($values) > 1 &&
+            $store is RedisStore &&
+            $this->usesOwnMethod('forever')
+        ) {
+            $itemKeys = dict[];
+            foreach ($values as $key => $value) {
+                await $this->event(
+                    new WritingKey($this->getName(), $key, $value),
+                );
+                $itemKeys[$key] = await $this->itemKey($key);
+            }
+            $items = dict[];
+            foreach ($itemKeys as $key => $itemKey)
+                $items[$itemKey] = $values[$key];
+            $results = await $store->foreverMany($items);
+            foreach ($itemKeys as $key => $itemKey) {
+                if ($results[$itemKey] ?? false) {
+                    await $this->event(
+                        new KeyWritten($this->getName(), $key, $values[$key]),
+                    );
+                } else {
+                    await $this->event(new KeyWriteFailed(
+                        $this->getName(),
+                        $key,
+                        $values[$key],
+                    ));
+                }
+            }
+            return !C\contains($results, false);
+        }
         $result = true;
         foreach ($values as $key => $value) {
             if (!await $this->forever($key, $value)) $result = false;
@@ -554,11 +586,40 @@ class Repository implements \Illuminate\Contracts\Cache\Repository {
     }
 
     public async function deleteMultiple(vec<string> $keys): Awaitable<bool> {
+        $store = $this->store;
+        if ($store is RedisStore && $this->usesOwnMethod('forget')) {
+            $itemKeys = vec[];
+            foreach ($keys as $key) {
+                await $this->event(new ForgettingKey($this->getName(), $key));
+                $itemKeys[] = await $this->itemKey($key);
+            }
+            $results = await $store->forgetManyKeys($itemKeys);
+            foreach ($keys as $index => $key) {
+                if ($results[$index] ?? false) {
+                    await $this->event(
+                        new KeyForgotten($this->getName(), $key),
+                    );
+                } else {
+                    await $this->event(
+                        new KeyForgetFailed($this->getName(), $key),
+                    );
+                }
+            }
+            return !C\contains($results, false);
+        }
         $result = true;
         foreach ($keys as $key) {
             if (!await $this->forget($key)) $result = false;
         }
         return $result;
+    }
+
+    // Whether the method is Repository's own, not a subclass override, so
+    // the bulk writes may skip the per-key method a subclass relies on.
+    protected function usesOwnMethod(string $method): bool {
+        return (new \ReflectionMethod($this, $method))->getDeclaringClass()
+            ->getName() ===
+            nameof Repository;
     }
 
     public async function clear(): Awaitable<bool> {

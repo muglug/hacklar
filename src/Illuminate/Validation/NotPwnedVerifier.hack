@@ -10,8 +10,9 @@ use type Illuminate\Http\Client\Factory;
 // Laravel's Illuminate\Validation\NotPwnedVerifier: checks a value against
 // the "Have I Been Pwned" range API through the HTTP client factory. Rules
 // are synchronous, so the request is joined. A failed request reads as an
-// empty range (the value passes), as in Laravel, which also reports the
-// exception; no exception handler is reachable here, so it is dropped.
+// empty range (the value passes), as in Laravel, and the exception is
+// reported to the container's exception handler when one is bound; Hack's
+// handler reports with a request, so a blank one is passed.
 final class NotPwnedVerifier implements UncompromisedVerifier {
     // The number of seconds the request can run before timing out.
     protected int $timeout;
@@ -61,6 +62,17 @@ final class NotPwnedVerifier implements UncompromisedVerifier {
         return tuple($hash, Str\slice($hash, 0, 5));
     }
 
+    private static function report(\Throwable $exception): void {
+        if (
+            \Illuminate\Container\Container::getInstance()
+                ->bound<\Illuminate\Foundation\Exceptions\Handler>()
+        )
+            \Illuminate\Support\Facades\Exceptions::report(
+                \Illuminate\Http\Request::create('/'),
+                $exception,
+            );
+    }
+
     // Search by the given hash prefix and return the matching lines.
     protected function search(string $hashPrefix): vec<string> {
         $body = '';
@@ -72,7 +84,8 @@ final class NotPwnedVerifier implements UncompromisedVerifier {
                     ->get('https://api.pwnedpasswords.com/range/'.$hashPrefix),
             );
             if ($response->successful()) $body = $response->body();
-        } catch (\Exception $_e) {
+        } catch (\Exception $e) {
+            self::report($e);
         }
 
         return Vec\filter(
