@@ -16,12 +16,17 @@ final class ImplicitRouteBinding {
                 continue;
             }
 
+            // An optional parameter left out stays null.
+            if ($value is null) {
+                $parent = null;
+                continue;
+            }
+
             if (!($value is string)) {
                 invariant(
-                    $value is nonnull &&
-                        \is_a($value, (string)$binding->model()),
+                    $binding->accepts($value),
                     'Expected a route key or %s for parameter %s',
-                    $binding->model(),
+                    $binding->type(),
                     $name,
                 );
                 $parent = $value;
@@ -38,6 +43,8 @@ final class ImplicitRouteBinding {
                 )
             ) {
                 $model = await $binding->resolveChild($parent, $value, $field);
+            } else if ($route->allowsTrashedBindings()) {
+                $model = await $binding->resolveSoftDeletable($value, $field);
             } else {
                 $model = await $binding->resolve($value, $field);
             }

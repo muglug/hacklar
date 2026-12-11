@@ -18,14 +18,24 @@ use type Illuminate\Support\Facades\Bus;
  * and dispatch() runs the destructor's lock steps (shouldDispatch, the
  * unique job context, acquireDebounceLock, the release on failure) for
  * them. Without descriptors the job's registration (JobQueue) keeps its
- * locks. There is no PreparesForDispatch check (bus commands do not
- * implement it). The deduplicator is called when the command is queued.
+ * locks. A Dispatchable job that implements PreparesForDispatch is
+ * prepared by Dispatchable::dispatch(), which records the result here for
+ * shouldDispatch(). The deduplicator is called when the command is queued.
  * Dispatching goes through the Bus facade, so Bus::fake() records it.
  */
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Laravel's pending dispatch is extensible. */
 class PendingDispatch {
     use \Illuminate\Support\Traits\Conditionable;
     use \Illuminate\Foundation\Queue\InteractsWithUniqueJobs;
+
+    // False when the job's prepareForDispatch() aborted the dispatch.
+    protected bool $preparedForDispatch = true;
+
+    // Record the result of the job's prepareForDispatch().
+    public function withPreparedForDispatch(bool $prepared): this {
+        $this->preparedForDispatch = $prepared;
+        return $this;
+    }
 
     // Indicates if the job should be dispatched immediately after sending the response.
     protected bool $afterResponse = false;
@@ -133,6 +143,7 @@ class PendingDispatch {
     // Determine if the job should be dispatched: a unique job only when
     // its lock is acquired, else UniqueJobSkipped is dispatched.
     protected async function shouldDispatch(): Awaitable<bool> {
+        if (!$this->preparedForDispatch) return false;
         $unique = $this->unique;
         if ($unique is null) return true;
 

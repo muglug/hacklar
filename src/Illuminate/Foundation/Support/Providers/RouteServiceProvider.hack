@@ -15,7 +15,6 @@ type RouteLoader = (function(Router): void);
  * reports cached routes; Laravel's root controller namespace is left out,
  * as Hack routes name their handlers directly.
  */
-/* HAKANA_IGNORE[UnusedClass] Applications extend it. */
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend it with their routes. */
 class RouteServiceProvider extends \Illuminate\Support\ServiceProvider {
     // The callback that should be used to load the application's routes.
@@ -40,6 +39,7 @@ class RouteServiceProvider extends \Illuminate\Support\ServiceProvider {
     }
 
     // Register the callback that will be used to load the application's routes.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     protected function routes(RouteLoader $routesCallback): this {
         $this->loadRoutesUsing = $routesCallback;
         return $this;
@@ -51,6 +51,7 @@ class RouteServiceProvider extends \Illuminate\Support\ServiceProvider {
     }
 
     // Register the callback that will be used to load the application's cached routes.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public static function loadCachedRoutesUsing(
         ?RouteLoader $routesCallback,
     ): void {
@@ -88,10 +89,5 @@ class RouteServiceProvider extends \Illuminate\Support\ServiceProvider {
     // The application's router.
     protected function router(): Router {
         return $this->app->router();
-    }
-
-    private static function flushState(): void {
-        self::$alwaysLoadRoutesUsing = null;
-        self::$alwaysLoadCachedRoutesUsing = null;
     }
 }

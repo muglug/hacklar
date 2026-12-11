@@ -246,6 +246,7 @@ final class Handler {
             )
         )
             return true;
+        if ($e is \Illuminate\Contracts\Debug\ShouldntReport) return true;
         // Laravel ignores every HTTP exception unless stopIgnoring() removes
         // it; server errors still report here.
         foreach ($this->internalDontReport as $type)
@@ -500,6 +501,10 @@ final class Handler {
         if ($e is AuthorizationException) return $e->status() ?? 403;
         if ($e is \Illuminate\Auth\AuthenticationException) return 401;
         if ($e is RecordsNotFoundException) return 404;
+        if (
+            $e is \Illuminate\Routing\Exceptions\BackedEnumCaseNotFoundException
+        )
+            return 404;
         if ($e is ValidationException)
             return $e->getResponse()?->status ?? $e->status;
         if ($e is ThrottleRequestsException) return $e->getStatusCode();
@@ -519,13 +524,39 @@ final class Handler {
                 dict[],
                 $previous,
             );
-        if ($e is AuthorizationException)
+        if (
+            $e is \Illuminate\Routing\Exceptions\BackedEnumCaseNotFoundException
+        )
             return new \Hacklar\HttpError(
-                $e->status() ?? 403,
+                404,
                 $e->getMessage(),
                 dict[],
                 $previous,
             );
+        // As in Laravel, a status given to the denial takes the response's
+        // message, or else the status text.
+        if ($e is AuthorizationException) {
+            $status = $e->status();
+            if ($status is null)
+                return new \Hacklar\HttpError(
+                    403,
+                    $e->getMessage(),
+                    dict[],
+                    $previous,
+                );
+            $message = $e->response()?->message();
+            return new \Hacklar\HttpError(
+                $status,
+                $message is nonnull && $message !== ''
+                    ? $message
+                    : (
+                        \Hacklar\HttpStatusText::forStatus($status) ??
+                        'Whoops, looks like something went wrong.'
+                    ),
+                dict[],
+                $previous,
+            );
+        }
         if ($e is \Illuminate\Http\Exceptions\OriginMismatchException)
             return new \Hacklar\HttpError(
                 403,
@@ -578,6 +609,12 @@ final class Handler {
         $this->rethrowUnlessHandled($request, $e);
         $e = $this->mapException($e);
         $this->report($request, $e);
+        // As in Laravel, a Responsable exception renders itself.
+        if ($e is \Illuminate\Contracts\Support\Responsable)
+            return Precognition::prepareResponse(
+                $request,
+                $e->toResponse($request),
+            );
         $response = $this->renderViaCallbacks($request, $e);
         if ($response is null)
             $response =
@@ -772,8 +809,12 @@ final class Handler {
             $this->convertExceptionToArray($e, $status)['message'] ?? ''
         );
         try {
+            // The title carries the status text, as Laravel's error pages
+            // do.
+            $title = \Hacklar\HttpStatusText::forStatus($status) ??
+                'Whoops, looks like something went wrong.';
             $response = await \Hacklar\View::page(
-                new \Laravel\Head\Head((string)$status),
+                new \Laravel\Head\Head($status.' | '.$title),
                 <main><h1>{$status}</h1><p>{$message}</p></main>,
             );
             $response->status = $status;

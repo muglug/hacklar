@@ -10,7 +10,7 @@ class HttpError extends \RuntimeException {
         int $code = 0,
     ) {
         invariant(
-            $status >= 400 && $status <= 599,
+            $status >= 100 && $status <= 599,
             'Invalid HTTP error status',
         );
         parent::__construct($message, $code, $previous);

@@ -48,7 +48,7 @@ trait InteractsWithAuthentication {
     }
 
     // Assert that the user is authenticated.
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public async function assertAuthenticated<TUser as nonnull>(
         Guard<TUser> $guard,
     ): Awaitable<this> {
@@ -60,7 +60,7 @@ trait InteractsWithAuthentication {
     }
 
     // Assert that the user is not authenticated.
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public async function assertGuest<TUser as nonnull>(
         Guard<TUser> $guard,
     ): Awaitable<this> {
@@ -79,7 +79,7 @@ trait InteractsWithAuthentication {
     }
 
     // Assert that the user is authenticated as the given user.
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public async function assertAuthenticatedAs<TUser as Authenticatable>(
         TUser $user,
         Guard<TUser> $guard,
@@ -104,7 +104,7 @@ trait InteractsWithAuthentication {
     }
 
     // Assert that the given credentials are valid.
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public async function assertCredentials<TUser as nonnull>(
         dict<string, string> $credentials,
         Guard<TUser> $guard,
@@ -117,7 +117,7 @@ trait InteractsWithAuthentication {
     }
 
     // Assert that the given credentials are invalid.
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public async function assertInvalidCredentials<TUser as nonnull>(
         dict<string, string> $credentials,
         Guard<TUser> $guard,

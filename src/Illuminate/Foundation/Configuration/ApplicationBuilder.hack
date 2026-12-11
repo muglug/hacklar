@@ -27,6 +27,8 @@ final class ApplicationBuilder {
     // Laravel's withMiddleware() starts from redirectGuestsTo(route('login'));
     // every configured application does so here. Without a login route
     // guests get Laravel's empty 401 rather than a RouteNotFoundException.
+    private bool $prefersJson = false;
+
     public function __construct(private Application $app) {
         \Illuminate\Auth\Middleware\Authenticate::redirectUsing(
             $_ ==> $app->router()->has('login') ? $app->route('login') : null,
@@ -181,8 +183,11 @@ final class ApplicationBuilder {
     // Globally prefer JSON responses when the incoming Accept header is
     // broad: once booted, PrefersJsonResponses runs before every other
     // global middleware.
+    // Laravel's kernel skips a middleware class it already has; middleware
+    // here are closures, so the builder registers the middleware once.
     public function prefersJsonResponses(bool $prefer = true): this {
-        if (!$prefer) return $this;
+        if (!$prefer || $this->prefersJson) return $this;
+        $this->prefersJson = true;
         $this->app->booted(
             $app ==> {
                 $middleware =

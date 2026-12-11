@@ -109,7 +109,8 @@ final class ProviderRepository {
         ProviderManifest $manifest,
     ): ProviderManifest {
         $path = $this->manifestPath;
-        if ($path is null || \is_dir($path)) return $manifest;
+        if ($path is null || \is_dir($path) || !\is_dir(\dirname($path)))
+            return $manifest;
         $deferred = dict[];
         foreach ($manifest['deferred'] as $name => $provider)
             $deferred[$name] = self::className($provider);

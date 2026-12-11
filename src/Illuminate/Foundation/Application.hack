@@ -1410,15 +1410,33 @@ final class Application
                 $request->middlewareStack->disable();
             $request->middlewareStack->selectGlobal($this->middleware);
         }
-        if ($request->method === 'POST' && $request->isForm()) {
-            $method = $request->form['_method'] ?? null;
+        if ($request->method === 'POST') {
+            // Symfony's method override reads _method from the request
+            // body, form or JSON.
+            $method = $request->isForm()
+                ? ($request->form['_method'] ?? null)
+                : $request->input('_method');
             if (
                 $method is string &&
                 C\contains(
                     keyset['PUT', 'PATCH', 'DELETE'],
                     \HH\Lib\Str\uppercase($method),
                 )
-            ) $request->method = \HH\Lib\Str\uppercase($method);
+            ) {
+                $request->method = \HH\Lib\Str\uppercase($method);
+            } else if (
+                $method is string &&
+                $method !== '' &&
+                \preg_match('/^[A-Z]++$/D', \HH\Lib\Str\uppercase($method)) !==
+                    1
+            ) {
+                // Symfony rejects an invalid method override as a
+                // suspicious operation, which Laravel renders as a 400.
+                return await $this->errors->handleAsync(
+                    $request,
+                    new \Hacklar\HttpError(400, 'Bad request.'),
+                );
+            }
         }
         $telemetry = $this->telemetry;
         $reply = $telemetry is null
