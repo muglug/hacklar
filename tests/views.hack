@@ -21,9 +21,13 @@ use type Illuminate\View\Middleware\ShareErrorsFromSession;
 <<__EntryPoint>>
 async function views_test(): Awaitable<void> {
     $app = Application::configure()
-        ->withProviders(vec[ViewServiceProvider::class])
+        ->withProviders(vec[
+            ViewServiceProvider::class,
+            \Illuminate\Routing\RoutingServiceProvider::class,
+        ])
         ->create();
     $app->boot();
+    \Illuminate\Support\Facades\Facade::setFacadeApplication($app);
 
     $views = $app->get<ViewRegistry>();
     $factory = $app->get<Factory>();
@@ -149,6 +153,43 @@ async function views_test(): Awaitable<void> {
             $concrete->shared('errors') !== $errors,
         'An empty error bag is shared when the session has none',
     );
+
+    // view() renders an XHP tree, or a named view with its data, straight
+    // into a response that a route can return. The response factory takes
+    // the current request, which the application binds while handling one.
+    $app->instance<Request>(new Request('GET', '/'));
+    $response = await \view(<p>Hi <strong>{'<Samantha>'}</strong></p>);
+    invariant(
+        $response->getStatusCode() === 200 &&
+            $response->getContent() ===
+                '<p>Hi <strong>&lt;Samantha&gt;</strong></p>',
+        'view() renders an XHP tree into a response',
+    );
+    $response =
+        await \view(<p>Gone</p>, dict[], 410, dict['X-Reason' => 'removed']);
+    invariant(
+        $response->getStatusCode() === 410 &&
+            ($response->headers['X-Reason'] ?? null) === 'removed',
+        'view() takes a status and headers for an XHP tree',
+    );
+    $response = await \view('emails.welcome', dict['name' => 'Samantha']);
+    invariant(
+        $response->getContent() === 'Welcome, Samantha!',
+        'view() renders a named view with its data, as Laravel\'s view() does',
+    );
+    $response =
+        await \view(vec['missing', 'emails.welcome'], dict['name' => 'Ada']);
+    invariant(
+        $response->getContent() === 'Welcome, Ada!',
+        'view() renders the first named view that exists',
+    );
+    $thrown = false;
+    try {
+        await \view(<p />, dict['name' => 'Ada']);
+    } catch (\InvalidArgumentException $_) {
+        $thrown = true;
+    }
+    invariant($thrown, 'An XHP tree takes its data as attributes');
 
     echo "views ok\n";
 }
