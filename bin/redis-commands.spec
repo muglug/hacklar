@@ -167,7 +167,7 @@ time() -> strings = TIME
 
 # Scripting; EVAL's keys and arguments are sent as given, as phpredis does
 eval(string $script, int $numberOfKeys, string... $arguments) -> reply = EVAL $script $numberOfKeys $arguments
-evalsha(string $script, int $numkeys, string... $arguments) -> reply = EVALSHA $script $numkeys $arguments
+evalsha(string $sha1, int $numkeys, string... $arguments) -> reply = EVALSHA $sha1 $numkeys $arguments
 eval_ro(string $script_sha, vec<string> $args = vec[], int $num_keys = 0) -> reply = EVAL_RO $script_sha $num_keys $args
 evalsha_ro(string $sha1, vec<string> $args = vec[], int $num_keys = 0) -> reply = EVALSHA_RO $sha1 $num_keys $args
 fcall(string $fn, keys $keys = vec[], vec<string> $args = vec[]) -> reply = FCALL $fn #$keys $keys $args

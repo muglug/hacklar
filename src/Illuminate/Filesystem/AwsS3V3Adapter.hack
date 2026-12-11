@@ -499,20 +499,20 @@ final class AwsS3V3Adapter
             'S3 copy failed',
         );
     }
-    public async function read(string $key): Awaitable<?string> {
+    public async function read(string $location): Awaitable<?string> {
         $response = await $this->http
-            ->request('GET', $this->url($key), dict[], null);
+            ->request('GET', $this->url($location), dict[], null);
         if ($response['status'] === 404) return null;
         self::check($response);
         return $response['body'];
     }
     public async function write(
-        string $key,
+        string $location,
         string $contents,
     ): Awaitable<void> {
         $response = await $this->http->request(
             'PUT',
-            $this->url($key),
+            $this->url($location),
             dict['Content-Type' => 'application/octet-stream'],
             $contents,
         );

@@ -296,20 +296,20 @@ final class Repository {
 
     public function remember(
         string $key,
-        (function(): \Hacklar\ContextValue) $callback,
+        (function(): \Hacklar\ContextValue) $value,
     ): \Hacklar\ContextValue {
         if ($this->has($key)) return $this->visible[$key];
-        $value = $callback();
+        $value = $value();
         $this->visible[$key] = $value;
         return $value;
     }
 
     public function rememberHidden(
         string $key,
-        (function(): \Hacklar\ContextValue) $callback,
+        (function(): \Hacklar\ContextValue) $value,
     ): \Hacklar\ContextValue {
         if ($this->hasHidden($key)) return $this->hidden[$key];
-        $value = $callback();
+        $value = $value();
         $this->hidden[$key] = $value;
         return $value;
     }

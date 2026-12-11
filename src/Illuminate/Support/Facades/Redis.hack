@@ -207,11 +207,11 @@ final class Redis extends Facade {
     }
 
     public static function createSubscription(
-        vec<string> $names,
+        vec<string> $channels,
         bool $patterns = false,
     ): Awaitable<\Hacklar\RedisSubscription> {
         return static::getFacadeRoot()->connection()
-            ->createSubscription($names, $patterns);
+            ->createSubscription($channels, $patterns);
     }
 
     public static function dbSize(): Awaitable<int> {
@@ -282,12 +282,12 @@ final class Redis extends Facade {
     }
 
     public static function evalsha(
-        string $script,
+        string $sha1,
         int $numkeys,
         string ...$arguments
     ): Awaitable<\Hacklar\RedisReply> {
         return static::getFacadeRoot()->connection()
-            ->evalsha($script, $numkeys, ...$arguments);
+            ->evalsha($sha1, $numkeys, ...$arguments);
     }
 
     public static function evalsha_ro(
@@ -1038,10 +1038,10 @@ final class Redis extends Facade {
 
     public static function publish(
         string $channel,
-        string $payload,
+        string $message,
     ): Awaitable<int> {
         return
-            static::getFacadeRoot()->connection()->publish($channel, $payload);
+            static::getFacadeRoot()->connection()->publish($channel, $message);
     }
 
     public static function pubsub(

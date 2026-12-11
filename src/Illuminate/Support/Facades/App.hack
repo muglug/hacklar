@@ -53,10 +53,10 @@ final class App extends Facade {
     }
 
     public static function addContextualBinding<reify T as nonnull>(
-        classname<nonnull> $consumer,
+        classname<nonnull> $concrete,
         (function(\Illuminate\Container\Container): T) $factory,
     ): void {
-        static::getFacadeRoot()->addContextualBinding<T>($consumer, $factory);
+        static::getFacadeRoot()->addContextualBinding<T>($concrete, $factory);
     }
 
     public static function addDeferredProviderEventNames(

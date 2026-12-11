@@ -1714,11 +1714,11 @@ abstract class Builder<TFields, TModel, TRelations>
     }
 
     public async function firstWhere<T as \HackCompat\Scalar>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
         T $value,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): Awaitable<?TModel> {
-        return await $this->where($key, $value, $operator)->first();
+        return await $this->where($column, $value, $operator)->first();
     }
 
     public async function firstOr(

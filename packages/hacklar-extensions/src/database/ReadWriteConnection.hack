@@ -54,12 +54,12 @@ final class ReadWriteConnection
     }
 
     public function transaction<T>(
-        (function(\Hacklar\Transaction): Awaitable<T>) $work,
+        (function(\Hacklar\Transaction): Awaitable<T>) $callback,
         int $attempts = 1,
         bool $immediate = false,
     ): Awaitable<T> {
         $this->wrote = true;
-        return $this->writer->transaction($work, $attempts, $immediate);
+        return $this->writer->transaction($callback, $attempts, $immediate);
     }
     public static function read(
         \Hacklar\Executor $db,

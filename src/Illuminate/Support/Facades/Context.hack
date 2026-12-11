@@ -256,16 +256,16 @@ final class Context extends Facade {
 
     public static function remember(
         string $key,
-        (function(): \Hacklar\ContextValue) $callback,
+        (function(): \Hacklar\ContextValue) $value,
     ): \Hacklar\ContextValue {
-        return static::getFacadeRoot()->remember($key, $callback);
+        return static::getFacadeRoot()->remember($key, $value);
     }
 
     public static function rememberHidden(
         string $key,
-        (function(): \Hacklar\ContextValue) $callback,
+        (function(): \Hacklar\ContextValue) $value,
     ): \Hacklar\ContextValue {
-        return static::getFacadeRoot()->rememberHidden($key, $callback);
+        return static::getFacadeRoot()->rememberHidden($key, $value);
     }
 
     public static function restoreModel<TModel as nonnull, TKey as nonnull>(

@@ -728,10 +728,10 @@ final class Route {
         return $this->scopeBindings === false;
     }
 
-    public function parentOfParameter(string $name): mixed {
+    public function parentOfParameter(string $parameter): mixed {
         $parent = null;
-        foreach ($this->parameters() as $parameter => $value) {
-            if ($parameter === $name) return $parent;
+        foreach ($this->parameters() as $key => $value) {
+            if ($key === $parameter) return $parent;
             $parent = $value;
         }
         return null;

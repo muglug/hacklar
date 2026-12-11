@@ -192,8 +192,8 @@ final class Router
         return (new RouteRegistrar($this))->missing($missing);
     }
 
-    public function prefix(string $uri): RouteRegistrar {
-        return (new RouteRegistrar($this))->prefix($uri);
+    public function prefix(string $prefix): RouteRegistrar {
+        return (new RouteRegistrar($this))->prefix($prefix);
     }
 
     public function middleware(
@@ -208,16 +208,16 @@ final class Router
         return (new RouteRegistrar($this))->withoutMiddleware($middleware);
     }
 
-    public function name(string $name): RouteRegistrar {
-        return (new RouteRegistrar($this))->name($name);
+    public function name(string $value): RouteRegistrar {
+        return (new RouteRegistrar($this))->name($value);
     }
 
-    public function as(string $name): RouteRegistrar {
-        return (new RouteRegistrar($this))->name($name);
+    public function as(string $value): RouteRegistrar {
+        return (new RouteRegistrar($this))->name($value);
     }
 
-    public function domain(string $domain): RouteRegistrar {
-        return (new RouteRegistrar($this))->domain($domain);
+    public function domain(string $value): RouteRegistrar {
+        return (new RouteRegistrar($this))->domain($value);
     }
 
     public function metadata(RouteMetadata $metadata): RouteRegistrar {

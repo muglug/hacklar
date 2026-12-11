@@ -162,9 +162,9 @@ final class Http extends Facade {
     }
 
     public static function batch(
-        (function(\Illuminate\Http\Client\Batch): void) $configure,
+        (function(\Illuminate\Http\Client\Batch): void) $callback,
     ): \Illuminate\Http\Client\Batch {
-        return static::getFacadeRoot()->batch($configure);
+        return static::getFacadeRoot()->batch($callback);
     }
 
     public static function beforeSending(
@@ -379,10 +379,10 @@ final class Http extends Facade {
     }
 
     public static function pool(
-        (function(\Illuminate\Http\Client\Pool): void) $configure,
+        (function(\Illuminate\Http\Client\Pool): void) $callback,
         ?int $concurrency = 0,
     ): Awaitable<\Illuminate\Http\Client\PoolResults> {
-        return static::getFacadeRoot()->pool($configure, $concurrency);
+        return static::getFacadeRoot()->pool($callback, $concurrency);
     }
 
     public static function post(

@@ -130,16 +130,16 @@ trait DatabaseTruncation
 
     // The tables that should be truncated, or null for all of them.
     protected function tablesToTruncate(
-        Connection $_connection,
-        ?string $_connectionName,
+        Connection $connection,
+        ?string $connectionName,
     ): ?vec<string> {
         return null;
     }
 
     // The tables that should not be truncated.
     protected function exceptTables(
-        Connection $_connection,
-        ?string $_connectionName,
+        Connection $connection,
+        ?string $connectionName,
     ): vec<string> {
         return vec['lara_migrations', 'migrations'];
     }

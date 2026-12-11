@@ -190,14 +190,14 @@ final class LocalFilesystemAdapter
             if (\file_exists($temp)) \unlink($temp);
         }
     }
-    public async function read(string $key): Awaitable<?string> {
-        return $this->readNow($key);
+    public async function read(string $location): Awaitable<?string> {
+        return $this->readNow($location);
     }
     public async function write(
-        string $key,
+        string $location,
         string $contents,
     ): Awaitable<void> {
-        $this->writeNow($key, $contents);
+        $this->writeNow($location, $contents);
     }
     public async function delete(string $paths): Awaitable<bool> {
         $path = $this->location($paths);

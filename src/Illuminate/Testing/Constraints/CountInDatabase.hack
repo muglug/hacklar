@@ -21,7 +21,7 @@ final class CountInDatabase extends Constraint {
     }
 
     <<__Override>>
-    public function matches(mixed $_table): bool {
+    public function matches(mixed $table): bool {
         return $this->actualCount === $this->expectedCount;
     }
 

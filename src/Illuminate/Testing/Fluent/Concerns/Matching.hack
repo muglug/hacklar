@@ -44,7 +44,7 @@ trait Matching {
     abstract public function has(
         arraykey $key,
         ?HasLength $length = null,
-        ?(function(AssertableJson): mixed) $callback = null,
+        ?(function(AssertableJson): mixed) $scope = null,
     ): this;
 
     abstract protected function prop(?string $key = null): mixed;
