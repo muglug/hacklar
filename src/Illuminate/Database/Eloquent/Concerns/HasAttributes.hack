@@ -2,7 +2,10 @@ namespace Illuminate\Database\Eloquent\Concerns;
 
 use namespace HH\Lib\{C, Dict, Keyset, Math, Regex, Str, Vec};
 use type HH\EnumClass\Label;
-use type Illuminate\Contracts\Database\Eloquent\CastsAttributes;
+use type Illuminate\Contracts\Database\Eloquent\{
+    CastsAttributes,
+    ComparesCastableAttributes,
+};
 use type Illuminate\Contracts\Support\Arrayable;
 use type Illuminate\Database\Eloquent\Attributes\{AppendSelection, Appends};
 use type Illuminate\Database\Eloquent\Casts\Attribute;
@@ -24,6 +27,9 @@ type ClassCastEntry = shape(
     'cast' => nonnull,
     'value' => nonnull,
     'write' => (function()[]: dict<string, Scalar>),
+    // Laravel's isClassComparable: whether the current and original
+    // attributes hold equal values, for casts that compare them.
+    ?'compare' => (function(dict<string, Scalar>, dict<string, Scalar>): bool),
 );
 
 trait HasAttributes<TFields> {
@@ -340,13 +346,25 @@ trait HasAttributes<TFields> {
         CastsAttributes<TStored, TValue> $caster,
         TValue $value,
     ): ClassCastEntry {
-        return shape(
+        $entry = shape(
             'owner' => $owner,
             'stored' => $stored,
             'cast' => $caster,
             'value' => $value,
             'write' => ()[] ==> ($columns['write'])($caster->set($value)),
         );
+        if ($caster is ComparesCastableAttributes) {
+            $entry['compare'] = (
+                dict<string, Scalar> $current,
+                dict<string, Scalar> $original,
+            ) ==> {
+                return $caster->compare(
+                    $caster->get(($columns['read'])($current)),
+                    $caster->get(($columns['read'])($original)),
+                );
+            };
+        }
+        return $entry;
     }
 
     protected function setRawAttribute(
@@ -1569,6 +1587,11 @@ trait HasAttributes<TFields> {
         if (!C\contains_key($this->original, $key)) return false;
         $original = $this->original[$key];
         if ($attribute === $original) return true;
+        foreach ($this->classCastCache as $entry) {
+            $compare = Shapes::idx($entry, 'compare');
+            if ($compare is nonnull && C\contains_key($entry['stored'], $key))
+                return $compare($this->getAttributes(), $this->original);
+        }
         if ($attribute is null || $original is null) return false;
         $cast = $this->getCasts()[$key] ?? null;
         if (

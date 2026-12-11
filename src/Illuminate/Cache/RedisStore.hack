@@ -15,7 +15,12 @@ use type Illuminate\Redis\RedisManager;
  */
 final class RedisStore
     extends TaggableStore
-    implements \HackCompat\Cache\AddsItems, CanFlushLocks, LockProvider {
+    implements
+        \HackCompat\Cache\AddsItems,
+        \HackCompat\Cache\ForgetsManyKeys,
+        \HackCompat\Cache\WritesManyForever,
+        CanFlushLocks,
+        LockProvider {
     protected string $prefix = '';
     protected string $connection = 'default';
     protected ?string $lockConnection = null;

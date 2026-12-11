@@ -540,14 +540,16 @@ class MySqlGrammar extends Grammar {
             ->then(Sql::join($this->escapeNames($views), Sql::raw(', ')));
     }
 
+    // Without Laravel's trailing semicolon: AsyncMysql refuses statements
+    // that contain one.
     <<__Override>>
     public function compileEnableForeignKeyConstraints(): Sql {
-        return Sql::raw('SET FOREIGN_KEY_CHECKS=1;');
+        return Sql::raw('SET FOREIGN_KEY_CHECKS=1');
     }
 
     <<__Override>>
     public function compileDisableForeignKeyConstraints(): Sql {
-        return Sql::raw('SET FOREIGN_KEY_CHECKS=0;');
+        return Sql::raw('SET FOREIGN_KEY_CHECKS=0');
     }
 
     <<__Override>>

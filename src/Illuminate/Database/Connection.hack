@@ -1232,4 +1232,11 @@ class Connection
         $this->closing ??= $this->queue->run(() ==> $this->driver->close());
         return $this->closing;
     }
+
+    // Laravel's __clone: the clone gets its own grammars, so a table prefix
+    // set on it does not change the original's.
+    public function __clone(): void {
+        $this->useDefaultQueryGrammar();
+        if ($this->schemaGrammar is nonnull) $this->useDefaultSchemaGrammar();
+    }
 }

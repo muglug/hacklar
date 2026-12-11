@@ -337,7 +337,7 @@ class Repository implements \Illuminate\Contracts\Cache\Repository {
         $store = $this->store;
         if (
             C\count($values) > 1 &&
-            $store is RedisStore &&
+            $store is \HackCompat\Cache\WritesManyForever &&
             $this->usesOwnMethod('forever')
         ) {
             $itemKeys = dict[];
@@ -351,20 +351,24 @@ class Repository implements \Illuminate\Contracts\Cache\Repository {
             foreach ($itemKeys as $key => $itemKey)
                 $items[$itemKey] = $values[$key];
             $results = await $store->foreverMany($items);
+            $result = true;
             foreach ($itemKeys as $key => $itemKey) {
                 if ($results[$itemKey] ?? false) {
                     await $this->event(
                         new KeyWritten($this->getName(), $key, $values[$key]),
                     );
                 } else {
-                    await $this->event(new KeyWriteFailed(
-                        $this->getName(),
-                        $key,
-                        $values[$key],
-                    ));
+                    $result = false;
+                    await $this->event(
+                        new KeyWriteFailed(
+                            $this->getName(),
+                            $key,
+                            $values[$key],
+                        ),
+                    );
                 }
             }
-            return !C\contains($results, false);
+            return $result;
         }
         $result = true;
         foreach ($values as $key => $value) {
@@ -587,25 +591,30 @@ class Repository implements \Illuminate\Contracts\Cache\Repository {
 
     public async function deleteMultiple(vec<string> $keys): Awaitable<bool> {
         $store = $this->store;
-        if ($store is RedisStore && $this->usesOwnMethod('forget')) {
+        if (
+            $store is \HackCompat\Cache\ForgetsManyKeys &&
+            $this->usesOwnMethod('forget')
+        ) {
             $itemKeys = vec[];
             foreach ($keys as $key) {
                 await $this->event(new ForgettingKey($this->getName(), $key));
                 $itemKeys[] = await $this->itemKey($key);
             }
             $results = await $store->forgetManyKeys($itemKeys);
+            $result = true;
             foreach ($keys as $index => $key) {
                 if ($results[$index] ?? false) {
                     await $this->event(
                         new KeyForgotten($this->getName(), $key),
                     );
                 } else {
+                    $result = false;
                     await $this->event(
                         new KeyForgetFailed($this->getName(), $key),
                     );
                 }
             }
-            return !C\contains($results, false);
+            return $result;
         }
         $result = true;
         foreach ($keys as $key) {

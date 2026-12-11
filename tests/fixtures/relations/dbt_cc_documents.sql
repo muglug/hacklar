@@ -1,0 +1,4 @@
+CREATE TABLE dbt_cc_documents (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  document TEXT NOT NULL
+);

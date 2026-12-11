@@ -327,8 +327,8 @@ class MySqlGrammar extends Grammar {
     }
 
     <<__Override>>
-    public function compileTruncate(string $table): Sql {
-        return Sql::raw('TRUNCATE TABLE ')->then(Sql::identifier($table));
+    public function compileTruncate(string $table): vec<Sql> {
+        return vec[Sql::raw('TRUNCATE TABLE ')->then(Sql::identifier($table))];
     }
 
     <<__Override>>

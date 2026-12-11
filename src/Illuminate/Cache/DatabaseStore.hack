@@ -10,7 +10,12 @@ use type Illuminate\Contracts\Cache\{CanFlushLocks, LockProvider};
  * transaction, so a cache write can join the caller's unit of work.
  */
 final class DatabaseStore
-    implements \HackCompat\Cache\AddsItems, CanFlushLocks, LockProvider {
+    implements
+        \HackCompat\Cache\AddsItems,
+        \HackCompat\Cache\ForgetsManyKeys,
+        \HackCompat\Cache\WritesManyForever,
+        CanFlushLocks,
+        LockProvider {
     use \Illuminate\Support\InteractsWithTime;
 
     protected ?Executor $lockConnection = null;
@@ -214,6 +219,20 @@ final class DatabaseStore
         return $this->put($key, $value, 315360000);
     }
 
+    // Laravel's foreverMany: one upsert per chunk of 250, which keeps each
+    // query under the bound parameter limits.
+    public async function foreverMany(
+        dict<string, mixed> $values,
+    ): Awaitable<dict<string, bool>> {
+        $results = dict[];
+        foreach (Dict\chunk($values, 250) as $chunk) {
+            $ok = await $this->putMany($chunk, 315360000);
+            foreach ($chunk as $key => $_)
+                $results[$key] = $ok;
+        }
+        return $results;
+    }
+
     public function lock(
         string $name,
         int $seconds = 0,
@@ -261,8 +280,18 @@ final class DatabaseStore
         return $this->forgetMany(vec[$key]);
     }
 
+    // Laravel's forgetManyKeys: one DELETE per chunk of 250 distinct keys.
+    public async function forgetManyKeys(
+        vec<string> $keys,
+    ): Awaitable<vec<bool>> {
+        foreach (Vec\chunk(Vec\unique($keys), 250) as $chunk)
+            await $this->forgetMany($chunk);
+        return Vec\fill(C\count($keys), true);
+    }
+
     // Deletes the item if it has expired.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function forgetIfExpired(string $key): Awaitable<bool> {
         return $this->forgetManyIfExpired(vec[$key]);
     }

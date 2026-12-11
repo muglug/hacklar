@@ -3163,7 +3163,10 @@ abstract class Builder<TFields>
 
     // Removes every row of the table, ignoring where clauses.
     public async function truncate(): Awaitable<void> {
-        await $this->db
-            ->execute($this->getGrammar()->compileTruncate(static::TABLE));
+        await \HackCompat\Database\TableTruncator::truncate(
+            $this->db,
+            $this->getGrammar(),
+            static::TABLE,
+        );
     }
 }

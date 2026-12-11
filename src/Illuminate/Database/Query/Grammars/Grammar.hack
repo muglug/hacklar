@@ -1287,9 +1287,10 @@ abstract class Grammar extends \Illuminate\Database\Grammar {
         return Sql::raw('EXPLAIN ')->then($query);
     }
 
-    // Removes every row of a table.
-    public function compileTruncate(string $table): Sql {
-        return Sql::raw('DELETE FROM ')->then(Sql::identifier($table));
+    // Laravel's compileTruncate: the statements that remove every row of
+    // a table (Laravel's sql => bindings pairs; each Sql holds its own).
+    public function compileTruncate(string $table): vec<Sql> {
+        return vec[Sql::raw('DELETE FROM ')->then(Sql::identifier($table))];
     }
 
     public function compileBeginTransaction(): Sql {
