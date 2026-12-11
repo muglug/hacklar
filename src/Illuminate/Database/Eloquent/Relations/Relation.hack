@@ -437,7 +437,7 @@ abstract class Relation<
     private static int $selfJoinCount = 0;
 
     // A unique alias for self-relation existence subqueries.
-    public static function getRelationCountHash(
+    public function getRelationCountHash(
         bool $incrementJoinCount = true,
     ): string {
         if ($incrementJoinCount) self::$selfJoinCount++;

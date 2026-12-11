@@ -195,7 +195,7 @@ abstract class HasOneOrMany<
         ?Sql $columns = null,
     ): TQuery {
         if ($columns is nonnull) $query->selectRaw($columns);
-        $hash = static::getRelationCountHash();
+        $hash = $this->getRelationCountHash();
         return $query->from($hash)
             ->whereRaw(
                 self::qualified($this->getQualifiedParentKeyName())
