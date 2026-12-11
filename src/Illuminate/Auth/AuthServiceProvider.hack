@@ -20,9 +20,8 @@ use type Illuminate\Support\ServiceProvider;
  * - The gate is a Gate<mixed>, bound as the Gate facade's GateBinding,
  *   whose user is the principal a guard recorded on the current request.
  * - The Authenticatable binding and the request and events rebinding
- *   handlers are not registered: guards take
- *   the request per call, the user is resolved asynchronously, and the
- *   container has no rebinding.
+ *   handlers are not registered: guards take the request per call, the
+ *   user is resolved asynchronously, and the container has no rebinding.
  */
 /* HAKANA_IGNORE[UnusedClass] Applications list it in their providers. */
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Laravel providers may customize their registration. */
