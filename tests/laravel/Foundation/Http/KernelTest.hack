@@ -197,6 +197,15 @@ final class KernelTest extends TestCase {
         );
     }
 
+    // Hack addition: setApplication() replaces the kernel's application.
+    public function testSetApplication(): void {
+        $kernel = self::kernel();
+        $app = new Application((string)\sys_get_temp_dir());
+
+        self::assertSame($kernel, $kernel->setApplication($app));
+        self::assertSame($app, $kernel->getApplication());
+    }
+
     private static function kernel(): Kernel {
         return new Kernel(new Application((string)\sys_get_temp_dir()));
     }

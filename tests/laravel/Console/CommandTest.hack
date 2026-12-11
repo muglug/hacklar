@@ -224,6 +224,21 @@ final class CommandTest extends TestCase {
         self::assertSame('one', $command->argument(0));
     }
 
+    // Hack-only: CommandInput's arguments() and toArray().
+    public function testCommandInputArgumentsAndToArray(): void {
+        $input = CommandInput::parse(
+            vec['one', '--force', 'two'],
+            dict['force' => \Hacklar\OptionType::FLAG],
+            self::output(),
+        );
+
+        self::assertSame(vec['one', 'two'], $input->arguments());
+        self::assertEquals(
+            dict['force' => '1', 0 => 'one', 1 => 'two'],
+            $input->toArray(),
+        );
+    }
+
     // Hack-only: a nested call() carries the caller's verbosity, as
     // Laravel's context() passes --verbose along.
     public async function testCallPassesTheContextAlong(): Awaitable<void> {

@@ -1,6 +1,6 @@
 namespace Illuminate\Foundation\Configuration;
 
-use namespace HH\Lib\{Regex, Str, Vec};
+use namespace HH\Lib\{C, Regex, Str, Vec};
 
 use type Illuminate\Container\Container;
 use type Illuminate\Contracts\Foundation\MaintenanceMode;
@@ -209,6 +209,62 @@ final class ApplicationBuilder {
 
     public function withTelemetry(\Laravel\Tracing\Telemetry $telemetry): this {
         $this->app->withTelemetry($telemetry);
+        return $this;
+    }
+
+    // Register the broadcasting routes and the application's channels once
+    // the application is booted. Laravel requires a channels file; Hack
+    // applications pass the function that registers their channels.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function withBroadcasting(
+        (function(\Illuminate\Broadcasting\BroadcastManager): void) $channels,
+        ?\Illuminate\Routing\RouteGroupAttributes $attributes = null,
+    ): this {
+        $this->app->booted($app ==> {
+            $manager = $app->get<\Illuminate\Broadcasting\BroadcastManager>();
+            $manager->routes($attributes, $app->router());
+            $channels($manager);
+        });
+        return $this;
+    }
+
+    // Register the scheduled tasks for the application: the callback runs
+    // once for each schedule the container resolves.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function withSchedule(
+        (function(\Illuminate\Console\Scheduling\Schedule): void) $callback,
+    ): this {
+        $scheduled = new \HH\Lib\Ref(keyset<string>[]);
+        $this->app->afterResolving<\Illuminate\Console\Scheduling\Schedule>(
+            ($schedule, $_) ==> {
+                $id = \spl_object_hash($schedule) as string;
+                if (C\contains_key($scheduled->value, $id)) return;
+                $scheduled->value[] = $id;
+                $callback($schedule);
+            },
+        );
+        return $this;
+    }
+
+    // Register a callback to be invoked when the application's service
+    // providers are registered.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function registered((function(Application): void) $callback): this {
+        $this->app->registered($callback);
+        return $this;
+    }
+
+    // Register a callback to be invoked when the application is booting.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function booting((function(Application): void) $callback): this {
+        $this->app->booting($callback);
+        return $this;
+    }
+
+    // Register a callback to be invoked when the application is booted.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function booted((function(Application): void) $callback): this {
+        $this->app->booted($callback);
         return $this;
     }
 

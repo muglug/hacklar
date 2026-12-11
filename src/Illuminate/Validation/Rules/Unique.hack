@@ -5,8 +5,7 @@ use namespace HH\Lib\Str;
 // Laravel's Illuminate\Validation\Rules\Unique. The Validator runs the
 // unique rule asynchronously through Validator::validateUnique(); this
 // class builds the rule and its string. ignore() takes the id to ignore;
-// Laravel's ignoreModel() reads the key from a model by name and is not
-// ported.
+// ignoreModel() reads it from the model's attributes.
 final class Unique implements \HackCompat\Validation\StringableRule {
     use \Illuminate\Support\Traits\Conditionable, DatabaseRule;
 
@@ -21,6 +20,26 @@ final class Unique implements \HackCompat\Validation\StringableRule {
         $this->ignore = $id;
         $this->idColumn = $idColumn ?? 'id';
 
+        return $this;
+    }
+
+    // Ignore the given model during the unique check: its key, or the
+    // given column's attribute.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent Laravel API. */
+    public function ignoreModel<TFields, TInsert, TUpdate, TModel, TRelations>(
+        \Illuminate\Database\Eloquent\Model<
+            TFields,
+            TInsert,
+            TUpdate,
+            TModel,
+            TRelations,
+        > $model,
+        ?string $idColumn = null,
+    ): this {
+        $this->idColumn = $idColumn ?? $model->getKeyName();
+        $value = $model->getAttributes()[$this->idColumn] ?? null;
+        $this->ignore = $value is null ? null : (string)$value;
         return $this;
     }
 

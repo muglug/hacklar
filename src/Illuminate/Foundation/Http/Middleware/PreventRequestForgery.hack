@@ -13,6 +13,8 @@ class PreventRequestForgery {
     // Laravel's origin-only mode: only the Sec-Fetch-Site header is
     // trusted, and requests without a same-origin one are rejected.
     private static bool $originOnly = false;
+    // Whether the XSRF-TOKEN cookie is added to the response.
+    protected bool $addHttpCookie = true;
 
     public function __construct(
         protected vec<string> $except = vec[],
@@ -34,7 +36,7 @@ class PreventRequestForgery {
                 );
         }
         $response = await $next($request);
-        if (!self::$originOnly)
+        if ($this->shouldAddXsrfTokenCookie())
             self::cookie(
                 $response,
                 $request->csrfToken ?? \Hacklar\FormToken::issue($request),
@@ -58,6 +60,19 @@ class PreventRequestForgery {
                 'Origin mismatch.',
             );
         return false;
+    }
+
+    // Determine if the XSRF-TOKEN cookie should be added to the response.
+    public function shouldAddXsrfTokenCookie(): bool {
+        return !self::$originOnly && $this->addHttpCookie;
+    }
+
+    // Determine if the cookie contents should be serialized.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public static function serialized(): bool {
+        return \Illuminate\Cookie\Middleware\EncryptCookies::serialized(
+            self::COOKIE,
+        );
     }
 
     public static function useOriginOnly(bool $originOnly = true): void {

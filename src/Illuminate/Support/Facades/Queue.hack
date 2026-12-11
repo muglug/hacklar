@@ -174,6 +174,18 @@ final class Queue extends Facade {
         );
     }
 
+    public static function createPayloadUsing(
+        ?\Illuminate\Queue\CreatePayloadCallback $callback,
+    ): void {
+        $fake =
+            static::resolvedFake<\Illuminate\Support\Testing\Fakes\QueueFake>();
+        if ($fake is nonnull) {
+            $fake->createPayloadUsing($callback);
+            return;
+        }
+        static::getFacadeRoot()->createPayloadUsing($callback);
+    }
+
     public static function exceptionOccurred(
         (function(
             \Illuminate\Queue\Events\JobExceptionOccurred,
@@ -602,13 +614,6 @@ final class Queue extends Facade {
     public static function clearReserved(): void {
         static::fakeInstance<\Illuminate\Support\Testing\Fakes\QueueFake>()
             ->clearReserved();
-    }
-
-    public static function createPayloadUsing(
-        ?\Illuminate\Queue\CreatePayloadCallback $callback,
-    ): void {
-        static::fakeInstance<\Illuminate\Support\Testing\Fakes\QueueFake>()
-            ->createPayloadUsing($callback);
     }
 
     public static function creationTimeOfOldestPendingJob(

@@ -248,6 +248,24 @@ final class MailableQueuedTest extends TestCase {
 
 // Stands in for QueueFake: records the commands queued on it.
 final class MailableQueuedTestDispatcher implements QueueingDispatcher {
+
+    public function chain(
+        vec<\Illuminate\Bus\Chainable> $jobs = vec[],
+    ): \Illuminate\Foundation\Bus\PendingChain {
+        return new \Illuminate\Foundation\Bus\PendingChain(
+            \HH\Lib\C\first($jobs),
+            \HH\Lib\Vec\drop($jobs, 1),
+            $this,
+        );
+    }
+
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent Laravel API. */
+    public function pipeThrough(
+        vec<\HackCompat\Bus\CommandPipe> $_pipes,
+    ): this {
+        return $this;
+    }
+
     public vec<QueuedCommand> $pushed = vec[];
 
     public async function dispatch<T>(

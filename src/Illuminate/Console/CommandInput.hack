@@ -20,6 +20,16 @@ final class CommandInput {
     public function setOption(string $name, string $value): void {
         $this->options[$name] = $value;
     }
+    // Get all of the arguments passed to the command, by position.
+    public function arguments(): vec<string> {
+        return $this->arguments;
+    }
+
+    // Get the instance as an array: all() of the input.
+    public function toArray(): dict<arraykey, mixed> {
+        return $this->all();
+    }
+
     // Every option given, with flags as '1'.
     public function options(): dict<string, string> {
         return $this->options;

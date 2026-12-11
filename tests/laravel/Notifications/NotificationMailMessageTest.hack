@@ -17,12 +17,44 @@ use type Illuminate\Notifications\Messages\MailMessage;
  *   returning variants return the message, which is the same.
  * - Attachables are fixture classes in place of anonymous classes, and
  *   attachMany() takes a dict whose integer keys hold paths or attachables.
- *
- * Left out:
- * - testItAttachesFilesFromStorage and testItAttachesFilesFromStorageDisk:
- *   attachFromStorage() and attachFromStorageDisk() are not ported.
+ * - Disk reads are asynchronous, so attachFromStorage() and
+ *   attachFromStorageDisk() record a storage attachment the mail channel
+ *   reads into rawAttachments when it sends; the storage cases check the
+ *   recorded attachments rather than the read contents.
  */
 final class NotificationMailMessageTest extends TestCase {
+    public function testItAttachesFilesFromStorage(): void {
+        $message = new MailMessage();
+        $message->attachFromStorage('invoices/1.pdf', 'invoice.pdf');
+
+        self::assertCount(1, $message->diskAttachments);
+        self::assertNull($message->diskAttachments[0]['disk']);
+        self::assertSame(
+            'invoices/1.pdf',
+            $message->diskAttachments[0]['path'],
+        );
+        self::assertSame('invoice.pdf', $message->diskAttachments[0]['name']);
+    }
+
+    public function testItAttachesFilesFromStorageDisk(): void {
+        $message = new MailMessage();
+        $message->attachFromStorageDisk(
+            's3',
+            'reports/report.txt',
+            'monthly-report.txt',
+            shape('mime' => 'text/plain'),
+        );
+
+        self::assertCount(1, $message->diskAttachments);
+        $attachment = $message->diskAttachments[0];
+        self::assertSame('s3', $attachment['disk']);
+        self::assertSame('monthly-report.txt', $attachment['name']);
+        self::assertSame('text/plain', $attachment['options']['mime'] ?? null);
+
+        $message->attach(Attachment::fromStorageDisk('s3', 'a/b.txt'));
+        self::assertSame('b.txt', $message->diskAttachments[1]['name']);
+    }
+
     public function testTemplate(): void {
         $message = new MailMessage();
         self::assertSame('notifications::email', $message->markdown);

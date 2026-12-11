@@ -66,6 +66,10 @@ final class Session extends Facade {
         return static::getFacadeRoot()->buildSession($handler);
     }
 
+    public static function cache(): \Illuminate\Cache\Repository {
+        return static::store()->cache();
+    }
+
     public static function close(): bool {
         return static::getFacadeRoot()->driver()->close();
     }

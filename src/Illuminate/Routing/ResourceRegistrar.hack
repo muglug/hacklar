@@ -34,6 +34,8 @@ type ResourceOptions = shape(
     ?'shallow' => bool,
     ?'creatable' => bool,
     ?'destroyable' => bool,
+    ?'metadata' => RouteMetadata,
+    ?'trashed' => vec<string>,
 );
 
 // Laravel's getResourceAction() array: the route name, the handler and the
@@ -143,11 +145,29 @@ final class ResourceRegistrar {
         foreach ($methods as $m) {
             $action = $actions[$m];
             $forMethod = self::optionsForMethod($options, $m);
-            $routes[] = $this->bindResourceRoute(
+            $route = $this->bindResourceRoute(
                 $m,
                 $forMethod,
                 $this->addResourceRoute($m, $name, $base, $action, $forMethod),
             );
+            $trashed = $options['trashed'] ?? null;
+            if (
+                $trashed is nonnull &&
+                C\contains(
+                    C\is_empty($trashed)
+                        ? Vec\filter(
+                            $methods,
+                            $method ==> C\contains(
+                                keyset['show', 'edit', 'update'],
+                                $method,
+                            ),
+                        )
+                        : $trashed,
+                    $m,
+                )
+            )
+                $route->withTrashed();
+            $routes[] = $route;
         }
         return $routes;
     }
@@ -651,6 +671,8 @@ final class ResourceRegistrar {
                 $route->withoutMiddleware(Router::uniqueMiddleware($excluded));
         $missing = $options['missing'] ?? null;
         if ($missing is nonnull) $route = $route->missing($missing);
+        $metadata = $options['metadata'] ?? null;
+        if ($metadata is nonnull) $route = $route->metadata($metadata);
         return $route;
     }
 

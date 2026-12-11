@@ -2743,6 +2743,30 @@ final class JobQueue
         return $this->push($name, $payload, $delay);
     }
 
+    // Push a new job onto another queue of this connection.
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent Laravel API. */
+    public function pushOn(
+        string $queue,
+        string $name,
+        string $payload = '',
+    ): Awaitable<string> {
+        return
+            $this->forRoute($this->connection, $queue)->push($name, $payload);
+    }
+
+    // Push a new job onto another queue of this connection after (n)
+    // seconds.
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent Laravel API. */
+    public function laterOn(
+        string $queue,
+        int $delay,
+        string $name,
+        string $payload = '',
+    ): Awaitable<string> {
+        return $this->forRoute($this->connection, $queue)
+            ->later($delay, $name, $payload);
+    }
+
     // The connection name of the queue.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function getConnectionName(): string {

@@ -474,6 +474,13 @@ final class BusFake implements QueueingDispatcher, Fake {
             await $this->dispatch($job);
     }
 
+    // Set the pipes of the dispatcher unfaked commands are sent to.
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent Laravel API. */
+    public function pipeThrough(vec<\HackCompat\Bus\CommandPipe> $pipes): this {
+        $this->dispatcher?->pipeThrough($pipes);
+        return $this;
+    }
+
     public function chain(vec<Chainable> $jobs = vec[]): PendingChain {
         return new PendingChainFake($this, C\first($jobs), Vec\drop($jobs, 1));
     }
