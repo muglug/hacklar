@@ -1526,12 +1526,12 @@ trait ForwardsRelationQueries<
         return $this;
     }
 
-    public function orWhereKey(\HackCompat\Scalar $id): this {
+    public function orWhereKey(\HackCompat\ModelKeys $id): this {
         $this->getQuery()->orWhereKey($id);
         return $this;
     }
 
-    public function orWhereKeyNot(\HackCompat\Scalar $id): this {
+    public function orWhereKeyNot(\HackCompat\ModelKeys $id): this {
         $this->getQuery()->orWhereKeyNot($id);
         return $this;
     }
@@ -2717,12 +2717,12 @@ trait ForwardsRelationQueries<
         return $this;
     }
 
-    public function whereKey(\HackCompat\Scalar $id): this {
+    public function whereKey(\HackCompat\ModelKeys $id): this {
         $this->getQuery()->whereKey($id);
         return $this;
     }
 
-    public function whereKeyNot(\HackCompat\Scalar $id): this {
+    public function whereKeyNot(\HackCompat\ModelKeys $id): this {
         $this->getQuery()->whereKeyNot($id);
         return $this;
     }

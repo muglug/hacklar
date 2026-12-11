@@ -1,0 +1,5 @@
+CREATE TABLE dbt_mcn_conn2_children (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  name VARCHAR(255) NOT NULL,
+  parent_id INTEGER NOT NULL
+);

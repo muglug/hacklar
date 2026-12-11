@@ -397,6 +397,12 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseEloquentPolymorphicRelationsIntegrationTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseEloquentMorphToTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseEloquentBuilderCreateOrFirstTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseEloquentBuilderTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseEloquentRelationshipsTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseEloquentBelongsToTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseEloquentBelongsToManyWherePivotClosureTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/EloquentHasOneOrManyDeprecationTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseConcernsHasAttributesTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseEloquentInverseRelationHasManyTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/EloquentBelongsToManyTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/EloquentWhereHasMorphTest.hack
@@ -855,6 +861,10 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/Sqlite/SchemaBuilderSchemaNameTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseEloquentBelongsToManyAggregateTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/EloquentPivotEventsTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/EloquentPivotTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/EloquentPivotSerializationTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/EloquentCustomPivotCastTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/Sqlite/EloquentModelConnectionsTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseEloquentBelongsToManySyncTouchesParentTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Generators/FactoryMakeCommandTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Generators/SeederMakeCommandTest.hack

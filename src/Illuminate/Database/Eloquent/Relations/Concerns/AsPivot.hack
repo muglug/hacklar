@@ -56,6 +56,39 @@ trait AsPivot<TFields, TInsert, TUpdate, TModel, TRelations> {
         return static::fromAttributes($parent, $attributes, $table, $exists);
     }
 
+    /**
+     * Laravel's attach() and sync() fill a custom pivot with forceFill(),
+     * so attribute values go through the pivot's casts. Attributes here are
+     * stored raw, so this stores each value as its cast would: a JSON-cast
+     * value is encoded, a date is formatted and a boolean becomes 0 or 1.
+     */
+    public function castAttributesForStorage(
+        dict<string, mixed> $attributes,
+    ): dict<string, \HackCompat\Scalar> {
+        $stored = dict[];
+        foreach ($attributes as $key => $value) {
+            if ($this->isJsonCastable($key) && !($value is string)) {
+                $stored[$key] = $this->castAttributeAsJson($key, $value);
+            } else if ($value is \DateTimeInterface) {
+                $stored[$key] = $this->fromDateTime($value);
+            } else if ($value is bool) {
+                $stored[$key] = $value ? 1 : 0;
+            } else if (
+                $value is null ||
+                $value is int ||
+                $value is float ||
+                $value is string
+            ) {
+                $stored[$key] = $value;
+            } else {
+                throw new \InvalidArgumentException(
+                    'Pivot attribute '.$key.' has no cast to store it',
+                );
+            }
+        }
+        return $stored;
+    }
+
     // Deletes by the pivot keys when the pivot has no primary key.
     <<__Override>>
     public async function delete(): Awaitable<?bool> {

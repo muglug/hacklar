@@ -148,8 +148,9 @@ final class SecretsQuery
         return await $callback();
     }
 
-    public function findMany(vec<string> $ids): Awaitable<vec<Secrets>> {
-        return $this->whereIn(#secret_key, $ids)->get();
+    public async function findMany(vec<string> $ids): Awaitable<vec<Secrets>> {
+        if (\HH\Lib\C\is_empty($ids)) return vec[];
+        return await $this->whereIn(#secret_key, $ids)->get();
     }
 
     public function newModelInstance(

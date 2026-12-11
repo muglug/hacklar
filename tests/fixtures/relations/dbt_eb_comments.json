@@ -1,0 +1,14 @@
+{
+  "class_name": "DbtEbComment",
+  "timestamps": false,
+  "unguarded": true,
+  "belongs_to": {
+    "post": {"table": "dbt_eb_posts", "local": "post_id", "foreign": "id"}
+  },
+  "morph_to": {
+    "commentable": {
+      "type": "commentable_type", "key": "commentable_id",
+      "targets": {"post": "dbt_eb_posts", "user": "dbt_eb_users"}
+    }
+  }
+}

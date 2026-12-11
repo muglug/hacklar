@@ -6,6 +6,10 @@ type SqlLiteral = SQL\QueryFormatString;
 
 case type Scalar = int | float | string | null;
 
+// Laravel's whereKey() argument: one key, or a list of keys compared with
+// IN.
+case type ModelKeys = Scalar | vec<Scalar>;
+
 type RawRow = dict<string, mixed>;
 type QueryResult = shape('rows' => vec<\HackCompat\RawRow>, 'affected' => int);
 

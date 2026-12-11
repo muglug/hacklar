@@ -127,8 +127,9 @@ final class RelTagQuery
         return await $callback();
     }
 
-    public function findMany(vec<int> $ids): Awaitable<vec<RelTag>> {
-        return $this->whereIn(#id, $ids)->get();
+    public async function findMany(vec<int> $ids): Awaitable<vec<RelTag>> {
+        if (\HH\Lib\C\is_empty($ids)) return vec[];
+        return await $this->whereIn(#id, $ids)->get();
     }
 
     public function newModelInstance(?RelTagInsert $attributes = null): RelTag {

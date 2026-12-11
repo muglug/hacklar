@@ -132,8 +132,11 @@ final class DbtMoArticleQuery
         return await $callback();
     }
 
-    public function findMany(vec<string> $ids): Awaitable<vec<DbtMoArticle>> {
-        return $this->whereIn(#slug, $ids)->get();
+    public async function findMany(
+        vec<string> $ids,
+    ): Awaitable<vec<DbtMoArticle>> {
+        if (\HH\Lib\C\is_empty($ids)) return vec[];
+        return await $this->whereIn(#slug, $ids)->get();
     }
 
     public function newModelInstance(

@@ -1062,7 +1062,10 @@ class BelongsToMany<
         \HackCompat\RawRow $attributes,
         bool $exists,
     ): TPivot {
-        $pivot = ($this->pivotFactory)($attributes, $exists);
+        // As Laravel's newPivot(), the withPivotValue() values come first.
+        $pivot = (
+            $this->pivotFactory
+        )(Dict\merge($this->pivotValues, $attributes), $exists);
         if ($pivot is Pivot<_, _, _, _, _>) {
             $pivot->setPivotKeys(
                 $this->foreignPivotKey,
@@ -1116,6 +1119,37 @@ class BelongsToMany<
             Sql::compare($column, $operator, $value),
             true,
         );
+    }
+
+    // Laravel's wherePivot(Closure): the callback narrows a query of the
+    // pivot model, so the pivot's scopes apply, and its where clauses filter
+    // the pivot rows. Hack has no union parameters, so the closure form has
+    // its own name.
+    public function wherePivotUsing<TPivotFields>(
+        (function(
+            TPivot,
+        ): \Illuminate\Database\Query\Builder<TPivotFields>) $callback,
+    ): this {
+        return $this->pivotWhereUsing($callback, false);
+    }
+
+    public function orWherePivotUsing<TPivotFields>(
+        (function(
+            TPivot,
+        ): \Illuminate\Database\Query\Builder<TPivotFields>) $callback,
+    ): this {
+        return $this->pivotWhereUsing($callback, true);
+    }
+
+    private function pivotWhereUsing<TPivotFields>(
+        (function(
+            TPivot,
+        ): \Illuminate\Database\Query\Builder<TPivotFields>) $callback,
+        bool $or,
+    ): this {
+        $condition = $callback($this->newPivot())->getWhereCondition();
+        if ($condition is null) return $this;
+        return $this->addPivotWhere($condition, $or);
     }
 
     // The IN test of a pivot column or of an expression over the pivot

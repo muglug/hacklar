@@ -1,0 +1,11 @@
+{
+  "class_name": "DbtPvtUser",
+  "timestamps": false,
+  "unguarded": true,
+  "belongs_to_many": {
+    "subscriptions": {
+      "table": "dbt_pvt_projects", "local": "id", "foreign": "id", "using": true,
+      "pivot": "dbt_pvt_subscriptions", "pivot_local": "user_id", "pivot_foreign": "project_id"
+    }
+  }
+}

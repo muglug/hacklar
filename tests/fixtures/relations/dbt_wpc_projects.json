@@ -1,0 +1,11 @@
+{
+  "class_name": "DbtWpcProject",
+  "timestamps": false,
+  "unguarded": true,
+  "belongs_to_many": {
+    "subscribers": {
+      "table": "dbt_wpc_users", "local": "id", "foreign": "id",
+      "pivot": "dbt_wpc_project_user", "pivot_local": "project_id", "pivot_foreign": "user_id"
+    }
+  }
+}
