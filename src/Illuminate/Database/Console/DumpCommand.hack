@@ -16,6 +16,8 @@ use type HackCompat\Database\DatabaseConsoleEvent;
  * database/migrations; refresh the manifest afterwards.
  */
 final class DumpCommand extends \Illuminate\Console\Command {
+    use \Illuminate\Console\Prohibitable;
+
     public function __construct(
         protected DatabaseManager $connections,
         protected string $schemaDirectory,
@@ -47,6 +49,8 @@ final class DumpCommand extends \Illuminate\Console\Command {
     }
 
     public async function handle(): Awaitable<void> {
+        if (await $this->isProhibited())
+            throw new \Hacklar\CommandFailed('', 1);
         $connection =
             $this->connections->connection($this->option('database'))->writer();
         $path = $this->path($connection);

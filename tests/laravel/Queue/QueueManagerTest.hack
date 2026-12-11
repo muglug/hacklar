@@ -18,6 +18,7 @@ use type Hacklar\Test\Laravel\TestCase;
  * tests check the selected connection and lane instead of a SyncQueue.
  * whenJobRunsLongerThan listens on the typed worker event dispatcher that
  * useWorkerEvents supplies, where Laravel uses the application's events.
+ * A Hack case covers ResolvesQueueRoutes over the manager's own routes.
  *
  * Left out:
  * - testCreatePayloadUsingDoesNotResolveTheDefaultConnection: job payloads
@@ -95,6 +96,25 @@ final class QueueManagerTest extends TestCase {
         self::assertFalse($manager->connected(QueueConnectionName::Sync));
         $manager->connection(await self::database(), QueueConnectionName::Sync);
         self::assertTrue($manager->connected(QueueConnectionName::Sync));
+    }
+
+    public function testResolvesQueueRoutesFromTheManagersRoutes(): void {
+        $manager = new QueueManager('database');
+        $manager->route('routed-job', 'high', 'redis');
+        $routed = new \Hacklar\QueuedCommand(
+            shape('name' => 'routed-job', 'payload' => ''),
+        );
+        $other = new \Hacklar\QueuedCommand(
+            shape('name' => 'other-job', 'payload' => ''),
+        );
+
+        self::assertSame('high', $manager->resolveQueueFromQueueRoute($routed));
+        self::assertSame(
+            'redis',
+            $manager->resolveConnectionFromQueueRoute($routed),
+        );
+        self::assertNull($manager->resolveQueueFromQueueRoute($other));
+        self::assertNull($manager->resolveConnectionFromQueueRoute($other));
     }
 
     public function testSetDefaultDriverAcceptsBackedEnum(): void {

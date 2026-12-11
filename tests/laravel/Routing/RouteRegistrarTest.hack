@@ -23,7 +23,6 @@ use type Illuminate\Routing\{Route, Router};
  * - The namespace group key, string, array and invokable controller
  *   actions and group controllers named by string (actions are typed
  *   handlers or ControllerActions): testNullNamespaceIsRespected,
- *   testCanRegisterQueryRouteWithControllerAction,
  *   testCanRegisterRouteWithArrayAndClosureAction,
  *   testCanRegisterRouteWithArrayAndClosureUsesAction,
  *   testCanRegisterRouteWithControllerAction,
@@ -177,6 +176,19 @@ final class RouteRegistrarTest extends TestCase {
             ->post('users', self::respond('saved'));
         await $this->seeResponse('saved', Request::create('users', 'POST'));
         $this->seeMiddleware('post-middleware');
+    }
+
+    // The controller action is a typed handler here.
+    public async function testCanRegisterQueryRouteWithControllerAction(
+    ): Awaitable<void> {
+        $this->router
+            ->middleware(self::alias('query-middleware'))
+            ->query('users', self::respond('controller'));
+        await $this->seeResponse(
+            'controller',
+            Request::create('users', 'QUERY'),
+        );
+        $this->seeMiddleware('query-middleware');
     }
 
     public async function testCanRegisterAnyRouteWithClosureAction(

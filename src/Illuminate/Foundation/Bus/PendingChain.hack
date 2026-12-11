@@ -10,11 +10,12 @@ use type Illuminate\Contracts\Bus\{DispatchResult, Dispatcher};
  * with HackCompat\Bus\BatchCallbacks::registerChainCatch, where Laravel
  * serializes closures. The dispatcher that Dispatcher::chain() created it
  * with dispatches the chain; otherwise the container's does, as Laravel's
- * app() does. dispatchIf/dispatchUnless take a bool, and the
- * Conditionable trait is not ported.
+ * app() does. dispatchIf/dispatchUnless take a bool.
  */
 <<__Sealed(\Illuminate\Support\Testing\Fakes\PendingChainFake::class)>>
 class PendingChain {
+    use \Illuminate\Support\Traits\Conditionable;
+
     // The job to be dispatched first.
     public ?\Hacklar\QueuedCommand $job;
 

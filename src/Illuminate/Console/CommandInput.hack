@@ -3,6 +3,7 @@ namespace Illuminate\Console;
 use namespace HH\Lib\{C, Dict, Str};
 use type Illuminate\Support\Traits\DataKeys;
 final class CommandInput {
+    use \Illuminate\Support\Traits\Dumpable;
     use \Illuminate\Support\Traits\InteractsWithData;
 
     private function __construct(

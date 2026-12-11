@@ -10,10 +10,12 @@ use type HackCompat\Console\Components;
  * container; here seeders are registered by name (DatabaseSeeder by
  * default), and a namespaced class name also matches its short name. The
  * seeder runs unguarded in one transaction on the connection, BEGIN
- * IMMEDIATE on SQLite. --database is not offered and --force is accepted,
- * as production confirmation is not ported.
+ * IMMEDIATE on SQLite. --database is not offered.
  */
 final class SeedCommand extends \Illuminate\Console\Command {
+    use \Illuminate\Console\ConfirmableTrait;
+    use \Illuminate\Console\Prohibitable;
+
     public function __construct(
         protected dict<string, (function(): Seeder)> $seeders,
         protected \Illuminate\Database\Connection $connection,
@@ -37,6 +39,10 @@ final class SeedCommand extends \Illuminate\Console\Command {
     }
 
     public async function handle(): Awaitable<void> {
+        if (await $this->isProhibited())
+            throw new \Hacklar\CommandFailed('', 1);
+        $confirmed = await $this->confirmToProceed();
+        if (!$confirmed) throw new \Hacklar\CommandFailed('', 1);
         $output = $this->getOutput();
         await Components::info($output, 'Seeding database.');
         $seeder = $this->getSeeder();

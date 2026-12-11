@@ -57,9 +57,9 @@ use type Illuminate\Support\Facades\{Bus, Facade};
  * for bus commands), the falsy-removal cases (testChainJobRemovesFalsy,
  * testChainRemovesFalsy, testChainAppendRemovesFalsy and
  * testChainPrependRemovesFalsy: a vec<Chainable> cannot hold null, '', 0
- * or []), the sync-driver orderings, and testChainConditionable and
- * testBatchConditionable, since PendingChain and PendingBatch do not use
- * the Conditionable trait.
+ * or []) and the sync-driver orderings. testChainConditionable and
+ * testBatchConditionable build the chain and batch on the bound bus, as
+ * Bus::chain() and Bus::batch() do.
  */
 final class JobChainingTest extends TestCase {
     public static vec<string> $results = vec[];
@@ -701,6 +701,36 @@ final class JobChainingTest extends TestCase {
             vec['batch failed', 'chain failed'],
             self::$failures,
         );
+    }
+
+    public async function testChainConditionable(): Awaitable<void> {
+        $bus = await $this->bus();
+        $chain = $bus->chain(vec[])
+            ->onConnection('sync1')
+            ->when(true, ($chain, $_) ==> $chain->onConnection('sync2'));
+
+        self::assertSame('sync2', $chain->connection);
+
+        $chain = $bus->chain(vec[])
+            ->onConnection('sync1')
+            ->when(false, ($chain, $_) ==> $chain->onConnection('sync2'));
+
+        self::assertSame('sync1', $chain->connection);
+    }
+
+    public async function testBatchConditionable(): Awaitable<void> {
+        $bus = await $this->bus();
+        $batch = $bus->batch(vec[])
+            ->onConnection('sync1')
+            ->when(true, ($batch, $_) ==> $batch->onConnection('sync2'));
+
+        self::assertSame('sync2', $batch->connection());
+
+        $batch = $bus->batch(vec[])
+            ->onConnection('sync1')
+            ->when(false, ($batch, $_) ==> $batch->onConnection('sync2'));
+
+        self::assertSame('sync1', $batch->connection());
     }
 
     // The results run the segments in order, each segment's jobs in any

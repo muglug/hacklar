@@ -19,7 +19,11 @@ use type Illuminate\Database\Events\{
 };
 use type Illuminate\Database\Migrations\{DatabaseMigrationRepository, Migrator};
 use type Illuminate\Support\Testing\Fakes\EventFake;
-use function Hacklar\Test\Laravel\Database\{members_migrations, run_artisan};
+use function Hacklar\Test\Laravel\Database\{
+    members_migrations,
+    run_artisan,
+    with_testing_laravel,
+};
 
 /**
  * Port of laravel/framework tests/Integration/Database/MigratorEventsTest.php.
@@ -42,8 +46,10 @@ final class MigratorEventsTest extends TestCase {
         $migrator =
             new Migrator(new DatabaseMigrationRepository($db), $db, $events);
         $artisan = new Artisan();
-        (new MigrateCommand($migrator, $migrations))->register($artisan);
-        (new RollbackCommand($migrator, $migrations))->register($artisan);
+        with_testing_laravel(new MigrateCommand($migrator, $migrations))
+            ->register($artisan);
+        with_testing_laravel(new RollbackCommand($migrator, $migrations))
+            ->register($artisan);
         return tuple($artisan, $events);
     }
 

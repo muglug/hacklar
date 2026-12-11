@@ -11,11 +11,12 @@ use type HackCompat\Database\DatabaseConsoleEvent;
  * Laravel's migrate command over the manifest's migrations (see
  * BaseCommand). The schema dump to load into an empty database is
  * --schema-path or the constructor's path: Laravel's default under
- * database/schema would sit among this project's model snapshots. --force
- * is accepted, as production confirmation is not ported, and Laravel's
- * creation of a missing database and --isolated are not ported either.
+ * database/schema would sit among this project's model snapshots.
+ * Laravel's creation of a missing database and --isolated are not ported.
  */
 final class MigrateCommand extends BaseCommand {
+    use \Illuminate\Console\ConfirmableTrait;
+
     public function __construct(
         Migrator $migrator,
         vec<\HackCompat\Migration> $migrations = vec[],
@@ -49,6 +50,8 @@ final class MigrateCommand extends BaseCommand {
     }
 
     public async function handle(): Awaitable<void> {
+        $confirmed = await $this->confirmToProceed();
+        if (!$confirmed) throw new \Hacklar\CommandFailed('', 1);
         try {
             await $this->runMigrations();
         } catch (\Throwable $e) {

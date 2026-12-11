@@ -39,12 +39,13 @@ final class MigrateFreshCommandWithJournalModeWalTest extends TestCase {
             $manager->add('default', $db, null);
             $artisan =
                 Fixtures\migration_artisan($db, Fixtures\migrations_one());
-            (
+            Fixtures\with_testing_laravel(
                 new FreshCommand(
                     new Migrator(new DatabaseMigrationRepository($db), $db),
-                )
+                ),
             )->register($artisan);
-            (new WipeCommand($manager))->register($artisan);
+            Fixtures\with_testing_laravel(new WipeCommand($manager))
+                ->register($artisan);
 
             await Fixtures\run_artisan($artisan, vec['migrate']);
             self::assertSame(
@@ -84,12 +85,13 @@ final class MigrateFreshCommandWithJournalModeWalTest extends TestCase {
             $manager->add('default', $db, null);
             $artisan =
                 Fixtures\migration_artisan($db, Fixtures\migrations_one());
-            (
+            Fixtures\with_testing_laravel(
                 new FreshCommand(
                     new Migrator(new DatabaseMigrationRepository($db), $db),
-                )
+                ),
             )->register($artisan);
-            (new WipeCommand($manager))->register($artisan);
+            Fixtures\with_testing_laravel(new WipeCommand($manager))
+                ->register($artisan);
             await Fixtures\run_artisan($artisan, vec['migrate']);
 
             foreach (vec['migrate:fresh', 'db:wipe'] as $command) {

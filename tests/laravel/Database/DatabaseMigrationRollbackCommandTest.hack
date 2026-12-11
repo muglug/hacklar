@@ -12,11 +12,9 @@ use type Illuminate\Database\Connectors\SQLiteConnector;
  * The commands run the real migrator on an in-memory database, migrated
  * first, instead of checking a Migrator double's arguments, so the tests
  * check the tables left. --database is not offered (a migrator is built on
- * one connection).
- *
- * Left out:
- * - testRefreshCommandExitsWhenProhibited (ResetCommandTest): Laravel's
- *   Prohibitable trait is not ported.
+ * one connection). ResetCommandTest's testRefreshCommandExitsWhenProhibited
+ * checks that the tables are left, where Laravel checks that the migrator
+ * was not asked for its paths.
  */
 final class DatabaseMigrationRollbackCommandTest extends TestCase {
     private static async function migrated(
@@ -106,6 +104,22 @@ final class DatabaseMigrationRollbackCommandTest extends TestCase {
         list($_, $output) =
             await run_artisan($artisan, vec['migrate:reset', '--pretend']);
         self::assertStringContainsString('drop table', $output);
+        self::assertTrue(await self::hasTable($db, 'users'));
+    }
+
+    // ResetCommandTest::testRefreshCommandExitsWhenProhibited.
+    public async function testResetCommandExitsWhenProhibited(
+    ): Awaitable<void> {
+        list($artisan, $db) = await self::migrated();
+        \Illuminate\Database\Console\Migrations\ResetCommand::prohibit();
+        try {
+            list($code, $_) = await run_artisan($artisan, vec['migrate:reset']);
+        } finally {
+            \Illuminate\Database\Console\Migrations\ResetCommand::prohibit(
+                false,
+            );
+        }
+        self::assertSame(1, $code);
         self::assertTrue(await self::hasTable($db, 'users'));
     }
 }

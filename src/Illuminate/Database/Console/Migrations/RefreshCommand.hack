@@ -13,6 +13,7 @@ use type Illuminate\Events\Dispatcher;
  * BaseCommand).
  */
 final class RefreshCommand extends \Illuminate\Console\Command {
+    use \Illuminate\Console\ConfirmableTrait;
     use \Illuminate\Console\Prohibitable;
 
     public function __construct(
@@ -44,6 +45,8 @@ final class RefreshCommand extends \Illuminate\Console\Command {
     public async function handle(int $step = 0): Awaitable<void> {
         if (await $this->isProhibited())
             throw new \Hacklar\CommandFailed('', 1);
+        $confirmed = await $this->confirmToProceed();
+        if (!$confirmed) throw new \Hacklar\CommandFailed('', 1);
         if ($step > 0) {
             await $this->runRollback($step);
         } else {

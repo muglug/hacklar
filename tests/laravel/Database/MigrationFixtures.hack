@@ -160,6 +160,25 @@ async function run_artisan(
     return tuple($code, $output->getBuffer().$errors->getBuffer());
 }
 
+// The application a console command reads its environment from, as
+// upstream's tests pass one to setLaravel(): a Foundation application in
+// the testing environment, as phpunit.xml sets APP_ENV, so the production
+// confirmation (ConfirmableTrait) does not ask. Building it leaves the
+// global container as it was.
+function testing_laravel(): \Illuminate\Foundation\Application {
+    $container = \Illuminate\Container\Container::getInstance();
+    $app = new \Illuminate\Foundation\Application((string)\sys_get_temp_dir());
+    \Illuminate\Container\Container::setInstance($container);
+    $app->detectEnvironment(() ==> 'testing');
+    return $app;
+}
+
+// The command, given the testing application.
+function with_testing_laravel<T as \Illuminate\Console\Command>(T $command): T {
+    $command->setLaravel(testing_laravel());
+    return $command;
+}
+
 // A console with the migration commands over $migrations on $db, sharing
 // one migrator and ledger.
 function migration_artisan(
@@ -173,25 +192,25 @@ function migration_artisan(
     $artisan = new \Illuminate\Console\Application();
     (new \Illuminate\Database\Console\Migrations\InstallCommand($repository))
         ->register($artisan);
-    (
+    with_testing_laravel(
         new \Illuminate\Database\Console\Migrations\MigrateCommand(
             $migrator,
             $migrations,
             null,
             $schemaPath,
-        )
+        ),
     )->register($artisan);
-    (
+    with_testing_laravel(
         new \Illuminate\Database\Console\Migrations\RollbackCommand(
             $migrator,
             $migrations,
-        )
+        ),
     )->register($artisan);
-    (
+    with_testing_laravel(
         new \Illuminate\Database\Console\Migrations\ResetCommand(
             $migrator,
             $migrations,
-        )
+        ),
     )->register($artisan);
     (
         new \Illuminate\Database\Console\Migrations\StatusCommand(
@@ -199,7 +218,8 @@ function migration_artisan(
             $migrations,
         )
     )->register($artisan);
-    (new \Illuminate\Database\Console\Migrations\RefreshCommand())
-        ->register($artisan);
+    with_testing_laravel(
+        new \Illuminate\Database\Console\Migrations\RefreshCommand(),
+    )->register($artisan);
     return $artisan;
 }

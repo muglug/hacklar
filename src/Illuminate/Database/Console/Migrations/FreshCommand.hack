@@ -13,6 +13,7 @@ use type HackCompat\Console\Components;
  * --database, --path and --realpath are not offered (see BaseCommand).
  */
 final class FreshCommand extends \Illuminate\Console\Command {
+    use \Illuminate\Console\ConfirmableTrait;
     use \Illuminate\Console\Prohibitable;
 
     public function __construct(protected Migrator $migrator) {}
@@ -43,6 +44,8 @@ final class FreshCommand extends \Illuminate\Console\Command {
     public async function handle(): Awaitable<void> {
         if (await $this->isProhibited())
             throw new \Hacklar\CommandFailed('', 1);
+        $confirmed = await $this->confirmToProceed();
+        if (!$confirmed) throw new \Hacklar\CommandFailed('', 1);
         try {
             $repositoryExists = await $this->migrator->repositoryExists();
         } catch (\Throwable $_) {

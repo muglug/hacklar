@@ -393,6 +393,9 @@ class GateTest(unittest.TestCase):
         self.source.parent.mkdir(parents=True)
         self.source.write_text("namespace Illuminate; final class A { public function present(bool $flag = true): string { return 'ok'; } }")
         php = "namespace Illuminate; class A { public function present(bool $flag = true): string {} public function missing(): void {} }"
+        self.omissions = self.root / "parity/method-omissions.tsv"
+        self.omissions.parent.mkdir()
+        self.omissions.write_text("Illuminate\\A::missing\tleft out on purpose\n")
         snapshot = {"format": 1, "repository": "laravel/framework", "revision": "1" * 40,
                     "files": {}, "symbols": parse(php, "src/Illuminate/A.php"), "missing_sources": []}
         self.snapshot = self.root / "laravel-parity-upstream.json"
@@ -414,6 +417,18 @@ class GateTest(unittest.TestCase):
         self.assertFalse(report["summary"]["behavioral_parity_certified"])
         self.assertEqual(report["mapped"][0]["missing_methods"], ["missing"])
         self.assertEqual(self.run_audit("--strict").returncode, 1)
+
+    def test_missing_method_without_a_reason_fails_the_check(self):
+        self.omissions.write_text("")
+        run = self.run_audit("--check")
+        self.assertEqual(run.returncode, 1)
+        self.assertIn("Missing method without a recorded reason: Illuminate\\A::missing", run.stdout)
+
+    def test_stale_omission_fails_the_check(self):
+        self.omissions.write_text("Illuminate\\A::missing\tleft out\nIlluminate\\A::present\tleft out\n")
+        run = self.run_audit("--check")
+        self.assertEqual(run.returncode, 1)
+        self.assertIn("Recorded omission is no longer missing: Illuminate\\A::present", run.stdout)
 
     def test_class_filter_preserves_source_provenance(self):
         upstream = json.loads(self.run_audit("--check", "--report", "--class", r"Illuminate\A").stdout)
@@ -478,6 +493,8 @@ class GateTest(unittest.TestCase):
         run = self.run_audit("--check")
         self.assertEqual(run.returncode, 1)
         self.assertIn("Resolved; refresh the baseline", run.stdout)
+        self.assertIn("Recorded omission is no longer missing: Illuminate\\A::missing", run.stdout)
+        self.omissions.write_text("")
         self.assertEqual(self.run_audit("--write-baseline").returncode, 0)
         self.assertEqual(self.run_audit("--check", "--strict").returncode, 0)
 
@@ -501,6 +518,7 @@ class GateTest(unittest.TestCase):
         self.manifest["upstream_snapshot_sha256"] = hashlib.sha256(self.snapshot.read_bytes()).hexdigest()
         (self.root / "laravel-parity.json").write_text(json.dumps(self.manifest))
         self.source.write_text("namespace Illuminate; enum A: string { Removed = 'removed'; Changed = 'expected'; }")
+        self.omissions.write_text("Illuminate\\A::description\tleft out on purpose\n")
         self.assertEqual(self.run_audit("--write-baseline").returncode, 0)
         self.assertEqual(self.run_audit("--check").returncode, 0)
 

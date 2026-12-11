@@ -1487,7 +1487,15 @@ class TestResponse {
         return $session;
     }
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    // Laravel's Dumpable::dd(): dump the content (or the given JSON key)
+    // and end the script.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Exits the process, so tests cannot call it. */
+    public function dd(?string $key = null): noreturn {
+        $this->dump($key);
+        exit(1);
+    }
+
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function dump(?string $key = null): this {
         $content = $this->getContent();
         $error = null;

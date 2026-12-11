@@ -55,7 +55,7 @@ def exercise():
             env = dict(os.environ, DB_CONNECTION='sqlite', DB_DATABASE=tmp+'/db', QUEUE_CONNECTION='cloud', AWS_ENDPOINT_URL_SQS='http://127.0.0.1:'+str(sqs.server_port), LARAVEL_CLOUD_LOG_SOCKET='unix://'+tmp+'/events', LARAVEL_CLOUD_MANAGED_QUEUES_CONFIG=json.dumps(dict(connection=dict(queue='events.fifo', suffix='-blue', key='cloud-test', secret='test'),agent=dict(enabled=True,socket=tmp+'/agent'))))
             def artisan(*args, check=True):
                 return subprocess.run([env.get('HHVM_BIN', 'hhvm'), '-vRepo.Authoritative=true',f'-vRepo.Path={root}/build/hhvm.hhbc',f'-vServer.SourceRoot={root}', 'artisan.hack',*args],env=env,cwd=root,check=check,stderr=None if check else subprocess.PIPE)
-            artisan('migrate')
+            artisan('migrate', '--force')
             artisan('announce','hello')
             artisan('queue:work','--once')
             assert [e['type'] for e in events] == ['queued','started','processed'], events

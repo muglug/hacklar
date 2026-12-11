@@ -26,11 +26,12 @@ case type AllowFailures = bool | string | vec<string>;
  * and dispatchAfterResponse() are asynchronous; dispatchAfterResponse()
  * stores the batch and adds its jobs after the response through the
  * request's after-response callbacks (Hacklar\AfterResponseContext), or at
- * once outside a request. dispatchIf/dispatchUnless take a bool. The
- * Conditionable trait is not ported.
+ * once outside a request. dispatchIf/dispatchUnless take a bool.
  */
 <<__Sealed(\Illuminate\Support\Testing\Fakes\PendingBatchFake::class)>>
 class PendingBatch {
+    use \Illuminate\Support\Traits\Conditionable;
+
     // The batch name.
     public string $name = '';
 
