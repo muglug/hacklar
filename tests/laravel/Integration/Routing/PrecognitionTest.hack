@@ -40,6 +40,33 @@ use type Illuminate\Validation\Validator;
  * testItAppendsPrecognitionHeaderToSymfonyResponse (one response type);
  * testItRestoresOriginalDispatcherBindingsAfterPrecognitiveRequest (no
  * dispatcher bindings to restore).
+ * The wildcard groups above, by name:
+ * testClientCanSpecifyInputsToValidateWhenUsingControllerValidate,
+ * testClientCanSpecifyInputsToValidateWhenUsingControllerValidateWithBag,
+ * testClientCanSpecifyInputsToValidateWhenUsingRequestValidate,
+ * testClientCanSpecifyInputsToValidateWhenUsingRequestValidateWithBag,
+ * testClientCanSpecifyInputsToValidateWhenUsingControllerValidateWithPassingArrayOfRules,
+ * testItStopsExecutionAfterSuccessfulValidationWithValidationFilteringAndFormRequest,
+ * testItStopsExecutionAfterFailedValidationWithNestedValidationFilteringUsingFormRequest,
+ * testItStopsExecutionAfterFailedValidationWithNestedValidationFilteringUsingRequestValidate,
+ * testItStopsExecutionAfterFailedValidationWithNestedValidationFilteringUsingControllerValidate,
+ * testItStopsExecutionAfterFailedValidationWithNestedValidationFilteringUsingControllerValidateWith,
+ * testItCanPassValidationForEscapedDotsAfterFilteringWithPrecognition,
+ * testItCanFilterRulesWithEscapedDotsUsingFormRequest,
+ * testItCanFilterRulesWithEscapedDotsWhenUsingRequestValidate,
+ * testItCanFilterRulesWithEscapedDotsWhenUsingControllerValidate,
+ * testItCanFilterRulesWithEscapedDotsWhenUsingControllerValidateWith,
+ * testItContinuesExecutionAfterSuccessfulValidationWithoutValidationFilteringAndFormRequest,
+ * testItStopsExecutionAfterSuccessfulValidationWithValidationFilteringAndControllerValidate,
+ * testItContinuesExecutionAfterSuccessfulValidationWithoutValidationFilteringAndControllerValidate,
+ * testItStopsExecutionAfterSuccessfulValidationWithValidationFilteringAndControllerValidateWithBag,
+ * testItContinuesExecutionAfterSuccessfulValidationWithoutValidationFilteringAndControllerValidateWithBag,
+ * testItStopsExecutionAfterSuccessfulValidationWithValidationFilteringAndControllerValidateWith,
+ * testItContinuesExecutionAfterSuccessfulValidationWithoutValidationFilteringAndControllerValidateWithXXXX,
+ * testItStopsExecutionAfterSuccessfulValidationWithValidationFilteringAndControllerValidateWithPassingValidator,
+ * testItContinuesExecutionAfterSuccessfulValidationWithoutValidationFilteringAndControllerValidateWithPassingValidator,
+ * testItStopsExecutionAfterSuccessfulValidationWithValidationFilteringAndRequestValidate,
+ * testItContinuesExecutionAfterSuccessfulValidationWithoutValidationFilteringAndRequestValidate.
  */
 final class PrecognitionTest extends \Illuminate\Foundation\Testing\TestCase {
     private ?Request $lastRequest = null;
@@ -196,6 +223,80 @@ final class PrecognitionTest extends \Illuminate\Foundation\Testing\TestCase {
         );
     }
 
+    public async function testItCanValidateArrayWithWildcard(
+    ): Awaitable<void> {
+        $this->form();
+        $response = await $this->postJson(
+            '/test-route',
+            dict['raw_array' => vec[123, 'someString']],
+            dict[
+                'Precognition' => 'true',
+                'Precognition-Validate-Only' => 'raw_array.*',
+            ],
+        );
+        $response->assertStatus(422);
+        $response->assertHeaderMissing('Precognition-Success');
+        self::assertSame(
+            vec['raw_array.0'],
+            self::errorKeys($response->json()),
+        );
+    }
+
+    public async function testItCanValidateNestedObjectFieldsWithWildcard(
+    ): Awaitable<void> {
+        $this->form();
+        $response = await $this->postJson(
+            '/test-route',
+            dict['profile' => dict['username' => 123, 'email' => 'invalid']],
+            dict[
+                'Precognition' => 'true',
+                'Precognition-Validate-Only' => 'profile.*',
+            ],
+        );
+        $response->assertStatus(422);
+        self::assertSame(
+            vec['profile.username', 'profile.email'],
+            self::errorKeys($response->json()),
+        );
+    }
+
+    public async function testItDoesNotMatchWildcardAgainstOtherRootKeys(
+    ): Awaitable<void> {
+        $this->form();
+        $response = await $this->postJson(
+            '/test-route',
+            dict[
+                'user' => dict['name' => 123],
+                'email' => 'not-an-email',
+                'name' => 123,
+            ],
+            dict[
+                'Precognition' => 'true',
+                'Precognition-Validate-Only' => 'user.*',
+            ],
+        );
+        $response->assertStatus(422);
+        self::assertSame(vec['user.name'], self::errorKeys($response->json()));
+    }
+
+    public async function testItCanValidateAllNestedFieldsWithDoubleWildcard(
+    ): Awaitable<void> {
+        $this->form();
+        $response = await $this->postJson(
+            '/test-route',
+            dict['users' => vec[dict['name' => 123, 'email' => 'invalid']]],
+            dict[
+                'Precognition' => 'true',
+                'Precognition-Validate-Only' => 'users,users.*.*',
+            ],
+        );
+        $response->assertStatus(422);
+        self::assertSame(
+            vec['users.0.name', 'users.0.email'],
+            self::errorKeys($response->json()),
+        );
+    }
+
     public async function testItDoesNotMatchWildcardAcrossSegments(
     ): Awaitable<void> {
         $this->form();
@@ -305,7 +406,14 @@ final class PrecognitionTestRequest extends FormRequest<null> {
         $validator->field('required_email', vec[Validator::required()]);
         $validator->field('optional_email_1', Validator::email());
         $validator->field('optional_email_2', Validator::email());
+        $validator->field('users.*.name', Validator::text(255));
         $validator->field('users.*.email', Validator::email());
+        $validator->field('raw_array.*', Validator::text(255));
+        $validator->field('profile.username', Validator::text(255));
+        $validator->field('profile.email', Validator::email());
+        $validator->field('user.name', Validator::text(255));
+        $validator->field('email', Validator::email());
+        $validator->field('name', Validator::text(255));
         $validator->field(' input with spaces ', Validator::email());
         $validator->validated();
         return null;
