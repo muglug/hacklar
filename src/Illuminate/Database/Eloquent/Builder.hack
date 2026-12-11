@@ -1581,18 +1581,17 @@ abstract class Builder<TFields, TModel, TRelations>
 
     private vec<(function(this): mixed)> $onCloneCallbacks = vec[];
 
-    // Registers a callback that runs on each copy made by clone().
+    // Registers a callback that runs on each copy of the builder.
     public function onClone((function(this): mixed) $callback): this {
         $this->onCloneCallbacks[] = $callback;
         return $this;
     }
 
-    <<__Override>>
-    public function clone(): this {
-        $copy = clone $this;
+    // Runs the clone callbacks on the copy. Laravel's also clones the base
+    // query, which is this builder here (see getQuery()).
+    public function __clone(): void {
         foreach ($this->onCloneCallbacks as $callback)
-            $callback($copy);
-        return $copy;
+            $callback($this);
     }
 
     // A copy without query parts, eager loads, aggregates or after-query

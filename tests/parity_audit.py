@@ -450,6 +450,26 @@ class GateTest(unittest.TestCase):
         self.assertEqual(run.returncode, 1)
         self.assertIn("Recorded omission is no longer missing: Illuminate\\A::present", run.stdout)
 
+    def test_only_dynamic_dispatch_and_macros_are_runtime_magic(self):
+        self.use_php("""namespace Illuminate; class A {
+            public function present(bool $flag = true): string {} public function missing(): void {}
+            public function __call($method, $parameters) {} public function __get($key) {}
+            public static function macro($name, $macro) {} public function __construct() {}
+            public function __invoke() {} public function __serialize(): array {} }""")
+        run = self.run_audit("--check")
+        self.assertEqual(run.returncode, 1)
+        for method in ["__construct", "__invoke", "__serialize"]:
+            self.assertIn(f"Missing method without a recorded reason: Illuminate\\A::{method}", run.stdout)
+        for method in ["__call", "__get", "macro"]:
+            self.assertNotIn(f"recorded reason: Illuminate\\A::{method}", run.stdout)
+        self.assertIn("3 excluded as runtime magic", run.stdout)
+
+    def test_comment_lines_in_method_omissions_are_ignored(self):
+        self.omissions.write_text("# a marker\nIlluminate\\A::missing\tleft out on purpose\n")
+        run = self.run_audit("--check")
+        self.assertEqual(run.returncode, 0, run.stdout)
+        self.assertNotIn("# a marker", run.stdout)
+
     def test_upstream_classes_without_a_port_are_recorded_or_reported(self):
         snapshot = json.loads(self.snapshot.read_text())
         snapshot["inventory"] = {name: {"kind": "class", "path": f"src/{name}.php"} for name in

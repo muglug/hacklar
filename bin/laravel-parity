@@ -47,17 +47,20 @@ def documented_forwarding(name, php, php_symbols, forwarding):
 
 
 OMISSIONS = ROOT / "parity" / "method-omissions.tsv"
-MAGIC = re.compile(r"^(__\w+|macro|mixin|hasMacro|flushMacros|macroCall|hasGlobalMacro|getGlobalMacro)$")
+MAGIC = re.compile(r"^(__call|__callStatic|__get|__set|__isset|__unset|macro|mixin|hasMacro|flushMacros|macroCall|hasGlobalMacro|getGlobalMacro)$")
 
 
 def recorded_missing_methods(findings):
     """Classify missing methods: a reason recorded in parity/method-omissions.tsv
     for the class or for the trait or parent that declares the method upstream,
-    runtime magic (excluded by design), or unexplained."""
+    runtime magic (dynamic dispatch through __call/__get and friends, and the
+    macro family, excluded by design), or unexplained. Other magic methods
+    (__construct, __invoke, __toString, __serialize, ...) need a port or a
+    reason. Lines starting with # are comments."""
     reasons = {}
     text = OMISSIONS.read_text() if OMISSIONS.is_file() else ""
     for line in text.splitlines():
-        if line.strip():
+        if line.strip() and not line.startswith("#"):
             name, _, reason = line.partition("\t")
             reasons[name.strip()] = reason.strip()
     counts, used, unexplained = Counter(), set(), []

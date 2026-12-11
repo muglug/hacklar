@@ -22,7 +22,8 @@ type ViewRenderCallback = (function(View, string): ?string);
  * - Rendering is asynchronous (engines render XHP asynchronously), so
  *   render(), the fragment methods, renderSections(), gatherData() and
  *   toHtml() return awaitables. For the same reason View does not
- *   implement Htmlable or Stringable and has no __toString.
+ *   implement Htmlable, and __toString() joins render(), as the
+ *   paginators' __toString() joins their toHtml().
  * - render()'s callback returns replacement contents or null; Laravel's
  *   renderSections() and allFragments() pass callbacks that return arrays,
  *   which here go through the protected renderUsing().
@@ -285,5 +286,11 @@ final class View implements ViewContract {
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function toHtml(): Awaitable<string> {
         return $this->render();
+    }
+
+    // Get the string contents of the view. Rendering is asynchronous, so
+    // this joins render().
+    public function __toString(): string {
+        return \HH\Asio\join($this->render());
     }
 }

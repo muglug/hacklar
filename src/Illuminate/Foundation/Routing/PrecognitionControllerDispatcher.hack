@@ -14,6 +14,13 @@ use type Illuminate\Routing\{ControllerDispatcher, Route, RouteMiddleware};
  */
 final class PrecognitionControllerDispatcher
     implements \Illuminate\Routing\Contracts\ControllerDispatcher {
+    // Create a new dispatcher instance, as Laravel's ControllerDispatcher does.
+    public function __construct(
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        /* HAKANA_IGNORE[UnusedPublicOrProtectedProperty] Laravel API. */
+        protected ?\Illuminate\Container\Container $container = null,
+    ) {}
+
     // Dispatch a request to a given controller and method.
     public async function dispatch(
         Route $_route,

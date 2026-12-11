@@ -14,9 +14,9 @@ use type Illuminate\Database\DatabaseTransactionRecord;
 final class DatabaseTransactionsManager
     extends \Illuminate\Database\DatabaseTransactionsManager {
     // Create a new database transaction manager instance.
-    public function __construct(
-        protected vec<string> $connectionsTransacting,
-    ) {}
+    public function __construct(protected vec<string> $connectionsTransacting) {
+        parent::__construct();
+    }
 
     // Get the transactions that are applicable to callbacks: those after
     // the wrapping test transactions.

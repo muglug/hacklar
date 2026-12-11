@@ -10,10 +10,16 @@ use namespace HH\Lib\{C, Vec};
  */
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Laravel's testing manager extends it. */
 class DatabaseTransactionsManager {
-    protected vec<DatabaseTransactionRecord> $committedTransactions = vec[];
-    protected vec<DatabaseTransactionRecord> $pendingTransactions = vec[];
+    protected vec<DatabaseTransactionRecord> $committedTransactions;
+    protected vec<DatabaseTransactionRecord> $pendingTransactions;
     protected dict<string, ?DatabaseTransactionRecord> $currentTransaction =
         dict[];
+
+    // Create a new database transactions manager instance.
+    public function __construct() {
+        $this->committedTransactions = vec[];
+        $this->pendingTransactions = vec[];
+    }
 
     public function begin(string $connection, int $level): void {
         $newTransaction = new DatabaseTransactionRecord(

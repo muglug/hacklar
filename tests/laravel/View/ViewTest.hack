@@ -22,10 +22,10 @@ use type Illuminate\View\Engines\EngineResolver;
  * where Laravel reads $view->name.
  *
  * Left out: the with*() magic methods in testDataCanBeSetOnView,
- * testViewMagicMethods (__get, __set, __isset, __unset), testViewBadMethod
- * (__call) and the (string) cast in
- * testSectionsAreNotFlushedWhenNotDoneRendering — Hack has no such magic
- * and views render asynchronously.
+ * testViewMagicMethods (__get, __set, __isset, __unset) and
+ * testViewBadMethod (__call) — Hack has no such magic. Hack allows
+ * (string) only on primitives, so the cast is a __toString() call (which
+ * joins the async render()) in testToStringRendersTheView.
  */
 final class ViewTest extends TestCase {
     public function testDataCanBeSetOnView(): void {
@@ -108,6 +108,20 @@ final class ViewTest extends TestCase {
         self::assertSame('contents', await $view->render());
         self::assertTrue($factory->hasSection('foo'));
         self::assertSame(2, self::engine($view)->renders);
+    }
+
+    // The (string) cast of testSectionsAreNotFlushedWhenNotDoneRendering,
+    // outside an async test as __toString() joins render().
+    public function testToStringRendersTheView(): void {
+        $view = $this->getView(dict['foo' => 'bar']);
+        $factory = $view->getFactory();
+        $factory->incrementRender();
+        $factory->startSection('foo', 'bar');
+
+        /* HAKANA_IGNORE[ImplicitAsioJoin] Tests the joining __toString(). */
+        self::assertSame('contents', $view->__toString());
+        self::assertTrue($factory->hasSection('foo'));
+        self::assertSame(1, self::engine($view)->renders);
     }
 
     public function testViewNestBindsASubView(): void {
