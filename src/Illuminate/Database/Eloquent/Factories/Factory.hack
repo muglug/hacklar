@@ -174,6 +174,37 @@ abstract class Factory<TModel as EloquentModel> {
         return C\firstx($models->all());
     }
 
+    // Laravel's insert(): makes the models and inserts their rows in one
+    // statement, without model events. Unique ids and timestamps are filled
+    // as the builder's fillAndInsert() fills them.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public async function insert(
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        dict<string, mixed> $attributes = dict[],
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        ?EloquentModel $parent = null,
+    ): Awaitable<void> {
+        $models = (await $this->make($attributes, $parent))->all();
+        if (C\is_empty($models)) return;
+        $rows = vec[];
+        foreach ($models as $model) {
+            if ($model is \Illuminate\Database\Eloquent\Model<_, _, _, _, _>) {
+                $model->setUniqueIds();
+                if ($model->usesTimestamps()) $model->updateTimestamps();
+            }
+            $rows[] = $model->getAttributes();
+        }
+        $first = C\firstx($models);
+        invariant(
+            $first is \Illuminate\Database\Eloquent\Model<_, _, _, _, _>,
+            'Expected an Eloquent model',
+        );
+        $query = $first->newQueryWithoutScopes();
+        await $query->getConnection()->execute(
+            $query->getGrammar()->compileInsert($first->getTable(), $rows),
+        );
+    }
+
     public async function make(
         dict<string, mixed> $attributes = dict[],
         ?EloquentModel $parent = null,

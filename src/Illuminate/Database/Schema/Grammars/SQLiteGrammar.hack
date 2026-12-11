@@ -95,6 +95,32 @@ final class SQLiteGrammar extends Grammar {
         ));
     }
 
+    // The tables of one schema on SQLite before 3.37, which has no
+    // pragma_table_list: read from the schema's sqlite_master, with sizes
+    // from dbstat when it is available.
+    public function compileLegacyTables(
+        string $schema,
+        bool $withSize = false,
+    ): Sql {
+        if ($withSize)
+            return Sql::raw('select m.tbl_name as name, ')
+                ->then($this->quoteString($schema))
+                ->then(Sql::raw(' as schema, sum(s.pgsize) as size from '))
+                ->then($this->wrapValue($schema))
+                ->then(Sql::raw('.sqlite_master as m join dbstat('))
+                ->then($this->quoteString($schema))
+                ->then(Sql::raw(
+                    ") as s on s.name = m.name where m.type in ('table', 'index') and m.tbl_name not like 'sqlite\\_%%' escape '\\' group by m.tbl_name order by m.tbl_name",
+                ));
+        return Sql::raw('select name, ')
+            ->then($this->quoteString($schema))
+            ->then(Sql::raw(' as schema from '))
+            ->then($this->wrapValue($schema))
+            ->then(Sql::raw(
+                ".sqlite_master where type = 'table' and name not like 'sqlite\\_%%' escape '\\' order by name",
+            ));
+    }
+
     <<__Override>>
     public function compileViews(?string $schema): Sql {
         $schema ??= 'main';

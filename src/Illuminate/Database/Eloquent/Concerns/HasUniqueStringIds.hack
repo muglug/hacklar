@@ -6,6 +6,8 @@ use type Illuminate\Database\Eloquent\ModelNotFoundException;
 trait HasUniqueStringIds {
     abstract public function getKeyName(): string;
     abstract public function getRouteKeyName(): string;
+    // A new unique id for the key: a UUID or ULID string.
+    abstract public function newUniqueId(): string;
     abstract protected function isValidUniqueId(mixed $value): bool;
 
     // Laravel sets $usesUniqueIds in an initializer; the trait answers

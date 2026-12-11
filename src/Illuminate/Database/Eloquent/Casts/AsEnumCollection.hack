@@ -12,7 +12,7 @@ final abstract class AsEnumCollection {
         \HH\enumname<TEnum> $class,
     ): CastsAttributes<?string, Collection<arraykey, TEnum>> {
         $enum = \HH\classname_to_class($class);
-        return AsCollection::map(
+        return AsCollection::of(
             /* HAKANA_IGNORE[LessSpecificNestedAnyArgumentType] assert() returns the enum's TEnum. */
             (mixed $item) ==> $enum::assert($item),
             (TEnum $item)[] ==> $item,

@@ -29,6 +29,12 @@ trait HasRelationships<TModel, TRelations> {
     )[]: dict<string, \HackCompat\Scalar>;
     abstract public function getKeyName(): string;
 
+    // The morph map alias of the class, or its name.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function getMorphClass(): string {
+        return Relations\Relation::getMorphAlias(static::class);
+    }
+
     /**
      * Relation builders. Laravel takes the related class name and guesses
      * missing keys from naming conventions. Here the caller passes the

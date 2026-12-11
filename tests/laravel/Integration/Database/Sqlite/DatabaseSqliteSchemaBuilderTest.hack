@@ -52,6 +52,24 @@ final class DatabaseSqliteSchemaBuilderTest extends TestCase {
         self::assertCount(1, await $schema->getTables());
     }
 
+    // Added: the pre-3.37 table listing reads sqlite_master and is
+    // processed into the same rows.
+    public async function testLegacyTablesListing(): Awaitable<void> {
+        list($connection, $_) = await self::database();
+        $grammar = $connection->getSchemaGrammar();
+        invariant(
+            $grammar is \Illuminate\Database\Schema\Grammars\SQLiteGrammar,
+            'Expected the SQLite schema grammar',
+        );
+        $tables = $connection->getPostProcessor()->processTables(
+            await $connection->selectFromWriteConnection(
+                $grammar->compileLegacyTables('main'),
+            ),
+        );
+        self::assertEquals(vec['users'], Vec\map($tables, $t ==> $t['name']));
+        self::assertSame('main', $tables[0]['schema']);
+    }
+
     public async function testGetViews(): Awaitable<void> {
         list($connection, $schema) = await self::database();
         await $connection->statement(

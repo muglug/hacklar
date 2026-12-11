@@ -43,7 +43,8 @@ enum CastStatus: string {
  *   pure either.
  * - The hashed password cast: covered by the hashed cast tests.
  *
- * Added: the enum, fluent, URI, vector and Json casts.
+ * Added: the enum, fluent, URI, vector and Json casts, and AsCollection::of()
+ * with typed item callbacks.
  */
 final class DatabaseCustomCastsTest extends TestCase {
     public async function test_custom_casting(): Awaitable<void> {
@@ -124,6 +125,21 @@ final class DatabaseCustomCastsTest extends TestCase {
         self::assertSame('laravel.com', $model->uri()->host());
         self::assertSame(vec[0.5, -1.25, 3.0], $model->embedding());
         self::assertSame('[0.5,-1.25,3.0]', $model->embedding);
+    }
+
+    public function test_collection_of_maps_items(): void {
+        $cast = AsCollection::of(
+            (mixed $item) ==> \HH\Lib\Str\uppercase($item as string),
+            (string $item)[] ==> \HH\Lib\Str\lowercase($item),
+        );
+        self::assertSame(
+            dict['a' => 'TAYLOR', 'b' => 'OTWELL'],
+            $cast->get('{"a":"taylor","b":"otwell"}')->all(),
+        );
+        self::assertSame(
+            '{"name":"taylor"}',
+            $cast->set(new Collection(dict['name' => 'TAYLOR'])),
+        );
     }
 
     public function test_json_encoder_can_be_replaced(): void {

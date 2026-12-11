@@ -3154,6 +3154,97 @@ abstract class Builder<TFields>
         return $result['affected'];
     }
 
+    // Laravel's update(): the matching rows get the typed changes, without
+    // Eloquent's timestamps or scope write rules. Generated queries override
+    // it to add them.
+    public function update(this::TUpdate $values): Awaitable<int> {
+        return $this->updateRows(
+            \Hacklar\Writes::fields(Shapes::toDict($values), static::FIELDS),
+        );
+    }
+
+    public function increment<T as ?num>(
+        Label<TFields, \Hacklar\Column<T>> $column,
+        num $amount = 1,
+    ): Awaitable<int> {
+        return $this->stepEach(
+            vec[tuple($this->column($column)->name(), $amount)],
+            \Hacklar\Sql::raw(' + '),
+        );
+    }
+
+    public function decrement<T as ?num>(
+        Label<TFields, \Hacklar\Column<T>> $column,
+        num $amount = 1,
+    ): Awaitable<int> {
+        return $this->stepEach(
+            vec[tuple($this->column($column)->name(), $amount)],
+            \Hacklar\Sql::raw(' - '),
+        );
+    }
+
+    // Several numeric columns in one UPDATE, given as enum class members
+    // with their amounts: vec[tuple(UsersFields::score, 2)].
+    public function incrementEach(
+        vec<(\HH\MemberOf<TFields, \Hacklar\NamedColumn>, num)> $columns,
+    ): Awaitable<int> {
+        return $this->stepEach(
+            Vec\map($columns, $c ==> tuple($c[0]->name(), $c[1])),
+            \Hacklar\Sql::raw(' + '),
+        );
+    }
+
+    public function decrementEach(
+        vec<(\HH\MemberOf<TFields, \Hacklar\NamedColumn>, num)> $columns,
+    ): Awaitable<int> {
+        return $this->stepEach(
+            Vec\map($columns, $c ==> tuple($c[0]->name(), $c[1])),
+            \Hacklar\Sql::raw(' - '),
+        );
+    }
+
+    // Adds each amount to its column in the matching rows. The Eloquent
+    // builder overrides this to check the columns are writable, apply its
+    // scopes and touch the updated-at column.
+    protected async function stepEach(
+        vec<(string, num)> $steps,
+        \Hacklar\Sql $operator,
+    ): Awaitable<int> {
+        $builder = $this->applyBeforeQueryCallbacks();
+        $sql = \Hacklar\Sql::raw('UPDATE ')
+            ->then(\Hacklar\Sql::identifier(static::TABLE))
+            ->then(\Hacklar\Sql::raw(' SET '))
+            ->then(static::stepAssignments($steps, $operator));
+        $where = $builder->getWhereCondition();
+        if ($where is nonnull)
+            $sql = $sql->then(\Hacklar\Sql::raw(' WHERE '))->then($where);
+        $result = await $builder->db->execute($sql);
+        return $result['affected'];
+    }
+
+    // "column = column + amount" for each step.
+    protected static function stepAssignments(
+        vec<(string, num)> $steps,
+        \Hacklar\Sql $operator,
+    ): \Hacklar\Sql {
+        invariant(!C\is_empty($steps), 'Nothing to increment');
+        $assignments = vec[];
+        foreach ($steps as list($name, $amount)) {
+            $field = \Hacklar\Sql::identifier($name);
+            $assignments[] = $field->then(\Hacklar\Sql::raw(' = '))
+                ->then($field)
+                ->then($operator)
+                ->then(\Hacklar\Sql::value(\Hacklar\Value::scalar($amount)));
+        }
+        return \Hacklar\Sql::join($assignments, \Hacklar\Sql::raw(', '));
+    }
+
+    // The row count for a paginator: the query without its order, limit
+    // and offset.
+    public function getCountForPagination(): Awaitable<int> {
+        return $this->cloneWithout(vec['orders', 'limit', 'offset'])->count();
+    }
+
     // PostgreSQL's UPDATE ... FROM; MySQL and SQLite throw, as in Laravel.
     public function updateFrom(this::TUpdate $values): Awaitable<int> {
         throw new \LogicException(

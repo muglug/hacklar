@@ -41,14 +41,38 @@ final class SQLiteBuilder extends Builder {
         } catch (\Exception $_) {
             $withSize = false;
         }
+        $withSize = $withSize is nonnull &&
+            $withSize !== false &&
+            (int)\Hacklar\Value::number($withSize) !== 0;
+        // SQLite before 3.37 has no pragma_table_list: each schema's
+        // sqlite_master is read instead, as Laravel does.
+        if (
+            \version_compare(
+                await $this->connection->getServerVersion(),
+                '3.37.0',
+                '<',
+            )
+        ) {
+            $schemas = vec[$schema ?? ''];
+            if ($schema is null) {
+                $listings = await $this->getSchemas();
+                $schemas = Vec\map($listings, $listing ==> $listing['name']);
+            }
+            $tables = vec[];
+            foreach ($schemas as $name) {
+                $tables = Vec\concat(
+                    $tables,
+                    await $this->connection->selectFromWriteConnection(
+                        $grammar->compileLegacyTables($name, $withSize),
+                    ),
+                );
+            }
+            return
+                $this->connection->getPostProcessor()->processTables($tables);
+        }
         return $this->connection->getPostProcessor()->processTables(
             await $this->connection->selectFromWriteConnection(
-                $grammar->compileTables(
-                    $schema,
-                    $withSize is nonnull &&
-                        $withSize !== false &&
-                        (int)\Hacklar\Value::number($withSize) !== 0,
-                ),
+                $grammar->compileTables($schema, $withSize),
             ),
         );
     }

@@ -6,19 +6,20 @@ use type Illuminate\Support\Collection;
 
 /**
  * Laravel's AsCollection: a JSON column as a Support\Collection. Laravel's
- * using() and of() name a collection subclass or item class as strings for
- * the casts array; here map() takes a typed item callback instead.
+ * of() names an item class or callback as a string for the casts array;
+ * here of() takes typed callbacks that map each item from and back to its
+ * JSON form. using(), which names a Collection subclass, is left out.
  */
 final abstract class AsCollection {
     public static function castUsing(
         /* HAKANA_IGNORE[UnusedParameter] Laravel signature. */
         vec<string> $arguments,
     ): CastsAttributes<?string, Collection<arraykey, mixed>> {
-        return self::map(($item) ==> $item, ($item)[] ==> $item);
+        return self::of(($item) ==> $item, ($item)[] ==> $item);
     }
 
     // A collection whose items are mapped from and back to their JSON form.
-    public static function map<T>(
+    public static function of<T>(
         (function(mixed): T) $from,
         (function(T)[]: mixed) $to,
     ): CastsAttributes<?string, Collection<arraykey, T>> {
