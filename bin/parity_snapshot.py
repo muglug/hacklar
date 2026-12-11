@@ -78,7 +78,12 @@ def build(root, manifest, source_index=None):
                 inventory[name] = {"kind": kind, "path": rel, "git_blob": blob_sha(file.read_text())}
     else:
         inventory = index.get("inventory", {})
+    if expected is None:
+        tests = sorted(str(file.relative_to(root / "tests")) for file in (root / "tests").rglob("*Test.php"))
+    else:
+        tests = index.get("test_inventory", [])
     return {"format": 1, "repository": manifest["repository"], "revision": revision,
+            "test_inventory": tests,
             "files": dict(sorted(files.items())), "symbols": dict(sorted(symbols.items())),
             "inventory": dict(sorted(inventory.items())),
             "missing_sources": sorted(missing)}

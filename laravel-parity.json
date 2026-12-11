@@ -6012,6 +6012,6 @@
     }
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "8dfc87b1eb9f88912f5e92b5bc20d09b9b767fbdf939d3ecdbda1d3d8f59205c",
+  "upstream_snapshot_sha256": "969c4c6874fa7f63d474dfe0522cf1d03c4cef7b2667bc58ad86228cc0894acb",
   "baseline": "laravel-parity-baseline.json"
 }

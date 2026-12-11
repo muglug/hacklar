@@ -312,11 +312,7 @@ final class Handler implements \Illuminate\Contracts\Debug\ExceptionHandler {
         return Dict\merge(
             $this->buildContextForException($e),
             $this->context($request),
-            dict[
-                'exception' => \get_class($e),
-                'message' => $e->getMessage(),
-                'route' => $request->route()?->uri(),
-            ],
+            dict['exception' => $e],
         );
     }
 

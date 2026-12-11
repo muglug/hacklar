@@ -1,6 +1,6 @@
 namespace Illuminate\Log;
 
-use namespace HH\Lib\{C, Dict, Str};
+use namespace HH\Lib\{C, Dict, Str, Vec};
 use type Illuminate\Contracts\Support\{Arrayable, Jsonable};
 
 // What the level methods accept: Laravel's Arrayable|Jsonable|Stringable|
@@ -30,6 +30,8 @@ type LogProcessor = (function(LogRecord): LogRecord);
  * the logger and run synchronously; when an event dispatcher is set,
  * listen() registers on it and each MessageLogged is dispatched on it,
  * waiting for its listeners because the level methods are not async.
+ * The text format writes a Throwable in the context as Monolog's
+ * LineFormatter does: "[object] (Class(code: C): message at file:line)".
  */
 final class Logger {
     use \Illuminate\Support\Traits\Conditionable;
@@ -299,7 +301,7 @@ final class Logger {
                 ' context='.
                 (
                     \json_encode(
-                        $record['context'],
+                        self::normalizeForLine($record['context']),
                         \JSON_PARTIAL_OUTPUT_ON_ERROR,
                     ) as string
                 ).
@@ -315,6 +317,39 @@ final class Logger {
             ($channel['write'])($line);
         }
     }
+    // A Throwable in the context as Monolog's LineFormatter writes it,
+    // with its previous exceptions; other values are left as they are.
+    private static function normalizeForLine(mixed $data): mixed {
+        if ($data is \Throwable) {
+            $line = '[object] ('.self::throwableLine($data);
+            $previous = $data->getPrevious();
+            while ($previous is nonnull) {
+                $line .= "\n[previous exception] [object] (".
+                    self::throwableLine($previous);
+                $previous = $previous->getPrevious();
+            }
+            return $line;
+        }
+        if ($data is vec<_>)
+            return Vec\map($data, $item ==> self::normalizeForLine($item));
+        if ($data is dict<_, _>)
+            return Dict\map($data, $item ==> self::normalizeForLine($item));
+        return $data;
+    }
+
+    private static function throwableLine(\Throwable $e): string {
+        return \get_class($e).
+            '(code: '.
+            (string)$e->getCode().
+            '): '.
+            $e->getMessage().
+            ' at '.
+            $e->getFile().
+            ':'.
+            (string)$e->getLine().
+            ')';
+    }
+
     public static function configured(
         string $directory,
     ): \Illuminate\Log\Logger {

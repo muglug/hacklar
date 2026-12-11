@@ -490,6 +490,27 @@ class GateTest(unittest.TestCase):
         self.assertEqual(run.returncode, 1, run.stdout)
         self.assertIn("Recorded class omission is stale: Illuminate\\A", run.stdout)
 
+    def test_upstream_test_files_are_ported_or_skipped_with_a_reason(self):
+        snapshot = json.loads(self.snapshot.read_text())
+        snapshot["test_inventory"] = ["A/PortedTest.php", "A/SkippedTest.php", "Blade/OneTest.php", "A/MissingTest.php"]
+        self.snapshot.write_text(json.dumps(snapshot))
+        self.manifest["upstream_snapshot_sha256"] = hashlib.sha256(self.snapshot.read_bytes()).hexdigest()
+        (self.root / "laravel-parity.json").write_text(json.dumps(self.manifest))
+        (self.root / "tests/laravel/A").mkdir(parents=True)
+        (self.root / "tests/laravel/A/PortedTest.hack").write_text("")
+        skips = self.root / "parity/test-skips.tsv"
+        skips.write_text("A/SkippedTest.php\tleft out\nBlade/*\tdirectory left out\n")
+        run = self.run_audit("--check")
+        # A ported file needs no entry; a file or directory entry records a
+        # skip; a file with neither fails the check and is listed.
+        self.assertEqual(run.returncode, 1, run.stdout)
+        self.assertIn("Upstream test files: 1 ported, 2 skipped with a recorded reason, 1 with neither; 0 stale", run.stdout)
+        self.assertIn("Upstream test file neither ported nor skipped with a reason: A/MissingTest.php", run.stdout)
+        skips.write_text("A/PortedTest.php\tported now\nA/SkippedTest.php\tleft out\nBlade/*\tleft out\nA/MissingTest.php\tleft out\n")
+        run = self.run_audit("--check")
+        self.assertEqual(run.returncode, 1, run.stdout)
+        self.assertIn("Recorded test skip is stale: A/PortedTest.php", run.stdout)
+
     def use_php(self, php):
         snapshot = json.loads(self.snapshot.read_text())
         snapshot["symbols"] = parse(php, "src/Illuminate/A.php")

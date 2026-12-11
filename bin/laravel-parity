@@ -108,6 +108,35 @@ def unported_classes(snapshot, manifest):
     return {"recorded": recorded, "unexplained": sorted(unexplained), "stale": sorted(set(reasons) - used)}
 
 
+TEST_SKIPS = ROOT / "parity" / "test-skips.tsv"
+
+
+def upstream_tests(snapshot):
+    """Classify upstream test files: ported to tests/laravel/ at the same path,
+    skipped with a reason in parity/test-skips.tsv (a file, or a directory
+    written as prefix/*), or neither."""
+    reasons = {}
+    text = TEST_SKIPS.read_text() if TEST_SKIPS.is_file() else ""
+    for line in text.splitlines():
+        if line.strip() and not line.startswith("#"):
+            name, _, reason = line.partition("\t")
+            reasons[name.strip()] = reason.strip()
+    ported, skipped, used, neither = 0, 0, set(), []
+    for path in snapshot.get("test_inventory", []):
+        if (ROOT / "tests/laravel" / path).with_suffix(".hack").is_file():
+            ported += 1
+            continue
+        key = path if path in reasons else next((k for k in sorted(reasons, key=len, reverse=True)
+                                                 if k.endswith("*") and path.startswith(k[:-1])), None)
+        if key is None:
+            neither.append(path)
+        else:
+            skipped += 1
+            used.add(key)
+    # A skip for a file that is now ported, or that names nothing upstream, is stale.
+    return {"ported": ported, "skipped": skipped, "neither": sorted(neither), "stale": sorted(set(reasons) - used)}
+
+
 SIGNATURE_REASONS = ROOT / "parity" / "signature-reasons.tsv"
 # Findings that are neither missing methods nor dependency or enum findings.
 SIGNATURE_KINDS = re.compile(r"^(parameter_type_\d+|return_type|parameter_count|required|parameter_default|"
@@ -403,12 +432,17 @@ def main():
         return
     recorded = recorded_missing_methods(findings)
     classes = unported_classes(snapshot, manifest)
+    tests = upstream_tests(snapshot)
     signatures = classify_signatures(findings, explanations, origins, read_reasons(SIGNATURE_REASONS))
     unresolved_kinds = Counter(x["kind"] for x in signatures["unresolved"])
     summary = {"mapped_classes": len(report), "unmapped_core_declarations": len(unmapped),
         "upstream_classes_with_recorded_reason": classes["recorded"],
         "upstream_classes_without_reason": classes["unexplained"],
         "stale_class_omissions": classes["stale"],
+        "upstream_tests_ported": tests["ported"],
+        "upstream_tests_skipped_with_reason": tests["skipped"],
+        "upstream_tests_without_port_or_reason": tests["neither"],
+        "stale_test_skips": tests["stale"],
         "missing_methods_with_recorded_reason": recorded["reason"],
         "missing_methods_excluded_as_magic": recorded["magic"],
         "missing_methods_without_reason": recorded["unexplained"],
@@ -432,6 +466,8 @@ def main():
         print(f"{len(findings)} unresolved structural findings ({len(added)} new/changed, {len(stale)} stale baseline entries)")
         print(f"Upstream classes without a port: {classes['recorded']} with a recorded reason, "
               f"{len(classes['unexplained'])} without a reason; {len(classes['stale'])} stale class omissions")
+        print(f"Upstream test files: {tests['ported']} ported, {tests['skipped']} skipped with a recorded reason, "
+              f"{len(tests['neither'])} with neither; {len(tests['stale'])} stale test skips")
         print(f"Missing methods: {summary['missing_methods_with_recorded_reason']} with a recorded reason, "
               f"{summary['missing_methods_excluded_as_magic']} excluded as runtime magic, "
               f"{len(summary['missing_methods_without_reason'])} without a reason")
@@ -446,6 +482,10 @@ def main():
                 print("Unresolved signature finding: " + item)
             for item in classes["unexplained"][:250]:
                 print("Upstream class without a port or a recorded reason: " + item)
+            for item in tests["neither"][:50]:
+                print("Upstream test file neither ported nor skipped with a reason: " + item)
+            for item in tests["stale"][:20]:
+                print("Recorded test skip is stale: " + item)
             for item in classes["stale"][:20]:
                 print("Recorded class omission is stale: " + item)
             for item in summary["missing_methods_without_reason"][:20]:
@@ -460,7 +500,7 @@ def main():
                 print("Resolved; refresh the baseline: " + item)
     if (failures or (args.check and (added or stale or summary["missing_methods_without_reason"]
                                      or summary["stale_method_omissions"] or signatures["stale"] or classes["stale"]
-                                     or classes["unexplained"]
+                                     or classes["unexplained"] or tests["neither"] or tests["stale"]
                                      or signatures["unresolved"]))
             or (args.strict and findings)):
         raise SystemExit(1)
