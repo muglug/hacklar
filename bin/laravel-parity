@@ -55,7 +55,8 @@ def recorded_missing_methods(findings):
     for the class or for the trait or parent that declares the method upstream,
     runtime magic (excluded by design), or unexplained."""
     reasons = {}
-    for line in OMISSIONS.read_text().splitlines():
+    text = OMISSIONS.read_text() if OMISSIONS.is_file() else ""
+    for line in text.splitlines():
         if line.strip():
             name, _, reason = line.partition("\t")
             reasons[name.strip()] = reason.strip()
