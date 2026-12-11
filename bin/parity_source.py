@@ -94,15 +94,20 @@ def parameters(tokens):
         if variable is None:
             continue
         before, after = cleaned[:variable], cleaned[variable + 1:]
-        reference = len(before) - 1 if before and before[-1].text == "&" else None
+        # Only a `...` or `&` directly before the name marks the parameter itself; a
+        # `...` inside the type, as in `(function(mixed...): T) $f`, belongs to the type.
+        marks = set()
+        while before and before[-1].text in {"&", "..."} and before[-1].text not in marks:
+            marks.add(before[-1].text)
+            before = before[:-1]
         default = next((i for i, t in enumerate(after) if t.text == "="), None)
         params.append({
             "name": cleaned[variable].text[1:],
-            "type": compact([t for i, t in enumerate(before) if i != reference and t.text not in {"public", "protected", "private", "readonly", "inout", "..."}]),
+            "type": compact([t for t in before if t.text not in {"public", "protected", "private", "readonly", "inout"}]),
             "optional": default is not None,
             "default": compact(after[default + 1:]) if default is not None else None,
-            "variadic": any(t.text == "..." for t in before),
-            "by_reference": reference is not None or any(t.text == "inout" for t in before),
+            "variadic": "..." in marks,
+            "by_reference": "&" in marks or any(t.text == "inout" for t in before),
         })
     return params
 
