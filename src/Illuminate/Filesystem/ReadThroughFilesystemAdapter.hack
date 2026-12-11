@@ -34,17 +34,17 @@ final class ReadThroughFilesystemAdapter extends FilesystemAdapter {
     }
 
     // Read a file, promoting it from the fallback disk when necessary.
-    public async function read(string $path): Awaitable<?string> {
-        $value = await $this->primary->read($path);
+    public async function read(string $location): Awaitable<?string> {
+        $value = await $this->primary->read($location);
         if ($value is nonnull) return $value;
-        $value = await $this->fallback->read($path);
+        $value = await $this->fallback->read($location);
         if (
             $value is nonnull && $this->promotion !== \Hacklar\Promotion::NEVER
         ) {
             try {
-                await $this->primary->writeMissing($path, $value);
+                await $this->primary->writeMissing($location, $value);
             } catch (\Throwable $error) {
-                $this->handlePromotionFailure($path, $error);
+                $this->handlePromotionFailure($location, $error);
             }
         }
         return $value;
@@ -155,15 +155,15 @@ final class ReadThroughFilesystemAdapter extends FilesystemAdapter {
     }
 
     // Write a file to the primary disk.
-    public function write(string $path, string $contents): Awaitable<void> {
-        return $this->primary->write($path, $contents);
+    public function write(string $location, string $contents): Awaitable<void> {
+        return $this->primary->write($location, $contents);
     }
 
     // Delete a file from both disks.
-    public async function delete(string $path): Awaitable<bool> {
-        if (await $this->fallback->stat($path) is nonnull)
-            await $this->fallback->delete($path);
-        return await $this->primary->delete($path);
+    public async function delete(string $paths): Awaitable<bool> {
+        if (await $this->fallback->stat($paths) is nonnull)
+            await $this->fallback->delete($paths);
+        return await $this->primary->delete($paths);
     }
 
     // Move a file on the primary disk and remove its fallback source.

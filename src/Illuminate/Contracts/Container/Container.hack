@@ -70,7 +70,7 @@ interface Container {
     public function instance<reify T as nonnull>(T $value): T;
 
     public function addContextualBinding<reify T as nonnull>(
-        classname<nonnull> $consumer,
+        classname<nonnull> $concrete,
         (function(ServiceContainer): T) $factory,
     ): void;
 

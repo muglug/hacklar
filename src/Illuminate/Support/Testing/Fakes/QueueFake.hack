@@ -850,11 +850,11 @@ final class QueueFake implements Fake {
     }
 
     public function addConnector(
-        string $name,
+        string $driver,
         \Illuminate\Queue\Connectors\ConnectorInterface $connector,
         ?string $defaultQueue = null,
     ): void {
-        $this->manager->addConnector($name, $connector, $defaultQueue);
+        $this->manager->addConnector($driver, $connector, $defaultQueue);
     }
 
     public function connected(?string $name = null): bool {

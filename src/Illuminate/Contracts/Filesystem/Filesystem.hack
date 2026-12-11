@@ -41,9 +41,9 @@ interface Filesystem {
         IO\ReadHandle $resource,
         ?int $limit = null,
     ): Awaitable<bool>;
-    public function read(string $key): Awaitable<?string>;
-    public function write(string $key, string $contents): Awaitable<void>;
-    public function delete(string $key): Awaitable<bool>;
+    public function read(string $location): Awaitable<?string>;
+    public function write(string $location, string $contents): Awaitable<void>;
+    public function delete(string $paths): Awaitable<bool>;
 
     // Get the full path to the file at the given path.
     public function path(string $path): string;

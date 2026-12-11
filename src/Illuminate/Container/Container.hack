@@ -158,10 +158,10 @@ class Container implements \Illuminate\Contracts\Container\Container {
     }
 
     public function addContextualBinding<reify T as nonnull>(
-        classname<nonnull> $consumer,
+        classname<nonnull> $concrete,
         (function(\Illuminate\Container\Container): T) $factory,
     ): void {
-        $name = (string)$consumer;
+        $name = (string)$concrete;
         $context = $this->canonicalKey($name, $this->aliasTarget($name));
         $service = (string)$this->getAlias<T>();
         $this->contextual[$context] ??= dict[];
@@ -560,7 +560,7 @@ class Container implements \Illuminate\Contracts\Container\Container {
     }
 
     protected function fireBeforeResolvingCallbacks(
-        classname<nonnull> $type,
+        classname<nonnull> $abstract,
         string $key,
     ): void {
         // Like Laravel, a type's callbacks also run for its subtypes.
@@ -581,21 +581,21 @@ class Container implements \Illuminate\Contracts\Container\Container {
         $this->notifyingBeforeResolution[] = $key;
         try {
             $this->fireBeforeCallbackArray(
-                $type,
+                $abstract,
                 $this->globalBeforeResolvingCallbacks,
             );
-            $this->fireBeforeCallbackArray($type, $callbacks);
+            $this->fireBeforeCallbackArray($abstract, $callbacks);
         } finally {
             unset($this->notifyingBeforeResolution[$key]);
         }
     }
 
     protected function fireBeforeCallbackArray(
-        classname<nonnull> $type,
+        classname<nonnull> $abstract,
         vec<BeforeResolutionCallback> $callbacks,
     ): void {
         foreach ($callbacks as $callback) {
-            $callback($type, $this);
+            $callback($abstract, $this);
         }
     }
 
@@ -798,7 +798,7 @@ class Container implements \Illuminate\Contracts\Container\Container {
     }
 
     protected function resolve<<<__Enforceable>> reify T as nonnull>(
-        classname<T> $type,
+        classname<T> $abstract,
         string $key,
         bool $withContext,
         bool $fireBeforeCallbacks = true,
@@ -824,7 +824,7 @@ class Container implements \Illuminate\Contracts\Container\Container {
         }
 
         if ($fireBeforeCallbacks)
-            $this->fireBeforeResolvingCallbacks($type, $key);
+            $this->fireBeforeResolvingCallbacks($abstract, $key);
         // Like Laravel, overrides or a contextual factory build a fresh
         // value that is neither taken from nor kept as the shared instance.
         $fresh = $contextual is nonnull || !C\is_empty($parameters);
@@ -835,7 +835,7 @@ class Container implements \Illuminate\Contracts\Container\Container {
             $contextual is null &&
             !C\contains_key($this->bindings, $key) &&
             $existing is null
-        ) $this->getConcreteBindingFromAttributes($type);
+        ) $this->getConcreteBindingFromAttributes($abstract);
         $binding = $this->bindings[$key] ?? null;
         $factory = $contextual ?? $this->getConcrete($key);
         if ($factory is null) throw $this->notInstantiable($key);
@@ -857,7 +857,7 @@ class Container implements \Illuminate\Contracts\Container\Container {
                 !$fresh &&
                 (
                     ($binding['shared'] ?? false) ||
-                    $this->sharedByAttribute($type)
+                    $this->sharedByAttribute($abstract)
                 )
             ) $this->instances[$key] = $value;
             $this->fireResolutionCallbacks($key, $value);
@@ -938,13 +938,13 @@ class Container implements \Illuminate\Contracts\Container\Container {
     // binds it in resolve()). Like Laravel, Bind is ignored until an
     // environment resolver is set, and a miss is checked again once one is.
     protected function getConcreteBindingFromAttributes(
-        classname<nonnull> $type,
+        classname<nonnull> $abstract,
     ): void {
-        $key = (string)$type;
+        $key = (string)$abstract;
         if (C\contains_key($this->checkedForAttributeBindings, $key)) return;
         $this->checkedForAttributeBindings[] = $key;
         try {
-            $bind = (new \ReflectionClass(\HH\classname_to_class($type)))
+            $bind = (new \ReflectionClass(\HH\classname_to_class($abstract)))
                 ->getAttributeClass(Bind::class);
         } catch (\ReflectionException $_) {
             return;
@@ -962,9 +962,9 @@ class Container implements \Illuminate\Contracts\Container\Container {
         $this->bindings[$key] = shape(
             'factory' => (\Illuminate\Container\Container $container) ==>
                 $container->makeClass($concrete),
-            'shared' => $this->attributeScope($type) is nonnull,
+            'shared' => $this->attributeScope($abstract) is nonnull,
         );
-        if ($this->attributeScope($type) === 'scoped')
+        if ($this->attributeScope($abstract) === 'scoped')
             $this->scopedInstances[] = $key;
     }
 

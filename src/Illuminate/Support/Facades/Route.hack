@@ -89,9 +89,9 @@ final class Route extends Facade {
     }
 
     public static function as(
-        string $name,
+        string $value,
     ): \Illuminate\Routing\RouteRegistrar {
-        return static::getFacadeRoot()->as($name);
+        return static::getFacadeRoot()->as($value);
     }
 
     public static function bind(
@@ -183,9 +183,9 @@ final class Route extends Facade {
     }
 
     public static function domain(
-        string $domain,
+        string $value,
     ): \Illuminate\Routing\RouteRegistrar {
-        return static::getFacadeRoot()->domain($domain);
+        return static::getFacadeRoot()->domain($value);
     }
 
     public static function fallback(
@@ -362,9 +362,9 @@ final class Route extends Facade {
     }
 
     public static function name(
-        string $name,
+        string $value,
     ): \Illuminate\Routing\RouteRegistrar {
-        return static::getFacadeRoot()->name($name);
+        return static::getFacadeRoot()->name($value);
     }
 
     public static function named(
@@ -510,9 +510,9 @@ final class Route extends Facade {
     }
 
     public static function prefix(
-        string $uri,
+        string $prefix,
     ): \Illuminate\Routing\RouteRegistrar {
-        return static::getFacadeRoot()->prefix($uri);
+        return static::getFacadeRoot()->prefix($prefix);
     }
 
     public static function prepareResponse(

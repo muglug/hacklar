@@ -164,7 +164,7 @@ final class DatabaseStore
     // row; false when the item is missing or not numeric.
     protected async function incrementOrDecrement(
         string $key,
-        int $delta,
+        int $value,
     ): Awaitable<\Hacklar\CacheCounter> {
         $id = $this->id($key);
         $work = async (
@@ -182,7 +182,7 @@ final class DatabaseStore
             $row = (await $tx->execute($select))['rows'][0] ?? null;
             if ($row is null) return false;
             $current = $this->unserialize((string)($row['value'] ?? ''));
-            $new = ArrayStore::toInteger($current) + $delta;
+            $new = ArrayStore::toInteger($current) + $value;
             if (!\is_numeric($current)) return false;
             await $tx->execute(
                 Sql::raw('UPDATE ')

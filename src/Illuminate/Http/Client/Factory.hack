@@ -312,17 +312,17 @@ final class Factory {
     }
 
     public async function pool(
-        (function(Pool): void) $configure,
+        (function(Pool): void) $callback,
         ?int $concurrency = 0,
     ): Awaitable<PoolResults> {
         $pool = new Pool($this);
-        $configure($pool);
+        $callback($pool);
         return await $pool->run($concurrency);
     }
 
-    public function batch((function(Batch): void) $configure): Batch {
+    public function batch((function(Batch): void) $callback): Batch {
         $batch = new Batch($this);
-        $configure($batch);
+        $callback($batch);
         return $batch;
     }
 

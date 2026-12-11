@@ -227,8 +227,8 @@ final class Storage extends Facade {
         return static::getFacadeRoot()->createScopedDriver($config);
     }
 
-    public static function delete(string $key): Awaitable<bool> {
-        return static::getFacadeRoot()->disk()->delete($key);
+    public static function delete(string $paths): Awaitable<bool> {
+        return static::getFacadeRoot()->disk()->delete($paths);
     }
 
     public static function deleteDirectory(string $directory): Awaitable<bool> {
@@ -427,8 +427,8 @@ final class Storage extends Facade {
             ->putFileAs($path, $file, $name, $options);
     }
 
-    public static function read(string $key): Awaitable<?string> {
-        return static::getFacadeRoot()->disk()->read($key);
+    public static function read(string $location): Awaitable<?string> {
+        return static::getFacadeRoot()->disk()->read($location);
     }
 
     public static function readStream(
@@ -541,10 +541,10 @@ final class Storage extends Facade {
     }
 
     public static function write(
-        string $key,
+        string $location,
         string $contents,
     ): Awaitable<void> {
-        return static::getFacadeRoot()->disk()->write($key, $contents);
+        return static::getFacadeRoot()->disk()->write($location, $contents);
     }
 
     public static function writeStream(

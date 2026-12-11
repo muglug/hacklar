@@ -409,9 +409,9 @@ final class Connection implements \Illuminate\Contracts\Redis\Connection {
 
     public async function publish(
         string $channel,
-        string $payload,
+        string $message,
     ): Awaitable<int> {
-        return (await $this->command(vec['PUBLISH', $channel, $payload]))
+        return (await $this->command(vec['PUBLISH', $channel, $message]))
             as int;
     }
 
@@ -564,19 +564,19 @@ final class Connection implements \Illuminate\Contracts\Redis\Connection {
     // is true. Laravel's createSubscription takes the callback; here the
     // subscription is returned for the caller to read.
     public async function createSubscription(
-        vec<string> $names,
+        vec<string> $channels,
         bool $patterns = false,
     ): Awaitable<\Hacklar\RedisSubscription> {
         invariant(
-            !C\is_empty($names),
+            !C\is_empty($channels),
             'Expected at least one Redis channel or pattern',
         );
-        $names = vec(keyset($names));
+        $channels = vec(keyset($channels));
         $connect = async () ==> {
             $connection = await $this->dedicated();
             try {
                 await $connection->openSubscription(
-                    $names,
+                    $channels,
                     $patterns,
                     $this->responseTimeout,
                 );

@@ -1369,12 +1369,12 @@ trait RedisCommands {
 
     // phpredis' evalsha(): EVALSHA.
     public async function evalsha(
-        string $script,
+        string $sha1,
         int $numkeys,
         string ...$arguments
     ): Awaitable<\Hacklar\RedisReply> {
         return RedisCodec::reply(await $this->request(
-            Vec\concat(vec['EVALSHA', $script, (string)$numkeys], $arguments),
+            Vec\concat(vec['EVALSHA', $sha1, (string)$numkeys], $arguments),
         ));
     }
 

@@ -106,8 +106,8 @@ class ThrottlesExceptions implements \HackCompat\Queue\JobMiddleware {
     }
 
     // Add an exception class that should cause the job to be deleted.
-    public function deleteWhen(classname<\Throwable> $exception): this {
-        return $this->deleteWhenUsing($e ==> \is_a($e, $exception));
+    public function deleteWhen(classname<\Throwable> $callback): this {
+        return $this->deleteWhenUsing($e ==> \is_a($e, $callback));
     }
 
     // Add a callback that should determine if the job should be deleted.
@@ -119,8 +119,8 @@ class ThrottlesExceptions implements \HackCompat\Queue\JobMiddleware {
     }
 
     // Add an exception class that should cause the job to fail.
-    public function failWhen(classname<\Throwable> $exception): this {
-        return $this->failWhenUsing($e ==> \is_a($e, $exception));
+    public function failWhen(classname<\Throwable> $callback): this {
+        return $this->failWhenUsing($e ==> \is_a($e, $callback));
     }
 
     // Add a callback that should determine if the job should fail.
