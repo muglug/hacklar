@@ -30,11 +30,133 @@ final class Redis extends Facade {
         static::whenResolved<\Illuminate\Redis\RedisManager>($callback);
     }
 
+    public static function acl(
+        string $subcmd,
+        string ...$args
+    ): Awaitable<\Hacklar\RedisReply> {
+        return static::getFacadeRoot()->connection()->acl($subcmd, ...$args);
+    }
+
     public static function add(
         string $name,
         \Illuminate\Redis\Connections\Connection $connection,
     ): void {
         static::getFacadeRoot()->add($name, $connection);
+    }
+
+    public static function append(string $key, string $value): Awaitable<int> {
+        return static::getFacadeRoot()->connection()->append($key, $value);
+    }
+
+    public static function bgSave(): Awaitable<bool> {
+        return static::getFacadeRoot()->connection()->bgSave();
+    }
+
+    public static function bgrewriteaof(): Awaitable<bool> {
+        return static::getFacadeRoot()->connection()->bgrewriteaof();
+    }
+
+    public static function bitcount(
+        string $key,
+        int $start = 0,
+        int $end = -1,
+        bool $bybit = false,
+    ): Awaitable<int> {
+        return static::getFacadeRoot()->connection()
+            ->bitcount($key, $start, $end, $bybit);
+    }
+
+    public static function bitop(
+        string $operation,
+        string $deskey,
+        string $srckey,
+        string ...$other_keys
+    ): Awaitable<int> {
+        return static::getFacadeRoot()->connection()
+            ->bitop($operation, $deskey, $srckey, ...$other_keys);
+    }
+
+    public static function bitpos(
+        string $key,
+        bool $bit,
+        int $start = 0,
+        int $end = -1,
+        bool $bybit = false,
+    ): Awaitable<int> {
+        return static::getFacadeRoot()->connection()
+            ->bitpos($key, $bit, $start, $end, $bybit);
+    }
+
+    public static function blPop(
+        vec<string> $key_or_keys,
+        float $timeout_or_key,
+    ): Awaitable<?vec<string>> {
+        return static::getFacadeRoot()->connection()
+            ->blPop($key_or_keys, $timeout_or_key);
+    }
+
+    public static function blmove(
+        string $src,
+        string $dst,
+        string $wherefrom,
+        string $whereto,
+        float $timeout,
+    ): Awaitable<?string> {
+        return static::getFacadeRoot()->connection()
+            ->blmove($src, $dst, $wherefrom, $whereto, $timeout);
+    }
+
+    public static function blmpop(
+        float $timeout,
+        vec<string> $keys,
+        string $from,
+        int $count = 1,
+    ): Awaitable<?(string, vec<string>)> {
+        return static::getFacadeRoot()->connection()
+            ->blmpop($timeout, $keys, $from, $count);
+    }
+
+    public static function brPop(
+        vec<string> $key_or_keys,
+        float $timeout_or_key,
+    ): Awaitable<?vec<string>> {
+        return static::getFacadeRoot()->connection()
+            ->brPop($key_or_keys, $timeout_or_key);
+    }
+
+    public static function brpoplpush(
+        string $src,
+        string $dst,
+        float $timeout,
+    ): Awaitable<?string> {
+        return static::getFacadeRoot()->connection()
+            ->brpoplpush($src, $dst, $timeout);
+    }
+
+    public static function bzPopMax(
+        vec<string> $key,
+        float $timeout_or_key,
+    ): Awaitable<?vec<string>> {
+        return static::getFacadeRoot()->connection()
+            ->bzPopMax($key, $timeout_or_key);
+    }
+
+    public static function bzPopMin(
+        vec<string> $key,
+        float $timeout_or_key,
+    ): Awaitable<?vec<string>> {
+        return static::getFacadeRoot()->connection()
+            ->bzPopMin($key, $timeout_or_key);
+    }
+
+    public static function bzmpop(
+        float $timeout,
+        vec<string> $keys,
+        string $from,
+        int $count = 1,
+    ): Awaitable<?(string, dict<string, float>)> {
+        return static::getFacadeRoot()->connection()
+            ->bzmpop($timeout, $keys, $from, $count);
     }
 
     public static function client(): \Illuminate\Redis\Connections\Connection {
@@ -55,6 +177,15 @@ final class Redis extends Facade {
         return static::getFacadeRoot()->connection()->command($args);
     }
 
+    public static function config(
+        string $operation,
+        ?string $key_or_settings = null,
+        ?string $value = null,
+    ): Awaitable<\Hacklar\RedisReply> {
+        return static::getFacadeRoot()->connection()
+            ->config($operation, $key_or_settings, $value);
+    }
+
     public static function connection(
         ?string $name = null,
     ): \Illuminate\Redis\Connections\Connection {
@@ -66,6 +197,15 @@ final class Redis extends Facade {
         return static::getFacadeRoot()->connections();
     }
 
+    public static function copy(
+        string $src,
+        string $dst,
+        ?vec<string> $options = null,
+    ): Awaitable<bool> {
+        return
+            static::getFacadeRoot()->connection()->copy($src, $dst, $options);
+    }
+
     public static function createSubscription(
         vec<string> $names,
         bool $patterns = false,
@@ -74,18 +214,119 @@ final class Redis extends Facade {
             ->createSubscription($names, $patterns);
     }
 
+    public static function dbSize(): Awaitable<int> {
+        return static::getFacadeRoot()->connection()->dbSize();
+    }
+
+    public static function debug(string $key): Awaitable<string> {
+        return static::getFacadeRoot()->connection()->debug($key);
+    }
+
+    public static function decr(string $key, int $by = 1): Awaitable<int> {
+        return static::getFacadeRoot()->connection()->decr($key, $by);
+    }
+
+    public static function decrBy(string $key, int $value): Awaitable<int> {
+        return static::getFacadeRoot()->connection()->decrBy($key, $value);
+    }
+
     public static function dedicated(
         ?string $key = null,
     ): Awaitable<\HackCompat\Redis\RespConnection> {
         return static::getFacadeRoot()->connection()->dedicated($key);
     }
 
+    public static function del(
+        string $key,
+        string ...$other_keys
+    ): Awaitable<int> {
+        return static::getFacadeRoot()->connection()->del($key, ...$other_keys);
+    }
+
+    public static function delifeq(string $key, string $value): Awaitable<int> {
+        return static::getFacadeRoot()->connection()->delifeq($key, $value);
+    }
+
     public static function disableEvents(): void {
         static::getFacadeRoot()->disableEvents();
     }
 
+    public static function dump(string $key): Awaitable<?string> {
+        return static::getFacadeRoot()->connection()->dump($key);
+    }
+
+    public static function echo(string $str): Awaitable<string> {
+        return static::getFacadeRoot()->connection()->echo($str);
+    }
+
     public static function enableEvents(): void {
         static::getFacadeRoot()->enableEvents();
+    }
+
+    public static function eval(
+        string $script,
+        int $numberOfKeys,
+        string ...$arguments
+    ): Awaitable<\Hacklar\RedisReply> {
+        return static::getFacadeRoot()->connection()
+            ->eval($script, $numberOfKeys, ...$arguments);
+    }
+
+    public static function eval_ro(
+        string $script_sha,
+        vec<string> $args = vec[],
+        int $num_keys = 0,
+    ): Awaitable<\Hacklar\RedisReply> {
+        return static::getFacadeRoot()->connection()
+            ->eval_ro($script_sha, $args, $num_keys);
+    }
+
+    public static function evalsha(
+        string $script,
+        int $numkeys,
+        string ...$arguments
+    ): Awaitable<\Hacklar\RedisReply> {
+        return static::getFacadeRoot()->connection()
+            ->evalsha($script, $numkeys, ...$arguments);
+    }
+
+    public static function evalsha_ro(
+        string $sha1,
+        vec<string> $args = vec[],
+        int $num_keys = 0,
+    ): Awaitable<\Hacklar\RedisReply> {
+        return static::getFacadeRoot()->connection()
+            ->evalsha_ro($sha1, $args, $num_keys);
+    }
+
+    public static function exists(
+        string $key,
+        string ...$other_keys
+    ): Awaitable<int> {
+        return
+            static::getFacadeRoot()->connection()->exists($key, ...$other_keys);
+    }
+
+    public static function expire(
+        string $key,
+        int $timeout,
+        ?string $mode = null,
+    ): Awaitable<bool> {
+        return static::getFacadeRoot()->connection()
+            ->expire($key, $timeout, $mode);
+    }
+
+    public static function expireAt(
+        string $key,
+        int $timestamp,
+        ?string $mode = null,
+    ): Awaitable<bool> {
+        return static::getFacadeRoot()->connection()
+            ->expireAt($key, $timestamp, $mode);
+    }
+
+    public static function expiretime(string $key): Awaitable<int> {
+        return static::getFacadeRoot()->connection()->expiretime($key);
     }
 
     public static function extend(
@@ -93,6 +334,40 @@ final class Redis extends Facade {
         (function(): \Illuminate\Redis\Connections\Connection) $callback,
     ): \Illuminate\Redis\RedisManager {
         return static::getFacadeRoot()->extend($driver, $callback);
+    }
+
+    public static function failover(
+        ?vec<string> $to = null,
+        bool $abort = false,
+        int $timeout = 0,
+    ): Awaitable<bool> {
+        return static::getFacadeRoot()->connection()
+            ->failover($to, $abort, $timeout);
+    }
+
+    public static function fcall(
+        string $fn,
+        vec<string> $keys = vec[],
+        vec<string> $args = vec[],
+    ): Awaitable<\Hacklar\RedisReply> {
+        return static::getFacadeRoot()->connection()->fcall($fn, $keys, $args);
+    }
+
+    public static function fcall_ro(
+        string $fn,
+        vec<string> $keys = vec[],
+        vec<string> $args = vec[],
+    ): Awaitable<\Hacklar\RedisReply> {
+        return
+            static::getFacadeRoot()->connection()->fcall_ro($fn, $keys, $args);
+    }
+
+    public static function flushAll(?bool $sync = null): Awaitable<bool> {
+        return static::getFacadeRoot()->connection()->flushAll($sync);
+    }
+
+    public static function flushDB(?bool $sync = null): Awaitable<bool> {
+        return static::getFacadeRoot()->connection()->flushDB($sync);
     }
 
     public static function fromUrl(
@@ -107,10 +382,138 @@ final class Redis extends Facade {
         );
     }
 
+    public static function function(
+        string $operation,
+        string ...$args
+    ): Awaitable<\Hacklar\RedisReply> {
+        return static::getFacadeRoot()->connection()
+            ->function($operation, ...$args);
+    }
+
     public static function funnel(
         string $name,
     ): \Illuminate\Redis\Limiters\ConcurrencyLimiterBuilder {
         return static::getFacadeRoot()->connection()->funnel($name);
+    }
+
+    public static function geoadd(
+        string $key,
+        float $lng,
+        float $lat,
+        string $member,
+        string ...$other_triples_and_options
+    ): Awaitable<int> {
+        return static::getFacadeRoot()->connection()
+            ->geoadd($key, $lng, $lat, $member, ...$other_triples_and_options);
+    }
+
+    public static function geodist(
+        string $key,
+        string $src,
+        string $dst,
+        ?string $unit = null,
+    ): Awaitable<?float> {
+        return static::getFacadeRoot()->connection()
+            ->geodist($key, $src, $dst, $unit);
+    }
+
+    public static function geohash(
+        string $key,
+        string $member,
+        string ...$other_members
+    ): Awaitable<vec<?string>> {
+        return static::getFacadeRoot()->connection()
+            ->geohash($key, $member, ...$other_members);
+    }
+
+    public static function geopos(
+        string $key,
+        string $member,
+        string ...$other_members
+    ): Awaitable<vec<?(float, float)>> {
+        return static::getFacadeRoot()->connection()
+            ->geopos($key, $member, ...$other_members);
+    }
+
+    public static function georadius(
+        string $key,
+        float $lng,
+        float $lat,
+        float $radius,
+        string $unit,
+        vec<string> $options = vec[],
+    ): Awaitable<\Hacklar\RedisReply> {
+        return static::getFacadeRoot()->connection()
+            ->georadius($key, $lng, $lat, $radius, $unit, $options);
+    }
+
+    public static function georadius_ro(
+        string $key,
+        float $lng,
+        float $lat,
+        float $radius,
+        string $unit,
+        vec<string> $options = vec[],
+    ): Awaitable<\Hacklar\RedisReply> {
+        return static::getFacadeRoot()->connection()
+            ->georadius_ro($key, $lng, $lat, $radius, $unit, $options);
+    }
+
+    public static function georadiusbymember(
+        string $key,
+        string $member,
+        float $radius,
+        string $unit,
+        vec<string> $options = vec[],
+    ): Awaitable<\Hacklar\RedisReply> {
+        return static::getFacadeRoot()->connection()
+            ->georadiusbymember($key, $member, $radius, $unit, $options);
+    }
+
+    public static function georadiusbymember_ro(
+        string $key,
+        string $member,
+        float $radius,
+        string $unit,
+        vec<string> $options = vec[],
+    ): Awaitable<\Hacklar\RedisReply> {
+        return static::getFacadeRoot()->connection()
+            ->georadiusbymember_ro($key, $member, $radius, $unit, $options);
+    }
+
+    public static function geosearch(
+        string $key,
+        vec<string> $position,
+        vec<float> $shape,
+        string $unit,
+        vec<string> $options = vec[],
+    ): Awaitable<\Hacklar\RedisReply> {
+        return static::getFacadeRoot()->connection()
+            ->geosearch($key, $position, $shape, $unit, $options);
+    }
+
+    public static function geosearchstore(
+        string $dst,
+        string $src,
+        vec<string> $position,
+        vec<float> $shape,
+        string $unit,
+        vec<string> $options = vec[],
+    ): Awaitable<int> {
+        return static::getFacadeRoot()->connection()
+            ->geosearchstore($dst, $src, $position, $shape, $unit, $options);
+    }
+
+    public static function get(string $key): Awaitable<?string> {
+        return static::getFacadeRoot()->connection()->get($key);
+    }
+
+    public static function getBit(string $key, int $idx): Awaitable<int> {
+        return static::getFacadeRoot()->connection()->getBit($key, $idx);
+    }
+
+    public static function getDel(string $key): Awaitable<?string> {
+        return static::getFacadeRoot()->connection()->getDel($key);
     }
 
     public static function getEventDispatcher(): ?\Illuminate\Events\Dispatcher<
@@ -119,12 +522,270 @@ final class Redis extends Facade {
         return static::getFacadeRoot()->connection()->getEventDispatcher();
     }
 
+    public static function getEx(
+        string $key,
+        vec<string> $options = vec[],
+    ): Awaitable<?string> {
+        return static::getFacadeRoot()->connection()->getEx($key, $options);
+    }
+
     public static function getName(): ?string {
         return static::getFacadeRoot()->connection()->getName();
     }
 
+    public static function getRange(
+        string $key,
+        int $start,
+        int $end,
+    ): Awaitable<string> {
+        return
+            static::getFacadeRoot()->connection()->getRange($key, $start, $end);
+    }
+
+    public static function getset(
+        string $key,
+        string $value,
+    ): Awaitable<?string> {
+        return static::getFacadeRoot()->connection()->getset($key, $value);
+    }
+
+    public static function hDel(
+        string $key,
+        string $field,
+        string ...$other_fields
+    ): Awaitable<int> {
+        return static::getFacadeRoot()->connection()
+            ->hDel($key, $field, ...$other_fields);
+    }
+
+    public static function hExists(
+        string $key,
+        string $field,
+    ): Awaitable<bool> {
+        return static::getFacadeRoot()->connection()->hExists($key, $field);
+    }
+
+    public static function hGet(
+        string $key,
+        string $member,
+    ): Awaitable<?string> {
+        return static::getFacadeRoot()->connection()->hGet($key, $member);
+    }
+
+    public static function hGetAll(
+        string $key,
+    ): Awaitable<dict<string, string>> {
+        return static::getFacadeRoot()->connection()->hGetAll($key);
+    }
+
+    public static function hIncrBy(
+        string $key,
+        string $field,
+        int $value,
+    ): Awaitable<int> {
+        return static::getFacadeRoot()->connection()
+            ->hIncrBy($key, $field, $value);
+    }
+
+    public static function hIncrByFloat(
+        string $key,
+        string $field,
+        float $value,
+    ): Awaitable<float> {
+        return static::getFacadeRoot()->connection()
+            ->hIncrByFloat($key, $field, $value);
+    }
+
+    public static function hKeys(string $key): Awaitable<vec<string>> {
+        return static::getFacadeRoot()->connection()->hKeys($key);
+    }
+
+    public static function hLen(string $key): Awaitable<int> {
+        return static::getFacadeRoot()->connection()->hLen($key);
+    }
+
+    public static function hMget(
+        string $key,
+        vec<string> $fields,
+    ): Awaitable<vec<?string>> {
+        return static::getFacadeRoot()->connection()->hMget($key, $fields);
+    }
+
+    public static function hMset(
+        string $key,
+        dict<string, string> $fieldvals,
+    ): Awaitable<bool> {
+        return static::getFacadeRoot()->connection()->hMset($key, $fieldvals);
+    }
+
+    public static function hRandField(
+        string $key,
+        ?vec<string> $options = null,
+    ): Awaitable<\Hacklar\RedisReply> {
+        return
+            static::getFacadeRoot()->connection()->hRandField($key, $options);
+    }
+
+    public static function hSet(
+        string $key,
+        string ...$fields_and_vals
+    ): Awaitable<int> {
+        return static::getFacadeRoot()->connection()
+            ->hSet($key, ...$fields_and_vals);
+    }
+
+    public static function hSetNx(
+        string $key,
+        string $field,
+        string $value,
+    ): Awaitable<bool> {
+        return
+            static::getFacadeRoot()->connection()->hSetNx($key, $field, $value);
+    }
+
+    public static function hStrLen(string $key, string $field): Awaitable<int> {
+        return static::getFacadeRoot()->connection()->hStrLen($key, $field);
+    }
+
+    public static function hVals(string $key): Awaitable<vec<string>> {
+        return static::getFacadeRoot()->connection()->hVals($key);
+    }
+
     public static function hasHashTag(string $key): bool {
         return \Illuminate\Redis\Connections\Connection::hasHashTag($key);
+    }
+
+    public static function hexpire(
+        string $key,
+        int $ttl,
+        vec<string> $fields,
+        ?string $mode = null,
+    ): Awaitable<vec<int>> {
+        return static::getFacadeRoot()->connection()
+            ->hexpire($key, $ttl, $fields, $mode);
+    }
+
+    public static function hexpireat(
+        string $key,
+        int $time,
+        vec<string> $fields,
+        ?string $mode = null,
+    ): Awaitable<vec<int>> {
+        return static::getFacadeRoot()->connection()
+            ->hexpireat($key, $time, $fields, $mode);
+    }
+
+    public static function hexpiretime(
+        string $key,
+        vec<string> $fields,
+    ): Awaitable<vec<int>> {
+        return
+            static::getFacadeRoot()->connection()->hexpiretime($key, $fields);
+    }
+
+    public static function hgetdel(
+        string $key,
+        vec<string> $fields,
+    ): Awaitable<vec<?string>> {
+        return static::getFacadeRoot()->connection()->hgetdel($key, $fields);
+    }
+
+    public static function hgetex(
+        string $key,
+        vec<string> $fields,
+        ?vec<string> $expiry = null,
+    ): Awaitable<vec<?string>> {
+        return static::getFacadeRoot()->connection()
+            ->hgetex($key, $fields, $expiry);
+    }
+
+    public static function hpersist(
+        string $key,
+        vec<string> $fields,
+    ): Awaitable<vec<int>> {
+        return static::getFacadeRoot()->connection()->hpersist($key, $fields);
+    }
+
+    public static function hpexpire(
+        string $key,
+        int $ttl,
+        vec<string> $fields,
+        ?string $mode = null,
+    ): Awaitable<vec<int>> {
+        return static::getFacadeRoot()->connection()
+            ->hpexpire($key, $ttl, $fields, $mode);
+    }
+
+    public static function hpexpireat(
+        string $key,
+        int $mstime,
+        vec<string> $fields,
+        ?string $mode = null,
+    ): Awaitable<vec<int>> {
+        return static::getFacadeRoot()->connection()
+            ->hpexpireat($key, $mstime, $fields, $mode);
+    }
+
+    public static function hpexpiretime(
+        string $key,
+        vec<string> $fields,
+    ): Awaitable<vec<int>> {
+        return
+            static::getFacadeRoot()->connection()->hpexpiretime($key, $fields);
+    }
+
+    public static function hpttl(
+        string $key,
+        vec<string> $fields,
+    ): Awaitable<vec<int>> {
+        return static::getFacadeRoot()->connection()->hpttl($key, $fields);
+    }
+
+    public static function hscan(
+        string $key,
+        string $iterator,
+        ?string $pattern = null,
+        int $count = 0,
+    ): Awaitable<(string, dict<string, string>)> {
+        return static::getFacadeRoot()->connection()
+            ->hscan($key, $iterator, $pattern, $count);
+    }
+
+    public static function hsetex(
+        string $key,
+        dict<string, string> $fields,
+        ?vec<string> $expiry = null,
+    ): Awaitable<int> {
+        return static::getFacadeRoot()->connection()
+            ->hsetex($key, $fields, $expiry);
+    }
+
+    public static function httl(
+        string $key,
+        vec<string> $fields,
+    ): Awaitable<vec<int>> {
+        return static::getFacadeRoot()->connection()->httl($key, $fields);
+    }
+
+    public static function incr(string $key, int $by = 1): Awaitable<int> {
+        return static::getFacadeRoot()->connection()->incr($key, $by);
+    }
+
+    public static function incrBy(string $key, int $value): Awaitable<int> {
+        return static::getFacadeRoot()->connection()->incrBy($key, $value);
+    }
+
+    public static function incrByFloat(
+        string $key,
+        float $value,
+    ): Awaitable<float> {
+        return static::getFacadeRoot()->connection()->incrByFloat($key, $value);
+    }
+
+    public static function info(
+        string ...$sections
+    ): Awaitable<dict<string, string>> {
+        return static::getFacadeRoot()->connection()->info(...$sections);
     }
 
     public static function isCluster(): bool {
@@ -133,6 +794,87 @@ final class Redis extends Facade {
 
     public static function key(string $store, string $name): string {
         return static::getFacadeRoot()->connection()->key($store, $name);
+    }
+
+    public static function keys(string $pattern): Awaitable<vec<string>> {
+        return static::getFacadeRoot()->connection()->keys($pattern);
+    }
+
+    public static function lInsert(
+        string $key,
+        string $pos,
+        string $pivot,
+        string $value,
+    ): Awaitable<int> {
+        return static::getFacadeRoot()->connection()
+            ->lInsert($key, $pos, $pivot, $value);
+    }
+
+    public static function lLen(string $key): Awaitable<int> {
+        return static::getFacadeRoot()->connection()->lLen($key);
+    }
+
+    public static function lMove(
+        string $src,
+        string $dst,
+        string $wherefrom,
+        string $whereto,
+    ): Awaitable<?string> {
+        return static::getFacadeRoot()->connection()
+            ->lMove($src, $dst, $wherefrom, $whereto);
+    }
+
+    public static function lPop(
+        string $key,
+        int $count = 0,
+    ): Awaitable<\Hacklar\RedisReply> {
+        return static::getFacadeRoot()->connection()->lPop($key, $count);
+    }
+
+    public static function lPos(
+        string $key,
+        string $value,
+        ?vec<string> $options = null,
+    ): Awaitable<\Hacklar\RedisReply> {
+        return
+            static::getFacadeRoot()->connection()->lPos($key, $value, $options);
+    }
+
+    public static function lPush(
+        string $key,
+        string ...$elements
+    ): Awaitable<int> {
+        return static::getFacadeRoot()->connection()->lPush($key, ...$elements);
+    }
+
+    public static function lPushx(string $key, string $value): Awaitable<int> {
+        return static::getFacadeRoot()->connection()->lPushx($key, $value);
+    }
+
+    public static function lSet(
+        string $key,
+        int $index,
+        string $value,
+    ): Awaitable<bool> {
+        return
+            static::getFacadeRoot()->connection()->lSet($key, $index, $value);
+    }
+
+    public static function lastSave(): Awaitable<int> {
+        return static::getFacadeRoot()->connection()->lastSave();
+    }
+
+    public static function lcs(
+        string $key1,
+        string $key2,
+        ?vec<string> $options = null,
+    ): Awaitable<\Hacklar\RedisReply> {
+        return
+            static::getFacadeRoot()->connection()->lcs($key1, $key2, $options);
+    }
+
+    public static function lindex(string $key, int $index): Awaitable<?string> {
+        return static::getFacadeRoot()->connection()->lindex($key, $index);
     }
 
     public static function listen(
@@ -151,6 +893,116 @@ final class Redis extends Facade {
         static::getFacadeRoot()->connection()->listenForFailures($callback);
     }
 
+    public static function lmpop(
+        vec<string> $keys,
+        string $from,
+        int $count = 1,
+    ): Awaitable<?(string, vec<string>)> {
+        return
+            static::getFacadeRoot()->connection()->lmpop($keys, $from, $count);
+    }
+
+    public static function lrange(
+        string $key,
+        int $start,
+        int $end,
+    ): Awaitable<vec<string>> {
+        return
+            static::getFacadeRoot()->connection()->lrange($key, $start, $end);
+    }
+
+    public static function lrem(
+        string $key,
+        int $count,
+        string $value,
+    ): Awaitable<int> {
+        return
+            static::getFacadeRoot()->connection()->lrem($key, $count, $value);
+    }
+
+    public static function ltrim(
+        string $key,
+        int $start,
+        int $end,
+    ): Awaitable<bool> {
+        return static::getFacadeRoot()->connection()->ltrim($key, $start, $end);
+    }
+
+    public static function mget(vec<string> $keys): Awaitable<vec<?string>> {
+        return static::getFacadeRoot()->connection()->mget($keys);
+    }
+
+    public static function move(string $key, int $index): Awaitable<bool> {
+        return static::getFacadeRoot()->connection()->move($key, $index);
+    }
+
+    public static function mset(
+        dict<string, string> $key_values,
+    ): Awaitable<bool> {
+        return static::getFacadeRoot()->connection()->mset($key_values);
+    }
+
+    public static function msetnx(
+        dict<string, string> $key_values,
+    ): Awaitable<bool> {
+        return static::getFacadeRoot()->connection()->msetnx($key_values);
+    }
+
+    public static function object(
+        string $subcommand,
+        string $key,
+    ): Awaitable<\Hacklar\RedisReply> {
+        return static::getFacadeRoot()->connection()->object($subcommand, $key);
+    }
+
+    public static function persist(string $key): Awaitable<bool> {
+        return static::getFacadeRoot()->connection()->persist($key);
+    }
+
+    public static function pexpire(
+        string $key,
+        int $timeout,
+        ?string $mode = null,
+    ): Awaitable<bool> {
+        return static::getFacadeRoot()->connection()
+            ->pexpire($key, $timeout, $mode);
+    }
+
+    public static function pexpireAt(
+        string $key,
+        int $timestamp,
+        ?string $mode = null,
+    ): Awaitable<bool> {
+        return static::getFacadeRoot()->connection()
+            ->pexpireAt($key, $timestamp, $mode);
+    }
+
+    public static function pexpiretime(string $key): Awaitable<int> {
+        return static::getFacadeRoot()->connection()->pexpiretime($key);
+    }
+
+    public static function pfadd(
+        string $key,
+        vec<string> $elements,
+    ): Awaitable<int> {
+        return static::getFacadeRoot()->connection()->pfadd($key, $elements);
+    }
+
+    public static function pfcount(vec<string> $key_or_keys): Awaitable<int> {
+        return static::getFacadeRoot()->connection()->pfcount($key_or_keys);
+    }
+
+    public static function pfmerge(
+        string $dst,
+        vec<string> $srckeys,
+    ): Awaitable<bool> {
+        return static::getFacadeRoot()->connection()->pfmerge($dst, $srckeys);
+    }
+
+    public static function ping(?string $message = null): Awaitable<string> {
+        return static::getFacadeRoot()->connection()->ping($message);
+    }
+
     public static function pipeline(
         vec<vec<string>> $commands,
         bool $transaction = false,
@@ -163,12 +1015,25 @@ final class Redis extends Facade {
         return static::getFacadeRoot()->connection()->prefixed($key);
     }
 
+    public static function psetex(
+        string $key,
+        int $expire,
+        string $value,
+    ): Awaitable<bool> {
+        return static::getFacadeRoot()->connection()
+            ->psetex($key, $expire, $value);
+    }
+
     public static function psubscribe(
         vec<string> $channels,
         (function(string, string): Awaitable<void>) $callback,
     ): Awaitable<void> {
         return static::getFacadeRoot()->connection()
             ->psubscribe($channels, $callback);
+    }
+
+    public static function pttl(string $key): Awaitable<int> {
+        return static::getFacadeRoot()->connection()->pttl($key);
     }
 
     public static function publish(
@@ -179,12 +1044,72 @@ final class Redis extends Facade {
             static::getFacadeRoot()->connection()->publish($channel, $payload);
     }
 
+    public static function pubsub(
+        string $command,
+        vec<string> $arg = vec[],
+    ): Awaitable<\Hacklar\RedisReply> {
+        return static::getFacadeRoot()->connection()->pubsub($command, $arg);
+    }
+
     public static function purge(?string $name = null): void {
         static::getFacadeRoot()->purge($name);
     }
 
+    public static function rPop(
+        string $key,
+        int $count = 0,
+    ): Awaitable<\Hacklar\RedisReply> {
+        return static::getFacadeRoot()->connection()->rPop($key, $count);
+    }
+
+    public static function rPush(
+        string $key,
+        string ...$elements
+    ): Awaitable<int> {
+        return static::getFacadeRoot()->connection()->rPush($key, ...$elements);
+    }
+
+    public static function rPushx(string $key, string $value): Awaitable<int> {
+        return static::getFacadeRoot()->connection()->rPushx($key, $value);
+    }
+
+    public static function randomKey(): Awaitable<?string> {
+        return static::getFacadeRoot()->connection()->randomKey();
+    }
+
+    public static function rawcommand(
+        string $command,
+        string ...$args
+    ): Awaitable<\Hacklar\RedisReply> {
+        return static::getFacadeRoot()->connection()
+            ->rawcommand($command, ...$args);
+    }
+
     public static function remove(string $name): void {
         static::getFacadeRoot()->remove($name);
+    }
+
+    public static function rename(
+        string $old_name,
+        string $new_name,
+    ): Awaitable<bool> {
+        return
+            static::getFacadeRoot()->connection()->rename($old_name, $new_name);
+    }
+
+    public static function renameNx(
+        string $key_src,
+        string $key_dst,
+    ): Awaitable<bool> {
+        return
+            static::getFacadeRoot()->connection()->renameNx($key_src, $key_dst);
+    }
+
+    public static function replicaof(
+        ?string $host = null,
+        int $port = 6379,
+    ): Awaitable<bool> {
+        return static::getFacadeRoot()->connection()->replicaof($host, $port);
     }
 
     public static function request(
@@ -197,6 +1122,175 @@ final class Redis extends Facade {
         ?string $name = null,
     ): \Illuminate\Redis\Connections\Connection {
         return static::getFacadeRoot()->resolve($name);
+    }
+
+    public static function restore(
+        string $key,
+        int $ttl,
+        string $value,
+        ?vec<string> $options = null,
+    ): Awaitable<bool> {
+        return static::getFacadeRoot()->connection()
+            ->restore($key, $ttl, $value, $options);
+    }
+
+    public static function role(): Awaitable<\Hacklar\RedisReply> {
+        return static::getFacadeRoot()->connection()->role();
+    }
+
+    public static function rpoplpush(
+        string $srckey,
+        string $dstkey,
+    ): Awaitable<?string> {
+        return
+            static::getFacadeRoot()->connection()->rpoplpush($srckey, $dstkey);
+    }
+
+    public static function sAdd(
+        string $key,
+        string $value,
+        string ...$other_values
+    ): Awaitable<int> {
+        return static::getFacadeRoot()->connection()
+            ->sAdd($key, $value, ...$other_values);
+    }
+
+    public static function sAddArray(
+        string $key,
+        vec<string> $values,
+    ): Awaitable<int> {
+        return static::getFacadeRoot()->connection()->sAddArray($key, $values);
+    }
+
+    public static function sDiff(
+        string $key,
+        string ...$other_keys
+    ): Awaitable<vec<string>> {
+        return
+            static::getFacadeRoot()->connection()->sDiff($key, ...$other_keys);
+    }
+
+    public static function sDiffStore(
+        string $dst,
+        string $key,
+        string ...$other_keys
+    ): Awaitable<int> {
+        return static::getFacadeRoot()->connection()
+            ->sDiffStore($dst, $key, ...$other_keys);
+    }
+
+    public static function sInter(
+        string $key,
+        string ...$other_keys
+    ): Awaitable<vec<string>> {
+        return
+            static::getFacadeRoot()->connection()->sInter($key, ...$other_keys);
+    }
+
+    public static function sInterStore(
+        string $key,
+        string ...$other_keys
+    ): Awaitable<int> {
+        return static::getFacadeRoot()->connection()
+            ->sInterStore($key, ...$other_keys);
+    }
+
+    public static function sMembers(string $key): Awaitable<vec<string>> {
+        return static::getFacadeRoot()->connection()->sMembers($key);
+    }
+
+    public static function sMisMember(
+        string $key,
+        string $member,
+        string ...$other_members
+    ): Awaitable<vec<bool>> {
+        return static::getFacadeRoot()->connection()
+            ->sMisMember($key, $member, ...$other_members);
+    }
+
+    public static function sMove(
+        string $src,
+        string $dst,
+        string $value,
+    ): Awaitable<bool> {
+        return static::getFacadeRoot()->connection()->sMove($src, $dst, $value);
+    }
+
+    public static function sPop(
+        string $key,
+        int $count = 0,
+    ): Awaitable<\Hacklar\RedisReply> {
+        return static::getFacadeRoot()->connection()->sPop($key, $count);
+    }
+
+    public static function sRandMember(
+        string $key,
+        int $count = 0,
+    ): Awaitable<\Hacklar\RedisReply> {
+        return static::getFacadeRoot()->connection()->sRandMember($key, $count);
+    }
+
+    public static function sUnion(
+        string $key,
+        string ...$other_keys
+    ): Awaitable<vec<string>> {
+        return
+            static::getFacadeRoot()->connection()->sUnion($key, ...$other_keys);
+    }
+
+    public static function sUnionStore(
+        string $dst,
+        string $key,
+        string ...$other_keys
+    ): Awaitable<int> {
+        return static::getFacadeRoot()->connection()
+            ->sUnionStore($dst, $key, ...$other_keys);
+    }
+
+    public static function save(): Awaitable<bool> {
+        return static::getFacadeRoot()->connection()->save();
+    }
+
+    public static function scan(
+        string $iterator,
+        ?string $pattern = null,
+        int $count = 0,
+        ?string $type = null,
+    ): Awaitable<(string, vec<string>)> {
+        return static::getFacadeRoot()->connection()
+            ->scan($iterator, $pattern, $count, $type);
+    }
+
+    public static function scard(string $key): Awaitable<int> {
+        return static::getFacadeRoot()->connection()->scard($key);
+    }
+
+    public static function script(
+        string $command,
+        string ...$args
+    ): Awaitable<\Hacklar\RedisReply> {
+        return
+            static::getFacadeRoot()->connection()->script($command, ...$args);
+    }
+
+    public static function set(
+        string $key,
+        string $value,
+        ?string $expireResolution = null,
+        ?int $expireTTL = null,
+        ?string $flag = null,
+    ): Awaitable<bool> {
+        return static::getFacadeRoot()->connection()
+            ->set($key, $value, $expireResolution, $expireTTL, $flag);
+    }
+
+    public static function setBit(
+        string $key,
+        int $idx,
+        bool $value,
+    ): Awaitable<int> {
+        return
+            static::getFacadeRoot()->connection()->setBit($key, $idx, $value);
     }
 
     public static function setEventDispatcher(
@@ -213,6 +1307,87 @@ final class Redis extends Facade {
         return static::getFacadeRoot()->connection()->setName($name);
     }
 
+    public static function setRange(
+        string $key,
+        int $index,
+        string $value,
+    ): Awaitable<int> {
+        return static::getFacadeRoot()->connection()
+            ->setRange($key, $index, $value);
+    }
+
+    public static function setex(
+        string $key,
+        int $expire,
+        string $value,
+    ): Awaitable<bool> {
+        return
+            static::getFacadeRoot()->connection()->setex($key, $expire, $value);
+    }
+
+    public static function setnx(string $key, string $value): Awaitable<bool> {
+        return static::getFacadeRoot()->connection()->setnx($key, $value);
+    }
+
+    public static function sintercard(
+        vec<string> $keys,
+        int $limit = -1,
+    ): Awaitable<int> {
+        return static::getFacadeRoot()->connection()->sintercard($keys, $limit);
+    }
+
+    public static function sismember(
+        string $key,
+        string $value,
+    ): Awaitable<bool> {
+        return static::getFacadeRoot()->connection()->sismember($key, $value);
+    }
+
+    public static function slowlog(
+        string $operation,
+        int $length = 0,
+    ): Awaitable<\Hacklar\RedisReply> {
+        return
+            static::getFacadeRoot()->connection()->slowlog($operation, $length);
+    }
+
+    public static function sort(
+        string $key,
+        ?vec<string> $options = null,
+    ): Awaitable<\Hacklar\RedisReply> {
+        return static::getFacadeRoot()->connection()->sort($key, $options);
+    }
+
+    public static function sort_ro(
+        string $key,
+        ?vec<string> $options = null,
+    ): Awaitable<vec<string>> {
+        return static::getFacadeRoot()->connection()->sort_ro($key, $options);
+    }
+
+    public static function srem(
+        string $key,
+        string $value,
+        string ...$other_values
+    ): Awaitable<int> {
+        return static::getFacadeRoot()->connection()
+            ->srem($key, $value, ...$other_values);
+    }
+
+    public static function sscan(
+        string $key,
+        string $iterator,
+        ?string $pattern = null,
+        int $count = 0,
+    ): Awaitable<(string, vec<string>)> {
+        return static::getFacadeRoot()->connection()
+            ->sscan($key, $iterator, $pattern, $count);
+    }
+
+    public static function strlen(string $key): Awaitable<int> {
+        return static::getFacadeRoot()->connection()->strlen($key);
+    }
+
     public static function subscribe(
         vec<string> $channels,
         (function(string, string): Awaitable<void>) $callback,
@@ -221,13 +1396,581 @@ final class Redis extends Facade {
             ->subscribe($channels, $callback);
     }
 
+    public static function swapdb(int $src, int $dst): Awaitable<bool> {
+        return static::getFacadeRoot()->connection()->swapdb($src, $dst);
+    }
+
     public static function throttle(
         string $name,
     ): \Illuminate\Redis\Limiters\DurationLimiterBuilder {
         return static::getFacadeRoot()->connection()->throttle($name);
     }
 
+    public static function time(): Awaitable<vec<string>> {
+        return static::getFacadeRoot()->connection()->time();
+    }
+
+    public static function touch(
+        string $key_or_array,
+        string ...$more_keys
+    ): Awaitable<int> {
+        return static::getFacadeRoot()->connection()
+            ->touch($key_or_array, ...$more_keys);
+    }
+
+    public static function ttl(string $key): Awaitable<int> {
+        return static::getFacadeRoot()->connection()->ttl($key);
+    }
+
+    public static function type(string $key): Awaitable<string> {
+        return static::getFacadeRoot()->connection()->type($key);
+    }
+
+    public static function unlink(
+        string $key,
+        string ...$other_keys
+    ): Awaitable<int> {
+        return
+            static::getFacadeRoot()->connection()->unlink($key, ...$other_keys);
+    }
+
     public static function unsetEventDispatcher(): void {
         static::getFacadeRoot()->connection()->unsetEventDispatcher();
+    }
+
+    public static function vadd(
+        string $key,
+        vec<float> $values,
+        string $element,
+        ?vec<string> $options = null,
+    ): Awaitable<int> {
+        return static::getFacadeRoot()->connection()
+            ->vadd($key, $values, $element, $options);
+    }
+
+    public static function vcard(string $key): Awaitable<int> {
+        return static::getFacadeRoot()->connection()->vcard($key);
+    }
+
+    public static function vdim(string $key): Awaitable<int> {
+        return static::getFacadeRoot()->connection()->vdim($key);
+    }
+
+    public static function vemb(
+        string $key,
+        string $member,
+        bool $raw = false,
+    ): Awaitable<\Hacklar\RedisReply> {
+        return static::getFacadeRoot()->connection()->vemb($key, $member, $raw);
+    }
+
+    public static function vgetattr(
+        string $key,
+        string $member,
+    ): Awaitable<?string> {
+        return static::getFacadeRoot()->connection()->vgetattr($key, $member);
+    }
+
+    public static function vinfo(string $key): Awaitable<\Hacklar\RedisReply> {
+        return static::getFacadeRoot()->connection()->vinfo($key);
+    }
+
+    public static function vismember(
+        string $key,
+        string $member,
+    ): Awaitable<bool> {
+        return static::getFacadeRoot()->connection()->vismember($key, $member);
+    }
+
+    public static function vlinks(
+        string $key,
+        string $member,
+        bool $withscores = false,
+    ): Awaitable<\Hacklar\RedisReply> {
+        return static::getFacadeRoot()->connection()
+            ->vlinks($key, $member, $withscores);
+    }
+
+    public static function vrandmember(
+        string $key,
+        int $count = 0,
+    ): Awaitable<\Hacklar\RedisReply> {
+        return static::getFacadeRoot()->connection()->vrandmember($key, $count);
+    }
+
+    public static function vrange(
+        string $key,
+        string $min,
+        string $max,
+        int $count = -1,
+    ): Awaitable<vec<string>> {
+        return static::getFacadeRoot()->connection()
+            ->vrange($key, $min, $max, $count);
+    }
+
+    public static function vrem(string $key, string $member): Awaitable<int> {
+        return static::getFacadeRoot()->connection()->vrem($key, $member);
+    }
+
+    public static function vsetattr(
+        string $key,
+        string $member,
+        string $attributes,
+    ): Awaitable<int> {
+        return static::getFacadeRoot()->connection()
+            ->vsetattr($key, $member, $attributes);
+    }
+
+    public static function vsim(
+        string $key,
+        string $member,
+        ?vec<string> $options = null,
+    ): Awaitable<\Hacklar\RedisReply> {
+        return static::getFacadeRoot()->connection()
+            ->vsim($key, $member, $options);
+    }
+
+    public static function wait(
+        int $numreplicas,
+        int $timeout,
+    ): Awaitable<int> {
+        return
+            static::getFacadeRoot()->connection()->wait($numreplicas, $timeout);
+    }
+
+    public static function waitaof(
+        int $numlocal,
+        int $numreplicas,
+        int $timeout,
+    ): Awaitable<vec<int>> {
+        return static::getFacadeRoot()->connection()
+            ->waitaof($numlocal, $numreplicas, $timeout);
+    }
+
+    public static function xack(
+        string $key,
+        string $group,
+        vec<string> $ids,
+    ): Awaitable<int> {
+        return static::getFacadeRoot()->connection()->xack($key, $group, $ids);
+    }
+
+    public static function xadd(
+        string $key,
+        string $id,
+        dict<string, string> $values,
+        int $maxlen = 0,
+        bool $approx = false,
+        bool $nomkstream = false,
+    ): Awaitable<?string> {
+        return static::getFacadeRoot()->connection()
+            ->xadd($key, $id, $values, $maxlen, $approx, $nomkstream);
+    }
+
+    public static function xautoclaim(
+        string $key,
+        string $group,
+        string $consumer,
+        int $min_idle,
+        string $start,
+        int $count = -1,
+        bool $justid = false,
+    ): Awaitable<\Hacklar\RedisReply> {
+        return static::getFacadeRoot()->connection()->xautoclaim(
+            $key,
+            $group,
+            $consumer,
+            $min_idle,
+            $start,
+            $count,
+            $justid,
+        );
+    }
+
+    public static function xclaim(
+        string $key,
+        string $group,
+        string $consumer,
+        int $min_idle,
+        vec<string> $ids,
+        vec<string> $options = vec[],
+    ): Awaitable<\Hacklar\RedisReply> {
+        return static::getFacadeRoot()->connection()
+            ->xclaim($key, $group, $consumer, $min_idle, $ids, $options);
+    }
+
+    public static function xdel(string $key, vec<string> $ids): Awaitable<int> {
+        return static::getFacadeRoot()->connection()->xdel($key, $ids);
+    }
+
+    public static function xgroup(
+        string $operation,
+        ?string $key = null,
+        ?string $group = null,
+        ?string $id_or_consumer = null,
+        bool $mkstream = false,
+        int $entries_read = -2,
+    ): Awaitable<\Hacklar\RedisReply> {
+        return static::getFacadeRoot()->connection()->xgroup(
+            $operation,
+            $key,
+            $group,
+            $id_or_consumer,
+            $mkstream,
+            $entries_read,
+        );
+    }
+
+    public static function xinfo(
+        string $operation,
+        ?string $arg1 = null,
+        ?string $arg2 = null,
+        int $count = -1,
+    ): Awaitable<\Hacklar\RedisReply> {
+        return static::getFacadeRoot()->connection()
+            ->xinfo($operation, $arg1, $arg2, $count);
+    }
+
+    public static function xlen(string $key): Awaitable<int> {
+        return static::getFacadeRoot()->connection()->xlen($key);
+    }
+
+    public static function xpending(
+        string $key,
+        string $group,
+        ?string $start = null,
+        ?string $end = null,
+        int $count = -1,
+        ?string $consumer = null,
+    ): Awaitable<\Hacklar\RedisReply> {
+        return static::getFacadeRoot()->connection()
+            ->xpending($key, $group, $start, $end, $count, $consumer);
+    }
+
+    public static function xrange(
+        string $key,
+        string $start,
+        string $end,
+        int $count = -1,
+    ): Awaitable<dict<string, dict<string, string>>> {
+        return static::getFacadeRoot()->connection()
+            ->xrange($key, $start, $end, $count);
+    }
+
+    public static function xread(
+        dict<string, string> $streams,
+        int $count = -1,
+        int $block = -1,
+    ): Awaitable<?dict<string, dict<string, dict<string, string>>>> {
+        return static::getFacadeRoot()->connection()
+            ->xread($streams, $count, $block);
+    }
+
+    public static function xreadgroup(
+        string $group,
+        string $consumer,
+        dict<string, string> $streams,
+        int $count = 1,
+        int $block = 1,
+    ): Awaitable<?dict<string, dict<string, dict<string, string>>>> {
+        return static::getFacadeRoot()->connection()
+            ->xreadgroup($group, $consumer, $streams, $count, $block);
+    }
+
+    public static function xrevrange(
+        string $key,
+        string $end,
+        string $start,
+        int $count = -1,
+    ): Awaitable<dict<string, dict<string, string>>> {
+        return static::getFacadeRoot()->connection()
+            ->xrevrange($key, $end, $start, $count);
+    }
+
+    public static function xtrim(
+        string $key,
+        string $threshold,
+        bool $approx = false,
+        bool $minid = false,
+        int $limit = -1,
+    ): Awaitable<int> {
+        return static::getFacadeRoot()->connection()
+            ->xtrim($key, $threshold, $approx, $minid, $limit);
+    }
+
+    public static function zAdd(
+        string $key,
+        dict<string, float> $score_or_options,
+        vec<string> $options = vec[],
+    ): Awaitable<int> {
+        return static::getFacadeRoot()->connection()
+            ->zAdd($key, $score_or_options, $options);
+    }
+
+    public static function zCard(string $key): Awaitable<int> {
+        return static::getFacadeRoot()->connection()->zCard($key);
+    }
+
+    public static function zCount(
+        string $key,
+        string $start,
+        string $end,
+    ): Awaitable<int> {
+        return
+            static::getFacadeRoot()->connection()->zCount($key, $start, $end);
+    }
+
+    public static function zIncrBy(
+        string $key,
+        float $value,
+        string $member,
+    ): Awaitable<float> {
+        return static::getFacadeRoot()->connection()
+            ->zIncrBy($key, $value, $member);
+    }
+
+    public static function zLexCount(
+        string $key,
+        string $min,
+        string $max,
+    ): Awaitable<int> {
+        return
+            static::getFacadeRoot()->connection()->zLexCount($key, $min, $max);
+    }
+
+    public static function zMscore(
+        string $key,
+        string $member,
+        string ...$other_members
+    ): Awaitable<vec<?float>> {
+        return static::getFacadeRoot()->connection()
+            ->zMscore($key, $member, ...$other_members);
+    }
+
+    public static function zPopMax(
+        string $key,
+        ?int $count = null,
+    ): Awaitable<dict<string, float>> {
+        return static::getFacadeRoot()->connection()->zPopMax($key, $count);
+    }
+
+    public static function zPopMin(
+        string $key,
+        ?int $count = null,
+    ): Awaitable<dict<string, float>> {
+        return static::getFacadeRoot()->connection()->zPopMin($key, $count);
+    }
+
+    public static function zRandMember(
+        string $key,
+        ?vec<string> $options = null,
+    ): Awaitable<\Hacklar\RedisReply> {
+        return
+            static::getFacadeRoot()->connection()->zRandMember($key, $options);
+    }
+
+    public static function zRange(
+        string $key,
+        string $start,
+        string $end,
+        ?vec<string> $options = null,
+    ): Awaitable<\Hacklar\RedisReply> {
+        return static::getFacadeRoot()->connection()
+            ->zRange($key, $start, $end, $options);
+    }
+
+    public static function zRangeByLex(
+        string $key,
+        string $min,
+        string $max,
+        int $offset = -1,
+        int $count = -1,
+    ): Awaitable<vec<string>> {
+        return static::getFacadeRoot()->connection()
+            ->zRangeByLex($key, $min, $max, $offset, $count);
+    }
+
+    public static function zRangeByScore(
+        string $key,
+        string $start,
+        string $end,
+        vec<string> $options = vec[],
+    ): Awaitable<\Hacklar\RedisReply> {
+        return static::getFacadeRoot()->connection()
+            ->zRangeByScore($key, $start, $end, $options);
+    }
+
+    public static function zRank(string $key, string $member): Awaitable<?int> {
+        return static::getFacadeRoot()->connection()->zRank($key, $member);
+    }
+
+    public static function zRem(
+        string $key,
+        string $member,
+        string ...$other_members
+    ): Awaitable<int> {
+        return static::getFacadeRoot()->connection()
+            ->zRem($key, $member, ...$other_members);
+    }
+
+    public static function zRemRangeByLex(
+        string $key,
+        string $min,
+        string $max,
+    ): Awaitable<int> {
+        return static::getFacadeRoot()->connection()
+            ->zRemRangeByLex($key, $min, $max);
+    }
+
+    public static function zRemRangeByRank(
+        string $key,
+        int $start,
+        int $end,
+    ): Awaitable<int> {
+        return static::getFacadeRoot()->connection()
+            ->zRemRangeByRank($key, $start, $end);
+    }
+
+    public static function zRemRangeByScore(
+        string $key,
+        string $start,
+        string $end,
+    ): Awaitable<int> {
+        return static::getFacadeRoot()->connection()
+            ->zRemRangeByScore($key, $start, $end);
+    }
+
+    public static function zRevRange(
+        string $key,
+        int $start,
+        int $end,
+        bool $scores = false,
+    ): Awaitable<\Hacklar\RedisReply> {
+        return static::getFacadeRoot()->connection()
+            ->zRevRange($key, $start, $end, $scores);
+    }
+
+    public static function zRevRangeByLex(
+        string $key,
+        string $max,
+        string $min,
+        int $offset = -1,
+        int $count = -1,
+    ): Awaitable<vec<string>> {
+        return static::getFacadeRoot()->connection()
+            ->zRevRangeByLex($key, $max, $min, $offset, $count);
+    }
+
+    public static function zRevRangeByScore(
+        string $key,
+        string $max,
+        string $min,
+        vec<string> $options = vec[],
+    ): Awaitable<\Hacklar\RedisReply> {
+        return static::getFacadeRoot()->connection()
+            ->zRevRangeByScore($key, $max, $min, $options);
+    }
+
+    public static function zRevRank(
+        string $key,
+        string $member,
+    ): Awaitable<?int> {
+        return static::getFacadeRoot()->connection()->zRevRank($key, $member);
+    }
+
+    public static function zScore(
+        string $key,
+        string $member,
+    ): Awaitable<?float> {
+        return static::getFacadeRoot()->connection()->zScore($key, $member);
+    }
+
+    public static function zdiff(
+        vec<string> $keys,
+        ?vec<string> $options = null,
+    ): Awaitable<\Hacklar\RedisReply> {
+        return static::getFacadeRoot()->connection()->zdiff($keys, $options);
+    }
+
+    public static function zdiffstore(
+        string $dst,
+        vec<string> $keys,
+    ): Awaitable<int> {
+        return static::getFacadeRoot()->connection()->zdiffstore($dst, $keys);
+    }
+
+    public static function zinter(
+        vec<string> $keys,
+        ?vec<float> $weights = null,
+        ?vec<string> $options = null,
+    ): Awaitable<\Hacklar\RedisReply> {
+        return static::getFacadeRoot()->connection()
+            ->zinter($keys, $weights, $options);
+    }
+
+    public static function zintercard(
+        vec<string> $keys,
+        int $limit = -1,
+    ): Awaitable<int> {
+        return static::getFacadeRoot()->connection()->zintercard($keys, $limit);
+    }
+
+    public static function zinterstore(
+        string $dst,
+        vec<string> $keys,
+        ?vec<float> $weights = null,
+        ?string $aggregate = null,
+    ): Awaitable<int> {
+        return static::getFacadeRoot()->connection()
+            ->zinterstore($dst, $keys, $weights, $aggregate);
+    }
+
+    public static function zmpop(
+        vec<string> $keys,
+        string $from,
+        int $count = 1,
+    ): Awaitable<?(string, dict<string, float>)> {
+        return
+            static::getFacadeRoot()->connection()->zmpop($keys, $from, $count);
+    }
+
+    public static function zrangestore(
+        string $dstkey,
+        string $srckey,
+        string $start,
+        string $end,
+        ?vec<string> $options = null,
+    ): Awaitable<int> {
+        return static::getFacadeRoot()->connection()
+            ->zrangestore($dstkey, $srckey, $start, $end, $options);
+    }
+
+    public static function zscan(
+        string $key,
+        string $iterator,
+        ?string $pattern = null,
+        int $count = 0,
+    ): Awaitable<(string, dict<string, float>)> {
+        return static::getFacadeRoot()->connection()
+            ->zscan($key, $iterator, $pattern, $count);
+    }
+
+    public static function zunion(
+        vec<string> $keys,
+        ?vec<float> $weights = null,
+        ?vec<string> $options = null,
+    ): Awaitable<\Hacklar\RedisReply> {
+        return static::getFacadeRoot()->connection()
+            ->zunion($keys, $weights, $options);
+    }
+
+    public static function zunionstore(
+        string $dst,
+        vec<string> $keys,
+        ?vec<float> $weights = null,
+        ?string $aggregate = null,
+    ): Awaitable<int> {
+        return static::getFacadeRoot()->connection()
+            ->zunionstore($dst, $keys, $weights, $aggregate);
     }
 }

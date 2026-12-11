@@ -5791,6 +5791,14 @@
       "Illuminate\\Console\\Scheduling\\PendingEventAttributes"
     ]
   },
+  "php_documented_forwarding": {
+    "Illuminate\\Redis\\Connections\\Connection": {
+      "facade": "Illuminate\\Support\\Facades\\Redis",
+      "except": [
+        "Illuminate\\Redis\\RedisManager"
+      ]
+    }
+  },
   "upstream_snapshot": "laravel-parity-upstream.json",
   "upstream_snapshot_sha256": "a5b380ec485309f83c20326ba417342e746984f055c354c0996ac4ea29345c8a",
   "baseline": "laravel-parity-baseline.json"
