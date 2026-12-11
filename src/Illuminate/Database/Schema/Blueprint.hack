@@ -238,6 +238,10 @@ final class Blueprint {
         if (!($this->grammar is Grammars\SQLiteGrammar)) return;
         $alter = $this->grammar->getAlterCommands();
         foreach ($this->commands as $command) {
+            // A foreign key dropped by name is refused by the grammar, as
+            // Laravel's is, before any rebuild.
+            if ($command is SchemaCommand && $command->name === 'dropForeign')
+                $this->grammar->compileDropForeign($this, $command);
             if ($command is SchemaCommand && C\contains($alter, $command->name))
                 throw new \RuntimeException(Str\format(
                     'SQLite needs a table rebuild for the %s command, which needs a live connection and is not supported.',

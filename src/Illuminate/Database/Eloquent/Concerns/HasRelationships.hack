@@ -1533,7 +1533,13 @@ trait HasRelationships<TModel, TRelations> {
         if ($this->preventsLazyLoading)
             $this->handleLazyLoadingViolation($key->name());
 
-        $value = await $key->loadLazily($this->modelForRelations());
+        // Laravel's getRelationshipFromMethod: a relation lazily loaded
+        // while another one is built for eager loading keeps its own
+        // constraints.
+        $model = $this->modelForRelations();
+        $value = await Relations\Relation::withConstraintsForNestedRelation(
+            () ==> $key->loadLazily($model),
+        );
         if ($this->hasCachedRelation($key))
             return $this->relationValue($key);
 

@@ -107,7 +107,7 @@ final class ForeignKeyDefinition extends \HackCompat\Database\SchemaCommand {
         return $this->onDelete('restrict');
     }
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function nullOnDelete(): this {
         return $this->onDelete('set null');
     }

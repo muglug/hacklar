@@ -877,6 +877,13 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/DatabaseCacheStoreTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/DatabaseLockTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseConnectorTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseEloquentRelationNoConstraintsTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseEloquentIntegrationWithTablePrefixTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseEloquentResourceCollectionTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/SchemaBuilderTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/Sqlite/DatabaseSchemaBlueprintTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/DatabaseEloquentModelAttributeCastingTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/EloquentModelCustomCastingTest.hack
 
 test-http: hhbc
 	python3 tests/http_server.py
@@ -926,6 +933,7 @@ test-mysql: hhbc
 	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/MySql/DatabaseEloquentMySqlIntegrationTest.hack
 	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/MySql/EloquentCastTest.hack
 	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/DatabaseConnectorTest.hack
+	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/SchemaBuilderTest.hack
 
 .PHONY: test-redis
 test-redis: hhbc

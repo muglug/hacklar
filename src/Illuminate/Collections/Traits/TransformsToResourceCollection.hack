@@ -18,7 +18,7 @@ use type Illuminate\Http\Resources\Json\{JsonResource, ResourceCollection};
 trait TransformsToResourceCollection {
     abstract public function isEmpty(): bool;
 
-    abstract public function items(): Traversable<mixed>;
+    abstract public function getIterator(): \HH\Iterator<mixed>;
 
     // Create a new resource collection instance for the given resource.
     public function toResourceCollection(
@@ -31,7 +31,7 @@ trait TransformsToResourceCollection {
     // Guess the resource collection for the items.
     protected function guessResourceCollection(): ResourceCollection {
         if ($this->isEmpty()) return new ResourceCollection($this);
-        $model = C\first($this->items());
+        $model = C\first($this->getIterator());
         if (!($model is nonnull) || !\is_object($model))
             throw new \LogicException(
                 'Resource collection guesser expects the collection to contain objects.',

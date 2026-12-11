@@ -16,6 +16,7 @@ class Collection<Tk as arraykey, Tv>
         \JsonSerializable,
         \Illuminate\Contracts\Support\CanBeEscapedWhenCastToString {
     use \Illuminate\Support\Traits\EnumeratesValues<Tk, Tv>;
+    use \Illuminate\Support\Traits\TransformsToResourceCollection;
 
     protected dict<Tk, Tv> $items;
 
