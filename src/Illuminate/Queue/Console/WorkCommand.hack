@@ -408,19 +408,20 @@ final class WorkCommand extends \Illuminate\Console\Command {
         )
             throw new CommandUsageError('Invalid --memory value');
         return new WorkerOptions(
+            'default',
+            self::backoff($input->option('backoff')),
+            $memory ?? 128,
+            $timeout < 0 ? null : $timeout,
             $sleep < 0 ? 0.5 : $sleep,
+            $tries < 0 ? null : $tries,
+            $input->flag('force'),
             $input->flag('stop-when-empty'),
             $input->integerBetween('max-jobs', 0, 1, \PHP_INT_MAX),
             $input->integerBetween('max-time', 0, 1, 2147483647),
+            $input->integerBetween('rest', 0, 0, 86400),
+            $input->integerBetween('stop-when-empty-for', 0, 0, 2147483647),
             $input->integerBetween('concurrency', 1, 1, 256),
             $input->flag('once'),
-            $input->integerBetween('stop-when-empty-for', 0, 0, 2147483647),
-            $memory ?? 128,
-            $input->integerBetween('rest', 0, 0, 86400),
-            $input->flag('force'),
-            $timeout < 0 ? null : $timeout,
-            $tries < 0 ? null : $tries,
-            self::backoff($input->option('backoff')),
         );
     }
 

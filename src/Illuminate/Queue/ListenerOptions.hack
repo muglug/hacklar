@@ -9,7 +9,7 @@ namespace Illuminate\Queue;
 final class ListenerOptions extends WorkerOptions {
     // Create a new listener options instance.
     public function __construct(
-        public string $name = 'default',
+        string $name = 'default',
         public ?string $environment = null,
         vec<int> $backoff = vec[0],
         WorkerMemoryLimit $memory = 128,
@@ -20,19 +20,17 @@ final class ListenerOptions extends WorkerOptions {
         num $rest = 0,
     ) {
         parent::__construct(
-            $sleep,
-            false,
-            0,
-            0,
-            1,
-            false,
-            0,
-            $memory,
-            $rest,
-            $force,
-            $timeout,
-            $maxTries,
+            $name,
             $backoff,
+            $memory,
+            $timeout,
+            $sleep,
+            $maxTries,
+            $force,
+            false,
+            0,
+            0,
+            $rest,
         );
     }
 }

@@ -9,7 +9,7 @@ final class ResponseSequence {
     private ?ResponseSequenceEntry $emptyResponse = null;
 
     public function __construct(
-        private vec<ResponseSequenceEntry> $responses = vec[],
+        private vec<ResponseSequenceEntry> $responses,
     ) {}
 
     public function push(

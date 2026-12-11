@@ -229,13 +229,17 @@ async function cache_maintenance_contract(
                 ($down->headers['Retry-After'] ?? '') === '45',
             'An application recognizes maintenance written to its shared store',
         );
-        await $worker->runNextJob('cache', $jobs, new WorkerOptions(0));
+        await $worker->runNextJob(
+            'cache',
+            $jobs,
+            new WorkerOptions('default', vec[], 128, null, 0, null),
+        );
         invariant(
             $processed->value === 0,
             'Workers await the maintenance check',
         );
 
-        $force = new WorkerOptions(0);
+        $force = new WorkerOptions('default', vec[], 128, null, 0, null);
         $force->force = true;
         await $worker->runNextJob('cache', $jobs, $force);
         invariant(
@@ -255,7 +259,11 @@ async function cache_maintenance_contract(
             ->expectsOutputToContain('Application is now live.')
             ->run();
         $live = await $app->handle(new Request('GET', '/'));
-        await $worker->runNextJob('cache', $jobs, new WorkerOptions(0));
+        await $worker->runNextJob(
+            'cache',
+            $jobs,
+            new WorkerOptions('default', vec[], 128, null, 0, null),
+        );
         invariant(
             $live->body === 'live' && $processed->value === 2,
             'Removing maintenance resumes the HTTP and queue entry points',

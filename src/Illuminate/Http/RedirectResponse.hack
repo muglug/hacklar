@@ -216,7 +216,7 @@ class RedirectResponse extends Response {
     }
 
     <<__Override>>
-    public function getOriginalContent(): mixed {
+    public function getOriginalContent(): null {
         return null;
     }
 

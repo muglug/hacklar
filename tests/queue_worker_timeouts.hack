@@ -100,7 +100,7 @@ async function cooperative_worker_policy(
         async ($_connection, $_lane) ==> null,
         $events,
     );
-    $options = new WorkerOptions(0);
+    $options = new WorkerOptions('default', vec[], 128, null, 0, null);
     $options->timeout = 1;
     $options->maxTries = 5;
     $options->backoff = vec[11, 23];
@@ -197,10 +197,10 @@ async function overlapping_worker_timeouts(
         async ($_connection, $_lane) ==> false,
         async ($_connection, $_lane) ==> null,
     );
-    $limitedOptions = new WorkerOptions(0);
+    $limitedOptions = new WorkerOptions('default', vec[], 128, null, 0, null);
     $limitedOptions->timeout = 1;
     $limitedOptions->maxTries = 1;
-    $unlimitedOptions = new WorkerOptions(0);
+    $unlimitedOptions = new WorkerOptions('default', vec[], 128, null, 0, null);
     $unlimitedOptions->timeout = 0;
     foreach (vec[$limited, $unlimited] as $queue) {
         $queue->manage(
