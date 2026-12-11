@@ -29,7 +29,13 @@ Each facade names:
   (FilesystemManager::disk() returns the Filesystem contract, while the
   Storage facade documents FilesystemAdapter). The methods of the type
   that nothing above forwards call the target, a hand-written helper in
-  extra that checks the narrower type.
+  extra that checks the narrower type. A third element, a user spec,
+  makes the type generic on a reified type parameter (Auth's user type):
+  the methods named in its "reify" list take that parameter, as
+  Auth::extend<User>() does, and call the spec's reified target; the
+  others have it as the spec's bound and call the existential target
+  after the spec's prelude, which refines the service to the narrower
+  type with an unknown type argument.
 - extra: hand-written methods, such as fake(), that Laravel's facade
   declares itself.
 """
@@ -412,17 +418,42 @@ PROCESS_EXTRA = """
 """
 
 AUTH_EXTRA = """
-    // The bound factory as the AuthManager whose methods Laravel's facade
-    // documents.
-    private static function manager(): \\Illuminate\\Auth\\AuthManager<nonnull> {
-        $manager = static::getFacadeRoot();
-        invariant(
-            $manager is \\Illuminate\\Auth\\AuthManager<_>,
-            'The auth factory is not an AuthManager',
-        );
-        return $manager;
+    // The bound factory as the AuthManager of the application's user class,
+    // for the methods Laravel's facade documents that take that class.
+    private static function manager<
+        <<__Enforceable>> reify TUser as \\Illuminate\\Contracts\\Auth\\Authenticatable,
+    >(): \\Illuminate\\Auth\\AuthManager<TUser> {
+        return static::getFacadeRoot() as \\Illuminate\\Auth\\AuthManager<TUser>;
     }
 """
+
+AUTH_USER = {
+    "param": "TUser",
+    "bound": "\\Illuminate\\Contracts\\Auth\\Authenticatable",
+    "prelude": "$manager = static::getFacadeRoot();\ninvariant(\n$manager is \\Illuminate\\Auth\\AuthManager<_>,\n'The auth factory is not an AuthManager',\n);",
+    # Methods that take or hand out the user class where the bound will not
+    # do (callbacks and providers of users, and the guard and manager
+    # themselves), which name the class: Auth::extend<User>(...).
+    "reify": {
+        "createSessionDriver",
+        "createUserProvider",
+        "extend",
+        "forgetGuards",
+        "forgetUser",
+        "getDispatcher",
+        "getProvider",
+        "provider",
+        "resolveUsersUsing",
+        "sessionGuard",
+        "setDispatcher",
+        "setProvider",
+        "setRememberDuration",
+        "viaRequest",
+        "withEloquentProviders",
+        "withProvider",
+    },
+}
+
 
 SESSION_EXTRA = """
     // The current request's session store: the request the application is
@@ -514,10 +545,10 @@ FACADES = {
             "comment": "Laravel's 'app' accessor: the application."},
     "Artisan": {"service": "\\Illuminate\\Foundation\\Console\\Kernel",
                 "comment": "Laravel resolves the console kernel contract; the concrete kernel, which the application binds as a singleton, carries the methods its facade documents."},
-    "Auth": {"service": "\\Illuminate\\Contracts\\Auth\\Factory<nonnull>", "generic": True, "via": "guard", "extra": AUTH_EXTRA,
-             "narrow": [("\\Illuminate\\Auth\\AuthManager<nonnull>", "static::manager()"),
-                        ("\\Illuminate\\Auth\\SessionGuard<nonnull>", "static::manager()->sessionGuard()")],
-             "comment": "AuthManager is reified on the user type, which a static facade cannot name, so the facade forwards to the auth factory contract with the user typed nonnull, and the guard methods through guard(). The AuthManager and SessionGuard methods Laravel's facade documents go to the bound factory, which must be an AuthManager, and its default session guard. The container erases the user type, so bind HackCompat\\Support\\Facades\\AuthBinding, which holds it, next to the manager."},
+    "Auth": {"service": "\\Illuminate\\Contracts\\Auth\\Factory<\\Illuminate\\Contracts\\Auth\\Authenticatable>", "generic": True, "via": "guard", "extra": AUTH_EXTRA,
+             "narrow": [("\\Illuminate\\Auth\\AuthManager<TUser>", "static::manager()", AUTH_USER),
+                        ("\\Illuminate\\Auth\\SessionGuard<TUser>", "static::manager()->sessionGuard()", AUTH_USER)],
+             "comment": "AuthManager is reified on the user type, which a static facade cannot name, so the facade forwards to the auth factory contract with the user typed Authenticatable, as Laravel's contracts type it (the contracts are covariant in the user type), and the guard methods through guard(). The AuthManager and SessionGuard methods Laravel's facade documents go to the bound factory, which must be an AuthManager, and its default session guard. The container erases the user type, so bind HackCompat\\Support\\Facades\\AuthBinding, which holds it, next to the manager."},
     "Broadcast": {"service": "\\Illuminate\\Broadcasting\\BroadcastManager", "via": "connection", "extra": BROADCAST_EXTRA,
                   "comment": "Laravel's broadcasting factory accessor; the manager the application binds."},
     "Bus": {"service": "\\Illuminate\\Bus\\Dispatcher", "fake": "BusFake", "extra": BUS_FAKE,
@@ -959,6 +990,9 @@ def returns_nothing(method):
 
 def body(method, target, fake=None):
     lines = []
+    if isinstance(target, tuple):
+        prelude, target = target
+        lines.append(prelude)
     if fake is not None:
         lines.append(f"$fake = static::resolvedFake<{fake}>();")
         if returns_nothing(method):
@@ -999,10 +1033,27 @@ def generate_facade(source, name, config):
             for method_name, method in collect(source, via_methods[then].return_type).items():
                 if method_name not in declared and method_name not in entries:
                     entries[method_name] = (method, f"static::getFacadeRoot()->{via}()->{then}()")
-    for narrow_type, target in config.get("narrow", []):
-        for method_name, method in collect(source, narrow_type).items():
-            if method_name not in declared and method_name not in entries:
-                entries[method_name] = (method, target)
+    for narrow in config.get("narrow", []):
+        narrow_type, target = narrow[0], narrow[1]
+        user = narrow[2] if len(narrow) > 2 else None
+        if user is None:
+            for method_name, method in collect(source, narrow_type).items():
+                if method_name not in declared and method_name not in entries:
+                    entries[method_name] = (method, target)
+            continue
+        param, bound = user["param"], user["bound"]
+        bounded = collect(source, narrow_type.replace(param, bound))
+        reified = collect(source, narrow_type)
+        for method_name, method in bounded.items():
+            if method_name in declared or method_name in entries:
+                continue
+            if method_name in user["reify"]:
+                method = reified[method_name]
+                reify = f"<<__Enforceable>> reify {param} as {bound}"
+                method.generics = reify + (", " + method.generics if method.generics else "")
+                entries[method_name] = (method, target.replace("()", f"<{param}>()", 1))
+            else:
+                entries[method_name] = (method, (user["prelude"], target.replace("static::manager()", "$manager", 1)))
     fake = config.get("fake")
     fake_type, fake_methods, detached = None, {}, False
     if fake:

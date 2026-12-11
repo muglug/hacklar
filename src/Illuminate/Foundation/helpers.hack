@@ -165,7 +165,11 @@ function csrf_field(): \Facebook\XHP\HTML\input {
 
 // Get the available auth guard: the default, or the named one.
 /* HAKANA_IGNORE[UnusedFunction] Laravel API. */
-function auth(?string $guard = null): \Illuminate\Contracts\Auth\Guard<nonnull> {
+function auth(
+    ?string $guard = null,
+): \Illuminate\Contracts\Auth\Guard<
+    \Illuminate\Contracts\Auth\Authenticatable,
+> {
     return \Illuminate\Support\Facades\Auth::guard($guard);
 }
 

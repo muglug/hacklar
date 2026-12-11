@@ -90,6 +90,48 @@ final class FrameworkClassPortsTest extends TestCase {
         self::assertFalse($gate->allows('always', null));
     }
 
+    public async function testAuthServiceProviderBindsTheAuthFacadeToItsManager(
+    ): Awaitable<void> {
+        $app = self::app(dict[
+            'database' => dict[
+                'default' => 'sqlite',
+                'connections' => dict[
+                    'sqlite' => dict[
+                        'driver' => 'sqlite',
+                        'database' => ':memory:',
+                    ],
+                ],
+            ],
+            'auth' => dict[
+                'defaults' => dict['guard' => 'web'],
+                'guards' => dict[
+                    'web' => dict['driver' => 'session', 'provider' => 'users'],
+                ],
+                'providers' => dict[
+                    'users' => dict['driver' => 'database', 'table' => 'users'],
+                ],
+            ],
+        ]);
+        $app->register(\Illuminate\Database\DatabaseServiceProvider::class);
+        $app->register(\Illuminate\Hashing\HashServiceProvider::class);
+        $app->register(\Illuminate\Auth\AuthServiceProvider::class);
+        // Connections open on reconnect(), as a request's middleware does.
+        await $app->get<\Illuminate\Database\DatabaseManager>()->reconnect();
+        $manager = $app->get<
+            \Illuminate\Auth\AuthManager<\Illuminate\Auth\GenericUser>,
+        >();
+        // A manager of GenericUser is the facade's Factory<Authenticatable>.
+        self::assertSame(
+            $manager,
+            $app->get<\HackCompat\Support\Facades\AuthBinding>()->value,
+        );
+        \Illuminate\Support\Facades\Facade::setFacadeApplication($app);
+        self::assertSame(
+            'web',
+            \Illuminate\Support\Facades\Auth::getDefaultDriver(),
+        );
+    }
+
     public function testPaginationServiceProviderRegistersNothing(): void {
         $app = self::app();
         $provider = $app->register(

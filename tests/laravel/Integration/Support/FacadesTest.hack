@@ -42,10 +42,9 @@ final class FacadesTest extends TestCase {
     private static function application(): Container {
         $app = new Container();
         $app->singleton<AuthBinding>(
-            $_ ==> new AuthBinding(new AuthManager<nonnull>(
-                'web',
-                dict['web' => shape('driver' => 'session')],
-            )),
+            $_ ==> new AuthBinding(new AuthManager<
+                \Illuminate\Auth\GenericUser,
+            >('web', dict['web' => shape('driver' => 'session')])),
         );
         return $app;
     }

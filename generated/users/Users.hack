@@ -11,7 +11,7 @@ use namespace Hacklar;
     ),
 >>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert, UsersUpdate, Users, UsersRelations> {
+class Users extends \Illuminate\Foundation\Auth\User<UsersFields, UsersInsert, UsersUpdate, Users, UsersRelations> {
     use \Illuminate\Database\Eloquent\HasCollection<Users>;
 
     use \Illuminate\Database\Eloquent\Factories\HasFactory<

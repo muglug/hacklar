@@ -13,7 +13,11 @@ use type Illuminate\Auth\Events\{
     Validated,
 };
 use type Illuminate\Events\Dispatcher;
-use type Illuminate\Contracts\Auth\{StatefulGuard, UserProvider};
+use type Illuminate\Contracts\Auth\{
+    Authenticatable,
+    StatefulGuard,
+    UserProvider,
+};
 use type Illuminate\Http\{Request, Response};
 
 case type SessionGuardEvent<TUser as nonnull> = Attempting
@@ -43,7 +47,7 @@ type SessionGuardIdentity = shape(
  * not ported. logoutOtherDevices deletes the principal's other sessions
  * rather than rehashing the password to invalidate them.
  */
-final class SessionGuard<<<__Enforceable>> reify TUser as nonnull>
+final class SessionGuard<<<__Enforceable>> reify TUser as Authenticatable>
     implements
         StatefulGuard<TUser>,
         \Illuminate\Contracts\Auth\SupportsBasicAuth {
@@ -84,7 +88,7 @@ final class SessionGuard<<<__Enforceable>> reify TUser as nonnull>
     }
 
     public static function withProvider<
-        <<__Enforceable>> reify TModel as nonnull,
+        <<__Enforceable>> reify TModel as Authenticatable,
     >(
         BrowserAuth $auth,
         UserProvider<TModel> $provider,
@@ -509,10 +513,17 @@ final class SessionGuard<<<__Enforceable>> reify TUser as nonnull>
         await $this->fireAuthenticatedEvent($user);
     }
 
+    // Laravel's guards take any Authenticatable; this one keeps users of
+    // its own class.
+    private function ofUserType(Authenticatable $user): TUser {
+        return $user as TUser;
+    }
+
     public async function setUser(
         Request $request,
-        TUser $user,
+        Authenticatable $user,
     ): Awaitable<this> {
+        $user = $this->ofUserType($user);
         await $this->assignUser($request, $this->identifier($user), $user);
         return $this;
     }
@@ -677,9 +688,10 @@ final class SessionGuard<<<__Enforceable>> reify TUser as nonnull>
 
     public function login(
         Request $request,
-        TUser $user,
+        Authenticatable $user,
         bool $remember = false,
     ): Awaitable<Response> {
+        $user = $this->ofUserType($user);
         return $this->loginUser(
             $request,
             $this->identifier($user),

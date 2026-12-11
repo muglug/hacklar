@@ -12,7 +12,7 @@ type AuthRedirect = (function(Request): ?string);
  * passed. Laravel's static using() returns a middleware string;
  * here it is an instance method returning the middleware closure.
  */
-final class Authenticate<TUser as nonnull>
+final class Authenticate<TUser as \Illuminate\Contracts\Auth\Authenticatable>
     implements \Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests {
     private static ?AuthRedirect $redirectToCallback = null;
 

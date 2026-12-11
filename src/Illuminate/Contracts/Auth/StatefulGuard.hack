@@ -3,7 +3,7 @@ namespace Illuminate\Contracts\Auth;
 use type Illuminate\Http\{Request, Response};
 
 /* HAKANA_IGNORE[InterfaceSingleImplementor] Framework contract for application session guards. */
-interface StatefulGuard<TUser as nonnull> extends Guard<TUser> {
+interface StatefulGuard<+TUser as Authenticatable> extends Guard<TUser> {
     public function attempt(
         Request $request,
         dict<string, string> $credentials,
@@ -17,7 +17,7 @@ interface StatefulGuard<TUser as nonnull> extends Guard<TUser> {
 
     public function login(
         Request $request,
-        TUser $user,
+        Authenticatable $user,
         bool $remember = false,
     ): Awaitable<Response>;
 

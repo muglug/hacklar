@@ -25,8 +25,9 @@ type AuthGuardConfig = shape(
  * cannot be bound to the manager (so bindCallbackToSelf() is not ported);
  * guards take the request per call, so there is no application to set.
  */
-final class AuthManager<<<__Enforceable>> reify TUser as nonnull>
-    implements Factory<TUser> {
+final class AuthManager<
+    <<__Enforceable>> reify TUser as \Illuminate\Contracts\Auth\Authenticatable,
+> implements Factory<TUser> {
     use CreatesUserProviders<TUser>;
 
     private dict<string, Guard<TUser>> $guards = dict[];
@@ -238,15 +239,7 @@ final class AuthManager<<<__Enforceable>> reify TUser as nonnull>
         $storageKey = $config['storage_key'] ?? 'api_token';
         $hash = $config['hash'] ?? false;
         $principal = $this->session['principal'] ??
-            (
-                (TUser $user) ==> {
-                    if ($user is \Illuminate\Contracts\Auth\Authenticatable)
-                        return $user->getAuthIdentifier();
-                    throw new \InvalidArgumentException(
-                        'The token auth driver needs an Authenticatable user.',
-                    );
-                }
-            );
+            ((TUser $user) ==> $user->getAuthIdentifier());
         $retrieve = (string $token) ==> $provider->retrieveByCredentials(dict[
             $storageKey => $hash ? \hash('sha256', $token) as string : $token,
         ]);

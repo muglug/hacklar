@@ -12,7 +12,9 @@ use type Illuminate\Routing\Router;
  * returning the middleware closure. Pass the router so the default
  * destination can find a dashboard or home route.
  */
-final class RedirectIfAuthenticated<TUser as nonnull> {
+final class RedirectIfAuthenticated<
+    TUser as \Illuminate\Contracts\Auth\Authenticatable,
+> {
     private static ?AuthRedirect $redirectToCallback = null;
 
     public function __construct(

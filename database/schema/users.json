@@ -1,6 +1,7 @@
 {
   "class_name": "Users",
   "factory": "\\App\\UsersFactory",
+  "authenticatable": true,
   "update_skip_fields": [
     "id"
   ],

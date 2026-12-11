@@ -11,11 +11,14 @@ use type Illuminate\Contracts\Auth\Guard;
 // guard name; Hack enums are their string values here.
 /* HAKANA_IGNORE[UnusedClass] Laravel API. */
 final class Auth
-    implements
-        \Illuminate\Contracts\Container\ContextualAttribute<Guard<nonnull>> {
+    implements \Illuminate\Contracts\Container\ContextualAttribute<
+        Guard<\Illuminate\Contracts\Auth\Authenticatable>,
+    > {
     public function __construct(public ?string $guard = null) {}
 
-    public function resolve(Container $container): Guard<nonnull> {
+    public function resolve(
+        Container $container,
+    ): Guard<\Illuminate\Contracts\Auth\Authenticatable> {
         return $container->make<\HackCompat\Support\Facades\AuthBinding>()
             ->value
             ->guard($this->guard);

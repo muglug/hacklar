@@ -20,12 +20,32 @@ use type Illuminate\Auth\SessionGuard;
  * middleware.
  */
 final class BrowserUser
-    implements \HackCompat\Broadcasting\BroadcastIdentifiable {
+    implements
+        \HackCompat\Broadcasting\BroadcastIdentifiable,
+        \Illuminate\Contracts\Auth\Authenticatable {
     public function __construct(
         public string $id,
         public ?string $email,
         public ?Account $account = null,
     ) {}
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function getAuthIdentifierName(): string {
+        return 'id';
+    }
+
+    public function getAuthIdentifier(): string {
+        return $this->id;
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function getAuthPasswordName(): string {
+        return 'password';
+    }
+
+    public function getAuthPassword(): ?string {
+        return null;
+    }
 
     // Presence channels report an opaque hash of the principal.
     public function getAuthIdentifierForBroadcasting(): string {

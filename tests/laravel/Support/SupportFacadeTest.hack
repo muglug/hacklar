@@ -125,13 +125,14 @@ final class SupportFacadeTest extends TestCase {
     }
 
     public function testAuthForwardsManagerMethods(): void {
-        $manager = new \Illuminate\Auth\AuthManager<nonnull>(
-            'web',
-            dict[
-                'web' => shape('driver' => 'session'),
-                'api' => shape('driver' => 'session'),
-            ],
-        );
+        $manager =
+            new \Illuminate\Auth\AuthManager<\Illuminate\Auth\GenericUser>(
+                'web',
+                dict[
+                    'web' => shape('driver' => 'session'),
+                    'api' => shape('driver' => 'session'),
+                ],
+            );
         Facade::setFacadeApplication(new Container());
         \Illuminate\Support\Facades\Auth::swap($manager);
         self::assertSame(

@@ -7,8 +7,9 @@ type CallbackGuardIdentity = shape('principal' => string, 'user' => nonnull);
 
 // Typed callback guards share a resolver across requests and cache users on
 // the specific request. The existing principal-only middleware stays usable.
-final class RequestUserGuard<<<__Enforceable>> reify TUser as nonnull>
-    implements Guard<TUser> {
+final class RequestUserGuard<
+    <<__Enforceable>> reify TUser as \Illuminate\Contracts\Auth\Authenticatable,
+> implements Guard<TUser> {
     private string $key;
 
     public function __construct(
@@ -89,10 +90,13 @@ final class RequestUserGuard<<<__Enforceable>> reify TUser as nonnull>
         return (await $this->findIdentity($request)) is nonnull;
     }
 
+    // Laravel's guards take any Authenticatable; this one keeps users of
+    // its own class.
     public async function setUser(
         Request $request,
-        TUser $user,
+        \Illuminate\Contracts\Auth\Authenticatable $user,
     ): Awaitable<this> {
+        $user = $user as TUser;
         $id = ($this->principal)($user);
         invariant($id !== '', 'An authenticated principal cannot be empty');
         $state = await $this->state($request);

@@ -13,10 +13,10 @@ use type Illuminate\Support\ServiceProvider;
  *   auth.guards and auth.defaults.guard, and its providers are the
  *   auth.providers entries whose driver is "database" (with their table,
  *   identifier, password and lookup columns), over the default database
- *   connection, bound as AuthManager<GenericUser>. The Auth facade's
- *   AuthBinding holds an AuthManager<nonnull>, which an application builds
- *   for its own user class (withEloquentProviders() for Eloquent users),
- *   so it is not bound here.
+ *   connection, bound as AuthManager<GenericUser> and as the Auth facade's
+ *   AuthBinding, whose Factory<Authenticatable> takes a manager of any
+ *   user class. An application with its own user class binds its manager
+ *   (withEloquentProviders() for Eloquent users) as the AuthBinding.
  * - The gate is a Gate<mixed>, bound as the Gate facade's GateBinding,
  *   whose user is the principal a guard recorded on the current request.
  * - The Authenticatable binding and the request and events rebinding
@@ -46,6 +46,11 @@ class AuthServiceProvider extends ServiceProvider {
                     self::guards($container),
                     self::providers($container),
                     self::string($container, 'auth.defaults.provider'),
+                ),
+            );
+            $services->singleton<\HackCompat\Support\Facades\AuthBinding>(
+                $container ==> new \HackCompat\Support\Facades\AuthBinding(
+                    $container->get<AuthManager<GenericUser>>(),
                 ),
             );
         });

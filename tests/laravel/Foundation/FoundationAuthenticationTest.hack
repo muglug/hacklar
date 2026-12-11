@@ -100,9 +100,9 @@ final class FoundationAuthenticationTestGuard implements Guard<GenericUser> {
 
     public async function setUser(
         Request $_request,
-        GenericUser $user,
+        \Illuminate\Contracts\Auth\Authenticatable $user,
     ): Awaitable<this> {
-        $this->user = $user;
+        $this->user = $user as GenericUser;
         return $this;
     }
 }

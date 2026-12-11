@@ -415,8 +415,25 @@ final class AuthGuardTest extends TestCase {
     }
 }
 
-final class GuardTestUser {
+final class GuardTestUser
+    implements \Illuminate\Contracts\Auth\Authenticatable {
     public function __construct(public string $id) {}
+
+    public function getAuthIdentifierName(): string {
+        return 'id';
+    }
+
+    public function getAuthIdentifier(): string {
+        return $this->id;
+    }
+
+    public function getAuthPasswordName(): string {
+        return 'password';
+    }
+
+    public function getAuthPassword(): ?string {
+        return null;
+    }
 }
 
 // The one known user is foo@bar.com with the password "secret".

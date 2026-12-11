@@ -307,12 +307,15 @@ final class GiveTestComplex {
     public function __construct(public ComplexDependency $dependency) {}
 }
 
-final class NamedGuard implements \Illuminate\Contracts\Auth\Guard<nonnull> {
+final class NamedGuard
+    implements \Illuminate\Contracts\Auth\Guard<
+        \Illuminate\Contracts\Auth\Authenticatable,
+    > {
     public function __construct(public ?string $name) {}
 
     public async function user(
         \Illuminate\Http\Request $_,
-    ): Awaitable<?nonnull> {
+    ): Awaitable<?\Illuminate\Contracts\Auth\Authenticatable> {
         return null;
     }
 
@@ -340,20 +343,24 @@ final class NamedGuard implements \Illuminate\Contracts\Auth\Guard<nonnull> {
 
     public async function setUser(
         \Illuminate\Http\Request $_,
-        nonnull $_user,
+        \Illuminate\Contracts\Auth\Authenticatable $_user,
     ): Awaitable<this> {
         return $this;
     }
 }
 
 final class RecordingAuthFactory
-    implements \Illuminate\Contracts\Auth\Factory<nonnull> {
+    implements \Illuminate\Contracts\Auth\Factory<
+        \Illuminate\Contracts\Auth\Authenticatable,
+    > {
     public vec<?string> $requested = vec[];
 
     public function guard(
         ?string $name = null,
         ?\Illuminate\Http\Request $_request = null,
-    ): \Illuminate\Contracts\Auth\Guard<nonnull> {
+    ): \Illuminate\Contracts\Auth\Guard<
+        \Illuminate\Contracts\Auth\Authenticatable,
+    > {
         $this->requested[] = $name;
         return new NamedGuard($name);
     }
@@ -366,9 +373,15 @@ final class RecordingAuthFactory
 
 final class GuardTest {
     public function __construct(
-        public \Illuminate\Contracts\Auth\Guard<nonnull> $foo,
-        public \Illuminate\Contracts\Auth\Guard<nonnull> $bar,
-        public \Illuminate\Contracts\Auth\Guard<nonnull> $default,
+        public \Illuminate\Contracts\Auth\Guard<
+            \Illuminate\Contracts\Auth\Authenticatable,
+        > $foo,
+        public \Illuminate\Contracts\Auth\Guard<
+            \Illuminate\Contracts\Auth\Authenticatable,
+        > $bar,
+        public \Illuminate\Contracts\Auth\Guard<
+            \Illuminate\Contracts\Auth\Authenticatable,
+        > $default,
     ) {}
 }
 

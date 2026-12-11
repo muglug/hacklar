@@ -1013,8 +1013,25 @@ async function request_guard_contract(): Awaitable<void> {
     invariant($forbidden->status === 403, 'The policy can deny a typed user');
 }
 
-final class SessionTestUser {
+final class SessionTestUser
+    implements \Illuminate\Contracts\Auth\Authenticatable {
     public function __construct(public string $id) {}
+
+    public function getAuthIdentifierName(): string {
+        return 'id';
+    }
+
+    public function getAuthIdentifier(): string {
+        return $this->id;
+    }
+
+    public function getAuthPasswordName(): string {
+        return 'password';
+    }
+
+    public function getAuthPassword(): ?string {
+        return null;
+    }
 }
 
 async function typed_session_contract(

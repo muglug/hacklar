@@ -25,9 +25,9 @@ trait InteractsWithAuthentication {
 
     // Set the currently logged in user for the application.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function actingAs<TUser as nonnull>(
-        TUser $user,
-        Guard<TUser> $guard,
+    public function actingAs(
+        \Illuminate\Contracts\Auth\Authenticatable $user,
+        Guard<\Illuminate\Contracts\Auth\Authenticatable> $guard,
     ): this {
         return $this->be($user, $guard);
     }
@@ -41,9 +41,9 @@ trait InteractsWithAuthentication {
     }
 
     // Set the currently logged in user for the application.
-    public function be<TUser as nonnull>(
-        TUser $user,
-        Guard<TUser> $guard,
+    public function be(
+        \Illuminate\Contracts\Auth\Authenticatable $user,
+        Guard<\Illuminate\Contracts\Auth\Authenticatable> $guard,
     ): this {
         $this->actingAsCallback = async (Request $request) ==> {
             await $guard->setUser($request, $user);
@@ -54,7 +54,7 @@ trait InteractsWithAuthentication {
 
     // Assert that the user is authenticated.
     /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
-    public async function assertAuthenticated<TUser as nonnull>(
+    public async function assertAuthenticated<TUser as \Illuminate\Contracts\Auth\Authenticatable>(
         Guard<TUser> $guard,
     ): Awaitable<this> {
         static::assertTrue(
@@ -66,7 +66,7 @@ trait InteractsWithAuthentication {
 
     // Assert that the user is not authenticated.
     /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
-    public async function assertGuest<TUser as nonnull>(
+    public async function assertGuest<TUser as \Illuminate\Contracts\Auth\Authenticatable>(
         Guard<TUser> $guard,
     ): Awaitable<this> {
         static::assertFalse(
@@ -77,9 +77,9 @@ trait InteractsWithAuthentication {
     }
 
     // Return true if the user is authenticated, false otherwise.
-    protected async function isAuthenticated<TUser as nonnull>(
-        Guard<TUser> $guard,
-    ): Awaitable<bool> {
+    protected async function isAuthenticated<
+        TUser as \Illuminate\Contracts\Auth\Authenticatable,
+    >(Guard<TUser> $guard): Awaitable<bool> {
         return await $guard->check(await $this->authenticationRequest());
     }
 
@@ -110,7 +110,7 @@ trait InteractsWithAuthentication {
 
     // Assert that the given credentials are valid.
     /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
-    public async function assertCredentials<TUser as nonnull>(
+    public async function assertCredentials<TUser as \Illuminate\Contracts\Auth\Authenticatable>(
         dict<string, string> $credentials,
         Guard<TUser> $guard,
     ): Awaitable<this> {
@@ -123,7 +123,7 @@ trait InteractsWithAuthentication {
 
     // Assert that the given credentials are invalid.
     /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
-    public async function assertInvalidCredentials<TUser as nonnull>(
+    public async function assertInvalidCredentials<TUser as \Illuminate\Contracts\Auth\Authenticatable>(
         dict<string, string> $credentials,
         Guard<TUser> $guard,
     ): Awaitable<this> {
@@ -135,10 +135,9 @@ trait InteractsWithAuthentication {
     }
 
     // Return true if the credentials are valid, false otherwise.
-    protected function hasCredentials<TUser as nonnull>(
-        dict<string, string> $credentials,
-        Guard<TUser> $guard,
-    ): Awaitable<bool> {
+    protected function hasCredentials<
+        TUser as \Illuminate\Contracts\Auth\Authenticatable,
+    >(dict<string, string> $credentials, Guard<TUser> $guard): Awaitable<bool> {
         return $guard->validate($credentials);
     }
 
