@@ -398,7 +398,9 @@ final class UrlGenerator implements UrlGeneratorContract {
         $url =
             $resolve is null ? null : $resolve($name, $parameters, $absolute);
         if ($url is nonnull) return $url;
-        throw new \OutOfBoundsException('Unknown route '.$name);
+        throw new \HackCompat\Routing\RouteNotFoundException(
+            'Route ['.$name.'] not defined.',
+        );
     }
 
     public function toRoute(

@@ -612,7 +612,9 @@ final class Router
     private function getRouteByName(string $name): Route {
         $route = $this->routes->getByName($name);
         if ($route is nonnull) return $route;
-        throw new \OutOfBoundsException('Unknown route '.$name);
+        throw new \HackCompat\Routing\RouteNotFoundException(
+            'Route ['.$name.'] not defined.',
+        );
     }
 
     public function url(

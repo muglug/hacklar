@@ -416,9 +416,9 @@ function route_name_fallback(): void {
     try {
         $urls->route($router, 'unknown');
         invariant_violation('A declined fallback must fail');
-    } catch (\OutOfBoundsException $error) {
+    } catch (\HackCompat\Routing\RouteNotFoundException $error) {
         invariant(
-            $error->getMessage() === 'Unknown route unknown',
+            $error->getMessage() === 'Route [unknown] not defined.',
             'A declined fallback preserves the lookup error',
         );
     }

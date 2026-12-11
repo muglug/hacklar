@@ -75,6 +75,30 @@ final class RouteUrlGenerator {
         return $root;
     }
 
+    // Laravel encodes the URI and then restores the characters in its
+    // dontEncode list, so non-ASCII static segments are percent-encoded.
+    private static function encodeStaticSegment(string $segment): string {
+        return Str\replace_every(
+            \rawurlencode($segment),
+            dict[
+                '%2F' => '/',
+                '%40' => '@',
+                '%3A' => ':',
+                '%3B' => ';',
+                '%2C' => ',',
+                '%3D' => '=',
+                '%2B' => '+',
+                '%21' => '!',
+                '%2A' => '*',
+                '%7C' => '|',
+                '%3F' => '?',
+                '%26' => '&',
+                '%23' => '#',
+                '%25' => '%',
+            ],
+        );
+    }
+
     // Replace the parameters on the route URI; a missing required
     // parameter is an error, and a catch-all parameter keeps its slashes.
     public static function replaceRouteParameters(
@@ -84,7 +108,7 @@ final class RouteUrlGenerator {
         $segments = vec[];
         foreach (Str\split($route->uri(), '/') as $part) {
             if (!Str\starts_with($part, '{')) {
-                $segments[] = $part;
+                $segments[] = self::encodeStaticSegment($part);
                 continue;
             }
             $tail = RoutePath::catchAll($part);
@@ -115,8 +139,9 @@ final class RouteUrlGenerator {
             );
             $segments[] = \rawurlencode($value);
         }
-        $path = Str\join($segments, '/');
-        return $path === '' ? '/' : $path;
+        // As Laravel's format(), the path always starts with one slash, so
+        // routes registered without a leading slash generate the same URL.
+        return '/'.Str\trim_left(Str\join($segments, '/'), '/');
     }
 
     private static function canonicalQueryName(string $name): bool {

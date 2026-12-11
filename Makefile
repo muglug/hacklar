@@ -162,6 +162,16 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Auth/AuthAccessResponseTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Auth/AuthAccessGateTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Auth/AuthTokenGuardTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Routing/PrecognitionTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Filesystem/FilesystemTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Queue/DebouncedJobTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Routing/RoutingUrlGeneratorTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Session/DatabaseSessionHandlerTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Auth/AuthenticationTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Auth/AuthGuardTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Auth/AuthDatabaseUserProviderTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Auth/AuthEloquentUserProviderTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Auth/AuthorizeMiddlewareTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Routing/RouteUriTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Routing/RoutingSortedMiddlewareTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Routing/RoutingResponseFactoryTest.hack

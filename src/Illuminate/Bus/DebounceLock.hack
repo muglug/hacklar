@@ -126,11 +126,12 @@ final class DebounceLock {
     }
 
     // Generate the cache key for the given job.
+    // The job's class unless it has a display name, which is hashed with
+    // md5 (HHVM has no xxh128), as UniqueLock::getKey does.
     public static function getKey(DebouncedJob $job): string {
-        return 'laravel_debounced_job:'.
-            \md5($job->displayName).
-            ':'.
-            $job->debounceId;
+        $displayName = $job->displayName;
+        $jobName = $displayName is nonnull ? \md5($displayName) : $job->job;
+        return 'laravel_debounced_job:'.$jobName.':'.$job->debounceId;
     }
 
     // Resolve the cache store for the given job.

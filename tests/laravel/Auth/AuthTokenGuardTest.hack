@@ -18,7 +18,8 @@ use type Illuminate\Http\Request;
  * password is not read as a token),
  * testItAllowsToPassCustomRequestInSetterAndUseItForValidation (the
  * request is a parameter, so there is no setRequest()), and the non-string
- * token cases (credentials are typed strings).
+ * token cases testUserCannotBeRetrievedWithNonStringToken and
+ * testValidateRejectsNonStringToken (credentials are typed strings).
  */
 final class AuthTokenGuardTest extends TestCase {
     public async function testUserCanBeRetrievedByQueryStringVariable(
