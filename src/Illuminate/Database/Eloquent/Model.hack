@@ -1049,28 +1049,28 @@ abstract class Model<TFields, TInsert, TUpdate, TModel, TRelations>
     public function increment<T as ?num>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         num $amount = 1,
-    ): Awaitable<int> {
+    ): Awaitable<?int> {
         return $this->incrementOrDecrement($column, $amount);
     }
 
     public function decrement<T as ?num>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         num $amount = 1,
-    ): Awaitable<int> {
+    ): Awaitable<?int> {
         return $this->incrementOrDecrement($column, -$amount);
     }
 
     public function incrementQuietly<T as ?num>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         num $amount = 1,
-    ): Awaitable<int> {
+    ): Awaitable<?int> {
         return static::withoutEvents(() ==> $this->increment($column, $amount));
     }
 
     public function decrementQuietly<T as ?num>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         num $amount = 1,
-    ): Awaitable<int> {
+    ): Awaitable<?int> {
         return static::withoutEvents(() ==> $this->decrement($column, $amount));
     }
 
@@ -1080,13 +1080,13 @@ abstract class Model<TFields, TInsert, TUpdate, TModel, TRelations>
     protected async function incrementOrDecrement<T as ?num>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         num $amount,
-    ): Awaitable<int> {
+    ): Awaitable<?int> {
         invariant($this->exists, 'Only a stored model can be incremented');
         $name = $this->column($column)->name();
         $current = self::storedNumber($this->getAttributes()[$name] ?? null);
         $next = ($current is num ? $current : 0) + $amount;
         $this->setRawAttribute($name, $next is int ? $next : (float)$next);
-        if (!await $this->dispatchModelEvent('updating')) return 0;
+        if (!await $this->dispatchModelEvent('updating')) return null;
         $affected = await $this->newQueryWithoutScopes()
             ->whereRaw($this->setKeysForSaveQuery())
             ->increment($column, $amount);
@@ -1100,32 +1100,32 @@ abstract class Model<TFields, TInsert, TUpdate, TModel, TRelations>
     // incrementEach does, then the raw attributes.
     public function incrementEach(
         vec<(\HH\MemberOf<TFields, \Hacklar\NamedColumn>, num)> $columns,
-    ): Awaitable<int> {
+    ): Awaitable<?int> {
         return $this->incrementOrDecrementEach($columns, 1);
     }
 
     public function decrementEach(
         vec<(\HH\MemberOf<TFields, \Hacklar\NamedColumn>, num)> $columns,
-    ): Awaitable<int> {
+    ): Awaitable<?int> {
         return $this->incrementOrDecrementEach($columns, -1);
     }
 
     public function incrementEachQuietly(
         vec<(\HH\MemberOf<TFields, \Hacklar\NamedColumn>, num)> $columns,
-    ): Awaitable<int> {
+    ): Awaitable<?int> {
         return static::withoutEvents(() ==> $this->incrementEach($columns));
     }
 
     public function decrementEachQuietly(
         vec<(\HH\MemberOf<TFields, \Hacklar\NamedColumn>, num)> $columns,
-    ): Awaitable<int> {
+    ): Awaitable<?int> {
         return static::withoutEvents(() ==> $this->decrementEach($columns));
     }
 
     protected async function incrementOrDecrementEach(
         vec<(\HH\MemberOf<TFields, \Hacklar\NamedColumn>, num)> $columns,
         int $sign,
-    ): Awaitable<int> {
+    ): Awaitable<?int> {
         invariant($this->exists, 'Only a stored model can be incremented');
         // Like Laravel, the attributes change before the updating event and
         // only the adjusted columns are synced afterwards, so other pending
@@ -1140,7 +1140,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel, TRelations>
             $this->setRawAttribute($name, $value);
             $written[$name] = $value;
         }
-        if (!await $this->dispatchModelEvent('updating')) return 0;
+        if (!await $this->dispatchModelEvent('updating')) return null;
         $query = $this->newQueryWithoutScopes()
             ->whereRaw($this->setKeysForSaveQuery());
         if ($sign > 0) {

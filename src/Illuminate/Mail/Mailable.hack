@@ -1168,7 +1168,7 @@ class Mailable implements MailableContract {
     // disk.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public async function assertHasAttachmentFromStorageDisk(
-        ?string $disk,
+        string $disk,
         string $path,
         ?string $name = null,
         AttachmentOptions $options = shape(),

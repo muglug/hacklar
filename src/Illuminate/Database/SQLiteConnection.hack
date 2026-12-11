@@ -11,7 +11,7 @@ final class SQLiteConnection extends Connection {
     }
 
     <<__Override>>
-    public function isUniqueConstraintError(\Throwable $exception): bool {
+    public function isUniqueConstraintError(\Exception $exception): bool {
         return parent::isUniqueConstraintError($exception) ||
             Regex\matches(
                 $exception->getMessage(),
@@ -21,7 +21,7 @@ final class SQLiteConnection extends Connection {
 
     <<__Override>>
     protected function parseUniqueConstraintViolation(
-        \Throwable $exception,
+        \Exception $exception,
     ): shape('columns' => vec<string>, 'index' => ?string) {
         $matches = Regex\first_match(
             $exception->getMessage(),

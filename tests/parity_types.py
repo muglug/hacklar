@@ -135,11 +135,11 @@ class EquivalenceTest(unittest.TestCase):
         self.assertDistinct("($key is null ? array : mixed)", "mixed", parameter=False)
 
 
-def rule(php, hack, parameter=True, throws=False, subclass=None):
+def rule(php, hack, parameter=True, throws=False, subclass=None, null_default=False):
     context = Context("Illuminate\\Database\\Connection", method(), method())
     context.parameter = parameter
     context.subclass = subclass
-    return type_rule(php, hack, context, throws)
+    return type_rule(php, hack, context, throws, null_default)
 
 
 def hierarchy(hack_name, php_name, context):
@@ -230,6 +230,14 @@ class NarrowingTest(unittest.TestCase):
                          "return_conditional_branch")
         self.assertIsNone(rule(conditional, "float", parameter=False))
         self.assertIsNone(rule(conditional, "?string"))
+
+    def test_null_defaults_admit_null(self):
+        self.assertEqual(rule("string", "?string", null_default=True), "parameter_null_default")
+        self.assertEqual(rule("string|array", "?string", null_default=True), "parameter_null_default")
+        self.assertEqual(rule("string|array", "string", null_default=True), "parameter_narrowed")
+        self.assertIsNone(rule("string", "?int", null_default=True))
+        self.assertIsNone(rule("string", "?string", parameter=False, null_default=True))
+        self.assertIsNone(rule("string", "?string"))
 
     def test_wider_or_incompatible_types_stay_unresolved(self):
         for php, hack in [("string", "arraykey"), ("string", "?string"), ("int", "?int"), ("int", "mixed"),

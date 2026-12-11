@@ -135,6 +135,7 @@ final class HttpUploadedFileTest extends TestCase {
             self::assertFileExists($root.'/other/c.txt');
 
             $stored = await $file->store('uploads', dict['disk' => 'other']);
+            invariant($stored is nonnull, 'The disk accepts the write');
             self::assertSame($file->hashName('uploads'), $stored);
             self::assertStringEqualsFile(
                 __DIR__.'/Fixtures/test.txt',
@@ -142,6 +143,7 @@ final class HttpUploadedFileTest extends TestCase {
             );
 
             $public = await $file->storePublicly('public');
+            invariant($public is nonnull, 'The disk accepts the write');
             self::assertFileExists($root.'/default/'.$public);
         } finally {
             \Illuminate\Container\Container::setInstance($previous);

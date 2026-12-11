@@ -298,7 +298,7 @@ class UploadedFile {
     public function store(
         string $path = '',
         UploadedFileStoreOptions $options = dict[],
-    ): Awaitable<string> {
+    ): Awaitable<?string> {
         return $this->storeAs(
             $path,
             $this->hashName(),
@@ -312,7 +312,7 @@ class UploadedFile {
         string $path = '',
         /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         UploadedFileStoreOptions $options = dict[],
-    ): Awaitable<string> {
+    ): Awaitable<?string> {
         $options = $this->parseOptions($options);
         $options['visibility'] = 'public';
         return $this->storeAs($path, $this->hashName(), $options);
@@ -323,7 +323,7 @@ class UploadedFile {
         string $path,
         ?string $name = null,
         UploadedFileStoreOptions $options = dict[],
-    ): Awaitable<string> {
+    ): Awaitable<?string> {
         $options = $this->parseOptions($options);
         $options['visibility'] = 'public';
         return $this->storeAs($path, $name, $options);
@@ -331,12 +331,13 @@ class UploadedFile {
 
     // Store the file on a disk with the given name; with no name, the path
     // is the name. The disk is the options' 'disk', else the default disk
-    // of the container's FilesystemManager. Returns the stored path.
+    // of the container's FilesystemManager. Returns the stored path, or null
+    // when the disk rejects the write (Laravel's false).
     public async function storeAs(
         string $path,
         ?string $name = null,
         UploadedFileStoreOptions $options = dict[],
-    ): Awaitable<string> {
+    ): Awaitable<?string> {
         if ($name is null) {
             $name = $path;
             $path = '';
@@ -348,9 +349,9 @@ class UploadedFile {
             ->disk($options['disk'] ?? null);
         $source = File\open_read_only($this->path);
         using ($source->closeWhenDisposed()) {
-            await $disk->writeStream($path, $source);
+            $written = await $disk->writeStream($path, $source);
         }
-        return $path;
+        return $written ? $path : null;
     }
 
     // A disk name stands for options with that disk.

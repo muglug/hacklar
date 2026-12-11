@@ -86,7 +86,7 @@ async function connection_queries(Connection $db): Awaitable<void> {
         await $db->insert(
             Sql::raw('INSERT INTO notes (id, body) VALUES (1, \'again\')'),
         );
-    } catch (\Throwable $error) {
+    } catch (\Exception $error) {
         $duplicate = $error;
     }
     invariant(

@@ -103,7 +103,7 @@ class Attachment implements Attachable {
     }
 
     // Set the attached file's mime type.
-    public function withMime(?string $mime): this {
+    public function withMime(string $mime): this {
         $this->mime = $mime;
         return $this;
     }
