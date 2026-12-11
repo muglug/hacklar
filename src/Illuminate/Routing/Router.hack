@@ -136,8 +136,31 @@ final class Router
 
     // The fluent group attributes Laravel's Router forwards to a
     // RouteRegistrar through __call.
-    public function controller(ControllerActions $actions): RouteRegistrar {
-        return (new RouteRegistrar($this))->controller($actions);
+    public function controller(
+        ControllerReference $controller,
+    ): RouteRegistrar {
+        return (new RouteRegistrar($this))->controller($controller);
+    }
+
+    // A controller class's actions, from the container's registry.
+    public function controllerActions(string $controller): ControllerActions {
+        $container = $this->container;
+        if (
+            $container is null ||
+            !$container->bound<\Hacklar\ControllerActionRegistry>()
+        )
+            throw new \InvalidArgumentException(
+                'Controller ['.
+                $controller.
+                '] needs a Hacklar\ControllerActionRegistry in the container; generate one with bin/controller-actions.',
+            );
+        $actions = $container->get<\Hacklar\ControllerActionRegistry>()
+            ->actions($container, $controller);
+        if ($actions is null)
+            throw new \InvalidArgumentException(
+                'Controller ['.$controller.'] has no generated actions.',
+            );
+        return $actions;
     }
 
     // The where* constraint helpers, which Laravel's Router forwards to a

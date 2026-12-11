@@ -62,6 +62,7 @@ test-models:
 	bin/schedule-forwarding --check
 	bin/redis-commands --check
 	bin/facades --check
+	bin/controller-actions --check --output tests/fixtures/controllers/ControllerActions.hack tests/fixtures/controllers
 	bin/job-codecs --check
 	bin/job-codecs --check --source tests --output tests/fixtures/job_codecs/generated --namespace TestJobCodecs
 	bin/job-codecs --errors tests/invalid-job-codecs
@@ -119,6 +120,7 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/validated_input.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/validation_rules.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/resource_routes.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/controller_actions.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/route_middleware.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/route_groups.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/url_generation.hack

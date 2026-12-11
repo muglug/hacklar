@@ -126,9 +126,15 @@ final class Route extends Facade {
     }
 
     public static function controller(
-        \Hacklar\ControllerActions $actions,
+        \Illuminate\Routing\ControllerReference $controller,
     ): \Illuminate\Routing\RouteRegistrar {
-        return static::getFacadeRoot()->controller($actions);
+        return static::getFacadeRoot()->controller($controller);
+    }
+
+    public static function controllerActions(
+        string $controller,
+    ): \Hacklar\ControllerActions {
+        return static::getFacadeRoot()->controllerActions($controller);
     }
 
     public static function controllerDispatcher(

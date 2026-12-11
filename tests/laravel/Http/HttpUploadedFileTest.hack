@@ -14,7 +14,8 @@ use namespace HH\Lib\Str;
  *
  * Not upstream: store(), storeAs(), storePublicly() and storePubliclyAs()
  * are checked against local disks registered on the container's
- * FilesystemManager, and fake() returns the file factory.
+ * FilesystemManager, fake() returns the file factory, and move() (which
+ * Laravel inherits from Symfony) moves a file into a new directory.
  */
 final class HttpUploadedFileTest extends TestCase {
     public function testUploadedFileCanRetrieveContentsFromTextFile(): void {
@@ -147,6 +148,48 @@ final class HttpUploadedFileTest extends TestCase {
             self::assertFileExists($root.'/default/'.$public);
         } finally {
             \Illuminate\Container\Container::setInstance($previous);
+            (new \Illuminate\Filesystem\Filesystem())->deleteDirectory($root);
+        }
+    }
+
+    public function testMoveCreatesTheDirectoryAndKeepsTheNameGiven(): void {
+        $root = \sys_get_temp_dir().'/laravel-move-'.\bin2hex(\random_bytes(6));
+        \mkdir($root);
+        try {
+            \file_put_contents($root.'/upload.tmp', 'photo');
+            $file = new UploadedFile(
+                $root.'/upload.tmp',
+                'dir/photo.jpg',
+                'image/jpeg',
+                null,
+                true,
+            );
+            $moved = $file->move($root.'/photos/2026', '../named.jpg');
+            self::assertSame(
+                $root.'/photos/2026/named.jpg',
+                $moved->getPathname(),
+            );
+            self::assertSame(
+                'photo',
+                \file_get_contents($moved->getPathname()),
+            );
+            self::assertFalse(\is_file($root.'/upload.tmp'));
+            $again = $moved->move($root.'/archive');
+            self::assertSame($root.'/archive/named.jpg', $again->getPathname());
+
+            $failed = new UploadedFile(
+                $root.'/missing.tmp',
+                'big.jpg',
+                'image/jpeg',
+                \UPLOAD_ERR_PARTIAL,
+                true,
+            );
+            self::assertThrows(
+                \HackCompat\Http\FileException::class,
+                () ==> $failed->move($root.'/photos'),
+                'The file "big.jpg" was only partially uploaded.',
+            );
+        } finally {
             (new \Illuminate\Filesystem\Filesystem())->deleteDirectory($root);
         }
     }

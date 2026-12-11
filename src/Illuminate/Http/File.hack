@@ -20,6 +20,24 @@ class File {
             );
     }
 
+    // Move the file to a new location, under its own name or the given
+    // one, and return the moved file (Symfony's File::move()).
+    public function move(
+        string $directory,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        ?string $name = null,
+    ): File {
+        return new File(
+            \HackCompat\Http\FileMover::move(
+                $this->path,
+                $directory,
+                $name,
+                false,
+            ),
+            false,
+        );
+    }
+
     // The path the file was created with.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function getPathname(): string {

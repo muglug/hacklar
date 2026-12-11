@@ -158,6 +158,28 @@ class UploadedFile {
             ($this->test || \is_uploaded_file($this->path));
     }
 
+    // Move the uploaded file to a new location, under its temporary name or
+    // the given one, and return the moved file (Symfony's
+    // UploadedFile::move()); a file made in test mode is renamed.
+    public function move(string $directory, ?string $name = null): File {
+        if (!$this->isValid())
+            throw new \HackCompat\Http\FileException(
+                \HackCompat\Http\FileMover::uploadErrorMessage(
+                    $this->error,
+                    $this->originalName,
+                ),
+            );
+        return new File(
+            \HackCompat\Http\FileMover::move(
+                $this->path,
+                $directory,
+                $name,
+                !$this->test,
+            ),
+            false,
+        );
+    }
+
     // The upload's path, which HHVM gives absolute (Symfony's
     // getRealPath(), which FileHelpers::path() returns).
     public function getRealPath(): string {

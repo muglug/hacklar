@@ -78,8 +78,10 @@ final class RouteRegistrar {
         return $this;
     }
 
-    public function controller(ControllerActions $controller): this {
-        $this->attributes['controller'] = $controller;
+    public function controller(ControllerReference $controller): this {
+        $this->attributes['controller'] = $controller is ControllerActions
+            ? $controller
+            : $this->router->controllerActions($controller);
         return $this;
     }
 

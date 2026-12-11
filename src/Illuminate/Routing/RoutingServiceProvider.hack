@@ -70,7 +70,10 @@ class RoutingServiceProvider extends ServiceProvider {
         $this->app->withServices($services ==> {
             $services->bind<Redirector>(
                 $container ==> new Redirector(
-                    $container->get<Request>(),
+                    // Without a bound request it redirects for the current one.
+                    $container->bound<Request>()
+                        ? $container->get<Request>()
+                        : null,
                     $container->bound<UrlGenerator>()
                         ? $container->get<UrlGenerator>()
                         : null,
