@@ -33,7 +33,8 @@ final class DatabaseConcernsHasAttributesTest extends TestCase {
 
         $relations = $user->relationsToArray();
         self::assertSame(vec['posts', 'parent'], \HH\Lib\Vec\keys($relations));
-        self::assertNull($relations['parent'] ?? 'missing');
+        self::assertTrue(\HH\Lib\C\contains_key($relations, 'parent'));
+        self::assertNull($relations['parent'] ?? null);
         self::assertEquals(vec[$post->toArray()], $relations['posts'] ?? null);
     }
 
