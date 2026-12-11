@@ -490,6 +490,9 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Console/View/ComponentsTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Http/ResourceTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Http/Resources/Json/ResourceCollectionTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Http/Resources/JsonApi/JsonApiRequestTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Http/Resources/JsonApi/JsonApiResourceTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Http/Resources/JsonApi/JsonApiCollectionTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Broadcasting/BroadcasterTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Broadcasting/BroadcastEventTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Broadcasting/PusherBroadcasterTest.hack
@@ -924,6 +927,8 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/DatabaseEloquentModelAttributeCastingTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/EloquentModelCustomCastingTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Http/JsonResourceTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Http/Resources/JsonApi/JsonApiResourceTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Http/Resources/JsonApi/RelationResolverTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Http/HttpClientTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Validation/Rules/FileValidationTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Foundation/Testing/Concerns/InteractsWithAuthenticationTest.hack

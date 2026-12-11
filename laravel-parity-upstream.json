@@ -3571,6 +3571,34 @@
       "git_blob": "1c9d7e60f2c3e2e038d06210b51529ed58457fc8",
       "sha256": "4404fc1c5108916fefd91ba8134740a72d02fe23181f5222fbfdfd829284e032"
     },
+    "src/Illuminate/Http/Resources/JsonApi/AnonymousResourceCollection.php": {
+      "git_blob": "39bee38b2189758922227762a8ba8dda6aee91fc",
+      "sha256": "9387db81dc70ac7b7dbcd2f8abaa2ff261dee5836f59e039f8098cfe02ca7ae8"
+    },
+    "src/Illuminate/Http/Resources/JsonApi/Concerns/ResolvesJsonApiElements.php": {
+      "git_blob": "70fda5dc3cf6cc4fba7813496b5af08300dd259f",
+      "sha256": "b5801bc5710c638612657ae4263194b85145f6019e5e6e84b6ece8d0d8d9a402"
+    },
+    "src/Illuminate/Http/Resources/JsonApi/Concerns/ResolvesJsonApiRequest.php": {
+      "git_blob": "c24dd927d925369b2b20f7f803dae1577e682081",
+      "sha256": "c6519e19054417a35e96cf84369d02a80fd18da7e4ca2787c0866d7f3f7bf6b2"
+    },
+    "src/Illuminate/Http/Resources/JsonApi/Exceptions/ResourceIdentificationException.php": {
+      "git_blob": "0a766dfa0a96f0d551b183464396955c0b5d07af",
+      "sha256": "535030b42ef0d77a2e9ef598b5413c1936ee3200da36ae5beeeac1a6663efdde"
+    },
+    "src/Illuminate/Http/Resources/JsonApi/JsonApiRequest.php": {
+      "git_blob": "9ae7933fb02eb916892ed5fadda569f7ad175f80",
+      "sha256": "c449b61ad702d366b93cfd11d2297ce5d23cd297e7ad031967f97d1c808af5d0"
+    },
+    "src/Illuminate/Http/Resources/JsonApi/JsonApiResource.php": {
+      "git_blob": "d6bfe9f1bf8456db87c9e7b0148d0a5d5cde6bfe",
+      "sha256": "b517532b2da9ae9cc32798e3f39a8b63840877a40c694dfb2def5a979272c783"
+    },
+    "src/Illuminate/Http/Resources/JsonApi/RelationResolver.php": {
+      "git_blob": "d33dddde4cf2f5931e85be54488def243367a04f",
+      "sha256": "18aa13893ebb7daed991540d5f6db756264350a58cd4e659b6a8a4b8b9cba2a3"
+    },
     "src/Illuminate/Http/Resources/MergeValue.php": {
       "git_blob": "b128cd636f14202610a2db352bac0d2014548978",
       "sha256": "8ac4fc6f3af8bb7cebdc1a3ebd3c1251880b6a96643ff1916812009ef27bf906"
@@ -201692,6 +201720,1273 @@
           "signature": "function __call($method, $parameters)"
         }
       }
+    },
+    "Illuminate\\Http\\Resources\\JsonApi\\AnonymousResourceCollection": {
+      "kind": "class",
+      "path": "src/Illuminate/Http/Resources/JsonApi/AnonymousResourceCollection.php",
+      "line": 12,
+      "parents": [
+        "Illuminate\\Http\\Resources\\Json\\AnonymousResourceCollection"
+      ],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Http\\Resources\\JsonApi\\Concerns\\ResolvesJsonApiRequest"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "with": {
+          "origin": "Illuminate\\Http\\Resources\\JsonApi\\AnonymousResourceCollection",
+          "path": "src/Illuminate/Http/Resources/JsonApi/AnonymousResourceCollection.php",
+          "line": 23,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function with($request)"
+        },
+        "toAttributes": {
+          "origin": "Illuminate\\Http\\Resources\\JsonApi\\AnonymousResourceCollection",
+          "path": "src/Illuminate/Http/Resources/JsonApi/AnonymousResourceCollection.php",
+          "line": 46,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "\\Illuminate\\Http\\Request",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function toAttributes(Request $request)"
+        },
+        "loadMissingRequestedRelationships": {
+          "origin": "Illuminate\\Http\\Resources\\JsonApi\\AnonymousResourceCollection",
+          "path": "src/Illuminate/Http/Resources/JsonApi/AnonymousResourceCollection.php",
+          "line": 61,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "\\Illuminate\\Http\\Request",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function loadMissingRequestedRelationships(Request $request)"
+        },
+        "withResponse": {
+          "origin": "Illuminate\\Http\\Resources\\JsonApi\\AnonymousResourceCollection",
+          "path": "src/Illuminate/Http/Resources/JsonApi/AnonymousResourceCollection.php",
+          "line": 80,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "\\Illuminate\\Http\\Request",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            },
+            {
+              "name": "response",
+              "type": "\\Illuminate\\Http\\JsonResponse",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\JsonResponse"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": "void",
+          "signature": "function withResponse(Request $request, JsonResponse $response): void"
+        },
+        "toResponse": {
+          "origin": "Illuminate\\Http\\Resources\\JsonApi\\AnonymousResourceCollection",
+          "path": "src/Illuminate/Http/Resources/JsonApi/AnonymousResourceCollection.php",
+          "line": 92,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\JsonResponse",
+          "signature": "function toResponse($request)"
+        },
+        "resolveRequestFromContainer": {
+          "origin": "Illuminate\\Http\\Resources\\JsonApi\\AnonymousResourceCollection",
+          "path": "src/Illuminate/Http/Resources/JsonApi/AnonymousResourceCollection.php",
+          "line": 103,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\Resources\\JsonApi\\JsonApiRequest",
+          "signature": "function resolveRequestFromContainer()"
+        }
+      }
+    },
+    "Illuminate\\Http\\Resources\\JsonApi\\Concerns\\ResolvesJsonApiElements": {
+      "kind": "trait",
+      "path": "src/Illuminate/Http/Resources/JsonApi/Concerns/ResolvesJsonApiElements.php",
+      "line": 28,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "maxRelationshipDepth": {
+          "origin": "Illuminate\\Http\\Resources\\JsonApi\\Concerns\\ResolvesJsonApiElements",
+          "path": "src/Illuminate/Http/Resources/JsonApi/Concerns/ResolvesJsonApiElements.php",
+          "line": 69,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "depth",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "non-negative-int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": null,
+          "signature": "function maxRelationshipDepth(int $depth): void"
+        },
+        "resolveResourceObject": {
+          "origin": "Illuminate\\Http\\Resources\\JsonApi\\Concerns\\ResolvesJsonApiElements",
+          "path": "src/Illuminate/Http/Resources/JsonApi/Concerns/ResolvesJsonApiElements.php",
+          "line": 77,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "\\Illuminate\\Http\\Resources\\JsonApi\\JsonApiRequest",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": null,
+          "signature": "function resolveResourceObject(JsonApiRequest $request): array"
+        },
+        "resolveResourceIdentifier": {
+          "origin": "Illuminate\\Http\\Resources\\JsonApi\\Concerns\\ResolvesJsonApiElements",
+          "path": "src/Illuminate/Http/Resources/JsonApi/Concerns/ResolvesJsonApiElements.php",
+          "line": 100,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "\\Illuminate\\Http\\Resources\\JsonApi\\JsonApiRequest",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": "string",
+          "signature": "function resolveResourceIdentifier(JsonApiRequest $request): string"
+        },
+        "resolveResourceType": {
+          "origin": "Illuminate\\Http\\Resources\\JsonApi\\Concerns\\ResolvesJsonApiElements",
+          "path": "src/Illuminate/Http/Resources/JsonApi/Concerns/ResolvesJsonApiElements.php",
+          "line": 118,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "\\Illuminate\\Http\\Resources\\JsonApi\\JsonApiRequest",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": null,
+          "signature": "function resolveResourceType(JsonApiRequest $request): string"
+        },
+        "resolveResourceAttributes": {
+          "origin": "Illuminate\\Http\\Resources\\JsonApi\\Concerns\\ResolvesJsonApiElements",
+          "path": "src/Illuminate/Http/Resources/JsonApi/Concerns/ResolvesJsonApiElements.php",
+          "line": 146,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "\\Illuminate\\Http\\Resources\\JsonApi\\JsonApiRequest",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "resourceType",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": null,
+          "signature": "function resolveResourceAttributes(JsonApiRequest $request, string $resourceType): array"
+        },
+        "resolveResourceRelationshipIdentifiers": {
+          "origin": "Illuminate\\Http\\Resources\\JsonApi\\Concerns\\ResolvesJsonApiElements",
+          "path": "src/Illuminate/Http/Resources/JsonApi/Concerns/ResolvesJsonApiElements.php",
+          "line": 176,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "\\Illuminate\\Http\\Resources\\JsonApi\\JsonApiRequest",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": "array",
+          "signature": "function resolveResourceRelationshipIdentifiers(JsonApiRequest $request): array"
+        },
+        "compileResourceRelationships": {
+          "origin": "Illuminate\\Http\\Resources\\JsonApi\\Concerns\\ResolvesJsonApiElements",
+          "path": "src/Illuminate/Http/Resources/JsonApi/Concerns/ResolvesJsonApiElements.php",
+          "line": 195,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "\\Illuminate\\Http\\Resources\\JsonApi\\JsonApiRequest",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": null,
+          "signature": "function compileResourceRelationships(JsonApiRequest $request): void"
+        },
+        "compileResourceRelationshipUsingResolver": {
+          "origin": "Illuminate\\Http\\Resources\\JsonApi\\Concerns\\ResolvesJsonApiElements",
+          "path": "src/Illuminate/Http/Resources/JsonApi/Concerns/ResolvesJsonApiElements.php",
+          "line": 231,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "\\Illuminate\\Http\\Resources\\JsonApi\\JsonApiRequest",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "resource",
+              "type": "mixed",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "relationResolver",
+              "type": "\\Illuminate\\Http\\Resources\\JsonApi\\RelationResolver",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "relatedModels",
+              "type": "\\Illuminate\\Support\\Collection|\\Illuminate\\Database\\Eloquent\\Model|null",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 4,
+          "variadic": false,
+          "return_type": "\\Generator",
+          "doc_return": null,
+          "signature": "function compileResourceRelationshipUsingResolver(\n        JsonApiRequest $request,\n        mixed $resource,\n        RelationResolver $relationResolver,\n        Collection|Model|null $relatedModels\n    ): Generator"
+        },
+        "loadMissingRequestedRelationshipsOn": {
+          "origin": "Illuminate\\Http\\Resources\\JsonApi\\Concerns\\ResolvesJsonApiElements",
+          "path": "src/Illuminate/Http/Resources/JsonApi/Concerns/ResolvesJsonApiElements.php",
+          "line": 324,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "\\Illuminate\\Http\\Resources\\JsonApi\\JsonApiRequest",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "models",
+              "type": "\\Illuminate\\Support\\Collection",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": null,
+          "signature": "function loadMissingRequestedRelationshipsOn(JsonApiRequest $request, Collection $models): void"
+        },
+        "loadMissingRequestedRelationships": {
+          "origin": "Illuminate\\Http\\Resources\\JsonApi\\Concerns\\ResolvesJsonApiElements",
+          "path": "src/Illuminate/Http/Resources/JsonApi/Concerns/ResolvesJsonApiElements.php",
+          "line": 341,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "\\Illuminate\\Http\\Resources\\JsonApi\\JsonApiRequest",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "relatedModels",
+              "type": "\\Illuminate\\Support\\Collection",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "resourceClass",
+              "type": "?string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "requestedRelationships",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 4,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": null,
+          "signature": "function loadMissingRequestedRelationships(\n        JsonApiRequest $request,\n        Collection $relatedModels,\n        ?string $resourceClass,\n        array $requestedRelationships\n    ): void"
+        },
+        "requestedResourceRelationships": {
+          "origin": "Illuminate\\Http\\Resources\\JsonApi\\Concerns\\ResolvesJsonApiElements",
+          "path": "src/Illuminate/Http/Resources/JsonApi/Concerns/ResolvesJsonApiElements.php",
+          "line": 387,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "\\Illuminate\\Http\\Resources\\JsonApi\\JsonApiRequest",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "relationName",
+              "type": "?string",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": null,
+          "signature": "function requestedResourceRelationships(JsonApiRequest $request, ?string $relationName = null): array"
+        },
+        "resolveIncludedResourceObjects": {
+          "origin": "Illuminate\\Http\\Resources\\JsonApi\\Concerns\\ResolvesJsonApiElements",
+          "path": "src/Illuminate/Http/Resources/JsonApi/Concerns/ResolvesJsonApiElements.php",
+          "line": 418,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "\\Illuminate\\Http\\Resources\\JsonApi\\JsonApiRequest",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "\\Illuminate\\Support\\Collection",
+          "doc_return": null,
+          "signature": "function resolveIncludedResourceObjects(JsonApiRequest $request): Collection"
+        },
+        "includedResourceHash": {
+          "origin": "Illuminate\\Http\\Resources\\JsonApi\\Concerns\\ResolvesJsonApiElements",
+          "path": "src/Illuminate/Http/Resources/JsonApi/Concerns/ResolvesJsonApiElements.php",
+          "line": 488,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "included",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": null,
+          "signature": "function includedResourceHash(array $included): string"
+        },
+        "resolveResourceLinks": {
+          "origin": "Illuminate\\Http\\Resources\\JsonApi\\Concerns\\ResolvesJsonApiElements",
+          "path": "src/Illuminate/Http/Resources/JsonApi/Concerns/ResolvesJsonApiElements.php",
+          "line": 502,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "\\Illuminate\\Http\\Resources\\JsonApi\\JsonApiRequest",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": "array<string, mixed>",
+          "signature": "function resolveResourceLinks(JsonApiRequest $request): array"
+        },
+        "resolveResourceMetaInformation": {
+          "origin": "Illuminate\\Http\\Resources\\JsonApi\\Concerns\\ResolvesJsonApiElements",
+          "path": "src/Illuminate/Http/Resources/JsonApi/Concerns/ResolvesJsonApiElements.php",
+          "line": 512,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "\\Illuminate\\Http\\Resources\\JsonApi\\JsonApiRequest",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": "array<string, mixed>",
+          "signature": "function resolveResourceMetaInformation(JsonApiRequest $request): array"
+        },
+        "respectFieldsAndIncludesInQueryString": {
+          "origin": "Illuminate\\Http\\Resources\\JsonApi\\Concerns\\ResolvesJsonApiElements",
+          "path": "src/Illuminate/Http/Resources/JsonApi/Concerns/ResolvesJsonApiElements.php",
+          "line": 522,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "bool",
+              "optional": true,
+              "default": "true",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function respectFieldsAndIncludesInQueryString(bool $value = true)"
+        },
+        "ignoreFieldsAndIncludesInQueryString": {
+          "origin": "Illuminate\\Http\\Resources\\JsonApi\\Concerns\\ResolvesJsonApiElements",
+          "path": "src/Illuminate/Http/Resources/JsonApi/Concerns/ResolvesJsonApiElements.php",
+          "line": 534,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function ignoreFieldsAndIncludesInQueryString()"
+        },
+        "includePreviouslyLoadedRelationships": {
+          "origin": "Illuminate\\Http\\Resources\\JsonApi\\Concerns\\ResolvesJsonApiElements",
+          "path": "src/Illuminate/Http/Resources/JsonApi/Concerns/ResolvesJsonApiElements.php",
+          "line": 544,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function includePreviouslyLoadedRelationships()"
+        }
+      }
+    },
+    "Illuminate\\Http\\Resources\\JsonApi\\Concerns\\ResolvesJsonApiRequest": {
+      "kind": "trait",
+      "path": "src/Illuminate/Http/Resources/JsonApi/Concerns/ResolvesJsonApiRequest.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "resolveJsonApiRequestFrom": {
+          "origin": "Illuminate\\Http\\Resources\\JsonApi\\Concerns\\ResolvesJsonApiRequest",
+          "path": "src/Illuminate/Http/Resources/JsonApi/Concerns/ResolvesJsonApiRequest.php",
+          "line": 15,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "\\Illuminate\\Http\\Request",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\Resources\\JsonApi\\JsonApiRequest",
+          "signature": "function resolveJsonApiRequestFrom(Request $request)"
+        }
+      }
+    },
+    "Illuminate\\Http\\Resources\\JsonApi\\Exceptions\\ResourceIdentificationException": {
+      "kind": "class",
+      "path": "src/Illuminate/Http/Resources/JsonApi/Exceptions/ResourceIdentificationException.php",
+      "line": 7,
+      "parents": [
+        "RuntimeException"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "attemptingToDetermineIdFor": {
+          "origin": "Illuminate\\Http\\Resources\\JsonApi\\Exceptions\\ResourceIdentificationException",
+          "path": "src/Illuminate/Http/Resources/JsonApi/Exceptions/ResourceIdentificationException.php",
+          "line": 15,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "resource",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "self",
+          "signature": "function attemptingToDetermineIdFor($resource)"
+        },
+        "attemptingToDetermineTypeFor": {
+          "origin": "Illuminate\\Http\\Resources\\JsonApi\\Exceptions\\ResourceIdentificationException",
+          "path": "src/Illuminate/Http/Resources/JsonApi/Exceptions/ResourceIdentificationException.php",
+          "line": 30,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "resource",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "self",
+          "signature": "function attemptingToDetermineTypeFor($resource)"
+        }
+      }
+    },
+    "Illuminate\\Http\\Resources\\JsonApi\\JsonApiRequest": {
+      "kind": "class",
+      "path": "src/Illuminate/Http/Resources/JsonApi/JsonApiRequest.php",
+      "line": 9,
+      "parents": [
+        "Illuminate\\Http\\Request"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "sparseFields": {
+          "origin": "Illuminate\\Http\\Resources\\JsonApi\\JsonApiRequest",
+          "path": "src/Illuminate/Http/Resources/JsonApi/JsonApiRequest.php",
+          "line": 24,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": null,
+          "signature": "function sparseFields(string $key): array"
+        },
+        "hasSparseFieldset": {
+          "origin": "Illuminate\\Http\\Resources\\JsonApi\\JsonApiRequest",
+          "path": "src/Illuminate/Http/Resources/JsonApi/JsonApiRequest.php",
+          "line": 38,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": null,
+          "signature": "function hasSparseFieldset(string $key): bool"
+        },
+        "sparseIncluded": {
+          "origin": "Illuminate\\Http\\Resources\\JsonApi\\JsonApiRequest",
+          "path": "src/Illuminate/Http/Resources/JsonApi/JsonApiRequest.php",
+          "line": 50,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "?string",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "?array",
+          "doc_return": null,
+          "signature": "function sparseIncluded(?string $key = null): ?array"
+        }
+      }
+    },
+    "Illuminate\\Http\\Resources\\JsonApi\\JsonApiResource": {
+      "kind": "class",
+      "path": "src/Illuminate/Http/Resources/JsonApi/JsonApiResource.php",
+      "line": 11,
+      "parents": [
+        "Illuminate\\Http\\Resources\\Json\\JsonResource"
+      ],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Http\\Resources\\JsonApi\\Concerns\\ResolvesJsonApiElements",
+        "Illuminate\\Http\\Resources\\JsonApi\\Concerns\\ResolvesJsonApiRequest"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "configure": {
+          "origin": "Illuminate\\Http\\Resources\\JsonApi\\JsonApiResource",
+          "path": "src/Illuminate/Http/Resources/JsonApi/JsonApiResource.php",
+          "line": 45,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "version",
+              "type": "?string",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "ext",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "profile",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "meta",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function configure(?string $version = null, array $ext = [], array $profile = [], array $meta = [])"
+        },
+        "toId": {
+          "origin": "Illuminate\\Http\\Resources\\JsonApi\\JsonApiResource",
+          "path": "src/Illuminate/Http/Resources/JsonApi/JsonApiResource.php",
+          "line": 60,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "\\Illuminate\\Http\\Request",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|null",
+          "signature": "function toId(Request $request)"
+        },
+        "toType": {
+          "origin": "Illuminate\\Http\\Resources\\JsonApi\\JsonApiResource",
+          "path": "src/Illuminate/Http/Resources/JsonApi/JsonApiResource.php",
+          "line": 70,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "\\Illuminate\\Http\\Request",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|null",
+          "signature": "function toType(Request $request)"
+        },
+        "toAttributes": {
+          "origin": "Illuminate\\Http\\Resources\\JsonApi\\JsonApiResource",
+          "path": "src/Illuminate/Http/Resources/JsonApi/JsonApiResource.php",
+          "line": 82,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "\\Illuminate\\Http\\Request",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Support\\Arrayable|\\JsonSerializable|array",
+          "signature": "function toAttributes(Request $request)"
+        },
+        "toRelationships": {
+          "origin": "Illuminate\\Http\\Resources\\JsonApi\\JsonApiResource",
+          "path": "src/Illuminate/Http/Resources/JsonApi/JsonApiResource.php",
+          "line": 97,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "\\Illuminate\\Http\\Request",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Support\\Arrayable|array",
+          "signature": "function toRelationships(Request $request)"
+        },
+        "toLinks": {
+          "origin": "Illuminate\\Http\\Resources\\JsonApi\\JsonApiResource",
+          "path": "src/Illuminate/Http/Resources/JsonApi/JsonApiResource.php",
+          "line": 111,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "\\Illuminate\\Http\\Request",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function toLinks(Request $request)"
+        },
+        "toMeta": {
+          "origin": "Illuminate\\Http\\Resources\\JsonApi\\JsonApiResource",
+          "path": "src/Illuminate/Http/Resources/JsonApi/JsonApiResource.php",
+          "line": 121,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "\\Illuminate\\Http\\Request",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function toMeta(Request $request)"
+        },
+        "with": {
+          "origin": "Illuminate\\Http\\Resources\\JsonApi\\JsonApiResource",
+          "path": "src/Illuminate/Http/Resources/JsonApi/JsonApiResource.php",
+          "line": 133,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function with($request)"
+        },
+        "resolve": {
+          "origin": "Illuminate\\Http\\Resources\\JsonApi\\JsonApiResource",
+          "path": "src/Illuminate/Http/Resources/JsonApi/JsonApiResource.php",
+          "line": 154,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function resolve($request = null)"
+        },
+        "resolveResourceData": {
+          "origin": "Illuminate\\Http\\Resources\\JsonApi\\JsonApiResource",
+          "path": "src/Illuminate/Http/Resources/JsonApi/JsonApiResource.php",
+          "line": 168,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "\\Illuminate\\Http\\Request",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function resolveResourceData(Request $request)"
+        },
+        "withResponse": {
+          "origin": "Illuminate\\Http\\Resources\\JsonApi\\JsonApiResource",
+          "path": "src/Illuminate/Http/Resources/JsonApi/JsonApiResource.php",
+          "line": 177,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "\\Illuminate\\Http\\Request",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "response",
+              "type": "\\Illuminate\\Http\\JsonResponse",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": null,
+          "signature": "function withResponse(Request $request, JsonResponse $response): void"
+        },
+        "toResponse": {
+          "origin": "Illuminate\\Http\\Resources\\JsonApi\\JsonApiResource",
+          "path": "src/Illuminate/Http/Resources/JsonApi/JsonApiResource.php",
+          "line": 189,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\JsonResponse",
+          "signature": "function toResponse($request)"
+        },
+        "resolveRequestFromContainer": {
+          "origin": "Illuminate\\Http\\Resources\\JsonApi\\JsonApiResource",
+          "path": "src/Illuminate/Http/Resources/JsonApi/JsonApiResource.php",
+          "line": 200,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\Resources\\JsonApi\\JsonApiRequest",
+          "signature": "function resolveRequestFromContainer()"
+        },
+        "newCollection": {
+          "origin": "Illuminate\\Http\\Resources\\JsonApi\\JsonApiResource",
+          "path": "src/Illuminate/Http/Resources/JsonApi/JsonApiResource.php",
+          "line": 212,
+          "visibility": "protected",
+          "static": true,
+          "parameters": [
+            {
+              "name": "resource",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\Resources\\JsonApi\\AnonymousResourceCollection",
+          "signature": "function newCollection($resource)"
+        },
+        "wrap": {
+          "origin": "Illuminate\\Http\\Resources\\JsonApi\\JsonApiResource",
+          "path": "src/Illuminate/Http/Resources/JsonApi/JsonApiResource.php",
+          "line": 226,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "never",
+          "signature": "function wrap($value)"
+        },
+        "withoutWrapping": {
+          "origin": "Illuminate\\Http\\Resources\\JsonApi\\JsonApiResource",
+          "path": "src/Illuminate/Http/Resources/JsonApi/JsonApiResource.php",
+          "line": 237,
+          "visibility": "public",
+          "static": true,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "never",
+          "signature": "function withoutWrapping()"
+        },
+        "flushState": {
+          "origin": "Illuminate\\Http\\Resources\\JsonApi\\JsonApiResource",
+          "path": "src/Illuminate/Http/Resources/JsonApi/JsonApiResource.php",
+          "line": 248,
+          "visibility": "public",
+          "static": true,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function flushState()"
+        }
+      }
+    },
+    "Illuminate\\Http\\Resources\\JsonApi\\RelationResolver": {
+      "kind": "class",
+      "path": "src/Illuminate/Http/Resources/JsonApi/RelationResolver.php",
+      "line": 12,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Http\\Resources\\JsonApi\\RelationResolver",
+          "path": "src/Illuminate/Http/Resources/JsonApi/RelationResolver.php",
+          "line": 33,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "relationName",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "resolver",
+              "type": "\\Closure|string|null",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Closure(mixed):(\\Illuminate\\Database\\Eloquent\\Collection|\\Illuminate\\Database\\Eloquent\\Model|\\Illuminate\\Http\\Resources\\JsonApi\\JsonApiResource|\\Illuminate\\Http\\Resources\\JsonApi\\AnonymousResourceCollection|null)|class-string<\\Illuminate\\Http\\Resources\\JsonApi\\JsonApiResource>|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(public string $relationName, Closure|string|null $resolver = null)"
+        },
+        "handle": {
+          "origin": "Illuminate\\Http\\Resources\\JsonApi\\RelationResolver",
+          "path": "src/Illuminate/Http/Resources/JsonApi/RelationResolver.php",
+          "line": 48,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "resource",
+              "type": "mixed",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "\\Illuminate\\Database\\Eloquent\\Collection|\\Illuminate\\Database\\Eloquent\\Model|null",
+          "doc_return": null,
+          "signature": "function handle(mixed $resource): Collection|Model|null"
+        },
+        "resourceClass": {
+          "origin": "Illuminate\\Http\\Resources\\JsonApi\\RelationResolver",
+          "path": "src/Illuminate/Http/Resources/JsonApi/RelationResolver.php",
+          "line": 72,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "?string",
+          "doc_return": "class-string<\\Illuminate\\Http\\Resources\\JsonApi\\JsonApiResource>|null",
+          "signature": "function resourceClass(): ?string"
+        }
+      },
+      "documented_methods": {},
+      "mixins": []
     },
     "Illuminate\\Http\\Resources\\Json\\AnonymousResourceCollection": {
       "kind": "class",

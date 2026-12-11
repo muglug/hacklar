@@ -51,6 +51,7 @@ interface Enumerable<Tk as arraykey, Tv>
     public function crossJoin(
         Traversable<Tv> ...$lists
     ): Enumerable<int, vec<Tv>>;
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function dd(mixed ...$args): noreturn;
     public function dump(mixed ...$args): this;
     public function diff(Traversable<Tv> $items): Enumerable<Tk, Tv>;

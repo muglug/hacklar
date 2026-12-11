@@ -5842,6 +5842,34 @@
     "Illuminate\\Support\\Enumerable": {
       "hack": "src/Illuminate/Collections/Enumerable.hack",
       "php": "src/Illuminate/Collections/Enumerable.php"
+    },
+    "Illuminate\\Http\\Resources\\JsonApi\\AnonymousResourceCollection": {
+      "hack": "src/Illuminate/Http/Resources/JsonApi/AnonymousResourceCollection.hack",
+      "php": "src/Illuminate/Http/Resources/JsonApi/AnonymousResourceCollection.php"
+    },
+    "Illuminate\\Http\\Resources\\JsonApi\\Concerns\\ResolvesJsonApiElements": {
+      "hack": "src/Illuminate/Http/Resources/JsonApi/Concerns/ResolvesJsonApiElements.hack",
+      "php": "src/Illuminate/Http/Resources/JsonApi/Concerns/ResolvesJsonApiElements.php"
+    },
+    "Illuminate\\Http\\Resources\\JsonApi\\Concerns\\ResolvesJsonApiRequest": {
+      "hack": "src/Illuminate/Http/Resources/JsonApi/Concerns/ResolvesJsonApiRequest.hack",
+      "php": "src/Illuminate/Http/Resources/JsonApi/Concerns/ResolvesJsonApiRequest.php"
+    },
+    "Illuminate\\Http\\Resources\\JsonApi\\Exceptions\\ResourceIdentificationException": {
+      "hack": "src/Illuminate/Http/Resources/JsonApi/Exceptions/ResourceIdentificationException.hack",
+      "php": "src/Illuminate/Http/Resources/JsonApi/Exceptions/ResourceIdentificationException.php"
+    },
+    "Illuminate\\Http\\Resources\\JsonApi\\JsonApiRequest": {
+      "hack": "src/Illuminate/Http/Resources/JsonApi/JsonApiRequest.hack",
+      "php": "src/Illuminate/Http/Resources/JsonApi/JsonApiRequest.php"
+    },
+    "Illuminate\\Http\\Resources\\JsonApi\\JsonApiResource": {
+      "hack": "src/Illuminate/Http/Resources/JsonApi/JsonApiResource.hack",
+      "php": "src/Illuminate/Http/Resources/JsonApi/JsonApiResource.php"
+    },
+    "Illuminate\\Http\\Resources\\JsonApi\\RelationResolver": {
+      "hack": "src/Illuminate/Http/Resources/JsonApi/RelationResolver.hack",
+      "php": "src/Illuminate/Http/Resources/JsonApi/RelationResolver.php"
     }
   },
   "php_dependency_paths": {
@@ -5876,6 +5904,6 @@
     }
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "d8d197ffe86147b8b838ccc7da77013392cffaf8a23cbdac322ac4a831a0daaf",
+  "upstream_snapshot_sha256": "d68d11cbf03b4326df1281975f69532b75a05cb1c07863c9d531f8808e560b9f",
   "baseline": "laravel-parity-baseline.json"
 }

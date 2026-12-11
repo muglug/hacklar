@@ -1,0 +1,6 @@
+CREATE TABLE dbt_ja_comments (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  post_id INTEGER NOT NULL,
+  user_id INTEGER NULL,
+  content TEXT NOT NULL
+);

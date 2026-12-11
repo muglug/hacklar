@@ -1,0 +1,13 @@
+{"class_name": "DbtJaUser", "timestamps": false, "unguarded": true,
+  "resource": "\\Hacklar\\Test\\Laravel\\Integration\\Http\\Resources\\JsonApi\\Fixtures\\UserResource",
+  "has_one": {"profile": {"table": "dbt_ja_profiles", "local": "id", "foreign": "user_id"}},
+  "has_many": {
+    "posts": {"table": "dbt_ja_posts", "local": "id", "foreign": "user_id"},
+    "comments": {"table": "dbt_ja_comments", "local": "id", "foreign": "user_id"}
+  },
+  "belongs_to_many": {
+    "teams": {
+      "table": "dbt_ja_teams", "local": "id", "foreign": "id",
+      "pivot": "dbt_ja_team_user", "pivot_local": "user_id", "pivot_foreign": "team_id"
+    }
+  }}

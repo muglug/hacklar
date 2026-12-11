@@ -1370,3 +1370,5 @@ Illuminate\Support\Enumerable::splitIn	nests the class's own collections (a Coll
 Illuminate\Support\Enumerable::concat	Collection::concat keys its result by arraykey and LazyCollection::concat by int (it renumbers); Hack generics are invariant, so no Enumerable return type covers both, and the method is declared on Collection and LazyCollection only
 Illuminate\Support\Enumerable::getCachingIterator	returns PHP's SPL CachingIterator, which HHVM does not provide; iterate with getIterator()
 Illuminate\Support\Enumerable::proxy	registers higher-order collection proxies ($items->map->name), which need __get and __call magic
+Illuminate\Http\Resources\JsonApi\Concerns\ResolvesJsonApiElements::includedResourceHash	related models are not hydrated with their pivot, so an included object is told apart by its type and id alone and needs no content hash
+Illuminate\Http\Resources\JsonApi\JsonApiResource::includedResourceHash	related models are not hydrated with their pivot, so an included object is told apart by its type and id alone and needs no content hash

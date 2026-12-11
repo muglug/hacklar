@@ -17,7 +17,6 @@ use type Illuminate\Support\Facades\{Storage, URL};
  * so an application routes to this controller itself.
  */
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Laravel's controller is open to subclasses. */
-/* HAKANA_IGNORE[UnusedClass] Laravel API. */
 class ServeFile {
     public function __construct(
         protected string $disk,

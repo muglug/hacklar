@@ -1,0 +1,4 @@
+{"class_name": "DbtJaPost", "timestamps": false, "unguarded": true,
+  "resource": "\\Hacklar\\Test\\Laravel\\Integration\\Http\\Resources\\JsonApi\\Fixtures\\PostResource",
+  "has_many": {"comments": {"table": "dbt_ja_comments", "local": "id", "foreign": "post_id"}},
+  "belongs_to": {"author": {"table": "dbt_ja_users", "local": "user_id", "foreign": "id"}}}

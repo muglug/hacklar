@@ -74,6 +74,7 @@ class MemcachedStore extends TaggableStore implements LockProvider {
     }
 
     // Store an item in the cache if the key doesn't exist.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public async function add(
         string $key,
         mixed $value,

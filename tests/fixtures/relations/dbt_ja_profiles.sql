@@ -1,0 +1,6 @@
+CREATE TABLE dbt_ja_profiles (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  date_of_birth DATE NULL,
+  timezone VARCHAR(255) NULL
+);
