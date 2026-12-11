@@ -17,6 +17,11 @@ use type Hacklar\Test\Laravel\TestCase;
  * Left out:
  * - testValueIsReturnedOnPostgres, testValueIsUpsertedOnPostgres and
  *   testTouchExtendsTtlOnPostgres: there is no PostgreSQL driver.
+ *
+ * Left out by name:
+ * - The SQLite touch() case, which mocks getTime() on a DatabaseStore
+ *   partial mock and expects query builder calls (DatabaseStore is final
+ *   and builds typed queries): testTouchExtendsTtlOnSqlite.
  */
 final class CacheDatabaseStoreTest extends TestCase {
     public async function testNullIsReturnedWhenItemNotFound(

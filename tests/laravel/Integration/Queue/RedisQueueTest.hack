@@ -40,6 +40,16 @@ use type Hacklar\Test\Laravel\TestCase;
  * serializer), testBulkPushesDelayedJobsOntoDelayedQueue (Hack jobs have
  * no Delay attribute object), testQueueNamesCanBeEnums (queue names are
  * strings), and QueueRedisQueueTest's phpredis and Predis cluster doubles.
+ *
+ * Left out by name:
+ * - Blocking pops (no block_for: the worker polls):
+ *   testBlockingPopProperlyPopsJobOffOfRedis,
+ *   testBlockingPopProperlyPopsExpiredJobs.
+ * - Expire/retry_after cases (reservations last 60 seconds and pop reserves
+ *   expired ones again): testPopPopsDelayedJobOffOfRedisWhenExpireNull,
+ *   testNotExpireJobsWhenExpireNull, testExpireJobsWhenExpireSet.
+ * - Migrate cases (no separate delayed-queue migration script):
+ *   testMigrateMoreThan100Jobs.
  */
 final class RedisQueueTest extends TestCase {
     private ?Connection $connection = null;

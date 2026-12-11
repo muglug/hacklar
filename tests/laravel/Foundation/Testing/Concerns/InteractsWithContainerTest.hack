@@ -13,6 +13,16 @@ use type Hacklar\Test\Laravel\Foundation\Testing\ApplicationTestCase;
  * Left out:
  * - The withoutVite/withVite, withoutMix/withMix and withoutDefer/withDefer
  *   cases: those fakes replace bindings this port does not make.
+ *
+ * Left out by name:
+ * - withoutVite/withVite, withoutMix/withMix and withoutDefer fakes replace
+ *   bindings this port does not make:
+ *   testWithoutViteBindsEmptyHandlerAndReturnsInstance,
+ *   testWithoutViteHandlesReactRefresh, testWithoutViteHandlesAsset,
+ *   testWithViteRestoresOriginalHandlerAndReturnsInstance,
+ *   testWithoutViteReturnsEmptyArrayForPreloadedAssets,
+ *   testWithoutMixBindsEmptyHandlerAndReturnsInstance,
+ *   testWithMixRestoresOriginalHandlerAndReturnsInstance, testWithoutDefer.
  */
 final class InteractsWithContainerTest extends ApplicationTestCase {
     public function testForgetMock(): void {

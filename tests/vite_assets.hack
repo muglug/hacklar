@@ -77,7 +77,7 @@ async function vite_assets_tests(): Awaitable<void> {
         invariant(
             $nonce === 'fixed-nonce' &&
                 $configured->cspNonce() === 'fixed-nonce' &&
-                Str\length($generated) === 36 &&
+                Str\length($generated) === 40 &&
                 Str\contains($html, 'src="/static/assets/admin.js"') &&
                 Str\contains($html, 'nonce="fixed-nonce"') &&
                 !Str\contains($html, 'integrity=') &&

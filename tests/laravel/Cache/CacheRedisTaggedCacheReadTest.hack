@@ -23,6 +23,12 @@ use type Illuminate\Redis\RedisManager;
  *   testManyRetriesPhpRedisReadsWhenThePipelineLosesItsConnection: they
  *   cover the Predis cluster and phpredis client classes, which the native
  *   client replaces.
+ *
+ * Left out by name:
+ * - Ported without the pipeline spy as testManyReadsTaggedHitsAndMisses and
+ *   testFlexibleReadsFreshTaggedValue:
+ *   testManyReadsTaggedHitsAndMissesInOnePipeline,
+ *   testFlexibleReadsFreshTaggedValueAndTimestampInOnePipeline.
  */
 final class CacheRedisTaggedCacheReadTest extends TestCase {
     <<__Override>>

@@ -35,6 +35,62 @@ use type Hacklar\Testing\{FakeHttpClient, SentRequest};
  * covers), the overflow cache store-name and flush-on-clear cases (the
  * overflow cache is one Repository), the after-commit and unique rollback
  * bulk cases, the Delay attribute bulk case and the enum queue name case.
+ *
+ * By name:
+ * - pendingSize(), delayedSize() and reservedSize() read one
+ *   GetQueueAttributes reply, checked together in
+ *   testSizeProperlyReadsSqsQueueSize:
+ *   testPendingSizeProperlyReadsSqsQueuePendingSize,
+ *   testDelayedSizeProperlyReadsSqsQueueDelayedSize,
+ *   testReservedSizeProperlyReadsSqsQueueReservedSize.
+ * - Queue prefix and suffix configuration (the queue is opened for one URL):
+ *   testGetQueueProperlyResolvesUrlWithPrefix,
+ *   testGetQueueProperlyResolvesFifoUrlWithPrefix,
+ *   testGetQueueProperlyResolvesUrlWithSuffix,
+ *   testGetQueueProperlyResolvesFifoUrlWithSuffix.
+ * - Job objects, PendingDispatch, queue forwarding and the job's
+ *   messageGroup/deduplicationId methods and properties (a job is a
+ *   registered name and payload; FIFO options come from the bus envelope):
+ *   testForwardedQueueNameIsUsedWhenPushing,
+ *   testPendingDispatchProperlyPushesJobObjectOntoSqs,
+ *   testPushProperlyPushesJobObjectOntoSqsFairQueue,
+ *   testPendingDispatchProperlyPushesJobObjectOntoSqsFairQueue,
+ *   testPushProperlyPushesJobObjectWithoutMessageGroupOntoSqsFifoQueue,
+ *   testPushProperlyPushesJobObjectWithEmptyMessageGroupOntoSqsFifoQueue,
+ *   testPushProperlyPushesJobObjectOntoSqsFifoQueueWithMessageGroupMethod,
+ *   testPushProperlyPushesJobObjectOntoSqsFifoQueueWithMessageGroupPropertyOverridingMethod,
+ *   testPushProperlyPushesJobObjectOntoSqsFifoQueueWithDeduplicationId,
+ *   testPendingDispatchProperlyPushesJobObjectOntoSqsFifoQueue,
+ *   testPendingDispatchProperlyPushesJobObjectOntoSqsFifoQueueWithDeduplicationId,
+ *   testPendingDispatchProperlyPushesJobObjectOntoSqsFifoQueueWithDeduplicator,
+ *   testJobObjectCanBeSerializedOntoSqsFifoQueueWithDeduplicator.
+ * - Delays on a FIFO queue (they wait in the database outbox, covered by
+ *   tests/sqs.hack): testDelayedPushProperlyPushesJobStringOntoSqsFifoQueueWithoutDelay,
+ *   testDelayedPushProperlyPushesJobObjectOntoSqsFifoQueueWithoutDelay,
+ *   testDelayedPendingDispatchProperlyPushesJobObjectOntoSqsFifoQueueWithoutDelay,
+ *   testBulkHonoursPerJobDelay, testBulkHonoursDelayAttribute.
+ * - The overflow cache's store name, always/enabled switches, flush on
+ *   clear and pop-time storage options (the overflow cache is one
+ *   Repository, used past the size threshold):
+ *   testPushRawStoresPayloadToCacheWhenExceedingThreshold,
+ *   testPushRawAlwaysStoresToCacheWhenAlwaysIsTrue,
+ *   testPushRawDoesNotStoreToCacheWhenNotEnabled,
+ *   testClearFlushesOverflowStoreWhenFlushOnClearEnabled,
+ *   testClearDoesNotFlushOverflowStoreWhenFlushOnClearDisabled,
+ *   testClearDoesNotFlushOverflowStoreWhenOverflowDisabled,
+ *   testClearForwardsConfiguredStoreNameToFactory,
+ *   testBulkComputesQueueableOptionsBeforeApplyingOverflow,
+ *   testPopPassesOverflowStorageOptionsToJob.
+ * - Bulk cases over enum queue names, FIFO batch sequencing by queue name,
+ *   after-commit and unique rollback callbacks, and partial chunk failure
+ *   events (bulk sends one queue's raw payloads in SendMessageBatch
+ *   chunks): testBulkNormalizesEnumQueueNameInEvents,
+ *   testBulkSendsFifoBatchesSequentiallyUsingTheQueueNameForMessageGroups,
+ *   testBulkStopsSendingFifoBatchesAfterAFailedRequest,
+ *   testBulkDefersAfterCommitJobsUntilTheTransactionCommits,
+ *   testBulkRegistersRollbackCallbacksForUniqueAfterCommitJobs,
+ *   testBulkFiresQueuedEventsForSuccessfulChunksWhenAnotherChunkFails,
+ *   testBulkRethrowsTheOriginalExceptionWhenASingleBatchRequestFails.
  */
 final class QueueSqsQueueTest extends TestCase {
     const string URL = 'https://sqs.example/123456789/emails';

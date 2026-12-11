@@ -37,6 +37,25 @@ use type Illuminate\Filesystem\{
  * report cases (they need the exception handler bound in the container),
  * and testProvidesTemporaryUrls / testProvidesTemporaryUploadUrls (they
  * subclass the final local adapter).
+ *
+ * Left out by name:
+ * - Response and download cases (covered by the storage route tests;
+ *   Laravel's use StreamedResponse and test doubles):
+ *   testMimeTypeIsNotCalledAlreadyProvidedToResponse,
+ *   testSizeIsNotCalledAlreadyProvidedToResponse,
+ *   testFallbackNameCalledAlreadyProvidedToResponse,
+ *   testDownloadNonAsciiFilename, testDownloadNonAsciiEmptyFilename,
+ *   testDownloadPercentInFilename.
+ * - Stream cases (readStream and writeStream take Hack IO handles):
+ *   testStream, testStreamBetweenFilesystems,
+ *   testStreamToExistingFileOverwrites, testStreamInvalidResourceThrows,
+ *   testThrowExceptionsForReadStream.
+ * - Throw cases for put and mimeType (no permission failure or metadata
+ *   error to provoke): testThrowExceptionsForPut,
+ *   testThrowExceptionsForMimeType.
+ * - Report cases (they need the exception handler bound in the container):
+ *   testReportExceptionsForGet, testReportExceptionsForReadStream,
+ *   testReportExceptionsForPut, testReportExceptionsForMimeType.
  */
 final class FilesystemAdapterTest extends TestCase {
     private string $tempDir = '';

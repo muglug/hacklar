@@ -43,6 +43,24 @@ use type Illuminate\Validation\{ValidationException, Validator};
  *   it is given each time.
  * - testAfterMethod and testRequestWithGetRules: they rely on rules()
  *   and the container's method injection.
+ *
+ * Left out by name:
+ * - validated('key') and nested validated() projections (validated() is the
+ *   typed value validate() returns, not a dict to read keys from):
+ *   testValidatedMethodReturnsTheValidatedDataNestedChildRules,
+ *   testValidatedMethodReturnsTheValidatedDataNestedArrayRules,
+ *   testValidatedMethodReturnsOnlyRequestedValidatedData,
+ *   testValidatedMethodReturnsOnlyRequestedNestedValidatedData.
+ * - Redirector and route attribute inheritance (Laravel's Redirector and URL
+ *   generator mocks; covered by tests/validation_exception.hack):
+ *   testAttributesAreInheritedFromParentRequest,
+ *   testChildAttributesOverrideParentAttributes,
+ *   testChildPropertiesOverrideParentAttributes.
+ * - A request without a rules() method (the typed form request declares its
+ *   validator): testRequestCanPassWithoutRulesMethod.
+ * - failOnUnknownFields with confirmation fields, a Validation rule-set
+ *   behaviour left to the Validation port:
+ *   testFailOnUnknownFieldsRejectsConfirmationFieldsWithoutConfirmedRule.
  */
 final class FoundationFormRequestTest extends TestCase {
     private static function createRequest(

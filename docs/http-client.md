@@ -2,7 +2,7 @@
 
 `PendingRequest` wraps an `HttpClient` with a base URL, reusable headers or bearer token, query encoding, JSON, form and multipart requests. Configuration mutates the pending request. Configure `retry(attempts, delayMs)` to retry HTTP errors and transport failures, including for POST and PATCH. Buffered requests return an `Illuminate\Http\Client\Response` with `status()`, `body()`, `headers()`, and JSON access. `RequestException::$response` carries the same response object. Use `Hacklar\HttpResponses::toShape()` when passing a buffered response to code that accepts a transport response shape.
 
-`Illuminate\Http\Client\Factory` creates a fresh pending request for each verb and accepts typed global options for the base URL, headers, and total timeout. Pass an absolute HTTP URL to an unbound factory. With `baseUrl()` configured, pass a local path starting with `/`. The example application registers the factory as a shared service.
+`Illuminate\Http\Client\Factory` creates a fresh pending request for each verb and accepts typed global options for the base URL, headers, and total timeout. Pass an absolute HTTP URL to an unbound factory. With `baseUrl()` configured, a relative path is joined to the base URL and an absolute HTTP URL is sent as given, as in Laravel. The example application registers the factory as a shared service.
 
 ```hack
 $http = new \Illuminate\Http\Client\Factory();

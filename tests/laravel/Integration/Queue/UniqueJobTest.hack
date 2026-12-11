@@ -32,6 +32,25 @@ use type Illuminate\Support\Facades\{Bus, Context, Facade};
  * locks (startUnique), covered by tests/job_queue.hack. The QueueFake lock
  * cases (testQueueFake...), the rolled-back transaction cases and the
  * listener cases (unique queued listeners are not ported).
+ *
+ * Left out by name:
+ * - Worker retry and ModelNotFoundException lock cases (Hacklar\JobQueue
+ *   keeps the processing locks, covered by tests/job_queue.hack):
+ *   testRetryOfUniqueUntilProcessingJobDoesNotReleaseSubsequentLock,
+ *   testRetryOfOwnerlessUniqueUntilProcessingJobDoesNotReleaseSubsequentLock,
+ *   testLockIsReleasedOnModelNotFoundException,
+ *   testModelNotFoundExceptionDoesNotReleaseSubsequentLock.
+ * - QueueFake lock cases: testQueueFakeReleasesUniqueJobLocksBetweenFakes,
+ *   testQueueFakeForReleasesUniqueJobLocks,
+ *   testQueueFakeExceptForReleasesUniqueJobLocks,
+ *   testQueueFakePreservesUniqueJobLockWithinTest.
+ * - Rolled-back transaction and unique queued listener cases (unique queued
+ *   listeners are not ported):
+ *   testQueueFakeReleasesUniqueListenerLocksBetweenFakes,
+ *   testQueueFakeForReleasesUniqueListenerLocks,
+ *   testRolledBackPushDoesNotReleaseAnotherDispatchesUniqueLock,
+ *   testRolledBackQueuedListenerReleasesItsUniqueLock,
+ *   testListenerLockIsReleasedWhenPushingToTheQueueFails.
  */
 final class UniqueJobTest extends TestCase {
     private Repository $cache;

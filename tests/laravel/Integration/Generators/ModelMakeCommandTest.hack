@@ -16,6 +16,22 @@ use type Illuminate\Process\Factory as Process;
  * --migration and --all cases, as those options are not ported (the
  * snapshot stands in for the migration), and the prompt for additional
  * components of an existing model.
+ *
+ * Left out by name:
+ * - The --pivot, --morph-pivot, --controller, --factory, --seed, --migration
+ *   and --all options are not ported:
+ *   testItCanGenerateModelFileWithPivotOption,
+ *   testItCanGenerateModelFileWithMorphPivotOption,
+ *   testItCanGenerateModelFileWithControllerOption,
+ *   testItCanGenerateModelFileWithFactoryOption,
+ *   testItCanGenerateModelFileWithFactoryOptionForDeepFolder,
+ *   testItGeneratesModelWithHasFactoryTraitWhenUsingAllOption,
+ *   testItCanGenerateModelFileWithMigrationOption,
+ *   testItPreservesMigrationGenerationOrderForModelsCreatedWithinTheSameSecond,
+ *   testItCanGenerateModelFileWithSeederption,
+ *   testItCanGenerateNestedModelFileWithControllerOption.
+ * - The prompt for additional components of an existing model:
+ *   testItAsksForAdditionalComponentsForExistingModel.
  */
 final class ModelMakeCommandTest extends TestCase {
     private Process $process;

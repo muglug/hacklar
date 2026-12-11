@@ -949,7 +949,7 @@ class Vite {
 
     // Sets the nonce added to every tag, generating one when none is given.
     public function useCspNonce(?string $nonce = null): string {
-        $nonce ??= \Illuminate\Support\Str::uuid();
+        $nonce ??= \Illuminate\Support\Str::random(40);
         $this->nonce = $nonce;
         return $nonce;
     }
@@ -1154,8 +1154,17 @@ class Vite {
     }
 
     // The public URL of a built entry or asset.
+    // Laravel's asset(): the dev server URL when running hot, otherwise the
+    // built file through the asset path resolver.
     public function asset(string $asset): string {
-        return $this->url($asset);
+        invariant(self::relativePath($asset), 'Invalid Vite source path');
+        if ($this->isRunningHot())
+            return $this->hotAsset(self::encodePath($asset));
+        return $this->assetPath(
+            $this->buildDirectory.
+            '/'.
+            self::chunk($this->manifest(), $asset)['file'],
+        );
     }
 
     // The built file's contents.

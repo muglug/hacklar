@@ -29,6 +29,30 @@ use function Hacklar\Test\Laravel\Database\eloquent_database;
  *   WithoutRelations cases: they depend on serializing the job object.
  * - testItCanRunModelBootsAndTraitInitializations: models boot when the
  *   generated jobModel() constructs them.
+ *
+ * Left out by name:
+ * - Multi-connection, morph map, custom collection, typed property,
+ *   queueable identifier and WithoutRelations cases, which depend on
+ *   serializing the job object: testItSerializeUserOnDifferentConnection,
+ *   testItFailsIfModelsOnMultiConnections,
+ *   testItSerializesACollectionUsingQueueableIdentifiers,
+ *   testItCanUnserializeCustomCollection, testItSerializesTypedProperties,
+ *   test_model_serialization_structure,
+ *   test_it_respects_without_relations_attribute,
+ *   test_it_respects_without_relations_attribute_applied_to_class,
+ *   test_it_respects_without_relations_attribute_applied_to_parent_class,
+ *   test_serialization_types_empty_custom_eloquent_collection,
+ *   test_it_users_morphmap_for_serialization,
+ *   test_it_users_morphmap_for_serialization_of_collection.
+ * - testItSerializesACollectionInCorrectOrder: covered by
+ *   testItCanUnserializeACollectionInCorrectOrderAndHandleDeletedModels.
+ * - testItReloadsRelationshipsOnlyOnce: it counts load() calls through a
+ *   model subclass override.
+ * - Nested, pivot and collection relation reloading, which need nested and
+ *   pivot relation fixtures beyond RelUser's posts:
+ *   testItReloadsNestedRelationships, testItReloadsRelationshipsForCollections,
+ *   testItReloadsNestedRelationshipsForCollections,
+ *   testItCanUnserializeNestedRelationshipsWithoutPivot.
  */
 final class ModelSerializationTest extends TestCase {
     public async function testItSerializeUserOnDefaultConnection(

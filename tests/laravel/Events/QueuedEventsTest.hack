@@ -40,6 +40,17 @@ use type Illuminate\Support\Testing\Fakes\QueueFake;
  * and testDebounceViaUsesListenerCacheRepository (debounce state lives in
  * the queue's database tables, not a cache repository), and
  * testDebouncedListenerCannotAlsoBeUnique.
+ *
+ * Left out by name:
+ * - Unique queued listeners (ShouldBeUnique listener classes,
+ *   uniqueId()/uniqueVia() and their locks) are not ported:
+ *   testUniqueListenerNotQueuedWhenLockNotAcquired,
+ *   testQueuePropagatesShouldBeUniqueUntilProcessing,
+ *   testQueuePropagatesUniqueIdFromMethod,
+ *   testUniqueLockKeyUsesListenerClassName,
+ *   testUniqueLockIsAcquiredWithListenerClassName,
+ *   testUniqueViaUsesListenerCacheRepository,
+ *   testUniqueLockIsReleasedOnProcessingWithListenerClassName.
  */
 final class QueuedEventsTest extends TestCase {
     public async function testQueuedEventHandlersAreQueued(): Awaitable<void> {

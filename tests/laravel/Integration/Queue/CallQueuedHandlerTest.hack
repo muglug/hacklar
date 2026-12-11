@@ -29,6 +29,15 @@ use type Hacklar\Test\Laravel\TestCase;
  *
  * Left out: the missing-model, delete-when-missing-models and batch cases
  * (JobQueue's own tests cover them).
+ *
+ * Left out by name:
+ * - Missing-model, delete-when-missing-models and batch cases (JobQueue's
+ *   own tests cover them):
+ *   testJobIsMarkedAsFailedIfModelNotFoundExceptionIsThrown,
+ *   testJobIsDeletedIfHasDeleteProperty,
+ *   testJobIsDeletedIfHasDeleteAttribute,
+ *   testBatchJobIsRecordedWhenDeletedDueToMissingModel,
+ *   testBatchJobIsRecordedAsFailedWhenModelIsMissing.
  */
 final class CallQueuedHandlerTest extends TestCase {
     public static vec<string> $log = vec[];

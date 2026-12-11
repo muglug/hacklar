@@ -9,6 +9,15 @@ namespace Hacklar\Test\Laravel\Integration\Generators;
  * Left out: the --markdown cases, as Markdown mail components are not
  * ported, and the prompts for a missing name and view kind, as the
  * console kernel has no scripted question answers here.
+ *
+ * Left out by name:
+ * - The --markdown cases (Markdown mail components are not ported):
+ *   testItCanGenerateMailFileWithMarkdownOption,
+ *   testErrorsWillBeDisplayedWhenMarkdownsAlreadyExist.
+ * - Prompts for a missing name and view kind (no scripted question answers
+ *   here): testItCanGenerateMailWithNoInitialInput,
+ *   testItCanGenerateMailWithViewWithNoInitialInput,
+ *   testItCanGenerateMailWithMarkdownViewWithNoInitialInput.
  */
 final class MailMakeCommandTest extends TestCase {
     public async function testItCanGenerateMailFile(): Awaitable<void> {

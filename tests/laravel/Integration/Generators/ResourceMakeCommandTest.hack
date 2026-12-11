@@ -4,6 +4,10 @@ namespace Hacklar\Test\Laravel\Integration\Generators;
  * Port of laravel/framework tests/Integration/Generators/ResourceMakeCommandTest.php.
  *
  * Left out: the --json-api case, as JsonApiResource is not ported.
+ *
+ * Left out by name:
+ * - The --json-api case (JsonApiResource is not ported):
+ *   testItCanGenerateJsonApiResourceFile.
  */
 final class ResourceMakeCommandTest extends TestCase {
     public async function testItCanGenerateResourceFile(): Awaitable<void> {

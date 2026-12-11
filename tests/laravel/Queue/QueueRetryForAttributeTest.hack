@@ -24,6 +24,10 @@ use type Hacklar\Test\Laravel\TestCase;
  *   own options. testQueuedMailableUsesTheAttribute checks
  *   SendQueuedMailable::retryUntil(); the NullQueue expiration half needs
  *   a job object.
+ *
+ * Left out by name:
+ * - Queued listeners are registered jobs with their options, not listener
+ *   classes carrying the attribute: testQueuedListenerUsesTheAttribute.
  */
 final class QueueRetryForAttributeTest extends TestCase {
     public function testJobExpirationIsCalculatedFromTheAttribute(): void {

@@ -18,6 +18,23 @@ use type Illuminate\Container\Container;
  * (get(), setContainerCommandLoader()), the prompt cases (covered by
  * PromptsForMissingInputTest), the Command-class call() case and the
  * load() test-file case, as commands are not discovered from files.
+ *
+ * Left out by name:
+ * - Symfony command and container command loader cases (get(),
+ *   setContainerCommandLoader(), AsCommand aliases read by reflection):
+ *   testAddSetsLaravelInstance, testLaravelNotSetOnSymfonyCommands,
+ *   testResolvingCommandsWithAliasViaAttribute,
+ *   testResolvingCommandsWithNoAliasViaAttribute,
+ *   testResolvingCommandsWithNoAliasViaProperty.
+ * - Prompt cases (covered by PromptsForMissingInputTest):
+ *   testCommandInputPromptsWhenRequiredArgumentIsMissing,
+ *   testCommandInputDoesntPromptWhenRequiredArgumentIsPassed,
+ *   testCommandInputPromptsWhenRequiredArgumentsAreMissing,
+ *   testCommandInputDoesntPromptWhenRequiredArgumentsArePassed.
+ * - Command-object call() and load() of test files (commands are not
+ *   discovered from files):
+ *   testCallMethodCanCallArtisanCommandUsingCommandClassObject,
+ *   testLoadIgnoresTestFiles.
  */
 final class ConsoleApplicationTest extends TestCase {
     <<__Override>>

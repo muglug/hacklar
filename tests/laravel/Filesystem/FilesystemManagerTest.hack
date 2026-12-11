@@ -32,6 +32,31 @@ use type Illuminate\Filesystem\{
  * writable and visibility is per disk), lazy root creation, testCustomDriverStaticClosure and
  * testInvokableObjectDriverClosure (closure binding and first-class
  * callables are the same here).
+ *
+ * Left out by name:
+ * - S3 credential providers, access points, R2 and ECS (static credentials
+ *   or the default chain):
+ *   testEcsS3DiskUsesExplicitEndpointAndIgnoresStaticCredentials,
+ *   testS3DisksRouteAccessPointsAndR2ToTheirOwnEndpoints,
+ *   testS3CredentialProviderOptionsAndMemoization,
+ *   testS3InstanceCredentialProvider,
+ *   testS3RejectsUnknownCredentialProviders,
+ *   testS3PreservesExistingCredentialConfigurations.
+ * - Lazy root creation, path-based MIME detection, read-only disks and
+ *   scoped visibility/throw options built from config:
+ *   testCanBuildLocalDisksThatLazilyCreateTheirRootDirectory,
+ *   testCanBuildRemoteDisksThatDetectMimeTypesUsingThePath,
+ *   testCanBuildReadOnlyDisks, testCanBuildScopedDisksWithVisibility,
+ *   testCanBuildScopedDisksWithThrow.
+ * - Read-through cases with an unwritable primary, per-file visibility and
+ *   URL delegation (local disks are writable and visibility is per disk):
+ *   testReadThroughDisksFailToMoveOrCopyWhenThePrimaryDiskIsUnwritable,
+ *   testReadThroughDiskPromotionFailuresAreBestEffortByDefault,
+ *   testReadThroughDiskCanThrowOnPromotionFailures,
+ *   testReadThroughDisksSetVisibilityOnTheDiskContainingTheFile,
+ *   testReadThroughDisksDelegateUrlsToTheDiskContainingTheFile.
+ * - Flysystem adapter decorator tracking (no decorated Flysystem adapters):
+ *   testKeepTrackOfAdapterDecoration.
  */
 final class FilesystemManagerTest extends TestCase {
     private string $root = '';
