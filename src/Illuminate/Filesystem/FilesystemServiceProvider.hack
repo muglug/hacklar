@@ -19,6 +19,8 @@ use type Illuminate\Support\ServiceProvider;
  * and ReceiveFile routes for its temporary URLs; here such a disk is
  * mounted at the path of its "url" (or /storage) and served by
  * FilesystemManager::publicResponse(), without signed URLs or uploads.
+ * boot() checks, as Laravel's serveFiles() does, that no two served disks
+ * share a mount path.
  */
 /* HAKANA_IGNORE[UnusedClass] Applications list it in their providers. */
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Laravel providers may customize their registration. */
@@ -28,6 +30,44 @@ class FilesystemServiceProvider extends ServiceProvider {
     public function register(): void {
         $this->registerNativeFilesystem();
         $this->registerFlysystem();
+    }
+
+    // Bootstrap the filesystem services: each served disk needs a mount
+    // path of its own.
+    <<__Override>>
+    public function boot(): void {
+        $this->serveFiles();
+    }
+
+    // Laravel's serveFiles(): here the manager mounts the served disks, so
+    // this only rejects two served disks at one URL.
+    protected function serveFiles(): void {
+        $disks = $this->app->bound<Config>()
+            ? $this->app->get<Config>()->get('filesystems.disks')
+            : null;
+        if (!($disks is KeyedContainer<_, _>)) return;
+        $served = dict[];
+        foreach ($disks as $name => $config) {
+            if (!($name is string && $config is KeyedContainer<_, _>))
+                continue;
+            $disk = dict[];
+            foreach ($config as $key => $value)
+                if ($key is string) $disk[$key] = $value;
+            if (!$this->shouldServeFiles($disk)) continue;
+            $uri = self::mount($disk);
+            $existing = $served[$uri] ?? null;
+            if ($existing is nonnull)
+                throw new \InvalidArgumentException(
+                    'The ['.
+                    $name.
+                    '] disk conflicts with the ['.
+                    $existing.
+                    '] disk at ['.
+                    $uri.
+                    ']. Each served disk must have a unique URL.',
+                );
+            $served[$uri] = $name;
+        }
     }
 
     // Register the native filesystem implementation.

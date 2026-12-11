@@ -81,9 +81,13 @@ final class MiddlewareHttpClient implements HttpClient, StreamingHttpClient {
             list($headers, $body) = $request->transfer();
             $method = $request->method();
             $url = $request->url();
+            $client = $this->client;
+            $attributes = $request->attributes();
+            if ($attributes !== dict[] && $client is FactoryHttpClient)
+                $client = $client->withRequestAttributes($attributes);
             if ($stream) {
                 $reply = await HttpStreams::open(
-                    $this->client,
+                    $client,
                     $method,
                     $url,
                     $headers,
@@ -94,8 +98,7 @@ final class MiddlewareHttpClient implements HttpClient, StreamingHttpClient {
                 $reply['body'] = $owned;
                 return Response::fromStream($reply, $url);
             }
-            $reply = await $this->client
-                ->request($method, $url, $headers, $body);
+            $reply = await $client->request($method, $url, $headers, $body);
             return new Response($reply, $url);
         };
         foreach (Vec\reverse($this->middleware) as $middleware) {

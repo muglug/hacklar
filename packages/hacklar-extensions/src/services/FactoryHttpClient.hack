@@ -10,6 +10,8 @@ use type Illuminate\Http\Client\Events\{
 
 final class FactoryHttpClient
     implements DeadlineHttpClient, StreamingHttpClient, ConfigurableHttpClient {
+    private dict<arraykey, mixed> $attributes = dict[];
+
     public function __construct(
         private HttpClient $client,
         private (function(Request): Awaitable<?Response>) $resolve,
@@ -34,6 +36,31 @@ final class FactoryHttpClient
         return $copy;
     }
 
+    // The factory's fakes match on the Illuminate\Http\Client\Request,
+    // which this transport rebuilds from the method, URL, headers and body,
+    // so MiddlewareHttpClient hands down the attributes set with
+    // withAttributes(), as Guzzle passes its request options to the fake
+    // handler.
+    public function withRequestAttributes(
+        dict<arraykey, mixed> $attributes,
+    ): this {
+        $copy = clone $this;
+        $copy->attributes = $attributes;
+        return $copy;
+    }
+
+    private function newRequest(
+        string $method,
+        string $url,
+        dict<string, string> $headers,
+        ?string $body,
+    ): Request {
+        $request = new Request($method, $url, $headers, $body);
+        return $this->attributes === dict[]
+            ? $request
+            : $request->setRequestAttributes($this->attributes);
+    }
+
     public function withTransportOptions(HttpTransportOptions $options): this {
         $client = $this->client;
         if (!($client is ConfigurableHttpClient)) return $this;
@@ -48,7 +75,7 @@ final class FactoryHttpClient
         dict<string, string> $headers,
         ?string $body,
     ): Awaitable<ClientResponse> {
-        $request = new Request($method, $url, $headers, $body);
+        $request = $this->newRequest($method, $url, $headers, $body);
         await $this->dispatch(new RequestSending($request));
         try {
             $fake = await ($this->resolve)($request);
@@ -75,7 +102,7 @@ final class FactoryHttpClient
         dict<string, string> $headers,
         ?string $body,
     ): Awaitable<StreamResponse> {
-        $request = new Request($method, $url, $headers, $body);
+        $request = $this->newRequest($method, $url, $headers, $body);
         await $this->dispatch(new RequestSending($request));
         try {
             $fake = await ($this->resolve)($request);

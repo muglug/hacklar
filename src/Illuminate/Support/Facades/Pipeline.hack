@@ -117,4 +117,10 @@ final class Pipeline extends Facade {
     ): \Illuminate\Pipeline\Pipeline<mixed, mixed> {
         return static::getFacadeRoot()->when($value, $callback, $default);
     }
+
+    public static function withinTransaction(
+        ?string $withinTransaction = null,
+    ): \Illuminate\Pipeline\Pipeline<mixed, mixed> {
+        return static::getFacadeRoot()->withinTransaction($withinTransaction);
+    }
 }

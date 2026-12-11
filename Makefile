@@ -914,6 +914,24 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/Sqlite/DatabaseSchemaBlueprintTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/DatabaseEloquentModelAttributeCastingTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/EloquentModelCustomCastingTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Http/JsonResourceTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Http/HttpClientTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Validation/Rules/FileValidationTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Foundation/Testing/Concerns/InteractsWithAuthenticationTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Pagination/PaginatorLoadMorphCountTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Pagination/CursorPaginatorLoadMorphCountTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Pipeline/PipelineTransactionTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Routing/ImplicitModelRouteBindingTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/Testing/LazilyRefreshDatabaseTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/Testing/LazilyRefreshDatabaseWithoutMigrationEventsTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Queue/JobDispatchingTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Generators/MigrateMakeCommandTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Migration/StatusCommandTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Container/BuildableIntegrationTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Filesystem/FilesystemServiceProviderTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Http/Middleware/VitePreloadingTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Migration/MigratorTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Image/ImageTest.hack
 
 test-http: hhbc
 	python3 tests/http_server.py
@@ -986,6 +1004,8 @@ test-redis: hhbc
 	TEST_LARAVEL_REDIS=1 "$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Cache/RedisStoreTest.hack
 	TEST_LARAVEL_REDIS=1 "$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Cache/MemoizedTaggedCacheTest.hack
 	DB_CONNECTION=sqlite LARA_NESTED_MEMBER_TRANSPORT=redis "$(HHVM_BIN)" $(HHBC_FLAGS) tests/nested_batches.hack
+	TEST_LARAVEL_REDIS=1 "$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Http/ThrottleRequestsWithRedisTest.hack
+	TEST_LARAVEL_REDIS=1 "$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Queue/RateLimitedWithRedisTest.hack
 
 .PHONY: test-redis-tls
 test-redis-tls: hhbc

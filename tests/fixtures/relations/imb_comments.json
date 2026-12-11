@@ -1,0 +1,1 @@
+{"class_name": "ImbComment", "generated_key": "uuid7", "route_key": "slug", "fillable": ["slug", "user_id"]}

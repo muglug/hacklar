@@ -10,8 +10,11 @@ use type Illuminate\Contracts\Pipeline\Pipeline as PipelineContract;
  * rather than callables, class-name strings or objects, so Laravel's
  * via() and parsePipeString() (which resolve "Class:args" strings from the
  * container and call a method by name) are left out. withinTransaction()
- * is left out too: Hack database transactions pass the transaction
- * handle to an async callback, which a pipe has no way to receive.
+ * runs the pipes inside a transaction on the named connection of the
+ * container's DatabaseManager, as Laravel's does through 'db'; the pipes
+ * query that connection directly, since they are not handed the
+ * transaction handle. Laravel's withinTransaction(false) (turn it back off)
+ * is left out; a connection enum case is passed as its string value.
  */
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Laravel's pipeline is extended (handleCarry, handleException). */
 class Pipeline<TPassable, TResult>
@@ -21,6 +24,7 @@ class Pipeline<TPassable, TResult>
     private ?shape('value' => TPassable) $passable = null;
     private vec<Pipe<TPassable, TResult>> $pipes = vec[];
     private ?(function(TPassable): Awaitable<void>) $finally = null;
+    private ?shape('connection' => ?string) $withinTransaction = null;
 
     // Create a new class instance.
     public function __construct(protected ?Container $container = null) {}
@@ -47,6 +51,13 @@ class Pipeline<TPassable, TResult>
         return $this;
     }
 
+    // Run the pipeline inside a database transaction on the given
+    // connection (the default connection when null).
+    public function withinTransaction(?string $withinTransaction = null): this {
+        $this->withinTransaction = shape('connection' => $withinTransaction);
+        return $this;
+    }
+
     public async function then(
         Destination<TPassable, TResult> $destination,
     ): Awaitable<TResult> {
@@ -62,7 +73,13 @@ class Pipeline<TPassable, TResult>
         foreach (Vec\reverse($this->pipes()) as $pipe) {
             $stack = $this->carry($stack, $pipe);
         }
+        $within = $this->withinTransaction;
         try {
+            if ($within is nonnull)
+                return await $this->getContainer()
+                    ->get<\Illuminate\Database\DatabaseManager>()
+                    ->connection($within['connection'])
+                    ->transaction(async $_ ==> await $stack($input));
             return await $stack($input);
         } finally {
             if ($finally is nonnull) await $finally($input);
@@ -113,7 +130,6 @@ class Pipeline<TPassable, TResult>
     }
 
     // Get the container instance.
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     protected function getContainer(): Container {
         $container = $this->container;
         if ($container is null)

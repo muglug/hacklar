@@ -1,0 +1,6 @@
+CREATE TABLE imb_posts (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  created_at DATETIME NULL,
+  updated_at DATETIME NULL
+);
