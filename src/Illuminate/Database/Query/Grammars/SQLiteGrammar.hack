@@ -9,6 +9,8 @@ use type Hacklar\Sql;
  * Laravel's SQLite query grammar. SQLite has only INDEXED BY, for one
  * forced index, and ignores the other hints, as Laravel's does; it has no
  * locks or timeouts. BEGIN takes the connection's transaction_mode.
+ * compileTruncate resets the table's AUTOINCREMENT sequence first, as
+ * Laravel's does (see HackCompat\Database\TableTruncator).
  */
 final class SQLiteGrammar extends Grammar {
     protected vec<string> $operators = vec[
@@ -38,6 +40,15 @@ final class SQLiteGrammar extends Grammar {
     <<__Override>>
     public function dialect(): \Hacklar\Dialect {
         return \Hacklar\Dialect::SQLITE;
+    }
+
+    <<__Override>>
+    public function compileTruncate(string $table): vec<Sql> {
+        return vec[
+            Sql::raw('DELETE FROM sqlite_sequence WHERE name = ')
+                ->then(Sql::value($table)),
+            Sql::raw('DELETE FROM ')->then(Sql::identifier($table)),
+        ];
     }
 
     <<__Override>>

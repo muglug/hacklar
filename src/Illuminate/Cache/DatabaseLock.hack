@@ -6,9 +6,12 @@ use type Hacklar\{Dialect, Executor, Sql};
  * Laravel's database lock, in a table with Laravel's `key`, `owner` and
  * `expiration` columns. On MySQL an UPDATE that matched
  * the row without changing it counts as claimed, which Laravel's
- * changed-rows check misses.
+ * changed-rows check misses. The connection may be a transaction, which
+ * counts as transaction level 1 for the concurrency-error rules.
  */
 final class DatabaseLock extends Lock {
+    use \Illuminate\Database\DetectsConcurrencyErrors;
+
     public function __construct(
         protected Executor $connection,
         protected string $table,
@@ -33,27 +36,36 @@ final class DatabaseLock extends Lock {
             Sql::raw(', '),
         )->parens();
         $mysql = $this->connection->dialect() === Dialect::MYSQL;
-        $inserted = await $this->connection->execute(
-            (
-                $mysql
-                    ? Sql::raw('INSERT IGNORE INTO ')
-                    : Sql::raw('INSERT INTO ')
-            )
-                ->then(Sql::identifier($this->table))
-                ->then(
-                    Sql::raw(' (')->then(Sql::identifier('key'))
-                        ->then(Sql::raw(', owner, expiration) VALUES ')),
-                )
-                ->then($values)
-                ->then(
+        try {
+            $inserted = await $this->connection->execute(
+                (
                     $mysql
-                        ? Sql::raw('')
-                        : Sql::raw(' ON CONFLICT(')
-                            ->then(Sql::identifier('key'))
-                            ->then(Sql::raw(') DO NOTHING')),
-                ),
-        );
-        $acquired = $inserted['affected'] > 0;
+                        ? Sql::raw('INSERT IGNORE INTO ')
+                        : Sql::raw('INSERT INTO ')
+                )
+                    ->then(Sql::identifier($this->table))
+                    ->then(
+                        Sql::raw(' (')->then(Sql::identifier('key'))
+                            ->then(Sql::raw(', owner, expiration) VALUES ')),
+                    )
+                    ->then($values)
+                    ->then(
+                        $mysql
+                            ? Sql::raw('')
+                            : Sql::raw(' ON CONFLICT(')
+                                ->then(Sql::identifier('key'))
+                                ->then(Sql::raw(') DO NOTHING')),
+                    ),
+            );
+            $acquired = $inserted['affected'] > 0;
+        } catch (\Illuminate\Database\QueryException $e) {
+            if (
+                $this->transactionLevel() > 0 &&
+                $this->causedByConcurrencyError($e)
+            )
+                throw $e;
+            $acquired = false;
+        }
         if (!$acquired) {
             $updated = await $this->connection->execute(
                 Sql::raw('UPDATE ')
@@ -119,6 +131,19 @@ final class DatabaseLock extends Lock {
     }
 
     public async function release(): Awaitable<bool> {
+        try {
+            return await $this->deleteOwned();
+        } catch (\Throwable $e) {
+            if (
+                $this->causedByConcurrencyError($e) &&
+                $this->transactionLevel() === 0
+            )
+                return true;
+            throw $e;
+        }
+    }
+
+    private async function deleteOwned(): Awaitable<bool> {
         $result = await $this->connection->execute(
             Sql::raw('DELETE FROM ')
                 ->then(Sql::identifier($this->table))
@@ -147,12 +172,38 @@ final class DatabaseLock extends Lock {
 
     // Deletes every expired lock.
     public async function pruneExpiredLocks(): Awaitable<void> {
-        await $this->connection->execute(
-            Sql::raw('DELETE FROM ')
-                ->then(Sql::identifier($this->table))
-                ->then(Sql::raw(' WHERE expiration <= '))
-                ->then(Sql::value($this->currentTime())),
-        );
+        try {
+            await $this->connection->execute(
+                Sql::raw('DELETE FROM ')
+                    ->then(Sql::identifier($this->table))
+                    ->then(Sql::raw(' WHERE expiration <= '))
+                    ->then(Sql::value($this->currentTime())),
+            );
+        } catch (\Throwable $e) {
+            if (
+                !$this->causedByConcurrencyError($e) ||
+                $this->transactionLevel() > 0
+            )
+                throw $e;
+        }
+    }
+
+    // The connection's transaction level; a transaction scope is level 1.
+    private function transactionLevel(): int {
+        $connection = $this->connection;
+        if ($connection is \Illuminate\Database\Connection)
+            return $connection->transactionLevel();
+        return $connection is \Hacklar\Transaction ? 1 : 0;
+    }
+
+    // The name of the lock's connection; null when it is not a named
+    // connection (a transaction scope or another executor).
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function getConnectionName(): ?string {
+        $connection = $this->connection;
+        return $connection is \Illuminate\Database\Connection
+            ? $connection->getName()
+            : null;
     }
 
     protected async function getCurrentOwner(): Awaitable<?string> {

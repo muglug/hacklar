@@ -85,12 +85,10 @@ trait DatabaseTruncation
                         ->then(\Hacklar\Sql::raw(' LIMIT 1')),
                 );
                 if (C\is_empty($rows)) continue;
-                await $connection->statement(
-                    $connection->dialect() === \Hacklar\Dialect::MYSQL
-                        ? \Hacklar\Sql::raw('TRUNCATE TABLE ')->then(
-                            $identifier,
-                        )
-                        : \Hacklar\Sql::raw('DELETE FROM ')->then($identifier),
+                await \HackCompat\Database\TableTruncator::truncate(
+                    $connection,
+                    $connection->getQueryGrammar(),
+                    $table['name'],
                 );
             }
         } finally {
