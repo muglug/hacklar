@@ -1,4 +1,4 @@
-Auth/AuthenticatableTest.php	remember tokens are kept by Hacklar\BrowserAuth in its own table, not on the user model; there is no Foundation\Auth\User with get/setRememberToken
+Auth/AuthenticatableTest.php	every case covers remember tokens, which Hacklar\BrowserAuth keeps in its own table, not on the user model; Foundation\Auth\User has no get/setRememberToken
 Auth/AuthorizesResourcesTest.php	authorizeResource() registers string 'can:ability,Model' middleware; aliases take no string parameters here (Authorize is built from typed AuthorizeArgument references) and AuthorizesRequests leaves it out
 Cache/CacheSpyMemoTest.php	Cache::spy() Mockery facade spies on the memoized repository; no facade mocking in the typed port
 Concurrency/ProcessDriverWithoutFacadesTest.php	ProcessDriver not ported: it serializes closures into child artisan processes
@@ -63,7 +63,6 @@ Integration/Foundation/CoreContainerAliasesTest.php	string container aliases (Co
 Integration/Foundation/DiscoverEventsTest.php	reflection-based listener discovery from class files; events registered explicitly
 Integration/Foundation/Exceptions/RenderBladeFilesTest.php	Blade view compilation in exception pages
 Integration/Foundation/Exceptions/RendererTest.php	Blade-rendered exception page renderer not ported
-Integration/Foundation/Http/Middleware/PreventStaleDatabaseReadsTest.php	sticky read/write connection middleware belongs to the Database area; not ported
 Integration/Foundation/RoutingServiceProviderTest.php	PSR-7 ServerRequestInterface route injection (merged data, gzipped body); no PSR-7 bridge, as Integration/Routing/RoutingServiceProviderTest
 Integration/Log/ContextIntegrationTest.php	ported together with ContextTest.php in tests/laravel/Integration/Log/ContextTest.hack (its header lists the Eloquent/unserialize cases left out: context values are scalars serialized as JSON)
 Integration/Log/JsonFormatterTest.php	Monolog JsonFormatter exception-context enrichment over Monolog TestHandler/stack handlers; the port logs its own text format without Monolog formatters
@@ -89,7 +88,6 @@ Integration/Routing/RouteCachingTest.php	route caching (serialized routes/closur
 Integration/Routing/RouteViewTest.php	fixture is a Blade view interpolating data; only FileEngine is ported (no Blade/PHP engine)
 Integration/Routing/RoutingServiceProviderTest.php	PSR-7 ServerRequestInterface/ResponseInterface bindings
 Integration/Routing/SerializableClosureV1CacheRouteTest.php	serialized closures in route cache
-Integration/Session/AuthenticateSessionTest.php	AuthenticateSession is not ported: SessionGuard keeps sessions and remember tokens as database rows (Hacklar\BrowserAuth) and logoutOtherDevices deletes the other sessions, so there is no password_hash_<guard> session key, recaller hash or custom session guard to check; every case asserts on that key or on remember-cookie hashes
 Integration/Support/AuthFacadeTest.php	Auth::routes() is a laravel/ui stub that only throws; no typed meaning
 Integration/Support/OnceHelperTest.php	once() call-site memoization is covered by Support/OnceTest.hack (explicit hashes); this only adds Eloquent query-log counts
 Integration/Testing/TestCaseTest.php	withoutVite() fake swapping is not in the port (as InteractsWithContainerTest.hack records); Vite facade resolution is a container singleton

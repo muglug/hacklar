@@ -10,6 +10,8 @@ type RequestGuardCredentials = shape(?'request' => \Illuminate\Http\Request);
  * principal itself, so there is no user provider to get or set.
  */
 final class RequestGuard {
+    use GuardHelpers;
+
     public function __construct(
         private (function(
             \Illuminate\Http\Request,
@@ -90,23 +92,6 @@ final class RequestGuard {
         $principal =
             $identity is string ? $identity : ($identity['principal'] ?? '');
         return $principal !== '';
-    }
-
-    public async function check(
-        \Illuminate\Http\Request $request,
-    ): Awaitable<bool> {
-        return (await $this->id($request)) is nonnull;
-    }
-
-    public async function guest(
-        \Illuminate\Http\Request $request,
-    ): Awaitable<bool> {
-        return !(await $this->check($request));
-    }
-
-    // Whether any guard has recorded a principal, without resolving one.
-    public function hasUser(\Illuminate\Http\Request $request): bool {
-        return $request->principal is nonnull;
     }
 
     public function setUser(

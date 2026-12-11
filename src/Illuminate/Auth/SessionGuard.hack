@@ -47,6 +47,8 @@ final class SessionGuard<<<__Enforceable>> reify TUser as nonnull>
     implements
         StatefulGuard<TUser>,
         \Illuminate\Contracts\Auth\SupportsBasicAuth {
+    use GuardHelpers;
+
     private string $memo;
     private ?UserProvider<TUser> $provider = null;
     private ?(function(TUser): string) $principal = null;
@@ -183,16 +185,10 @@ final class SessionGuard<<<__Enforceable>> reify TUser as nonnull>
         return (await $this->identity($request))['principal'] ?? null;
     }
 
+    // GuardHelpers' check(), by the resolved user rather than the id.
+    <<__Override>>
     public async function check(Request $request): Awaitable<bool> {
         return (await $this->user($request)) is nonnull;
-    }
-
-    public function hasUser(Request $request): bool {
-        return $request->principal is nonnull;
-    }
-
-    public async function guest(Request $request): Awaitable<bool> {
-        return !await $this->check($request);
     }
 
     public async function authenticate(

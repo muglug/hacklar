@@ -25,7 +25,7 @@ type ResponseFinalizer = (function(
  * class names here too, checked with is_a; its closure registrations take
  * typed callbacks.
  */
-final class Handler {
+final class Handler implements \Illuminate\Contracts\Debug\ExceptionHandler {
     private vec<classname<\Throwable>> $dontReport = vec[];
     private vec<classname<\Throwable>> $internalDontReport = vec[
         \Hacklar\HttpError::class,
@@ -879,7 +879,27 @@ final class Handler {
         );
     }
 
+    // The error page: in debug mode a bound ExceptionRenderer renders it,
+    // as Laravel's does; otherwise (or when that renderer throws) a plain
+    // page with the status and the public message, where Laravel falls
+    // back to Symfony's error page.
     protected function renderExceptionContent(\Throwable $e): string {
+        if ($this->debug) {
+            $container = \Illuminate\Container\Container::getInstance();
+            if (
+                $container->bound<
+                    \Illuminate\Contracts\Foundation\ExceptionRenderer,
+                >()
+            ) {
+                try {
+                    return $container->make<
+                        \Illuminate\Contracts\Foundation\ExceptionRenderer,
+                    >()
+                        ->render($e);
+                } catch (\Throwable $_) {
+                }
+            }
+        }
         $status = $this->statusFor($e);
         $message = (string)(
             $this->convertExceptionToArray($e, $status)['message'] ?? ''

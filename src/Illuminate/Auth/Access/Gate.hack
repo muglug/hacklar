@@ -62,10 +62,12 @@ case type GateCondition = bool
  * parameterAllowsGuests() has no counterpart. A model's UsePolicy
  * attribute names one of the registered policy instances, which
  * resolvePolicy() finds by class name, as Hack cannot construct a policy
- * from its name. The GateEvaluated event is not dispatched: ability checks
- * are synchronous and event dispatchers asynchronous.
+ * from its name. The GateEvaluated event goes to the dispatcher that
+ * setEventDispatcher() gives (Laravel resolves the events Dispatcher from
+ * its container); ability checks are synchronous, so the gate joins the
+ * dispatch.
  */
-final class Gate<T> {
+final class Gate<T> implements \Illuminate\Contracts\Auth\Access\Gate<T> {
     use HandlesAuthorization;
 
     private dict<string, GateCallback<T>> $abilities = dict[];
@@ -76,6 +78,9 @@ final class Gate<T> {
     private vec<GateGuestAfterCallback<T>> $afterCallbacks = vec[];
     private ?Response $defaultDenialResponse = null;
     private ?(function(string): ?Policy<T>) $guessPolicyNamesUsingCallback =
+        null;
+    // Hack-only: where GateEvaluated goes (Laravel's container Dispatcher).
+    private ?\Illuminate\Events\Dispatcher<Events\GateEvaluated<T>> $events =
         null;
 
     public function __construct(private (function(): ?string) $userResolver) {}
@@ -310,7 +315,37 @@ final class Gate<T> {
         $user = $this->resolveUser();
         $result = $this->callBeforeCallbacks($user, $ability, $arguments) ??
             $this->callAuthCallback($user, $ability, $arguments);
-        return $this->callAfterCallbacks($user, $ability, $arguments, $result);
+        $result =
+            $this->callAfterCallbacks($user, $ability, $arguments, $result);
+        $this->dispatchGateEvaluatedEvent($user, $ability, $arguments, $result);
+        return $result;
+    }
+
+    // Hack-only: the dispatcher GateEvaluated goes to, where Laravel resolves
+    // the events Dispatcher from the gate's container.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function setEventDispatcher(
+        \Illuminate\Events\Dispatcher<Events\GateEvaluated<T>> $events,
+    ): this {
+        $this->events = $events;
+        return $this;
+    }
+
+    // Dispatch a gate evaluation event.
+    protected function dispatchGateEvaluatedEvent(
+        ?string $user,
+        string $ability,
+        T $arguments,
+        ?AuthorizationDecision $result,
+    ): void {
+        $events = $this->events;
+        if ($events is null) return;
+        \HH\Asio\join(
+            $events->dispatch(
+                new Events\GateEvaluated($user, $ability, $result, $arguments),
+            ),
+        );
     }
 
     protected function callAuthCallback(

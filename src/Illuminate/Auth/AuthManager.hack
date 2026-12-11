@@ -27,11 +27,11 @@ type AuthGuardConfig = shape(
  */
 final class AuthManager<<<__Enforceable>> reify TUser as nonnull>
     implements Factory<TUser> {
+    use CreatesUserProviders<TUser>;
+
     private dict<string, Guard<TUser>> $guards = dict[];
     private dict<string, (function(string, ?UserProvider<TUser>): Guard<TUser>)>
         $drivers = dict[];
-    private dict<string, (function(string): UserProvider<TUser>)>
-        $providerDrivers = dict[];
     private string $selectionKey;
     private ?(function(Request, ?string): Awaitable<?TUser>) $resolver = null;
     private ?shape(
@@ -43,9 +43,11 @@ final class AuthManager<<<__Enforceable>> reify TUser as nonnull>
     public function __construct(
         private string $default,
         private dict<string, AuthGuardConfig> $config,
-        private dict<string, string> $providers = dict[],
-        private ?string $defaultProvider = null,
+        dict<string, string> $providers = dict[],
+        ?string $defaultProvider = null,
     ) {
+        $this->providers = $providers;
+        $this->defaultProvider = $defaultProvider;
         $this->selectionKey = 'auth.guard.'.\Illuminate\Support\Str::uuid();
         $this->configuredGuard($default);
     }
@@ -83,31 +85,6 @@ final class AuthManager<<<__Enforceable>> reify TUser as nonnull>
             });
     }
 
-    // Create an instance of the database user provider.
-    protected static function createDatabaseProvider(
-        Executor $connection,
-        Hasher $hasher,
-        DatabaseUserProviderConfig $config,
-    ): DatabaseUserProvider {
-        return new DatabaseUserProvider(
-            $connection,
-            $hasher,
-            $config['table'],
-            $config['identifier'] ?? 'id',
-            $config['password'] ?? 'password',
-            $config['lookup'] ?? null,
-        );
-    }
-
-    // Create an instance of the Eloquent user provider.
-    protected function createEloquentProvider<TFields, TUserRelations>(
-        Executor $connection,
-        Hasher $hasher,
-        EloquentUserProviderConfig<TFields, TUser, TUserRelations> $config,
-    ): EloquentUserProvider<TFields, TUser, TUserRelations> {
-        return new EloquentUserProvider($connection, $hasher, $config);
-    }
-
     public function withEloquentProviders<TFields, TUserRelations>(
         Executor $connection,
         Hasher $hasher,
@@ -117,7 +94,7 @@ final class AuthManager<<<__Enforceable>> reify TUser as nonnull>
     ): this {
         foreach ($providers as $name => $_)
             $this->providers[$name] = 'eloquent';
-        $previous = $this->providerDrivers['eloquent'] ?? null;
+        $previous = $this->customProviderCreators['eloquent'] ?? null;
         return $this->withSessionDriver(
             new BrowserAuth($connection),
             (TUser $model) ==> EloquentUserProvider::identifier($model),
@@ -334,36 +311,8 @@ final class AuthManager<<<__Enforceable>> reify TUser as nonnull>
         string $name,
         (function(string): UserProvider<TUser>) $callback,
     ): this {
-        $this->providerDrivers[$name] = $callback;
+        $this->customProviderCreators[$name] = $callback;
         return $this;
-    }
-
-    public function getDefaultUserProvider(): ?string {
-        return $this->defaultProvider;
-    }
-
-    // Get the user provider configuration: its driver name.
-    protected function getProviderConfiguration(?string $provider): ?string {
-        $name = $provider ?? $this->getDefaultUserProvider();
-        return $name is null ? null : $this->providers[$name] ?? null;
-    }
-
-    public function createUserProvider(
-        ?string $provider = null,
-    ): ?UserProvider<TUser> {
-        $name = $provider ?? $this->getDefaultUserProvider();
-        $driver = $this->getProviderConfiguration($provider);
-        if ($name is null || $driver is null) return null;
-        $create = $this->providerDrivers[$driver] ?? null;
-        if ($create is null)
-            throw new \InvalidArgumentException(
-                'Auth provider driver ['.
-                $driver.
-                '] for provider ['.
-                $name.
-                '] is not defined.',
-            );
-        return $create($name);
     }
 
     public function userResolver(): (function(
