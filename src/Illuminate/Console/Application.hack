@@ -10,7 +10,7 @@ case type CommandEvent = CommandStarting | CommandFinished;
 type CommandRouteLoader = (function(Application, Container): void);
 case type CommandRouteLoaders = CommandRouteLoader | vec<CommandRouteLoader>;
 
-final class Application {
+final class Application implements \Illuminate\Contracts\Console\Application {
     private dict<string, (function(
         vec<string>,
         \Illuminate\Console\OutputStyle,

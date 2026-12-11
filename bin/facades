@@ -755,6 +755,18 @@ class Source:
             self.contexts[path] = Context(self.texts[path])
         return self.contexts[path]
 
+    def trait_arguments(self, name):
+        """The type arguments of each generic trait the class uses."""
+        node = self.symbols[name]
+        ctx = self.context(node["path"])
+        tokens = tokenize(self.texts[node["path"]])
+        result = {}
+        for index, token in enumerate(tokens[:-2]):
+            if token.text == "use" and tokens[index + 2].text == "<":
+                result["\\" + ctx.resolve(tokens[index + 1].text).lstrip("\\")] = \
+                    split(tokens[index + 3:matching(tokens, index + 2)])
+        return result
+
     def header(self, name):
         """The class's generic parameter names and its supertypes with type arguments."""
         node = self.symbols[name]
@@ -872,10 +884,15 @@ def collect(source, type_text, this_type=None, seen=None):
         rendered = ", ".join(qualify(a, ctx, set(subst), subst, this_type, name) for a in target_args)
         inherited = collect(source, target + (f"<{rendered}>" if rendered else ""), this_type)
         methods.update(inherited)
+    trait_args = source.trait_arguments(name)
     for trait in node["traits"]:
         trait_name = "\\" + trait.lstrip("\\")
         if trait_name in source.symbols:
-            for trait_method_name, trait_method in collect(source, trait_name, this_type).items():
+            # A generic trait's methods take the type arguments of its use.
+            rendered = ", ".join(qualify(a, ctx, set(subst), subst, this_type, name)
+                                 for a in trait_args.get(trait_name, []))
+            trait_type = trait_name + (f"<{rendered}>" if rendered else "")
+            for trait_method_name, trait_method in collect(source, trait_type, this_type).items():
                 # A trait's static method is called on the class using it.
                 if trait_method.static_class is not None:
                     trait_method.static_class = name

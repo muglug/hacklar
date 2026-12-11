@@ -34,3 +34,59 @@ Illuminate\Support\Facades\Blade	views are XHP; the facade fronts the Blade comp
 Illuminate\Foundation\Console\ViewCacheCommand	views are XHP; precompiling Blade templates has nothing to compile
 Illuminate\Foundation\Exceptions\Renderer\Mappers\BladeMapper	views are XHP; maps compiled Blade line numbers back to template sources
 Illuminate\Testing\Concerns\TestViews	ParaTest per-process compiled-view paths; parallel testing and Blade are out of scope
+# port/classes-a
+Illuminate\Bus\DynamoBatchRepository	DynamoDB stores need the AWS SDK's DynamoDbClient, which is not ported; job batches are stored by DatabaseBatchRepository
+Illuminate\Queue\Failed\DynamoDbFailedJobProvider	DynamoDB stores need the AWS SDK's DynamoDbClient, which is not ported; failed jobs are stored in the database, a file or nowhere
+Illuminate\Queue\AwsCredentialCache	caches AWS SDK CredentialsInterface objects in the cache store for SqsConnector; the AWS SDK is not ported, and the SQS connector resolves credentials through Hacklar\AwsCredentialChain
+Illuminate\Queue\Capsule\Manager	Capsule managers boot a component outside a Laravel application through a global static instance; the port runs inside its Application only
+Illuminate\Queue\SyncQueue	the sync connection is Hacklar\JobQueue's sync mode (SyncConnector returns no driver queue), which runs each job through the registered typed handlers when it is pushed; a driver Queue cannot run a job by itself, as jobs are registered names, not serialized objects
+Illuminate\Queue\DatabaseQueue	the database connection is Hacklar\JobQueue's built-in lara_jobs queue (DatabaseConnector returns no driver queue), which reserves, runs, releases and fails rows itself within its transactions; a separate driver Queue would duplicate that reservation logic
+Illuminate\Queue\DeferredQueue	extends SyncQueue, which is Hacklar\JobQueue's sync mode rather than a driver queue (see SyncQueue); Laravel's deferred driver runs the sync push after the response
+Illuminate\Queue\Connectors\DeferredConnector	opens DeferredQueue, which is not ported (see DeferredQueue)
+Illuminate\Queue\BackgroundQueue	pushes through the process concurrency driver, which runs a serialized closure in a child PHP process; closures cannot be serialized in Hack (see ProcessDriver)
+Illuminate\Queue\Connectors\BackgroundConnector	opens BackgroundQueue, which is not ported (see BackgroundQueue)
+Illuminate\Concurrency\Console\InvokeSerializedClosureCommand	runs a serialized closure (laravel/serializable-closure) passed on the command line; Hack closures cannot be serialized
+Illuminate\Concurrency\ProcessDriver	runs serialized closures in child PHP processes through the invoke-serialized-closure command; Hack closures cannot be serialized, and SyncDriver runs tasks as concurrent awaitables
+Illuminate\Concurrency\ForkDriver	forks the process with spatie/fork (pcntl_fork); HHVM has no pcntl_fork, and SyncDriver runs tasks as concurrent awaitables
+Illuminate\Console\BufferedConsoleOutput	a Symfony ConsoleOutput subclass; Symfony Console is not ported, and Illuminate\Console\OutputStyle buffers command output itself (Console\Application::output reads it)
+Illuminate\Console\QuestionHelper	a Symfony QuestionHelper subclass that formats prompts; Symfony Console is not ported, and Hack commands prompt through Laravel Prompts-style components
+Illuminate\Console\ContainerCommandLoader	a Symfony CommandLoaderInterface that resolves commands lazily from the container by class name; Symfony Console is not ported, and Hack cannot construct commands from class names, so commands are registered as instances
+Illuminate\Contracts\Validation\InvokableRule	the deprecated invokable rule contract is called as $rule($attribute, $value, $fail); Hack cannot call an object as a function, and rules implement ValidationRule::validate()
+Illuminate\Foundation\AliasLoader	registers facade class aliases with class_alias and spl_autoload_register at runtime; HHVM repo-authoritative builds cannot alias classes lazily, and facades are referenced by their full names
+Illuminate\Foundation\ComposerScripts	Composer post-install and post-update script hooks; the port is not installed through Composer
+Illuminate\Foundation\Providers\ComposerServiceProvider	binds Laravel's Composer support class, which runs the composer binary; the port is not installed through Composer
+Illuminate\Foundation\Console\InteractsWithComposerPackages	installs packages by running composer require; the port is not installed through Composer
+Illuminate\Foundation\Console\ApiInstallCommand	install:api runs composer require laravel/sanctum and publishes PHP route and migration stubs; the port is not installed through Composer and has no Sanctum
+Illuminate\Foundation\Console\BroadcastingInstallCommand	install:broadcasting runs composer require for Reverb or Pusher and npm installs Echo, and edits PHP bootstrap files; the port is not installed through Composer
+Illuminate\Foundation\Concerns\ResolvesDumpSource	locates the caller of dump() and dd() for Symfony VarDumper's output; Symfony VarDumper is not ported
+Illuminate\Foundation\Console\CliDumper	a Symfony VarDumper CliDumper for dump() and dd() in the console; Symfony VarDumper is not ported
+Illuminate\Foundation\Http\HtmlDumper	a Symfony VarDumper HtmlDumper for dump() and dd() in HTTP responses; Symfony VarDumper is not ported
+Illuminate\Foundation\Bootstrap\LoadConfiguration	requires every config/*.php file at boot and merges framework defaults into the repository; Hack applications build their Config\Repository in code, and HHVM repo-authoritative builds cannot include PHP config files at runtime
+Illuminate\Foundation\Console\ConfigCacheCommand	config:cache writes the merged configuration as a PHP file that LoadConfiguration includes at boot; config is built in code, so there is no cache file to write or include (config:clear keeps the path)
+Illuminate\Foundation\Console\RouteCacheCommand	route:cache serializes compiled routes, with their closures, into a PHP file the router includes at boot; Hack routes are registered in code and closures cannot be serialized (route:clear keeps the path)
+Illuminate\Foundation\Console\EventCacheCommand	event:cache writes the discovered listeners as a PHP file; listeners are registered in code and event discovery needs reflection (event:clear keeps the path)
+Illuminate\Foundation\Events\DiscoverEvents	finds listeners by scanning class files and reflecting on handle() parameter types; Hack has no reflection-based discovery, and listeners are registered in code
+Illuminate\Foundation\Exceptions\RegisterErrorViewPaths	registers Laravel's bundled Blade error templates (Foundation/Exceptions/views) under the errors:: namespace; views are XHP, and an application registers its own errors views
+Illuminate\Foundation\Exceptions\Renderer\Renderer	Laravel's debug error page renders Blade templates from Symfony ErrorHandler's FlattenException; views are XHP and Symfony ErrorHandler is not ported, so an application binds its own Contracts\Foundation\ExceptionRenderer
+Illuminate\Foundation\Exceptions\Renderer\Exception	wraps Symfony ErrorHandler's FlattenException for the Blade debug error page (see Renderer)
+Illuminate\Foundation\Exceptions\Renderer\Frame	a FlattenException stack frame for the Blade debug error page (see Renderer)
+Illuminate\Foundation\Exceptions\Renderer\Listener	collects executed queries for the Blade debug error page (see Renderer)
+Illuminate\Foundation\Exceptions\Whoops\WhoopsExceptionRenderer	the filp/whoops error page; Whoops is not ported
+Illuminate\Foundation\Exceptions\Whoops\WhoopsHandler	configures the filp/whoops error page; Whoops is not ported
+Illuminate\Foundation\Testing\Concerns\WithoutExceptionHandlingHandler	marks the anonymous ExceptionHandler that withoutExceptionHandling() swaps into the container; the Hack Handler switches its own handling off (Handler::withoutHandling), so there is no replacement handler to mark
+Illuminate\Foundation\Testing\CachedState	holds the cached config and routes that WithCachedConfig and WithCachedRoutes reuse between tests; config and routes are built in code, with no cache (see ConfigCacheCommand)
+Illuminate\Foundation\Testing\WithCachedConfig	reuses a config:cache file between tests; config is built in code, with no cache (see ConfigCacheCommand)
+Illuminate\Foundation\Testing\WithCachedRoutes	reuses a route:cache file between tests; routes are registered in code, with no cache (see RouteCacheCommand)
+Illuminate\Session\SymfonySessionDecorator	adapts the session Store to Symfony HttpFoundation's SessionInterface; Symfony HttpFoundation is not ported
+Illuminate\Testing\Concerns\TestCaches	ParaTest per-process cache prefixes; ParaTest parallel testing is out of scope; Hack tests run under the project's own runner
+Illuminate\Testing\Concerns\TestDatabases	ParaTest per-process test databases; ParaTest parallel testing is out of scope; Hack tests run under the project's own runner
+Illuminate\Auth\Passwords\PasswordResetServiceProvider	PasswordBrokerManager<TUser> is typed on the application's CanResetPassword user class and its typed user provider, which the provider cannot choose from config; applications construct the manager for their user class
+Illuminate\Foundation\Providers\FormRequestServiceProvider	registers container resolution callbacks that validate form requests and set their redirector; Hack form requests are validated by the router with the request (Router::postForm), asynchronously, which synchronous resolution callbacks cannot do
+Illuminate\Events\CallQueuedListener	queued listeners are Hacklar\JobQueue jobs registered by name (Dispatcher::listenQueued registers event.<name>) whose handler decodes the event and calls the typed listener; Laravel's job carries the listener's class name and serialized arguments and constructs the listener by reflection
+Illuminate\Foundation\Console\EventListCommand	event:list reads the dispatcher's listeners keyed by event name; Hack dispatchers are typed per event (Dispatcher<T>) and hold listener callbacks without event names, so there is no event-to-listener map to list
+Illuminate\Foundation\Console\EventGenerateCommand	event:generate makes the event and listener classes named in EventServiceProvider::$listen; listeners are mapped as callbacks, not class names (see Foundation\Support\Providers\EventServiceProvider), so there are no classes to generate
+Illuminate\Foundation\Console\ConfigMakeCommand	make:config writes a config/*.php file; config is built in code, with no config files (see LoadConfiguration)
+Illuminate\Foundation\Console\ConfigPublishCommand	config:publish copies the framework's config/*.php files into the application; config is built in code, with no config files (see LoadConfiguration)
+Illuminate\Foundation\Testing\WithConsoleEvents	reroutes Symfony Console's command events to Laravel's dispatcher for tests; Symfony Console is not ported, and Console\Application always dispatches CommandStarting and CommandFinished on its own dispatcher
+Illuminate\Foundation\Testing\WithFaker	Faker (fakerphp/faker) is not ported; factories' definition() returns the attributes directly
+Illuminate\Foundation\Testing\Concerns\InteractsWithRedis	builds a RedisManager per PHP client (phpredis and predis), checks the redis extension and reads cluster hosts; the port has one native Redis client, and Redis tests use the application's connection (gated by TEST_LARAVEL_REDIS)

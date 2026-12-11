@@ -7,7 +7,8 @@ use type Illuminate\Contracts\Broadcasting\ShouldBroadcast;
  * is destroyed; Hack has no destructor that can await, so call dispatch(),
  * optionally with the transaction the broadcast should wait for.
  */
-final class PendingBroadcast {
+/* HAKANA_IGNORE[MissingFinalOrAbstract] FakePendingBroadcast extends it, as upstream. */
+class PendingBroadcast {
     // Create a new pending broadcast instance.
     public function __construct(
         protected \Illuminate\Events\Dispatcher<ShouldBroadcast> $events,

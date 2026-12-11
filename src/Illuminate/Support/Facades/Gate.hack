@@ -228,4 +228,12 @@ final class Gate extends Facade {
     ): \Illuminate\Auth\Access\Gate<mixed> {
         return static::getFacadeRoot()->resource($name, $policy, $abilities);
     }
+
+    public static function setEventDispatcher(
+        \Illuminate\Events\Dispatcher<
+            \Illuminate\Auth\Access\Events\GateEvaluated<mixed>,
+        > $events,
+    ): \Illuminate\Auth\Access\Gate<mixed> {
+        return static::getFacadeRoot()->setEventDispatcher($events);
+    }
 }

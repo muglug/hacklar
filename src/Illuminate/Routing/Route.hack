@@ -915,7 +915,7 @@ final class Route {
         if ($request->isPrecognitive()) {
             $preview = $this->precognitiveAction;
             if ($preview is nonnull) return await $preview($request);
-            return Precognition::success();
+            return await $this->runPrecognitive($request);
         }
         try {
             if ($this->isControllerAction())
@@ -924,6 +924,23 @@ final class Route {
         } catch (\Illuminate\Http\Exceptions\HttpResponseException $e) {
             return $e->getResponse();
         }
+    }
+
+    // A precognitive request without a preview action: Laravel's
+    // Precognition dispatchers answer it without running the action.
+    private function runPrecognitive(Request $request): Awaitable<Response> {
+        if (!$this->isControllerAction())
+            return (
+                new \Illuminate\Foundation\Routing\PrecognitionCallableDispatcher()
+            )->dispatch($this, $request, $this->getAction());
+        $controller = $this->getController();
+        if ($controller is null)
+            return async {
+                return Precognition::success();
+            };
+        return (
+            new \Illuminate\Foundation\Routing\PrecognitionControllerDispatcher()
+        )->dispatch($this, $request, $controller, $this->getControllerMethod());
     }
 
     protected function runCallable(Request $request): Awaitable<Response> {

@@ -5766,6 +5766,114 @@
     "Illuminate\\Foundation\\Http\\Concerns\\InteractsWithModels": {
       "hack": "src/Illuminate/Foundation/Http/Concerns/InteractsWithModels.hack",
       "php": "src/Illuminate/Foundation/Http/Concerns/InteractsWithModels.php"
+    },
+    "Illuminate\\Broadcasting\\FakePendingBroadcast": {
+      "hack": "src/Illuminate/Broadcasting/FakePendingBroadcast.hack",
+      "php": "src/Illuminate/Broadcasting/FakePendingBroadcast.php"
+    },
+    "Illuminate\\Auth\\Access\\Events\\GateEvaluated": {
+      "hack": "src/Illuminate/Auth/Access/Events/GateEvaluated.hack",
+      "php": "src/Illuminate/Auth/Access/Events/GateEvaluated.php"
+    },
+    "Illuminate\\Contracts\\Auth\\Access\\Gate": {
+      "hack": "src/Illuminate/Contracts/Auth/Access/Gate.hack",
+      "php": "src/Illuminate/Contracts/Auth/Access/Gate.php"
+    },
+    "Illuminate\\Contracts\\Auth\\Access\\Authorizable": {
+      "hack": "src/Illuminate/Contracts/Auth/Access/Authorizable.hack",
+      "php": "src/Illuminate/Contracts/Auth/Access/Authorizable.php"
+    },
+    "Illuminate\\Contracts\\Debug\\ExceptionHandler": {
+      "hack": "src/Illuminate/Contracts/Debug/ExceptionHandler.hack",
+      "php": "src/Illuminate/Contracts/Debug/ExceptionHandler.php"
+    },
+    "Illuminate\\Contracts\\Foundation\\ExceptionRenderer": {
+      "hack": "src/Illuminate/Contracts/Foundation/ExceptionRenderer.hack",
+      "php": "src/Illuminate/Contracts/Foundation/ExceptionRenderer.php"
+    },
+    "Illuminate\\Contracts\\Foundation\\CachesConfiguration": {
+      "hack": "src/Illuminate/Contracts/Foundation/CachesConfiguration.hack",
+      "php": "src/Illuminate/Contracts/Foundation/CachesConfiguration.php"
+    },
+    "Illuminate\\Contracts\\Foundation\\CachesRoutes": {
+      "hack": "src/Illuminate/Contracts/Foundation/CachesRoutes.hack",
+      "php": "src/Illuminate/Contracts/Foundation/CachesRoutes.php"
+    },
+    "Illuminate\\Contracts\\Session\\Middleware\\AuthenticatesSessions": {
+      "hack": "src/Illuminate/Contracts/Session/Middleware/AuthenticatesSessions.hack",
+      "php": "src/Illuminate/Contracts/Session/Middleware/AuthenticatesSessions.php"
+    },
+    "Illuminate\\Contracts\\Console\\Application": {
+      "hack": "src/Illuminate/Contracts/Console/Application.hack",
+      "php": "src/Illuminate/Contracts/Console/Application.php"
+    },
+    "Illuminate\\Auth\\Authenticatable": {
+      "hack": "src/Illuminate/Auth/Authenticatable.hack",
+      "php": "src/Illuminate/Auth/Authenticatable.php"
+    },
+    "Illuminate\\Auth\\CreatesUserProviders": {
+      "hack": "src/Illuminate/Auth/CreatesUserProviders.hack",
+      "php": "src/Illuminate/Auth/CreatesUserProviders.php"
+    },
+    "Illuminate\\Auth\\GuardHelpers": {
+      "hack": "src/Illuminate/Auth/GuardHelpers.hack",
+      "php": "src/Illuminate/Auth/GuardHelpers.php"
+    },
+    "Illuminate\\Foundation\\Auth\\User": {
+      "hack": "src/Illuminate/Foundation/Auth/User.hack",
+      "php": "src/Illuminate/Foundation/Auth/User.php"
+    },
+    "Illuminate\\Auth\\AuthServiceProvider": {
+      "hack": "src/Illuminate/Auth/AuthServiceProvider.hack",
+      "php": "src/Illuminate/Auth/AuthServiceProvider.php"
+    },
+    "Illuminate\\Broadcasting\\BroadcastServiceProvider": {
+      "hack": "src/Illuminate/Broadcasting/BroadcastServiceProvider.hack",
+      "php": "src/Illuminate/Broadcasting/BroadcastServiceProvider.php"
+    },
+    "Illuminate\\Bus\\BusServiceProvider": {
+      "hack": "src/Illuminate/Bus/BusServiceProvider.hack",
+      "php": "src/Illuminate/Bus/BusServiceProvider.php"
+    },
+    "Illuminate\\Notifications\\NotificationServiceProvider": {
+      "hack": "src/Illuminate/Notifications/NotificationServiceProvider.hack",
+      "php": "src/Illuminate/Notifications/NotificationServiceProvider.php"
+    },
+    "Illuminate\\Pagination\\PaginationServiceProvider": {
+      "hack": "src/Illuminate/Pagination/PaginationServiceProvider.hack",
+      "php": "src/Illuminate/Pagination/PaginationServiceProvider.php"
+    },
+    "Illuminate\\Foundation\\Support\\Providers\\EventServiceProvider": {
+      "hack": "src/Illuminate/Foundation/Support/Providers/EventServiceProvider.hack",
+      "php": "src/Illuminate/Foundation/Support/Providers/EventServiceProvider.php"
+    },
+    "Illuminate\\Foundation\\Providers\\ArtisanServiceProvider": {
+      "hack": "src/Illuminate/Foundation/Providers/ArtisanServiceProvider.hack",
+      "php": "src/Illuminate/Foundation/Providers/ArtisanServiceProvider.php"
+    },
+    "Illuminate\\Foundation\\Providers\\ConsoleSupportServiceProvider": {
+      "hack": "src/Illuminate/Foundation/Providers/ConsoleSupportServiceProvider.hack",
+      "php": "src/Illuminate/Foundation/Providers/ConsoleSupportServiceProvider.php"
+    },
+    "Illuminate\\Session\\Middleware\\AuthenticateSession": {
+      "hack": "src/Illuminate/Session/Middleware/AuthenticateSession.hack",
+      "php": "src/Illuminate/Session/Middleware/AuthenticateSession.php"
+    },
+    "Illuminate\\Foundation\\Testing\\DatabaseTransactionsManager": {
+      "hack": "src/Illuminate/Foundation/Testing/DatabaseTransactionsManager.hack",
+      "php": "src/Illuminate/Foundation/Testing/DatabaseTransactionsManager.php"
+    },
+    "Illuminate\\Foundation\\Routing\\PrecognitionCallableDispatcher": {
+      "hack": "src/Illuminate/Foundation/Routing/PrecognitionCallableDispatcher.hack",
+      "php": "src/Illuminate/Foundation/Routing/PrecognitionCallableDispatcher.php"
+    },
+    "Illuminate\\Foundation\\Routing\\PrecognitionControllerDispatcher": {
+      "hack": "src/Illuminate/Foundation/Routing/PrecognitionControllerDispatcher.hack",
+      "php": "src/Illuminate/Foundation/Routing/PrecognitionControllerDispatcher.php"
+    },
+    "Illuminate\\Foundation\\Http\\Middleware\\PreventStaleDatabaseReads": {
+      "hack": "src/Illuminate/Foundation/Http/Middleware/PreventStaleDatabaseReads.hack",
+      "php": "src/Illuminate/Foundation/Http/Middleware/PreventStaleDatabaseReads.php"
     }
   },
   "php_dependency_paths": {
@@ -5800,6 +5908,6 @@
     }
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "5bed693608c079b26028f8a98b96f84d2d1c51e652cad2d72acda370278b188c",
+  "upstream_snapshot_sha256": "b74bdd4c7454eaa98dd6f59ef368d7ec79fb59ec2f29a854687dbcb9752bd9e2",
   "baseline": "laravel-parity-baseline.json"
 }

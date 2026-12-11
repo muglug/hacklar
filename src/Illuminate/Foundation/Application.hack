@@ -34,7 +34,10 @@ type DeferredProviderEvent = (int, class<ServiceProvider>);
 
 final class Application
     extends \Illuminate\Container\Container
-    implements \Illuminate\Contracts\Foundation\Application {
+    implements
+        \Illuminate\Contracts\Foundation\Application,
+        \Illuminate\Contracts\Foundation\CachesConfiguration,
+        \Illuminate\Contracts\Foundation\CachesRoutes {
 
     public \Illuminate\Foundation\Exceptions\Handler $errors;
     private string $basePath;
@@ -156,11 +159,8 @@ final class Application
             $view = $services->bound<MaintenanceModeView>()
                 ? $services->get<MaintenanceModeView>()
                 : null;
-            \HackCompat\Foundation\FoundationCommands::register(
-                $this,
-                $console,
-                $view,
-            );
+            (new \Illuminate\Foundation\Providers\ArtisanServiceProvider($this))
+                ->registerCommands($console, $view);
             if ($services->bound<\Illuminate\Cache\CacheManager>()) {
                 $cache = $services->get<\Illuminate\Cache\CacheManager>();
                 (

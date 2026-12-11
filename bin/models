@@ -529,7 +529,7 @@ def render(path):
         "belongs_to", "has_many", "has_one", "has_one_of_many", "has_one_through", "has_many_through", "belongs_to_many",
         "morph_to", "morph_one", "morph_many", "morph_to_many", "morphed_by_many",
         "searchable", "record_events", "encrypted", "generated_key", "timestamps", "fillable", "guarded", "soft_deletes",
-        "database_notification", "connection", "hidden", "visible", "touches", "refreshes", "date_format",
+        "database_notification", "authenticatable", "connection", "hidden", "visible", "touches", "refreshes", "date_format",
         "unguarded", "incrementing", "route_key", "factory", "collection", "builder", "policy", "resource",
         "resource_collection", "broadcasts", "enums",
     }
@@ -898,6 +898,12 @@ def render(path):
         if "notifiable" not in config.get("morph_to", {}):
             raise ValueError("database_notification needs a notifiable morph_to relation")
         model_base = "\\Illuminate\\Notifications\\DatabaseNotification"
+    # An authenticatable model extends Laravel's Foundation\Auth\User, which
+    # authenticates by the model's key and password attribute.
+    if config.get("authenticatable", False):
+        if pivot_class is not None or notification:
+            raise ValueError("authenticatable cannot be combined with pivot use or database_notification")
+        model_base = "\\Illuminate\\Foundation\\Auth\\User"
     update_type = cls + "Update" if update else "nothing"
     attributes = ["__ConsistentConstruct", *model_attributes(config, table, columns, timestamps)]
     emit(f"<<{', '.join(attributes)}>>",

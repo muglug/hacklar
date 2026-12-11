@@ -22,6 +22,7 @@ trait Authorizable {
     }
 
     // Determine if the entity has any of the given abilities.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function canAny(
         GateAbilities $abilities,
         mixed $arguments = vec[],
@@ -39,6 +40,7 @@ trait Authorizable {
     }
 
     // Determine if the entity does not have the given abilities.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function cannot(
         GateAbilities $abilities,
         mixed $arguments = vec[],

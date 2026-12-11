@@ -15,9 +15,11 @@ use type Illuminate\Database\Eloquent\Attributes\UsePolicy;
  * attributed classes are plain classes passed as instances, as the
  * attribute is read from the object.
  *
+ * Event::fake() in testGateEvaluationEventIsFired becomes a typed
+ * dispatcher given to the gate (setEventDispatcher()) that records the
+ * GateEvaluated events.
+ *
  * Left out:
- * - testGateEvaluationEventIsFired: the GateEvaluated event is not
- *   dispatched (ability checks are synchronous, dispatchers asynchronous).
  * - testPolicyCanBeGuessedUsingClassConventions,
  *   testPolicyCanBeGuessedForParallelClassHierarchies: Laravel derives
  *   Policies\{Class}Policy names and instantiates them; only the guess
@@ -49,6 +51,26 @@ final class GatePolicyResolutionTest extends TestCase {
 
     private function gate(): Gate<mixed> {
         return $this->gate as nonnull;
+    }
+
+    public function testGateEvaluationEventIsFired(): void {
+        $events = new \HH\Lib\Ref(
+            vec<\Illuminate\Auth\Access\Events\GateEvaluated<mixed>>[],
+        );
+        $dispatcher = new \Illuminate\Events\Dispatcher<
+            \Illuminate\Auth\Access\Events\GateEvaluated<mixed>,
+        >();
+        $dispatcher->listen(async $event ==> {
+            $events->value[] = $event;
+        });
+        $this->gate()->setEventDispatcher($dispatcher);
+
+        $this->gate()->check('foo', null);
+
+        self::assertCount(1, $events->value);
+        self::assertSame('foo', $events->value[0]->ability);
+        self::assertSame('1', $events->value[0]->user);
+        self::assertNull($events->value[0]->result);
     }
 
     public function testPolicyCanBeGuessedUsingCallback(): void {

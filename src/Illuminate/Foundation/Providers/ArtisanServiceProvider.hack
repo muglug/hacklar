@@ -1,22 +1,31 @@
-namespace HackCompat\Foundation;
+namespace Illuminate\Foundation\Providers;
 
 use type Illuminate\Console\Application as Artisan;
 use type Illuminate\Filesystem\Filesystem;
-use type Illuminate\Foundation\Application;
 use namespace Illuminate\Foundation\Console;
 
 /**
- * The framework's Artisan commands, which Laravel's ArtisanServiceProvider
- * registers from its command lists. The application registers them on
- * its console application; commands are built here directly, as Hack
- * cannot construct them from class names.
+ * Laravel's ArtisanServiceProvider: the framework's Artisan commands.
+ * Laravel binds each command class in the container (a register*Command
+ * method per command) and hands the class names to Artisan; Hack cannot
+ * construct commands from class names, so registerCommands() builds them
+ * directly and adds them to the console application. The Foundation
+ * Application's console singleton calls it when the console is built (so
+ * register() binds nothing), passing the bound maintenance-mode view.
  */
-abstract final class FoundationCommands {
-    public static function register(
-        Application $app,
+/* HAKANA_IGNORE[MissingFinalOrAbstract] Laravel providers may customize their registration. */
+class ArtisanServiceProvider extends \Illuminate\Support\ServiceProvider {
+    // Register the service provider: the commands are registered when the
+    // console application is built (see registerCommands()).
+    <<__Override>>
+    public function register(): void {}
+
+    // Register the given commands on the console application.
+    public function registerCommands(
         Artisan $console,
         ?\Hacklar\MaintenanceModeView $maintenanceView = null,
     ): void {
+        $app = $this->app;
         $files = new Filesystem();
         $console->addCommand(new Console\DownCommand($app, $maintenanceView));
         $console->addCommand(new Console\UpCommand($app));

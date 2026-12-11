@@ -24,7 +24,7 @@ Generate an application job with `bin/scaffold job SendInvoice` or a console com
 
 ## Framework commands
 
-The application registers Laravel's Foundation commands on its console application through `HackCompat\Foundation\FoundationCommands`, which stands in for `ArtisanServiceProvider`. Commands are constructed directly, as Hack cannot build them from class names. The example app replaces the console application with its own command registry.
+The application registers Laravel's Foundation commands on its console application through `ArtisanServiceProvider::registerCommands()`. Commands are constructed directly, as Hack cannot build them from class names. The example app replaces the console application with its own command registry.
 
 Operational commands: `about` (`--only`, `--json`; add sections with `AboutCommand::add`), `env`, `key:generate` (`--show`, `--force`), `storage:link` and `storage:unlink` (links from the `filesystems.links` config value, else `public/storage`), `optimize` and `optimize:clear` (they run the registered tasks, including providers' `optimizes()` entries), `config:clear`, `config:show`, `clear-compiled`, `view:clear`, `package:discover`, `stub:publish`, `lang:publish`, `route:list` and `serve`. `serve` starts HHVM's built-in server with `--host` and `--port`. `route:list` supports `--json`, the filters, `--sort` and `--reverse`. With `-v` it lists the middleware names and with `-vv` the resolved middleware classes. Its path column is always null, because closures are not reflected.
 
