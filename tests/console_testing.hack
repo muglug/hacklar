@@ -256,11 +256,12 @@ async function configured_console_routes_contract(): Awaitable<void> {
 }
 
 async function console_kernel_calls(): Awaitable<void> {
-    $kernel = new Kernel(() ==> new ConsoleApplication());
+    $artisan = new ConsoleApplication();
+    $kernel = new Kernel(() ==> $artisan);
     $kernel->command('greet NAME', async ($_, $args) ==> {
         invariant($args === vec['Ada'], 'Arguments reach the closure command');
     });
-    $kernel->getArtisan()->interactive('echo TEXT', 1, 1, ($args, $io) ==> {
+    $artisan->interactive('echo TEXT', 1, 1, ($args, $io) ==> {
         return $io->line('said '.$args[0]);
     });
     $greeted = await $kernel->call('greet', vec['Ada']);
@@ -289,8 +290,8 @@ async function console_kernel_calls(): Awaitable<void> {
             $missing === 2 &&
             $kernel->all() ===
                 dict['greet' => 'greet NAME', 'echo' => 'echo TEXT'] &&
-            $kernel->getArtisan()->has('echo') &&
-            !$kernel->getArtisan()->has('missing'),
+            $artisan->has('echo') &&
+            !$artisan->has('missing'),
         'Kernel call runs commands and captures their output',
     );
     $slow = new \HH\Lib\Ref(vec<string>[]);
@@ -319,7 +320,7 @@ async function console_kernel_calls(): Awaitable<void> {
     $replacement = new ConsoleApplication();
     $kernel->setArtisan($replacement);
     invariant(
-        $kernel->getArtisan() === $replacement && $kernel->all() === dict[],
+        $kernel->all() === dict[],
         'setArtisan replaces the console application',
     );
 }

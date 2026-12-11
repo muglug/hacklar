@@ -87,10 +87,6 @@ function container_helpers(): void {
         'getBindings reports whether each binding is shared',
     );
     $container->extend<ContainerTestService>(($service, $_) ==> $service);
-    invariant(
-        C\count($container->getExtenders<ContainerTestService>()) === 1,
-        'getExtenders',
-    );
     $container->bindMethod(
         'ContainerTestValue@label',
         ($instance, $_) ==> 'bound '.($instance as ContainerTestValue)->label(),

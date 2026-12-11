@@ -203,10 +203,6 @@ final class Auth extends Facade {
         return static::manager()->sessionGuard()->getRecallerName();
     }
 
-    public static function getRememberDuration(): int {
-        return static::manager()->sessionGuard()->getRememberDuration();
-    }
-
     public static function getTimebox(): \Illuminate\Support\Timebox {
         return static::manager()->sessionGuard()->getTimebox();
     }

@@ -277,7 +277,8 @@ abstract class AbstractCursorPaginator<TItem>
         return $this;
     }
 
-    public function addQuery(arraykey $key, mixed $value): this {
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    protected function addQuery(arraykey $key, mixed $value): this {
         if ($key !== $this->cursorName) $this->query[$key] = $value;
         return $this;
     }

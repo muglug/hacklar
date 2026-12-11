@@ -3604,9 +3604,7 @@ async function session_guard_parity_contract(Connection $db): Awaitable<void> {
         $guard->getName() ===
             'login_members_'.\sha1(nameof \Illuminate\Auth\SessionGuard) &&
             $guard->getRecallerName() === Hacklar\RememberLogin::COOKIE &&
-            $guard->getRememberDuration() ===
-                Hacklar\RememberLogin::LIFETIME / 60 &&
-            $guard->setRememberDuration(5)->getRememberDuration() === 5,
+            $guard->setRememberDuration(5) === $guard,
         'The guard names its session value, recaller cookie and remember duration',
     );
 

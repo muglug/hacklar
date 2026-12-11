@@ -1297,8 +1297,12 @@ abstract class Builder<TFields>
         return await $this->doesntExist() ? true : $callback();
     }
 
-    public function groupBy<T>(Label<TFields, \Hacklar\Column<T>> $key): this {
-        $this->groups[] = $this->field($key);
+    public function groupBy(
+        Label<TFields, \Hacklar\NamedColumn> ...$groups
+    ): this {
+        foreach ($groups as $group)
+            $this->groups[] =
+                $this->columnSql($this->namedColumn($group)->name());
         return $this;
     }
 

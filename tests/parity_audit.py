@@ -62,6 +62,26 @@ class SourceTest(unittest.TestCase):
         self.assertEqual(method["parameters"][2]["default"], "true")
         self.assertEqual(method["return_type"], "Awaitable<dict<string,T>>")
 
+    def test_a_variadic_inside_a_callback_type_does_not_make_the_parameter_variadic(self):
+        source = """namespace Test;
+          final class A {
+            public function mapSpread<T>((function(mixed...): T) $callback, int ...$rest): void {}
+            public function byRef(array &$values, string &...$more): void {}
+          }
+        """
+        methods = parse(source, "source.hack")["Test\\A"]["methods"]
+        callback, rest = methods["mapSpread"]["parameters"]
+        self.assertFalse(callback["variadic"])
+        self.assertEqual(callback["type"], "(function(mixed...):T)")
+        self.assertEqual(methods["mapSpread"]["required"], 1)
+        self.assertTrue(rest["variadic"])
+        self.assertEqual(rest["type"], "int")
+        values, more = methods["byRef"]["parameters"]
+        self.assertTrue(values["by_reference"])
+        self.assertFalse(values["variadic"])
+        self.assertTrue(more["by_reference"] and more["variadic"])
+        self.assertEqual(more["type"], "string")
+
     def test_grouped_hack_imports_resolve_types_and_trait_origins(self):
         shared = parse(r"""namespace Shared;
             interface Contract {}

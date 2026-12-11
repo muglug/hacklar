@@ -416,9 +416,18 @@ abstract class Model<TFields, TInsert, TUpdate, TModel, TRelations>
         throw new \LogicException('Model does not support instance deletion');
     }
 
-    public async function fresh(): Awaitable<?this> {
+    // Laravel's fresh($with): the model's stored row read again on the write
+    // connection, with the given relations eager loaded; null when the model
+    // was never saved or its row is gone.
+    public async function fresh(
+        \HH\EnumClass\Label<TRelations, \Hacklar\EagerLoad<TModel>> ...$with
+    ): Awaitable<?this> {
         if (!$this->exists) return null;
-        throw new \LogicException('Model does not have a primary key');
+        $row = await $this->readStoredRow($this->newQueryWithoutScopes());
+        if ($row is null) return null;
+        $fresh = await $this->newFromBuilder($row);
+        if (!C\is_empty($with)) await $fresh->load(...$with);
+        return $fresh;
     }
 
     public function hasNamedScope(string $scope): bool {
@@ -708,7 +717,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel, TRelations>
 
     // The key the stored row had when loaded, so a changed key still
     // updates the right row.
-    public function getKeyForSaveQuery(): mixed {
+    protected function getKeyForSaveQuery(): mixed {
         $original = $this->getRawOriginal()[$this->getKeyName()] ?? null;
         $key = $this->getKey();
         // Prefer the typed key while it still matches the driver's raw value.
@@ -717,7 +726,8 @@ abstract class Model<TFields, TInsert, TUpdate, TModel, TRelations>
         return $original;
     }
 
-    public function getKeyForSelectQuery(): mixed {
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function getKeyForSelectQuery(): mixed {
         return $this->getKeyForSaveQuery();
     }
 
@@ -1041,7 +1051,8 @@ abstract class Model<TFields, TInsert, TUpdate, TModel, TRelations>
         $this->setRawAttribute($this->getKeyName(), $id);
     }
 
-    public function isDateAttribute(string $key): bool {
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function isDateAttribute(string $key): bool {
         return \HH\Lib\C\contains($this->getDates(), $key) ||
             $this->isDateCastable($key);
     }

@@ -51,14 +51,29 @@ use type Hacklar\Test\Laravel\TestCase;
  * - Migrate cases (no separate delayed-queue migration script):
  *   testMigrateMoreThan100Jobs.
  */
+// Exposes RedisQueue's protected key and queue-name helpers.
+final class RedisQueueTestQueue extends RedisQueue {
+    public function allQueueNamesPublic(): Awaitable<vec<string>> {
+        return $this->allQueueNames();
+    }
+
+    public function getQueueRedisKeyPublic(?string $queue = null): string {
+        return $this->getQueueRedisKey($queue);
+    }
+
+    public function isClusterConnectionPublic(): bool {
+        return $this->isClusterConnection();
+    }
+}
+
 final class RedisQueueTest extends TestCase {
     private ?Connection $connection = null;
 
-    private function setQueue(): ?RedisQueue {
+    private function setQueue(): ?RedisQueueTestQueue {
         if (\App\setting('TEST_LARAVEL_REDIS', '') !== '1') return null;
         $this->connection =
             \App\redis('laravel-queue-test:'.\bin2hex(\random_bytes(8)).':');
-        return new RedisQueue($this->connection);
+        return new RedisQueueTestQueue($this->connection);
     }
 
     public async function testExpiredJobsArePopped(): Awaitable<void> {
@@ -445,7 +460,7 @@ final class RedisQueueTest extends TestCase {
 
         self::assertSame(
             vec['default', 'emails', 'notifications'],
-            Vec\sort(await $queue->allQueueNames()),
+            Vec\sort(await $queue->allQueueNamesPublic()),
         );
     }
 
@@ -456,11 +471,11 @@ final class RedisQueueTest extends TestCase {
         self::assertSame('{jobs:emails}', $queue->getQueue('emails'));
         self::assertSame(
             ($this->connection as nonnull)->key('{jobs:emails}', 'data'),
-            $queue->getQueueRedisKey('emails'),
+            $queue->getQueueRedisKeyPublic('emails'),
         );
         self::assertSame(
             $this->connection?->isCluster(),
-            $queue->isClusterConnection(),
+            $queue->isClusterConnectionPublic(),
         );
         self::assertSame($this->connection, $queue->getRedis());
         self::assertSame($this->connection, $queue->getConnection());

@@ -32,7 +32,8 @@ type ConnectionExtension = (function(
  * PostgreSQL "::direct" connection, macros and __call forwarding are left
  * out.
  */
-final class DatabaseManager implements ConnectionResolverInterface {
+/* HAKANA_IGNORE[MissingFinalOrAbstract] Not final, as in Laravel; tests extend it to reach parseConnectionName(). */
+class DatabaseManager implements ConnectionResolverInterface {
     private dict<string, \Hacklar\ReadWriteConnection> $connections = dict[];
     private dict<string, vec<\Illuminate\Database\Connection>> $handles =
         dict[];
@@ -156,7 +157,7 @@ final class DatabaseManager implements ConnectionResolverInterface {
     }
 
     // The connection name and its "read" or "write" type, if it has one.
-    public function parseConnectionName(string $name): (string, ?string) {
+    protected function parseConnectionName(string $name): (string, ?string) {
         foreach (vec['::read', '::write', '::direct'] as $suffix) {
             if (Str\ends_with($name, $suffix))
                 return tuple(

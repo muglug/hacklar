@@ -47,11 +47,8 @@ trait FluentAttributes implements InteractsWithData {
         return Dict\merge($this->typedAttributes(), $this->fluentAttributes);
     }
 
-    public function get(?arraykey $key = null, mixed $default = null): mixed {
-        $attributes = $this->getAttributes();
-        return $key is null
-            ? $attributes
-            : DataPath::get($attributes, $key, $default);
+    public function get(arraykey $key, mixed $default = null): mixed {
+        return DataPath::get($this->getAttributes(), $key, $default);
     }
 
     public function set(arraykey $key, mixed $value): this {
@@ -108,7 +105,8 @@ trait FluentAttributes implements InteractsWithData {
         ?arraykey $key = null,
         mixed $default = null,
     ): mixed {
-        return $this->get($key, $default);
+        return
+            $key is null ? $this->getAttributes() : $this->get($key, $default);
     }
 
     public function toArray(): dict<arraykey, mixed> {

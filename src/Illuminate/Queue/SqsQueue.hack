@@ -14,7 +14,8 @@ use type Hacklar\{FailedJob, FailedJobData, Sql, Value};
  * willOverflow are public where Laravel's are protected, since Laravel's
  * tests reach them through the queue's configuration.
  */
-final class SqsQueue extends \Illuminate\Queue\Queue {
+/* HAKANA_IGNORE[MissingFinalOrAbstract] Not final, as in Laravel; tests extend it to reach its protected helpers. */
+class SqsQueue extends \Illuminate\Queue\Queue {
     private string $scope;
     private ?string $resolvedUrl = null;
     public function __construct(
@@ -214,7 +215,7 @@ final class SqsQueue extends \Illuminate\Queue\Queue {
 
     // Determine if the given payload is over SQS's message size, or every
     // payload overflows.
-    public function willOverflow(string $payload): bool {
+    protected function willOverflow(string $payload): bool {
         return $this->alwaysOverflow || Str\length($payload) > 1048576;
     }
 
@@ -269,7 +270,7 @@ final class SqsQueue extends \Illuminate\Queue\Queue {
     }
 
     // Add the given suffix to the queue name, before a FIFO queue's .fifo.
-    public function suffixQueue(string $queue, string $suffix = ''): string {
+    protected function suffixQueue(string $queue, string $suffix = ''): string {
         if (Str\ends_with($queue, '.fifo')) {
             $queue = Str\strip_suffix($queue, '.fifo');
             return Str\strip_suffix($queue, $suffix).$suffix.'.fifo';

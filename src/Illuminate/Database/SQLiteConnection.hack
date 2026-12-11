@@ -11,7 +11,7 @@ final class SQLiteConnection extends Connection {
     }
 
     <<__Override>>
-    public function isUniqueConstraintError(\Exception $exception): bool {
+    protected function isUniqueConstraintError(\Exception $exception): bool {
         return parent::isUniqueConstraintError($exception) ||
             Regex\matches(
                 $exception->getMessage(),

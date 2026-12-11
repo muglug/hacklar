@@ -546,8 +546,7 @@ function route_parameter_helpers(): void {
             $route->getDefaults() === dict['page' => '1', 'format' => 'html'] &&
             $route->named('posts.*', 'users.*') &&
             !$route->named('users.*') &&
-            !$route->isControllerAction() &&
-            $route->getControllerMethod() === 'Closure',
+            !$route->isControllerAction(),
         'Defaults fill parameters the URI left out',
     );
     $route->setParameter('format', null);

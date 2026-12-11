@@ -389,13 +389,6 @@ class DbtTsUserUpdated extends \Illuminate\Database\Eloquent\Model<DbtTsUserUpda
         return $rows[0] ?? null;
     }
 
-    public async function fresh(): Awaitable<?this> {
-        if (!$this->exists) return null;
-        $row = await $this->findStoredRow($this->setKeysForSaveQuery());
-        if ($row is null) return null;
-        return await $this->newFromBuilder($row);
-    }
-
     <<__Override, __NeedsConcrete>>
     public static function query(
         ?Hacklar\Executor $db = null,

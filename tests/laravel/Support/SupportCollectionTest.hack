@@ -116,7 +116,6 @@ use namespace HH\Lib\{Math, Str, Vec};
  *   objects and models are not read through key names.
  * - testPullRemovesItemFromNestedCollection: pull() takes a key, not a dot
  *   path.
- * - testDotWithDepth: dot() takes no depth.
  * - The missing-key cases of testValueWithNegativeValue: value() reads the
  *   first item through its accessor, which cannot tell a missing key.
  * - testReduceSpreadThrowsAnExceptionIfReducerDoesNotReturnAnArray: the
@@ -5797,6 +5796,24 @@ final class SupportCollectionTest extends TestCase {
                 'foo.0' => 'bar',
                 'foo.1' => 'baz',
                 'foo.baz' => 'boom',
+            ],
+            $data->all(),
+        );
+    }
+
+    public function testDotWithDepth(): void {
+        $data = Collection::make(dict[
+            'name' => 'Taylor',
+            'meta' => dict[
+                'foo' => 'bar',
+                'bam' => dict['boom' => 'bip'],
+            ],
+        ])->dot(1);
+        self::assertSame(
+            dict[
+                'name' => 'Taylor',
+                'meta.foo' => 'bar',
+                'meta.bam' => dict['boom' => 'bip'],
             ],
             $data->all(),
         );

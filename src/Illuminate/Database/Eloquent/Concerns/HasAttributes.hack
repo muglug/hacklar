@@ -149,7 +149,8 @@ trait HasAttributes<TFields> {
         return $this->column($key)->read($this->original);
     }
 
-    public function getOriginalWithoutRewindingModel<T>(
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function getOriginalWithoutRewindingModel<T>(
         Label<TFields, \Hacklar\Column<T>> $key,
     ): T {
         return $this->getOriginal($key);
@@ -1406,6 +1407,7 @@ trait HasAttributes<TFields> {
         return vec[$this->getCreatedAtColumn(), $this->getUpdatedAtColumn()];
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     protected function isDateAttribute(string $key): bool {
         return
             C\contains($this->getDates(), $key) || $this->isDateCastable($key);

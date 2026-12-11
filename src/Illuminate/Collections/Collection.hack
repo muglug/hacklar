@@ -801,9 +801,11 @@ class Collection<Tk as arraykey, Tv>
     }
 
     // Keys with dots for nested containers.
-    public function dot(): \Illuminate\Support\Collection<string, mixed> {
+    public function dot(
+        num $depth = \INF,
+    ): \Illuminate\Support\Collection<string, mixed> {
         return new \Illuminate\Support\Collection(
-            self::dotItems($this->items, ''),
+            self::dotItems($this->items, '', $depth),
         );
     }
 
@@ -1544,13 +1546,20 @@ class Collection<Tk as arraykey, Tv>
     private static function dotItems(
         KeyedTraversable<arraykey, mixed> $items,
         string $prefix,
+        num $depth,
     ): dict<string, mixed> {
         $result = dict[];
         foreach ($items as $key => $value) {
             $name = $prefix.(string)$key;
-            if ($value is KeyedContainer<_, _> && !C\is_empty($value)) {
+            if (
+                $value is KeyedContainer<_, _> &&
+                !C\is_empty($value) &&
+                $depth > 0
+            ) {
                 $nested = dict($value);
-                foreach (self::dotItems($nested, $name.'.') as $k => $v)
+                foreach (
+                    self::dotItems($nested, $name.'.', $depth - 1) as $k => $v
+                )
                     $result[$k] = $v;
             } else {
                 $result[$name] = $value;

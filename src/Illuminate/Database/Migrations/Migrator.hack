@@ -95,7 +95,7 @@ final class Migrator {
     }
 
     // The records in $migrations that have not run, in manifest order.
-    public async function pendingMigrations(
+    protected async function pendingMigrations(
         vec<\HackCompat\Migration> $migrations,
     ): Awaitable<vec<\HackCompat\Migration>> {
         $ran = keyset(await $this->getRan());
@@ -379,7 +379,7 @@ final class Migrator {
 
     // The statements the migration's $method would run, without running
     // them.
-    public function getQueries(
+    protected function getQueries(
         \HackCompat\Migration $migration,
         string $method,
     ): Awaitable<vec<\Illuminate\Database\QueryLogEntry>> {

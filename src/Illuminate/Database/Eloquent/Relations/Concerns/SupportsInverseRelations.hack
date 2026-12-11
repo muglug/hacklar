@@ -66,9 +66,11 @@ trait SupportsInverseRelations<
     /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     protected function applyInverseRelationToCollection(
         vec<TModel> $models,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        ?TParent $parent = null,
     ): vec<TModel> {
         foreach ($models as $model)
-            $this->applyInverseRelationToModel($model);
+            $this->applyInverseRelationToModel($model, $parent);
         return $models;
     }
 

@@ -1079,7 +1079,9 @@ class Container implements \Illuminate\Contracts\Container\Container {
         return $bindings;
     }
 
-    public function getExtenders<reify T as nonnull>(): vec<ServiceExtender> {
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function getExtenders<reify T as nonnull>(
+    ): vec<ServiceExtender> {
         return $this->extenders[(string)$this->getAlias<T>()] ?? vec[];
     }
 

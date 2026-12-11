@@ -72,10 +72,6 @@ final class Artisan extends Facade {
         return static::getFacadeRoot()->commandStartedAt();
     }
 
-    public static function getArtisan(): \Illuminate\Console\Application {
-        return static::getFacadeRoot()->getArtisan();
-    }
-
     public static function handle(
         vec<string> $input,
         ?\Illuminate\Console\OutputStyle $output = null,

@@ -413,11 +413,6 @@ final class App extends Facade {
         return static::getFacadeRoot()->getDeferredServices();
     }
 
-    public static function getExtenders<reify T as nonnull>(
-    ): vec<\Illuminate\Container\ServiceExtender> {
-        return static::getFacadeRoot()->getExtenders<T>();
-    }
-
     public static function getFallbackLocale(): string {
         return static::getFacadeRoot()->getFallbackLocale();
     }

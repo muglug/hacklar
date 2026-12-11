@@ -247,7 +247,8 @@ final class MorphTo<
     // Laravel's gatherKeysByType: the foreign keys of the eager models of
     // one morph type.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function gatherKeysByType(string $type): vec<arraykey> {
+    /* HAKANA_IGNORE[UnusedPrivateMethod] Laravel API. */
+    protected function gatherKeysByType(string $type): vec<arraykey> {
         return Vec\keys(
             $this->dictionary[$this->getDictionaryKey($type)] ?? dict[],
         );
@@ -256,7 +257,8 @@ final class MorphTo<
     // Laravel's getEagerModelKeys: the distinct foreign keys of the models,
     // sorted.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function getEagerModelKeys(vec<TModel> $models): vec<TKey> {
+    /* HAKANA_IGNORE[UnusedPrivateMethod] Laravel API. */
+    protected function getEagerModelKeys(vec<TModel> $models): vec<TKey> {
         $keys = vec[];
         foreach ($models as $model) {
             $key = $this->getForeignKeyFrom($model);
@@ -268,7 +270,8 @@ final class MorphTo<
     // Laravel's getResultsByType: the targets of the eager models of one
     // morph type, through the generated per-type lookup.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public async function getResultsByType(
+    /* HAKANA_IGNORE[UnusedPrivateMethod] Laravel API. */
+    protected async function getResultsByType(
         string $type,
     ): Awaitable<vec<TTarget>> {
         $models = vec[];
@@ -292,7 +295,8 @@ final class MorphTo<
 
     // The target's owner key value.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function getRelatedKeyFrom(?TTarget $model): ?TKey {
+    /* HAKANA_IGNORE[UnusedPrivateMethod] Laravel API. */
+    protected function getRelatedKeyFrom(?TTarget $model): ?TKey {
         list($_type, $key) = ($this->keysOf)($model);
         return $key;
     }
@@ -300,7 +304,7 @@ final class MorphTo<
     // Laravel's compareKeys: empty keys never match; integer keys compare
     // as integers.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function compareKeys(mixed $parentKey, mixed $relatedKey): bool {
+    protected function compareKeys(mixed $parentKey, mixed $relatedKey): bool {
         if (
             $parentKey is null ||
             $relatedKey is null ||

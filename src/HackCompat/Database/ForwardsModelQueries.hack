@@ -649,10 +649,10 @@ trait ForwardsModelQueries<TFields, TModel, TRelations, TInsert, TUpdate> {
     }
 
     <<__NeedsConcrete>>
-    public static function groupBy<T>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+    public static function groupBy(
+        \HH\EnumClass\Label<TFields, \Hacklar\NamedColumn> ...$groups
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel, TRelations> {
-        return static::forwardedQuery()->groupBy<T>($key);
+        return static::forwardedQuery()->groupBy(...$groups);
     }
 
     <<__NeedsConcrete>>

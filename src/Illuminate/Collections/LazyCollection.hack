@@ -920,8 +920,8 @@ final class LazyCollection<Tk as arraykey, Tv>
 
     // Keys with dots for nested containers.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function dot(): LazyCollection<string, mixed> {
-        return self::passthru(() ==> $this->collect()->dot());
+    public function dot(num $depth = \INF): LazyCollection<string, mixed> {
+        return self::passthru(() ==> $this->collect()->dot($depth));
     }
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
