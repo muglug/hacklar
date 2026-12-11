@@ -109,7 +109,7 @@ async function vite_assets_tests(): Awaitable<void> {
         $named = (new \Illuminate\Foundation\Vite($root))
             ->useManifestFilename('custom.json')
             ->useHotFile($hot);
-        $beforeHot = $named->url('resources/js/app.tsx');
+        $beforeHot = $named->asset('resources/js/app.tsx');
         $wasHot = $named->isRunningHot();
         \file_put_contents($hot, 'http://localhost:5173');
         invariant(
@@ -159,7 +159,7 @@ async function vite_assets_tests(): Awaitable<void> {
             'Manifest dependencies, deduplication, nonces and integrity',
         );
         invariant(
-            $vite->url('resources/images/Wallpaper café.svg') ===
+            $vite->asset('resources/images/Wallpaper café.svg') ===
                 '/build/assets/Wallpaper%20caf%C3%A9.svg',
             'Static asset URLs encode individual path segments',
         );
@@ -215,7 +215,7 @@ async function vite_assets_tests(): Awaitable<void> {
         $flat = await vite_markup($updated);
         invariant(
             $updated['version'] === \hash('sha256', $flatManifest) &&
-                $vite->url('resources/js/app.tsx') ===
+                $vite->asset('resources/js/app.tsx') ===
                     '/build/app-updated.js' &&
                 Str\contains($flat, '/build/app-updated.js'),
             'Flat manifest takes precedence and an existing instance sees a new build',

@@ -814,14 +814,6 @@ class Vite {
         return $values;
     }
 
-    public function url(string $source): string {
-        invariant(self::relativePath($source), 'Invalid Vite source path');
-        if ($this->isRunningHot())
-            return $this->developmentOrigin.'/'.self::encodePath($source);
-        return
-            $this->publicUrl(self::chunk($this->manifest(), $source)['file']);
-    }
-
     public function serve(string $path): \Illuminate\Http\Response {
         if (!self::isAssetPath($path))
             throw new \Hacklar\HttpError(404, 'Asset not found');
@@ -857,7 +849,8 @@ class Vite {
             />,
         ];
         foreach (keyset($entries) as $entry) {
-            $url = $this->url($entry);
+            invariant(self::relativePath($entry), 'Invalid Vite source path');
+            $url = $this->developmentOrigin.'/'.self::encodePath($entry);
             $tags[] = $this->isCssPath($entry)
                 ? <link rel="stylesheet" href={$url} nonce={$nonce} />
                 : <script type="module" src={$url} nonce={$nonce} />;

@@ -183,7 +183,7 @@ final class Worker {
         ?(function(): void) $interrupt = null,
     ): Awaitable<int> {
         $options = clone $options;
-        $options->validateAttemptDefaults();
+        self::validateAttemptDefaults($options);
         $sleepMillis = self::milliseconds($options->sleep);
         $restMillis = self::milliseconds($options->rest);
         invariant(
@@ -375,7 +375,7 @@ final class Worker {
         ?(function(int): Awaitable<void>) $pause = null,
     ): Awaitable<void> {
         $options = clone $options;
-        $options->validateAttemptDefaults();
+        self::validateAttemptDefaults($options);
         $seconds = $options->sleep;
         $running ??= () ==> true;
         if (!$running()) return;
@@ -1358,5 +1358,23 @@ final class Worker {
     // Get the peak memory usage of the process, in megabytes.
     protected function peakMemoryUsage(): float {
         return (float)\memory_get_peak_usage(true) / 1048576.0;
+    }
+
+    // Rejects negative or out-of-range timeout, tries and backoff values.
+    private static function validateAttemptDefaults(
+        WorkerOptions $options,
+    ): void {
+        $timeout = $options->timeout;
+        $tries = $options->maxTries;
+        invariant(
+            ($timeout is null || ($timeout >= 0 && $timeout <= 2147483647)) &&
+                ($tries is null || ($tries >= 0 && $tries <= 2147483647)),
+            'Invalid worker attempt defaults',
+        );
+        foreach ($options->backoff as $seconds)
+            invariant(
+                $seconds >= 0 && $seconds <= 2147483647,
+                'Invalid worker backoff delay',
+            );
     }
 }

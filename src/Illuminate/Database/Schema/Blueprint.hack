@@ -1325,10 +1325,6 @@ final class Blueprint {
         return $this->prefix;
     }
 
-    public function getGrammar(): Grammars\Grammar {
-        return $this->grammar;
-    }
-
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function getColumns(): vec<ColumnDefinition> {
         return $this->columns;

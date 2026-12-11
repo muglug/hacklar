@@ -607,10 +607,6 @@ final class Request extends Facade {
         return static::getFacadeRoot()->isAttemptingPrecognition();
     }
 
-    public static function isForm(): bool {
-        return static::getFacadeRoot()->isForm();
-    }
-
     public static function isJson(): bool {
         return static::getFacadeRoot()->isJson();
     }

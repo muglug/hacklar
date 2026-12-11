@@ -994,10 +994,8 @@ async function resource_route_constraints(): Awaitable<void> {
             ->whereUlid('ulid');
         $router->named(Method::GET, 'override', '/override/{code}', $render)
             ->whereAlpha('code');
-        $router->whereRouteParameter(
-            'override',
-            'code',
-            $code ==> $code === '7',
+        ($router->getRoutes()->getByName('override') as nonnull)->where(
+            dict['code' => $code ==> $code === '7'],
         );
         $router
             ->fallback(resource_route_action('fallback', 'fallbackPlaceholder'))
@@ -1619,11 +1617,7 @@ async function resource_route_tests(): Awaitable<void> {
                         }],
                     ),
                 );
-                $group->whereRouteParameter(
-                    'v2.members.replace',
-                    'member_key',
-                    $value ==> $value === 'desk 1',
-                );
+                ($group->getRoutes()->getByName('v2.members.replace') as nonnull)->where(dict['member_key' => $value ==> $value === 'desk 1']);
                 invariant(
                     Vec\map($resource, $route ==> $route->getName()) ===
                         vec[

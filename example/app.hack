@@ -762,7 +762,10 @@ function application(
     $builder->withMiddleware(async ($request, $next) ==> {
         if (
             \HH\Lib\Str\starts_with($request->path, '/account/') &&
-            ($request->method === 'GET' || $request->isForm())
+            (
+                $request->method === 'GET' ||
+                $request->getContentTypeFormat() === 'form'
+            )
         ) return await $sessions->handle($request, $next);
         if (
             $request->method === 'GET' &&

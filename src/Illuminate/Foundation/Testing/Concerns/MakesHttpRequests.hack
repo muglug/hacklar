@@ -107,21 +107,50 @@ trait MakesHttpRequests {
         return $this;
     }
 
-    // Disable middleware for the test.
+    // Disable middleware for the test: all of it, or only the given
+    // entries. Middleware are typed entries rather than container-built
+    // classes, so the given closures, terminable middleware (matched by
+    // class) and alias references are dropped from the global and route
+    // middleware in place of Laravel's pass-through bindings.
     /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
-    public function withoutMiddleware(): this {
-        $this->app()
-            ->instance<\HackCompat\Foundation\MiddlewareDisabled>(
+    public function withoutMiddleware(
+        ?\Illuminate\Routing\RouteMiddlewareList $middleware = null,
+    ): this {
+        $app = $this->app();
+        if ($middleware is null) {
+            $app->instance<\HackCompat\Foundation\MiddlewareDisabled>(
                 new \HackCompat\Foundation\MiddlewareDisabled(),
             );
+            return $this;
+        }
+        $disabled = $app->bound<\HackCompat\Foundation\DisabledMiddleware>()
+            ? $app->get<\HackCompat\Foundation\DisabledMiddleware>()
+            : new \HackCompat\Foundation\DisabledMiddleware(vec[]);
+        $app->instance<\HackCompat\Foundation\DisabledMiddleware>(
+            $disabled->with(
+                $middleware is vec<_> ? $middleware : vec[$middleware],
+            ),
+        );
         return $this;
     }
 
-    // Enable the given middleware for the test.
+    // Enable middleware for the test: all of it, or the given entries.
     /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
-    public function withMiddleware(): this {
-        $this->app()
-            ->forgetInstance<\HackCompat\Foundation\MiddlewareDisabled>();
+    public function withMiddleware(
+        ?\Illuminate\Routing\RouteMiddlewareList $middleware = null,
+    ): this {
+        $app = $this->app();
+        if ($middleware is null) {
+            $app->forgetInstance<\HackCompat\Foundation\MiddlewareDisabled>();
+            return $this;
+        }
+        if ($app->bound<\HackCompat\Foundation\DisabledMiddleware>())
+            $app->instance<\HackCompat\Foundation\DisabledMiddleware>(
+                $app->get<\HackCompat\Foundation\DisabledMiddleware>()
+                    ->without(
+                        $middleware is vec<_> ? $middleware : vec[$middleware],
+                    ),
+            );
         return $this;
     }
 

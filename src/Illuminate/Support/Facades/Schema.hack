@@ -18,7 +18,7 @@ final class Schema extends Facade {
     <<__Override>>
     public static function getFacadeRoot(
     ): \Illuminate\Database\Schema\Builder {
-        return static::connection();
+        return static::connection(null);
     }
 
     public static function swap(
@@ -36,12 +36,18 @@ final class Schema extends Facade {
         static::whenResolved<\Illuminate\Database\Schema\Builder>($callback);
     }
 
-    // Laravel's connection($name) for the container's connection: the
-    // database manager's named connections are not Illuminate connections
-    // yet, so there is no name to pick.
-    public static function connection(): \Illuminate\Database\Schema\Builder {
-        return static::facadeApplication()
-            ->make<\Illuminate\Database\Connection>()
+    // A schema builder for the named connection, resolved through the
+    // database manager (its primary), or for the default connection.
+    public static function connection(
+        ?string $name,
+    ): \Illuminate\Database\Schema\Builder {
+        $app = static::facadeApplication();
+        if ($name is null)
+            return $app->make<\Illuminate\Database\Connection>()
+                ->getSchemaBuilder();
+        return $app->make<\Illuminate\Database\DatabaseManager>()
+            ->connection($name)
+            ->writer()
             ->getSchemaBuilder();
     }
 

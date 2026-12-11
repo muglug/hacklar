@@ -18,8 +18,10 @@ final class Factory {
     public function ask(
         string $question,
         ?string $default = null,
+        bool $multiline = false,
     ): Awaitable<string> {
-        return (new Ask($this->output))->render($question, $default);
+        return
+            (new Ask($this->output))->render($question, $default, $multiline);
     }
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */

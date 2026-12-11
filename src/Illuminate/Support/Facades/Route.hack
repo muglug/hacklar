@@ -764,18 +764,6 @@ final class Route extends Facade {
         return static::getFacadeRoot()->whereNumber($parameters);
     }
 
-    public static function whereRouteParameter(
-        string $route,
-        string $parameter,
-        (function(string): bool) $allows,
-    ): void {
-        static::getFacadeRoot()->whereRouteParameter(
-            $route,
-            $parameter,
-            $allows,
-        );
-    }
-
     public static function whereUlid(
         \Illuminate\Routing\RouteConstraintParameters $parameters,
     ): \Illuminate\Routing\RouteRegistrar {
