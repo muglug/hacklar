@@ -30,8 +30,9 @@ use type Illuminate\Database\Eloquent\Factories\{Factory, Sequence};
  *   factories name their model; there is no name guessing.
  * - test_dynamic_has_and_for_methods, test_dynamic_has_methods_*,
  *   test_can_be_macroable and the trashed() state cases: magic methods.
- * - test_factory_can_insert*: insert() is not ported; generated models
- *   have typed insertMany().
+ * - test_factory_can_insert's upper_case_name accessor, and
+ *   test_factory_can_insert_with_hidden and _with_array_casts: the fixture
+ *   models have no hidden or array-cast columns or appended accessors.
  * - test_belongs_to_many_relationship_with_pivot_json_column/_arrays and
  *   test_relation_can_be_loaded_before_model_is_created: pivot casts and
  *   touching owners are not factory concerns here.
@@ -414,6 +415,29 @@ final class DatabaseEloquentFactoryTest extends TestCase {
         $db = await eloquent_database();
         await RelPostFactory::new()->recycle(vec[])->createOne();
         self::assertSame(1, await Models\RelUser::query($db)->count());
+    }
+
+    public async function test_factory_can_insert(): Awaitable<void> {
+        $db = await eloquent_database();
+        $users = await RelUserFactory::times(2)->create();
+        await RelPostFactory::times(5)
+            ->recycle($users)
+            ->state(dict['title' => 'hello'])
+            ->insert();
+        $posts =
+            await Models\RelPost::query($db)->where(#title, 'hello')->get();
+        self::assertCount(5, $posts);
+        $ids = Vec\map($users->all(), $user ==> $user->id);
+        foreach ($posts as $post)
+            self::assertContains($post->user_id, $ids);
+        self::assertSame(2, await Models\RelUser::query($db)->count());
+    }
+
+    public async function test_factory_can_insert_zero_models(
+    ): Awaitable<void> {
+        $db = await eloquent_database();
+        await RelPostFactory::new()->count(0)->insert();
+        self::assertSame(0, await Models\RelPost::query($db)->count());
     }
 
     public async function test_can_disable_relationships(): Awaitable<void> {

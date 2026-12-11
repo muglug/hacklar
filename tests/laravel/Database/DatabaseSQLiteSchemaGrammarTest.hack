@@ -43,6 +43,26 @@ final class DatabaseSQLiteSchemaGrammarTest extends TestCase {
         );
     }
 
+    // Added: the table listing for SQLite before 3.37.
+    public function testCompileLegacyTables(): void {
+        self::assertSame(
+            "select name, 'main' as schema from \"main\".sqlite_master where type = 'table' and name not like 'sqlite\\_%' escape '\\' order by name",
+            Str\replace(
+                self::grammar()->compileLegacyTables('main')->text(),
+                '`',
+                '"',
+            ),
+        );
+        self::assertSame(
+            "select m.tbl_name as name, 'main' as schema, sum(s.pgsize) as size from \"main\".sqlite_master as m join dbstat('main') as s on s.name = m.name where m.type in ('table', 'index') and m.tbl_name not like 'sqlite\\_%' escape '\\' group by m.tbl_name order by m.tbl_name",
+            Str\replace(
+                self::grammar()->compileLegacyTables('main', true)->text(),
+                '`',
+                '"',
+            ),
+        );
+    }
+
     public function testBasicCreateTable(): void {
         $blueprint = new Blueprint(self::grammar(), 'users');
         $blueprint->create();

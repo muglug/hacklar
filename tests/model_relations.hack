@@ -45,6 +45,51 @@ async function model_relationship_tests(): Awaitable<void> {
             $db,
         );
 
+        // Child route binding resolves through the relation's query.
+        invariant(
+            (await $owner->resolveChildRouteBinding($owner->posts(), '1', null))
+                ?->id ===
+                1,
+            'A child route value binds the related model by its route key',
+        );
+        invariant(
+            (await $owner->resolveChildRouteBinding($owner->posts(), 2, null))
+                is null,
+            'Another parent\'s model is not bound as a child',
+        );
+        invariant(
+            (
+                await $owner->resolveChildRouteBinding(
+                    $owner->posts(),
+                    'First',
+                    'title',
+                )
+            )?->id ===
+                1,
+            'A child route value binds by the given field',
+        );
+        invariant(
+            (
+                await $owner->resolveSoftDeletableChildRouteBinding(
+                    $owner->posts(),
+                    1,
+                    null,
+                )
+            )?->id ===
+                1,
+            'The soft-deletable child binding also binds',
+        );
+        invariant(
+            (
+                await $owner->resolveChildRouteBinding(
+                    $owner->posts(),
+                    vec[1],
+                    null,
+                )
+            ) is null,
+            'A value that is not a scalar binds nothing',
+        );
+
         invariant(
             !$post->relationLoaded(#author),
             'A new instance has an empty cache',

@@ -2105,6 +2105,101 @@ abstract class Model<TFields, TInsert, TUpdate, TModel, TRelations>
         );
     }
 
+    // Laravel's resolveChildRouteBinding: the related model of one of this
+    // model's relations whose route key, or the given column, holds the
+    // value. Laravel names the relation by a string it calls as a method;
+    // here the caller passes the relation itself ($user->posts()).
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function resolveChildRouteBinding<
+        TRelatedFields,
+        TRelated,
+        TRelatedRelations,
+        TParent,
+        TRelatedQuery as Builder<TRelatedFields, TRelated, TRelatedRelations>,
+        TResult,
+    >(
+        Relations\Relation<
+            TRelatedFields,
+            TRelated,
+            TRelatedRelations,
+            TParent,
+            TRelatedQuery,
+            TResult,
+        > $childType,
+        mixed $value,
+        ?string $field,
+    ): Awaitable<?TRelated> {
+        return $this->resolveChildRouteBindingQuery($childType, $value, $field)
+            ->first();
+    }
+
+    // resolveChildRouteBinding() that also matches soft-deleted models.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function resolveSoftDeletableChildRouteBinding<
+        TRelatedFields,
+        TRelated,
+        TRelatedRelations,
+        TParent,
+        TRelatedQuery as Builder<TRelatedFields, TRelated, TRelatedRelations>,
+        TResult,
+    >(
+        Relations\Relation<
+            TRelatedFields,
+            TRelated,
+            TRelatedRelations,
+            TParent,
+            TRelatedQuery,
+            TResult,
+        > $childType,
+        mixed $value,
+        ?string $field,
+    ): Awaitable<?TRelated> {
+        return $this->resolveChildRouteBindingQuery($childType, $value, $field)
+            ->withoutGlobalScope(nameof SoftDeletingScope)
+            ->first();
+    }
+
+    // The relation's query constrained to the route key of the related
+    // model, or the given column; qualified with the related table for
+    // relations that join another table, as Laravel does.
+    protected function resolveChildRouteBindingQuery<
+        TRelatedFields,
+        TRelated,
+        TRelatedRelations,
+        TParent,
+        TRelatedQuery as Builder<TRelatedFields, TRelated, TRelatedRelations>,
+        TResult,
+    >(
+        Relations\Relation<
+            TRelatedFields,
+            TRelated,
+            TRelatedRelations,
+            TParent,
+            TRelatedQuery,
+            TResult,
+        > $childType,
+        mixed $value,
+        ?string $field,
+    ): TRelatedQuery {
+        $related = $childType->getRelated();
+        invariant(
+            $related is Model<_, _, _, _, _>,
+            'Expected a related Eloquent model',
+        );
+        $field ??= $related->getRouteKeyName();
+        if (
+            $childType is Relations\HasOneOrManyThrough<_, _, _, _, _, _, _> ||
+            $childType is Relations\BelongsToMany<_, _, _, _, _, _, _>
+        )
+            $field = $related->getTable().'.'.$field;
+        $query = $childType->getQuery()->clone();
+        if (!($value is int || $value is float || $value is string))
+            return $query->whereRaw(\Hacklar\Sql::raw('1 = 0'));
+        return $query->whereRaw(
+            \Hacklar\Sql::compare($field, \Hacklar\Comparison::EQ, $value),
+        );
+    }
+
     // Laravel's resolveSoftDeletableRouteBinding: route binding that also
     // matches soft-deleted models.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
@@ -2119,12 +2214,6 @@ abstract class Model<TFields, TInsert, TUpdate, TModel, TRelations>
                 $field,
             )
             ->first();
-    }
-
-    // The morph map alias of the class, or its name.
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function getMorphClass(): string {
-        return Relations\Relation::getMorphAlias(static::class);
     }
 
     public function getQueueableId(): mixed {
