@@ -15,6 +15,7 @@ final class QueuedCommand
         \Illuminate\Contracts\Queue\ShouldQueue,
         \HackCompat\Queue\Codable {
     use \Illuminate\Bus\Queueable;
+    use \Illuminate\Foundation\Bus\Dispatchable;
     use \HackCompat\Queue\Codecs\Illuminate\Foundation\Console\QueuedCommandCodec;
 
     // The job name the command is queued under.

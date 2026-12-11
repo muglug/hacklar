@@ -196,6 +196,12 @@ final class RouteRegistrar {
         return $this->registerRoute(\Hacklar\Method::DELETE, $uri, $action);
     }
 
+    // Register a new QUERY route with the router.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    public function query(string $uri, RouteHandlerInput $action): Route {
+        return $this->registerRoute(\Hacklar\Method::QUERY, $uri, $action);
+    }
+
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function options(string $uri, RouteHandlerInput $action): Route {
         return $this->registerRoute(\Hacklar\Method::OPTIONS, $uri, $action);

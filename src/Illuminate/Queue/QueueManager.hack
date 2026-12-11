@@ -37,6 +37,7 @@ final class QueueManager
         \Illuminate\Contracts\Queue\Factory,
         \Illuminate\Contracts\Queue\Monitor {
     use \Illuminate\Support\InteractsWithTime;
+    use \Illuminate\Support\Queue\Concerns\ResolvesQueueRoutes;
     private ?QueuePauseState $pauseState = null;
     private ?Dispatcher<QueuePauseEvent> $pauseEvents = null;
     private ?Dispatcher<WorkerEvent> $workerEvents = null;

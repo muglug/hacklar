@@ -10,11 +10,12 @@ use type Hacklar\{EncryptionConfig, OptionType};
  * Laravel's key:generate. Configuration is read from the environment, so
  * the current key is APP_KEY and the cipher is the configured encryption
  * cipher; after writing the .env file the command updates the process
- * environment, where Laravel sets config('app.key'). Laravel's
- * Prohibitable is not ported.
+ * environment, where Laravel sets config('app.key'). A prohibited
+ * command warns and does nothing, as Laravel's returns.
  */
 final class KeyGenerateCommand extends \Illuminate\Console\Command {
     use \Illuminate\Console\ConfirmableTrait;
+    use \Illuminate\Console\Prohibitable;
 
     public function __construct(private Application $laravel) {}
 
@@ -36,6 +37,7 @@ final class KeyGenerateCommand extends \Illuminate\Console\Command {
     // Execute the console command.
     public async function handle(CommandInput $input): Awaitable<void> {
         $this->setInput($input);
+        if (await $this->isProhibited()) return;
         $key = $this->generateRandomKey();
 
         if ($this->option('show') is nonnull) {

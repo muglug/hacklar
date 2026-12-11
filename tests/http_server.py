@@ -160,7 +160,7 @@ with tempfile.TemporaryDirectory() as directory:
                LOG_DIRECTORY=str(Path(directory) / "logs"))
     artisan("migrate:install")
     assert re.search(rb"012_form_flash \.+ Pending", artisan("migrate:status"))
-    artisan("migrate")
+    artisan("migrate", "--force")
     assert re.search(rb"012_form_flash \.+ \[1\] Ran", artisan("migrate:status"))
     log = next((Path(directory) / "logs").glob("laravel-*.log")).read_text()
     assert 'level=info message="Command completed"' in log and '"command":"migrate"' in log

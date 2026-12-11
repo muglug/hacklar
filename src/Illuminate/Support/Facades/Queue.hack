@@ -354,6 +354,30 @@ final class Queue extends Facade {
         return static::getFacadeRoot()->queueRoutes();
     }
 
+    public static function resolveConnectionFromQueueRoute(
+        \Hacklar\QueuedCommand $queueable,
+    ): ?string {
+        $fake =
+            static::resolvedFake<\Illuminate\Support\Testing\Fakes\QueueFake>();
+        if ($fake is nonnull) {
+            return $fake->resolveConnectionFromQueueRoute($queueable);
+        }
+        return static::getFacadeRoot()->resolveConnectionFromQueueRoute(
+            $queueable,
+        );
+    }
+
+    public static function resolveQueueFromQueueRoute(
+        \Hacklar\QueuedCommand $queueable,
+    ): ?string {
+        $fake =
+            static::resolvedFake<\Illuminate\Support\Testing\Fakes\QueueFake>();
+        if ($fake is nonnull) {
+            return $fake->resolveQueueFromQueueRoute($queueable);
+        }
+        return static::getFacadeRoot()->resolveQueueFromQueueRoute($queueable);
+    }
+
     public static function resume(
         string $connection,
         string $queue,
@@ -823,22 +847,6 @@ final class Queue extends Facade {
         return static::fakeInstance<
             \Illuminate\Support\Testing\Fakes\QueueFake,
         >()->reservedSize($queue);
-    }
-
-    public static function resolveConnectionFromQueueRoute(
-        \Hacklar\QueuedCommand $queueable,
-    ): ?string {
-        return static::fakeInstance<
-            \Illuminate\Support\Testing\Fakes\QueueFake,
-        >()->resolveConnectionFromQueueRoute($queueable);
-    }
-
-    public static function resolveQueueFromQueueRoute(
-        \Hacklar\QueuedCommand $queueable,
-    ): ?string {
-        return static::fakeInstance<
-            \Illuminate\Support\Testing\Fakes\QueueFake,
-        >()->resolveQueueFromQueueRoute($queueable);
     }
 
     public static function serializeAndRestore(

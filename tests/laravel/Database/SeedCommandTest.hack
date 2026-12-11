@@ -52,8 +52,11 @@ final class UserWithoutModelEventsSeeder extends Seeder {
  * seeder's writes are rolled back instead. Muted model events are checked
  * through the model event context, as there is no NullDispatcher swap.
  *
- * Left out:
- * - testProhibitable: Laravel's Prohibitable trait is not ported.
+ * testProhibitable runs the prohibited command and checks its status and
+ * that no seeder ran, where Laravel calls handle() on a container double.
+ * A Hack case covers the production confirmation (ConfirmableTrait): the
+ * scripted console is not interactive, so the question takes its default
+ * and the command is cancelled unless --force is given.
  */
 final class SeedCommandTest extends TestCase {
     private static function artisan(
@@ -61,7 +64,9 @@ final class SeedCommandTest extends TestCase {
         dict<string, (function(): Seeder)> $seeders,
     ): Artisan {
         $artisan = new Artisan();
-        (new SeedCommand($seeders, $db))->register($artisan);
+        with_testing_laravel(new SeedCommand($seeders, $db))->register(
+            $artisan,
+        );
         return $artisan;
     }
 
@@ -141,6 +146,54 @@ final class SeedCommandTest extends TestCase {
             () ==> run_artisan(self::artisan($db, dict[]), vec['db:seed']),
             'Target class [DatabaseSeeder] does not exist.',
         );
+    }
+
+    public async function testProhibitable(): Awaitable<void> {
+        $db = await SQLiteConnector::open(':memory:');
+        $seeder = new SeedCommandTestSeeder();
+        SeedCommand::prohibit();
+        try {
+            list($code, $output) = await run_artisan(
+                self::artisan($db, dict['DatabaseSeeder' => () ==> $seeder]),
+                vec['db:seed', '--force'],
+            );
+        } finally {
+            SeedCommand::prohibit(false);
+        }
+        self::assertSame(1, $code);
+        self::assertSame(0, $seeder->runs);
+        self::assertStringContainsString(
+            'This command is prohibited from running in this environment.',
+            $output,
+        );
+    }
+
+    // Added: in production the command asks first; --force skips it.
+    public async function testProductionRequiresConfirmation(
+    ): Awaitable<void> {
+        $db = await SQLiteConnector::open(':memory:');
+        $seeder = new SeedCommandTestSeeder();
+        $production = (): Artisan ==> {
+            $artisan = new Artisan();
+            $command =
+                new SeedCommand(dict['DatabaseSeeder' => () ==> $seeder], $db);
+            $app = testing_laravel();
+            $app->detectEnvironment(() ==> 'production');
+            $command->setLaravel($app);
+            $command->register($artisan);
+            return $artisan;
+        };
+
+        list($code, $output) = await run_artisan($production(), vec['db:seed']);
+        self::assertSame(1, $code);
+        self::assertSame(0, $seeder->runs);
+        self::assertStringContainsString('APPLICATION IN PRODUCTION.', $output);
+        self::assertStringContainsString('Command cancelled.', $output);
+
+        list($code, $_) =
+            await run_artisan($production(), vec['db:seed', '--force']);
+        self::assertSame(0, $code);
+        self::assertSame(1, $seeder->runs);
     }
 }
 

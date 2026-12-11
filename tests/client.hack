@@ -596,9 +596,12 @@ async function feature_client_tests(): Awaitable<void> {
             );
         }
         $console = \App\commands($client->db);
-        invariant(await $console->run(vec['db:seed']) === 0, 'Seed database');
         invariant(
-            await $console->run(vec['db:seed', 'users']) === 0,
+            await $console->run(vec['db:seed', '--force']) === 0,
+            'Seed database',
+        );
+        invariant(
+            await $console->run(vec['db:seed', 'users', '--force']) === 0,
             'Repeat named seeder',
         );
         await $client->assertDatabaseHas(

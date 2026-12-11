@@ -17,7 +17,7 @@ hhbc:
 	"$(HHVM_BIN)" --hphp --input-dir . --output-dir build --dir third-party/xhp-lib/src --dir src --dir packages/hacklar-extensions/src --dir generated --dir example --dir tests --inputs artisan.hack
 
 migrate: hhbc
-	"$(HHVM_BIN)" $(HHBC_FLAGS) artisan.hack migrate
+	"$(HHVM_BIN)" $(HHBC_FLAGS) artisan.hack migrate --force
 
 serve: hhbc
 	$(MAKE) serve-built

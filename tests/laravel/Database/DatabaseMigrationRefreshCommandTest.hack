@@ -11,11 +11,9 @@ use type Illuminate\Database\Migrations\DatabaseMigrationRepository;
  * migrate:refresh calls the registered migrate:reset or migrate:rollback
  * and migrate commands, so the tests run it on a real in-memory database
  * and check the ledger it leaves, instead of checking the commands a
- * double application receives.
- *
- * Left out:
- * - testRefreshCommandExitsWhenProhibited: Laravel's Prohibitable trait is
- *   not ported.
+ * double application receives. testRefreshCommandExitsWhenProhibited
+ * checks that the ledger is untouched, where Laravel checks that no
+ * command was called.
  */
 final class DatabaseMigrationRefreshCommandTest extends TestCase {
     public async function testRefreshCommandCallsCommandsWithProperArguments(
@@ -54,6 +52,30 @@ final class DatabaseMigrationRefreshCommandTest extends TestCase {
         );
         self::assertTrue(
             await $db->getSchemaBuilder()->hasTable('password_resets'),
+        );
+    }
+
+    public async function testRefreshCommandExitsWhenProhibited(
+    ): Awaitable<void> {
+        $db = await SQLiteConnector::open(':memory:');
+        $artisan = migration_artisan($db, migrations_one());
+        await run_artisan($artisan, vec['migrate', '--step']);
+        \Illuminate\Database\Console\Migrations\RefreshCommand::prohibit();
+        try {
+            list($code, $_) =
+                await run_artisan($artisan, vec['migrate:refresh']);
+        } finally {
+            \Illuminate\Database\Console\Migrations\RefreshCommand::prohibit(
+                false,
+            );
+        }
+        self::assertSame(1, $code);
+        self::assertSame(
+            dict[
+                '2016_01_01_000000_create_users_table' => 1,
+                '2016_01_01_100000_create_password_resets_table' => 2,
+            ],
+            await (new DatabaseMigrationRepository($db))->getMigrationBatches(),
         );
     }
 }

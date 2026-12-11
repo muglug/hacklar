@@ -5,6 +5,7 @@ use type Illuminate\Console\Application as Artisan;
 // Laravel's migrate:rollback over the manifest's migrations (see
 // BaseCommand).
 final class RollbackCommand extends BaseCommand {
+    use \Illuminate\Console\ConfirmableTrait;
     use \Illuminate\Console\Prohibitable;
 
     public function register(Artisan $artisan): void {
@@ -35,6 +36,8 @@ final class RollbackCommand extends BaseCommand {
     ): Awaitable<void> {
         if (await $this->isProhibited())
             throw new \Hacklar\CommandFailed('', 1);
+        $confirmed = await $this->confirmToProceed();
+        if (!$confirmed) throw new \Hacklar\CommandFailed('', 1);
         await $this->migrator
             ->setOutput($this->getOutput())
             ->rollback(

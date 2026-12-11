@@ -249,7 +249,8 @@ def main():
                 print("New/changed: " + item)
             for item in stale[:20]:
                 print("Resolved; refresh the baseline: " + item)
-    if failures or (args.check and (added or stale or summary["stale_method_omissions"])) or (args.strict and findings):
+    if failures or (args.check and (added or stale or summary["missing_methods_without_reason"]
+                                      or summary["stale_method_omissions"])) or (args.strict and findings):
         raise SystemExit(1)
 
 

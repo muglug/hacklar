@@ -20,7 +20,8 @@ use type Illuminate\Support\Facades\{Bus, Facade};
  * where Laravel returns an empty Fluent. testCanDisableDispatchingAfterResponse
  * runs the bus dispatcher's after-response dispatch of a command inside an
  * after-response context, and invoking the deferred callbacks stands in for
- * $app->terminate().
+ * $app->terminate(). A Hack case dispatches the queued Artisan command
+ * (Kernel::queue()'s job), which is Dispatchable as in Laravel.
  *
  * Left out:
  * - testJobCanUseCustomMethodsAfterDispatch: PendingDispatch forwarding to
@@ -86,6 +87,21 @@ final class JobDispatchingTest extends TestCase {
             $command ==>
                 ($command as QueuedCommand)->toQueueEntry()['payload'] ===
                     'new-test',
+        );
+    }
+
+    public async function testQueuedArtisanCommandIsDispatchable(
+    ): Awaitable<void> {
+        $bus = Bus::fake();
+        $command = new \Illuminate\Foundation\Console\QueuedCommand(
+            vec['mail:send', '--queue=high'],
+        );
+
+        self::assertNull($command->dispatchIf(false));
+        await $command->dispatch()->dispatch();
+
+        $bus->assertDispatched(
+            \Illuminate\Foundation\Console\QueuedCommand::JOB,
         );
     }
 
