@@ -194,18 +194,6 @@ trait DatabaseRule {
         return false;
     }
 
-    // Get the where clauses keyed by column, as the presence verifier reads
-    // them: a value, "!"-prefixed for "!=", or "NULL" / "NOT_NULL".
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function whereValues(): dict<string, string> {
-        $values = dict[];
-        foreach ($this->wheres as $where) {
-            $values[$where['column']] =
-                $this->formatWhereValue($where['operator'], $where['value']);
-        }
-        return $values;
-    }
-
     // Format the where value for the rule string.
     protected function formatWhereValue(
         string $operator,

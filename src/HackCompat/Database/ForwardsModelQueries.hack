@@ -133,6 +133,11 @@ trait ForwardsModelQueries<TFields, TModel, TRelations, TInsert, TUpdate> {
     }
 
     <<__NeedsConcrete>>
+    public static function castBinding(mixed $value): \HackCompat\Scalar {
+        return static::forwardedQuery()->castBinding($value);
+    }
+
+    <<__NeedsConcrete>>
     public static function chunk(
         int $count,
         (function(vec<TModel>, int): Awaitable<?bool>) $callback,

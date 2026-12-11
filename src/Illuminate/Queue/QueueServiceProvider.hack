@@ -273,7 +273,7 @@ class QueueServiceProvider
     }
 
     // The failed job provider queue.failed configures.
-    protected function failedJobProvider(
+    private function failedJobProvider(
         Container $container,
     ): Failed\FailedJobProviderInterface {
         $driver = self::string($container, 'queue.failed.driver');

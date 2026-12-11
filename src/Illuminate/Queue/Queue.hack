@@ -221,7 +221,7 @@ abstract class Queue implements \Illuminate\Contracts\Queue\ClearableQueue {
     }
 
     // Hack-only: the delivery ID, job name and data of a raw payload.
-    protected static function rawDelivery(
+    private static function rawDelivery(
         string $payload,
     ): (string, string, string) {
         $decoded = self::decodePayload($payload);

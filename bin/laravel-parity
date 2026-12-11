@@ -192,6 +192,23 @@ def inspect(root, manifest, snapshot):
     def canonical_hack(value):
         return value
 
+    php_by_hack, upstream = {hack_class(php_class): php_class for php_class in classes}, {}
+
+    def explain_inherited_upstream(item, actual, hack_name):
+        """A Hack method that a class inherits from a mapped class or trait whose
+        PHP counterpart declares it with the same visibility is that upstream
+        method: the class reaches it through a Hack-only parent or trait, and the
+        declaring class's own comparison checks its signature."""
+        origin = actual.get("origin")
+        if origin == hack_name or origin not in php_by_hack:
+            return
+        if php_by_hack[origin] not in upstream:
+            upstream[php_by_hack[origin]] = effective_methods(php_by_hack[origin], php_symbols,
+                                                              manifest.get("php_forwarding"))[0]
+        declared = upstream[php_by_hack[origin]].get(item["method"])
+        if declared and declared["visibility"] == actual["visibility"]:
+            explanations[item["id"]] = "inherited_upstream_method"
+
     for name, entry in sorted(classes.items()):
         path = root / entry["hack"]
         hack_name = hack_class(name)
@@ -215,6 +232,8 @@ def inspect(root, manifest, snapshot):
         for item in delta:
             origins[item["id"]] = [m["origin"] for m in [php.get(item["method"]), hack.get(item["method"])]
                                    if m and m.get("origin")]
+            if item["kind"] == "unexpected_method" and item["id"] not in explanations:
+                explain_inherited_upstream(item, hack[item["method"]], hack_name)
         enum = None
         if symbols[hack_name]["kind"] == php_symbols[name]["kind"] == "enum":
             enum = {"php": php_symbols[name]["enum"], "hack": symbols[hack_name]["enum"]}

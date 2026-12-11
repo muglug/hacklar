@@ -626,7 +626,7 @@ trait HasAttributes<TFields> {
         return $result is Arrayable<_, _> ? $result->toArray() : $result;
     }
 
-    protected function fromFloat(mixed $value): float {
+    public function fromFloat(mixed $value): float {
         if ($value === 'Infinity') return \INF;
         if ($value === '-Infinity') return -\INF;
         if ($value === 'NaN') return \NAN;
@@ -1700,9 +1700,10 @@ trait HasAttributes<TFields> {
 
     protected function hasChanges(
         dict<string, \HackCompat\Scalar> $changes,
-        vec<string> $attributes,
+        ?vec<string> $attributes = null,
     )[]: bool {
-        if (C\is_empty($attributes)) return !C\is_empty($changes);
+        if ($attributes is null || C\is_empty($attributes))
+            return !C\is_empty($changes);
         foreach ($attributes as $attribute)
             if (C\contains_key($changes, $attribute)) return true;
         return false;

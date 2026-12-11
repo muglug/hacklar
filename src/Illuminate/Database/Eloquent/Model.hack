@@ -235,11 +235,6 @@ abstract class Model<TFields, TInsert, TUpdate, TModel, TRelations>
         return $model;
     }
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function getRefreshes(): vec<string> {
-        return $this->refreshes;
-    }
-
     public function fill(TUpdate $attributes): this {
         throw new \LogicException('Model does not support mass assignment');
     }
@@ -727,7 +722,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel, TRelations>
     }
 
     // The SoftDeletes trait overrides this.
-    public function isSoftDeletable(): bool {
+    public static function isSoftDeletable(): bool {
         return false;
     }
 
@@ -1530,7 +1525,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel, TRelations>
     ): Awaitable<int> {
         $model = new static(static::resolveConnection(static::connectionFor()));
         $query = $model->newQuery();
-        if ($model->isSoftDeletable())
+        if (static::isSoftDeletable())
             $query->withoutGlobalScope(nameof SoftDeletingScope);
         return await $model->destroyModels($query, $ids, true);
     }

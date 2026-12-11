@@ -147,7 +147,7 @@ final class Application {
 
     // The dispatcher of ArtisanStarting, sent before the first command
     // runs; Laravel's Artisan::starting() bootstrappers listen here.
-    public function startingEvents(): Dispatcher<Events\ArtisanStarting> {
+    private function startingEvents(): Dispatcher<Events\ArtisanStarting> {
         return $this->startingEvents;
     }
 

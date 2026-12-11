@@ -117,7 +117,7 @@ class ViewServiceProvider extends ServiceProvider {
     }
 
     // Register the engine for views registered as callbacks.
-    public function registerCallbackEngine(
+    private function registerCallbackEngine(
         EngineResolver $resolver,
         \Illuminate\Container\Container $container,
     ): void {
@@ -128,7 +128,7 @@ class ViewServiceProvider extends ServiceProvider {
     }
 
     // Register the engine for views registered as XHP.
-    public function registerXhpEngine(
+    private function registerXhpEngine(
         EngineResolver $resolver,
         \Illuminate\Container\Container $container,
     ): void {

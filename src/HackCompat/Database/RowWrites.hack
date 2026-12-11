@@ -16,6 +16,17 @@ interface RowWrites<TFields, TModel, TRelations, TInsert, TUpdate> {
 
     public function createQuietly(TInsert $attributes): Awaitable<TModel>;
 
+    public function decrement<T as ?num>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        num $amount = 1,
+        ?TUpdate $extra = null,
+    ): Awaitable<int>;
+
+    public function decrementEach(
+        vec<(\HH\MemberOf<TFields, \Hacklar\NamedColumn>, num)> $columns,
+        ?TUpdate $extra = null,
+    ): Awaitable<int>;
+
     public function fillAndInsert(vec<TInsert> $values): Awaitable<bool>;
 
     public function fillAndInsertGetId(TInsert $values): Awaitable<int>;
@@ -39,6 +50,17 @@ interface RowWrites<TFields, TModel, TRelations, TInsert, TUpdate> {
     public function forceCreate(TInsert $attributes): Awaitable<TModel>;
 
     public function forceCreateQuietly(TInsert $attributes): Awaitable<TModel>;
+
+    public function increment<T as ?num>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        num $amount = 1,
+        ?TUpdate $extra = null,
+    ): Awaitable<int>;
+
+    public function incrementEach(
+        vec<(\HH\MemberOf<TFields, \Hacklar\NamedColumn>, num)> $columns,
+        ?TUpdate $extra = null,
+    ): Awaitable<int>;
 
     public function incrementOrCreate<T as ?num>(
         TInsert $attributes,

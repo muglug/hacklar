@@ -246,7 +246,7 @@ trait InteractsWithDatabase {
 
     protected function isSoftDeletableModel(mixed $model): bool {
         return $model is \Illuminate\Database\Eloquent\Model<_, _, _, _, _> &&
-            $model->isSoftDeletable();
+            $model::isSoftDeletable();
     }
 
     // The table name; Laravel also reads it from a model.

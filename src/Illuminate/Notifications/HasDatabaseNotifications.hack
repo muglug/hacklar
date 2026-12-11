@@ -16,7 +16,7 @@ trait HasDatabaseNotifications
     abstract public function getKey(): mixed;
 
     // The notifiable_type the model's notifications are stored under.
-    public function notificationMorphType(): string {
+    private function notificationMorphType(): string {
         return \Illuminate\Database\Eloquent\Relations\Relation::getMorphAlias(
             static::class,
         );

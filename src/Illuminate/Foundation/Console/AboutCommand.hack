@@ -177,7 +177,7 @@ final class AboutCommand extends \Illuminate\Console\Command {
     }
 
     // Determine whether the given directory holds files.
-    protected function hasCompiledFiles(string $path): bool {
+    private function hasCompiledFiles(string $path): bool {
         $files = \glob($path.'/*');
         return $files is vec<_> && !C\is_empty($files);
     }

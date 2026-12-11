@@ -131,12 +131,6 @@ final class DatabaseMigrationRepository
         $this->connectionName = $name;
     }
 
-    // The name setSource() recorded.
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function getSource(): ?string {
-        return $this->connectionName;
-    }
-
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function getTable(): string {
         return $this->table;

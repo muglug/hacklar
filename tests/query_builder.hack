@@ -801,6 +801,27 @@ async function query_builder_round_two(Hacklar\Executor $db): Awaitable<void> {
         await $q()->where(#id, 2)->value(#score) === 4,
         'decrement subtracts',
     );
+    // Laravel's $extra: other columns the same UPDATE sets.
+    invariant(
+        await $q()->where(#id, 2)
+            ->increment(#score, 1, shape('name' => 'Bee')) ===
+            1,
+        'increment with extra columns',
+    );
+    invariant(
+        await $q()->where(#id, 2)->value(#name) === 'Bee',
+        'increment sets the extra columns',
+    );
+    await $q()->where(#id, 2)
+        ->decrementEach(
+            vec[tuple(Models\UsersFields::score, 1)],
+            shape('name' => 'Bea'),
+        );
+    $bea = await $q()->where(#id, 2)->firstOrFail();
+    invariant(
+        $bea->getAttribute(#name) === 'Bea' && $bea->getAttribute(#score) === 4,
+        'decrementEach sets the extra columns',
+    );
 
     // Grouped reads: user 1 has posts 1 and 2, user 2 has post 3.
     $grouped = () ==> $p()->groupBy(#user_id)->orderBy(#user_id);

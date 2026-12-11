@@ -389,7 +389,7 @@ final class WorkCommand extends \Illuminate\Console\Command {
 
     // Get the queues to work: --queue's names, without duplicates, or the
     // connection's default queue.
-    protected function getQueues(string $default): vec<string> {
+    private function getQueues(string $default): vec<string> {
         $sequence = $this->option('queue');
         return $sequence is null
             ? vec[$default]

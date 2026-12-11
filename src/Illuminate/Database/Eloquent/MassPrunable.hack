@@ -10,7 +10,7 @@ use type Illuminate\Database\Console\PrunableModel;
  * dispatches ModelsPruned.
  */
 trait MassPrunable<TFields, TModel as EloquentModel, TRelations> {
-    abstract public function isSoftDeletable(): bool;
+    abstract public static function isSoftDeletable(): bool;
 
     public function prunable(): Builder<TFields, TModel, TRelations> {
         throw new \LogicException(
@@ -23,7 +23,7 @@ trait MassPrunable<TFields, TModel as EloquentModel, TRelations> {
         ?(function(int): Awaitable<void>) $pruned = null,
     ): Awaitable<int> {
         $query = $this->prunable();
-        if ($this->isSoftDeletable())
+        if (static::isSoftDeletable())
             $query->withoutGlobalScope(nameof SoftDeletingScope);
         if ($query->getLimit() is null) $query->limit($chunkSize);
         $total = 0;

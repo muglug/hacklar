@@ -213,7 +213,7 @@ class Connection
         return $this;
     }
 
-    public function latestReadWriteTypeUsed(): ?string {
+    protected function latestReadWriteTypeUsed(): ?string {
         return $this->latestReadWriteTypeUsed;
     }
 

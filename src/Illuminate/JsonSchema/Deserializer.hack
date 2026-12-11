@@ -308,7 +308,7 @@ final class Deserializer {
 
     // The numeric bound keywords the schema sets, with their values. Laravel's
     // applyNumericBounds reads them and calls the setter of each by name.
-    protected function numericBounds(
+    private function numericBounds(
         dict<string, mixed> $schema,
     ): dict<string, num> {
         $bounds = dict[];

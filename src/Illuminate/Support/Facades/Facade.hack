@@ -72,7 +72,7 @@ abstract class Facade {
     protected static function resolveFacadeInstance<
         <<__Enforceable>> reify T as nonnull,
     >(): T {
-        $cached = static::cachedInstance<T>();
+        $cached = self::cachedInstance<T>();
         if ($cached is nonnull) return $cached;
         $resolved = static::facadeApplication()->make<T>();
         if (static::cached())
@@ -87,7 +87,7 @@ abstract class Facade {
         reify T as nonnull,
         <<__Enforceable>> reify TBinding as TypedBinding<T>,
     >(): T {
-        $cached = static::cachedInstance<T>();
+        $cached = self::cachedInstance<T>();
         if ($cached is nonnull) return $cached;
         $resolved = static::facadeApplication()->make<TBinding>()->value;
         if (static::cached())
@@ -97,7 +97,7 @@ abstract class Facade {
         return $resolved;
     }
 
-    protected static function cachedInstance<reify T as nonnull>(): ?T {
+    private static function cachedInstance<reify T as nonnull>(): ?T {
         $instance =
             static::$resolvedInstance[static::getFacadeAccessor()] ?? null;
         return $instance is null

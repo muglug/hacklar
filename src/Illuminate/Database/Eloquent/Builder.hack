@@ -1770,8 +1770,11 @@ abstract class Builder<TFields, TModel, TRelations>
     protected async function stepEach(
         vec<(string, num)> $steps,
         \Hacklar\Sql $operator,
+        dict<string, \HackCompat\Scalar> $extra = dict[],
     ): Awaitable<int> {
-        foreach ($steps as list($name, $_amount)) {
+        foreach (
+            Vec\concat(Vec\map($steps, $s ==> $s[0]), Vec\keys($extra)) as $name
+        ) {
             invariant(
                 C\contains(static::UPDATE_FIELDS, $name) &&
                     !C\contains_key(static::ENCRYPTED, $name),
@@ -1780,7 +1783,7 @@ abstract class Builder<TFields, TModel, TRelations>
         }
         $builder = $this->applyScopes();
         $set = static::stepAssignments($steps, $operator);
-        $touched = $builder->addUpdatedAtColumn(dict[]);
+        $touched = $builder->addUpdatedAtColumn($extra);
         if (!C\is_empty($touched))
             $set = $set->then(Sql::raw(', '))
                 ->then(\Hacklar\Writes::assignments($touched));
